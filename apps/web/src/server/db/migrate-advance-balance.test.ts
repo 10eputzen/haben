@@ -138,7 +138,9 @@ describe.skipIf(!testDatabaseUrl)("Migration des Anzahlungs-Bilanzverfahrens: Al
       expect(
         await sql`select (to_jsonb(i)-'advance_accounting'-'replaces_invoice_id'-'service_date'-'tax_details'-'paid_via'-'paid_on'-'reduction_rule'-'exempt_rule'-'number_contact_id'-'intro_vorlage'-'note_vorlage'-'bankverbindung_id')::text as bytes from invoices i order by id`,
       ).toEqual(old.invoice);
-      expect(await sql`select (to_jsonb(l)-'arbeitskosten'-'heading'-'subtotal_after'-'hide_price')::text as bytes from invoice_lines l order by id`).toEqual(old.invoiceLines);
+      expect(await sql`select (to_jsonb(l)-'arbeitskosten'-'heading'-'subtotal_after'-'hide_price')::text as bytes from invoice_lines l order by id`).toEqual(
+        old.invoiceLines,
+      );
       expect(await sql`select to_jsonb(t)::text as bytes from invoice_taxes t order by invoice_id,rate`).toEqual(old.invoiceTaxes);
       expect(await sql`select to_jsonb(e)::text as bytes from journal_entries e where id=${entryId} order by id`).toEqual(old.entries);
       expect(await sql`select to_jsonb(l)::text as bytes from journal_lines l where entry_id=${entryId} order by id`).toEqual(old.lines);

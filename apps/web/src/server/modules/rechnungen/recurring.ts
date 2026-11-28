@@ -248,6 +248,7 @@ export function invoiceForDate(
       // Vorlagen von vor dem Feld haben kein Kennzeichen
       arbeitskosten: line.arbeitskosten ?? false,
       ...lineLayout(line),
+      heading: fillPlaceholders(line.heading ?? "", reference),
     })),
   };
 }

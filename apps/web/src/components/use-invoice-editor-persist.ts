@@ -1,3 +1,4 @@
+import { keepLayout } from "@haben/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import type { FormEvent } from "react";
@@ -152,7 +153,8 @@ function draftInput(editor: InvoiceEditorFigures): DraftInput {
     sepaMandateId: lastschrift ? mandateId || null : null,
     paidVia: alreadyPaid ? paidVia : null,
     paidOn: alreadyPaid ? paidOn || null : null,
-    lines: parsed.filter((l) => l.valid).map(({ valid: _valid, discountError: _error, kind: _kind, ...line }) => line),
+    // Unvollständige Positionen fallen weg, ihre Überschrift und Zwischensumme gehen an die Nachbarn (#2084)
+    lines: keepLayout(parsed, (l) => l.valid).map(({ valid: _valid, discountError: _error, kind: _kind, ...line }) => line),
   };
 }
 
@@ -174,6 +176,6 @@ function quoteDraftInput(editor: InvoiceEditorFigures) {
     propertyRetention: _propertyRetention,
     ...common
   } = draftInput(editor);
-  const quoteLines = parsed.filter((l) => l.valid).map(({ valid: _valid, discountError: _error, ...line }) => line);
+  const quoteLines = keepLayout(parsed, (l) => l.valid).map(({ valid: _valid, discountError: _error, ...line }) => line);
   return { ...common, lines: quoteLines, validUntil, paymentPlan: plan.rows, paymentPlanInConfirmation: plan.rows.length > 0 && planInConfirmation };
 }

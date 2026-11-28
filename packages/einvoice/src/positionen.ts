@@ -1,4 +1,4 @@
-import { type Discount, discountedLineAmount, lineAmount, lineDiscountAmount, parseTextFormatting, type TaxTreatment, zwischensummen } from "@haben/core";
+import { type Discount, discountedLineAmount, lineAmount, lineDiscountAmount, parseTextFormatting, type TaxTreatment, lineSubtotals } from "@haben/core";
 import type { Texts } from "./i18n.ts";
 import type { InvoiceDocumentLine } from "./types.ts";
 
@@ -27,7 +27,7 @@ export function sheetLines<L extends InvoiceDocumentLine>(
   t: Texts,
   { gross, treatment, counts }: { gross: boolean; treatment: TaxTreatment; counts?: (line: L) => boolean },
 ) {
-  const subtotals = zwischensummen(lines, (line) => columnAmount(line, gross), counts);
+  const subtotals = lineSubtotals(lines, (line) => columnAmount(line, gross), counts);
   return lines.map((line, i) => {
     const subtotal = subtotals[i];
     return {

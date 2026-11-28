@@ -2,7 +2,7 @@ import { UserError } from "../../errors.ts";
 import {
   addDays,
   alternativeMain,
-  chosenLines,
+  chosenWithLayout,
   computeInvoice,
   countsInTotal,
   discountColumns,
@@ -399,7 +399,8 @@ export const calcLines = (lines: QuoteLine[]) =>
  * Positionen; ohne Auswahl die Hauptpositionen. Grundlage für Rechnung, Abschläge, Zahlungsplan und Auftragsbestätigung.
  */
 export function orderLines(lines: QuoteLine[], choices: number[]): QuoteLine[] {
-  return chosenLines(lines, choices).map((line) => ({ ...line, kind: null }));
+  // Mit der Gliederung einer nicht gewählten Position (#2084)
+  return chosenWithLayout(lines, choices).map((line) => ({ ...line, kind: null }));
 }
 
 /** Summen des Auftrags nach der Auswahl, mit den Rabatten des Angebots */

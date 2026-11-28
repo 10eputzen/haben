@@ -1,4 +1,4 @@
-import { discountedLineAmount, formatEuro, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, zwischensummen } from "@haben/core";
+import { discountedLineAmount, formatEuro, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, lineSubtotals } from "@haben/core";
 import { emptyLine, type LineState, type PositionsFeld, positionsFehler, positionsSchluessel, sameText } from "../lib/editor-lines.ts";
 import { unitOptions } from "../lib/units.ts";
 import { ArbeitskostenField, LineArbeitskosten } from "./ArbeitskostenField.tsx";
@@ -7,7 +7,7 @@ import { Field } from "./Field.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
-import { gliederungAktionen, LineHeading, LineHiddenPrice, LineSubtotal } from "./LineGliederung.tsx";
+import { LineHeading, LineHiddenPrice, lineLayoutActions, LineSubtotal } from "./LineLayout.tsx";
 import { LineKind } from "./LineKind.tsx";
 import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import { PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
@@ -48,7 +48,7 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
     touch,
   } = editor;
   // Zwischensummen wie auf dem Blatt (#2084); eine unvollständige Position macht ihre Summe unbestimmt (NaN, angezeigt als „–“)
-  const subtotals = zwischensummen(
+  const subtotals = lineSubtotals(
     parsed,
     (p) => (p.valid ? discountedLineAmount(p) : Number.NaN),
     (p) => !quote || p.kind === null,
@@ -318,7 +318,7 @@ function LineActions({ editor, line, index, p }: { editor: InvoiceEditorModel; l
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
       </button>
-      <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={gliederungAktionen(line, (aenderung) => updateLine(line.key, aenderung))} ghost />
+      <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={lineLayoutActions(line, (patch) => updateLine(line.key, patch))} ghost />
     </div>
   );
 }

@@ -8,7 +8,7 @@ import {
   parseEuro,
   parseQuantity,
   RECURRING_PLACEHOLDERS,
-  zwischensummen,
+  lineSubtotals,
 } from "@haben/core";
 import type { ReactNode } from "react";
 import { positionsSchluessel } from "../lib/editor-lines.ts";
@@ -17,7 +17,7 @@ import { ArbeitskostenField, LineArbeitskosten, useArbeitskostenSchalter } from 
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
-import { type Gliederung, gliederungAktionen, LineHeading, LineHiddenPrice, LineSubtotal } from "./LineGliederung.tsx";
+import { LineHeading, LineHiddenPrice, lineLayoutActions, type LineLayoutState, LineSubtotal } from "./LineLayout.tsx";
 import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import { type PositionsMeldung, PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
 
@@ -41,7 +41,7 @@ export type RecurringLine = {
   hidePrice?: boolean;
 };
 
-export interface LineState extends Gliederung {
+export interface LineState extends LineLayoutState {
   key: number;
   description: string;
   /** Mehrzeilige Beschreibung unter der Bezeichnung */
@@ -231,7 +231,7 @@ export function RecurringLineRow(props: RowProps) {
         <button type="button" className="icon-btn" aria-label={`Position ${index + 1} entfernen`} disabled={!removable} onClick={remove}>
           <Icon name="close" size={16} />
         </button>
-        <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={gliederungAktionen(line, update)} ghost />
+        <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={lineLayoutActions(line, update)} ghost />
       </div>
       {line.hidePrice && <LineHiddenPrice quote={false} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
@@ -258,7 +258,7 @@ export function RecurringPositions(props: {
   // § 35a EStG (#712), dieselbe Regel wie im Rechnungseditor
   const [arbeitskosten, setArbeitskosten] = useArbeitskostenSchalter(lines, setLines);
   // Zwischensummen wie auf dem Blatt (#2084); eine unvollständige Position macht ihre Summe unbestimmt (NaN, angezeigt als „–“)
-  const subtotals = zwischensummen(props.parsed, (p) => (p.valid ? lineAmount(p.quantity, p.unitPrice) : Number.NaN));
+  const subtotals = lineSubtotals(props.parsed, (p) => (p.valid ? lineAmount(p.quantity, p.unitPrice) : Number.NaN));
   return (
     <section className="card" aria-labelledby="recurring-lines">
       <h2 id="recurring-lines">Positionen</h2>
@@ -296,7 +296,7 @@ export function RecurringPositions(props: {
       {props.fuss}
       <ArbeitskostenField checked={arbeitskosten} onChange={setArbeitskosten} />
       <p className="small muted" style={{ margin: 0 }}>
-        Platzhalter in Einleitung, Beschreibung, Text zur Position und Hinweis:{" "}
+        Platzhalter in Einleitung, Überschrift, Beschreibung, Text zur Position und Hinweis:{" "}
         {Object.entries(RECURRING_PLACEHOLDERS)
           .map(([key, label]) => `${key} (${label})`)
           .join(", ")}

@@ -533,7 +533,7 @@ Für Wochen- und Monatspauschalen, Wartungsverträge oder Hosting legst du unter
 | Kunde, Einleitung, Positionen mit Text zur Position, Zahlungsziel, Format, Umsatzsteuer, Preise (netto oder brutto), Hinweis, Aufbewahrungshinweis, Anteil der Arbeits-, Maschinen- und Fahrtkosten | wie im Rechnungseditor |
 | Zahlungsart | Überweisung oder SEPA-Lastschrift; bei Lastschrift wählt jeder Lauf das Mandat selbst, siehe [Lastschrift](rechnungen-zahlung.md#lastschrift) |
 
-In Einleitung, Beschreibungen, Texten zur Position und Hinweis ersetzt Haben Platzhalter:
+In Einleitung, Überschriften, Beschreibungen, Texten zur Position und Hinweis ersetzt Haben Platzhalter:
 
 | Platzhalter | Beispiel |
 |---|---|

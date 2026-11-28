@@ -5,7 +5,7 @@ import type { ActionMenuItem } from "./MoreActionsMenu.tsx";
 // Beträge, Steuer und E-Rechnung bleiben gleich.
 
 /** Gliederung im Eingabestand einer Position, in Rechnung, Angebot und wiederkehrender Rechnung gleich */
-export interface Gliederung {
+export interface LineLayoutState {
   /** null = keine Überschrift, "" = Feld offen und noch leer */
   heading: string | null;
   subtotalAfter: boolean;
@@ -13,22 +13,22 @@ export interface Gliederung {
 }
 
 /** Punkte im Menü `⋯` der Position; jeder schaltet um und nennt, was er tut */
-export function gliederungAktionen(line: Gliederung, aendern: (aenderung: Partial<Gliederung>) => void): ActionMenuItem[] {
+export function lineLayoutActions(line: LineLayoutState, change: (patch: Partial<LineLayoutState>) => void): ActionMenuItem[] {
   return [
     {
       key: "ueberschrift",
       label: line.heading === null ? "Überschrift davor" : "Überschrift entfernen",
-      onSelect: () => aendern({ heading: line.heading === null ? "" : null }),
+      onSelect: () => change({ heading: line.heading === null ? "" : null }),
     },
     {
       key: "zwischensumme",
       label: line.subtotalAfter ? "Zwischensumme entfernen" : "Zwischensumme danach",
-      onSelect: () => aendern({ subtotalAfter: !line.subtotalAfter }),
+      onSelect: () => change({ subtotalAfter: !line.subtotalAfter }),
     },
     {
       key: "preis",
       label: line.hidePrice ? "Preis im PDF zeigen" : "Preis im PDF ausblenden",
-      onSelect: () => aendern({ hidePrice: !line.hidePrice }),
+      onSelect: () => change({ hidePrice: !line.hidePrice }),
     },
   ];
 }

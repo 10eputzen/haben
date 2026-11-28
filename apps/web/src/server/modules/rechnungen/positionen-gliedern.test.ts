@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,14 +7,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
-/** Text eines PDFs mit pdftotext (poppler-utils), Leerraum zusammengefasst; ohne das Werkzeug null */
+const hasPoppler = spawnSync("pdftotext", ["-v"]).status === 0;
+
+/** Text eines PDFs mit pdftotext (poppler-utils), Leerraum zusammengefasst; null nur ohne das Werkzeug, Fehler sonst sichtbar */
 function pdfText(pdf: Uint8Array): string | null {
+  if (!hasPoppler) return null;
   const dir = mkdtempSync(join(tmpdir(), "haben-gliedern-"));
   try {
     writeFileSync(join(dir, "beleg.pdf"), pdf);
-    return execFileSync("pdftotext", [join(dir, "beleg.pdf"), "-"], { encoding: "utf8" }).replace(/[\s  ]+/g, " ");
-  } catch {
-    return null;
+    return execFileSync("pdftotext", [join(dir, "beleg.pdf"), "-"], { encoding: "utf8" }).replace(/[\s\u00a0\u202f]+/g, " ");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -130,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
     expect(rechnung.xml).not.toContain("Paket Website");
     const ohne = await invoices.finalizeInvoice(
       actor,
-      (await entwurf(paket.map(({ heading: _h, hidePrice: _p, subtotalAfter: _s, ...rest }) => rest))).id,
+      (await entwurf(paket.map(({ description, quantity, unit, unitPrice, taxRate }) => ({ description, quantity, unit, unitPrice, taxRate })))).id,
       kleinunternehmerStand,
     );
     // Dieselbe Rechnung ohne Gliederung, bis auf ihre Nummer
@@ -172,6 +173,62 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
     expect(await gliederung("invoice_lines", "invoice_id", ausAngebot.id)).toEqual(gespeichert);
   }, 60_000);
 
+  it("Auswahl des Kunden: Überschrift und Zwischensumme einer nicht gewählten Position gehen an ihren Abschnitt bzw. Block", async () => {
+    // Pos. 1 trägt die Überschrift und wird durch ihre Alternative 2 ersetzt; die optionale Pos. 4 mit der Zwischensumme nimmt der Kunde nicht
+    const angebotsEntwurf = await quotes.createQuoteDraft(actor, {
+      contactId,
+      issueDate: "2026-11-02",
+      validUntil: "2026-11-30",
+      serviceFrom: null,
+      serviceTo: null,
+      intro: "",
+      note: "",
+      lines: [
+        { ...konzept, hidePrice: false },
+        { ...konzept, description: "Konzept mit Workshop", heading: "", hidePrice: false, kind: "alternative" },
+        { ...gestaltung, hidePrice: false },
+        { ...umsetzung, hidePrice: false, kind: "optional" },
+        schulung,
+      ] as never,
+    });
+    const angebot = await quotes.finalizeQuote(actor, angebotsEntwurf.id);
+    await quotes.setQuoteDecision(actor, angebot.id, "angenommen", [2]);
+    const ausAngebot = await quotes.quoteToInvoice(actor, angebot.id, "2026-12-01");
+    const zeilen = await sql`select description, heading, subtotal_after from invoice_lines where invoice_id = ${ausAngebot.id} order by position`;
+    expect(zeilen.map((r) => ({ ...r }))).toEqual([
+      { description: "Konzept mit Workshop", heading: "Paket Website", subtotal_after: false },
+      { description: "Gestaltung", heading: "", subtotal_after: true },
+      { description: "Schulung", heading: "Zusätzlich", subtotal_after: false },
+    ]);
+  }, 60_000);
+
+  it("Auswahl des Kunden: die gewählte Alternative übernimmt die Zwischensumme ihrer Hauptposition", async () => {
+    const angebotsEntwurf = await quotes.createQuoteDraft(actor, {
+      contactId,
+      issueDate: "2026-11-02",
+      validUntil: "2026-11-30",
+      serviceFrom: null,
+      serviceTo: null,
+      intro: "",
+      note: "",
+      lines: [
+        { ...konzept, hidePrice: false },
+        { ...gestaltung, hidePrice: false, subtotalAfter: true },
+        { ...gestaltung, description: "Gestaltung mit Logo", hidePrice: false, kind: "alternative" },
+        schulung,
+      ] as never,
+    });
+    const angebot = await quotes.finalizeQuote(actor, angebotsEntwurf.id);
+    await quotes.setQuoteDecision(actor, angebot.id, "angenommen", [3]);
+    const ausAngebot = await quotes.quoteToInvoice(actor, angebot.id, "2026-12-01");
+    const zeilen = await sql`select description, subtotal_after from invoice_lines where invoice_id = ${ausAngebot.id} order by position`;
+    expect(zeilen.map((r) => ({ ...r }))).toEqual([
+      { description: "Konzept", subtotal_after: false },
+      { description: "Gestaltung mit Logo", subtotal_after: true },
+      { description: "Schulung", subtotal_after: false },
+    ]);
+  }, 60_000);
+
   it("die wiederkehrende Rechnung gibt die Gliederung an jede Rechnung weiter", async () => {
     await recurring.createRecurring(actor, {
       name: "Paket Beispiel GmbH",
@@ -192,5 +249,27 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
     expect((await recurring.runDueRecurring("2026-11-02", kleinunternehmerStand)).created).toBe(1);
     const [erzeugt] = await sql`select id from invoices`;
     expect(await gliederung("invoice_lines", "invoice_id", erzeugt!.id)).toEqual(gespeichert);
+  }, 60_000);
+
+  it("die wiederkehrende Rechnung setzt Platzhalter auch in der Überschrift ein", async () => {
+    await recurring.createRecurring(actor, {
+      name: "Wartung Beispiel GmbH",
+      active: true,
+      contactId,
+      format: "zugferd",
+      paymentTermDays: 14,
+      note: "",
+      taxTreatment: "regulaer",
+      exemptionReason: "",
+      lines: [{ ...schulung, heading: "Wartung {jahr}" }],
+      recurrence: "P1Y" as const,
+      nextDate: "2026-11-02",
+      endDate: null,
+      servicePeriod: "laufend",
+      mode: "entwurf",
+    });
+    expect((await recurring.runDueRecurring("2026-11-02", kleinunternehmerStand)).created).toBe(1);
+    const [zeile] = await sql`select heading from invoice_lines`;
+    expect(zeile!.heading).toBe("Wartung 2026");
   }, 60_000);
 });
