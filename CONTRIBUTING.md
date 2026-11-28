@@ -48,7 +48,8 @@ kommentier im Issue `/übernehmen`; dann ist es dir zugewiesen. Wie das genau ab
   (Voraussetzungen und Ausnahmen: [Beiträge annehmen](https://haben.app/mitwirken.html#beiträge-annehmen)).
 - Vor dem Merge ein unabhängiges **TDD-Review** (`tdd-review`) für Code, eine **Doku-Prüfung** (`doku-pruefen`) für Markdown,
   durch jemand anderen oder einen frischen Agenten. Im TDD-Review zählt ein Befund nur mit einem Test, der auf dem
-  Stand des Pull Requests fehlschlägt; Fixes kommen als eigene Commits obendrauf
+  Stand des Pull Requests fehlschlägt, oder als ungetestete Logik nach der Gegenprobe; Tests und Fixes kommen als
+  eigene Commits obendrauf
   ([Review](https://haben.app/mitwirken.html#review)). Bringst du es mit, reviewen wir nicht noch einmal.
 - Fehlt eine erforderliche Prüfung oder ist sie älter als dein letzter Commit, prüfen wir den Pull Request nicht und bitten dich
   darum. Gemergt wird von einem Maintainer oder, mit dessen Zustimmung, von einem Collaborator. Ein Issue vorab
