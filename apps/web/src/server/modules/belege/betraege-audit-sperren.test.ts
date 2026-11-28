@@ -169,4 +169,58 @@ describe.skipIf(!testDatabaseUrl)("Beleg speichern und eigenes Konto ändern gle
     expect(umbenannt).toBe("umbenannt");
     expect(ergebnis).toBe(1);
   }, 30_000);
+
+  it("Beleg mit eigenem Konto duplizieren, während es jemand umbenennt: beide Transaktionen kommen durch", async () => {
+    const duplizieren = await import("./duplizieren.ts");
+    const konto = await konten.createOwnAccount(actor, { account: "4995", name: "Software: Entwicklung", parentCategory: "software" });
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 95, 1, 2, 3, 0xff, 0xd9]);
+    const { id } = await documents.uploadDocument(actor, { bytes, filename: "software-4995.jpg" });
+    await documents.updateDocument(actor, id, eingabe({ ownAccountId: konto }));
+    const kopie = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 94, 1, 2, 3, 0xff, 0xd9]);
+
+    const { umbenannt, ergebnis } = await gleichzeitigUmbenennen(konto, () =>
+      duplizieren.duplicateDocument(actor, id, { bytes: kopie, filename: "kopie.jpg" }),
+    );
+    expect(umbenannt).toBe("umbenannt");
+    expect(ergebnis).toMatchObject({ duplicate: false });
+    const [verwendet] = await sql<{ n: number }[]>`
+      select count(*)::int as n from document_splits where document_id = ${(ergebnis as { id: string }).id} and own_account_id = ${konto}`;
+    expect(verwendet!.n).toBe(1);
+  }, 30_000);
+
+  // Mehrere Zeilen gehen als Positionen ins Duplikat, eine Aufteilung in Fremdwährung ohne Netto laut Beleg als Aufteilung
+  const zeilen = (konto: string) => [
+    { category: "software", ownAccountId: konto, taxRate: 1900, net: 6_000 },
+    { category: "buero", ownAccountId: null, taxRate: 1900, net: 4_000 },
+  ];
+  const duplikatFaelle: [string, string, (konto: string) => object][] = [
+    ["Positionen", "4994", (konto) => eingabe({ ownAccountId: null, splits: zeilen(konto) })],
+    [
+      "einer Aufteilung in Fremdwährung",
+      "4993",
+      (konto) => ({
+        ...(eingabe({ ownAccountId: null, splits: zeilen(konto) }) as object),
+        currency: "USD",
+        amounts: [{ taxRate: 1900, net: 0, tax: 0, originalNet: 10_000, originalTax: 1_900 }],
+      }),
+    ],
+  ];
+  for (const [wie, nummer, felder] of duplikatFaelle) {
+    it(`Beleg mit eigenem Konto in ${wie} duplizieren, während es jemand umbenennt: beide Transaktionen kommen durch`, async () => {
+      const duplizieren = await import("./duplizieren.ts");
+      const konto = await konten.createOwnAccount(actor, { account: nummer, name: "Software: Entwicklung", parentCategory: "software" });
+      const datei = (n: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, n, 2, 3, 4, 0xff, 0xd9]);
+      const { id } = await documents.uploadDocument(actor, { bytes: datei(Number(nummer) % 256), filename: `software-${nummer}.jpg` });
+      await documents.updateDocument(actor, id, felder(konto) as never);
+
+      const { umbenannt, ergebnis } = await gleichzeitigUmbenennen(konto, () =>
+        duplizieren.duplicateDocument(actor, id, { bytes: datei((Number(nummer) % 256) + 100), filename: "kopie.jpg" }),
+      );
+      expect(umbenannt).toBe("umbenannt");
+      expect(ergebnis).toMatchObject({ duplicate: false });
+      const [verwendet] = await sql<{ n: number }[]>`
+        select count(*)::int as n from document_splits where document_id = ${(ergebnis as { id: string }).id} and own_account_id = ${konto}`;
+      expect(verwendet!.n).toBe(1);
+    }, 30_000);
+  }
 });
