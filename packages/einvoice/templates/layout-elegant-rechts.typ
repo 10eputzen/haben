@@ -101,7 +101,8 @@
       let discount = l.at("discount", default: none)
       if discount != none { parts.push(text(size: 8.3pt, fill: muted, discount)) }
       let desc = stack(spacing: 1.2mm, ..parts)
-      if noPrices { (desc, l.quantity) } else if hideVat { (desc, l.quantity, l.unitPrice, l.net) } else { (desc, l.quantity, l.unitPrice, l.rate, l.net) }
+      let zeile = if noPrices { (desc, l.quantity) } else if hideVat { (desc, l.quantity, l.unitPrice, l.net) } else { (desc, l.quantity, l.unitPrice, l.rate, l.net) }
+      gegliedert(l, zeile, n, ueber: semibold, summe: semibold)
     }).flatten()
   )
   v(3mm)

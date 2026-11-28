@@ -1,6 +1,7 @@
 import { parseTextFormatting } from "@haben/core";
 import { texts, type Language } from "./i18n.ts";
 import { footerData, itemNumberColumn, recipientLines, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, templateLabels } from "./pdf.ts";
+import { headingField } from "./positionen.ts";
 import { quoteDetails, quotePdfData, type QuoteDocument } from "./quote.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
 import type { Buyer, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
@@ -40,7 +41,8 @@ export interface DeliveryNoteDocument extends Letterhead {
   date: string;
   seller: Seller;
   buyer: Buyer;
-  lines: Pick<InvoiceDocumentLine, "position" | "itemNumber" | "description" | "detail" | "quantity" | "unit">[];
+  /** heading: Überschrift wie auf Rechnung und Angebot; Zwischensummen gibt es ohne Preise nicht (#2084) */
+  lines: Pick<InvoiceDocumentLine, "position" | "itemNumber" | "description" | "detail" | "quantity" | "unit" | "heading">[];
   note?: string;
   language?: Language;
   /** Bestellnummer des Kunden und eigene Auftragsnummer aus Rechnung bzw. Angebot */
@@ -73,6 +75,7 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
     noPrices: true,
     ...itemNumberColumn(doc.lines, doc.options),
     lines: doc.lines.map((line) => ({
+      ...headingField(line),
       pos: String(line.position),
       itemNumber: line.itemNumber?.trim() ?? "",
       description: line.description,

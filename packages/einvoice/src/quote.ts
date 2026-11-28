@@ -83,7 +83,8 @@ export function quotePdfData(doc: QuoteDocument) {
   // Summen und Gesamtrabatt nur aus den Positionen, die zählen; gezeigt werden alle
   const counted = doc.lines.filter((l) => !l.kind);
   const { totalRows, included, grossLabel, ...body } = documentPdfData({ ...doc, lines: counted }, t);
-  const { lines: all, hideVatColumn } = documentPdfData(doc, t);
+  // Zwischensummen zählen wie die Angebotssumme nur die Hauptpositionen (#2084)
+  const { lines: all, hideVatColumn } = documentPdfData(doc, t, true, (line) => !line.kind);
   const tags = lineTags(doc, t);
   return {
     ...body,

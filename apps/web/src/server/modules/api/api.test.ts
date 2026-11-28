@@ -428,6 +428,30 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       });
     });
 
+    it("liest und schreibt Überschrift, Zwischensumme und ausgeblendeten Preis je Position (#2084)", async () => {
+      const t = await token(["rechnungen:entwuerfe"]);
+      const paket = {
+        description: "Konzept",
+        quantity: 1000,
+        unit: "Psch.",
+        unitPrice: 80_000,
+        taxRate: 1900,
+        heading: "Paket",
+        subtotalAfter: true,
+        hidePrice: true,
+      };
+      const schulung = { description: "Schulung", quantity: 5000, unit: "Std.", unitPrice: 9_000, taxRate: 1900 };
+      const created = await call(t, "POST", "/rechnungen", draft({ lines: [paket, schulung] }));
+      expect(created.status).toBe(201);
+      const invoice = schemas.invoiceSchema.parse(created.json);
+      expect(invoice.lines.map(({ heading, subtotalAfter, hidePrice }) => ({ heading, subtotalAfter, hidePrice }))).toEqual([
+        { heading: "Paket", subtotalAfter: true, hidePrice: true },
+        { heading: "", subtotalAfter: false, hidePrice: false },
+      ]);
+      const patched = schemas.invoiceSchema.parse((await call(t, "PATCH", `/rechnungen/${invoice.id}`, { note: "Danke" })).json);
+      expect(patched.lines[0]).toMatchObject({ heading: "Paket", subtotalAfter: true, hidePrice: true });
+    });
+
     it("nimmt Format und Sprache ohne Angabe vom Kontakt wie der Rechnungseditor", async () => {
       const t = await token(["rechnungen:entwuerfe", "kontakte:schreiben"]);
       const amt = (await call(t, "POST", "/kontakte", { name: "Stadt Regensburg", leitwegId: "09362000-12345-67", language: "en" })).json!;

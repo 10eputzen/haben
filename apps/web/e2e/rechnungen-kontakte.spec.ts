@@ -142,6 +142,49 @@ test("§ 35a EStG: Artikel mit Arbeitskosten setzt den Haken, die Vorschau nennt
   await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
 });
 
+test("Gliederung: Überschrift, ausgeblendeter Preis und Zwischensumme über das Menü der Position, in Vorschau und nach dem Laden (#2084)", async () => {
+  await go("/rechnungen/neu");
+  await kundeWaehlen(page);
+  await page.getByLabel("Beschreibung Position 1").fill("Konzept");
+  await page.getByLabel(/Einzelpreis Position 1/).fill("800,00");
+  await page.getByRole("button", { name: "Position hinzufügen" }).click();
+  await page.getByLabel("Beschreibung Position 2").fill("Schulung");
+  await page.getByLabel(/Einzelpreis Position 2/).fill("90,00");
+  const menue = async (position: number, punkt: string) => {
+    await page.getByRole("button", { name: `Gliederung von Position ${position}` }).click();
+    await page.getByRole("menuitem", { name: punkt }).click();
+  };
+  const ueberschrift = page.getByLabel("Überschrift über Position 1");
+  const zwischensumme = page.locator(".line-subtotal");
+  const vorschau = page.getByLabel("Vorschau der Rechnung");
+
+  await menue(1, "Überschrift davor");
+  await ueberschrift.fill("Paket Website");
+  await menue(1, "Preis im PDF ausblenden");
+  await menue(1, "Zwischensumme danach");
+  // Die Rechnung nennt den Preis weiter in der E-Rechnung; das steht an der Position
+  await expect(page.getByText("Die E-Rechnung (XML) nennt ihn weiter")).toBeVisible();
+  await expect(zwischensumme).toContainText("800,00");
+  await expect(vorschau).toContainText("Paket Website");
+  await expect(vorschau).toContainText(/Zwischensumme: 800,00\s€/);
+
+  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}$/);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(ueberschrift).toHaveValue("Paket Website");
+  await expect(zwischensumme).toContainText("800,00");
+
+  // Zurücknehmen geht über dasselbe Menü
+  await menue(1, "Überschrift entfernen");
+  await menue(1, "Zwischensumme entfernen");
+  await expect(ueberschrift).toHaveCount(0);
+  await expect(zwischensumme).toHaveCount(0);
+  await expect(vorschau).not.toContainText("Zwischensumme");
+  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await bestaetigen(page, "Entwurf löschen");
+  await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
+});
+
 test("Rechnungskopf: Hinweise zu Leistungszeitraum, Format, Fremdwährung und Festschreiben (#1253)", async () => {
   await go("/rechnungen/neu");
   for (const feld of ["Leistung von", "Leistung bis"]) {

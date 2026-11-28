@@ -106,6 +106,12 @@ export interface InvoiceDocumentLine {
   deductionOf?: string;
   /** Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG, #712); ihr Anteil steht unter den Summen, fehlt = nein */
   arbeitskosten?: boolean;
+  /** Überschrift über der Position, nur auf dem Blatt (#2084); fehlt oder leer = keine */
+  heading?: string;
+  /** Zwischensumme nach der Position: Beträge seit der vorigen, nur auf dem Blatt (#2084); fehlt = nein */
+  subtotalAfter?: boolean;
+  /** Einzelpreis, Betrag und Rabatt bleiben auf dem Blatt leer; im XML und in den Summen zählt die Position wie jede (#2084) */
+  hidePrice?: boolean;
 }
 
 /** Firmenlogo für den Briefkopf; PNG oder JPEG */

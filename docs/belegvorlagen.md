@@ -71,6 +71,10 @@ Eigene Mahnlayouts können Zahlungsbetrag, neue Zahlungsfrist, Verwendungszweck 
 
 Die drei Felder sind Ergänzungen zu Version 1. Für ältere Daten in Typst etwa `d.at("paymentHistory", default: ())` verwenden; `payment`, `rows` und `total` bleiben verfügbar.
 
+## Gliederung der Positionen
+
+Eine Position kann eine Überschrift davor, eine Zwischensumme danach und einen ausgeblendeten Preis haben ([Rechnungen](rechnungen.md#überschriften-zwischensummen-und-paketpreise)). Bei ausgeblendetem Preis sind `unitPrice` und `net` leer und `discount` null, wie auf dem Lieferschein; ein Layout, das leere Werte druckt, blendet also ohne Änderung aus. Überschrift und Zwischensumme stehen in `lines[].heading` und `lines[].subtotal` (Bezeichnung und Betrag), beide Ergänzungen zu Version 1. Ein Layout, das sie nicht liest, zeigt sie nicht; in Typst `l.at("heading", default: none)` und `l.at("subtotal", default: none)` lesen und je eine eigene Tabellenzeile setzen.
+
 ## Felder
 
 Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst mit `d.at("feld", default: none)` lesen.
@@ -136,6 +140,7 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `itemNumbers` | `boolean` | ja |  | Spalte Artikelnummer zeigen |
 | `hideVatColumn` | `boolean` | nein |  | Spalte Steuersatz weglassen (ein einziger Satz, abgewählt); fehlt auf dem Lieferschein |
 | `lines` | `object[]` | ja | ja | Positionen |
+| `lines[].heading` | `string` | nein |  | Überschrift über der Position, als eigene Zeile davor; fehlt ohne |
 | `lines[].pos` | `string` | ja |  | Positionsnummer |
 | `lines[].itemNumber` | `string` | ja |  | Artikelnummer; leer ohne |
 | `lines[].description` | `string` | ja | ja | Bezeichnung |
@@ -146,11 +151,14 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `lines[].detailFormatted[].italic` | `boolean` | ja |  | kursiv |
 | `lines[].detailFormatted[].underline` | `boolean` | ja |  | unterstrichen |
 | `lines[].quantity` | `string` | ja | ja | Menge mit Einheit, z. B. „8 Std.“ |
-| `lines[].unitPrice` | `string` | ja |  | Einzelpreis; leer auf dem Lieferschein |
+| `lines[].unitPrice` | `string` | ja |  | Einzelpreis; leer auf dem Lieferschein und bei ausgeblendetem Preis |
 | `lines[].rate` | `string` | ja | ja | Steuersatz, z. B. „19 %“; „–“ ohne Steuerausweis, leer auf dem Lieferschein |
-| `lines[].net` | `string` | ja | ja | Betrag der Zeile, bei Bruttopreisen brutto; leer auf dem Lieferschein |
-| `lines[].discount` | `null \| string` | nein |  | Rabatt der Position als Satz, z. B. „abzüglich 10 % Rabatt (95,00 €)“; null ohne |
+| `lines[].net` | `string` | ja | ja | Betrag der Zeile, bei Bruttopreisen brutto; leer auf dem Lieferschein und bei ausgeblendetem Preis |
+| `lines[].discount` | `null \| string` | nein |  | Rabatt der Position als Satz, z. B. „abzüglich 10 % Rabatt (95,00 €)“; null ohne und bei ausgeblendetem Preis |
 | `lines[].tag` | `string` | nein |  | Angebot: Kennzeichen über der Bezeichnung, etwa „Optional“ oder „Alternative zu Pos. 1“ |
+| `lines[].subtotal` | `object` | nein |  | Zwischensumme als eigene Zeile nach der Position: Summe der Beträge seit der vorigen, auch ausgeblendeter; fehlt ohne und auf dem Lieferschein |
+| `lines[].subtotal.label` | `string` | ja |  | Bezeichnung, links |
+| `lines[].subtotal.value` | `string` | ja |  | Wert, rechts |
 | `totals` | `null \| object` | ja | ja | Summenblock; null auf dem Lieferschein |
 | `totals.rows` | `object[]` | ja |  | Zeilen über dem Gesamtbetrag: Rabatt, Summe netto, Umsatzsteuer je Satz |
 | `totals.rows[].label` | `string` | ja |  | Bezeichnung, links |

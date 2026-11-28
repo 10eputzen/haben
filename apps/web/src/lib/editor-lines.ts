@@ -35,6 +35,12 @@ export interface LineState {
   kind: QuoteLineKind | null;
   /** Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG, #712), aus dem Artikel vorbelegt */
   arbeitskosten: boolean;
+  /** Überschrift über der Position, nur auf dem Blatt (#2084); null = keine, "" = Feld offen und noch leer */
+  heading: string | null;
+  /** Zwischensumme nach der Position, nur auf dem Blatt (#2084) */
+  subtotalAfter: boolean;
+  /** Einzelpreis, Betrag und Rabatt auf dem Blatt leer (#2084) */
+  hidePrice: boolean;
 }
 
 /** Position im Entwurf; im Angebot zusätzlich die Art */
@@ -58,6 +64,9 @@ export function toLineState(line: EditorLine): LineState {
     discount: discountInput(line.discount),
     kind: line.kind ?? null,
     arbeitskosten: line.arbeitskosten ?? false,
+    heading: line.heading ? line.heading : null,
+    subtotalAfter: line.subtotalAfter ?? false,
+    hidePrice: line.hidePrice ?? false,
   };
 }
 
@@ -74,6 +83,9 @@ export const emptyLine = (unit: string, taxRate: 1900 | 700 | 0): LineState => (
   discount: "",
   kind: null,
   arbeitskosten: false,
+  heading: null,
+  subtotalAfter: false,
+  hidePrice: false,
 });
 
 export type ParsedLine = InvoiceLineInput & {
@@ -82,6 +94,9 @@ export type ParsedLine = InvoiceLineInput & {
   discount: Discount | null;
   kind: QuoteLineKind | null;
   arbeitskosten: boolean;
+  heading: string;
+  subtotalAfter: boolean;
+  hidePrice: boolean;
   valid: boolean;
   discountError: boolean;
 };
@@ -101,6 +116,9 @@ export function parseLine(line: LineState): ParsedLine {
     discount: discount === "ungültig" ? null : discount,
     kind: line.kind,
     arbeitskosten: line.arbeitskosten,
+    heading: line.heading?.trim() ?? "",
+    subtotalAfter: line.subtotalAfter,
+    hidePrice: line.hidePrice,
   };
   const discountError = discount === "ungültig" || lineDiscountProblem(parsed) !== null;
   return {

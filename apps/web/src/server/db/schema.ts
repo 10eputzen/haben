@@ -1700,6 +1700,12 @@ export const invoiceLines = pgTable(
     discountAmount: integer("discount_amount").$type<Cents>(),
     /** Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG, BMF vom 09.11.2016 Rz. 39); ihr Anteil steht unter den Summen (#712) */
     arbeitskosten: boolean("arbeitskosten").notNull().default(false),
+    /** Überschrift über der Position, nur auf dem Blatt (#2084); leer = keine */
+    heading: text("heading").notNull().default(""),
+    /** Zwischensumme nach der Position, nur auf dem Blatt: Beträge seit der vorigen (#2084) */
+    subtotalAfter: boolean("subtotal_after").notNull().default(false),
+    /** Einzelpreis, Betrag und Rabatt bleiben auf dem Blatt leer; die E-Rechnung nennt sie weiter (#2084) */
+    hidePrice: boolean("hide_price").notNull().default(false),
   },
   (t) => [
     index("invoice_lines_invoice").on(t.invoiceId),
@@ -1890,6 +1896,12 @@ export const quoteLines = pgTable(
     kind: text("kind", { enum: QUOTE_LINE_KINDS }),
     /** Arbeits-, Maschinen- und Fahrtkosten wie bei der Rechnung; geht in die Rechnung aus dem Angebot über (#712) */
     arbeitskosten: boolean("arbeitskosten").notNull().default(false),
+    /** Überschrift über der Position, nur auf dem Blatt (#2084); leer = keine */
+    heading: text("heading").notNull().default(""),
+    /** Zwischensumme nach der Position, nur auf dem Blatt: Beträge seit der vorigen (#2084) */
+    subtotalAfter: boolean("subtotal_after").notNull().default(false),
+    /** Einzelpreis, Betrag und Rabatt bleiben auf dem Blatt leer; die E-Rechnung nennt sie weiter (#2084) */
+    hidePrice: boolean("hide_price").notNull().default(false),
   },
   (t) => [
     check("quote_lines_discount", sql`${t.discountPercent} is null or ${t.discountAmount} is null`),
@@ -4225,6 +4237,10 @@ export const recurringInvoices = pgTable(
           taxRate: BasisPoints;
           /** § 35a EStG (#712); fehlt bei Vorlagen von vor dem Feld */
           arbeitskosten?: boolean;
+          /** Überschrift, Zwischensumme und ausgeblendeter Preis auf dem Blatt (#2084); fehlen bei Vorlagen von vor den Feldern */
+          heading?: string;
+          subtotalAfter?: boolean;
+          hidePrice?: boolean;
         }[]
       >()
       .notNull(),

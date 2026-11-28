@@ -106,6 +106,20 @@ Der Zeilenbetrag ist Menge mal Einzelpreis, kaufmännisch auf Cent gerundet. Bei
 
 Die Einheiten gehen mit ihren UN/ECE-Codes ins XML (`HUR`, `DAY`, `MON`, `H87`, `LS`, `KMT`), eigene mit dem Code, der bei ihnen angelegt ist.
 
+### Überschriften, Zwischensummen und Paketpreise
+
+Das Menü `⋯` an jeder Position gliedert das PDF, etwa für ein Paket aus mehreren Leistungen, das der Kunde nur zusammen bezahlt:
+
+- **Überschrift davor:** ein eigenes Feld über der Position, im PDF eine eigene Zeile über ihr, z. B. „Paket Website“. Leer gelassen steht keine da.
+- **Zwischensumme danach:** im PDF eine Zeile „Zwischensumme“ unter der Position mit der Summe der Beträge seit der vorigen Zwischensumme, sonst seit der ersten Position, so wie sie in der Spalte Betrag stehen (nach Positionsrabatt). Der Editor zeigt sie schon unter der Position.
+- **Preis im PDF ausblenden:** Einzelpreis, Betrag und Rabatt der Position bleiben im PDF leer; Menge, Einheit und Steuersatz stehen da. Die Position zählt wie jede andere in Zwischensumme und Summen.
+
+Die drei Angaben ändern nur das Blatt. Beträge, Umsatzsteuer, Buchung und E-Rechnung bleiben, wie sie ohne sie wären: Das XML nennt jede Position mit Einzelpreis (BT-146) und Betrag (BT-131), die EN 16931 verlangt sie, und Überschriften und Zwischensummen sind darin keine Positionen. Wer den ZUGFeRD-Anhang oder die XRechnung öffnet, sieht also auch die ausgeblendeten Preise; das steht im Editor an jeder solchen Position. Soll ein Preis auch dort nicht stehen, schreib das Paket als eine Position und seine Teile in den **Text zur Position** (BT-154).
+
+Einzelpreise sind keine Pflichtangabe einer Rechnung: [§ 14 Abs. 4 Satz 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html) verlangt Menge und Art der Leistung (Nr. 5) und das nach Steuersätzen aufgeschlüsselte Entgelt (Nr. 7), ebenso [Abschnitt 14.5 Abs. 15 und 18 UStAE](https://ao.bundesfinanzministerium.de/usth/2024/A-Umsatzsteuergesetz/IV-Steuer-und-Vorsteuer/Paragraf-14/ae-14-5.html). Bei ZUGFeRD sind die Daten im XML der führende Teil, ergänzende Informationen im Bildteil wie Überschriften und Zwischensummen beanstandet die Finanzverwaltung nicht (Abschnitt 14.4 Abs. 3 und 14c.1 Abs. 4a UStAE in der Fassung des [BMF-Schreibens vom 15.10.2025](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-10-15-einfuehrung-obligatorische-e-rechnung.html)).
+
+Storno, Rechnungskorrektur, Kopie, Rechnung aus einem Angebot und Serienrechnung übernehmen die Gliederung, die REST-API liest und schreibt sie je Position (`heading`, `subtotalAfter`, `hidePrice`). Auf dem Lieferschein stehen die Überschriften, Zwischensummen nicht, weil er keine Preise hat. Eigene Layouts blenden Preise ohne Änderung aus; Überschriften und Zwischensummen zeigen sie, wenn sie die Felder `lines[].heading` und `lines[].subtotal` nutzen ([Eigene Belegvorlagen](belegvorlagen.md#felder)).
+
 ### Eigene Einheiten
 
 Unter **Einstellungen › Rechnungen › Einheiten** legst du weitere Einheiten an, etwa `UE` für eine Unterrichtseinheit oder `m²`, `lfm` und `kg` im Handwerk. Danach stehen sie in Artikeln, Rechnungen, Angeboten und Serienrechnungen zur Auswahl.

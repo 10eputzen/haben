@@ -18,19 +18,39 @@ export function InvoiceEditorPreview({ input, alreadyPaid, revision }: { input: 
   const quote = input.kind === "angebot";
   const lines = input.lines
     .filter((line) => line.valid)
-    .map(({ description, detail, itemNumber, quantity, unit, unitPrice, taxRate, discount, kind, deductionOf, arbeitskosten }) => ({
-      description,
-      detail: detail ?? "",
-      itemNumber: itemNumber ?? "",
-      quantity,
-      unit,
-      unitPrice,
-      taxRate,
-      discount: discount ?? null,
-      kind: quote ? (kind ?? null) : null,
-      arbeitskosten: arbeitskosten ?? false,
-      ...(deductionOf ? { deductionOf } : {}),
-    }));
+    .map(
+      ({
+        description,
+        detail,
+        itemNumber,
+        quantity,
+        unit,
+        unitPrice,
+        taxRate,
+        discount,
+        kind,
+        deductionOf,
+        arbeitskosten,
+        heading,
+        subtotalAfter,
+        hidePrice,
+      }) => ({
+        description,
+        detail: detail ?? "",
+        itemNumber: itemNumber ?? "",
+        quantity,
+        unit,
+        unitPrice,
+        taxRate,
+        discount: discount ?? null,
+        kind: quote ? (kind ?? null) : null,
+        arbeitskosten: arbeitskosten ?? false,
+        heading: heading ?? "",
+        subtotalAfter: subtotalAfter ?? false,
+        hidePrice: hidePrice ?? false,
+        ...(deductionOf ? { deductionOf } : {}),
+      }),
+    );
   return (
     <RenderedSheet
       label={quote ? "Vorschau des Angebots" : "Vorschau der Rechnung"}

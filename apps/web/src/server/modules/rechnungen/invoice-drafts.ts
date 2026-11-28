@@ -35,6 +35,7 @@ import { correctionBasis, correctionTaxes, euroTaxes, storeInvoiceTaxes, type Co
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 import { draftMandateProblem, paymentColumns } from "./lastschrift.ts";
 import { customerChangeProblem } from "./leistungen-kunde.ts";
+import { lineLayout } from "./draft-line.ts";
 import { referenceColumns } from "./order-references.ts";
 import { assertQuotesLocked, checkQuote, lockQuotes, quotesTouching, syncQuoteBilling } from "./quote-billing.ts";
 import { defaultSkonto } from "./skonto.ts";
@@ -57,6 +58,7 @@ function lineRows(invoiceId: string, lines: LineInput[], lineNets: number[]) {
     deductionOf: line.deductionOf ?? null,
     ...discountColumns(line.discount),
     arbeitskosten: line.arbeitskosten ?? false,
+    ...lineLayout(line),
   }));
 }
 
@@ -80,6 +82,7 @@ export const lineInputOf = (line: InvoiceLine): LineInput => ({
   taxRate: line.taxRate as 1900 | 700 | 0,
   discount: discountFromColumns(line.discountPercent, line.discountAmount),
   arbeitskosten: line.arbeitskosten,
+  ...lineLayout(line),
 });
 
 /** Positionen und Steuerzeilen eines Entwurfs speichern, wie sie draftValues berechnet hat */
