@@ -268,3 +268,34 @@ describe("Anbieter der Auslesung", () => {
     expect(describeExtractionError(new ExtractionError(message, "schema"))).toBe(message);
   });
 });
+
+describe("Belegzeilen aus der KI-Auslesung (#1975)", () => {
+  const dreiZeilen = {
+    ...base,
+    betraege: [{ steuersatz: "19" as const, netto: "120.00", steuer: "22.80" }],
+    brutto: "142.80",
+    positionen: [
+      { beschreibung: "Server A", steuersatz: "19" as const, netto: "50.00" },
+      { beschreibung: "Server B", steuersatz: "19" as const, netto: "40.00" },
+      { beschreibung: "Montage", steuersatz: "19" as const, netto: "30.00" },
+    ],
+  };
+
+  it("gibt drei erkannte Zeilen als drei Positionen weiter, nicht als eine Summe", () => {
+    const felder = toFields(dreiZeilen);
+    expect(felder.positionen).toHaveLength(3);
+    expect(felder.positionen?.map((p) => p.net)).toEqual([5000, 4000, 3000]);
+    expect(felder.positionen?.map((p) => p.description)).toEqual(["Server A", "Server B", "Montage"]);
+  });
+
+  it("lässt die Summe je Steuersatz daneben stehen, damit die Gegenprobe möglich bleibt", () => {
+    const felder = toFields(dreiZeilen);
+    expect(felder.amounts).toEqual([{ taxRate: 1900, net: 12000, tax: 2280 }]);
+  });
+
+  it("ohne erkannte Zeilen bleibt es bei der Summe je Steuersatz", () => {
+    const felder = toFields({ ...base, betraege: [{ steuersatz: "19", netto: "32.40", steuer: "6.16" }], brutto: "38.56" });
+    expect(felder.positionen ?? []).toHaveLength(0);
+    expect(felder.amounts).toHaveLength(1);
+  });
+});

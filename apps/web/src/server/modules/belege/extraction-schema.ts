@@ -40,6 +40,18 @@ export const extractionSchema = z.object({
     )
     .describe("Je Steuersatz eine Zeile, positive Beträge"),
   brutto: z.string().nullable().describe("Gesamtbetrag, Dezimalpunkt"),
+  // Belegzeilen, wie sie auf dem Papier stehen (#1975). Ohne sie gilt weiter die Summe je Steuersatz.
+  positionen: z
+    .array(
+      z.object({
+        beschreibung: z.string().describe("Was auf der Zeile steht, kurz, z. B. Produkt- oder Leistungsname"),
+        steuersatz: z.enum(["19", "7", "0"]),
+        netto: z.string().describe("Nettobetrag dieser Zeile, Dezimalpunkt, z. B. 42.13"),
+      }),
+    )
+    .nullable()
+    .default(null)
+    .describe("Die erkennbaren Zeilen des Belegs; null, wenn der Beleg keine Zeilen erkennen lässt"),
   kategorie: z.enum(BELEGKATEGORIEN),
   // § 13b steht als Hinweis auf dem Beleg; die Wahl am Beleg bleibt bestehen und geht vor
   reverseCharge: z
@@ -67,6 +79,11 @@ export interface ExtractedFields {
   /** § 13b aus dem Beleg, nur als Vorschlag; eine Wahl am Beleg gilt weiter */
   reverseCharge?: (typeof SELF_ASSESSED_TAX_KEYS)[number] | null;
   amounts: { taxRate: 1900 | 700 | 0; net: Cents; tax: Cents }[];
+  /**
+   * Belegzeilen, wenn die Auslesung sie erkannt hat (#1975); ohne sie gilt eine Position je Steuersatz.
+   * Die Steuer je Zeile rechnet Haben aus dem Netto, sie steht nicht auf dem Beleg.
+   */
+  positionen?: { description: string; taxRate: 1900 | 700 | 0; net: Cents }[];
   warnings: string[];
 }
 
@@ -190,6 +207,36 @@ export function toFields(extraction: Extraction): ExtractedFields {
   }
   if (currency !== "EUR") warnings.push(`Währung ${currency}: bitte den Umrechnungskurs eintragen`);
   if (extraction.hinweis) warnings.push(extraction.hinweis.slice(0, 500));
+  // Belegzeilen (#1975): nur übernehmen, wenn jede Zeile lesbar ist und die Summen je Steuersatz zur ausgewiesenen
+  // Summe passen. Sonst bliebe eine Aufteilung stehen, die dem Beleg widerspricht; dann gilt weiter die Summe je Satz.
+  const zeilen: { description: string; taxRate: 1900 | 700 | 0; net: Cents }[] = [];
+  let zeilenBrauchbar = (extraction.positionen?.length ?? 0) > 0;
+  for (const zeile of extraction.positionen ?? []) {
+    const net = decimalToCentsGerundet(zeile.netto);
+    const beschreibung = zeile.beschreibung.trim().slice(0, 200);
+    if (net === null || beschreibung === "") {
+      zeilenBrauchbar = false;
+      warnings.push(`Belegzeile nicht lesbar: ${zeile.beschreibung.slice(0, 60)}`);
+      continue;
+    }
+    if (net.gerundet) warnings.push(`Belegzeile ${beschreibung} mit mehr als zwei Nachkommastellen, auf ${betrag(net.cents)} gerundet`);
+    zeilen.push({
+      description: beschreibung,
+      taxRate: (Number(zeile.steuersatz) * 100) as 1900 | 700 | 0,
+      net: sign * Math.abs(net.cents),
+    });
+  }
+  if (zeilenBrauchbar) {
+    // Gegenprobe je Steuersatz: die Zeilen müssen die ausgewiesene Summe ergeben, sonst ist eine Zeile verloren gegangen
+    const jeSatz = new Map<number, Cents>();
+    for (const zeile of zeilen) jeSatz.set(zeile.taxRate, (jeSatz.get(zeile.taxRate) ?? 0) + zeile.net);
+    for (const a of amounts) {
+      if ((jeSatz.get(a.taxRate) ?? 0) !== a.net) {
+        zeilenBrauchbar = false;
+        warnings.push(`Belegzeilen passen nicht zur Summe bei ${a.taxRate / 100} %: Zeilen ${betrag(jeSatz.get(a.taxRate) ?? 0)}, Beleg ${betrag(a.net)}`);
+      }
+    }
+  }
   // Längen wie im Beleg-Formular (documentInputSchema)
   return {
     supplierName: extraction.lieferant?.trim().slice(0, 200) ?? "",
@@ -203,6 +250,7 @@ export function toFields(extraction: Extraction): ExtractedFields {
     category: extraction.kategorie,
     reverseCharge,
     amounts,
+    ...(zeilenBrauchbar ? { positionen: zeilen } : {}),
     warnings,
   };
 }
