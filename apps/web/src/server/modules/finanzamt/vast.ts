@@ -37,9 +37,7 @@ export async function fetchVastBelege(actor: string, client: ElsterClient, optio
   const { test, herstellerId, pfx, pin } = await prepareAbruf(client, options);
   const person = company.taxpayer[options.person];
   if (!person) {
-    throw new FinanzamtError(
-      options.person === "a" ? "Persönliche Angaben fehlen (Einstellungen → Steuerpflichtige Person)." : "Angaben zum Ehegatten fehlen (Einstellungen).",
-    );
+    throw new FinanzamtError(`${options.person === "a" ? "Persönliche Angaben" : "Angaben zum Ehegatten"} fehlen (Einstellungen › Persönliche Angaben).`);
   }
   const datenlieferant = `${company.taxpayer.a?.vorname ?? ""} ${company.taxpayer.a?.name ?? ""}`.trim() || company.name || "Haben";
 

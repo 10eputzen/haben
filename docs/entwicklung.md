@@ -134,7 +134,7 @@ Projektname und Ports gelten für jeden Befehl dieser Umgebung, auch für `run`,
 | `bun run --cwd apps/elster-helfer build` | Baut die Erweiterung „Haben für Mein ELSTER“ nach `apps/elster-helfer/dist`; diesen Ordner lädt Chrome als entpackte Erweiterung |
 | `bun scripts/prs/rangliste.ts` | Vorschlag für die Rangliste der offenen Pull Requests (Skill `prs-abarbeiten`), mit `gh` |
 | `bun scripts/release/vorschau.ts` | Vorschau auf das nächste Release: Art, Commits, Issues, die es schließt, und Hinweise (Skill `release`), nur mit git |
-| `bun run docs:social-preview` | Rendert `scripts/social-preview/social-preview.html` nach `docs/social-preview.png` (1280 × 640, Bild für Settings → Social preview) |
+| `bun run docs:social-preview` | Rendert `scripts/social-preview/social-preview.html` nach `docs/social-preview.png` (1280 × 640, Bild für Settings › Social preview) |
 | `bun run docs:hero` | Rendert `scripts/hero/hero.html` nach `docs/hero-hell.png` und `docs/hero-dunkel.png` (1280 × 360 bei doppelter Auflösung, Bild oben in der README; Slogan in IBM Plex Serif aus `packages/einvoice/fonts`) |
 
 Seiten der Doku:
@@ -263,7 +263,7 @@ Die Bilder in README und Doku (`docs/screenshot-*.png`) nimmt `e2e/zz-doku-scree
 E2E_DATABASE_URL=postgres://haben@localhost:5432/haben_e2e bun run docs:screenshots
 ```
 
-Nach einer Änderung am Aussehen startet man auf dem Branch den Workflow **Update screenshots** (Actions → Run workflow): Er nimmt die Bilder im Playwright-Image auf und committet, was sich geändert hat.
+Nach einer Änderung am Aussehen startet man auf dem Branch den Workflow **Update screenshots** (Actions › Run workflow): Er nimmt die Bilder im Playwright-Image auf und committet, was sich geändert hat.
 
 ## Migrationen
 
@@ -393,13 +393,13 @@ Ein Tag `vX.Y.Z` veröffentlicht eine Version über `.github/workflows/release.y
 3. Das Image geht für `linux/amd64` und `linux/arm64` als `:x.y.z`, `:x.y` und `:latest` nach Docker Hub (`tristanteu/haben`) und GHCR (`ghcr.io/speicherstadt/haben`).
 4. Danach entsteht das GitHub-Release mit erzeugten Notizen und der Erweiterung „Haben für Mein ELSTER“ als ZIP. Der Job `sollbestand` hängt den Sollbestand der Sperren als `haben-sollbestand-X.Y.Z.json` an und schreibt seine Prüfsumme in die Notizen ([Manipulationserkennung](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel)). Über die Notizen kommen von Hand die [Hinweise für das Release](mitwirken.md#branches-titel-und-commits) aus den Pull Requests. Eine fertige Version schließt die umgesetzten Issues (siehe [Branches, Titel und Commits](mitwirken.md#branches-titel-und-commits)).
 
-Den Tag legt Actions → *Bump version* (`bump.yml`) mit patch, minor oder major an: Er committet `Release vX.Y.Z` auf `main` und taggt, mit dem Deploy Key aus `BUMP_DEPLOY_KEY`, der auf der Bypass-Liste des Rulesets steht ([firsttris/workflows](https://github.com/firsttris/workflows#bump-version)). Wer selbst auf der Bypass-Liste steht, kann lokal `bun run release:patch` (oder `:minor`, `:major`) nehmen. Von Hand gestartet (Actions → Release → Run workflow) veröffentlicht der Workflow nur `:edge`, ohne Release.
+Den Tag legt Actions › *Bump version* (`bump.yml`) mit patch, minor oder major an: Er committet `Release vX.Y.Z` auf `main` und taggt, mit dem Deploy Key aus `BUMP_DEPLOY_KEY`, der auf der Bypass-Liste des Rulesets steht ([firsttris/workflows](https://github.com/firsttris/workflows#bump-version)). Wer selbst auf der Bypass-Liste steht, kann lokal `bun run release:patch` (oder `:minor`, `:major`) nehmen. Von Hand gestartet (Actions › Release › Run workflow) veröffentlicht der Workflow nur `:edge`, ohne Release.
 
 Secrets: `DOCKER_PAT` (Docker-Hub-Token mit Schreibrecht für `tristanteu/haben`); für GHCR reicht `GITHUB_TOKEN`, das Paket muss nach dem ersten Push einmal auf öffentlich gestellt werden.
 
 ### Paket `@firsttris/gobd-kern`
 
-`packages/gobd-kern` erscheint unabhängig von der App als Datei an einem GitHub-Release, damit auch andere Apps es nutzen, ohne npm ([#935](https://github.com/Speicherstadt/haben/issues/935)): Version in `packages/gobd-kern/package.json` erhöhen und mergen, dann Actions → *GoBD-Kern als Release* → Run workflow auf `main`. `.github/workflows/gobd-kern-release.yml` lehnt eine schon vorhandene Version ab, führt Typecheck und die Tests des Pakets gegen Postgres aus, baut `firsttris-gobd-kern-X.Y.Z.tgz` und legt Tag und Release `gobd-kern-vX.Y.Z` an, nicht als „Latest“. Ein anderes Projekt installiert es mit `bun add https://github.com/Speicherstadt/haben/releases/download/gobd-kern-vX.Y.Z/firsttris-gobd-kern-X.Y.Z.tgz`; `bun.lock` hält den Hash der Datei fest. Das Paket enthält TypeScript-Quellen, für Bun und Bundler wie Vite, und bleibt `private`, damit es nicht versehentlich auf npm landet.
+`packages/gobd-kern` erscheint unabhängig von der App als Datei an einem GitHub-Release, damit auch andere Apps es nutzen, ohne npm ([#935](https://github.com/Speicherstadt/haben/issues/935)): Version in `packages/gobd-kern/package.json` erhöhen und mergen, dann Actions › *GoBD-Kern als Release* › Run workflow auf `main`. `.github/workflows/gobd-kern-release.yml` lehnt eine schon vorhandene Version ab, führt Typecheck und die Tests des Pakets gegen Postgres aus, baut `firsttris-gobd-kern-X.Y.Z.tgz` und legt Tag und Release `gobd-kern-vX.Y.Z` an, nicht als „Latest“. Ein anderes Projekt installiert es mit `bun add https://github.com/Speicherstadt/haben/releases/download/gobd-kern-vX.Y.Z/firsttris-gobd-kern-X.Y.Z.tgz`; `bun.lock` hält den Hash der Datei fest. Das Paket enthält TypeScript-Quellen, für Bun und Bundler wie Vite, und bleibt `private`, damit es nicht versehentlich auf npm landet.
 
 ### Release Candidates
 

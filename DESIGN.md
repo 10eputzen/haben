@@ -202,6 +202,8 @@ Der Eyebrow über dem Titel einer Seite in einer Menügruppe ist der Name dieser
 - Die Weiterleitungen (Jahresabschluss, Jahreserklärung, Umsatzsteuer): Der Eyebrow steht von Hand auf ihrer Zielseite.
 - Die Tabs Mahnwesen und Wiederkehrend der Rechnungen zeigen „Rechnungen › Mahnwesen“ und „Rechnungen › Wiederkehrend“, die Elternseite als Link.
 
+**Pfade:** Ein Weg durch Menü und Bereiche trennt die Stufen mit „›“ wie der Eyebrow, in der Oberfläche ebenso wie in Meldungen, Mails, Exporten, REST-API, MCP und Doku, auch bei Menüs anderer Programme („Einstellungen › Benutzer“ in sevDesk). „→“ steht nur für „wird zu“ („Anfang → Ende des Jahres“).
+
 Ein Fachbegriff, der Orientierung gibt, steht nicht im Eyebrow, sondern in einem Satz unter dem Kopf (`<p className="muted small">`); eine längere Einleitung, die es auf einer Seite schon gibt, bleibt, und der Begriff steht dann in ihrem ersten Satz oder in einem eigenen davor.
 
 Eine leere Liste, die man von Hand füllt, nennt kurz, was hier entsteht:
