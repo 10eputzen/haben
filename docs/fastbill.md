@@ -13,9 +13,6 @@ Für eine GmbH oder UG gilt dasselbe wie beim [Umzug aus Lexoffice](lexoffice.md
 
 Abgerufene Belege landen im selben unveränderlichen Archiv wie die aus Lexoffice und sevDesk. Abgleich je Jahr, offene Posten, die Ansicht **Belege**, die [Kontaktseite](kontakte.md#rechnungen-und-belege-am-kontakt) und der Jahresexport behandeln alle Quellen gleich.
 
-> [!WARNING]
-> Der Abruf ist gegen die [API-Dokumentation von FastBill](https://apidocs.fastbill.com/) gebaut, mit nachgestellten Antworten getestet und einmal vollständig gegen ein echtes Konto gelaufen (November 2026). Prüfe nach dem Abruf den Abgleich je Jahr und kündige erst, wenn er für jedes Jahr aufgeht.
-
 ## Voraussetzungen
 
 - Die **Login-E-Mail** deines FastBill-Kontos und den **API-Schlüssel** aus den Einstellungen deines Kontos in FastBill. Die API meldet sich mit beiden an (Basic Auth).
