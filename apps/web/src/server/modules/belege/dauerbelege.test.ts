@@ -560,7 +560,8 @@ describe.skipIf(!testDatabaseUrl)("Dauerbelege (Postgres)", () => {
       const gebucht = await salden(neu.id);
       expect(gebucht).toEqual(await salden(alt));
       // Gegenrechnung: 5,70 € Vorsteuer, 30,00 € Aufwand Telefon, 11,90 € Entnahme brutto
-      const konten = kontenrahmen === "SKR03" ? { vorsteuer: "1576", telefon: "4920", entnahme: "1800" } : { vorsteuer: "1406", telefon: "6805", entnahme: "2100" };
+      const konten =
+        kontenrahmen === "SKR03" ? { vorsteuer: "1576", telefon: "4920", entnahme: "1800" } : { vorsteuer: "1406", telefon: "6805", entnahme: "2100" };
       expect(gebucht.filter((z) => Object.values(konten).includes(z.account as string))).toEqual(
         [
           { account: konten.vorsteuer, saldo: 570 },

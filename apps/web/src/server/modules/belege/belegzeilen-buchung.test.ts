@@ -200,7 +200,14 @@ describe.skipIf(!testDatabaseUrl)("Belegzeilen buchen wie die Summe je Steuersat
   it("Fremdwährung mit Zeilen: die Positionen stehen in Euro, wie die Beträge des Belegs", async () => {
     await firma("SKR03", "soll");
     await sql`insert into exchange_rates (currency, month, rate, source) values ('USD', '2026-09', 1.0812, 'bmf')`;
-    const usd = { ...basis, supplierName: "DigitalOcean LLC", supplierUstId: "", category: "edv" as const, currency: "USD", amounts: [{ taxRate: 0 as const, net: 10_000, tax: 0 }] };
+    const usd = {
+      ...basis,
+      supplierName: "DigitalOcean LLC",
+      supplierUstId: "",
+      category: "edv" as const,
+      currency: "USD",
+      amounts: [{ taxRate: 0 as const, net: 10_000, tax: 0 }],
+    };
     const mit = await hochladen({
       ...usd,
       positionen: [
@@ -219,7 +226,14 @@ describe.skipIf(!testDatabaseUrl)("Belegzeilen buchen wie die Summe je Steuersat
   it("Fremdwährung mit Zeilen und Privatanteil: Netto laut Beleg je Position, auch an der Entnahme", async () => {
     await firma("SKR03", "soll", { edv: 25 });
     await sql`insert into exchange_rates (currency, month, rate, source) values ('USD', '2026-09', 1.0812, 'bmf')`;
-    const usd = { ...basis, supplierName: "DigitalOcean LLC", supplierUstId: "", category: "edv" as const, currency: "USD", amounts: [{ taxRate: 0 as const, net: 10_000, tax: 0 }] };
+    const usd = {
+      ...basis,
+      supplierName: "DigitalOcean LLC",
+      supplierUstId: "",
+      category: "edv" as const,
+      currency: "USD",
+      amounts: [{ taxRate: 0 as const, net: 10_000, tax: 0 }],
+    };
     const mit = await hochladen({
       ...usd,
       positionen: [

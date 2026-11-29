@@ -40,7 +40,13 @@ export function parseSplitRows(
     description: row.description,
   }));
   if (parsed.some((p) => p.category === "" || p.net === null)) return null;
-  return parsed.map((p) => ({ category: p.category as ExpenseCategory, taxRate: p.taxRate, net: p.net!, ownAccountId: p.ownAccountId, description: p.description }));
+  return parsed.map((p) => ({
+    category: p.category as ExpenseCategory,
+    taxRate: p.taxRate,
+    net: p.net!,
+    ownAccountId: p.ownAccountId,
+    description: p.description,
+  }));
 }
 
 const percent = (rate: number) => `${rate / 100} %`;
