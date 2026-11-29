@@ -14,7 +14,7 @@ import { desc, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { einlagekontoJahr } from "../ausschuettung/index.ts";
-import { jahresabschluss } from "../buchhaltung/index.ts";
+import { jahresabschluss } from "../jahresabschluss/index.ts";
 import { PRODUKT_VERSION, uebermitteln } from "../elster/index.ts";
 import { companyIssues, loadCompany, type Company } from "../stammdaten/index.ts";
 import { kapgErklaerungAngaben, kapgSteuernJahr, KoerperschaftError, type KapgErklaerungAngaben } from "../koerperschaft/index.ts";

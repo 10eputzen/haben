@@ -12,7 +12,7 @@ describe.skipIf(!testDatabaseUrl)("Erklärungen der GmbH (Postgres)", () => {
   let erklaerung: typeof import("./kapg-erklaerung.ts");
   let kst: typeof import("../koerperschaft/koerperschaft.ts");
   let ledger: typeof import("../buchhaltung/ledger.ts");
-  let abschluss: typeof import("../buchhaltung/abschluss.ts");
+  let abschluss: typeof import("../jahresabschluss/abschluss.ts");
   let crypto: typeof import("../../crypto.ts");
   const actor = "test-user";
   const today = "2026-02-10";
@@ -22,7 +22,7 @@ describe.skipIf(!testDatabaseUrl)("Erklärungen der GmbH (Postgres)", () => {
     erklaerung = await import("./kapg-erklaerung.ts");
     kst = await import("../koerperschaft/koerperschaft.ts");
     ledger = await import("../buchhaltung/ledger.ts");
-    abschluss = await import("../buchhaltung/abschluss.ts");
+    abschluss = await import("../jahresabschluss/abschluss.ts");
     crypto = await import("../../crypto.ts");
   }, 30_000);
 

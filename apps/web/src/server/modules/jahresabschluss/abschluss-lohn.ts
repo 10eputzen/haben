@@ -1,0 +1,81 @@
+import { type Bundesland, monatsgrenzen } from "@haben/core";
+import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
+import { schema, type Db, type Tx } from "../../db/index.ts";
+import { berechne, type Employee } from "../lohn/index.ts";
+import type { AbschlussHinweis } from "./abschluss.ts";
+
+type Abrechnung = { year: number; month: number; lockedAt: Date | null; storno: string | null };
+const zeitraum = (p: { year: number; month: number }) => p.year * 12 + p.month;
+
+/** Entscheidung in #2120: https://github.com/Speicherstadt/haben/issues/2120#issuecomment-7258177268 */
+function hinweiseProPerson(e: Employee, year: number, land: Bundesland | null, slips: Abrechnung[]): AbschlussHinweis[] {
+  // Auch stornierte Festschreibungen markieren den Beginn; ein Storno macht frühere Haben-Monate nicht extern.
+  const beginn = Math.min(...slips.filter((p) => p.lockedAt).map(zeitraum));
+  const fehlend: string[] = [];
+  const extern: string[] = [];
+  const issues: AbschlussHinweis[] = [];
+  const name = `${e.vorname} ${e.nachname}: Lohn ${year}`;
+  for (let month = 1; month <= 12; month++) {
+    const mm = String(month).padStart(2, "0");
+    const vorhanden = slips.filter((p) => p.year === year && p.month === month);
+    if (vorhanden.length) {
+      const aktuell = vorhanden.filter((p) => !p.storno);
+      if (aktuell.length !== 1 || !aktuell[0]?.lockedAt) fehlend.push(mm);
+      continue;
+    }
+    const { erster, letzter } = monatsgrenzen(year, month);
+    if (e.eintritt > letzter || (e.austritt && e.austritt < erster)) continue;
+    if (zeitraum({ year, month }) < beginn) {
+      extern.push(mm);
+      continue;
+    }
+    // Derselbe Rechenweg wie „Monat abrechnen“, einschließlich Statusfeststellung und fehlender Jahreswerte.
+    const r = land ? berechne(e, year, month, land) : null;
+    if (r?.ok) fehlend.push(mm);
+    else issues.push({ tone: "hinweis", text: `${name}, Monat ${mm}: ${r?.meldung ?? "In den Firmendaten fehlt das Bundesland."} Externe Abrechnung prüfen.` });
+  }
+  if (extern.length) {
+    issues.unshift({ tone: "hinweis", text: `${name} für Monat ${extern.join(", ")} gilt als extern; die externe Abrechnung ist hier nicht geprüft.` });
+  }
+  if (fehlend.length) issues.unshift({ tone: "fehler", text: `${name} fehlt oder ist noch nicht endgültig für Monat ${fehlend.join(", ")}.` });
+  return issues;
+}
+
+/** Offene Haben-Abrechnungen sperren; externe und nicht abrechenbare Beschäftigungsmonate bleiben Hinweise. */
+export async function lohnAbschlussHinweise(year: number, land: Bundesland | null, q: Db | Tx): Promise<AbschlussHinweis[]> {
+  const e = schema.employees;
+  const p = schema.payslips;
+  const c = schema.payslipCancellations;
+  const employees = await q
+    .select()
+    .from(e)
+    .where(
+      or(
+        and(lte(e.eintritt, `${year}-12-31`), or(isNull(e.austritt), gte(e.austritt, `${year}-01-01`))),
+        // Bestehende Entwürfe und Stornos dürfen durch nachträglich geänderte Beschäftigungsdaten nicht verschwinden.
+        inArray(e.id, q.select({ id: p.employeeId }).from(p).where(eq(p.year, year))),
+      ),
+    );
+  if (!employees.length) return [];
+  const slips = await q
+    .select({ employeeId: p.employeeId, year: p.year, month: p.month, lockedAt: p.lockedAt, storno: c.id })
+    .from(p)
+    .leftJoin(c, eq(c.payslipId, p.id))
+    .where(
+      and(
+        lte(p.year, year),
+        inArray(
+          p.employeeId,
+          employees.map((e) => e.id),
+        ),
+      ),
+    );
+  return employees.flatMap((e) =>
+    hinweiseProPerson(
+      e,
+      year,
+      land,
+      slips.filter((p) => p.employeeId === e.id),
+    ),
+  );
+}

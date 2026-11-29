@@ -3,7 +3,8 @@ import { datevSalden, hasOpeningBalances, type DatevSaldenBooking } from "@haben
 import { eq, lte, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
-import { abschlussHinweise, accountName, type AbschlussHinweis } from "../buchhaltung/index.ts";
+import { accountName } from "../buchhaltung/index.ts";
+import { abschlussHinweise, type AbschlussHinweis } from "../jahresabschluss/index.ts";
 import { gespeicherteKapgAngaben } from "../koerperschaft/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 

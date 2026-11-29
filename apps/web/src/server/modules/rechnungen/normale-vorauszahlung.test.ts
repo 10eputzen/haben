@@ -131,8 +131,8 @@ describe.skipIf(!testDatabaseUrl)("Vorauszahlung auf normale EUR-Inlandsrechnung
       await tax(2025, 12, netPaid, taxPaid);
       await tax(2026, 1, mode === "soll" ? 70_000 - netPaid : 0, mode === "soll" ? 13_300 - taxPaid : 0);
 
-      const december = await accounting.jahresabschluss(2025, "2026-03-01");
-      const january = await accounting.jahresabschluss(2026, "2027-01-01");
+      const december = await (await import("../jahresabschluss/index.ts")).jahresabschluss(2025, "2026-03-01");
+      const january = await (await import("../jahresabschluss/index.ts")).jahresabschluss(2026, "2027-01-01");
       expect.soft(december.kapitalgesellschaft && december.report.guv.umsatzerloese).toBe(0);
       expect.soft(december.kapitalgesellschaft && december.report.bilanz["passiva.C"], "Anzahlung und USt als Verbindlichkeiten").toBe(paid);
       expect.soft(january.kapitalgesellschaft && january.report.guv.umsatzerloese).toBe(70_000);

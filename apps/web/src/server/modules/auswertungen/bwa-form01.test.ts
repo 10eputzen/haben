@@ -23,7 +23,7 @@ describe.skipIf(!testDatabaseUrl)("BWA nach DATEV-Form 01 (Postgres, #1380)", ()
   let konten: typeof import("../eigene-konten/index.ts");
   let buchhaltung: typeof import("../buchhaltung/index.ts");
   let manual: typeof import("../buchhaltung/manual.ts");
-  let abschluss: typeof import("../buchhaltung/abschluss.ts");
+  let abschluss: typeof import("../jahresabschluss/abschluss.ts");
   let bwa: typeof import("./bwa.ts");
   let form01: typeof import("./bwa-form01.ts");
   let bank: typeof import("../bank/index.ts");
@@ -39,7 +39,7 @@ describe.skipIf(!testDatabaseUrl)("BWA nach DATEV-Form 01 (Postgres, #1380)", ()
     konten = await import("../eigene-konten/index.ts");
     buchhaltung = await import("../buchhaltung/index.ts");
     manual = await import("../buchhaltung/manual.ts");
-    abschluss = await import("../buchhaltung/abschluss.ts");
+    abschluss = await import("../jahresabschluss/abschluss.ts");
     bwa = await import("./bwa.ts");
     form01 = await import("./bwa-form01.ts");
     bank = await import("../bank/index.ts");

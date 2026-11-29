@@ -19,6 +19,7 @@ export const SCHICHTEN = [
   "vollstaendigkeit",
   "umsatzsteuer",
   "lohn",
+  "jahresabschluss",
   "bank",
   "belege",
   "sv-meldungen",

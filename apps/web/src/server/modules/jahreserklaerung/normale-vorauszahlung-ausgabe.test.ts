@@ -24,7 +24,7 @@ describe.skipIf(!testDatabaseUrl)("Normale Vorauszahlung: Ausgaben und vorhanden
   let contacts: typeof import("../stammdaten/index.ts");
   let vat: typeof import("../umsatzsteuer/index.ts");
   let reports: typeof import("../auswertungen/index.ts");
-  let accounting: typeof import("../buchhaltung/index.ts");
+  let accounting: typeof import("../jahresabschluss/index.ts");
   let ebilanz: typeof import("./ebilanz.ts");
   let contactId: string;
   const actor = "normale-vorauszahlung-ausgabe-test";
@@ -40,7 +40,7 @@ describe.skipIf(!testDatabaseUrl)("Normale Vorauszahlung: Ausgaben und vorhanden
     contacts = await import("../stammdaten/index.ts");
     vat = await import("../umsatzsteuer/index.ts");
     reports = await import("../auswertungen/index.ts");
-    accounting = await import("../buchhaltung/index.ts");
+    accounting = await import("../jahresabschluss/index.ts");
     ebilanz = await import("./ebilanz.ts");
   });
   afterAll(async () => {

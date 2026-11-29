@@ -76,10 +76,12 @@ Hat die Bilanz eine Vorjahresspalte, steht der Vorjahresstichtag darunter; was d
 **Jahr abschließen:** Wenn die Steuerberatung den Abschluss freigegeben hat, schließt der Knopf **‹Jahr› abschließen** (etwa „2025 abschließen“) im Abschnitt **Jahr abschließen** das Jahr ab, nach einer Rückfrage mit Häkchen. Vorher muss das Jahr vorbei sein. Haben prüft zusätzlich:
 
 - Die AfA aller Anlagen und jeder Beleg mit Datum im Jahr sind gebucht.
-- Für jeden Beschäftigungsmonat zwischen Eintritt und Austritt liegt eine gültige, festgeschriebene Lohnabrechnung vor. Ein Entwurf oder Storno ohne festgeschriebenen Ersatz reicht nicht.
+- Ab dem ersten festgeschriebenen Abrechnungsmonat einer Person liegt für jeden Monat, den **Monat abrechnen** rechnen kann, eine gültige, festgeschriebene Lohnabrechnung vor. Vorhandene Entwürfe und Stornos ohne festgeschriebenen Ersatz sperren immer, auch vor diesem Beginn.
 - Die Vortragskonten sind ausgeglichen, jedes Konto mit Saldo ist der Bilanz oder GuV zugeordnet und Aktiva und Passiva stimmen überein.
 
-Fehlt etwas, nennt **Offene Punkte** den Grund und der Abschluss bleibt gesperrt. Danach:
+Teilmonate, nicht unterstützte Fälle, fehlende Jahreswerte und Monate vor der ersten Haben-Festschreibung stehen unter **Offene Punkte** als Hinweis; sie sperren nicht. Monate vor diesem Beginn gelten als extern. Haben bestätigt damit weder eine externe Abrechnung noch deren Buchung. Die Übernahme externer Lohnbuchungen ist [separat geplant](https://github.com/Speicherstadt/haben/issues/2159); Haben meldet nur selbst abgerechneten Lohn.
+
+Sperrende Fehler stehen ebenfalls unter **Offene Punkte**. Nach dem Abschluss:
 
 - nimmt das Jahr keine Buchung mehr an, auch keine Gegenbuchung. Das prüft das Hauptbuch und, auch für Schreiber an Haben vorbei, ein Trigger der Datenbank (`0098_jahresabschluss_trigger.sql`). Rückgängig machen lässt sich der Abschluss nicht; `year_closings` ist nur anhängbar.
 - hält Haben Zahl und Prüfwert der Buchungen des Jahres fest: SHA-256 über ID und Inhalt jeder Buchung samt Zeilen, gerechnet wie ihr Siegel. Die Seite rechnet ihn bei jedem Aufruf aus den aktuellen Daten nach und zeigt, ob die Buchungen seitdem unverändert sind. Der Abschluss selbst steht mit Prüfwert im Änderungsprotokoll und damit in der Hash-Kette.

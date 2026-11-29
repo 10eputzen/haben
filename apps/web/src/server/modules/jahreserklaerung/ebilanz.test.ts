@@ -14,7 +14,7 @@ describe.skipIf(!testDatabaseUrl)("E-Bilanz (Postgres)", () => {
   let manual: typeof import("../buchhaltung/manual.ts");
   let ledger: typeof import("../buchhaltung/ledger.ts");
   let assets: typeof import("../buchhaltung/assets.ts");
-  let abschluss: typeof import("../buchhaltung/abschluss.ts");
+  let abschluss: typeof import("../jahresabschluss/abschluss.ts");
   let stammdaten: typeof import("../stammdaten/index.ts");
   let crypto: typeof import("../../crypto.ts");
   let documents: typeof import("../belege/documents.ts");
@@ -27,7 +27,7 @@ describe.skipIf(!testDatabaseUrl)("E-Bilanz (Postgres)", () => {
     manual = await import("../buchhaltung/manual.ts");
     ledger = await import("../buchhaltung/ledger.ts");
     assets = await import("../buchhaltung/assets.ts");
-    abschluss = await import("../buchhaltung/abschluss.ts");
+    abschluss = await import("../jahresabschluss/abschluss.ts");
     stammdaten = await import("../stammdaten/index.ts");
     crypto = await import("../../crypto.ts");
     documents = await import("../belege/documents.ts");

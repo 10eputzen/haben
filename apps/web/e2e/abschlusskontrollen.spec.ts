@@ -4,7 +4,7 @@ import postgres from "postgres";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { einrichten, gehe } from "./einrichtung.ts";
 
-test("Fehlende Lohnabrechnung sperrt den Jahresabschluss mit einer Erklärung", async ({ page }) => {
+test("Externe Lohnmonate erscheinen als Hinweis und lassen den Jahresabschluss zu", async ({ page }) => {
   await einrichten(page);
   const firma = page.getByRole("form", { name: "Firmendaten" });
   await firma.getByLabel("Rechtsform").selectOption("gmbh");
@@ -22,7 +22,15 @@ test("Fehlende Lohnabrechnung sperrt den Jahresabschluss mit einer Erklärung", 
     await sql.end();
   }
   await gehe(page, "/abschluss/2025");
-  await expect(page.getByRole("region", { name: "Offene Punkte" })).toContainText("Max Beispiel: Lohn 2025 fehlt oder ist noch nicht endgültig für Monat 12.");
-  await expect(page.getByRole("button", { name: "2025 abschließen", exact: true })).toBeDisabled();
+  await expect(page.getByRole("region", { name: "Offene Punkte" })).toContainText(
+    "Max Beispiel: Lohn 2025 für Monat 12 gilt als extern; die externe Abrechnung ist hier nicht geprüft.",
+  );
+  await expect(page.getByRole("button", { name: "2025 abschließen", exact: true })).toBeEnabled();
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: "2025 abschließen", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Jahr 2025 endgültig abschließen?" });
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByRole("button", { name: "2025 abschließen", exact: true }).click();
+  await expect(page.getByText("Das Jahr 2025 ist abgeschlossen.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Jahr abschließen" })).toContainText("Die Buchungen sind seitdem unverändert.");
 });

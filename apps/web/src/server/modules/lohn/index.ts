@@ -10,6 +10,7 @@ export { employeeSchema, getEmployee, hasEmployees, listEmployees, LohnError, sa
 export { searchEmployees, type EmployeeHit } from "./search.ts";
 export {
   abrechnen,
+  berechne,
   abrechnenSchema,
   entwurfLoeschen,
   entwurfNeuBerechnen,

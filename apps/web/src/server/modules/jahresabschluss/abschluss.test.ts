@@ -5,16 +5,16 @@ import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 describe.skipIf(!testDatabaseUrl)("Jahresabschluss (Postgres)", () => {
   let sql: postgres.Sql;
   let abschluss: typeof import("./abschluss.ts");
-  let manual: typeof import("./manual.ts");
-  let ledger: typeof import("./ledger.ts");
+  let manual: typeof import("../buchhaltung/manual.ts");
+  let ledger: typeof import("../buchhaltung/ledger.ts");
   const actor = "test-user";
   const today = "2027-02-10";
 
   beforeAll(async () => {
     sql = await setupTestDb();
     abschluss = await import("./abschluss.ts");
-    manual = await import("./manual.ts");
-    ledger = await import("./ledger.ts");
+    manual = await import("../buchhaltung/manual.ts");
+    ledger = await import("../buchhaltung/ledger.ts");
   }, 30_000);
 
   afterAll(async () => {

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { closeYear, jahresabschluss } from "../modules/buchhaltung/index.ts";
+import { closeYear, jahresabschluss } from "../modules/jahresabschluss/index.ts";
 import { elsterClient, elsterMode, loadActiveCertificate } from "../modules/elster/index.ts";
 import {
   bilanzVermerkeFuer,
