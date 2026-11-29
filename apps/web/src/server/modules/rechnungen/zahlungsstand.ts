@@ -3,6 +3,7 @@ import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { invoicePaymentGroups } from "./advance-payment-group.ts";
 import { invoiceTotalsById } from "./invoice-taxes.ts";
+import { mixNachVerrechnungen } from "./verrechnung-steuermix.ts";
 
 /*
  * Zahlungsstand von Rechnungen und Belegen aus den Nebenbüchern der Bank (Zuordnungen, Ausbuchungen, Kassenbuch,
@@ -72,7 +73,8 @@ export async function invoiceWrittenOff(ids: string[], q: Db | Tx = db): Promise
 /**
  * Ausgebuchtes Entgelt einer Rechnung, gesamt und je Steuersatz: Skonto und Forderungsausfall, Gegenzeilen abgezogen.
  * Ohne Kursdifferenz, die nur den Euro-Betrag einer bezahlten Fremdwährungsforderung ausgleicht und kein Entgelt mindert.
- * Die Anteile je Satz wie in Voranmeldung und EÜR (recordedTaxShares): gespeichert, sonst nach dem Mix der Rechnung.
+ * Die Anteile je Satz wie in Voranmeldung und EÜR (recordedTaxShares): gespeichert, sonst nach dem Mix der Rechnung
+ * nach ihren Verrechnungen.
  */
 export async function invoiceEntgeltWrittenOff(id: string, q: Db | Tx = db): Promise<{ amount: number; shares: TaxShare[] }> {
   const rows = await q
@@ -81,9 +83,11 @@ export async function invoiceEntgeltWrittenOff(id: string, q: Db | Tx = db): Pro
     .where(and(eq(schema.writeOffs.invoiceId, id), inArray(schema.writeOffs.kind, ["skonto", "forderungsausfall"])));
   if (rows.length === 0) return { amount: 0, shares: [] };
   const totals = (await invoiceTotalsById([id], q)).get(id)!;
+  // Nach Verrechnungen gilt der Rest-Mix, wie in Voranmeldung, EÜR und Bankabgleich (mixNachVerrechnungen)
+  const mixe = (await mixNachVerrechnungen(new Map([[id, totals]]), q)).get(id) ?? [totals];
   const jeSatz = new Map<number, TaxShare>();
   for (const row of rows) {
-    for (const share of recordedTaxShares(totals, row.amount, row.taxSharesInvoiceId === id ? row.taxShares : null)) {
+    for (const share of recordedTaxShares(totals, row.amount, row.taxSharesInvoiceId === id ? row.taxShares : null, mixe)) {
       const bisher = jeSatz.get(share.rate) ?? { rate: share.rate, base: 0, tax: 0 };
       jeSatz.set(share.rate, { rate: share.rate, base: bisher.base + share.base, tax: bisher.tax + share.tax });
     }
