@@ -237,6 +237,16 @@ export function toFields(extraction: Extraction): ExtractedFields {
         warnings.push(`Belegzeilen passen nicht zur Summe bei ${a.taxRate / 100} %: Zeilen ${betrag(jeSatz.get(a.taxRate) ?? 0)}, Beleg ${betrag(a.net)}`);
       }
     }
+    // Und die Gegenrichtung: eine Zeile mit einem Satz, den der Beleg nicht ausweist, gehört zu keiner Summe. Ohne
+    // diese Prüfung rutschte sie durch (der Vergleich oben läuft nur über die ausgewiesenen Sätze), der Beleg wäre
+    // gespeichert, aber mit einem Satz ohne Betrag nicht buchbar.
+    const ausgewiesen = new Set(amounts.map((a) => a.taxRate));
+    for (const zeile of zeilen) {
+      if (!ausgewiesen.has(zeile.taxRate)) {
+        zeilenBrauchbar = false;
+        warnings.push(`Belegzeile „${zeile.description}“ zu ${zeile.taxRate / 100} % gehört zu keinem ausgewiesenen Steuersatz`);
+      }
+    }
   }
   // Längen wie im Beleg-Formular (documentInputSchema)
   return {

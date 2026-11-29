@@ -312,3 +312,31 @@ describe("Anweisung an das Modell (#1975)", () => {
     expect(EXTRACTION_INSTRUCTIONS).toMatch(/auf null/);
   });
 });
+
+describe("Gegenprobe der Belegzeilen (#1975)", () => {
+  it("verwirft Zeilen mit einem Steuersatz, den der Beleg nicht ausweist", () => {
+    // Der Review hat den Fall gemessen: Zeilen 150,00 gegen Beleg 100,00, weil die 7-%-Zeile zu keinem
+    // ausgewiesenen Satz gehörte und die Gegenprobe nur über die Sätze aus betraege lief.
+    const felder = toFields({
+      ...base,
+      betraege: [{ steuersatz: "19" as const, netto: "100.00", steuer: "19.00" }],
+      brutto: "119.00",
+      positionen: [
+        { beschreibung: "Server", steuersatz: "19" as const, netto: "100.00" },
+        { beschreibung: "Zubehör", steuersatz: "7" as const, netto: "50.00" },
+      ],
+    });
+    expect(felder.positionen ?? []).toHaveLength(0);
+    expect(felder.warnings.some((w) => w.includes("keinem ausgewiesenen Steuersatz"))).toBe(true);
+  });
+
+  it("verwirft Zeilen ganz, wenn der Beleg gar keine Beträge ausweist", () => {
+    const felder = toFields({
+      ...base,
+      betraege: [],
+      brutto: null,
+      positionen: [{ beschreibung: "Server", steuersatz: "19" as const, netto: "100.00" }],
+    });
+    expect(felder.positionen ?? []).toHaveLength(0);
+  });
+});

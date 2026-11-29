@@ -206,7 +206,7 @@ Eine Seite gilt nur dann als lesbar, wenn ihr Text mehr ist als ein Stempel, ein
 
 Haben prüft die Antwort und zeigt Auffälligkeiten als Hinweis am Beleg:
 
-- Die erkannten Zeilen ergeben je Steuersatz nicht die Summe des Belegs: Dann bleiben die Zeilen weg, es gilt die Summe je Steuersatz, und der Hinweis nennt beide Beträge. So bleibt keine Aufteilung stehen, die dem Beleg widerspricht.
+- Die erkannten Zeilen ergeben je Steuersatz nicht die Summe des Belegs, oder eine Zeile nennt einen Steuersatz, den der Beleg gar nicht ausweist: Dann bleiben die Zeilen weg, es gilt die Summe je Steuersatz, und der Hinweis nennt den Grund. So bleibt keine Aufteilung stehen, die dem Beleg widerspricht.
 
 - Netto plus Steuer weicht vom Gesamtbetrag ab.
 - Netto, Steuer oder Gesamtbetrag ist nicht lesbar, auch bei genau drei Nachkommastellen (siehe unten).
