@@ -283,6 +283,24 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss mit Lohn und Eröffnung (Post
       await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026 fehlt oder ist noch nicht endgültig für Monat 12/);
     });
 
+    it("lässt eine festgeschriebene, ungebuchte Abrechnung im Monat des Vermerks nicht durch", async () => {
+      await lohn.abrechnen(actor, { year: 2026, month: 12, zahltag: "2026-12-31" });
+      const [p] = await sql`select id from payslips where employee_id = ${employeeId} and month = 12`;
+      // Altbestand vor der Lohnbuchung wie oben: festgeschrieben, aber noch ohne Journalbuchung
+      await sql`update payslips set locked_at = now(), pdf = '\\x00', sha256 = 'x' where id = ${p!.id}`;
+      await lohn.saveLohnVermerke(actor, employeeId, [{ von: "2026-10", bis: "2026-12", grund: "ruhend" }]);
+      await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026 für Monat 12 ist festgeschrieben, aber noch nicht gebucht/);
+    });
+
+    it("weist Zeiträume ab, die sich in einem Monat berühren", async () => {
+      await expect(
+        lohn.saveLohnVermerke(actor, employeeId, [
+          { von: "2026-03", bis: "2026-04", grund: "ruhend" },
+          { von: "2026-04", bis: "2026-06", grund: "extern" },
+        ]),
+      ).rejects.toThrow(/überschneiden sich/);
+    });
+
     it("nimmt nur geordnete Zeiträume ohne Überschneidung an und schreibt ins Änderungsprotokoll", async () => {
       await expect(lohn.saveLohnVermerke(actor, employeeId, [{ von: "2026-05", bis: "2026-04", grund: "ruhend" }])).rejects.toThrow(
         /Ende liegt vor dem Beginn/,
