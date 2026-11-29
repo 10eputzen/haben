@@ -197,6 +197,48 @@ describe.skipIf(!testDatabaseUrl)("Belegzeilen buchen wie die Summe je Steuersat
     expect(await buchen(mit)).toEqual(await buchen(ohne));
   }, 30_000);
 
+  it("Fremdwährung mit Zeilen: die Positionen stehen in Euro, wie die Beträge des Belegs", async () => {
+    await firma("SKR03", "soll");
+    await sql`insert into exchange_rates (currency, month, rate, source) values ('USD', '2026-09', 1.0812, 'bmf')`;
+    const usd = { ...basis, supplierName: "DigitalOcean LLC", supplierUstId: "", category: "edv" as const, currency: "USD", amounts: [{ taxRate: 0 as const, net: 10_000, tax: 0 }] };
+    const mit = await hochladen({
+      ...usd,
+      positionen: [
+        { description: "Droplet", taxRate: 0, net: 6_000 },
+        { description: "Backup", taxRate: 0, net: 4_000 },
+      ],
+    });
+    const geladen = (await documents.getDocument(mit))!;
+    // 100,00 USD / 1,0812 = 92,49 €
+    expect(geladen.amounts.map((a) => [a.net, a.originalNet])).toEqual([[9_249, 10_000]]);
+    expect(geladen.positionen.reduce((summe, p) => summe + p.net, 0)).toBe(9_249);
+    expect(geladen.positionen.map((p) => p.originalNet)).toEqual([6_000, 4_000]);
+    const ohne = await hochladen(usd);
+    expect(await buchen(mit)).toEqual(await buchen(ohne));
+  }, 30_000);
+  it("Fremdwährung mit Zeilen und Privatanteil: Netto laut Beleg je Position, auch an der Entnahme", async () => {
+    await firma("SKR03", "soll", { edv: 25 });
+    await sql`insert into exchange_rates (currency, month, rate, source) values ('USD', '2026-09', 1.0812, 'bmf')`;
+    const usd = { ...basis, supplierName: "DigitalOcean LLC", supplierUstId: "", category: "edv" as const, currency: "USD", amounts: [{ taxRate: 0 as const, net: 10_000, tax: 0 }] };
+    const mit = await hochladen({
+      ...usd,
+      positionen: [
+        { description: "Droplet", taxRate: 0, net: 6_000 },
+        { description: "Backup", taxRate: 0, net: 4_000 },
+      ],
+    });
+    const geladen = (await documents.getDocument(mit))!;
+    // 25 % privat: 25,00 USD Entnahme, betrieblich 45,00 und 30,00 USD; in Euro 92,49 € zusammen
+    expect(geladen.positionen.map((p) => [p.category, p.originalNet])).toEqual([
+      ["edv", 4_500],
+      ["edv", 3_000],
+      ["privatentnahme", 2_500],
+    ]);
+    expect(geladen.positionen.reduce((summe, p) => summe + p.net, 0)).toBe(9_249);
+    const ohne = await hochladen(usd);
+    expect(await buchen(mit)).toEqual(await buchen(ohne));
+  }, 30_000);
+
   it("Storno und Neu erfassen: die Gegenbuchung hebt jedes Konto auf, der neue Entwurf trägt dieselben Zeilen", async () => {
     await firma("SKR04", "soll", { telefon: 40 });
     const id = await hochladen({ ...telefon, positionen: telefonZeilen });
