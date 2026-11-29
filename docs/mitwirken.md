@@ -127,7 +127,7 @@ Wie die Prüfungen im Einzelnen entscheiden und wo sie nicht hinsehen, steht in 
 
 ## Issues schreiben
 
-Für neue Issues gibt es Formulare unter **Issues → New issue** (`.github/ISSUE_TEMPLATE/`), jedes mit nur einem Pflichtfeld; ein leeres Issue bleibt möglich. Was wohin gehört:
+Für neue Issues gibt es Formulare unter **Issues › New issue** (`.github/ISSUE_TEMPLATE/`), jedes mit nur einem Pflichtfeld; ein leeres Issue bleibt möglich. Was wohin gehört:
 
 - **[Discord](https://discord.gg/CT2GQytSYH):** schnelle Hilfe und lockerer Austausch, etwa eine kurze Rückfrage zur Einrichtung. Flüchtig und nicht über Suchmaschinen auffindbar.
 - **[GitHub Discussions](https://github.com/Speicherstadt/haben/discussions):** Fragen und Ideen, deren Antwort bleiben soll: durchsuchbar und verlinkbar, eine Antwort lässt sich als Lösung markieren. Dazu Ankündigungen und Meinungsbilder. Stellt sich eine Frage als Fehler heraus, wird aus der Discussion ein Issue; ein Issue, das eigentlich eine Frage ist, wird zur Discussion.

@@ -84,7 +84,7 @@ test("Einrichtung als GmbH, eine Rechnung im Vorjahr und zwei im laufenden", asy
   await page.getByLabel("E-Mail").fill(USER.email);
   await page.getByLabel(/Passwort/).fill(USER.password);
   await page.getByRole("button", { name: "Konto anlegen" }).click();
-  await page.getByRole("button", { name: "Später" }).click();
+  await page.getByRole("link", { name: "Später" }).click();
   await fragenUeberspringen(page);
   const firma = page.getByRole("form", { name: "Firmendaten" });
   await firma.getByLabel("Name", { exact: true }).fill("Nordlicht Software GmbH");

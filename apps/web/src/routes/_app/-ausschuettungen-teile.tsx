@@ -82,9 +82,11 @@ export function AusschuettungCard({ data, a }: { data: Data; a: Ausschuettung })
       {!a.storniert && <Steuerbescheinigungen a={a} />}
       {!a.storniert && (
         <div className="grid-main" style={{ marginTop: 16 }}>
+          {/* Ohne eigenen Rahmen: Karte in Karte gibt es nicht (DESIGN.md, wie die Dauerfristverlängerung) */}
           <ElsterSubmit
             setup={data}
             title={`Kapitalertragsteuer-Anmeldung ${formatDate(a.zufluss)}`}
+            className="stack"
             ready
             busy={busy}
             notice={notice}

@@ -13,7 +13,7 @@ Haben speichert nur Name, Adresse und wie sich die Seite öffnet. Was die Seite 
 
 ## Einrichten
 
-1. **Einstellungen → Eigene Seiten** öffnen.
+1. **Einstellungen › Eigene Seiten** öffnen.
 2. Einen **Namen im Menü** vergeben (z. B. „Bestellungen“, höchstens 40 Zeichen) und die **Adresse** der Seite eintragen, mit `https://` oder `http://`. Benutzername und Passwort in der Adresse (`https://nutzer:passwort@…`) lehnt Haben ab, weil sie sonst im Menü und im Änderungsprotokoll stünden.
 3. Unter **Öffnen** wählen, wie der Menüeintrag die Seite zeigt:
     - **In Haben, neben dem Menü**: im Rahmen, ohne Haben zu verlassen. Die Seite muss das Einbetten erlauben (siehe unten).
@@ -62,6 +62,6 @@ Nicht erlaubt ist, das Fenster von Haben wegzunavigieren oder auf Haben zuzugrei
 1. In n8n einen Workflow mit einem **Webhook** (GET) anlegen, der die offenen Bestellungen liest und als HTML-Seite mit **Respond to Webhook** zurückgibt, mit dem Header `Content-Security-Policy: frame-ancestors https://haben.example.de`.
 2. Knöpfe auf der Seite („Briefmarke drucken“, „Als versendet markieren“) schicken ein Formular an weitere Webhooks desselben Workflows.
 3. Für die Rechnung zu einer Bestellung ruft der Workflow `POST /api/v1/rechnungen` mit der Bestellnummer als externer Referenz auf ([Ablauf für Bestellungen](api.md#ablauf-für-bestellungen)).
-4. In Haben unter **Einstellungen → Eigene Seiten** die Adresse des Webhooks eintragen, etwa `https://n8n.example.de/webhook/bestellungen`.
+4. In Haben unter **Einstellungen › Eigene Seiten** die Adresse des Webhooks eintragen, etwa `https://n8n.example.de/webhook/bestellungen`.
 
 [Zurück zur Übersicht](ueberblick.md)

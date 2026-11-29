@@ -13,7 +13,7 @@ import { NAV_GROUPS, STEUERBERATUNG_NAV, navLinkSichtbar } from "../lib/navigati
 import { readNavCollapsed, saveNavCollapsed, subscribeNavCollapsed } from "../lib/nav-rail.ts";
 import { NavMarkSymbol } from "../components/NavMarkSymbol.tsx";
 import { usePageHeadHeight, useScrolled } from "../lib/use-page-head.ts";
-import { SeitenLaden } from "../components/Fehlerseiten.tsx";
+import { ImAppLayout, SeitenLaden } from "../components/Fehlerseiten.tsx";
 import { navigationZustand } from "../lib/app-navigation.ts";
 import { ROLLEN_LABEL, STEUERBERATUNG_START, siehtSeite } from "../lib/rollen.ts";
 
@@ -258,7 +258,7 @@ function AppLayout() {
         </div>
       </nav>
       <main className="main" id="inhalt" ref={main} tabIndex={-1}>
-        {wechseltSeite ? <SeitenLaden /> : <Outlet />}
+        <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
       </main>
       <CommandPalette
         open={paletteOpen}

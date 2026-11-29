@@ -16,6 +16,15 @@ export const FORMAT_HINT =
 
 export const FINALIZE_HINT_ID = "invoice-finalize-hint";
 
+/**
+ * Was vor dem Festschreiben fehlt, in einem Satz: „Firmendaten:“ einmal vor allem, was dort fehlt, die übrigen Punkte mit
+ * Semikolon dahinter, damit sie nicht wie ein Teil der Firmendaten aussehen (#2108)
+ */
+export function vorFestschreibenText(firmendaten: readonly string[], weitere: readonly string[]): string {
+  const teile = [...(firmendaten.length > 0 ? [`Firmendaten: ${firmendaten.join(", ")}`] : []), ...weitere];
+  return `Vor dem Festschreiben: ${teile.join("; ")}.`;
+}
+
 export type ServiceHintState = "angebot" | "teilleistung" | "normal" | "rechnung";
 
 /**

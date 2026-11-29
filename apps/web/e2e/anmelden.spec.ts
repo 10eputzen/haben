@@ -49,6 +49,21 @@ test("Das Passwort-Formular bietet das Autofill an, ein Abbruch bleibt ohne Fehl
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
+test("Leer abgeschickt: Fehler an beiden Feldern statt der Blase des Browsers, Fokus auf dem ersten (#2105)", async ({ page }) => {
+  await page.getByRole("button", { name: "Passwort verwenden" }).click();
+  await page.getByRole("button", { name: "Mit Passwort anmelden" }).click();
+  await expect(page.getByLabel("E-Mail")).toBeFocused();
+  await expect(page.getByLabel("E-Mail")).toHaveAccessibleDescription("Gib deine E-Mail-Adresse ein.");
+  await expect(page.getByLabel("Passwort")).toHaveAccessibleDescription("Gib dein Passwort ein.");
+  for (const feld of ["E-Mail", "Passwort"]) await expect(page.getByLabel(feld)).toHaveAttribute("aria-invalid", "true");
+  // Was stimmt, verliert den Fehler sofort; das Fehlende hält den Fokus
+  await page.getByLabel("E-Mail").fill(USER.email);
+  await expect(page.getByLabel("E-Mail")).not.toHaveAttribute("aria-invalid");
+  await page.getByRole("button", { name: "Mit Passwort anmelden" }).click();
+  await expect(page.getByLabel("Passwort")).toBeFocused();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
 test("Ein falsches Passwort zeigt weiter einen Fehler", async ({ page }) => {
   await page.getByRole("button", { name: "Passwort verwenden" }).click();
   await page.getByLabel("E-Mail").fill(USER.email);

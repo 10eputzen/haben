@@ -56,7 +56,7 @@ test("Einrichtung als GmbH mit SKR04", async () => {
   await page.getByLabel("E-Mail").fill(USER.email);
   await page.getByLabel(/Passwort/).fill(USER.password);
   await page.getByRole("button", { name: "Konto anlegen" }).click();
-  await page.getByRole("button", { name: "Später" }).click();
+  await page.getByRole("link", { name: "Später" }).click();
   await fragenUeberspringen(page);
 
   // Noch ohne Firmendaten: der Hinweis vor dem Festschreiben steht einmal da, mit einem Link direkt in die Firmendaten (#1254)
@@ -206,7 +206,7 @@ test("Manuelle Buchung: Stammkapital erfassen, prüfen, stornieren", async () =>
   await form.getByLabel("Konto Zeile 2").fill("2900");
   await form.getByLabel("Haben Zeile 2").fill("20.000,00");
   await expect(form).toContainText("Differenz 5.000,00");
-  await form.getByRole("button", { name: "Zeile hinzufügen" }).click();
+  await form.getByRole("button", { name: "+ Zeile" }).click();
   await form.getByLabel("Konto Zeile 3").fill("2900");
   await form.getByLabel("Haben Zeile 3").fill("5.000,00");
   await form.getByRole("button", { name: "Zeile 3 entfernen" }).click();

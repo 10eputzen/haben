@@ -205,9 +205,9 @@ test("Steuerberatung sieht den Namen der Firma, aber keine Zeile zum Wechseln", 
   await stb.goto(url);
   await stb.getByLabel("Name").fill(KANZLEI.name);
   await stb.getByLabel("E-Mail").fill(KANZLEI.email);
-  await stb.getByLabel("Passwort (mindestens 12 Zeichen)").fill(KANZLEI.password);
+  await stb.getByLabel("Passwort").fill(KANZLEI.password);
   await stb.getByRole("button", { name: "Zugang anlegen" }).click();
-  await stb.getByRole("button", { name: "Später" }).click();
+  await stb.getByRole("link", { name: "Später" }).click();
   await stb.waitForURL(/\/steuerberatung$/);
   await expect(nav(stb).getByText(FIRMA)).toBeVisible();
   await expect(knopf(stb)).toHaveCount(0);

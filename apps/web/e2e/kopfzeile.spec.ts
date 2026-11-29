@@ -248,7 +248,7 @@ for (const [geraet, viewport] of [
     await neuenKontaktOeffnen(page);
     const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
     const titel = dialog.getByRole("heading", { name: "Neuen Kunden anlegen" });
-    const anlegen = dialog.getByRole("button", { name: "Kontakt anlegen" });
+    const anlegen = dialog.getByRole("button", { name: "Kunden anlegen" });
     await sichtbar(titel);
     await sichtbar(anlegen);
     // Wie der Seitenkopf: Der Titel hat die Größe der Seitentitel, nicht die einer Abschnittsüberschrift
@@ -289,7 +289,7 @@ for (const [geraet, viewport] of [
     // Ganz oben im Formular beide Rollen abwählen, dann den stehenden Knopf klicken: die Meldung steht am Ende des
     // Formulars und muss ins Bild kommen; gespeichert wird nichts
     for (const box of await dialog.getByRole("checkbox").all()) if (await box.isChecked()) await box.uncheck();
-    await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+    await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
     const meldung = dialog.getByRole("alert");
     await expect(meldung).toHaveText("Ein Kontakt ist Kunde oder Lieferant oder beides.");
     await sichtbar(meldung);
@@ -309,7 +309,7 @@ for (const [geraet, viewport] of [
     await neuenKontaktOeffnen(page);
     const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Kontakt anlegen" }).focus();
+    await dialog.getByRole("button", { name: "Kunden anlegen" }).focus();
     const abgeschnitten: string[] = [];
     for (let i = 0; i < 20; i++) {
       await page.keyboard.press("Shift+Tab");

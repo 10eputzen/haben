@@ -746,7 +746,7 @@ test("Kunde aus der Trefferliste neu anlegen, ohne die Eingaben zu verlieren (#3
   const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await expect(dialog.getByLabel("Name oder Firma")).toHaveValue("Kieler Neukunde KG");
   await dialog.getByLabel("Ort").fill("Kiel");
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
 
   await expect(kunde).toHaveValue("Kieler Neukunde KG · Kiel");

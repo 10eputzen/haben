@@ -229,13 +229,11 @@ function EstSection({ data }: { data: Data }) {
             <Row
               label="Voraussichtliche Steuer"
               value={formatEuro(est.prognose.gesamt)}
-              kz={[
+              teile={[
                 `ESt ${formatEuro(est.prognose.einkommensteuer)}`,
                 est.prognose.soli ? `Soli ${formatEuro(est.prognose.soli)}` : "",
                 est.prognose.kirchensteuer ? `KiSt ${formatEuro(est.prognose.kirchensteuer)}` : "",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              ].filter(Boolean)}
             />
             {est.prognose.steuerabzug > 0 && (
               <>

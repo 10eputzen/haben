@@ -578,7 +578,7 @@ describe.skipIf(!testDatabaseUrl)("Prüfwert per E-Mail (Postgres)", () => {
     const [row] = await sql`select encode(row_hash, 'hex') as hash from audit_log where seq = ${first!.seq}`;
     expect(sent[0]!.text).toContain(`Nr. ${first!.seq} · ${row!.hash}`);
     expect(sent[0]!.text).toContain("unverändert");
-    expect(sent[0]!.text).toContain("unter Einstellungen → Prüfung und Betrieb → Änderungsprotokoll prüfen einfügen");
+    expect(sent[0]!.text).toContain("unter Einstellungen › Prüfung und Betrieb › Änderungsprotokoll prüfen einfügen");
 
     // Innerhalb einer Woche nicht noch einmal
     expect(await pruefwertMail.runDuePruefwertMail(at(5))).toBeNull();

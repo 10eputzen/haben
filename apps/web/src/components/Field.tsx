@@ -52,14 +52,14 @@ export function Field({
         {label}
       </label>
       {children({ id, "aria-describedby": description || undefined, "aria-invalid": error ? true : undefined })}
-      {hintId && (
-        <span id={hintId} className="field-hint">
-          {hint}
-        </span>
-      )}
       {errorId && (
         <span id={errorId} className="field-error" role={announceError ? "alert" : undefined}>
           {error}
+        </span>
+      )}
+      {hintId && (
+        <span id={hintId} className="field-hint">
+          {hint}
         </span>
       )}
     </div>

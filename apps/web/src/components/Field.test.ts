@@ -60,6 +60,11 @@ describe("Field", () => {
     expect(describedBy).toBe(`gemeinsam ${hintId} ${errorId}`);
   });
 
+  it("zeigt den Fehler direkt unter dem Feld, den Hinweis darunter", () => {
+    const { html } = render({ hint: "Mindestens 12 Zeichen", error: "Das Passwort braucht mindestens 12 Zeichen." });
+    expect(html).toMatch(/<input[^>]*><span[^>]*class="field-error"[^>]*>[^<]*<\/span><span[^>]*class="field-hint"/);
+  });
+
   it("zeigt leere Hinweise nicht und verweist nicht auf sie", () => {
     const { html, describedBy } = render({ hint: "", error: "" });
     expect(html).not.toContain("field-hint");

@@ -1,12 +1,13 @@
 import type { FormEvent } from "react";
 import { authClient } from "../lib/auth-client.ts";
+import { PASSWORT_MIN } from "../lib/passwort.ts";
 import { useAction } from "../lib/use-action.ts";
 import { Field } from "./Field.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 
 const errorMessages: Partial<Record<string, string>> = {
   INVALID_PASSWORD: "Das bisherige Passwort stimmt nicht.",
-  PASSWORD_TOO_SHORT: "Das neue Passwort muss mindestens 12 Zeichen lang sein.",
+  PASSWORD_TOO_SHORT: `Das neue Passwort muss mindestens ${PASSWORT_MIN} Zeichen lang sein.`,
   PASSWORD_TOO_LONG: "Das neue Passwort darf höchstens 128 Zeichen lang sein.",
   PASSWORD_UNCHANGED: "Wähle ein anderes neues Passwort.",
   CREDENTIAL_ACCOUNT_NOT_FOUND: "Für dieses Konto ist kein Passwort hinterlegt.",
@@ -44,7 +45,7 @@ export function PasswordCard() {
           {(control) => <input {...control} name="currentPassword" type="password" autoComplete="current-password" required />}
         </Field>
         <Field label="Neues Passwort" hint="Mindestens 12 Zeichen.">
-          {(control) => <input {...control} name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required />}
+          {(control) => <input {...control} name="newPassword" type="password" autoComplete="new-password" minLength={PASSWORT_MIN} maxLength={128} required />}
         </Field>
         <Field label="Neues Passwort bestätigen">
           {(control) => <input {...control} name="confirmPassword" type="password" autoComplete="new-password" required />}

@@ -1,10 +1,12 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { type ReactNode, useState, type FormEvent } from "react";
+import { AuthKarte } from "../components/AuthKarte.tsx";
+import { KontoFelder, kontoFehler, LEERES_KONTO, PasskeyAngebot } from "../components/KontoFelder.tsx";
 import { authClient } from "../lib/auth-client.ts";
 import { errorMessage, formatDateTime } from "../lib/format.ts";
+import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { checkInvitation } from "../server/functions/zugang.ts";
-import { Field } from "../components/Field.tsx";
 
 /** Einladung der Steuerberatung einlösen: Konto mit Passwort anlegen, danach Passkey hinzufügen */
 export const Route = createFileRoute("/einladung/$token")({
@@ -23,17 +25,19 @@ function InvitationPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
+  const [konto, setKonto] = useState(LEERES_KONTO);
+  const { form, error: fieldError, check } = useSubmitCheck(kontoFehler(konto));
 
   async function createAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    if (!check()) return;
     setBusy(true);
     setError(null);
     try {
       const { error } = await authClient.signUp.email({
-        name: String(form.get("name")),
-        email: String(form.get("email")),
-        password: String(form.get("password")),
+        name: konto.name.trim(),
+        email: konto.email.trim(),
+        password: konto.password,
         fetchOptions: { headers: { "x-haben-einladung": token } },
       });
       if (error) setError(error.message ?? "Der Zugang konnte nicht angelegt werden.");
@@ -59,73 +63,92 @@ function InvitationPage() {
     }
   }
 
-  return (
-    <main className="auth-page">
-      <div className="card auth-card">
-        <div className="brand" style={{ color: "var(--ink)", padding: 0 }}>
-          <span className="brand-mark">H</span>Haben
+  /** Wer schon angemeldet ist, meldet sich ab und sieht dann das Formular der Einladung */
+  async function abmelden() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { error } = await authClient.signOut();
+      if (error) {
+        setError(error.message ?? "Abmelden fehlgeschlagen.");
+        return;
+      }
+      // Vorgeladene Seiten gehören zur beendeten Sitzung
+      router.clearCache();
+      await router.invalidate();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const karte = (titel: string, inhalt: ReactNode) => (
+    <AuthKarte titel={titel}>
+      {inhalt}
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+    </AuthKarte>
+  );
+
+  if (accepted) return karte("Passkey einrichten", <PasskeyAngebot spaeter="/steuerberatung" onAdd={addPasskey} busy={busy} />);
+  if (state.user) {
+    return karte(
+      "Einladung",
+      <>
+        <p className="muted">Du bist schon als {state.user.name} angemeldet. Melde dich ab, um mit dieser Einladung einen eigenen Zugang anzulegen.</p>
+        <div className="actions">
+          <Link to="/" className="btn">
+            Zu Haben
+          </Link>
+          <button type="button" className="btn btn-primary" onClick={() => void abmelden()} disabled={busy}>
+            Abmelden
+          </button>
         </div>
-        {accepted ? (
-          <>
-            <h1 style={{ fontSize: 24 }}>Passkey einrichten</h1>
-            <p className="muted">
-              Mit einem Passkey meldest du dich künftig mit Fingerabdruck, Gesicht oder PIN deines Geräts an, ohne Passwort. Das Passwort bleibt als
-              Rückfallebene.
-            </p>
-            <button type="button" className="btn btn-primary" onClick={addPasskey} disabled={busy}>
-              Passkey hinzufügen
-            </button>
-            <button type="button" className="btn" onClick={() => router.navigate({ to: "/steuerberatung" })}>
-              Später
-            </button>
-          </>
-        ) : state.user ? (
-          <>
-            <h1 style={{ fontSize: 24 }}>Einladung</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              Du bist schon als {state.user.name} angemeldet. Melde dich ab, um mit dieser Einladung einen eigenen Zugang anzulegen.
-            </p>
-          </>
-        ) : invitation.unavailable ? (
-          <>
-            <h1 style={{ fontSize: 24 }}>Einladungen nicht verfügbar</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              Haben nutzt ausschließlich SSO. Zugänge vergibt der Betreiber über die Gruppen im Anmeldedienst; danach genügt die Anmeldung.
-            </p>
-            <a className="btn btn-primary" href="/login">
-              Zur Anmeldung
-            </a>
-          </>
-        ) : invitation.valid ? (
-          <form className="stack" onSubmit={createAccount}>
-            <h1 style={{ fontSize: 24 }}>Zugang für die Steuerberatung</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              Einladung „{invitation.label}“, gültig bis {formatDateTime(invitation.expiresAt)}. Der Zugang kann alles ansehen und herunterladen, aber nichts
-              ändern.
-            </p>
-            <Field label="Name">{(control) => <input {...control} name="name" required autoComplete="name" />}</Field>
-            <Field label="E-Mail">{(control) => <input {...control} name="email" type="email" required autoComplete="email" />}</Field>
-            <Field label="Passwort (mindestens 12 Zeichen)">
-              {(control) => <input {...control} name="password" type="password" required minLength={12} autoComplete="new-password" />}
-            </Field>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              Zugang anlegen
-            </button>
-          </form>
-        ) : (
-          <>
-            <h1 style={{ fontSize: 24 }}>Einladung ungültig</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              Dieser Link ist abgelaufen, schon eingelöst oder zurückgezogen. Bitte den Inhaber um eine neue Einladung.
-            </p>
-          </>
-        )}
-        {error && (
-          <p className="field-error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-    </main>
+      </>,
+    );
+  }
+  if (invitation.unavailable) {
+    return karte(
+      "Einladungen nicht verfügbar",
+      <>
+        <p className="muted">Haben nutzt ausschließlich SSO. Zugänge vergibt der Betreiber über die Gruppen im Anmeldedienst; danach genügt die Anmeldung.</p>
+        <ZurAnmeldung />
+      </>,
+    );
+  }
+  if (!invitation.valid) {
+    return karte(
+      "Einladung ungültig",
+      <>
+        <p className="muted">Dieser Link ist abgelaufen, schon eingelöst oder zurückgezogen. Bitte den Inhaber um eine neue Einladung.</p>
+        <ZurAnmeldung />
+      </>,
+    );
+  }
+  return karte(
+    "Zugang für die Steuerberatung",
+    <form ref={form} className="stack" onSubmit={createAccount} noValidate>
+      <p className="muted">
+        Einladung „{invitation.label}“, gültig bis {formatDateTime(invitation.expiresAt)}. Der Zugang kann alles ansehen und herunterladen, aber nichts ändern.
+      </p>
+      <KontoFelder konto={konto} onChange={setKonto} error={fieldError} />
+      <button type="submit" className="btn btn-primary" disabled={busy}>
+        Zugang anlegen
+      </button>
+    </form>,
+  );
+}
+
+function ZurAnmeldung() {
+  return (
+    <div className="actions">
+      <Link to="/login" className="btn btn-primary">
+        Zur Anmeldung
+      </Link>
+    </div>
   );
 }

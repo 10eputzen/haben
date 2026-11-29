@@ -22,7 +22,7 @@ Was der Assistent über die Werkzeuge liest, geht an den Anbieter des Modells. B
 
 ## Einrichten
 
-1. **Einstellungen → KI-Assistenten und API** öffnen und **Zugang für KI-Assistenten und API einschalten**.
+1. **Einstellungen › KI-Assistenten und API** öffnen und **Zugang für KI-Assistenten und API einschalten**.
 2. Unter **API-Tokens** einen Namen vergeben (z. B. „Claude Code am Laptop“), die Gültigkeit wählen (30 Tage, 90 Tage oder ein Jahr) und **Token anlegen**. Unter **Rechte** ist „KI-Assistent (MCP): Buchhaltung lesen“ (`haben:lesen`) schon angekreuzt; die übrigen Rechte gehören zur [REST-API](api.md) und braucht ein Assistent nicht.
 3. Das Token sofort kopieren: Haben speichert nur seinen SHA-256-Hash und zeigt es nie wieder an.
 
@@ -60,7 +60,7 @@ Claude Desktop bindet lokal konfigurierte Server über die Datei `claude_desktop
 Ein Connector gilt für claude.ai im Browser, Claude Desktop und die Handy-App zugleich und braucht kein Token: Claude meldet sich per OAuth an, und du stimmst in Haben zu. Dafür muss Haben unter seiner Adresse aus dem Internet erreichbar sein, denn Anthropic ruft es von seinen Servern auf.
 
 1. In Haben den Zugang für KI-Assistenten einschalten (siehe oben). Solange er aus ist, gibt es den OAuth-Weg nicht: Alle seine Adressen antworten mit 404.
-2. In claude.ai unter **Einstellungen → Connectors → Benutzerdefinierten Connector hinzufügen** einen Namen und die Adresse `https://haben.example.de/api/mcp` eintragen. Client-ID und Secret bleiben leer.
+2. In claude.ai unter **Einstellungen › Connectors › Benutzerdefinierten Connector hinzufügen** einen Namen und die Adresse `https://haben.example.de/api/mcp` eintragen. Client-ID und Secret bleiben leer.
 3. **Verbinden** öffnet Haben. Haben zeigt, wohin es danach zurückgeht und wie sich der Assistent nennt; den Namen wählt er selbst. **Zulassen** schließt die Einrichtung ab.
 
 Zulassen geht nur innerhalb von fünf Minuten nach der Anmeldung. Ist deine Sitzung älter, meldest du dich mit **Erneut anmelden** neu an und kommst zurück. Das schützt davor, dass dir jemand den Link seines eigenen claude.ai-Kontos schickt und ein Klick in der offenen Sitzung sein Konto verbindet. Im [SSO-Modus](installation-sso.md) entscheidet der Anbieter, ob er bei der neuen Anmeldung wieder nach dem Passwort fragt.
@@ -87,7 +87,7 @@ mcp_servers:
       Authorization: Bearer hb_…
 ```
 
-**OpenClaw** nimmt Haben unter `mcp.servers` auf, im Control UI unter Einstellungen → MCP oder in der Konfiguration:
+**OpenClaw** nimmt Haben unter `mcp.servers` auf, im Control UI unter Einstellungen › MCP oder in der Konfiguration:
 
 ```json
 {
