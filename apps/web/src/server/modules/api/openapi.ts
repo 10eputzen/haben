@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { TOKEN_SCOPE_LABELS, TOKEN_SCOPES } from "../mcp/index.ts";
 import { API_ROUTES, type ApiRoute } from "./routes.ts";
-import { MAX_DOCUMENT_SIZE } from "../belege/index.ts";
-import { DOCUMENT_MEDIA_TYPES } from "./belege-schemas.ts";
+import { MAX_DOCUMENT_MB } from "./http.ts";
 import { requestSchemas, responseSchemas } from "./schemas.ts";
 
 /*
@@ -15,7 +14,6 @@ type JsonSchema = Record<string, unknown>;
 
 const DOCS = "https://haben.app/api.html";
 const REF = (id: string) => `#/components/schemas/${id}`;
-const MAX_DOCUMENT_MB = MAX_DOCUMENT_SIZE / 1024 / 1024;
 
 const DESCRIPTION = [
   "Allgemeine Schnittstelle von Haben für eigene Werkzeuge und Automationen. Sie liest und schreibt Kontakte,",
@@ -55,11 +53,11 @@ const errorResponse = (description: string) => ({ description, content: { "appli
 /** Fehler, die bei diesem Endpunkt vorkommen können */
 function errorResponses(route: ApiRoute): Record<string, unknown> {
   const withBody = route.requestBody !== undefined;
-  const multipart = route.multipartLimit !== undefined;
-  const bodyErrors = multipart
+  const multipart = route.multipart !== undefined;
+  const bodyErrors = route.multipart
     ? {
         413: errorResponse(`Datei größer als ${MAX_DOCUMENT_MB} MB`),
-        415: errorResponse("Body nicht als multipart/form-data, oder die Datei ist kein PDF, Bild oder E-Rechnungs-XML"),
+        415: errorResponse(`Body nicht als multipart/form-data, oder die Datei ist kein ${route.multipart.formats}`),
       }
     : { 413: errorResponse("Body größer als 1 MB"), 415: errorResponse("Body nicht als application/json") };
   const invalid = multipart ? "kein gültiges multipart/form-data (invalid_multipart)" : "kein JSON (invalid_json)";
@@ -77,7 +75,8 @@ function errorResponses(route: ApiRoute): Record<string, unknown> {
 }
 
 function parameters(route: ApiRoute) {
-  const path = route.path.includes("{id}") ? [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }] : [];
+  // Jeder Pfadparameter ist eine UUID (matchPath in router.ts), etwa {id} und {anhangId}
+  const path = [...route.path.matchAll(/\{(\w+)\}/g)].map(([, name]) => ({ name, in: "path", required: true, schema: { type: "string", format: "uuid" } }));
   const query = Object.entries(route.query?.shape ?? {}).map(([name, field]) => {
     const schema = withoutDialect(z.toJSONSchema(field as z.ZodType, { target: "draft-2020-12", io: "output", unrepresentable: "any" }) as JsonSchema);
     const { description, ...rest } = schema;
@@ -87,10 +86,10 @@ function parameters(route: ApiRoute) {
 }
 
 function requestBody(route: ApiRoute, schema: string) {
-  if (!route.multipartLimit) return { required: true, content: { "application/json": { schema: { $ref: REF(schema) } } } };
+  if (!route.multipart) return { required: true, content: { "application/json": { schema: { $ref: REF(schema) } } } };
   // Welche Dateien Haben annimmt; erkannt wird am Inhalt, der angegebene Typ ist nur ein Hinweis
-  const contentType = DOCUMENT_MEDIA_TYPES.join(", ");
-  const encoding = { datei: { contentType }, file: { contentType } };
+  const contentType = route.multipart.mediaTypes.join(", ");
+  const encoding = Object.fromEntries(route.multipart.fields.map((field) => [field, { contentType }]));
   return { required: true, content: { "multipart/form-data": { schema: { $ref: REF(schema) }, encoding } } };
 }
 
@@ -123,7 +122,11 @@ function buildDocument() {
     servers: [{ url: "/api/v1" }],
     tags: [
       { name: "Kontakte", description: "Kunden; versioniert, nicht löschbar" },
-      { name: "Rechnungen", description: "Alle Rechnungen lesen, Entwürfe anlegen, ändern und löschen, Entwürfe einer Quelle festschreiben und versenden" },
+      {
+        name: "Rechnungen",
+        description:
+          "Alle Rechnungen lesen, Entwürfe anlegen, ändern und löschen, PDFs an Entwürfe anhängen, Entwürfe einer Quelle festschreiben und versenden",
+      },
       { name: "Angebote", description: "Alle Angebote lesen, Entwürfe anlegen, ändern und löschen; festgeschrieben, versendet und abgerechnet wird in Haben" },
       { name: "Belege", description: "Eingangsbelege hochladen und ihren Stand lesen; geprüft und gebucht wird in Haben" },
       { name: "Artikel", description: "Katalogartikel lesen, anlegen und ändern" },

@@ -283,6 +283,9 @@ export async function reenterDocument(actor: string, id: string): Promise<string
           invoiceNumber: d.invoiceNumber,
           documentDate: d.documentDate,
           dueDate: d.dueDate,
+          // Mit dem Leistungszeitraum bleibt auch der Monat des Kurses (#2093) und die Zuordnung der Vorsteuer (#693)
+          serviceFrom: d.serviceFrom,
+          serviceTo: d.serviceTo,
           payment: d.payment,
           note: d.note,
           currency: d.currency,

@@ -77,9 +77,9 @@ async function einrichten(page: Page): Promise<void> {
   const firma = page.getByRole("form", { name: "Firmendaten" });
   await firma.getByLabel("Name", { exact: true }).fill("Mustermann IT · Max Mustermann");
   await firma.getByLabel("E-Mail", { exact: true }).fill("rechnung@mustermann.example");
-  await firma.getByLabel("Straße und Hausnummer").fill("Musterstraße 12");
-  await firma.getByLabel("PLZ").fill("93047");
-  await firma.getByLabel("Ort").fill("Regensburg");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Straße und Hausnummer").fill("Musterstraße 12");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("PLZ").fill("93047");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Ort").fill("Regensburg");
   await firma.getByLabel("Bundesland").selectOption("BY");
   await firma.getByLabel(/^Steuernummer/).fill("198/113/10010");
   await firma.getByLabel("IBAN").fill("DE89370400440532013000");

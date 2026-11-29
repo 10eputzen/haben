@@ -2,7 +2,6 @@ import {
   ACCOUNTS,
   monthsOfPeriod,
   offeneUstZeitraeume,
-  openFilingPeriod,
   sondervorauszahlungsPosten,
   umsatzsteuerPosten,
   type Cents,
@@ -11,7 +10,7 @@ import {
 } from "@haben/core";
 import { sql } from "drizzle-orm";
 import { db } from "../../db/index.ts";
-import { abgegebeneZeitraeume, computedValues, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
+import { abgegebeneZeitraeume, aeltesterOffenerZeitraum, computedValues, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
 import type { Kontext } from "./kontext.ts";
 
 /*
@@ -20,11 +19,15 @@ import type { Kontext } from "./kontext.ts";
  * Abgegebene Voranmeldungen kommen als offene Posten (offene-posten.ts). Kleinunternehmer geben keine ab.
  */
 
-/** Zeiträume ab dem ältesten noch nicht abgegebenen (wie /umsatzsteuer, `openFilingPeriod`), sonst ab dem laufenden */
+/** Zeiträume ab dem ältesten noch nicht abgegebenen (wie /umsatzsteuer und die Fristen, `aeltesterOffenerZeitraum`), sonst ab dem laufenden */
 async function zeitraeume(k: Kontext): Promise<(UstZeitraum & { gebucht: Cents })[]> {
-  const [frequencies, dauerfrist, abgegeben] = await Promise.all([loadFrequencies(), loadDauerfrist(), abgegebeneZeitraeume()]);
+  const [frequencies, dauerfrist, abgegeben, offen] = await Promise.all([
+    loadFrequencies(),
+    loadDauerfrist(),
+    abgegebeneZeitraeume(),
+    aeltesterOffenerZeitraum(k.heute),
+  ]);
   const heute = { year: Number(k.heute.slice(0, 4)), month: Number(k.heute.slice(5, 7)) };
-  const offen = openFilingPeriod(frequencies, heute, abgegeben);
   const ab = offen ? monthsOfPeriod(offen)[0]! : heute;
   const liste = offeneUstZeitraeume({ ab, bis: k.bis, frequencies, dauerfrist, abgegeben, bundesland: k.bundesland }).filter((z) => !k.kleinunternehmer(z.von));
   const ergebnis: (UstZeitraum & { gebucht: Cents })[] = [];

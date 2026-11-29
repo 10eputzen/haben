@@ -1,12 +1,11 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import {
-  customFooterRuns,
+  customFooterRows,
   DEFAULT_FOOTER_COLUMNS,
   FOOTER_PLACEHOLDERS,
   footerIssues,
-  footerValues,
   isKapitalgesellschaft,
   LEGAL_PLACEHOLDERS,
   legalAsColumn,
@@ -18,8 +17,9 @@ import {
   MAX_FOOTER_TEXT,
   MIN_FOOTER_COLUMNS,
   type FooterAlign,
+  type FooterLine,
   type FooterPlaceholder,
-  type FormattedTextRun,
+  type FooterValues,
   type LegalInfoSource,
   type LegalPosition,
   type LetterheadDesign,
@@ -28,7 +28,7 @@ import {
 import { useAction } from "../lib/use-action.ts";
 import { saveLetterheadDesign } from "../server/functions/logo.ts";
 import { Segmented } from "./Segmented.tsx";
-import { FooterAlignField, LegalPositionField } from "./FooterLayoutFields.tsx";
+import { FooterAlignField, FooterAlignValuesField, LegalPositionField } from "./FooterLayoutFields.tsx";
 import { FormattedRuns } from "./FormattedText.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { layoutHint, type LayoutHints } from "./LayoutHint.tsx";
@@ -40,25 +40,24 @@ const COUNT_OPTIONS = Array.from({ length: MAX_FOOTER_COLUMNS - MIN_FOOTER_COLUM
   return { value: count, label: count, name: `${count} Spalten` };
 });
 
-type FooterSeller = Parameters<typeof footerValues>[0] & LegalInfoSource;
-
-/** Automatische Fußzeile und Registerangaben je Angabe, wie Haben sie setzt (getFooterPreview) */
+/**
+ * Automatische Fußzeile, Registerangaben je Angabe und Werte der Platzhalter, wie Haben sie setzt (getFooterPreview),
+ * mit der abweichenden Postanschrift (#923)
+ */
 export interface FooterPreview {
   automatic: string[][];
   legal: string[];
+  values: FooterValues;
 }
 
 /** Werte der Platzhalter wie auf dem Blatt: IBAN in Vierergruppen (formatIban in packages/einvoice) */
-function previewValues(seller: FooterSeller, info: ReturnType<typeof legalInfo>) {
-  const filled = footerValues({ ...seller, ...(info ? { legalInfo: info } : {}) });
-  return { ...filled, iban: filled.iban.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ") };
-}
+const previewValues = (values: FooterValues): FooterValues => ({ ...values, iban: values.iban.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ") });
 
 /** Die Vorschau zeigt die Rechnung; ihr Layout bestimmt die Stelle. Ein eigenes Layout setzt sie selbst, gezeigt wie gewählt */
 const previewStelle = (design: LetterheadDesign, stellen: readonly PflichtangabenStelle[], position: LegalPosition): PflichtangabenStelle =>
   design.layouts.rechnung.kind === "eingebaut" ? (stellen[0] ?? "spalte") : position === "spalte" ? "spalte" : "zeile";
 
-const plain = (lines: readonly string[]): FormattedTextRun[][] => lines.map((text) => [{ text, bold: false, italic: false, underline: false }]);
+const plain = (lines: readonly string[]): FooterLine[] => lines.map((text) => ({ runs: [{ text, bold: false, italic: false, underline: false }] }));
 
 /**
  * Fußzeile der Belege: automatisch aus den Firmendaten oder eigene Spalten mit Platzhaltern, die Spalten oben oder unten
@@ -73,7 +72,7 @@ export function FooterCard({
   hints,
 }: {
   design: LetterheadDesign;
-  seller: FooterSeller;
+  seller: LegalInfoSource;
   hidden: boolean;
   preview: FooterPreview;
   hints?: LayoutHints | undefined;
@@ -81,7 +80,7 @@ export function FooterCard({
   const save = useServerFn(saveLetterheadDesign);
   const router = useRouter();
   const { busy, notice, run } = useAction();
-  const { own, setOwn, shown, edit, setCount, position, setPosition, align, setAlign } = useFooterDraft(design);
+  const { own, setOwn, shown, edit, setCount, position, setPosition, align, setAlign, alignValues, setAlignValues } = useFooterDraft(design);
   const [focused, setActive] = useState(0);
   const kapitalgesellschaft = isKapitalgesellschaft(seller.rechtsform);
   // Registerangaben hat heute jede Rechtsform außer dem Einzelunternehmen (legalInfo); nur dann gibt es ihre Einstellung
@@ -89,14 +88,21 @@ export function FooterCard({
   const withPosition = { ...design, legalPosition: position };
   const issues = own ? [...footerIssues(shown), ...legalFooterIssues(shown, { kapitalgesellschaft, legalAsColumn: legalAsColumn(withPosition) })] : [];
   const inFooter = own && legalInFooter(shown);
-  const values = previewValues(seller, info);
+  const values = previewValues(preview.values);
   const noBank = own && !shown.some((text) => text.includes("{iban}"));
   const stellen = legalStellen(withPosition);
 
   const onSave = () =>
     run(async () => {
       // Ausgeschaltet bleiben die Spalten gespeichert und kommen beim Einschalten wieder
-      await save({ data: { footerCustom: own, footerAlign: align, ...(own ? { footerColumns: shown } : {}), ...(info ? { legalPosition: position } : {}) } });
+      await save({
+        data: {
+          footerCustom: own,
+          footerAlign: align,
+          ...(own ? { footerColumns: shown, footerAlignValues: alignValues } : {}),
+          ...(info ? { legalPosition: position } : {}),
+        },
+      });
       await router.invalidate();
     }, "Fußzeile gespeichert. Sie gilt für alle Belege, die ab jetzt festgeschrieben werden.");
 
@@ -106,7 +112,17 @@ export function FooterCard({
       <OwnFooterToggle hidden={hidden} own={own} onChange={setOwn} withLegal={Boolean(info)} />
       {own && (
         <>
-          <OwnFooterColumns shown={shown} onCount={setCount} edit={edit} focused={focused} onFocusColumn={setActive} withLegal={Boolean(info)} />
+          <OwnFooterColumns
+            shown={shown}
+            onCount={setCount}
+            edit={edit}
+            focused={focused}
+            onFocusColumn={setActive}
+            withLegal={Boolean(info)}
+            alignValues={alignValues}
+            onAlignValues={setAlignValues}
+            alignmentHint={layoutHint(hints, "footerAlignValues")}
+          />
           <FooterIssues issues={issues} noBank={noBank} />
         </>
       )}
@@ -124,7 +140,7 @@ export function FooterCard({
       <div>
         <h3>So steht sie auf dem Blatt</h3>
         <FooterSheetPreview
-          columns={own ? customFooterRuns(shown, values) : preview.automatic.map(plain)}
+          columns={own ? customFooterRows(shown, values, { alignValues }) : preview.automatic.map(plain)}
           legal={info && !inFooter ? preview.legal : []}
           stelle={previewStelle(design, stellen, position)}
           align={align}
@@ -148,7 +164,8 @@ function useFooterDraft(design: LetterheadDesign) {
   const [count, setCount] = useState((columns ?? DEFAULT_FOOTER_COLUMNS).length);
   const [position, setPosition] = useState(design.legalPosition);
   const [align, setAlign] = useState(design.footerAlign);
-  const loaded = JSON.stringify([columns, design.footerCustom, design.legalPosition, design.footerAlign]);
+  const [alignValues, setAlignValues] = useState(design.footerAlignValues);
+  const loaded = JSON.stringify([columns, design.footerCustom, design.legalPosition, design.footerAlign, design.footerAlignValues]);
   const [seen, setSeen] = useState(loaded);
   if (loaded !== seen) {
     setSeen(loaded);
@@ -157,12 +174,13 @@ function useFooterDraft(design: LetterheadDesign) {
     setCount((columns ?? DEFAULT_FOOTER_COLUMNS).length);
     setPosition(design.legalPosition);
     setAlign(design.footerAlign);
+    setAlignValues(design.footerAlignValues);
   }
   // Weniger Spalten behalten den Text der übrigen: Wer zurückschaltet, verliert nichts
   const shown = Array.from({ length: count }, (_, i) => texts[i] ?? "");
   const edit = (index: number, text: string) =>
     setTexts(Array.from({ length: Math.max(texts.length, index + 1) }, (_, i) => (i === index ? text : (texts[i] ?? ""))));
-  return { own, setOwn, shown, edit, setCount, position, setPosition, align, setAlign };
+  return { own, setOwn, shown, edit, setCount, position, setPosition, align, setAlign, alignValues, setAlignValues };
 }
 
 /** Hinweis, wenn das Briefpapier den Fuß trägt, und der Schalter für die eigene Fußzeile */
@@ -198,6 +216,9 @@ function OwnFooterColumns({
   focused,
   onFocusColumn,
   withLegal,
+  alignValues,
+  onAlignValues,
+  alignmentHint,
 }: {
   shown: string[];
   onCount: (count: number) => void;
@@ -206,6 +227,9 @@ function OwnFooterColumns({
   focused: number;
   onFocusColumn: (index: number) => void;
   withLegal: boolean;
+  alignValues: boolean;
+  onAlignValues: (align: boolean) => void;
+  alignmentHint: ReturnType<typeof layoutHint>;
 }) {
   const count = shown.length;
   // Nach dem Verringern kann die zuletzt fokussierte Spalte verborgen sein
@@ -218,9 +242,10 @@ function OwnFooterColumns({
         <h3>Anzahl Spalten</h3>
         <Segmented label="Anzahl der Spalten" options={COUNT_OPTIONS} value={String(count)} onChange={(value) => onCount(Number(value))} />
       </div>
+      <FooterAlignValuesField checked={alignValues} onChange={onAlignValues} hint={alignmentHint} />
       <div className="footer-columns" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
         {shown.map((text, index) => (
-          <Field key={index} label={`Spalte ${index + 1}`}>
+          <Field key={index} label={`Spalte ${index + 1}`} describedBy={alignValues ? "footer-value-hint" : undefined}>
             {(control) => (
               <FormattedTextarea
                 {...control}
@@ -279,33 +304,36 @@ function FooterIssues({ issues, noBank }: { issues: readonly string[]; noBank: b
 }
 
 /** Spalten des Fußes und die Registerangaben an ihrer Stelle: als weitere Spalte, als Zeile darunter oder untereinander in der Randspalte */
-function FooterSheetPreview({
-  columns,
-  legal,
-  stelle,
-  align,
-}: {
-  columns: FormattedTextRun[][][];
-  legal: string[];
-  stelle: PflichtangabenStelle;
-  align: FooterAlign;
-}) {
+function FooterSheetPreview({ columns, legal, stelle, align }: { columns: FooterLine[][]; legal: string[]; stelle: PflichtangabenStelle; align: FooterAlign }) {
   const asColumn = legal.length > 0 && stelle !== "zeile";
   const all = asColumn ? [...columns, plain(legal)] : columns;
   return (
     <div className="footer-preview" data-stelle={stelle} data-align={align}>
-      <div className="footer-columns" style={stelle === "rand" ? undefined : { gridTemplateColumns: `repeat(${all.length}, minmax(0, 1fr))` }}>
+      <div className="footer-columns" style={{ "--footer-preview-columns": all.length } as CSSProperties}>
         {all.map((lines, index) => (
-          <div key={index}>
-            {lines.map((runs, i) => (
-              <div key={i}>
-                <FormattedRuns runs={runs} />
-              </div>
-            ))}
-          </div>
+          <FooterPreviewColumn key={index} lines={lines} />
         ))}
       </div>
       {legal.length > 0 && stelle === "zeile" && <p className="footer-preview-legal">{legal.join(" · ")}</p>}
+    </div>
+  );
+}
+
+function FooterPreviewColumn({ lines }: { lines: FooterLine[] }) {
+  return (
+    <div className={lines.some((line) => line.label) ? "footer-preview-aligned" : undefined}>
+      {lines.map(({ label, runs }, index) => (
+        <div key={index} className={label ? "footer-preview-value-row" : undefined}>
+          {label && (
+            <span>
+              <FormattedRuns runs={label} />
+            </span>
+          )}
+          <span>
+            <FormattedRuns runs={runs} />
+          </span>
+        </div>
+      ))}
     </div>
   );
 }

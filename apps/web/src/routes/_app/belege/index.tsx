@@ -74,7 +74,7 @@ function DocumentsPage() {
   const gefiltert = filterBelege(documents, filter);
   const shown = sucheBelege(gefiltert, query);
   // Spaltenkopf sortiert: erster Klick absteigend, derselbe Kopf nochmal dreht die Richtung (#1112). Ohne gewählte Spalte
-  // bleibt die Reihenfolge von listDocuments: ungebuchte zuerst, dann nach Belegdatum, wie die Navigation am Beleg.
+  // bleibt die Reihenfolge von listDocuments: zuletzt hochgeladen zuerst (#1735), wie die Navigation am Beleg.
   const { sort, dir = "ab" } = Route.useSearch();
   const sorted = sortiere(shown, sort, dir, kontenrahmen);
   const kopf = (feld: Spalte, text: string, klasse = "sort-head") => {
@@ -163,6 +163,12 @@ function DocumentsPage() {
             )}
           </Field>
           <BelegFilterChips openCount={open} />
+          {/* Ohne gewählte Spalte trägt kein Kopf einen Pfeil: der Satz nennt die Reihenfolge (#2117) */}
+          {!sort && (
+            <p className="muted small" style={{ margin: 0 }}>
+              Zuletzt hochgeladen zuerst
+            </p>
+          )}
         </div>
       )}
       {markieren && <AuslesungLeiste queue={queue} a={auslesung} />}

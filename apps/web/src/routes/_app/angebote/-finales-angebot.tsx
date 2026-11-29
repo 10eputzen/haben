@@ -13,6 +13,7 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../lib/use-action.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { copyQuoteFn, decideQuote, type getQuoteDetail, invoiceFromQuote } from "../../../server/functions/quotes.ts";
+import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import { OutcomeStatus } from "../../../components/Status.tsx";
 
 export type Detail = Awaited<ReturnType<typeof getQuoteDetail>>;
@@ -67,12 +68,7 @@ export function FinalQuote({ data }: { data: Detail }) {
       <NoticeBanner notice={notice} />
 
       <div className="grid-main">
-        <section aria-label="PDF">
-          <iframe className="pdf-frame" src={`/api/angebot/${quote.id}#view=Fit`} title={`PDF des Angebots ${quote.number}`} />
-          <a className="btn pdf-open" href={`/api/angebot/${quote.id}`} target="_blank" rel="noreferrer">
-            PDF öffnen
-          </a>
-        </section>
+        <PdfVorschau src={`/api/angebot/${quote.id}`} title={`PDF des Angebots ${quote.number}`} />
         <div className="stack">
           <AnswerCard data={data} finalAbschlaege={finalAbschlaege} busy={busy} setDecision={setDecision} onInvoice={onInvoice} />
 

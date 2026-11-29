@@ -220,13 +220,24 @@ test("Finanzamt: Antrag mit Quartal und Jahr als ELSTER-Datenart AnpassungVoraus
   }
 });
 
-test("Umsatzsteuer öffnet ohne Abgabe in Haben den zuletzt abgelaufenen Zeitraum, nie den laufenden (#1102)", async () => {
-  // Bis hier ist in diesem Durchlauf nichts gesendet oder vermerkt und kein Zeitraum eingestellt: also der Vormonat
+test("Umsatzsteuer öffnet ohne Abgabe in Haben den ältesten Zeitraum ab dem ersten Buchungsmonat, nie den laufenden (#1102, #2103)", async () => {
+  // Bis hier ist in diesem Durchlauf nichts gesendet oder vermerkt und kein Zeitraum eingestellt (monatlich): der Monat der
+  // ersten Buchung wie bei den Fristen; liegt sie im laufenden Monat, ist keiner offen und es bleibt beim Vormonat
   const [jahr, monat] = currentDay().split("-").map(Number) as [number, number];
   const vormonat = monat === 1 ? { year: jahr - 1, month: 12 } : { year: jahr, month: monat - 1 };
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  let erster: string | null = null;
+  try {
+    const [zeile] = await sql<{ erster: string | null }[]>`select to_char(min(date), 'YYYY-MM') as erster from journal_entries`;
+    erster = zeile?.erster ?? null;
+  } finally {
+    await sql.end();
+  }
+  const ersterMonat = erster ? { year: Number(erster.slice(0, 4)), month: Number(erster.slice(5, 7)) } : null;
+  const erwartet = ersterMonat && periodKey(ersterMonat) < currentDay().slice(0, 7) ? ersterMonat : vormonat;
   await go("/umsatzsteuer");
-  await expect(page).toHaveURL(new RegExp(`/umsatzsteuer/${periodKey(vormonat)}$`));
-  await expect(page.getByRole("heading", { level: 1, name: periodLabel(vormonat) })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/umsatzsteuer/${periodKey(erwartet)}$`));
+  await expect(page.getByRole("heading", { level: 1, name: periodLabel(erwartet) })).toBeVisible();
 });
 
 test("Voranmeldung als XML für den Import in Mein ELSTER herunterladen", async () => {

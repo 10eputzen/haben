@@ -157,6 +157,61 @@ describe.skipIf(!testDatabaseUrl)("Fristen, Kalender-Abo und Erinnerungen per E-
     expect(ids.filter((id) => /^(euer|est|vz)-/.test(id))).toEqual([]);
   });
 
+  it("überfällig für die Übersicht: wie auf der Seite Fristen, ohne die Voranmeldung des Zeitraums, Einsprüche und das Zertifikat (#2103)", async () => {
+    await sql`insert into elster_certificates (filename, ciphertext, valid_until) values ('max.pfx', ${crypto.encrypt(new Uint8Array([1]))}, '2026-11-01')`;
+    const heute = "2026-11-29";
+    const alle = await fristen.listFristen(heute);
+    // Das abgelaufene Zertifikat steht offen in der Liste, ist aber nicht dabei (eigene Aufgabe auf der Übersicht)
+    expect(alle.some((f) => f.art === "zertifikat" && f.status === "offen" && f.datum < heute)).toBe(true);
+    const ids = (await fristen.ueberfaelligeFristen(heute, { year: 2026, month: 10 })).map((f) => f.id);
+    expect(ids).toEqual(["ustva-2026-07", "ustva-2026-08", "ustva-2026-09"]);
+    // Am Tag der Frist der Voranmeldung Oktober (10.11.) noch nicht überfällig, ein Zeitraum später schon
+    expect((await fristen.ueberfaelligeFristen("2026-11-10", { year: 2026, month: 9 })).map((f) => f.id)).toEqual(["ustva-2026-07", "ustva-2026-08"]);
+    expect((await fristen.ueberfaelligeFristen(heute, { year: 2026, month: 9 })).map((f) => f.id)).toContain("ustva-2026-10");
+  });
+
+  // Dieselbe Regel für Fristen, Übersicht und /umsatzsteuer (#2103): Was die Fristen überfällig nennen, öffnet /umsatzsteuer
+  // zuerst, unabhängig von Rechtsform und Versteuerung; die Regel hängt nur am ersten Buchungsmonat und am Zeitraum
+  describe.each([
+    { rechtsform: "einzelunternehmen", versteuerung: "ist", frequency: "monatlich", aelteste: "2026-07", seitDatum: "2026-08-10", danach: "2026-08" },
+    { rechtsform: "einzelunternehmen", versteuerung: "soll", frequency: "vierteljaehrlich", aelteste: "2026-Q3", seitDatum: "2026-10-12", danach: null },
+    { rechtsform: "gmbh", versteuerung: "soll", frequency: "monatlich", aelteste: "2026-07", seitDatum: "2026-08-10", danach: "2026-08" },
+    { rechtsform: "gmbh", versteuerung: "ist", frequency: "vierteljaehrlich", aelteste: "2026-Q3", seitDatum: "2026-10-12", danach: null },
+  ] as const)(
+    "überfällig ab dem ersten Buchungsmonat: $rechtsform, $versteuerung, $frequency (#2103)",
+    ({ rechtsform, versteuerung, frequency, aelteste, seitDatum, danach }) => {
+      it("/umsatzsteuer öffnet die älteste überfällige Voranmeldung der Fristen, ohne Abgabe in Haben", async () => {
+        // Die Rechtsform ist ab der ersten Buchung fest; deshalb vor der Buchung umstellen
+        const [entry] = await sql`select date, description, source_type, source_id from journal_entries`;
+        await leeren(sql)`truncate journal_lines, journal_entries cascade`;
+        await sql`update company set rechtsform = ${rechtsform}, versteuerung = ${versteuerung}`;
+        await sql.begin(async (tx) => {
+          const [e] = await tx`insert into journal_entries (date, description, source_type, source_id, kontenrahmen)
+          values (${entry!.date}, ${entry!.description}, ${entry!.source_type}, ${entry!.source_id}, 'SKR03') returning id`;
+          await tx`insert into journal_lines (entry_id, account, debit, credit) values (${e!.id}, '1400', 100, 0), (${e!.id}, '8400', 0, 100)`;
+          await tx`update journal_entries set locked_at = now() where id = ${e!.id}`;
+        });
+        await sql`insert into vat_frequencies (year, from_month, frequency) values (2026, 1, ${frequency})`;
+        const heute = "2026-11-29";
+        const ueberfaellig = (await fristen.listFristen(heute)).filter((f) => f.art === "ustva" && f.status === "offen" && f.datum < heute);
+        expect(ueberfaellig[0]).toMatchObject({ id: `ustva-${aelteste}`, datum: seitDatum });
+        expect(ueberfaellig.some((f) => f.id === "ustva-2026-06" || f.id === "ustva-2026-Q2")).toBe(false); // vor der ersten Buchung
+        const { aeltesterOffenerZeitraum } = await import("../umsatzsteuer/index.ts");
+        const { periodKey } = await import("@haben/core");
+        const offen = await aeltesterOffenerZeitraum(heute);
+        expect(offen && periodKey(offen)).toBe(aelteste);
+        // Abgegeben: dann der nächste überfällige, wie bei den Fristen; im Quartal läuft das vierte noch, also keiner
+        const [jahr, teil] = aelteste.split("-");
+        await sql`insert into vat_returns (year, month, status, kz81, kz86, kz66, kz83, sent_at)
+        values (${Number(jahr)}, ${teil!.startsWith("Q") ? 40 + Number(teil!.slice(1)) : Number(teil)}, 'sent', 0, 0, 0, 0, now())`;
+        const naechste = (await fristen.listFristen(heute)).find((f) => f.art === "ustva" && f.status === "offen" && f.datum < heute);
+        const danachOffen = await aeltesterOffenerZeitraum(heute);
+        expect(danachOffen && periodKey(danachOffen)).toBe(danach);
+        expect(naechste?.id ?? null).toBe(danach && `ustva-${danach}`);
+      });
+    },
+  );
+
   it("liefert offene Fristen als Kalender-Abo nur mit gültigem Token", async () => {
     expect(await kalender.calendarTokenActive()).toBe(false);
     const token = await kalender.createCalendarToken(actor);

@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import postgres from "postgres";
 import { currentDay, day } from "./daten.ts";
@@ -179,6 +179,45 @@ test("gebuchter Beleg erklärt die Aufteilung über Storno, ein stornierter nich
   await expect(page.getByText(/lässt sich stornieren/)).toHaveCount(0);
 });
 
+test("gebuchter Beleg: alle gesperrten Felder sehen gleich aus, der Status steht neben dem Titel (#2117)", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/belege/${unpaidDocumentId}`);
+  await page.waitForLoadState("networkidle");
+  const felder = ["Lieferant", "Rechnungsnummer", "Belegdatum", "Kategorie", "Wer schuldet die Umsatzsteuer?"].map((name) =>
+    page.getByLabel(name, { exact: true }),
+  );
+  const aussehen = (feld: Locator) =>
+    feld.evaluate((el) => {
+      const stil = getComputedStyle(el);
+      return { schrift: stil.color, flaeche: stil.backgroundColor, deckkraft: stil.opacity };
+    });
+  for (const feld of felder) await expect(feld).toBeDisabled();
+  // Textfeld, Suchfeld und Auswahlliste gleich: Schrift wie der Feldname (--muted) auf dem Grund der Seite (--ground)
+  const erwartet = {
+    schrift: await page
+      .locator(".field-label")
+      .first()
+      .evaluate((el) => getComputedStyle(el).color),
+    flaeche: await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor),
+    deckkraft: "1",
+  };
+  for (const feld of felder) expect(await aussehen(feld)).toEqual(erwartet);
+
+  // Der Status der ganzen Seite steht neben dem Titel, nicht in der Knopfzeile (DESIGN.md › Seitenkopf)
+  const titel = page.locator(".page-head .title-with-status");
+  await expect(titel.locator(".status")).toHaveText("Gebucht");
+  await expect(page.locator(".page-head .actions .status")).toHaveCount(0);
+  const nebeneinander = async () => {
+    const [h1, status] = await Promise.all([titel.locator("h1").boundingBox(), titel.locator(".status").boundingBox()]);
+    return status!.x >= h1!.x + h1!.width && status!.y < h1!.y + h1!.height;
+  };
+  expect(await nebeneinander()).toBe(true);
+  // Am Handy reicht der Platz neben „Nordlicht Software GmbH“ nicht: Der Status bricht unter den Titel (.title-with-status)
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect.poll(nebeneinander).toBe(false);
+  await page.setViewportSize({ width: 1440, height: 900 });
+});
+
 test("gebuchtes Anlagegut verspricht keinen Storno zum Aufteilen", async ({ browser }) => {
   // Anlagegüter lassen sich weder stornieren noch aufteilen (docs/belege.md, „Nicht stornieren lassen sich“)
   const documents = await import("../src/server/modules/belege/index.ts");
@@ -349,8 +388,10 @@ test("Fehlermeldung bei abgeschlossenem Jahr bleibt vor der Aktionsleiste vollst
   expect(hidden).toEqual([]);
 });
 
-test("Belegliste: ohne Sortierung ungebuchte zuerst, Spaltenkopf sortiert und nennt die Richtung (#1112)", async ({ browser }) => {
-  // Ein ungebuchter Beleg aus dem Vorjahr: Nach Datum stünde er unten, die Liste zeigt offene zuerst (docs/belege.md, Liste und Status)
+test("Belegliste: ohne Sortierung der zuletzt hochgeladene oben und so benannt, Spaltenkopf sortiert und nennt die Richtung (#1112, #2117)", async ({
+  browser,
+}) => {
+  // Ein ungebuchter Beleg aus dem Vorjahr, zuletzt hochgeladen: Nach Datum stünde er unten
   await receipt(browser, "Altpapier Ahrens", "A-1", `${Number(currentDay().slice(0, 4)) - 1}-01-15`, false);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/belege");
@@ -358,6 +399,10 @@ test("Belegliste: ohne Sortierung ungebuchte zuerst, Spaltenkopf sortiert und ne
   // Ohne Sortierung nach dem Hochladen, der neueste oben, gleich ob gebucht oder nicht (docs/belege.md, „Liste und Status“, #1735)
   const hochgeladen = (await sql`select id from documents order by uploaded_at desc, id desc`).map((d) => `/belege/${d.id}`);
   await expect.poll(async () => zeilen.evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(hochgeladen);
+  // Kein Spaltenkopf trägt dann einen Pfeil, deshalb nennt ein Satz über der Liste die Reihenfolge
+  const reihenfolge = page.getByText("Zuletzt hochgeladen zuerst", { exact: true });
+  await expect(reihenfolge).toBeVisible();
+  await expect(page.locator(".sort-head.aktiv")).toHaveCount(0);
 
   // Die Richtung steht im Namen des Links wie in der Bankliste (BankSortierKopf), damit Screenreader sie vorlesen.
   // Keine festen Namen: in dieser Datei entstehen im Lauf mehrere Belege, teils mit gleichem Lieferanten (R-2 steht zu
@@ -371,6 +416,9 @@ test("Belegliste: ohne Sortierung ungebuchte zuerst, Spaltenkopf sortiert und ne
   };
   await page.getByRole("link", { name: "Lieferant absteigend sortieren" }).click();
   await expect(page).toHaveURL(/sort=lieferant&dir=ab/);
+  // Mit gewählter Spalte zeigt deren Kopf die Reihenfolge, der Satz entfällt
+  await expect(page.locator(".sort-head.aktiv")).toHaveText(/^Lieferant ↓/);
+  await expect(reihenfolge).toHaveCount(0);
   // Die Adresse steht früher als die neu gezeichnete Tabelle, deshalb auf die Ordnung warten statt einmal zu lesen
   await expect.poll(async () => ordnung(await lieferanten())).toBe("ab");
   const absteigend = await lieferanten();

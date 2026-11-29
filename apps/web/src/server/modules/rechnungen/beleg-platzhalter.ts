@@ -1,11 +1,13 @@
 import type { BELEG_PLATZHALTER } from "@haben/core";
 import { gruppierteIban } from "@haben/core";
 import { type InvoiceDocument, type QuoteDocument, texts } from "@haben/einvoice";
+import type { Company } from "../stammdaten/index.ts";
 
 /*
  * Platzhalter in Einleitung und Hinweis von Rechnung und Angebot (#1334), auch aus Textbausteinen: Im Entwurf stehen sie
  * als Text, aufgelöst werden sie in der Vorschau und beim Festschreiben. Danach stehen in Rechnung, PDF und XML die
- * Werte, nicht mehr die Platzhalter. Die Namen sind die der E-Mail-Vorlagen; neu sind {leistungszeitraum}, {iban} und
+ * Werte, nicht mehr die Platzhalter. Dieselben Platzhalter gelten im eigenen Satz unter der Summe aus den Firmendaten
+ * (#1211); der steht nur im PDF. Die Namen sind die der E-Mail-Vorlagen; neu sind {leistungszeitraum}, {iban} und
  * {bic}. Unbekannte Platzhalter bleiben stehen (fillTemplate), damit ein Tippfehler auffällt.
  */
 
@@ -57,8 +59,36 @@ export function mitPlatzhaltern<D extends InvoiceDocument | QuoteDocument>(doc: 
   };
 }
 
-export const rechnungMitPlatzhaltern = (doc: InvoiceDocument) => mitPlatzhaltern(doc, rechnungsWerte(doc));
-export const angebotMitPlatzhaltern = (doc: QuoteDocument) => mitPlatzhaltern(doc, angebotsWerte(doc));
+/** Eigene Sätze unter der Summe aus den Firmendaten (#1211); leer = Vorgabe */
+type Saetze = Pick<Company, "zahlungssatz" | "schlusssatzAngebot">;
+
+/**
+ * Eigener Satz mit eingesetzten Platzhaltern; nur auf Belegen in Deutsch, englische behalten den Satz aus i18n.ts. Leere
+ * Werte hinterlassen keine doppelten Leerzeichen; bleibt nichts übrig, gilt die Vorgabe
+ */
+function satzUnterSumme(vorlage: string, doc: InvoiceDocument | QuoteDocument, werte: Werte): string | undefined {
+  if (!vorlage || (doc.language ?? "de") !== "de") return undefined;
+  // Das geschützte Leerzeichen vor „€“ (t.money) bleibt
+  return (
+    fillTemplate(vorlage, werte)
+      .replace(/[^\S\u00a0]+/g, " ")
+      .trim() || undefined
+  );
+}
+
+/** Rechnung mit aufgelösten Platzhaltern in Einleitung, Hinweis und dem eigenen Zahlungssatz */
+export function rechnungMitPlatzhaltern(doc: InvoiceDocument, saetze: Saetze): InvoiceDocument {
+  const werte = rechnungsWerte(doc);
+  const paymentText = satzUnterSumme(saetze.zahlungssatz, doc, werte);
+  return { ...mitPlatzhaltern(doc, werte), ...(paymentText ? { paymentText } : {}) };
+}
+
+/** Angebot mit aufgelösten Platzhaltern in Einleitung, Hinweis und dem eigenen Schlusssatz */
+export function angebotMitPlatzhaltern(doc: QuoteDocument, saetze: Saetze): QuoteDocument {
+  const werte = angebotsWerte(doc);
+  const closingText = satzUnterSumme(saetze.schlusssatzAngebot, doc, werte);
+  return { ...mitPlatzhaltern(doc, werte), ...(closingText ? { closingText } : {}) };
+}
 
 type Texte = { intro: string; note: string; introVorlage: string; noteVorlage: string };
 

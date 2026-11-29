@@ -7,13 +7,12 @@ import {
   documentFileProblem,
   getDocument,
   listDocuments,
-  MAX_DOCUMENT_SIZE,
   uploadDocument,
   type DocumentReference,
 } from "../belege/index.ts";
 import { type DocumentKind, sniff } from "../../storage.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { fail, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { fail, fileProblemFailure, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { documentQuerySchema, documentUploadSchema, type documentSchema, type documentSummarySchema } from "./belege-schemas.ts";
 
 /*
@@ -153,12 +152,9 @@ export async function createDocumentHandler(request: ApiRequest): Promise<ApiRes
   const field = input.data.datei ? "datei" : "file";
   const datei = (input.data.datei ?? input.data.file)!;
   const original = datei.name || "beleg";
-  // Vor dem Einlesen, wie beim Upload in Haben
-  if (datei.size > MAX_DOCUMENT_SIZE) return fail("payload_too_large", `${original}: größer als ${MAX_DOCUMENT_SIZE / 1024 / 1024} MB.`);
   const bytes = new Uint8Array(await datei.arrayBuffer());
   const problem = documentFileProblem({ bytes, filename: original });
-  if (problem?.kind === "format") return fail("unsupported_media_type", problem.message);
-  if (problem) return fail("validation_failed", problem.message, { issues: [{ path: field, message: problem.message }] });
+  if (problem) return fileProblemFailure(problem, field);
 
   const filename = belegDateiname(input.data.dateiname ?? "", original, sniff(bytes)!.kind);
   const reference = externalSource && externalId ? { externalSource, externalId } : null;

@@ -6,6 +6,7 @@ import { useAction } from "../lib/use-action.ts";
 import { bookDatevEroeffnungFn, type getManualEntryForm } from "../server/functions/journal.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
+import { ScrollTable } from "./ScrollTable.tsx";
 
 type Data = NonNullable<Awaited<ReturnType<typeof getManualEntryForm>>["datevEroeffnung"]>;
 
@@ -59,7 +60,7 @@ export function DatevEroeffnung({ data }: { data: Data }) {
         </p>
       ))}
       {data.zeilen.length > 0 && (
-        <table className="report-table">
+        <ScrollTable className="report-table">
           <caption className="visually-hidden">Zeilen der Eröffnung zum 1.1.{data.year}</caption>
           <thead>
             <tr>
@@ -92,7 +93,7 @@ export function DatevEroeffnung({ data }: { data: Data }) {
               <td className="num">{formatEuro(haben)}</td>
             </tr>
           </tfoot>
-        </table>
+        </ScrollTable>
       )}
       {buchbar && (
         <div className="actions">

@@ -159,12 +159,17 @@ const JOBS: ScheduledJob[] = [
     label: "Umrechnungskurse",
     run: async () => {
       const result = await runDueExchangeRates(today());
-      if (!result) return true;
+      // Auch ohne neuen Abruf: Nach einem Update mit anderer Regel für den Monat des Kurses (#2093) stellt der erste Lauf
+      // ungebuchte Belege um. Ohne Kandidaten nur eine Abfrage
       const applied = await applyPublishedRates("system:kurse");
       const drafts = await applyPublishedRatesToDrafts("system:kurse");
-      console.log(
-        `Umrechnungskurse: ${result.added} neu, ${result.changed} geändert (bis ${result.latest ?? "–"}), ${applied} Belege und ${drafts} Rechnungsentwürfe umgerechnet`,
-      );
+      if (result) {
+        console.log(
+          `Umrechnungskurse: ${result.added} neu, ${result.changed} geändert (bis ${result.latest ?? "–"}), ${applied} Belege und ${drafts} Rechnungsentwürfe umgerechnet`,
+        );
+      } else if (applied + drafts > 0) {
+        console.log(`Umrechnungskurse: ${applied} Belege und ${drafts} Rechnungsentwürfe umgerechnet`);
+      }
       return true;
     },
   },

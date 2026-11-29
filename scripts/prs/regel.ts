@@ -6,7 +6,14 @@ import { heikleDateien } from "../pr-regeln/regel.ts";
  * setzt der Agent nach dem Lesen. Ob ein roter Check auf `main` genauso rot ist, prüft der Agent ebenfalls.
  */
 
-export type Check = { name?: string; conclusion?: string | null; status?: string | null; state?: string | null };
+export type Check = {
+  name?: string;
+  workflowName?: string;
+  startedAt?: string;
+  conclusion?: string | null;
+  status?: string | null;
+  state?: string | null;
+};
 export type Kommentar = { author: { login: string }; body: string; createdAt: string };
 export type PullRequest = {
   number: number;
@@ -40,8 +47,23 @@ export type Lage = {
 export const GROSS = 15;
 const ROT = ["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE"];
 
-export function ci(checks: Check[]): { ci: Ci; rot: string[] } {
-  if (checks.length === 0) return { ci: "nicht gelaufen", rot: [] };
+// Ein Lauf in der Warteschlange hat bei gh noch kein startedAt (0001-01-01) und ist trotzdem der neueste
+const start = (c: Check) => (c.status && c.status !== "COMPLETED" ? "\uffff" : (c.startedAt ?? ""));
+
+/** Je Workflow und Name nur der zuletzt gestartete Lauf: ein abgebrochener Lauf, den ein neuer Push überholt hat, ist nicht rot */
+function letzteLaeufe(checks: Check[]): Check[] {
+  const letzte = new Map<string, Check>();
+  checks.forEach((c, i) => {
+    const schluessel = c.name ? `${c.workflowName ?? ""}/${c.name}` : `#${i}`;
+    const bisher = letzte.get(schluessel);
+    if (!bisher || start(c) >= start(bisher)) letzte.set(schluessel, c);
+  });
+  return [...letzte.values()];
+}
+
+export function ci(alle: Check[]): { ci: Ci; rot: string[] } {
+  if (alle.length === 0) return { ci: "nicht gelaufen", rot: [] };
+  const checks = letzteLaeufe(alle);
   const rot = checks.filter((c) => ROT.includes(c.conclusion ?? c.state ?? "")).map((c) => c.name ?? "?");
   if (rot.length > 0) return { ci: "rot", rot };
   const offen = checks.some((c) => (c.status && c.status !== "COMPLETED") || c.state === "PENDING");
@@ -53,10 +75,15 @@ export function migrationen(files: { path: string }[]): string[] {
   return files.map((f) => f.path).filter((p) => /^apps\/web\/drizzle\/[^/]+\.sql$/.test(p));
 }
 
-/** Selbstprüfung (beitrag-pruefen, Vorlage „Selbstprüfung“), die den Head als Stand oder im Nachtrag nennt */
+// Überschrift der Vorlage „Selbstprüfung“, so wie sie in Pull Requests ankommt: auch mit Backticks oder als HTML eingefügt (dann <code> statt Backticks)
+const SELBSTPRUEFUNG = /^\s*(?:#{2,3}\s*|<h[23][^>]*>\s*)Selbstprüfung \((?:`|<code>)?beitrag-pruefen(?:`|<\/code>)?\)/m;
+const NACHTRAG = /Nachtrag (?:zur )?Selbstprüfung \((?:`|<code>)?beitrag-pruefen(?:`|<\/code>)?\)/;
+
+/** Selbstprüfung (beitrag-pruefen), die den Head als Stand nennt oder per Nachtrag (im selben oder einem eigenen Kommentar) bis zu ihm reicht */
 export function selbstpruefungAktuell(kommentare: Kommentar[], head: string): boolean {
   const kurz = head.slice(0, 7);
-  return kommentare.some((k) => k.body.includes("## Selbstprüfung (beitrag-pruefen)") && k.body.includes(kurz));
+  if (!kommentare.some((k) => SELBSTPRUEFUNG.test(k.body))) return false;
+  return kommentare.some((k) => (SELBSTPRUEFUNG.test(k.body) || NACHTRAG.test(k.body)) && k.body.includes(kurz));
 }
 
 export function lage(pr: PullRequest, maintainer: string[]): Lage {

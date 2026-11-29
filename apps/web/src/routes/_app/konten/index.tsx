@@ -1,9 +1,10 @@
 import { currentYear, formatEuro, kontenkennzahlen, kontenklasse } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { z } from "zod/mini";
 import { SaldoBetrag, ZEITRAEUME, lastDayBefore } from "../../../components/Ledger.tsx";
 import { formatDate } from "../../../lib/format.ts";
+import { kontenrahmenDerZeilen, postenKacheln } from "../../../lib/konten-kacheln.ts";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { getSaldenliste } from "../../../server/functions/ledger.ts";
 import styles from "../../../styles/auswertungen.css?url";
@@ -24,12 +25,15 @@ export const Route = createFileRoute("/_app/konten/")({
 
 type Row = Awaited<ReturnType<typeof getSaldenliste>>["rows"][number];
 
-function Kpi({ label, value, hint }: { label: string; value: number; hint: string }) {
+function Kpi({ label, value, hint, children }: { label: string; value: number; hint: string; children?: ReactNode }) {
   return (
     <div className="card">
       <div className="kpi-label">{label}</div>
       <div className="kpi-value">{formatEuro(value)}</div>
-      <div className="small muted">{hint}</div>
+      <div className="small muted">
+        {hint}
+        {children}
+      </div>
     </div>
   );
 }
@@ -42,12 +46,7 @@ function KontenPage() {
   const year = Number(data.from.slice(0, 4));
   const zeitraum = deps.zeitraum ?? "jahr";
   const [query, setQuery] = useState("");
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const until = lastDayBefore(data.to);
-  const k = useMemo(() => kontenkennzahlen(data.rows), [data.rows]);
-  // Eröffnung nur zeigen, wenn es vor dem Zeitraum schon Buchungen gab
-  const showOpening = data.rows.some((r) => r.eroeffnung !== 0);
-  const cols = showOpening ? 6 : 5;
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -66,14 +65,6 @@ function KontenPage() {
   }, [data.rows, query]);
 
   const years = [...new Set([year, ...data.years])].sort((a, b) => b - a);
-  const total = (key: "soll" | "haben") => data.rows.reduce((sum, r) => sum + r[key], 0);
-  const toggle = (klasse: string) =>
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (next.has(klasse)) next.delete(klasse);
-      else next.add(klasse);
-      return next;
-    });
 
   return (
     <>
@@ -114,17 +105,7 @@ function KontenPage() {
         Die Saldenliste zeigt zu jedem Konto Soll, Haben und Saldo im gewählten Zeitraum, mit Eröffnung, wenn es davor schon Buchungen gab.
       </p>
 
-      <div className="kpi-grid" aria-label="Kennzahlen">
-        <Kpi label="Bank" value={k.bank} hint={`laut Buchungen am ${formatDate(until)}`} />
-        <Kpi label="Offene Forderungen" value={k.forderungen} hint="Rechnungen noch nicht bezahlt" />
-        <Kpi label="Offene Verbindlichkeiten" value={k.verbindlichkeiten} hint="Belege noch nicht bezahlt" />
-        <Kpi
-          label={k.umsatzsteuer >= 0 ? "Umsatzsteuer-Zahllast" : "Umsatzsteuer-Erstattung"}
-          value={Math.abs(k.umsatzsteuer)}
-          hint="fällig, nach Vorsteuer und Vorauszahlungen"
-        />
-        <Kpi label="Erlöse − Aufwand" value={k.ertraege - k.aufwand} hint={`${formatEuro(k.ertraege)} − ${formatEuro(k.aufwand)} im Zeitraum`} />
-      </div>
+      <Kennzahlen data={data} until={until} />
 
       <section className="card" aria-label="Saldenliste">
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "end" }}>
@@ -139,99 +120,167 @@ function KontenPage() {
             {(control) => <input {...control} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nummer oder Name" />}
           </Field>
         </div>
-        {data.rows.length === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>
-            Keine Buchungen in diesem Zeitraum.
-          </p>
-        ) : (
-          <table className="report-table sticky-head stack-table">
-            <thead>
-              <tr>
-                <th scope="col">Konto</th>
-                <th scope="col">Bezeichnung</th>
-                {showOpening && (
-                  <th scope="col" className="num">
-                    Eröffnung
-                  </th>
-                )}
-                <th scope="col" className="num">
-                  Soll
-                </th>
-                <th scope="col" className="num">
-                  Haben
-                </th>
-                <th scope="col" className="num saldo-head">
-                  Saldo
-                </th>
-              </tr>
-            </thead>
-            {groups.map((g) => {
-              const open = !collapsed.has(g.klasse);
-              return (
-                <tbody key={g.klasse}>
-                  <tr className="group-row">
-                    <th colSpan={cols - 3} scope="colgroup">
-                      <button type="button" className="group-toggle" aria-expanded={open} onClick={() => toggle(g.klasse)}>
-                        <span className={`chevron${open ? " open" : ""}`} aria-hidden="true">
-                          ›
-                        </span>
-                        Klasse {g.klasse}
-                        <span className="small muted">({g.rows.length})</span>
-                      </button>
-                    </th>
-                    <td className="num" data-label="Soll">
-                      {formatEuro(g.soll)}
-                    </td>
-                    <td className="num" data-label="Haben">
-                      {formatEuro(g.haben)}
-                    </td>
-                    <td />
-                  </tr>
-                  {open &&
-                    g.rows.map((r) => (
-                      <tr key={`${r.kontenrahmen}-${r.account}`}>
-                        <td className="mono" data-label="Konto">
-                          <Link to="/konten/$konto" params={{ konto: r.account }} search={{ jahr: year, zeitraum }}>
-                            {r.account}
-                          </Link>
-                        </td>
-                        <td data-label="Bezeichnung">{r.name || <span className="muted">ohne Bezeichnung</span>}</td>
-                        {showOpening && (
-                          <td className="num" data-label="Eröffnung">
-                            {r.eroeffnung ? <SaldoBetrag kontenrahmen={r.kontenrahmen} account={r.account} saldo={r.eroeffnung} /> : ""}
-                          </td>
-                        )}
-                        <td className="num" data-label="Soll">
-                          {r.soll ? formatEuro(r.soll) : ""}
-                        </td>
-                        <td className="num" data-label="Haben">
-                          {r.haben ? formatEuro(r.haben) : ""}
-                        </td>
-                        <td className="num" data-label="Saldo" style={{ fontWeight: 500 }}>
-                          <SaldoBetrag kontenrahmen={r.kontenrahmen} account={r.account} saldo={r.saldo} />
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              );
-            })}
-            <tfoot>
-              <tr>
-                <th scope="row" colSpan={cols - 3}>
-                  Summe Buchungen im Zeitraum
-                </th>
-                <td className="num" data-label="Soll">
-                  {formatEuro(total("soll"))}
-                </td>
-                <td className="num" data-label="Haben">
-                  {formatEuro(total("haben"))}
-                </td>
-                <td />
-              </tr>
-            </tfoot>
-          </table>
-        )}
+        <Saldentabelle groups={groups} rows={data.rows} year={year} zeitraum={zeitraum} />
       </section>
     </>
+  );
+}
+
+type Data = Awaited<ReturnType<typeof getSaldenliste>>;
+type Group = { klasse: string; rows: Row[]; soll: number; haben: number };
+
+function Kennzahlen({ data, until }: { data: Data; until: string }) {
+  const k = useMemo(() => kontenkennzahlen(data.rows), [data.rows]);
+  const posten = postenKacheln({
+    kontenrahmen: kontenrahmenDerZeilen(data.rows, data.kontenrahmen),
+    vortrag: data.vortrag,
+    laufendesJahr: Number(data.from.slice(0, 4)) === currentYear(),
+    saldo: k,
+    offen: data.offen,
+  });
+  return (
+    <div className="kpi-grid" aria-label="Kennzahlen">
+      <Kpi label="Bank" value={k.bank} hint={`laut Buchungen am ${formatDate(until)}`} />
+      {posten.map((p) => (
+        <Kpi key={p.label} label={p.label} value={p.wert} hint={p.hinweis}>
+          {p.offen && (
+            <>
+              {" · "}
+              <Link to="/auswertungen" hash={p.offen.anker}>
+                heute offen: {formatEuro(p.offen.betrag)}
+              </Link>
+            </>
+          )}
+        </Kpi>
+      ))}
+      <Kpi
+        label={k.umsatzsteuer >= 0 ? "Umsatzsteuer-Zahllast" : "Umsatzsteuer-Erstattung"}
+        value={Math.abs(k.umsatzsteuer)}
+        hint="fällig, nach Vorsteuer und Vorauszahlungen"
+      />
+      <Kpi label="Erlöse − Aufwand" value={k.ertraege - k.aufwand} hint={`${formatEuro(k.ertraege)} − ${formatEuro(k.aufwand)} im Zeitraum`} />
+    </div>
+  );
+}
+
+function Saldentabelle({ groups, rows, year, zeitraum }: { groups: Group[]; rows: Row[]; year: number; zeitraum: string }) {
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // Eröffnung nur zeigen, wenn es vor dem Zeitraum schon Buchungen gab
+  const showOpening = rows.some((r) => r.eroeffnung !== 0);
+  const cols = showOpening ? 6 : 5;
+  const total = (key: "soll" | "haben") => rows.reduce((sum, r) => sum + r[key], 0);
+  const toggle = (klasse: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(klasse)) next.delete(klasse);
+      else next.add(klasse);
+      return next;
+    });
+  if (rows.length === 0)
+    return (
+      <p className="muted" style={{ margin: 0 }}>
+        Keine Buchungen in diesem Zeitraum.
+      </p>
+    );
+  return (
+    <table className="report-table sticky-head stack-table">
+      <thead>
+        <tr>
+          <th scope="col">Konto</th>
+          <th scope="col">Bezeichnung</th>
+          {showOpening && (
+            <th scope="col" className="num">
+              Eröffnung
+            </th>
+          )}
+          <th scope="col" className="num">
+            Soll
+          </th>
+          <th scope="col" className="num">
+            Haben
+          </th>
+          <th scope="col" className="num saldo-head">
+            Saldo
+          </th>
+        </tr>
+      </thead>
+      {groups.map((g) => (
+        <Klasse
+          key={g.klasse}
+          g={g}
+          open={!collapsed.has(g.klasse)}
+          toggle={() => toggle(g.klasse)}
+          showOpening={showOpening}
+          year={year}
+          zeitraum={zeitraum}
+        />
+      ))}
+      <tfoot>
+        <tr>
+          <th scope="row" colSpan={cols - 3}>
+            Summe Buchungen im Zeitraum
+          </th>
+          <td className="num" data-label="Soll">
+            {formatEuro(total("soll"))}
+          </td>
+          <td className="num" data-label="Haben">
+            {formatEuro(total("haben"))}
+          </td>
+          <td />
+        </tr>
+      </tfoot>
+    </table>
+  );
+}
+
+/** Eine Kontenklasse der Saldenliste: Kopfzeile mit Zwischensumme zum Einklappen, darunter ihre Konten */
+function Klasse(props: { g: Group; open: boolean; toggle: () => void; showOpening: boolean; year: number; zeitraum: string }) {
+  const { g, open, toggle, showOpening, year, zeitraum } = props;
+  return (
+    <tbody>
+      <tr className="group-row">
+        <th colSpan={showOpening ? 3 : 2} scope="colgroup">
+          <button type="button" className="group-toggle" aria-expanded={open} onClick={toggle}>
+            <span className={`chevron${open ? " open" : ""}`} aria-hidden="true">
+              ›
+            </span>
+            Klasse {g.klasse}
+            <span className="small muted">({g.rows.length})</span>
+          </button>
+        </th>
+        <td className="num" data-label="Soll">
+          {formatEuro(g.soll)}
+        </td>
+        <td className="num" data-label="Haben">
+          {formatEuro(g.haben)}
+        </td>
+        <td />
+      </tr>
+      {open &&
+        g.rows.map((r) => (
+          <tr key={`${r.kontenrahmen}-${r.account}`}>
+            <td className="mono" data-label="Konto">
+              <Link to="/konten/$konto" params={{ konto: r.account }} search={{ jahr: year, zeitraum }}>
+                {r.account}
+              </Link>
+            </td>
+            <td data-label="Bezeichnung">{r.name || <span className="muted">ohne Bezeichnung</span>}</td>
+            {showOpening && (
+              <td className="num" data-label="Eröffnung">
+                {r.eroeffnung ? <SaldoBetrag kontenrahmen={r.kontenrahmen} account={r.account} saldo={r.eroeffnung} /> : ""}
+              </td>
+            )}
+            <td className="num" data-label="Soll">
+              {r.soll ? formatEuro(r.soll) : ""}
+            </td>
+            <td className="num" data-label="Haben">
+              {r.haben ? formatEuro(r.haben) : ""}
+            </td>
+            <td className="num" data-label="Saldo" style={{ fontWeight: 500 }}>
+              <SaldoBetrag kontenrahmen={r.kontenrahmen} account={r.account} saldo={r.saldo} />
+            </td>
+          </tr>
+        ))}
+    </tbody>
   );
 }

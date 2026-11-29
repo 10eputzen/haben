@@ -120,6 +120,15 @@ export const company = pgTable(
     strasse: text("strasse").notNull().default(""),
     plz: text("plz").notNull().default(""),
     ort: text("ort").notNull().default(""),
+    /**
+     * Abweichende Postanschrift für die Belege (#923), etwa c/o bei einem Dienstleister oder ein Postfach. Der Zusatz steht
+     * zwischen Name und Straße, in der E-Rechnung BT-36. Ohne Straße gilt die Anschrift oben; ELSTER, Lohn und
+     * Bescheinigungen nehmen immer die.
+     */
+    postanschriftAdresszusatz: text("postanschrift_adresszusatz").notNull().default(""),
+    postanschriftStrasse: text("postanschrift_strasse").notNull().default(""),
+    postanschriftPlz: text("postanschrift_plz").notNull().default(""),
+    postanschriftOrt: text("postanschrift_ort").notNull().default(""),
     email: text("email").notNull().default(""),
     steuernummer: text("steuernummer").notNull().default(""),
     ustId: text("ust_id").notNull().default(""),
@@ -145,6 +154,12 @@ export const company = pgTable(
     geschaeftsfuehrer: text("geschaeftsfuehrer").notNull().default(""),
     aufsichtsratVorsitz: text("aufsichtsrat_vorsitz").notNull().default(""),
     paymentTermDays: smallint("payment_term_days").notNull().default(14),
+    /**
+     * Eigener Satz unter der Summe (#1211), mit den Belegplatzhaltern (packages/core/src/beleg-platzhalter.ts): Zahlungssatz
+     * der Rechnung und Schlusssatz des Angebots, nur auf Belegen in Deutsch; leer = Vorgabe (SATZ_VORGABE)
+     */
+    zahlungssatz: text("zahlungssatz").notNull().default(""),
+    schlusssatzAngebot: text("schlusssatz_angebot").notNull().default(""),
     /** Vorgabe für das Skonto neuer Rechnungen, je Stufe Frist in Tagen und Satz in Basispunkten; leer = kein Skonto */
     skonto: jsonb("skonto").$type<SkontoStufe[]>().notNull().default([]),
     defaultFormat: invoiceFormatEnum("default_format").notNull().default("zugferd"),
@@ -244,6 +259,11 @@ export const company = pgTable(
     check("company_single_row", sql`${t.id} = 1`),
     check("company_rechtsform", sql`${t.rechtsform} in ('einzelunternehmen', 'gmbh', 'ug')`),
     check("company_nav_color", sql`${t.navColor} ~ '^#[0-9A-F]{6}$'`),
+    // Abweichende Postanschrift (#923) ganz oder gar nicht, auch an Zod vorbei (Instanzwechsel, künftige Schreibwege)
+    check(
+      "company_postanschrift_ganz",
+      sql`(${t.postanschriftStrasse} = '') = (${t.postanschriftPlz} = '') and (${t.postanschriftPlz} = '') = (${t.postanschriftOrt} = '')`,
+    ),
     check("company_extraction_max_parallel", sql`${t.extractionMaxParallel} between 1 and 20`),
     check("company_mindestbestand", sql`${t.mindestbestand} >= 0`),
     check(
@@ -1134,6 +1154,20 @@ export const auditChain = pgTable(
     hash: bytea("hash").notNull(),
   },
   (t) => [check("audit_chain_single_row", sql`${t.id} = 1`)],
+);
+
+/**
+ * Ab welchem Eintrag im Audit-Log die Hashes von PDF und XML gelten (#2038): der Kopf der Kette, bevor die Migration die
+ * Hashes des Bestands nachträgt. Ein früherer Eintrag mit omitted_sha256 kann nur angehängt sein und zählt im Abgleich
+ * nicht. Eine Zeile, nur anhängen.
+ */
+export const auditHashSince = pgTable(
+  "audit_hash_since",
+  {
+    id: smallint("id").primaryKey().default(1),
+    seq: bigint("seq", { mode: "number" }).notNull(),
+  },
+  (t) => [check("audit_hash_since_single_row", sql`${t.id} = 1`)],
 );
 
 /**

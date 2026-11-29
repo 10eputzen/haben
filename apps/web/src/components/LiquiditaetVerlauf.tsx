@@ -85,6 +85,9 @@ function QuelleLink({ posten, rolle }: { posten: LiquiditaetsPosten; rolle: stri
       );
     case "sondervorauszahlung":
       return ziel("/umsatzsteuer") ? <Link to="/umsatzsteuer">{text}</Link> : text;
+    case "darlehen":
+      // Die Rate kennt Haben nur aus dem Bankabgleich; die Seite der Darlehen zeigt Bestand und Konto
+      return ziel("/darlehen") ? <Link to="/darlehen">{text}</Link> : text;
     case "vorauszahlung":
       // Fortgeschrieben: die letzte Zahlung im Bankabgleich; geschätzt: die Prognose beim Finanzamt
       if (/^\d{4}$/.test(id)) return ziel("/finanzamt") ? <Link to="/finanzamt">{text}</Link> : text;
@@ -100,7 +103,7 @@ function QuelleLink({ posten, rolle }: { posten: LiquiditaetsPosten; rolle: stri
 
 function PostenListe({ zeitraum, raster, rolle }: { zeitraum: ZeitraumStand; raster: "woche" | "monat"; rolle: string }) {
   return (
-    <table className="report-table liq-posten">
+    <ScrollTable className="report-table liq-posten">
       <caption className="visually-hidden">Posten {zeitraumText(zeitraum, raster)}</caption>
       <thead>
         <tr>
@@ -143,7 +146,7 @@ function PostenListe({ zeitraum, raster, rolle }: { zeitraum: ZeitraumStand; ras
           </tr>
         ))}
       </tbody>
-    </table>
+    </ScrollTable>
   );
 }
 
