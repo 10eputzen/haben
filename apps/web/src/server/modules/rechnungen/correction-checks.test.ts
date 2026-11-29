@@ -417,6 +417,38 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     expect(await korrekturVom("2026-10-20", -3_000)).toMatchObject({ status: "final" });
   }, 60_000);
 
+  it("prüft den Deckel an jedem späteren Tag, an dem sich Korrekturen oder Ausbuchungen ändern (#2121)", async () => {
+    // 119,00 €; 71,40 € ausgebucht vom 05.10. bis 05.11.; Korrektur vom 20.10. über −35,70 € (am 20.10.: 83,30 € stehen).
+    // Eine danach erfasste Korrektur vom 10.10. über −35,70 € ließe am 20.10. nur 47,60 € stehen, weniger als ausgebucht.
+    const rechnung = await fest("rechnung", 10_000);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-10-05", amount: 7_140 });
+    const [ausbuchung] = await sql`select id from write_offs where invoice_id = ${rechnung}`;
+    await bank.reverseWriteOff(actor, (ausbuchung as { id: string }).id, "2026-11-05");
+    const korrekturVom = async (issueDate: string, netto: number) =>
+      invoices.createDraft(
+        actor,
+        {
+          contactId,
+          issueDate,
+          serviceFrom: null,
+          serviceTo: null,
+          paymentTermDays: 14,
+          format: "zugferd",
+          note: "",
+          lines: [{ description: "Beratung", quantity: 1000, unit: "Psch.", unitPrice: netto, taxRate: 1900 }],
+        },
+        { kind: "korrektur", correctsId: rechnung },
+      );
+    await invoices.finalizeInvoice(actor, (await korrekturVom("2026-10-20", -3_000)).id, kleinunternehmerStand);
+
+    const frueher = await korrekturVom("2026-10-10", -3_000);
+    await expect(invoices.finalizeInvoice(actor, frueher.id, kleinunternehmerStand)).rejects.toThrow(/ausgebucht/);
+    await invoices.deleteDraft(actor, frueher.id);
+
+    // Nach der Aufhebung datiert, bleibt sie erlaubt
+    expect(await invoices.finalizeInvoice(actor, (await korrekturVom("2026-11-10", -3_000)).id, kleinunternehmerStand)).toMatchObject({ status: "final" });
+  }, 60_000);
+
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
     // Die Kursdifferenz mindert weder Entgelt noch Umsatzsteuer; der Kunde hat die 119,00 USD bezahlt und bekommt sie zurück
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
