@@ -247,6 +247,63 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss mit Lohn und Eröffnung (Post
     expect(await abschluss.closeYear(actor, 2027, "2028-01-15")).toMatchObject({ intact: true });
   });
 
+  // Entscheidung des Maintainers zu #2100: Vermerk „kein Lohn in Haben“ je Person, etwa nach dem Wechsel zur Kanzlei
+  describe("Vermerk „kein Lohn in Haben“", () => {
+    it("hebt die Sperre für extern abgerechnete Monate auf und nennt den Vermerk", async () => {
+      await sql`update employees set eintritt = '2026-10-01', austritt = null`;
+      await fest(10);
+      await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026.*11, 12/);
+      await lohn.saveLohnVermerke(actor, employeeId, [{ von: "2026-11", bis: null, grund: "extern" }]);
+      const stand = await abschluss.jahresabschluss(2026, "2027-01-10");
+      expect(stand.issues).toEqual([
+        { tone: "hinweis", text: "Max Beispiel: Lohn 2026 für Monat 11, 12 laut Vermerk extern abgerechnet (ab November 2026); hier nicht geprüft." },
+      ]);
+      expect(await abschluss.closeYear(actor, 2026, "2027-01-10")).toMatchObject({ intact: true });
+    });
+
+    it("gilt nur für seine Monate und hebt ein Storno ohne Ersatz auf", async () => {
+      await sql`update employees set eintritt = '2026-09-01', austritt = null`;
+      await fest(9);
+      const id = await fest(10);
+      const { entwurf } = await lohn.stornieren(actor, { id }, "2027-01-05");
+      await lohn.entwurfLoeschen(actor, entwurf!);
+      await lohn.saveLohnVermerke(actor, employeeId, [{ von: "2026-10", bis: "2026-11", grund: "ruhend" }]);
+      const stand = await abschluss.jahresabschluss(2026, "2027-01-10");
+      expect(stand.issues).toEqual([
+        { tone: "fehler", text: "Max Beispiel: Lohn 2026 fehlt oder ist noch nicht endgültig für Monat 12." },
+        { tone: "hinweis", text: "Max Beispiel: Lohn 2026 für Monat 10, 11 laut Vermerk ruhend, ohne Lohn (Oktober 2026 bis November 2026)." },
+      ]);
+    });
+
+    it("lässt einen Entwurf im Monat des Vermerks nicht durch", async () => {
+      await sql`update employees set eintritt = '2026-11-01', austritt = null`;
+      await fest(11);
+      await lohn.abrechnen(actor, { year: 2026, month: 12, zahltag: "2026-12-31" });
+      await lohn.saveLohnVermerke(actor, employeeId, [{ von: "2026-12", bis: null, grund: "extern" }]);
+      await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026 fehlt oder ist noch nicht endgültig für Monat 12/);
+    });
+
+    it("nimmt nur geordnete Zeiträume ohne Überschneidung an und schreibt ins Änderungsprotokoll", async () => {
+      await expect(lohn.saveLohnVermerke(actor, employeeId, [{ von: "2026-05", bis: "2026-04", grund: "ruhend" }])).rejects.toThrow(/Ende liegt vor dem Beginn/);
+      await expect(
+        lohn.saveLohnVermerke(actor, employeeId, [
+          { von: "2026-01", bis: null, grund: "extern" },
+          { von: "2026-03", bis: "2026-04", grund: "ruhend" },
+        ]),
+      ).rejects.toThrow(/überschneiden sich/);
+      await lohn.saveLohnVermerke(actor, employeeId, [
+        { von: "2026-07", bis: null, grund: "extern" },
+        { von: "2026-03", bis: "2026-04", grund: "ruhend" },
+      ]);
+      expect((await lohn.getEmployee(employeeId))?.lohnVermerke).toEqual([
+        { von: "2026-03", bis: "2026-04", grund: "ruhend" },
+        { von: "2026-07", bis: null, grund: "extern" },
+      ]);
+      const [log] = await sql`select actor, new_value -> 'lohn_vermerke' as vermerke from audit_log where table_name = 'employees' order by id desc limit 1`;
+      expect(log).toMatchObject({ actor, vermerke: [{ von: "2026-03" }, { von: "2026-07" }] });
+    });
+  });
+
   it("sperrt auch ein Konto ohne Bilanz- oder GuV-Posten", async () => {
     await leeren(sql)`truncate employees cascade`;
     await manual.createManualEntry(
