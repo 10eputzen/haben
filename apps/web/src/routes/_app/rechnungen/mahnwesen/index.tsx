@@ -4,6 +4,7 @@ import { InvoiceTabs } from "../../../../components/InvoiceTabs.tsx";
 import { formatDate } from "../../../../lib/format.ts";
 import { useBereichAktiv } from "../../../../lib/use-bereich.ts";
 import { getOverdue } from "../../../../server/functions/dunning.ts";
+import { fremdeStufe, fristText } from "./-mahnung-texte.ts";
 
 export const Route = createFileRoute("/_app/rechnungen/mahnwesen/")({
   loader: () => getOverdue(),
@@ -60,23 +61,19 @@ function DunningPage() {
                         {DUNNING_LEVELS[invoice.lastDunning.level as DunningLevel].label}
                       </a>{" "}
                       vom {formatDate(invoice.lastDunning.date)}
-                      <div className="muted">Frist bis {formatDate(invoice.lastDunning.dueDate)}</div>
+                      <div className="muted">{fristText(invoice.waiting, invoice.lastDunning.dueDate)}</div>
                     </>
                   ) : invoice.importedDunning ? (
                     <>
                       {invoice.importedDunning.fileId ? (
                         <a href={`/api/archiv/mahnungsdatei/${invoice.importedDunning.fileId}`} target="_blank" rel="noreferrer">
-                          Stufe {invoice.importedDunning.sourceLevel} in{" "}
-                          {invoice.importedDunning.source === "sevdesk" ? "sevDesk" : invoice.importedDunning.source}
+                          {fremdeStufe(invoice.importedDunning.source, invoice.importedDunning.sourceLevel)}
                         </a>
                       ) : (
-                        <>
-                          Stufe {invoice.importedDunning.sourceLevel} in{" "}
-                          {invoice.importedDunning.source === "sevdesk" ? "sevDesk" : invoice.importedDunning.source}
-                        </>
+                        fremdeStufe(invoice.importedDunning.source, invoice.importedDunning.sourceLevel)
                       )}{" "}
                       vom {formatDate(invoice.importedDunning.date)}
-                      {invoice.importedDunning.dueDate && <div className="muted">Frist bis {formatDate(invoice.importedDunning.dueDate)}</div>}
+                      {invoice.importedDunning.dueDate && <div className="muted">{fristText(invoice.waiting, invoice.importedDunning.dueDate)}</div>}
                     </>
                   ) : (
                     <span className="muted">noch nicht gemahnt</span>
@@ -84,7 +81,7 @@ function DunningPage() {
                 </div>
                 <div style={{ textAlign: "right" }}>
                   {mahnwesen && (
-                    <Link to="/rechnungen/mahnwesen/$id" params={{ id: invoice.id }} className={invoice.waiting ? "btn" : "btn btn-primary"}>
+                    <Link to="/rechnungen/mahnwesen/$id" params={{ id: invoice.id }} className="btn btn-sm">
                       {DUNNING_LEVELS[invoice.nextLevel].label}
                     </Link>
                   )}
@@ -95,7 +92,6 @@ function DunningPage() {
         )}
       </section>
       <p className="small muted">
-        {mahnwesen && "Läuft die Frist der letzten Mahnung noch, ist die nächste Stufe hell dargestellt. "}
         Mahngebühr, Frist und Basiszinssatz stellst du in den{" "}
         <Link to="/einstellungen" search={{ bereich: "firma" }} hash="company-dunning">
           Einstellungen

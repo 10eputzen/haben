@@ -3,13 +3,18 @@ import { releaseNotesUrl } from "../lib/release-notes.ts";
 import type { AppVersionEntry } from "../server/modules/betrieb/index.ts";
 
 /**
- * Zeigt in Einstellungen › Export den protokollierten Verlauf der eingesetzten Haben- und PostgreSQL-Versionen
- * inklusive Startzeitpunkt und Link zu den Versionshinweisen.
+ * Protokollierter Verlauf der eingesetzten Haben- und PostgreSQL-Versionen mit Startzeitpunkt und Link zu den
+ * Versionshinweisen, als Abschnitt der Karte „Version“ (Einstellungen › Prüfung und Betrieb)
  */
-export function VersionsCard({ versions }: { versions: AppVersionEntry[] }) {
+export function VersionsHistory({ versions }: { versions: AppVersionEntry[] }) {
   return (
-    <section className="card" aria-labelledby="versions-heading">
-      <h2 id="versions-heading">Eingesetzte Versionen</h2>
+    <section
+      aria-labelledby="versions-heading"
+      style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0, borderTop: "1px solid var(--line)", paddingTop: 16 }}
+    >
+      <h3 id="versions-heading" style={{ margin: 0 }}>
+        Eingesetzte Versionen
+      </h3>
       <p className="small muted" style={{ margin: 0 }}>
         Protokolliert jeden Start mit einer neuen Haben- oder PostgreSQL-Version (auch beim Zurückrollen auf einen älteren Stand) mit Zeitpunkt im
         Änderungsprotokoll.

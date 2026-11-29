@@ -93,7 +93,7 @@ export async function pruefwertText(year: number, now: Date): Promise<string> {
     `Letzter Eintrag des Jahres ${year}:`,
     last ? formatPruefwert({ seq: last.seq, hash: last.hash.toString("hex") }) : "keiner",
     ``,
-    `In Haben unter Einstellungen → Export → Änderungsprotokoll prüfen einfügen und vergleichen.`,
+    `In Haben unter Einstellungen › Prüfung und Betrieb › Änderungsprotokoll prüfen einfügen und vergleichen.`,
     `Stimmt der Wert, sind Audit-Log und festgeschriebene Daten bis zu diesem Eintrag unverändert.`,
     ``,
   ].join("\n");

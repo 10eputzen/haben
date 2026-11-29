@@ -2,6 +2,7 @@ import { formatEuro } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { FASTBILL_LIST_MARKER as LIST_MARKER, FASTBILL_SCRIPT_URL as SCRIPT_URL } from "../../lib/fastbill-skript.ts";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import type { getMigration } from "../../server/functions/archive.ts";
@@ -10,7 +11,7 @@ import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { Field } from "../Field.tsx";
 import { FilePicker } from "../FilePicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
-import { FASTBILL_LIST_MARKER as LIST_MARKER, FASTBILL_SCRIPT_URL as SCRIPT_URL } from "../../lib/fastbill-skript.ts";
+import { KonsolenWarnung } from "./KonsolenWarnung.tsx";
 
 type Receipt = Awaited<ReturnType<typeof getMigration>>["fastbillReceipts"][number];
 
@@ -62,6 +63,7 @@ export function FastbillReceipts({ receipts, running }: { receipts: Receipt[]; r
             </li>
             <li>Die heruntergeladenen ZIP-Dateien hier hochladen, danach in Schritt 2 „Erneut abrufen“.</li>
           </ol>
+          <KonsolenWarnung />
           <ScriptCopy />
           <ReceiptUpload waitingCount={waiting.length} running={running} />
           <WaitingList waiting={waiting} />

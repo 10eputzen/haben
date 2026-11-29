@@ -97,7 +97,7 @@ Der Knopf rechts schlägt die nächste Stufe vor:
 | 1. Mahnung | Mahnung |
 | Letzte Mahnung | Letzte Mahnung, mit Hinweis auf gerichtliche Schritte |
 
-Läuft die Frist der letzten Mahnung noch, ist der Knopf hell. Mahnen kannst du trotzdem.
+Läuft die Frist der letzten Mahnung noch, steht unter „Zuletzt“ „Frist läuft bis …“. Mahnen kannst du trotzdem.
 
 Bei einer aus sevDesk übernommenen Rechnung zählt die Mahnstufe aus sevDesk mit ([Mahnungen aus sevDesk](sevdesk.md#mahnungen)).
 

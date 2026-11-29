@@ -57,6 +57,9 @@ Bei einem Teil der Ausgaben und Einnahmen liefert die Download-Adresse aus der A
 3. Die ZIP-Dateien in Haben hochladen. Haben ordnet jede Datei über diese Kennung zu und nimmt nur PDFs und Bilder an. Manche Belege speichert FastBill samt der Hülle des Formulars, mit dem sie hochgeladen wurden; dann übernimmt Haben die Datei darin unverändert, ohne die Hülle.
 4. In Schritt 2 „Erneut abrufen“: Haben übernimmt die Ausgaben und Einnahmen jetzt mit ihrem Beleg.
 
+> [!WARNING]
+> Füge in die Konsole nur dieses Skript aus deiner eigenen Haben-Instanz ein, nie Code, den dir jemand schickt. Kein Support fragt dich danach.
+
 Warum das Skript zulässig ist, steht beim Umzug aus Lexoffice unter [Darf ich das?](lexoffice.md#darf-ich-das).
 
 Solange Einträge warten, zeigt der Abgleich je Jahr den offenen Punkt „Kein Beleg aus FastBill wartet auf seine Datei“.

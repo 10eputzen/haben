@@ -39,7 +39,7 @@ export function exportYear(year: number, now = new Date()): AsyncGenerator<Uint8
   return zipArchive(withIndex(withProcedure(yearFiles(year, now), now), year), now);
 }
 
-/** Hängt die Verfahrensdokumentation in der Fassung beim Erstellen des Archivs an (#860, GoBD Rz. 154), wie unter Einstellungen › Export */
+/** Hängt die Verfahrensdokumentation in der Fassung beim Erstellen des Archivs an (#860, GoBD Rz. 154), wie unter Einstellungen › Prüfung und Betrieb */
 async function* withProcedure(files: AsyncIterable<ArchiveFile>, now: Date): AsyncGenerator<ArchiveFile> {
   yield* files;
   yield { path: "verfahrensdokumentation.md", content: encoder.encode(await procedureMarkdown(now)), compress: true };

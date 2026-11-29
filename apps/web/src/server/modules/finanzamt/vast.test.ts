@@ -132,10 +132,16 @@ describe.skipIf(!testDatabaseUrl)("Belegabruf VaSt (Postgres)", () => {
 
   it("braucht Person, Zertifikat, PIN und für den Echtabruf ERiC und Hersteller-ID", async () => {
     const fake = new EricGeprueftClient();
-    await expect(vast.fetchVastBelege(actor, fake, { kind: "test", year: 2025, person: "b", pin: "1" })).rejects.toThrow(/Ehegatten/);
+    await expect(vast.fetchVastBelege(actor, fake, { kind: "test", year: 2025, person: "b", pin: "1" })).rejects.toThrow(
+      "Angaben zum Ehegatten fehlen (Einstellungen › Persönliche Angaben).",
+    );
     await expect(vast.fetchVastBelege(actor, fake, { kind: "test", year: 2025, person: "a" })).rejects.toThrow(/PIN/);
     await expect(vast.fetchVastBelege(actor, fake, { kind: "send", year: 2025, person: "a", pin: "1", herstellerId: "12345" })).rejects.toThrow(/Ohne ERiC/);
     await expect(vast.fetchVastBelege(actor, fake, { kind: "send", year: 2025, person: "a", pin: "1" })).rejects.toThrow(/Hersteller-ID/);
+    await taxpayer.saveTaxpayer(actor, {});
+    await expect(vast.fetchVastBelege(actor, fake, { kind: "test", year: 2025, person: "a", pin: "1" })).rejects.toThrow(
+      "Persönliche Angaben fehlen (Einstellungen › Persönliche Angaben).",
+    );
     await leeren(sql)`truncate elster_certificates`;
     await expect(vast.fetchVastBelege(actor, fake, { kind: "test", year: 2025, person: "a", pin: "1" })).rejects.toThrow(/Zertifikat/);
   });

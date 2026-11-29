@@ -34,7 +34,7 @@ function system(s: InstanzStand): ReturnType<typeof kernAbschnitt> {
     absaetze: [
       ...kern.absaetze,
       mail,
-      "Mahnungen, Übermittlungen an ELSTER und Angebote tragen kein Siegel; ihr Anlegen steht im Änderungsprotokoll. Kontoumsätze stehen nicht im Protokoll; sie sind ab dem Import gegen Ändern gesperrt, ihre Auszugsdatei ist mit SHA-256 erfasst. Geprüft wird unter Einstellungen › Export › Änderungsprotokoll prüfen.",
+      "Mahnungen, Übermittlungen an ELSTER und Angebote tragen kein Siegel; ihr Anlegen steht im Änderungsprotokoll. Kontoumsätze stehen nicht im Protokoll; sie sind ab dem Import gegen Ändern gesperrt, ihre Auszugsdatei ist mit SHA-256 erfasst. Geprüft wird unter Einstellungen › Prüfung und Betrieb › Änderungsprotokoll prüfen.",
     ],
   };
 }

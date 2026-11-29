@@ -82,6 +82,8 @@ Hat die Bilanz eine Vorjahresspalte, steht der Vorjahresstichtag darunter; was d
 
 Teilmonate, nicht unterstützte Fälle, fehlende Jahreswerte und Monate vor der ersten Haben-Festschreibung stehen unter **Offene Punkte** als Hinweis; sie sperren nicht. Monate vor diesem Beginn gelten als extern. Haben bestätigt damit weder eine externe Abrechnung noch deren Buchung. Die Übernahme externer Lohnbuchungen ist [separat geplant](https://github.com/Speicherstadt/haben/issues/2159); Haben meldet nur selbst abgerechneten Lohn.
 
+Die Bilanzfehler sperren auch das Prüfen und Übermitteln der E-Bilanz sowie der Körperschaft- und Gewerbesteuererklärung, selbst bei bereits abgeschlossenen Jahren. Der gespeicherte Abschluss bleibt dabei unverändert; Haben öffnet das Jahr nicht erneut für Korrekturbuchungen. Die Lohnkontrollen werden bei bereits abgeschlossenen Jahren nicht erneut angewendet.
+
 Sperrende Fehler stehen ebenfalls unter **Offene Punkte**. Nach dem Abschluss:
 
 - nimmt das Jahr keine Buchung mehr an, auch keine Gegenbuchung. Das prüft das Hauptbuch und, auch für Schreiber an Haben vorbei, ein Trigger der Datenbank (`0098_jahresabschluss_trigger.sql`). Rückgängig machen lässt sich der Abschluss nicht; `year_closings` ist nur anhängbar.

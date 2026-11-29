@@ -423,7 +423,7 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
       detail: "Die .pfx-Datei aus Mein ELSTER wird zum Senden gebraucht",
     });
     expect(aufgabe(html, "Backup fehlgeschlagen")).toEqual({
-      href: "/einstellungen?bereich=export",
+      href: "/einstellungen?bereich=betrieb",
       detail: `${formatDateTime("2026-11-20T03:00:00Z")} · Repository nicht erreichbar`,
     });
   });
@@ -453,7 +453,7 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
   it("Backup überfällig nennt das letzte erfolgreiche, sonst dass es keins gibt", () => {
     data.backup = { failed: [], overdue: true, state: "veraltet", lastBackup: { at: "2026-11-01T03:00:00Z" } };
     expect(aufgabe(render(), "Backup überfällig")).toEqual({
-      href: "/einstellungen?bereich=export",
+      href: "/einstellungen?bereich=betrieb",
       detail: `Letztes erfolgreiches Backup ${formatDateTime("2026-11-01T03:00:00Z")}`,
     });
     data.backup = { failed: [{ kind: "check", run: { at: "2026-11-21T03:00:00Z", message: "" } }], overdue: true, state: "fehler", lastBackup: null };
@@ -465,6 +465,6 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
 
   it("ohne Backup: „Backup einrichten“", () => {
     data.backup = { failed: [], overdue: false, state: "keins", lastBackup: null };
-    expect(aufgabe(render(), "Backup einrichten")).toEqual({ href: "/einstellungen?bereich=export", detail: "Noch kein Backup eingetragen" });
+    expect(aufgabe(render(), "Backup einrichten")).toEqual({ href: "/einstellungen?bereich=betrieb", detail: "Noch kein Backup eingetragen" });
   });
 });

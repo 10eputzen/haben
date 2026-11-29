@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { loadProcedureDetails, procedureDetailsSchema, procedureDocument, saveProcedureDetails } from "../modules/verfahrensdoku/index.ts";
 import { authMiddleware } from "../middleware.ts";
 
-/** Verfahrensdokumentation aus der Instanz und die gespeicherten Angaben zum Betrieb (Einstellungen › Export) */
+/** Verfahrensdokumentation aus der Instanz und die gespeicherten Angaben zum Betrieb (Einstellungen › Prüfung und Betrieb) */
 export const getProcedureDocument = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {

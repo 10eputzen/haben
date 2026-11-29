@@ -134,10 +134,10 @@ export async function runDuePruefwertMail(now = new Date(), zusatz?: () => Promi
   const befund =
     findings.length === 0
       ? `Prüfung von Kette, Siegeln und Sperren: unverändert (${report?.entries} Einträge, ${report?.seals} Siegel).${dateien.unveraendert}`
-      : `${findings.join(" ")} Einzelheiten unter ${baseUrl()}/einstellungen?bereich=export`;
+      : `${findings.join(" ")} Einzelheiten unter ${baseUrl()}/einstellungen?bereich=betrieb`;
   const intro = `Prüfwert des Änderungsprotokolls von Haben (${baseUrl()}), Stand ${stand}:`;
   const aufbewahren =
-    "Bitte diese Mail aufbewahren, nicht nur auf dem Server von Haben. Mit dem Prüfwert lässt sich später zeigen, dass das Änderungsprotokoll und die festgeschriebenen Daten bis zu diesem Stand nicht nachträglich verändert wurden: in Haben unter Einstellungen → Export → Änderungsprotokoll prüfen einfügen und vergleichen.";
+    "Bitte diese Mail aufbewahren, nicht nur auf dem Server von Haben. Mit dem Prüfwert lässt sich später zeigen, dass das Änderungsprotokoll und die festgeschriebenen Daten bis zu diesem Stand nicht nachträglich verändert wurden: in Haben unter Einstellungen › Prüfung und Betrieb › Änderungsprotokoll prüfen einfügen und vergleichen.";
   const hinweis =
     "Diese Mail kommt höchstens einmal pro Woche, wenn sich etwas geändert hat oder die Prüfung etwas findet. Abschalten in den E-Mail-Einstellungen.";
   const triggerHints = report?.triggerHints.join("; ") ?? "";

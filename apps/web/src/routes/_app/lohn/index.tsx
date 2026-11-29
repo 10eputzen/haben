@@ -10,6 +10,7 @@ import { useAction } from "../../../lib/use-action.ts";
 import { abrechnenFn, getLohn } from "../../../server/functions/lohn.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
+import { Icon } from "../../../components/Icon.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 
 /*
@@ -91,6 +92,19 @@ function Abrechnen({ data }: { data: Data }) {
       <h2 id="abrechnen-heading" style={{ margin: 0 }}>
         {data.monat.name} abrechnen
       </h2>
+      {/* Was fehlt, ist eine Warnung mit Symbol, über der Knopfzeile (DESIGN.md, Status und Gesperrte Knöpfe) */}
+      {!data.monat.bundesland && (
+        <div className="banner" role="note">
+          <Icon name="alert" />
+          <span>
+            In den{" "}
+            <Link to="/einstellungen" search={{ bereich: "firma" }}>
+              Firmendaten
+            </Link>{" "}
+            fehlt das Bundesland; davon hängen Kirchensteuer und Pflegeversicherung ab.
+          </span>
+        </div>
+      )}
       <form className="actions" style={{ alignItems: "end" }} onSubmit={absenden} aria-label={`${data.monat.name} abrechnen`}>
         <Field label="Zahltag">{(control) => <input {...control} type="date" value={zahltag} onChange={(e) => setZahltag(e.target.value)} required />}</Field>
         <button type="submit" className="btn btn-primary" disabled={busy || data.employees.length === 0}>
@@ -101,15 +115,6 @@ function Abrechnen({ data }: { data: Data }) {
         {offen > 0 ? `${offen} von ${data.monat.zeilen.length} ohne Abrechnung. ` : ""}
         Legt für jeden Mitarbeiter ohne Abrechnung in diesem Monat einen Entwurf an. Prüfe ihn, sieh dir das PDF an und schreib ihn fest.
       </p>
-      {!data.monat.bundesland && (
-        <div className="banner banner-danger" role="note">
-          In den{" "}
-          <Link to="/einstellungen" search={{ bereich: "firma" }}>
-            Firmendaten
-          </Link>{" "}
-          fehlt das Bundesland; davon hängen Kirchensteuer und Pflegeversicherung ab.
-        </div>
-      )}
       <NoticeBanner notice={notice} />
     </section>
   );

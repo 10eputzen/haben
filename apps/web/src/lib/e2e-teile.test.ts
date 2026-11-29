@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ABZUG_AUS, DURCHLAEUFE, HAUPTPROJEKTE, MIT_DATEN, projekteFuerTeil, TEILE } from "../../e2e/durchlaeufe.ts";
+import { ABZUG_AUS, AMAZON_PORT, DURCHLAEUFE, HAUPTPROJEKTE, MIT_DATEN, portFuer, projekteFuerTeil, TEILE } from "../../e2e/durchlaeufe.ts";
 
 // Feste Verteilung der Ende-zu-Ende-Tests auf die Teile der CI (#1742)
 describe("TEILE", () => {
   const zugeordnet: string[] = Object.values(TEILE).flat();
+
+  it("trennt Abschlussserver, Amazonserver und nachgebauten Amazon-Dienst", () => {
+    const ports = [portFuer("abschlusskontrollen"), portFuer("amazon-abruf"), AMAZON_PORT];
+    expect(new Set(ports).size).toBe(ports.length);
+  });
 
   it("ordnet jedes Projekt genau einem Teil zu, nur „ablauf“ und „abzug“ jedem Teil mit Daten", () => {
     const alle = [...HAUPTPROJEKTE, ...Object.keys(DURCHLAEUFE)];

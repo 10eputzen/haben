@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { kursdatumBeleg, leistungNichtAusgefuehrt, leistungsdatum, vorsteuerWartetAufAusfuehrung, type WarteAngabe } from "./leistungsdatum.ts";
+import {
+  buchungstagBeleg,
+  kursdatumBeleg,
+  leistungNichtAusgefuehrt,
+  leistungsdatum,
+  vorsteuerWartetAufAusfuehrung,
+  type WarteAngabe,
+} from "./leistungsdatum.ts";
 
 describe("Leistungsdatum (#693, #694, #622)", () => {
   it("Leistungszeitraum: der letzte Tag ist „ausgeführt am“", () => {
@@ -111,5 +118,35 @@ describe("Datum für den USt-Umrechnungskurs eines Belegs (§ 16 Abs. 6 Satz 1 U
     expect(kursdatumBeleg({ ...angabe, reverseCharge: "ig_erwerb" })).toBe("2026-11-05");
     expect(kursdatumBeleg({ ...angabe, reverseCharge: "drittland" })).toBe("2026-10-19");
     expect(kursdatumBeleg({ ...angabe, reverseCharge: "eu" })).toBe("2026-10-19");
+  });
+});
+
+describe("Buchungstag eines Belegs: Monat, in dem die Steuer nach § 13b entsteht (#2137)", () => {
+  const oktober = { leistungVon: "2026-10-07", leistungBis: "2026-10-19" };
+
+  it("EU-Leistung (§ 13b Abs. 1): Ablauf des Monats der Leistung, auch wenn die Rechnung später kommt", () => {
+    expect(buchungstagBeleg({ belegdatum: "2026-11-03", ...oktober, reverseCharge: "eu" })).toBe("2026-10-31");
+    expect(buchungstagBeleg({ belegdatum: "2027-02-10", ...oktober, reverseCharge: "eu" })).toBe("2026-10-31");
+    // Rechnung im Monat der Leistung: das Belegdatum, nicht vordatiert ans Monatsende
+    expect(buchungstagBeleg({ belegdatum: "2026-10-25", ...oktober, reverseCharge: "eu" })).toBe("2026-10-25");
+  });
+
+  it("Drittland (§ 13b Abs. 2): mit der Rechnung, spätestens mit Ablauf des Monats nach der Leistung", () => {
+    expect(buchungstagBeleg({ belegdatum: "2026-11-05", ...oktober, reverseCharge: "drittland" })).toBe("2026-11-05");
+    expect(buchungstagBeleg({ belegdatum: "2026-11-30", ...oktober, reverseCharge: "drittland" })).toBe("2026-11-30");
+    expect(buchungstagBeleg({ belegdatum: "2027-01-15", ...oktober, reverseCharge: "drittland" })).toBe("2026-11-30");
+    expect(buchungstagBeleg({ belegdatum: "2027-01-15", leistungVon: "2026-12-07", reverseCharge: "drittland" })).toBe("2027-01-15");
+    expect(buchungstagBeleg({ belegdatum: "2027-03-01", leistungBis: "2026-12-20", reverseCharge: "drittland" })).toBe("2027-01-31");
+  });
+
+  it("ohne Leistungszeitraum oder mit Leistung nach dem Belegdatum: das Belegdatum", () => {
+    expect(buchungstagBeleg({ belegdatum: "2026-11-03", reverseCharge: "eu" })).toBe("2026-11-03");
+    expect(buchungstagBeleg({ belegdatum: "2026-11-03", leistungVon: "2026-11-01", leistungBis: "2027-10-31", reverseCharge: "eu" })).toBe("2026-11-03");
+    expect(buchungstagBeleg({ belegdatum: "2026-11-03", leistungVon: "2026-12-01", reverseCharge: "drittland" })).toBe("2026-11-03");
+  });
+
+  it("deutsche Umsatzsteuer und Erwerb: das Belegdatum", () => {
+    expect(buchungstagBeleg({ belegdatum: "2026-11-03", ...oktober, reverseCharge: null })).toBe("2026-11-03");
+    expect(buchungstagBeleg({ belegdatum: "2026-11-03", ...oktober })).toBe("2026-11-03");
   });
 });

@@ -54,7 +54,7 @@ async function ehegatte() {
   const company = await loadCompany();
   nurEinzelunternehmen(company.rechtsform, "Die Abrufberechtigung für den Ehegatten");
   const b = company.taxpayer.b;
-  if (!b) throw new FinanzamtError("Angaben zum Ehegatten fehlen (Einstellungen → Persönliche Angaben).");
+  if (!b) throw new FinanzamtError("Angaben zum Ehegatten fehlen (Einstellungen › Persönliche Angaben).");
   const a = company.taxpayer.a;
   const datenlieferant = `${a?.vorname ?? ""} ${a?.name ?? ""}`.trim() || company.name || "Haben";
   return { b, datenlieferant, mail: company.email };

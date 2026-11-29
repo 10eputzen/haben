@@ -7,7 +7,7 @@ import { getProcedureDocument } from "../../server/functions/verfahrensdoku.ts";
 import procedureStyles from "../../styles/verfahrensdoku.css?url";
 
 /**
- * Verfahrensdokumentation aus der eigenen Instanz (#860), erreichbar unter Einstellungen › Export: oben das Dokument,
+ * Verfahrensdokumentation aus der eigenen Instanz (#860), erreichbar unter Einstellungen › Prüfung und Betrieb: oben das Dokument,
  * darunter die Angaben zum Betrieb. Drucken und „Als PDF sichern“ übernimmt der Browser; dabei bleibt nur das Blatt.
  */
 export const Route = createFileRoute("/_app/einstellungen_/verfahrensdokumentation")({
@@ -31,8 +31,8 @@ function ProcedurePage() {
       <div className="page-head">
         <div>
           <div className="eyebrow">
-            <Link to="/einstellungen" search={{ bereich: "export" }}>
-              Einstellungen › Export
+            <Link to="/einstellungen" search={{ bereich: "betrieb" }}>
+              Einstellungen › Prüfung und Betrieb
             </Link>
           </div>
           <div className="title-with-status">
