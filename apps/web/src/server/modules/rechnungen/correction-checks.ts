@@ -1,4 +1,4 @@
-import { cancellationProblem, formatEuro } from "@haben/core";
+import { cancellationProblem, formatEuro, type TaxShare } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
@@ -44,20 +44,30 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
   if (invoice.kind !== "korrektur") return null;
   const rest = await gesamtstand(invoice, q);
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
-  const ausgebucht = await invoiceEntgeltWrittenOff(original.id, q);
-  // Nur die Sätze, die diese Korrektur mindert, auch einer ohne Anteil (dann bis 0): Ein unberührter Satz bleibt, wie er
-  // ist, auch wenn er bei einer Schlussrechnung nach dem Abzug der Abschläge schon unter seinem Anteil liegt
-  const unterAusgebucht = [...rest.mindert].some((rate) => {
+  // Heute und zum Datum der Korrektur: Eine später aufgehobene Ausbuchung zählt in dem Zeitraum, für den die Korrektur
+  // die Umsatzsteuer mindert (Soll: Monat der Korrektur)
+  for (const ausgebucht of [await invoiceEntgeltWrittenOff(original.id, q), await invoiceEntgeltWrittenOff(original.id, q, invoice.issueDate)]) {
+    const problem = ausbuchungProblem(rest, ausgebucht);
+    if (problem) return problem;
+  }
+  return rest.netto === 0 ? aufgehobenProblem(original, q) : null;
+}
+
+/**
+ * Deckel für Ausbuchungen: je Satz, den die Korrektur mindert, Netto und Steuer mindestens die Anteile der Ausbuchungen
+ * (ein Satz ohne Anteil bis 0), dazu brutto über alle Sätze mindestens der ausgebuchte Betrag. Ein unberührter Satz
+ * bleibt, wie er ist, auch wenn er bei einer Schlussrechnung nach dem Abzug der Abschläge schon unter seinem Anteil liegt.
+ */
+function ausbuchungProblem(rest: Gesamtstand, ausgebucht: { amount: number; shares: TaxShare[] }): string | null {
+  if (ausgebucht.amount <= 0) return null;
+  const unterAnteil = [...rest.mindert].some((rate) => {
     const stand = rest.jeSatz.get(rate) ?? { base: 0, tax: 0 };
     const anteil = ausgebucht.shares.find((a) => a.rate === rate) ?? { base: 0, tax: 0 };
     return stand.base < anteil.base || stand.tax < anteil.tax;
   });
-  // Zusätzlich über alle Sätze, brutto: Bei einer Schlussrechnung kann ein unberührter Satz negativ stehen
   const brutto = [...rest.jeSatz.values()].reduce((sum, stand) => sum + stand.base + stand.tax, 0);
-  if (ausgebucht.amount > 0 && (unterAusgebucht || brutto < ausgebucht.amount)) {
-    return `${formatEuro(ausgebucht.amount)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung je Steuersatz höchstens bis auf den ausgebuchten Teil mindern. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung, zu einer Bareinnahme mit deren Storno im Kassenbuch`;
-  }
-  return rest.netto === 0 ? aufgehobenProblem(original, q) : null;
+  if (!unterAnteil && brutto >= ausgebucht.amount) return null;
+  return `${formatEuro(ausgebucht.amount)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung je Steuersatz höchstens bis auf den ausgebuchten Teil mindern. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung, zu einer Bareinnahme mit deren Storno im Kassenbuch`;
 }
 
 /**
@@ -86,7 +96,9 @@ async function aufgehobenProblem(original: Invoice, q: Db | Tx): Promise<string 
  * Netto und Steuer je Satz in Euro, dazu die Sätze, die diese Korrektur mindert. Die Korrektur zählt mit den Steuerzeilen, die das Festschreiben jetzt rechnet, nicht mit den beim
  * Speichern gerechneten: Ist seither eine andere Korrektur festgeschrieben, weichen diese um Rundungscent ab (#2079).
  */
-async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<{ netto: number; jeSatz: Map<number, { base: number; tax: number }>; mindert: Set<number> }> {
+type Gesamtstand = { netto: number; jeSatz: Map<number, { base: number; tax: number }>; mindert: Set<number> };
+
+async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<Gesamtstand> {
   const { basis, taxes } = await korrekturAusGesamtstand(q, invoice);
   const jeSatz = new Map<number, { base: number; tax: number }>();
   for (const t of [...basis.euro, ...taxes]) {

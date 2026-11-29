@@ -74,13 +74,19 @@ export async function invoiceWrittenOff(ids: string[], q: Db | Tx = db): Promise
  * Ausgebuchtes Entgelt einer Rechnung, gesamt und je Steuersatz: Skonto und Forderungsausfall, Gegenzeilen abgezogen.
  * Ohne Kursdifferenz, die nur den Euro-Betrag einer bezahlten Fremdwährungsforderung ausgleicht und kein Entgelt mindert.
  * Die Anteile je Satz wie in Voranmeldung und EÜR (recordedTaxShares): gespeichert, sonst nach dem Mix der Rechnung
- * nach ihren Verrechnungen.
+ * nach ihren Verrechnungen. Mit `bis` nur, was bis einschließlich dieses Tages gebucht ist, Aufhebungen eingeschlossen.
  */
-export async function invoiceEntgeltWrittenOff(id: string, q: Db | Tx = db): Promise<{ amount: number; shares: TaxShare[] }> {
+export async function invoiceEntgeltWrittenOff(id: string, q: Db | Tx = db, bis?: string): Promise<{ amount: number; shares: TaxShare[] }> {
   const rows = await q
     .select({ amount: schema.writeOffs.amount, taxShares: schema.writeOffs.taxShares, taxSharesInvoiceId: schema.writeOffs.taxSharesInvoiceId })
     .from(schema.writeOffs)
-    .where(and(eq(schema.writeOffs.invoiceId, id), inArray(schema.writeOffs.kind, ["skonto", "forderungsausfall"])));
+    .where(
+      and(
+        eq(schema.writeOffs.invoiceId, id),
+        inArray(schema.writeOffs.kind, ["skonto", "forderungsausfall"]),
+        bis ? lte(schema.writeOffs.date, bis) : undefined,
+      ),
+    );
   if (rows.length === 0) return { amount: 0, shares: [] };
   const totals = (await invoiceTotalsById([id], q)).get(id)!;
   // Nach Verrechnungen gilt der Rest-Mix, wie in Voranmeldung, EÜR und Bankabgleich (mixNachVerrechnungen)
