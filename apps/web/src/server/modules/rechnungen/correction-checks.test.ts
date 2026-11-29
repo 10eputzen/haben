@@ -385,6 +385,38 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     expect(danach).toMatchObject({ status: "final" });
   }, 60_000);
 
+  it("zählt zum Datum der Korrektur nur die Korrekturen bis zu diesem Tag (#2121)", async () => {
+    // 119,00 €; 47,60 € ausgebucht vom 05.10. bis 05.11.; Korrektur vom 10.11. über −47,60 €. Eine danach erfasste
+    // Korrektur vom 20.10. über −35,70 € lässt am 20.10. 83,30 € stehen, genug für die damals ausgebuchten 47,60 €.
+    const rechnung = await fest("rechnung", 10_000);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-10-05", amount: 4_760 });
+    const [ausbuchung] = await sql`select id from write_offs where invoice_id = ${rechnung}`;
+    await bank.reverseWriteOff(actor, (ausbuchung as { id: string }).id, "2026-11-05");
+    const korrekturVom = async (issueDate: string, netto: number) =>
+      invoices.finalizeInvoice(
+        actor,
+        (
+          await invoices.createDraft(
+            actor,
+            {
+              contactId,
+              issueDate,
+              serviceFrom: null,
+              serviceTo: null,
+              paymentTermDays: 14,
+              format: "zugferd",
+              note: "",
+              lines: [{ description: "Beratung", quantity: 1000, unit: "Psch.", unitPrice: netto, taxRate: 1900 }],
+            },
+            { kind: "korrektur", correctsId: rechnung },
+          )
+        ).id,
+        kleinunternehmerStand,
+      );
+    await korrekturVom("2026-11-10", -4_000);
+    expect(await korrekturVom("2026-10-20", -3_000)).toMatchObject({ status: "final" });
+  }, 60_000);
+
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
     // Die Kursdifferenz mindert weder Entgelt noch Umsatzsteuer; der Kunde hat die 119,00 USD bezahlt und bekommt sie zurück
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
