@@ -91,6 +91,23 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Dauerbelege und wiederk
     expect(posten.find((p) => p.quelle.id === abo && p.datum === "2026-12-01")).toMatchObject({ betrag: 1_190, steuer: { betrag: -190, datum: "2026-12-01" } });
   });
 
+  it("Vorlage mit Positionen (#1975): Vorsteuer nur aus den betrieblichen Positionen, die Entnahmezeile zieht nichts ab", async () => {
+    await firma(sql, { kontenrahmen: "SKR03", versteuerung: "ist" });
+    const telefon = await dauerbeleg("Telefon", {
+      category: "telefon",
+      taxShown: true,
+      next: "2026-12-01",
+      end: "2026-12-31",
+      amounts: [
+        { taxRate: 1900, net: 3_000, tax: 570, category: "telefon", description: "Telefon betrieblich" },
+        { taxRate: 1900, net: 1_000, tax: 190, category: "privatentnahme", description: "25 % privat" },
+      ],
+    });
+    const posten = await dauerbelege.dauerbelegPosten(await kontext.ladeKontext("2026-11-20", "13w"));
+    // Gezahlt wird der ganze Betrag, abgezogen nur die 5,70 € der betrieblichen Position, wie die Buchung (Konto 1576)
+    expect(posten.filter((p) => p.quelle.id === telefon)).toEqual([expect.objectContaining({ betrag: 4_760, steuer: { betrag: -570, datum: "2026-12-01" } })]);
+  });
+
   it.each([
     ["SKR03", "ist"],
     ["SKR04", "soll"],

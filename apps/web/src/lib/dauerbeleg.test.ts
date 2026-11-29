@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { betragszeileAusVorlage } from "./betragszeile.ts";
 import { vorlagenBetraege } from "./dauerbeleg.ts";
 
 /* Beträge einer Dauerbeleg-Vorlage beim Speichern (#1975): Was das Formular schickt, entscheidet, welche Positionen der
@@ -69,5 +70,22 @@ describe("Neue Zeile in einer Vorlage mit Positionen (#1975)", () => {
     ];
     const gespeichert = vorlagenBetraege(betraege, [{}, {}], { gewaehlt: "telefon", geladen: "telefon", neu: false });
     expect(gespeichert.map((z) => z.category)).toEqual([undefined, undefined]);
+  });
+});
+
+describe("Vorlage mit Positionen laden und unverändert speichern (#1975)", () => {
+  it("behält Kategorie und Beschreibung jeder Zeile, auch die der Entnahme", () => {
+    // So lädt das Formular eine gespeicherte Vorlage (betragszeileAusVorlage) und schickt sie ohne Änderung zurück.
+    // Fiele die Kategorie beim Laden weg, gälte die Vorlage als Altbestand: Die Entnahme würde betrieblich gebucht.
+    const gespeichert = [
+      { taxRate: 1900 as const, net: 3_000, tax: 570, category: "telefon", description: "Telefon betrieblich" },
+      { taxRate: 1900 as const, net: 1_000, tax: 190, category: "privatentnahme", description: "25 % privat" },
+    ];
+    const formular = gespeichert.map((a, i) => betragszeileAusVorlage(i, a, true));
+    const wieder = vorlagenBetraege(gespeichert, formular, { gewaehlt: "telefon", geladen: "telefon", neu: false });
+    expect(wieder.map((a) => [a.category, a.description])).toEqual([
+      ["telefon", "Telefon betrieblich"],
+      ["privatentnahme", "25 % privat"],
+    ]);
   });
 });

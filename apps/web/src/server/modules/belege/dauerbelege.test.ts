@@ -530,6 +530,59 @@ describe.skipIf(!testDatabaseUrl)("Dauerbelege (Postgres)", () => {
     ]);
   });
 
+  describe.each([
+    ["SKR03", "ist"],
+    ["SKR03", "soll"],
+    ["SKR04", "ist"],
+    ["SKR04", "soll"],
+  ] as const)("Positionen gegen Altbestand (#1975, %s, %s)", (kontenrahmen, versteuerung) => {
+    it("eine Vorlage mit Entnahmezeile bucht jedes Konto wie die alte Vorlage mit 25 % Privatanteil", async () => {
+      await reset(kontenrahmen, versteuerung);
+      const neu = await dauer.createDauerbeleg(
+        actor,
+        miete({
+          category: "telefon",
+          amounts: [
+            { taxRate: 1900, net: 3_000, tax: 570, category: "telefon", description: "Telefon" },
+            { taxRate: 1900, net: 1_000, tax: 190, category: "privatentnahme", description: "25 % privat" },
+          ],
+        }),
+        vertrag(),
+      );
+      const alt = await vorlageMit25Prozent();
+      expect(await lauf.runDueDauerbelege("2026-09-05")).toEqual({ created: 2, errors: [] });
+      const salden = async (vorlage: string) => {
+        const [beleg] = await sql<{ id: string }[]>`select id from documents where recurring_document_id = ${vorlage}`;
+        await documents.bookDocument(actor, beleg!.id);
+        return sql`select l.account, sum(l.debit - l.credit)::int as saldo from journal_lines l join journal_entries e on e.id = l.entry_id
+          where e.source_id = ${beleg!.id} group by l.account order by l.account`;
+      };
+      const gebucht = await salden(neu.id);
+      expect(gebucht).toEqual(await salden(alt));
+      // Gegenrechnung: 5,70 € Vorsteuer, 30,00 € Aufwand Telefon, 11,90 € Entnahme brutto
+      const konten = kontenrahmen === "SKR03" ? { vorsteuer: "1576", telefon: "4920", entnahme: "1800" } : { vorsteuer: "1406", telefon: "6805", entnahme: "2100" };
+      expect(gebucht.filter((z) => Object.values(konten).includes(z.account as string))).toEqual(
+        [
+          { account: konten.vorsteuer, saldo: 570 },
+          { account: konten.telefon, saldo: 3_000 },
+          { account: konten.entnahme, saldo: 1_190 },
+        ].sort((a, b) => a.account.localeCompare(b.account)),
+      );
+    });
+  });
+
+  /** Vorlage aus der Zeit vor den Positionen: Telefon 40,00 € + 7,60 € mit 25 % Privatanteil an der Vorlage */
+  async function vorlageMit25Prozent() {
+    const [row] = await sql<{ id: string }[]>`insert into recurring_documents
+        (name, supplier_name, category, payment, private_share, amounts, tax_shown, kleinbetrag, recurrence, anchor_day, start_date, next_date, end_date,
+         due_days, sha256, filename, mime_type, size)
+      values ('Telefon, alte Vorlage', 'Telekom Deutschland', 'telefon', 'bank', 25,
+              ${JSON.stringify([{ taxRate: 1900, net: 4_000, tax: 760 }])}::jsonb, true, false, 'P1M', 1, '2026-09-01', '2026-09-01', '2026-09-30',
+              0, ${"a".repeat(64)}, 'vertrag.pdf', 'application/pdf', 1)
+      returning id`;
+    return row!.id;
+  }
+
   it("jede Änderung an der Vorlage steht im Audit-Log", async () => {
     await reset();
     const vorlage = await dauer.createDauerbeleg(actor, miete(), vertrag());
