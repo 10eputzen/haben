@@ -17,6 +17,7 @@ import { progressMessage } from "./umzug-gemeinsam.ts";
  */
 
 type Kind = "invoice" | "creditnote" | "voucher";
+const RELOADED = "Ein späterer Abruf hat die Datei angehängt.";
 export type SevFetchedFile = { role: "pdf" | "xml" | "anhang"; fileId: string | null; file: SevFile };
 
 /** Abbruch und ungültiger Token beenden den Lauf; alles andere ist ein Fehler dieser Datei */
@@ -78,7 +79,7 @@ type Row = {
   /** Quell-IDs der angehängten eigenen Dateien und der als nachgeladen festgehaltenen */
   ownIds: string[];
   latest: LegacyFileState | null;
-  latestRole: "pdf" | "xml" | "anhang" | null;
+  latestRole: "pdf" | "xml" | "anhang" | "vorlage" | null;
   latestSourceFileId: string | null;
 };
 
@@ -217,12 +218,7 @@ export async function checkSevdeskFiles(
     if (file) {
       await withActor(actor, async (tx) => {
         await appendFile(tx, row.id, attempt.role, attempt.fileId, file, row.lexofficeId);
-        await recordFileState(
-          tx,
-          row.id,
-          { state: "nachgeladen", role: attempt.role, sourceFileId: attempt.fileId, message: "Ein späterer Abruf hat die Datei angehängt." },
-          { actor, importId },
-        );
+        await recordFileState(tx, row.id, { state: "nachgeladen", role: attempt.role, sourceFileId: attempt.fileId, message: RELOADED }, { actor, importId });
       });
       progress.files += 1;
       counts.nachgeladen += 1;
@@ -316,12 +312,7 @@ async function xmlAfterPdf(actor: string, importId: string, client: SevdeskClien
   const file = xml;
   await withActor(actor, async (tx) => {
     await appendFile(tx, row.id, "xml", null, file, row.lexofficeId);
-    await recordFileState(
-      tx,
-      row.id,
-      { state: "nachgeladen", role: "xml", sourceFileId: null, message: "Ein späterer Abruf hat die Datei angehängt." },
-      { actor, importId },
-    );
+    await recordFileState(tx, row.id, { state: "nachgeladen", role: "xml", sourceFileId: null, message: RELOADED }, { actor, importId });
   });
   return true;
 }

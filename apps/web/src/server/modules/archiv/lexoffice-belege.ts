@@ -47,7 +47,8 @@ export async function offeneDateien(): Promise<Map<string, OffeneDatei[]>> {
     );
   const out = new Map<string, OffeneDatei[]>();
   for (const row of rows) {
-    if ((row.state !== "abruf_fehlgeschlagen" && row.state !== "anhang_fehlt") || !row.role) continue;
+    // „vorlage“ gibt es nur bei sevDesk und nur als „nachgeladen“
+    if ((row.state !== "abruf_fehlgeschlagen" && row.state !== "anhang_fehlt") || !row.role || row.role === "vorlage") continue;
     const liste = out.get(row.lexofficeId) ?? [];
     liste.push({ voucherId: row.voucherId, number: row.number, type: row.type, role: row.role, fileId: row.fileId });
     out.set(row.lexofficeId, liste);

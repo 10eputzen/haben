@@ -4185,8 +4185,8 @@ export const legacyFileStates = pgTable(
     /** Lauf, der den Stand festgestellt hat; null bei der Bestätigung durch eine Person */
     importId: uuid("import_id").references(() => lexofficeImports.id),
     state: text("state", { enum: LEGACY_FILE_STATES }).notNull(),
-    /** Welche Datei: pdf, xml oder anhang (Datei eines Belegs) */
-    role: text("role", { enum: ["pdf", "xml", "anhang"] }),
+    /** Welche Datei: pdf, xml, anhang (Datei eines Belegs) oder vorlage (Datei der Vorlage eines wiederkehrenden Belegs, #472) */
+    role: text("role", { enum: ["pdf", "xml", "anhang", "vorlage"] }),
     /** Kennung der Datei in der Quelle (sevDesk: Document-ID), soweit bekannt */
     sourceFileId: text("source_file_id"),
     /** Fehlergrund bzw. Herkunft der Bestätigung */

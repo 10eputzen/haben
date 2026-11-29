@@ -249,7 +249,7 @@ async function runImport(actor: string, importId: string, client: SevdeskClient,
   // 5. Datei der Vorlage für Belege aus wiederkehrenden Belegen, auch für früher übernommene (#472)
   // Belege, die sevDesk jetzt mit eigener Datei liefert, auch wenn die Archivkopie aus einem früheren Lauf keine hat
   const withOwnFile = new Set(listed.filter((i) => i.kind === "voucher" && i.raw.document?.id != null && String(i.raw.document.id) !== "").map((i) => i.id));
-  await importSevdeskTemplateFiles(actor, client, progress, signal, withOwnFile, templateFile);
+  await importSevdeskTemplateFiles(actor, importId, client, progress, signal, withOwnFile, templateFile);
   // 5b. Dateistand früherer Belege: fehlende Dateien erneut abrufen, später in sevDesk hochgeladene nachladen, Abrufe vor #345 einordnen
   const listedDocuments = new Map(
     listed

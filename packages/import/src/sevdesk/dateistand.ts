@@ -48,7 +48,8 @@ export function sevFileFinding(
       role: null,
       sourceFileId: null,
       message: expectation.templateId
-        ? `sevDesk nennt keine Datei; auch die Vorlage ${expectation.templateId} lieferte keine passende.`
+        ? // Die Vorlage ruft erst ein späterer Schritt ab; hängt er ihre Datei an, folgt eine eigene Zeile „nachgeladen“
+          `sevDesk nennt keine Datei; der Beleg stammt aus der Vorlage ${expectation.templateId}.`
         : "sevDesk nennt keine Datei. Das beweist nicht, dass es nie eine gab.",
     };
   }
