@@ -521,7 +521,7 @@ export async function finalizeQuote(actor: string, id: string): Promise<Quote> {
     const counter = await peekNumber(tx, "angebot", circle, numberContactId);
     const number = await documentNumber(tx, "angebot", company.quoteNumberFormat, quote.issueDate, counter, buyer.kundennummer);
     // Platzhalter in Einleitung und Hinweis (#1334) auflösen; so stehen sie auch im Angebot
-    const doc = angebotMitPlatzhaltern(quoteDocumentFor(quote, lines, seller, buyer, number));
+    const doc = angebotMitPlatzhaltern(quoteDocumentFor(quote, lines, seller, buyer, number), company);
     const pdf = await withCustomLayout("angebot", await loadLetterhead(), (letterhead) => buildQuotePdf({ ...doc, ...letterhead }));
     const now = new Date();
     await takeNumber(tx, "angebot", circle, counter, numberContactId);

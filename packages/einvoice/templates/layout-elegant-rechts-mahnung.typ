@@ -15,14 +15,15 @@
   linebreak()
   medium(text(size: 8pt, fill: ink, wert))
 }
-#let fuss-spalte = {
+#let fuss-spalte(gestapelt) = {
   set text(size: 7.5pt, fill: muted)
   set par(leading: 0.5em)
-  let spalten = if d.at("footerFormatted", default: none) != none {
-    d.footerFormatted.map(zeilen => zeilen.map(runs => einpassen(formatted(runs), spalte-breite)).join(linebreak()))
-  } else { d.footer.map(zeilen => zeilen.map(z => einpassen(z, spalte-breite)).join(linebreak())) }
+  // Bündige Werte (footerRows): die Beschriftung über dem Wert, gesetzt wie die Angaben zum Beleg darüber; ohne Platz in einer Zeile
+  let spalten = footer-sidebar-cols(spalte-breite, l => text(size: 7pt, fill: accent, l), gestapelt: gestapelt)
   stack(spacing: 5mm, ..spalten, ..if legal != none { (text(size: 6.8pt, legal.split(" · ").map(z => einpassen(z, spalte-breite)).join(linebreak())),) })
 }
+
+#let randdaten = box(width: spalte-breite, stack(spacing: 2.2mm, ..d.meta.map(m => angabe(m.label, m.value))))
 
 #set document(title: d.docTitle, author: d.author)
 #set text(font: font.regular, size: 9.8pt, fill: ink, lang: "de", region: "de", number-type: "lining", number-width: "tabular")
@@ -44,7 +45,7 @@
     // Feine Linie in der Akzentfarbe am inneren Rand der Spalte, auf jeder Seite
     place(top + left, dx: linie-x, dy: 98.46mm, line(angle: 90deg, length: 297mm - 98.46mm - 16mm, stroke: 0.5pt + accent))
     // Absender, Kontakt, Bank und Steuerdaten unten in der Randspalte, auf jeder Seite
-    place(bottom + left, dx: spalte-x, dy: -16mm, box(width: spalte-breite, fuss-spalte))
+    place(bottom + left, dx: spalte-x, dy: -16mm, sidebar-footer(spalte-breite, fuss-spalte, randdaten, 98.46mm))
   },
   footer: seitenzahl(),
 )
@@ -63,7 +64,7 @@
   d.recipient.join(linebreak())
 }))
 // Alle Angaben zum Beleg in der Randspalte, auf Höhe des Betreffs
-#place(top + left, dx: spalte-x - links, dy: 98.46mm - oben, box(width: spalte-breite, stack(spacing: 2.2mm, ..d.meta.map(m => angabe(m.label, m.value)))))
+#place(top + left, dx: spalte-x - links, dy: 98.46mm - oben, randdaten)
 
 #v(98.46mm - oben)
 // Betreff mit Nummer, rechts das Datum (die ersten beiden Angaben des Infoblocks)

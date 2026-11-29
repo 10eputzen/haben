@@ -28,14 +28,26 @@ export function invoiceTitle(invoice: Pick<Invoice, "kind" | "variant">): string
 /** Zahlungskonto des Belegs statt des Standards aus den Firmendaten (#1887), nur die Felder des Kontos */
 type SellerBank = Pick<Company, "iban" | "bic" | "bank" | "kontoinhaber">;
 
+/**
+ * Absenderanschrift der Belege (#923): die abweichende Postanschrift, wenn eine Straße eingetragen ist, sonst die
+ * Firmenanschrift. Der Adresszusatz gilt in beiden Fällen.
+ */
+function postanschrift(company: Company): Pick<Seller, "adresszusatz" | "strasse" | "plz" | "ort"> {
+  const eigene = company.postanschriftStrasse !== "";
+  return {
+    ...(company.postanschriftAdresszusatz ? { adresszusatz: company.postanschriftAdresszusatz } : {}),
+    strasse: eigene ? company.postanschriftStrasse : company.strasse,
+    plz: eigene ? company.postanschriftPlz : company.plz,
+    ort: eigene ? company.postanschriftOrt : company.ort,
+  };
+}
+
 /** Verkäufer aus den Firmendaten; mit `bank` das gewählte weitere Zahlungskonto statt des Standards (#1887) */
 export function sellerFrom(company: Company, bank: SellerBank | null = null): Seller {
   const { iban, bic, kontoinhaber, bank: bankName } = bank ?? company;
   return {
     name: company.name,
-    strasse: company.strasse,
-    plz: company.plz,
-    ort: company.ort,
+    ...postanschrift(company),
     land: "DE",
     email: company.email,
     ...(company.telefon ? { telefon: company.telefon } : {}),
@@ -70,11 +82,11 @@ function sellerLegalInfo(company: Company): Pick<Seller, "legalInfo"> {
  * Angaben. Bankverbindung und Steuernummer bleiben wie auf dem Beleg.
  */
 export function withCurrentSeller(seller: Seller, company: Company): Seller {
-  const { legalInfo: _snapshot, ...rest } = seller;
-  const { name, strasse, plz, ort } = company;
+  // Der Zusatz vom Festschreiben gehört zur alten Anschrift und fällt mit ihr weg (#923)
+  const { legalInfo: _snapshot, adresszusatz: _damals, ...rest } = seller;
   // Die Bankverbindung der Rechnung lautet auf den damaligen Kontoinhaber: ohne eigenen Eintrag auf den damaligen Firmennamen
   const kontoinhaber = rest.iban ? { kontoinhaber: rest.kontoinhaber?.trim() || rest.name } : {};
-  return { ...rest, name, strasse, plz, ort, ...kontoinhaber, ...sellerLegalInfo(company) };
+  return { ...rest, name: company.name, ...postanschrift(company), ...kontoinhaber, ...sellerLegalInfo(company) };
 }
 
 /**

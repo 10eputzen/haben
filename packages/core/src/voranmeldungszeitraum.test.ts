@@ -8,6 +8,8 @@ import {
   periodMatchesFrequency,
   recentFilingPeriods,
   suggestFrequency,
+  zaehlendeZeitraeume,
+  zeitraumZaehlt,
   type VatFrequencySetting,
 } from "./voranmeldungszeitraum.ts";
 
@@ -116,46 +118,102 @@ describe("suggestFrequency (§ 18 Abs. 2 UStG)", () => {
   });
 });
 
-describe("openFilingPeriod", () => {
-  it("Quartal, im Oktober sind Q4/2025 und Q1/Q2/2026 abgegeben: Q3 ist dran, nicht das laufende Q4", () => {
-    // Der Fall aus #1102: der laufende Zeitraum ist nie abzugeben (§ 18 Abs. 1 UStG)
-    const ergebnis = openFilingPeriod(quartal2026, { year: 2026, month: 10 }, [
-      { year: 2025, month: 44 },
-      { year: 2026, month: 41 },
-      { year: 2026, month: 42 },
+/** Erster Buchungsmonat in den Tests, wo er keine Rolle spielt: vor allen Zeiträumen */
+const vonAnfang = { year: 2024, month: 1 };
+
+describe("zaehlendeZeitraeume und zeitraumZaehlt (#2103)", () => {
+  it("monatlich: jeder Monat ab dem ersten Buchungsmonat bis vor `bis`, älteste zuerst", () => {
+    expect(zaehlendeZeitraeume([], { year: 2025, month: 12 }, { year: 2026, month: 3 })).toEqual([
+      { year: 2025, month: 12 },
+      { year: 2026, month: 1 },
+      { year: 2026, month: 2 },
     ]);
-    expect(ergebnis).toEqual({ year: 2026, month: 43 });
   });
 
-  it("Quartal, alle abgelaufenen Zeiträume im Fenster abgegeben: null", () => {
-    // Am 5. Oktober sind Q4/2025 und Q1 bis Q3/2026 abgegeben; Q4 läuft noch, also gibt es nichts zu öffnen
-    expect(
-      openFilingPeriod(quartal2026, { year: 2026, month: 10 }, [
-        { year: 2025, month: 44 },
-        { year: 2026, month: 41 },
-        { year: 2026, month: 42 },
-        { year: 2026, month: 43 },
-      ]),
-    ).toBeNull();
-  });
-
-  it("Quartal über den Jahreswechsel: das offene Q4 des Vorjahrs bleibt dran", () => {
-    const ergebnis = openFilingPeriod(quartal2026, { year: 2027, month: 2 }, [
+  it("vierteljährlich: ein Quartal zählt, wenn sein letzter Monat ab dem ersten Buchungsmonat liegt, wie bei den Fristen", () => {
+    // Erste Buchung im Februar: das erste Quartal zählt (endet im März), Q3 läuft im Oktober noch nicht ab
+    expect(zaehlendeZeitraeume(quartal2026, { year: 2026, month: 2 }, { year: 2026, month: 10 })).toEqual([
       { year: 2026, month: 41 },
       { year: 2026, month: 42 },
       { year: 2026, month: 43 },
     ]);
+    expect(zeitraumZaehlt(quartal2026, { year: 2026, month: 4 }, { year: 2026, month: 41 }, false)).toBe(false);
+  });
+
+  it("ohne Kleinunternehmer-Monate (Stand am Ende des Zeitraums) und ohne befreite Monate", () => {
+    const befreitAbJuli: VatFrequencySetting[] = [{ year: 2026, fromMonth: 7, frequency: "keine" }];
+    const kleinunternehmerBisMaerz = (letzterMonat: { year: number; month: number }) => letzterMonat.year === 2026 && letzterMonat.month <= 3;
+    expect(zaehlendeZeitraeume(befreitAbJuli, { year: 2026, month: 1 }, { year: 2026, month: 11 }, kleinunternehmerBisMaerz)).toEqual([
+      { year: 2026, month: 4 },
+      { year: 2026, month: 5 },
+      { year: 2026, month: 6 },
+    ]);
+    expect(zeitraumZaehlt(befreitAbJuli, vonAnfang, { year: 2026, month: 8 }, false)).toBe(false);
+    expect(zeitraumZaehlt([], vonAnfang, { year: 2026, month: 3 }, true)).toBe(false);
+  });
+
+  it("ein Zeitraum, der nicht zur Einstellung passt, zählt nicht", () => {
+    expect(zeitraumZaehlt(quartal2026, vonAnfang, { year: 2026, month: 5 }, false)).toBe(false);
+    expect(zeitraumZaehlt(quartal2026, vonAnfang, { year: 2026, month: 42 }, false)).toBe(true);
+  });
+});
+
+describe("openFilingPeriod", () => {
+  it("Quartal, im Oktober sind Q4/2025 und Q1/Q2/2026 abgegeben: Q3 ist dran, nicht das laufende Q4", () => {
+    // Der Fall aus #1102: der laufende Zeitraum ist nie abzugeben (§ 18 Abs. 1 UStG); erste Buchung im Oktober 2025
+    const ergebnis = openFilingPeriod(
+      quartal2026,
+      { year: 2026, month: 10 },
+      [
+        { year: 2025, month: 10 },
+        { year: 2025, month: 11 },
+        { year: 2025, month: 12 },
+        { year: 2026, month: 41 },
+        { year: 2026, month: 42 },
+      ],
+      { year: 2025, month: 10 },
+    );
+    expect(ergebnis).toEqual({ year: 2026, month: 43 });
+  });
+
+  it("Quartal, alle abgelaufenen Zeiträume abgegeben: null", () => {
+    // Am 5. Oktober sind Q1 bis Q3/2026 abgegeben; Q4 läuft noch, also gibt es nichts zu öffnen
+    expect(
+      openFilingPeriod(
+        quartal2026,
+        { year: 2026, month: 10 },
+        [
+          { year: 2026, month: 41 },
+          { year: 2026, month: 42 },
+          { year: 2026, month: 43 },
+        ],
+        { year: 2026, month: 1 },
+      ),
+    ).toBeNull();
+  });
+
+  it("Quartal über den Jahreswechsel: das offene Q4 des Vorjahrs bleibt dran", () => {
+    const ergebnis = openFilingPeriod(
+      quartal2026,
+      { year: 2027, month: 2 },
+      [
+        { year: 2026, month: 41 },
+        { year: 2026, month: 42 },
+        { year: 2026, month: 43 },
+      ],
+      { year: 2026, month: 1 },
+    );
     expect(ergebnis).toEqual({ year: 2026, month: 44 });
   });
 
-  it("monatlich: der älteste offene Monat im Fenster, nicht der letzte", () => {
+  it("monatlich: der älteste offene Monat, nicht der letzte", () => {
     const monatlich: VatFrequencySetting[] = [{ year: 2026, fromMonth: 1, frequency: "monatlich" }];
     // November 2025 bis Oktober 2026, alles abgegeben außer September 2026
     const abgegeben = [
       ...Array.from({ length: 2 }, (_, i) => ({ year: 2025, month: 11 + i })),
       ...Array.from({ length: 10 }, (_, i) => ({ year: 2026, month: 1 + i })).filter((p) => p.month !== 9),
     ];
-    expect(openFilingPeriod(monatlich, { year: 2026, month: 11 }, abgegeben)).toEqual({ year: 2026, month: 9 });
+    expect(openFilingPeriod(monatlich, { year: 2026, month: 11 }, abgegeben, { year: 2025, month: 11 })).toEqual({ year: 2026, month: 9 });
   });
 
   it("monatlich, alles abgegeben: null", () => {
@@ -164,43 +222,44 @@ describe("openFilingPeriod", () => {
       ...Array.from({ length: 2 }, (_, i) => ({ year: 2025, month: 11 + i })),
       ...Array.from({ length: 10 }, (_, i) => ({ year: 2026, month: 1 + i })),
     ];
-    expect(openFilingPeriod(monatlich, { year: 2026, month: 11 }, alle)).toBeNull();
+    expect(openFilingPeriod(monatlich, { year: 2026, month: 11 }, alle, { year: 2025, month: 11 })).toBeNull();
   });
 
   it("ohne Voranmeldungspflicht gibt es nichts zu öffnen", () => {
     const befreit: VatFrequencySetting[] = [{ year: 2026, fromMonth: 1, frequency: "keine" }];
-    expect(openFilingPeriod(befreit, { year: 2026, month: 11 }, [])).toBeNull();
+    expect(openFilingPeriod(befreit, { year: 2026, month: 11 }, [], { year: 2026, month: 1 })).toBeNull();
   });
 
-  it("ohne Abgabe in Haben: der zuletzt abgelaufene Zeitraum, wie bisher", () => {
-    // Wer Haben neu nutzt, hat die älteren Zeiträume meist anderswo abgegeben
-    expect(openFilingPeriod([], { year: 2026, month: 11 }, [])).toEqual({ year: 2026, month: 10 });
-    expect(openFilingPeriod(quartal2026, { year: 2026, month: 11 }, [])).toEqual({ year: 2026, month: 43 });
+  it("ohne Abgabe in Haben: der älteste Zeitraum ab dem ersten Buchungsmonat, wie bei den Fristen (#2103)", () => {
+    // Vorher der zuletzt abgelaufene; die Fristen nannten die älteren schon überfällig, /umsatzsteuer öffnete sie nicht
+    expect(openFilingPeriod([], { year: 2026, month: 11 }, [], { year: 2025, month: 12 })).toEqual({ year: 2025, month: 12 });
+    expect(openFilingPeriod(quartal2026, { year: 2026, month: 11 }, [], { year: 2026, month: 5 })).toEqual({ year: 2026, month: 42 });
   });
 
-  it("Gründung im Juli, vierteljährlich ab Juli, Q3 abgegeben: nichts offen, nicht Januar", () => {
-    // Die Monate vor der ersten Einstellung gelten sonst als monatlich und wären nie abgegeben
+  it("Gründung im Juli, erste Buchung im Juli, vierteljährlich ab Juli, Q3 abgegeben: nichts offen, nicht Januar", () => {
     const abJuli: VatFrequencySetting[] = [{ year: 2026, fromMonth: 7, frequency: "vierteljaehrlich" }];
-    expect(openFilingPeriod(abJuli, { year: 2026, month: 11 }, [{ year: 2026, month: 43 }])).toBeNull();
-    expect(openFilingPeriod(abJuli, { year: 2027, month: 2 }, [{ year: 2026, month: 43 }])).toEqual({ year: 2026, month: 44 });
+    expect(openFilingPeriod(abJuli, { year: 2026, month: 11 }, [{ year: 2026, month: 43 }], { year: 2026, month: 7 })).toBeNull();
+    expect(openFilingPeriod(abJuli, { year: 2027, month: 2 }, [{ year: 2026, month: 43 }], { year: 2026, month: 7 })).toEqual({ year: 2026, month: 44 });
   });
 
-  it("Abgabe vor der ersten Einstellung: gesucht wird erst ab Jahr und Monat der Einstellung", () => {
-    const abJuli: VatFrequencySetting[] = [{ year: 2026, fromMonth: 7, frequency: "vierteljaehrlich" }];
-    expect(openFilingPeriod(abJuli, { year: 2026, month: 11 }, [{ year: 2026, month: 3 }])).toEqual({ year: 2026, month: 43 });
-  });
-
-  it("erste Abgabe in Haben im Mai, Juni fehlt: Juni, nicht Januar", () => {
+  it("die erste Abgabe in Haben zählt nicht mehr als Beginn: Januar fehlt, auch wenn erst ab Mai abgegeben ist", () => {
     const monatlich: VatFrequencySetting[] = [{ year: 2026, fromMonth: 1, frequency: "monatlich" }];
     const abgegeben = [5, 7, 8, 9, 10].map((month) => ({ year: 2026, month }));
-    expect(openFilingPeriod(monatlich, { year: 2026, month: 11 }, abgegeben)).toEqual({ year: 2026, month: 6 });
+    expect(openFilingPeriod(monatlich, { year: 2026, month: 11 }, abgegeben, { year: 2026, month: 1 })).toEqual({ year: 2026, month: 1 });
+    // Erste Buchung im Mai: dann Juni
+    expect(openFilingPeriod(monatlich, { year: 2026, month: 11 }, abgegeben, { year: 2026, month: 5 })).toEqual({ year: 2026, month: 6 });
   });
 
-  it("Rückstand über zwölf Monate: der älteste offene ab der ersten Abgabe, nicht der älteste der letzten zwölf Monate", () => {
+  it("Monate als Kleinunternehmer zählen nicht, wie bei den Fristen", () => {
+    const kleinunternehmer2025 = (letzterMonat: { year: number }) => letzterMonat.year === 2025;
+    expect(openFilingPeriod([], { year: 2026, month: 3 }, [], { year: 2025, month: 1 }, kleinunternehmer2025)).toEqual({ year: 2026, month: 1 });
+  });
+
+  it("Rückstand über zwölf Monate: der älteste offene, nicht der älteste der letzten zwölf Monate", () => {
     // Abgegeben Januar 2024 bis Juni 2025, danach nichts; der Rückstand verjährt nicht nach einem Jahr (§ 18 Abs. 1 UStG)
     const monatlich: VatFrequencySetting[] = [{ year: 2024, fromMonth: 1, frequency: "monatlich" }];
     const abgegeben = [2024, 2025].flatMap((year) => Array.from({ length: year === 2024 ? 12 : 6 }, (_, i) => ({ year, month: i + 1 })));
-    expect(openFilingPeriod(monatlich, { year: 2026, month: 11 }, abgegeben)).toEqual({ year: 2025, month: 7 });
+    expect(openFilingPeriod(monatlich, { year: 2026, month: 11 }, abgegeben, vonAnfang)).toEqual({ year: 2025, month: 7 });
   });
 
   it("Rückstand über mehrere Jahre mit Wechsel monatlich, vierteljährlich, befreit, monatlich: Zeiträume je Einstellung", () => {
@@ -212,9 +271,9 @@ describe("openFilingPeriod", () => {
     ];
     const jahr2024 = Array.from({ length: 12 }, (_, i) => ({ year: 2024, month: i + 1 }));
     const today = { year: 2027, month: 8 };
-    expect(openFilingPeriod(wechsel, today, [...jahr2024, { year: 2025, month: 41 }])).toEqual({ year: 2025, month: 42 });
+    expect(openFilingPeriod(wechsel, today, [...jahr2024, { year: 2025, month: 41 }], vonAnfang)).toEqual({ year: 2025, month: 42 });
     const bis2025 = [...jahr2024, ...[41, 42, 43, 44].map((month) => ({ year: 2025, month }))];
-    expect(openFilingPeriod(wechsel, today, bis2025)).toEqual({ year: 2027, month: 4 });
-    expect(openFilingPeriod(wechsel, today, [...bis2025, ...[4, 5, 6, 7].map((month) => ({ year: 2027, month }))])).toBeNull();
+    expect(openFilingPeriod(wechsel, today, bis2025, vonAnfang)).toEqual({ year: 2027, month: 4 });
+    expect(openFilingPeriod(wechsel, today, [...bis2025, ...[4, 5, 6, 7].map((month) => ({ year: 2027, month }))], vonAnfang)).toBeNull();
   });
 });

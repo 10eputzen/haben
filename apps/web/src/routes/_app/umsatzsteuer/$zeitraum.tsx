@@ -110,7 +110,12 @@ function VatPeriodPage() {
           <div className="eyebrow">Umsatzsteuer › Voranmeldung</div>
           <div className="title-with-status">
             <h1>{periodLabel(data.period)}</h1>
-            <VatStatus current={data.current} filedOn={data.filings.find((f) => f.vatReturnId === data.current?.id)?.filedOn ?? null} dueDate={data.dueDate} />
+            <VatStatus
+              current={data.current}
+              filedOn={data.filings.find((f) => f.vatReturnId === data.current?.id)?.filedOn ?? null}
+              dueDate={data.dueDate}
+              pflichtig={data.pflichtig}
+            />
           </div>
         </div>
         <Field label="Zeitraum">

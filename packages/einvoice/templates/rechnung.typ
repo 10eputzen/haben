@@ -3,6 +3,7 @@
 
 #let d = json(bytes(sys.inputs.data))
 #import "entwurf.typ": entwurf-vermerk, girocode-feld
+#import "footer-format.typ": footer-wrap, footer-layout-col
 // Pflichtangaben einer GmbH oder UG (§ 35a GmbHG); ohne sie bleibt der Fuß wie bisher. Hier ab Werk als Zeile unter den
 // Spalten, mit look.legalPosition „spalte“ als eigene Spalte daneben, je Angabe eine Zeile
 #let legal = d.at("legal", default: none)
@@ -40,34 +41,6 @@
 #let formatted(runs) = {
   for run in runs { run-style(run, text(run.text)) }
 }
-// Zeile der eigenen Fußzeile: Ein Wort kann über mehrere Auszeichnungen laufen, darum wird es als Ganzes gemessen und nur
-// ein zu breites bekommt Umbruchstellen
-#let footer-zeile(runs) = {
-  let je-zeichen = runs.map(run => run.text.clusters().map(_ => run)).flatten()
-  let marken = ()
-  let wortanfang = 0
-  for wort in runs.map(run => run.text).join("").split(" ") {
-    let laenge = wort.clusters().len()
-    let teil = je-zeichen.slice(wortanfang, calc.min(wortanfang + laenge, je-zeichen.len()))
-    // In den tatsächlichen Schnitten messen, auch wenn nur ein Teil des Worts ausgezeichnet ist
-    let stuecke = ()
-    for (z, run) in wort.clusters().zip(teil) {
-      if stuecke.len() > 0 and stuecke.at(-1).run == run { stuecke.at(-1).text += z } else { stuecke.push((run: run, text: z)) }
-    }
-    let zu-breit = stuecke.len() > 0 and measure(stuecke.map(s => run-style(s.run, text(s.text))).join()).width > foot-breite
-    marken += range(laenge).map(_ => zu-breit)
-    marken.push(false)
-    wortanfang += laenge + 1
-  }
-  let stelle = 0
-  for run in runs {
-    let zeichen = run.text.clusters()
-    let start = stelle
-    run-style(run, text(zeichen.enumerate().map(((i, z)) => if marken.at(start + i, default: false) { z + "\u{200B}" } else { z }).join("")))
-    stelle += zeichen.len()
-  }
-}
-
 #set document(title: d.docTitle, author: d.author)
 #set text(font: font.regular, size: 9.5pt, fill: ink, lang: "de", region: "de", number-type: "lining", number-width: "tabular")
 #set par(leading: 0.55em, spacing: 0.9em)
@@ -82,7 +55,7 @@
 #let footer-col-formatted(lines) = {
   set text(size: 7pt, fill: muted)
   set par(leading: 0.45em)
-  context lines.map(footer-zeile).join(linebreak())
+  context lines.map(runs => footer-wrap(runs, foot-breite, run-style)).join(linebreak())
 }
 
 // Pflichtangaben als eine Zeile: Jede Angabe, die in die Breite passt, hält zusammen; umbrochen wird dann nur an einem
@@ -113,7 +86,11 @@
     column-gutter: 6mm,
     // look.footerAlign kam nach Version 1 in den Vertrag (#2046); „unten“ stellt die letzten Zeilen auf eine Linie
     align: if look.at("footerAlign", default: "oben") == "unten" { bottom } else { top },
-    ..if d.at("footerFormatted", default: none) != none { d.footerFormatted.map(footer-col-formatted) } else { d.footer.map(footer-col) },
+    ..if d.at("footerRows", default: none) != none { d.footerRows.map(zeilen => {
+      set text(size: 7pt, fill: muted)
+      set par(leading: 0.45em)
+      footer-layout-col(zeilen, foot-breite, run-style)
+    }) } else if d.at("footerFormatted", default: none) != none { d.footerFormatted.map(footer-col-formatted) } else { d.footer.map(footer-col) },
     ..if legal-spalte { (footer-col(legal.split(" · ")),) },
   )
   if legal-foot != none { legal-foot }

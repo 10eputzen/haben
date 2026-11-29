@@ -58,6 +58,7 @@
 				<ram:PostalTradeAddress>
 					<ram:PostcodeCode>10969</ram:PostcodeCode>
 					<ram:LineOne>Lindenstraße 12</ram:LineOne>
+					<ram:LineTwo>c/o Musterbüro#12</ram:LineTwo>
 					<ram:CityName>Berlin</ram:CityName>
 					<ram:CountryID>DE</ram:CountryID>
 				</ram:PostalTradeAddress>

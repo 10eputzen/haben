@@ -137,6 +137,17 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `footerFormatted[][][].bold` | `boolean` | ja |  | fett |
 | `footerFormatted[][][].italic` | `boolean` | ja |  | kursiv |
 | `footerFormatted[][][].underline` | `boolean` | ja |  | unterstrichen |
+| `footerRows` | `object[][]` | nein |  | Eigene Fußzeile je Spalte und Zeile, wenn die Werte bündig stehen (Einstellung „Werte bündig“). footer und footerFormatted enthalten dieselben Zeilen als fortlaufenden Text |
+| `footerRows[][].label` | `object[]` | nein |  | Beschriftung einer Zeile mit bündigem Wert. Fehlt bei einer Zeile über die ganze Spaltenbreite |
+| `footerRows[][].label[].text` | `string` | ja |  | Text des Abschnitts |
+| `footerRows[][].label[].bold` | `boolean` | ja |  | fett |
+| `footerRows[][].label[].italic` | `boolean` | ja |  | kursiv |
+| `footerRows[][].label[].underline` | `boolean` | ja |  | unterstrichen |
+| `footerRows[][].runs` | `object[]` | ja |  | Rechter Wert, wenn label vorhanden ist, sonst Inhalt über die ganze Spaltenbreite |
+| `footerRows[][].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `footerRows[][].runs[].bold` | `boolean` | ja |  | fett |
+| `footerRows[][].runs[].italic` | `boolean` | ja |  | kursiv |
+| `footerRows[][].runs[].underline` | `boolean` | ja |  | unterstrichen |
 | `legal` | `null \| string` | ja | ja | Pflichtangaben einer GmbH oder UG (§ 35a GmbHG) in einer Zeile, Angaben getrennt durch „ · “; null ohne und wenn sie über ihre Platzhalter schon in der eigenen Fußzeile (footer) stehen |
 | `accent` | `string` | ja |  | Akzentfarbe #RRGGBB |
 | `palette` | `object` | ja |  | Grautöne #RRGGBB, aus der Akzentfarbe abgeleitet |
@@ -262,6 +273,17 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `footerFormatted[][][].bold` | `boolean` | ja |  | fett |
 | `footerFormatted[][][].italic` | `boolean` | ja |  | kursiv |
 | `footerFormatted[][][].underline` | `boolean` | ja |  | unterstrichen |
+| `footerRows` | `object[][]` | nein |  | Eigene Fußzeile je Spalte und Zeile, wenn die Werte bündig stehen (Einstellung „Werte bündig“). footer und footerFormatted enthalten dieselben Zeilen als fortlaufenden Text |
+| `footerRows[][].label` | `object[]` | nein |  | Beschriftung einer Zeile mit bündigem Wert. Fehlt bei einer Zeile über die ganze Spaltenbreite |
+| `footerRows[][].label[].text` | `string` | ja |  | Text des Abschnitts |
+| `footerRows[][].label[].bold` | `boolean` | ja |  | fett |
+| `footerRows[][].label[].italic` | `boolean` | ja |  | kursiv |
+| `footerRows[][].label[].underline` | `boolean` | ja |  | unterstrichen |
+| `footerRows[][].runs` | `object[]` | ja |  | Rechter Wert, wenn label vorhanden ist, sonst Inhalt über die ganze Spaltenbreite |
+| `footerRows[][].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `footerRows[][].runs[].bold` | `boolean` | ja |  | fett |
+| `footerRows[][].runs[].italic` | `boolean` | ja |  | kursiv |
+| `footerRows[][].runs[].underline` | `boolean` | ja |  | unterstrichen |
 | `legal` | `null \| string` | ja | ja | Pflichtangaben einer GmbH oder UG (§ 35a GmbHG) in einer Zeile, Angaben getrennt durch „ · “; null ohne und wenn sie über ihre Platzhalter schon in der eigenen Fußzeile (footer) stehen |
 | `accent` | `string` | ja |  | Akzentfarbe #RRGGBB |
 | `palette` | `object` | ja |  | Grautöne #RRGGBB, aus der Akzentfarbe abgeleitet |
@@ -357,3 +379,4 @@ Diese Einstellungen unter Einstellungen › Beleggestaltung kommen nur über ihr
 | Seiten mit Briefpapier | `look.backgroundPages` | alle |
 | Registerangaben | `look.legalPosition` | alle |
 | Spalten ausrichten | `look.footerAlign` | alle |
+| Werte bündig | `footerRows` | alle |

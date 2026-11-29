@@ -303,8 +303,8 @@ export async function documentPreview(input: Input): Promise<DocumentPreview> {
   const t = texts(input.language, input.currency);
   const data =
     input.kind === "angebot"
-      ? quotePdfData(angebotMitPlatzhaltern(quoteDocument(input, seller, buyer, letterhead)))
-      : pdfData(rechnungMitPlatzhaltern(invoiceDocument(input, seller, buyer, letterhead, directDebit, deducted)));
+      ? quotePdfData(angebotMitPlatzhaltern(quoteDocument(input, seller, buyer, letterhead), company))
+      : pdfData(rechnungMitPlatzhaltern(invoiceDocument(input, seller, buyer, letterhead, directDebit, deducted), company));
   const { draft: _noMark, ...sheet } = asDraft(data, t);
   return renderPreview(
     input.kind === "angebot" ? "angebot" : "rechnung",

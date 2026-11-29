@@ -14,7 +14,7 @@ import { MAX_INVOICE_ATTACHMENTS } from "./attachment-limit.ts";
  * liegt in der Datenbank (invoice_attachments_locked in 0125, quote_attachments_locked in 0164).
  */
 
-export { attachmentFileProblem, attachmentFilename, storeAttachmentFile, type AttachmentFile } from "../../pdf-anhang.ts";
+export { attachmentFileIssue, attachmentFileProblem, attachmentFilename, storeAttachmentFile, type AttachmentFile } from "../../pdf-anhang.ts";
 export type Attachment = { id: string; filename: string; size: number; sha256: string; createdAt: Date };
 export type MailAttachment = { filename: string; content: Buffer; contentType: string };
 

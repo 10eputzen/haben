@@ -7,6 +7,7 @@
  */
 export {
   addInvoiceAttachment,
+  attachmentFileIssue,
   attachmentFileProblem,
   listInvoiceAttachments,
   loadInvoiceAttachment,

@@ -34,7 +34,7 @@ import { isPaused, type RequestGate } from "./extraction-limits.ts";
 import { enqueue, isRunning, kick, requeueInterrupted, SYSTEM_ACTOR } from "./extraction-queue.ts";
 import { loadFile, removeFile, sniff, storeFile } from "../../storage.ts";
 import { findDocumentByReference, type DocumentReference } from "./external-reference.ts";
-import { MAX_DOCUMENT_SIZE } from "../../grenzen.ts";
+import { MAX_DOCUMENT_SIZE, type FileProblem } from "../../grenzen.ts";
 import { detectOwnInvoiceFor, ownInvoiceHint, ownInvoiceRecord, partiesOfEInvoice, partiesOfExtraction } from "./own-invoice.ts";
 import { pdfTextLines } from "./pdf-text.ts";
 import { supplierCategory, supplierPayment } from "./vorschlaege.ts";
@@ -383,11 +383,6 @@ export interface UploadResult {
   id: string;
   /** Kein neuer Beleg: dieselbe Datei oder dieselbe externe Referenz gab es schon, id ist dieser Beleg */
   duplicate: boolean;
-}
-
-export interface FileProblem {
-  kind: "leer" | "zu_gross" | "format";
-  message: string;
 }
 
 /** Was gegen die Datei als Beleg spricht, oder null; dieselben Regeln für Upload, E-Mail und REST-API */

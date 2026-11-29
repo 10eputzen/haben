@@ -8,6 +8,7 @@ import { FORM01 } from "@haben/core";
 import { bestaetigen, fragenUeberspringen, faktenZeigen, kundeWaehlen, ueberSchnellsuche } from "./einrichtung.ts";
 import { currentDay, currentYear, vorschauAnheften } from "./daten.ts";
 import { anzahlungsbilanzPruefen } from "./anzahlung-bilanz.ts";
+import { amHandy, perTastaturBisSpalte } from "./handy-tabelle.ts";
 
 /**
  * Eine GmbH in eigener, leerer Datenbank (Projekt „gmbh“ in playwright.config.ts, eigener Server): einrichten mit
@@ -68,9 +69,9 @@ test("Einrichtung als GmbH mit SKR04", async () => {
   const firma = page.getByRole("form", { name: "Firmendaten" });
   await firma.getByLabel("Name", { exact: true }).fill("Nordlicht Software GmbH");
   await firma.getByLabel("E-Mail", { exact: true }).fill("rechnung@nordlicht.example");
-  await firma.getByLabel("Straße und Hausnummer").fill("Hafenallee 3");
-  await firma.getByLabel("PLZ").fill("28217");
-  await firma.getByLabel("Ort").fill("Bremen");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Straße und Hausnummer").fill("Hafenallee 3");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("PLZ").fill("28217");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Ort").fill("Bremen");
   await firma.getByLabel("Bundesland").selectOption("HB");
   await firma.getByLabel(/^Steuernummer/).fill("60/145/12345");
   await firma.getByLabel("IBAN").fill("DE89370400440532013000");
@@ -817,6 +818,26 @@ test("Restlaufzeiten und Vermerke: Gesellschafter-Verrechnungskonto, vorschlagen
   expect(await axe(), `/abschluss/${year} Restlaufzeiten bestätigt`).toEqual([]);
 });
 
+// Breite Tabellen scrollen am Handy in einem Rahmen, der den Fokus annimmt (#2109); die Daten stammen aus den Tests davor
+test("Am Handy: Tabellen der GmbH per Tastatur scrollbar und ohne axe-Verstöße", async () => {
+  const year = currentYear();
+  const archiv = `/archiv?ansicht=buchungen&jahr=${year - 3}`;
+  await amHandy(page, async () => {
+    await go(archiv);
+    const karte = page.getByRole("region", { name: `DATEV-Buchungen ${year - 3}`, exact: true });
+    await perTastaturBisSpalte(
+      page,
+      karte.getByPlaceholder("Text, Belegnummer, Konto"),
+      karte.getByRole("region", { name: `Buchungen des DATEV-Stapels ${year - 3}` }),
+      "Haben",
+    );
+    for (const path of [archiv, `/abschluss/${year}`, `/abschluss/${year - 1}`, `/jahreserklaerung/${year}`]) {
+      await go(path);
+      expect.soft(await axe(), `Handy ${path}`).toEqual([]);
+    }
+  });
+});
+
 /*
  * Lohn im laufenden Monat: Der Test „Jahresabschluss“ schließt das Vorjahr ab, und die Abrechnung bucht am Monatsende. Ein
  * fester Monat läge ab dem Folgejahr im abgeschlossenen Jahr, das Festschreiben schlüge fehl. Die Beträge hängen vom
@@ -1456,4 +1477,23 @@ test("BWA der GmbH nach DATEV-Form 01: Forderungsverlust neutral, Zeile bis zum 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("6930");
   await expect(page.getByLabel("Zeitraum")).toHaveValue("frei");
   await expect(page.getByRole("table").filter({ hasText: "Forderungsausfall Kunde Ostwind" })).toBeVisible();
+});
+
+test("Abgeschlossenes Jahr ohne Steuerrückstellung: Hebesatz und Verlustvorträge lassen sich nachtragen (#2119)", async () => {
+  // Das Vorjahr ist leer und abgeschlossen, ohne Angaben; die Erklärung schickt deshalb zum Jahresabschluss
+  const year = currentYear() - 1;
+  const fehlen = page.getByText("Hebesatz und Verlustvorträge fehlen; sie stehen beim Jahresabschluss.");
+  await go(`/jahreserklaerung/${year}`);
+  await expect(fehlen.first()).toBeVisible();
+
+  await go(`/abschluss/${year}`);
+  const steuern = page.getByRole("form", { name: "Angaben zur Körperschaft- und Gewerbesteuer" });
+  await steuern.getByLabel("Hebesatz der Gemeinde (%)").fill("400");
+  await steuern.getByRole("button", { name: "Angaben speichern" }).click();
+  await expect(page.getByText("Angaben gespeichert.")).toBeVisible();
+  // Ohne Rückstellung gibt es keine Sperre: Die Angaben bleiben änderbar
+  await expect(steuern.getByRole("button", { name: "Angaben speichern" })).toBeEnabled();
+
+  await go(`/jahreserklaerung/${year}`);
+  await expect(fehlen).toHaveCount(0);
 });

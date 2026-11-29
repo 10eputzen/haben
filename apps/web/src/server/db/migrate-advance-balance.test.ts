@@ -68,7 +68,7 @@ describe.skipIf(!testDatabaseUrl)("Migration des Anzahlungs-Bilanzverfahrens: Al
       // PostgreSQL-Text umfasst auch Zeitstempel, Binärdaten, Hash-Kette und die gespeicherten Siegelspalten.
       const snapshot = async () => ({
         company:
-          await sql`select (to_jsonb(c)-'ohne_vorsteuerabzug'-'archive_search'-'founded_on'-'invoice_counter_per_customer'-'quote_counter_per_customer'-'invoice_intro'-'quote_intro'-'extraction_paused'-'extraction_max_tokens_per_request'-'extraction_requests_per_minute'-'extraction_tokens_per_minute'-'extraction_max_parallel'-'mindestbestand')::text as bytes from company c order by id`,
+          await sql`select (to_jsonb(c)-'ohne_vorsteuerabzug'-'archive_search'-'founded_on'-'invoice_counter_per_customer'-'quote_counter_per_customer'-'invoice_intro'-'quote_intro'-'extraction_paused'-'extraction_max_tokens_per_request'-'extraction_requests_per_minute'-'extraction_tokens_per_minute'-'extraction_max_parallel'-'mindestbestand'-'postanschrift_adresszusatz'-'postanschrift_strasse'-'postanschrift_plz'-'postanschrift_ort'-'zahlungssatz'-'schlusssatz_angebot')::text as bytes from company c order by id`,
         invoice:
           await sql`select (to_jsonb(i)-'advance_accounting'-'replaces_invoice_id'-'service_date'-'tax_details'-'paid_via'-'paid_on'-'reduction_rule'-'exempt_rule'-'number_contact_id'-'intro_vorlage'-'note_vorlage'-'bankverbindung_id')::text as bytes from invoices i order by id`,
         invoiceLines: await sql`select (to_jsonb(l)-'arbeitskosten'-'heading'-'subtotal_after'-'hide_price')::text as bytes from invoice_lines l order by id`,
@@ -77,7 +77,7 @@ describe.skipIf(!testDatabaseUrl)("Migration des Anzahlungs-Bilanzverfahrens: Al
         lines: await sql`select to_jsonb(l)::text as bytes from journal_lines l order by id`,
         seals: await sql`select to_jsonb(s)::text as bytes from seals s order by id`,
         audit:
-          await sql`select to_jsonb(a)::text as bytes from audit_log a where table_name not in ('journal_umstellung', 'letterhead_profiles', 'vat_items_since') and not (table_name = 'audit_chain' and new_value ? 'tabellen') order by seq`,
+          await sql`select to_jsonb(a)::text as bytes from audit_log a where table_name not in ('journal_umstellung', 'letterhead_profiles', 'vat_items_since', 'audit_hash_since') and not (table_name = 'audit_chain' and new_value ? 'tabellen') order by seq`,
       });
       const old = await snapshot();
       expect(old.entries).toHaveLength(1);
@@ -91,17 +91,23 @@ describe.skipIf(!testDatabaseUrl)("Migration des Anzahlungs-Bilanzverfahrens: Al
       expect(await sql`select founded_on from company order by id`).toEqual([{ founded_on: null }]);
       expect(await snapshot()).toEqual(old);
       expect(await sql`select ohne_vorsteuerabzug from company where id=1`).toEqual([{ ohne_vorsteuerabzug: false }]);
+      expect(await sql`select postanschrift_adresszusatz, postanschrift_strasse, postanschrift_plz, postanschrift_ort from company where id=1`).toEqual([
+        { postanschrift_adresszusatz: "", postanschrift_strasse: "", postanschrift_plz: "", postanschrift_ort: "" },
+      ]);
+      expect(await sql`select zahlungssatz, schlusssatz_angebot from company where id=1`).toEqual([{ zahlungssatz: "", schlusssatz_angebot: "" }]);
       expect(await sql`select tax_details from invoices where id=${invoiceId}`).toEqual([{ tax_details: null }]);
       expect(await sql`select paid_via, paid_on from invoices where id=${invoiceId}`).toEqual([{ paid_via: null, paid_on: null }]);
       expect(await sql`select reduction_rule from invoices where id=${invoiceId}`).toEqual([{ reduction_rule: null }]);
       // Neu im Audit-Log sind nur die Zeile der Prüfung beim Update (Migration 0275, #1116), das Briefkopf-Profil mit dem
       // bisherigen Layout für die eingerichtete Firma (Migration 0312, #113) und der Nachtrag von vat_items_since, das 0138
-      // vor seinem Audit-Trigger anlegt, mit Hinweis (Migration 0339, #861)
+      // vor seinem Audit-Trigger anlegt, mit Hinweis (Migration 0339, #861), dazu der Stichtag der Hashes von PDF und XML
+      // (Migration 0356, #2038)
       expect(await sql`select table_name, action from audit_log where seq > ${auditHead!.seq} order by seq`).toEqual([
         { table_name: "journal_umstellung", action: "INSERT" },
         { table_name: "letterhead_profiles", action: "INSERT" },
         { table_name: "vat_items_since", action: "INSERT" },
         { table_name: "audit_chain", action: "INSERT" },
+        { table_name: "audit_hash_since", action: "INSERT" },
       ]);
       expect(await sql`select status,advance_type,advance_accounting,replaces_invoice_id from invoices where id=${invoiceId}`).toEqual([
         { status: "final", advance_type: "anzahlung", advance_accounting: null, replaces_invoice_id: null },

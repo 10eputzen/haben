@@ -117,6 +117,21 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Umsatzsteuer (Postgres)
     30_000,
   );
 
+  it.each(["einzelunternehmen", "gmbh"] as const)(
+    "nichts abgegeben (%s, SKR04, Soll): die Zeiträume ab dem ersten Buchungsmonat stehen darin, wie bei den Fristen (#2103)",
+    async (rechtsform) => {
+      await firma(sql, { rechtsform, kontenrahmen: "SKR04", versteuerung: "soll" });
+      await sql`insert into vat_frequencies (year, from_month, frequency) values (2026, 1, 'monatlich')`;
+      // Erste Buchung im September; vorher begann die Vorschau ohne Abgabe in Haben beim zuletzt abgelaufenen Zeitraum (Oktober)
+      await rechnung(await kunde(contacts), 100_000, "2026-09-15");
+
+      const texte = steuerposten(await vorschau.liquiditaetsvorschau("2026-11-20", "6m")).map(([, richtung, betrag, , text]) => [text, richtung, betrag]);
+      expect(texte).toContainEqual(["Umsatzsteuer September 2026", "aus", 19_000]);
+      expect(texte.some(([text]) => text === "Umsatzsteuer August 2026")).toBe(false);
+    },
+    30_000,
+  );
+
   it("vierteljährlich ohne Dauerfrist (SKR04, Soll): die Steuer ist mit der Rechnung gebucht", async () => {
     await firma(sql, { kontenrahmen: "SKR04", versteuerung: "soll" });
     await sql`insert into vat_frequencies (year, from_month, frequency) values (2026, 1, 'vierteljaehrlich')`;

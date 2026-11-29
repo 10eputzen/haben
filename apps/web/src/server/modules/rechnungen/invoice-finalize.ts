@@ -104,6 +104,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
         await directDebitFor(invoice, company, q),
         await loadUnitCodes(q),
       ),
+      company,
     );
     issues.push(...validateForFormat(preview));
   }
@@ -261,6 +262,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
       await directDebitFor(invoice, company, tx),
       await loadUnitCodes(tx),
     ),
+    company,
   );
   const rendered = await withCustomLayout("rechnung", await loadLetterhead(), (letterhead) => buildEInvoice({ ...doc, ...letterhead }));
   const now = new Date();

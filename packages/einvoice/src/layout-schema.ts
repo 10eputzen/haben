@@ -59,6 +59,19 @@ const common = {
     .describe(
       "Eigene Fußzeile mit Auszeichnungen, je Spalte und Zeile; eine leere Zeile ist ein Abschnitt mit leerem Text; null bei der automatischen Fußzeile",
     ),
+  footerRows: z
+    .array(
+      z.array(
+        z.strictObject({
+          label: runs.describe("Beschriftung einer Zeile mit bündigem Wert. Fehlt bei einer Zeile über die ganze Spaltenbreite").optional(),
+          runs: runs.describe("Rechter Wert, wenn label vorhanden ist, sonst Inhalt über die ganze Spaltenbreite"),
+        }),
+      ),
+    )
+    .describe(
+      "Eigene Fußzeile je Spalte und Zeile, wenn die Werte bündig stehen (Einstellung „Werte bündig“). footer und footerFormatted enthalten dieselben Zeilen als fortlaufenden Text",
+    )
+    .optional(),
   legal: text(
     "Pflichtangaben einer GmbH oder UG (§ 35a GmbHG) in einer Zeile, Angaben getrennt durch „ · “; null ohne und wenn sie über ihre Platzhalter schon in der eigenen Fußzeile (footer) stehen",
   ).nullable(),
@@ -330,6 +343,7 @@ export const LAYOUT_GESTALTUNG = {
   backgroundPages: { label: "Seiten mit Briefpapier", felder: "look.backgroundPages", belege: ALLE_BELEGE },
   legalPosition: { label: "Registerangaben", felder: "look.legalPosition", belege: ALLE_BELEGE },
   footerAlign: { label: "Spalten ausrichten", felder: "look.footerAlign", belege: ALLE_BELEGE },
+  footerAlignValues: { label: "Werte bündig", felder: "footerRows", belege: ALLE_BELEGE },
 } as const satisfies Record<string, { label: string; felder: string; belege: readonly LayoutDocumentType[] }>;
 
 export type LayoutGestaltung = keyof typeof LAYOUT_GESTALTUNG;

@@ -8,13 +8,23 @@ import type { Extraction } from "./extraction-schema.ts";
  */
 
 /** Firmendaten in der Form der Erkennung; die Steuernummer auch im ELSTER-Format, wie manche Programme sie drucken */
-export function ownCompanyOf(company: { name: string; ustId: string; steuernummer: string; bundesland: string | null; iban: string; plz: string }): OwnCompany {
+export function ownCompanyOf(company: {
+  name: string;
+  ustId: string;
+  steuernummer: string;
+  bundesland: string | null;
+  iban: string;
+  plz: string;
+  postanschriftPlz?: string;
+}): OwnCompany {
   return {
     name: company.name,
     ustId: company.ustId,
     steuernummern: [company.steuernummer, elsterForm(company.steuernummer, company.bundesland)].filter((s): s is string => !!s),
     iban: company.iban,
     plz: company.plz,
+    // Mit einer abweichenden Postanschrift steht deren PLZ in der Absenderzeile (#923)
+    ...(company.postanschriftPlz ? { postanschriftPlz: company.postanschriftPlz } : {}),
   };
 }
 

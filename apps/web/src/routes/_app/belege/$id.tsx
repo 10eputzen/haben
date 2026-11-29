@@ -63,10 +63,13 @@ function DocumentPage() {
           <div className="eyebrow">
             <Link to="/belege">Belege</Link> › {doc.filename}
           </div>
-          <h1>{doc.supplierName || "Neuer Beleg"}</h1>
+          {/* Status neben dem Titel wie bei Rechnung und Angebot (DESIGN.md › Seitenkopf); am Handy bricht er darunter */}
+          <div className="title-with-status">
+            <h1>{doc.supplierName || "Neuer Beleg"}</h1>
+            <DocumentStatus status={doc.status} extractionStatus={doc.extractionStatus} cancelled={data.cancellation !== null} />
+          </div>
         </div>
         <div className="actions">
-          <DocumentStatus status={doc.status} extractionStatus={doc.extractionStatus} cancelled={data.cancellation !== null} />
           <BelegBlaettern navigation={navigation} go={go} />
           {data.assetId && (
             <Link to="/anlagen/$id" params={{ id: data.assetId }} className="btn">

@@ -1,5 +1,5 @@
 {
-  "id": "a57a6858-68e4-4cac-999a-114f3980c00e",
+  "id": "7881e2ce-dd0a-45d0-b1c2-e0a946a5ecaa",
   "prevId": "9bde70ea-802a-4fb0-ba72-5a76595d702d",
   "version": "7",
   "dialect": "postgresql",
@@ -3648,6 +3648,34 @@
           "notNull": true,
           "default": "''"
         },
+        "postanschrift_adresszusatz": {
+          "name": "postanschrift_adresszusatz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "postanschrift_strasse": {
+          "name": "postanschrift_strasse",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "postanschrift_plz": {
+          "name": "postanschrift_plz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "postanschrift_ort": {
+          "name": "postanschrift_ort",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
         "email": {
           "name": "email",
           "type": "text",
@@ -4087,6 +4115,10 @@
         "company_nav_color": {
           "name": "company_nav_color",
           "value": "\"company\".\"nav_color\" ~ '^#[0-9A-F]{6}$'"
+        },
+        "company_postanschrift_ganz": {
+          "name": "company_postanschrift_ganz",
+          "value": "(\"company\".\"postanschrift_strasse\" = '') = (\"company\".\"postanschrift_plz\" = '') and (\"company\".\"postanschrift_plz\" = '') = (\"company\".\"postanschrift_ort\" = '')"
         },
         "company_extraction_max_parallel": {
           "name": "company_extraction_max_parallel",
@@ -9365,27 +9397,6 @@
         },
         "arbeitskosten": {
           "name": "arbeitskosten",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "heading": {
-          "name": "heading",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "subtotal_after": {
-          "name": "subtotal_after",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "hide_price": {
-          "name": "hide_price",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -15743,27 +15754,6 @@
         },
         "arbeitskosten": {
           "name": "arbeitskosten",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "heading": {
-          "name": "heading",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "subtotal_after": {
-          "name": "subtotal_after",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "hide_price": {
-          "name": "hide_price",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

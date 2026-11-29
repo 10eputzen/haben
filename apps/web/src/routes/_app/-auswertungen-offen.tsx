@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { formatDate, relativeDays } from "../../lib/format.ts";
 import type { OpenPosition } from "../../server/modules/auswertungen/index.ts";
 import type { getReports } from "../../server/functions/reports.ts";
-import { ScrollTable } from "../../components/ScrollTable.tsx";
+import { ScrollBox } from "../../components/ScrollTable.tsx";
 import { Status } from "../../components/Status.tsx";
 
 export type Data = Awaited<ReturnType<typeof getReports>>;
@@ -85,8 +85,8 @@ export function OpenTable(props: {
           {props.empty}
         </p>
       ) : (
-        <div className="table-scroll">
-          <ScrollTable className={props.jahr == null ? "report-table open-table" : "report-table open-table mit-jahr"}>
+        <ScrollBox label={`${title}, nach Fälligkeit sortiert`}>
+          <table className={props.jahr == null ? "report-table open-table" : "report-table open-table mit-jahr"}>
             <caption className="visually-hidden">{title}, nach Fälligkeit sortiert</caption>
             <thead>
               <tr>
@@ -109,8 +109,8 @@ export function OpenTable(props: {
                 <OpenRow key={item.id} item={item} kind={kind} jahr={props.jahr} />
               ))}
             </tbody>
-          </ScrollTable>
-        </div>
+          </table>
+        </ScrollBox>
       )}
     </section>
   );
