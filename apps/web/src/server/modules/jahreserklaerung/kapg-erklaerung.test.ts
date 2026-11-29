@@ -147,6 +147,30 @@ describe.skipIf(!testDatabaseUrl)("Erklärungen der GmbH (Postgres)", () => {
       expect(submission?.request_xml).toContain("<E4003202>800</E4003202>");
     });
 
+    // Entscheidung des Maintainers zu #2100: In ein abgeschlossenes Jahr lässt sich nichts mehr buchen, korrigieren geht nicht mehr
+    it("Bilanzfehler sperren die Erklärung nur, solange das Jahr offen ist", async () => {
+      await setup(kontenrahmen, "soll");
+      await book("2025-01-01", [
+        [k.bank, 100_000, 0],
+        ["9000", 0, 100_000],
+      ]);
+      await book("2025-03-01", [
+        [k.miete, 30_000, 0],
+        [k.bank, 0, 30_000],
+      ]);
+      await kst.saveKapgAngaben(actor, 2025, { hebesatz: 400, verlustvortragKst: 0, verlustvortragGewst: 0 });
+      const pruefen = () => erklaerung.submitKapg(actor, "gewst", 2025, new EricGeprueftClient(), { kind: "validate", today });
+      await expect(pruefen()).rejects.toThrow(/9000.*nicht ausgeglichen/);
+      // Vor dem Update ließ der Abschluss den offenen Vortrag als Hinweis zu
+      await sql.begin(async (tx) => {
+        await tx`select set_config('haben.actor', ${actor}, true)`;
+        await tx`insert into year_closings (year) values (2025)`;
+      });
+      expect((await pruefen()).ok).toBe(true);
+      const stand = await erklaerung.kapgErklaerungen(2025, today);
+      expect(stand?.gewst.issues).toContainEqual(expect.objectContaining({ tone: "hinweis", text: expect.stringMatching(/9000.*nicht ausgeglichen/) }));
+    });
+
     it.each(["ist", "soll"] as const)(
       "%s: Körperschaft- und Gewerbesteuererklärung prüfen, echt erst nach dem Abschluss",
       async (versteuerung) => {
