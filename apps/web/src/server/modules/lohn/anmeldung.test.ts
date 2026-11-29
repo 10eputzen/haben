@@ -167,7 +167,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer-Anmeldung (Postgres)", () => {
       });
       expect(o.naechste).toEqual({ berichtigt: false, kennzahlen: o.kennzahlen });
 
-      const result = await lohn.submitLsta(actor, liveClient(), { kind: "validate", zeitraum: oktober, today: "2026-11-05" });
+      const result = await lohn.submitLsta(actor, liveClient(), { kind: "validate", herstellerId: "12345", zeitraum: oktober, today: "2026-11-05" });
       expect(result.ok, result.message).toBe(true);
       expect(lastXml).toContain("<DatenArt>LStA</DatenArt>");
       expect(lastXml).toContain("<Zeitraum>10</Zeitraum>");
@@ -274,7 +274,9 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer-Anmeldung (Postgres)", () => {
     await lohn.saveLstaTurnus(actor, { year: 2026, turnus: "vierteljaehrlich" });
     const monat = await lohn.lstaOverview(oktober, "2027-01-05");
     expect(monat.issues).toContainEqual({ tone: "error", text: expect.stringContaining("passt nicht zum Anmeldungszeitraum 2026 (vierteljährlich)") });
-    await expect(lohn.submitLsta(actor, liveClient(), { kind: "validate", zeitraum: oktober, today: "2027-01-05" })).rejects.toThrow("passt nicht");
+    await expect(lohn.submitLsta(actor, liveClient(), { kind: "validate", herstellerId: "12345", zeitraum: oktober, today: "2027-01-05" })).rejects.toThrow(
+      "passt nicht",
+    );
     const q4 = { year: 2026, zeitraum: 44 };
     expect((await lohn.lstaOverview(q4, "2027-01-05")).kennzahlen?.kz86).toBe(1);
     expect((await lohn.lstaZeitraeume("2027-01-05")).map((z) => z.key)).toEqual(["2026-Q4"]);
@@ -329,6 +331,8 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer-Anmeldung (Postgres)", () => {
     const o = await lohn.lstaOverview(oktober, "2026-11-05");
     expect(o.kennzahlen).toBeNull();
     expect(o.issues).toContainEqual({ tone: "error", text: expect.stringContaining("Kz 63") });
-    await expect(lohn.submitLsta(actor, liveClient(), { kind: "validate", zeitraum: oktober, today: "2026-11-05" })).rejects.toThrow("Kz 63");
+    await expect(lohn.submitLsta(actor, liveClient(), { kind: "validate", herstellerId: "12345", zeitraum: oktober, today: "2026-11-05" })).rejects.toThrow(
+      "Kz 63",
+    );
   }, 60_000);
 });

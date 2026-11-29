@@ -82,7 +82,7 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldung (Postgres)", () => {
 
   it("Echtübermittlung schreibt fest; danach sind Änderungen gesperrt", async () => {
     const draft = await vat.saveDraft(actor, period, { kz81: 100_000, kz86: 0, kz66: 0 });
-    await expect(vat.submitReturn(actor, draft.id, new EricGeprueftClient(), { kind: "send", pin: "1234" })).rejects.toThrow(/Hersteller-ID/);
+    await expect(vat.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234" })).rejects.toThrow(/Hersteller-ID/);
 
     const result = await vat.submitReturn(actor, draft.id, liveClient(), {
       kind: "send",
@@ -135,7 +135,7 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldung (Postgres)", () => {
       fetchPostfach: (...args) => new EricGeprueftClient().fetchPostfach(...args),
       fetchBelege: (...args) => new EricGeprueftClient().fetchBelege(...args),
     };
-    await vat.submitReturn(actor, correction.id, spy, { kind: "validate" });
+    await vat.submitReturn(actor, correction.id, spy, { kind: "validate", herstellerId: "12345" });
     expect(xml).toContain("<Kz10>1</Kz10>");
     expect(xml).toContain("<Steuernummer>9198011310010</Steuernummer>");
   });

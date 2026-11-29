@@ -149,7 +149,7 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
       expect((await figures.computeVatFigures(q3)).kz21).toBe(370_050);
       expect(overview.issues).toEqual([expect.objectContaining({ tone: "info", text: expect.stringContaining("Kz 21") })]);
 
-      const result = await zm.submitZm(actor, liveClient(), { kind: "validate", period: q3 });
+      const result = await zm.submitZm(actor, liveClient(), { kind: "validate", herstellerId: "12345", period: q3 });
       expect(result.ok, result.message).toBe(true);
       expect(lastXml).toContain(`<zeile umsatzart="S"><knre>ATU12345678</knre><betrag>3000</betrag></zeile>`);
       expect(lastXml).toContain(`<zeile umsatzart="S"><knre>FR12345678901</knre><betrag>700</betrag></zeile>`);
@@ -184,7 +184,7 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
     ]);
     // Wie Kz 21 der Voranmeldung
     expect((await figures.computeVatFigures(q4)).kz21).toBe(-400_000 - 100_000 + 598_000);
-    const check = await zm.submitZm(actor, liveClient(), { kind: "validate", period: q4 });
+    const check = await zm.submitZm(actor, liveClient(), { kind: "validate", herstellerId: "12345", period: q4 });
     expect(check.ok, check.message).toBe(true);
     expect(lastXml).toContain("<betrag>-4000</betrag>");
   }, 60_000);
@@ -245,7 +245,7 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
       expect.stringContaining("DE123456789 ist ungültig"),
       expect.stringContaining("CH123456789: kein Länderkennzeichen"),
     ]);
-    await expect(zm.submitZm(actor, liveClient(), { kind: "validate", period: q3 })).rejects.toThrow("ungültig");
+    await expect(zm.submitZm(actor, liveClient(), { kind: "validate", herstellerId: "12345", period: q3 })).rejects.toThrow("ungültig");
     expect(await zm.zmSubmissions(q3)).toEqual([]);
 
     await setCompany("SKR03", "soll");
@@ -279,7 +279,7 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
     const overview = await zm.zmOverview(q3);
     expect(overview.zeilen).toEqual([{ ustId: "ATU12345678", art: "S", betrag: 100_000 }]);
     expect(overview.issues.filter((i) => i.tone === "error")).toEqual([]);
-    const result = await zm.submitZm(actor, liveClient(), { kind: "validate", period: q3 });
+    const result = await zm.submitZm(actor, liveClient(), { kind: "validate", herstellerId: "12345", period: q3 });
     expect(result.ok, result.message).toBe(true);
   }, 60_000);
 

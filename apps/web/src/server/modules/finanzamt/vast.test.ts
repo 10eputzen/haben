@@ -75,7 +75,7 @@ describe.skipIf(!testDatabaseUrl)("Belegabruf VaSt (Postgres)", () => {
 
   it("speichert die entschlüsselten Belege, protokolliert den Abruf und legt nichts doppelt ab", async () => {
     const calls: { idnr: string; test: boolean; pin: string }[] = [];
-    const summary = await vast.fetchVastBelege(actor, scriptedClient(calls), { kind: "test", year: 2025, person: "a", pin: "1234" });
+    const summary = await vast.fetchVastBelege(actor, scriptedClient(calls), { kind: "test", herstellerId: "12345", year: 2025, person: "a", pin: "1234" });
     expect(summary).toMatchObject({ ok: true, gefunden: 3, neu: 2, fehler: [{ id: "K1", fehler: "Entschlüsselung fehlgeschlagen" }] });
     expect(calls).toEqual([{ idnr: "65929970489", test: true, pin: "1234" }]);
 
@@ -91,7 +91,7 @@ describe.skipIf(!testDatabaseUrl)("Belegabruf VaSt (Postgres)", () => {
     expect((await vast.vastBelegXml(belege[1]!.id))?.xml).toContain("<Betrag>12.50</Betrag>");
     expect(await vast.listVastBelege(2024)).toEqual([]);
 
-    const again = await vast.fetchVastBelege(actor, scriptedClient(), { kind: "test", year: 2025, person: "a", pin: "1234" });
+    const again = await vast.fetchVastBelege(actor, scriptedClient(), { kind: "test", herstellerId: "12345", year: 2025, person: "a", pin: "1234" });
     expect(again).toMatchObject({ ok: true, neu: 0, message: "3 Belege bei ELSTER, 0 neu gespeichert." });
     const [request] = await sql`select count(*)::int as n, bool_and(abholung is not null) as abholung from vast_requests`;
     expect(request).toMatchObject({ n: 2, abholung: true });
@@ -116,9 +116,9 @@ describe.skipIf(!testDatabaseUrl)("Belegabruf VaSt (Postgres)", () => {
   it("GmbH und UG: kein Belegabruf, die vorausgefüllte Steuererklärung gibt es nur für die Einkommensteuer", async () => {
     await sql`update company set rechtsform = 'ug'`;
     const calls: { idnr: string; test: boolean; pin: string }[] = [];
-    await expect(vast.fetchVastBelege(actor, scriptedClient(calls), { kind: "test", year: 2025, person: "a", pin: "1234" })).rejects.toThrow(
-      /nur im Einzelunternehmen/,
-    );
+    await expect(
+      vast.fetchVastBelege(actor, scriptedClient(calls), { kind: "test", herstellerId: "12345", year: 2025, person: "a", pin: "1234" }),
+    ).rejects.toThrow(/nur im Einzelunternehmen/);
     expect(calls).toEqual([]);
     expect(await sql`select id from vast_requests`).toEqual([]);
   });
@@ -126,7 +126,7 @@ describe.skipIf(!testDatabaseUrl)("Belegabruf VaSt (Postgres)", () => {
   it("nimmt die gespeicherte PIN, wenn keine eingegeben ist", async () => {
     await sql`update elster_certificates set pin_ciphertext = ${crypto.encrypt(new TextEncoder().encode("gespeichert"))}`;
     const calls: { idnr: string; test: boolean; pin: string }[] = [];
-    await vast.fetchVastBelege(actor, scriptedClient(calls), { kind: "test", year: 2025, person: "a" });
+    await vast.fetchVastBelege(actor, scriptedClient(calls), { kind: "test", herstellerId: "12345", year: 2025, person: "a" });
     expect(calls[0]!.pin).toBe("gespeichert");
   });
 
@@ -137,7 +137,7 @@ describe.skipIf(!testDatabaseUrl)("Belegabruf VaSt (Postgres)", () => {
     );
     await expect(vast.fetchVastBelege(actor, fake, { kind: "test", year: 2025, person: "a" })).rejects.toThrow(/PIN/);
     await expect(vast.fetchVastBelege(actor, fake, { kind: "send", year: 2025, person: "a", pin: "1", herstellerId: "12345" })).rejects.toThrow(/Ohne ERiC/);
-    await expect(vast.fetchVastBelege(actor, fake, { kind: "send", year: 2025, person: "a", pin: "1" })).rejects.toThrow(/Hersteller-ID/);
+    await expect(vast.fetchVastBelege(actor, scriptedClient(), { kind: "send", year: 2025, person: "a", pin: "1" })).rejects.toThrow(/Hersteller-ID/);
     await taxpayer.saveTaxpayer(actor, {});
     await expect(vast.fetchVastBelege(actor, fake, { kind: "test", year: 2025, person: "a", pin: "1" })).rejects.toThrow(
       "Persönliche Angaben fehlen (Einstellungen › Persönliche Angaben).",
@@ -157,7 +157,7 @@ describe.skipIf(!testDatabaseUrl)("Belegabruf VaSt (Postgres)", () => {
         belege: [],
       }),
     };
-    const summary = await vast.fetchVastBelege(actor, failing, { kind: "test", year: 2025, person: "a", pin: "1" });
+    const summary = await vast.fetchVastBelege(actor, failing, { kind: "test", herstellerId: "12345", year: 2025, person: "a", pin: "1" });
     expect(summary).toMatchObject({ ok: false, message: "Keine Berechtigung", neu: 0 });
     expect(await vast.lastVastRequest(2025)).toMatchObject({ ok: false, message: "Keine Berechtigung", person: "a" });
   });

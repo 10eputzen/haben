@@ -76,24 +76,69 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Gateway (Postgres)", () => {
     await sql`insert into company (id, name, strasse, plz, ort, steuernummer, bundesland, email) values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', '198/113/10010', 'BY', 'max@example.com')`;
   });
 
-  it("Testfälle nehmen die eigene Hersteller-ID, sonst die Test-ID; echt nur mit eigener", () => {
+  it("mit ERiC ohne eigene Hersteller-ID lehnt das Gateway jeden Vorgang ab, mit dem Satz der Oberfläche", () => {
+    // ERiC-Entwicklerhandbuch 44.3.6.0, Kap. 6.5.3 und 10.1.1: die Test-Hersteller-ID ist gesperrt, auch für Testfälle
     const client = liveClient();
-    expect(gateway.zugang(client, "validate", undefined)).toEqual({ test: true, herstellerId: TEST_HERSTELLER_ID });
-    expect(gateway.zugang(client, "test", "12345")).toEqual({ test: true, herstellerId: "12345" });
-    expect(gateway.zugang(client, "send", "12345")).toEqual({ test: false, herstellerId: "12345" });
-    expect(() => gateway.zugang(client, "send", undefined)).toThrow("Für die Echtübermittlung fehlt die Hersteller-ID (ELSTER_HERSTELLER_ID).");
-    expect(() => gateway.zugang(client, "send", "", gateway.ABRUF)).toThrow("Für den echten Abruf fehlt die Hersteller-ID");
-    expect(() => gateway.zugang(client, "send", "", gateway.SENDEN)).toThrow("Für das echte Senden fehlt die Hersteller-ID");
+    const senden = "Zum Senden fehlt die eigene Hersteller-ID (ELSTER_HERSTELLER_ID).";
+    const abrufen = "Zum Abrufen fehlt die eigene Hersteller-ID (ELSTER_HERSTELLER_ID).";
+    for (const vorgang of ["validate", "test", "send"] as const) {
+      expect(() => gateway.zugang(client, vorgang, undefined)).toThrow(senden);
+      expect(() => gateway.zugang(client, vorgang, "")).toThrow(senden);
+      expect(() => gateway.zugang(client, vorgang, undefined, gateway.SENDEN)).toThrow(senden);
+      expect(() => gateway.zugang(client, vorgang, undefined, gateway.ABRUF)).toThrow(abrufen);
+    }
+    expect(() => gateway.zugang(client, "test", undefined)).toThrow(gateway.ElsterGatewayError);
   });
 
-  it("mit dem simulierten Client geht nichts echt, Prüfen und Test schon", () => {
+  it("mit ERiC und eigener Hersteller-ID gehen alle Vorgänge mit ihr", () => {
+    const client = liveClient();
+    expect(gateway.zugang(client, "validate", "12345")).toEqual({ test: true, herstellerId: "12345" });
+    expect(gateway.zugang(client, "test", "12345", gateway.ABRUF)).toEqual({ test: true, herstellerId: "12345" });
+    expect(gateway.zugang(client, "send", "12345")).toEqual({ test: false, herstellerId: "12345" });
+  });
+
+  it("mit dem simulierten Client geht nichts echt, Prüfen und Test schon, ohne eigene ID mit der Test-ID", () => {
     const fake = new FakeElsterClient();
     expect(gateway.isSimulated(fake)).toBe(true);
     expect(gateway.isSimulated(liveClient())).toBe(false);
-    expect(gateway.zugang(fake, "test", "12345").test).toBe(true);
-    expect(() => gateway.zugang(fake, "send", "12345")).toThrow(/Ohne ERiC ist keine Echtübermittlung möglich/);
-    expect(() => gateway.zugang(fake, "send", "12345", gateway.ABRUF)).toThrow(/Ohne ERiC ist kein echter Abruf möglich/);
-    expect(() => gateway.zugang(fake, "send", "12345", gateway.SENDEN)).toThrow(/Ohne ERiC ist kein echtes Senden möglich/);
+    expect(gateway.zugang(fake, "validate", undefined)).toEqual({ test: true, herstellerId: TEST_HERSTELLER_ID });
+    expect(gateway.zugang(fake, "test", "", gateway.ABRUF)).toEqual({ test: true, herstellerId: TEST_HERSTELLER_ID });
+    expect(gateway.zugang(fake, "test", "12345")).toEqual({ test: true, herstellerId: "12345" });
+    for (const id of ["12345", undefined]) {
+      expect(() => gateway.zugang(fake, "send", id)).toThrow(/Ohne ERiC ist keine Echtübermittlung möglich/);
+      expect(() => gateway.zugang(fake, "send", id, gateway.ABRUF)).toThrow(/Ohne ERiC ist kein echter Abruf möglich/);
+      expect(() => gateway.zugang(fake, "send", id, gateway.SENDEN)).toThrow(/Ohne ERiC ist kein echtes Senden möglich/);
+    }
+  });
+
+  it("ohne eigene Hersteller-ID ruft eine Übermittlung ERiC nicht auf und protokolliert nichts", async () => {
+    await certificate("1234");
+    const log: string[] = [];
+    const client: ElsterClient = {
+      ...liveClient(log),
+      validate: async (xml) => {
+        log.push("validate");
+        return new FakeElsterClient().validate(xml);
+      },
+    };
+    const schritte: string[] = [];
+    for (const vorgang of ["validate", "test", "send"] as const) {
+      await expect(
+        gateway.uebermitteln(client, {
+          sperre: "haben.test.ohne-id",
+          vorgang,
+          herstellerId: undefined,
+          pin: "1234",
+          vorbereiten: async () => {
+            schritte.push(`vorbereiten ${vorgang}`);
+            return { xml: "<xml/>", daten: null };
+          },
+          protokollieren: async () => void schritte.push(`protokollieren ${vorgang}`),
+        }),
+      ).rejects.toThrow("Zum Senden fehlt die eigene Hersteller-ID (ELSTER_HERSTELLER_ID).");
+    }
+    expect(log).toEqual([]);
+    expect(schritte).toEqual([]);
   });
 
   it("scheitert das Protokoll nach der Echtübermittlung, bleibt der Nachweis im Log", async () => {
@@ -126,7 +171,7 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Gateway (Postgres)", () => {
     const u = (vorgang: "validate" | "test") => ({
       sperre: "haben.test.metriken",
       vorgang,
-      herstellerId: undefined,
+      herstellerId: "12345",
       vorbereiten: async () => ({ xml: "<xml/>", daten: null }),
       protokollieren: async () => {},
     });
@@ -139,6 +184,8 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Gateway (Postgres)", () => {
     await expect(gateway.uebermitteln(absturz, { ...u("test"), pin: "1234" })).rejects.toThrow("Worker beendet");
     // Ohne PIN fragt Haben ERiC gar nicht
     await expect(gateway.uebermitteln(liveClient(), u("test"))).rejects.toThrow("Die Zertifikats-PIN fehlt.");
+    // Ohne eigene Hersteller-ID ebenso nicht
+    await expect(gateway.uebermitteln(liveClient(), { ...u("test"), pin: "1234", herstellerId: undefined })).rejects.toThrow(/fehlt die eigene Hersteller-ID/);
     expect(zaehler()).toEqual([
       'haben_elster_submissions_total{kind="validate",result="ok"} 1',
       'haben_elster_submissions_total{kind="validate",result="error"} 0',

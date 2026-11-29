@@ -57,7 +57,7 @@ describe.skipIf(!testDatabaseUrl)("Berechtigung zum Belegabruf (Postgres)", () =
     const client = recordingClient(sent);
     expect(await brm.berechtigungEhegatte(true)).toBeNull();
 
-    const antrag = await brm.requestBerechtigung(actor, client, { kind: "test", pin: "1234", gueltigBis: "2028-12-31" });
+    const antrag = await brm.requestBerechtigung(actor, client, { kind: "test", herstellerId: "12345", pin: "1234", gueltigBis: "2028-12-31" });
     expect(antrag).toMatchObject({ ok: true, berechtigung: { status: "offen", gueltigBis: "2028-12-31", test: true } });
     expect(antrag.message).toContain("Erika bekommt");
     expect(sent[0]).toContain("<DateninhaberIdNr>86095742719</DateninhaberIdNr>");
@@ -67,16 +67,18 @@ describe.skipIf(!testDatabaseUrl)("Berechtigung zum Belegabruf (Postgres)", () =
     // Echt und Test getrennt
     expect(await brm.berechtigungEhegatte(false)).toBeNull();
 
-    const frei = await brm.activateBerechtigung(actor, client, { kind: "test", pin: "1234", freischaltcode: "abcd efgh 1234" });
+    const frei = await brm.activateBerechtigung(actor, client, { kind: "test", herstellerId: "12345", pin: "1234", freischaltcode: "abcd efgh 1234" });
     expect(frei).toMatchObject({ ok: true, berechtigung: { status: "genehmigt", antragsId: antrag.berechtigung!.antragsId } });
     expect(sent[1]).toContain("<Freischaltcode>ABCD-EFGH-1234</Freischaltcode>");
     const [row] = await sql`select request_xml from brm_requests where art = 'freischaltung'`;
     expect(row!.request_xml).not.toContain("ABCD-EFGH-1234");
 
-    const storno = await brm.revokeBerechtigung(actor, client, { kind: "test", pin: "1234" });
+    const storno = await brm.revokeBerechtigung(actor, client, { kind: "test", herstellerId: "12345", pin: "1234" });
     expect(storno).toMatchObject({ ok: true, berechtigung: { status: "widerrufen" } });
-    await expect(brm.revokeBerechtigung(actor, client, { kind: "test", pin: "1234" })).rejects.toThrow(/keinen Antrag/);
-    await expect(brm.activateBerechtigung(actor, client, { kind: "test", pin: "1", freischaltcode: "ABCD-EFGH-1234" })).rejects.toThrow(/keinen offenen/);
+    await expect(brm.revokeBerechtigung(actor, client, { kind: "test", herstellerId: "12345", pin: "1234" })).rejects.toThrow(/keinen Antrag/);
+    await expect(brm.activateBerechtigung(actor, client, { kind: "test", herstellerId: "12345", pin: "1", freischaltcode: "ABCD-EFGH-1234" })).rejects.toThrow(
+      /keinen offenen/,
+    );
 
     await expect(sql`delete from brm_requests`).rejects.toThrow();
   });
@@ -89,9 +91,9 @@ describe.skipIf(!testDatabaseUrl)("Berechtigung zum Belegabruf (Postgres)", () =
         `<Recht>AbrufEBelege</Recht><Veranlagungszeitraum><Unbeschraenkt>true</Unbeschraenkt></Veranlagungszeitraum><DateninhaberIdNr>86095742719</DateninhaberIdNr></Antrag>` +
         `</SpezRechtListe></Nutzdaten></Nutzdatenblock></DatenTeil></Elster>`,
     });
-    const result = await brm.refreshBerechtigungen(actor, recordingClient([], liste("genehmigt")), { kind: "test", pin: "1" });
+    const result = await brm.refreshBerechtigungen(actor, recordingClient([], liste("genehmigt")), { kind: "test", herstellerId: "12345", pin: "1" });
     expect(result).toMatchObject({ ok: true, message: "Stand bei ELSTER: genehmigt.", berechtigung: { antragsId: "brportal1", gueltigBis: "2029-12-31" } });
-    await brm.refreshBerechtigungen(actor, recordingClient([], liste("abgelaufen")), { kind: "test", pin: "1" });
+    await brm.refreshBerechtigungen(actor, recordingClient([], liste("abgelaufen")), { kind: "test", herstellerId: "12345", pin: "1" });
     expect((await brm.berechtigungEhegatte(true))?.status).toBe("abgelaufen");
   });
 
@@ -100,7 +102,7 @@ describe.skipIf(!testDatabaseUrl)("Berechtigung zum Belegabruf (Postgres)", () =
       serverResponseXml:
         "<Elster><DatenTeil><Nutzdatenblock><NutzdatenHeader><RC><Rueckgabe><Code>371015211</Code><Text>Es ist kein Antrag vorhanden.</Text></Rueckgabe></RC></NutzdatenHeader></Nutzdatenblock></DatenTeil></Elster>",
     }));
-    const result = await brm.requestBerechtigung(actor, failing, { kind: "test", pin: "1", gueltigBis: "2028-12-31" });
+    const result = await brm.requestBerechtigung(actor, failing, { kind: "test", herstellerId: "12345", pin: "1", gueltigBis: "2028-12-31" });
     expect(result).toMatchObject({ ok: false, message: "Es ist kein Antrag vorhanden. (371015211)", berechtigung: null });
     const [row] = await sql`select ok, code from brm_requests`;
     expect(row).toMatchObject({ ok: false, code: 371015211 });
@@ -109,9 +111,9 @@ describe.skipIf(!testDatabaseUrl)("Berechtigung zum Belegabruf (Postgres)", () =
   it("GmbH und UG: keine Abrufberechtigung für den Ehegatten, es gibt keine Zusammenveranlagung", async () => {
     await sql`update company set rechtsform = 'gmbh'`;
     const sent: string[] = [];
-    await expect(brm.requestBerechtigung(actor, recordingClient(sent), { kind: "test", pin: "1", gueltigBis: "2028-12-31" })).rejects.toThrow(
-      /nur im Einzelunternehmen/,
-    );
+    await expect(
+      brm.requestBerechtigung(actor, recordingClient(sent), { kind: "test", herstellerId: "12345", pin: "1", gueltigBis: "2028-12-31" }),
+    ).rejects.toThrow(/nur im Einzelunternehmen/);
     expect(sent).toEqual([]);
   });
 
@@ -120,7 +122,9 @@ describe.skipIf(!testDatabaseUrl)("Berechtigung zum Belegabruf (Postgres)", () =
       brm.requestBerechtigung(actor, new EricGeprueftClient(), { kind: "send", pin: "1", herstellerId: "12345", gueltigBis: "2028-12-31" }),
     ).rejects.toThrow(/Ohne ERiC/);
     await taxpayer.saveTaxpayer(actor, { a: person("65929970489", "Max") });
-    await expect(brm.requestBerechtigung(actor, recordingClient(), { kind: "test", pin: "1", gueltigBis: "2028-12-31" })).rejects.toThrow(/Ehegatten/);
+    await expect(
+      brm.requestBerechtigung(actor, recordingClient(), { kind: "test", herstellerId: "12345", pin: "1", gueltigBis: "2028-12-31" }),
+    ).rejects.toThrow(/Ehegatten/);
     expect(brm.defaultGueltigBis("2026-10-03")).toBe("2028-12-31");
   });
 });

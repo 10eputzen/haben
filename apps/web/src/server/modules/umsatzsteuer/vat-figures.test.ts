@@ -268,14 +268,14 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldung aus Buchungen (Postgres)", () =>
       fetchPostfach: new EricGeprueftClient().fetchPostfach,
       fetchBelege: new EricGeprueftClient().fetchBelege,
     };
-    await vat.submitReturn(actor, draft.id, spy, { kind: "validate" });
+    await vat.submitReturn(actor, draft.id, spy, { kind: "validate", herstellerId: "12345" });
     expect(xml).toContain("<Kz66>8.06</Kz66>");
     const [stored] = await sql`select kz66 from vat_returns where id = ${draft.id}`;
     expect(stored?.kz66).toBe(806);
 
     const manual = await vat.saveDraft(actor, october, { mode: "manuell", kz81: 100_000, kz86: 0, kz66: 0, reason: "Testweise von Hand" });
     expect(manual).toMatchObject({ source: "manuell", overrideReason: "Testweise von Hand", kz81: 100_000, computed: { kz66: 806 } });
-    await vat.submitReturn(actor, manual.id, spy, { kind: "validate" });
+    await vat.submitReturn(actor, manual.id, spy, { kind: "validate", herstellerId: "12345" });
     expect(xml).toContain("<Kz81>1000</Kz81>");
   }, 30_000);
 
@@ -342,7 +342,7 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldung aus Buchungen (Postgres)", () =>
       fetchPostfach: new EricGeprueftClient().fetchPostfach,
       fetchBelege: new EricGeprueftClient().fetchBelege,
     };
-    await vat.submitReturn(actor, draft.id, spy, { kind: "validate" });
+    await vat.submitReturn(actor, draft.id, spy, { kind: "validate", herstellerId: "12345" });
     expect(xml).toContain("<Kz21>5000</Kz21>");
     expect(xml).toContain("<Kz45>5000</Kz45>");
     expect(xml).toContain("<Kz48>5000</Kz48>");
@@ -427,7 +427,7 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldung aus Buchungen (Postgres)", () =>
       fetchPostfach: new EricGeprueftClient().fetchPostfach,
       fetchBelege: new EricGeprueftClient().fetchBelege,
     };
-    await vat.submitReturn(actor, draft.id, spy, { kind: "validate" });
+    await vat.submitReturn(actor, draft.id, spy, { kind: "validate", herstellerId: "12345" });
     expect(xml).toContain("<Kz60>5000</Kz60>");
   }, 30_000);
 
@@ -541,7 +541,7 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldung aus Buchungen (Postgres)", () =>
       fetchPostfach: new EricGeprueftClient().fetchPostfach,
       fetchBelege: new EricGeprueftClient().fetchBelege,
     };
-    await vat.submitReturn(actor, draft.id, spy, { kind: "validate" });
+    await vat.submitReturn(actor, draft.id, spy, { kind: "validate", herstellerId: "12345" });
     expect(xml).toMatch(/<Kz46>100<\/Kz46>\s*<Kz47>19.00<\/Kz47>/);
     expect(xml).toContain("<Kz67>28.50</Kz67>");
     expect(xml).toMatch(/<Kz84>50<\/Kz84>\s*<Kz85>9.50<\/Kz85>/);

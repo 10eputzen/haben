@@ -8,8 +8,8 @@ import { recordElsterSubmission } from "../../metriken.ts";
 /*
  * ELSTER-Gateway (#81): alles, was jede Übermittlung an die Finanzverwaltung braucht, an einer Stelle.
  *
- * - Zugang: Hersteller-ID (ERiC 43 sperrt die Test-Hersteller-ID 74931 auch für Testfälle, deshalb die eigene, falls
- *   vorhanden) und keine Echtübermittlung mit dem simulierten Client.
+ * - Zugang: Mit ERiC nur mit eigener Hersteller-ID, auch zum Prüfen und Testen (ERiC sperrt die Test-Hersteller-ID 74931);
+ *   der simulierte Client prüft und testet ohne sie mit 74931 und übermittelt nie echt.
  * - Signatur: aktives Zertifikat und PIN, eingegeben oder gespeichert.
  * - Sendesperre: Eine Echtübermittlung desselben Vorgangs läuft nie zweimal gleichzeitig. Wo der Vorgang einen Status hat
  *   (Voranmeldung, Jahreserklärung), sieht der zweite Aufruf danach „bereits gesendet“; Nachrichten und Anträge ohne
@@ -29,24 +29,24 @@ export class ElsterGatewayError extends UserError {}
 /** validate: nur prüfen; test: Testübermittlung; send: echt */
 export type ElsterVorgang = "validate" | "test" | "send";
 
-/** Wie der Vorgang in Meldungen heißt, z. B. „Echtübermittlung“ oder „echter Abruf“ */
+/** Wie der Vorgang in Meldungen heißt, im Wortlaut der Oberfläche (ElsterSubmit.tsx) */
 export interface Bezeichnung {
-  /** „Für die Echtübermittlung fehlt die Hersteller-ID“ */
-  echt: string;
+  /** „Zum Senden fehlt die eigene Hersteller-ID“ */
+  zum: "Senden" | "Abrufen";
   /** „Ohne ERiC ist keine Echtübermittlung möglich; …“ */
   ohneEric: string;
 }
 
 export const UEBERMITTLUNG: Bezeichnung = {
-  echt: "die Echtübermittlung",
+  zum: "Senden",
   ohneEric: "Ohne ERiC ist keine Echtübermittlung möglich; Prüfen und Testübermittlung laufen nur simuliert.",
 };
 export const ABRUF: Bezeichnung = {
-  echt: "den echten Abruf",
+  zum: "Abrufen",
   ohneEric: "Ohne ERiC ist kein echter Abruf möglich; der Testabruf läuft nur simuliert.",
 };
 export const SENDEN: Bezeichnung = {
-  echt: "das echte Senden",
+  zum: "Senden",
   ohneEric: "Ohne ERiC ist kein echtes Senden möglich; Prüfen und Testübermittlung laufen nur simuliert.",
 };
 
@@ -68,11 +68,15 @@ export interface Zugang {
 /** Prüft, ob der Vorgang mit diesem Client und dieser Hersteller-ID möglich ist */
 export function zugang(client: ElsterClient, vorgang: ElsterVorgang, herstellerId: string | undefined, bezeichnung: Bezeichnung = UEBERMITTLUNG): Zugang {
   const test = vorgang !== "send";
-  const id = herstellerId || (test ? TEST_HERSTELLER_ID : undefined);
-  if (!id) throw new ElsterGatewayError(`Für ${bezeichnung.echt} fehlt die Hersteller-ID (ELSTER_HERSTELLER_ID).`);
-  // Der simulierte Client sendet nichts; eine „Echtübermittlung“ würde sonst festschreiben, ohne dass etwas beim Finanzamt ist
-  if (!test && isSimulated(client)) throw new ElsterGatewayError(bezeichnung.ohneEric);
-  return { test, herstellerId: id };
+  if (isSimulated(client)) {
+    // Der simulierte Client sendet nichts; eine „Echtübermittlung“ würde sonst festschreiben, ohne dass etwas beim Finanzamt ist
+    if (!test) throw new ElsterGatewayError(bezeichnung.ohneEric);
+    return { test, herstellerId: herstellerId || TEST_HERSTELLER_ID };
+  }
+  // „Nur mit der eigenen Hersteller-ID können XML-Datensätze vom ERiC und von ELSTER verarbeitet werden“, auch Testfälle
+  // (ERiC-Entwicklerhandbuch 44.3.6.0, Kap. 6.5.3 und 10.1.1). Abgelehnt vor ERiC, also auch nicht im Verlauf.
+  if (!herstellerId) throw new ElsterGatewayError(`Zum ${bezeichnung.zum} fehlt die eigene Hersteller-ID (ELSTER_HERSTELLER_ID).`);
+  return { test, herstellerId };
 }
 
 export const isSimulated = (client: ElsterClient) => "isFake" in client && Boolean((client as { isFake?: boolean }).isFake);

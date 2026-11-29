@@ -100,10 +100,16 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung (Postgres)", () => {
         return new EricGeprueftClient().validate(body);
       },
     };
-    await expect(dauerfrist.submitDauerfrist(actor, spy, { kind: "validate", year: 2026, sondervorauszahlung: null, berichtigt: false })).rejects.toThrow(
-      "Bei monatlicher Abgabe gehört zum Antrag die Sondervorauszahlung",
-    );
-    const check = await dauerfrist.submitDauerfrist(actor, spy, { kind: "validate", year: 2026, sondervorauszahlung: 400_000, berichtigt: false });
+    await expect(
+      dauerfrist.submitDauerfrist(actor, spy, { kind: "validate", herstellerId: "12345", year: 2026, sondervorauszahlung: null, berichtigt: false }),
+    ).rejects.toThrow("Bei monatlicher Abgabe gehört zum Antrag die Sondervorauszahlung");
+    const check = await dauerfrist.submitDauerfrist(actor, spy, {
+      kind: "validate",
+      herstellerId: "12345",
+      year: 2026,
+      sondervorauszahlung: 400_000,
+      berichtigt: false,
+    });
     expect(check.ok).toBe(true);
     expect(xml).toContain("<Umsatzsteuersondervorauszahlung>");
     expect(xml).toContain("<Kz38>4000</Kz38>");
@@ -141,7 +147,7 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung (Postgres)", () => {
     expect((await vat.computedValues({ year: 2026, month: 11 })).kz39).toBe(0);
     const december = await vat.saveDraft(actor, { year: 2026, month: 12 }, { mode: "berechnet" });
     expect(december).toMatchObject({ kz39: 400_000, kz83: -400_000 });
-    await vat.submitReturn(actor, december.id, spy, { kind: "validate" });
+    await vat.submitReturn(actor, december.id, spy, { kind: "validate", herstellerId: "12345" });
     expect(xml).toContain("<Kz39>4000.00</Kz39>");
     expect(xml).toContain("<Kz83>-4000.00</Kz83>");
 
@@ -154,7 +160,7 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung (Postgres)", () => {
     await startAt("2025-01-02");
     await zeitraum.saveFrequency(actor, { year: 2026, fromMonth: 1, frequency: "vierteljaehrlich" });
     await expect(
-      dauerfrist.submitDauerfrist(actor, liveClient(), { kind: "validate", year: 2026, sondervorauszahlung: 100, berichtigt: false }),
+      dauerfrist.submitDauerfrist(actor, liveClient(), { kind: "validate", herstellerId: "12345", year: 2026, sondervorauszahlung: 100, berichtigt: false }),
     ).rejects.toThrow("keine Sondervorauszahlung");
     const sent = await dauerfrist.submitDauerfrist(actor, liveClient(), {
       kind: "send",
@@ -180,7 +186,7 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung (Postgres)", () => {
   it("befreit: kein Antrag", async () => {
     await zeitraum.saveFrequency(actor, { year: 2026, fromMonth: 1, frequency: "keine" });
     await expect(
-      dauerfrist.submitDauerfrist(actor, liveClient(), { kind: "validate", year: 2026, sondervorauszahlung: null, berichtigt: false }),
+      dauerfrist.submitDauerfrist(actor, liveClient(), { kind: "validate", herstellerId: "12345", year: 2026, sondervorauszahlung: null, berichtigt: false }),
     ).rejects.toThrow("keine Voranmeldung eingestellt");
   });
 
@@ -199,7 +205,13 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung (Postgres)", () => {
       ["INSERT", actor, 2027],
       ["INSERT", actor, 2025],
     ]);
-    await dauerfrist.submitDauerfrist(actor, liveClient(), { kind: "validate", year: 2026, sondervorauszahlung: 100_000, berichtigt: false });
+    await dauerfrist.submitDauerfrist(actor, liveClient(), {
+      kind: "validate",
+      herstellerId: "12345",
+      year: 2026,
+      sondervorauszahlung: 100_000,
+      berichtigt: false,
+    });
     await expect(sql`delete from vat_extension_submissions`).rejects.toThrow();
   });
 

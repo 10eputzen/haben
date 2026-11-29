@@ -50,7 +50,7 @@ const envSchema = z
     ERIC_DOWNLOAD_URL: z.string().url().optional(),
     /** Erwartete SHA-256 des ERiC-Pakets; stimmt sie nicht, installiert Haben es nicht */
     ERIC_SHA256: z.union([z.literal(""), z.string().regex(/^[0-9a-fA-F]{64}$/)]).optional(),
-    /** Hersteller-ID für den Echtbetrieb; ohne sie geht nur die Testübermittlung */
+    /** Eigene Hersteller-ID; ohne sie nimmt ERiC nichts an, auch keine Prüfung, und nur der simulierte Client prüft und testet */
     ELSTER_HERSTELLER_ID: z
       .string()
       .regex(/^\d{5}$/)

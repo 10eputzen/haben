@@ -175,7 +175,7 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldungszeitraum (Postgres)", () => {
       fetchPostfach: new EricGeprueftClient().fetchPostfach,
       fetchBelege: new EricGeprueftClient().fetchBelege,
     };
-    const result = await vat.submitReturn(actor, draft.id, spy, { kind: "validate" });
+    const result = await vat.submitReturn(actor, draft.id, spy, { kind: "validate", herstellerId: "12345" });
     expect(result.ok).toBe(true);
     expect(xml).toContain("<Zeitraum>43</Zeitraum>");
     await sql`insert into elster_certificates (filename, ciphertext) values ('test.pfx', ${crypto.encrypt(Buffer.from("pfx"))})`;

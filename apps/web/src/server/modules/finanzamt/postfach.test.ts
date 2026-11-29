@@ -82,7 +82,7 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Postfach (Postgres)", () => {
 
   it("speichert die Anhänge und bestätigt nur vollständig abgeholte Bereitstellungen", async () => {
     const { client, sent } = scriptedClient();
-    const summary = await postfach.fetchPostfach(actor, client, { kind: "test", pin: "1234" });
+    const summary = await postfach.fetchPostfach(actor, client, { kind: "test", herstellerId: "12345", pin: "1234" });
     expect(summary).toMatchObject({ ok: true, neu: 2, bestaetigt: 1, bestaetigungFehler: null, fehler: [{ referenzId: "R3", fehler: "Otto-Fehler 610" }] });
     expect(sent).toHaveLength(1);
     expect(sent[0]).toContain(`<Bereitstellung id="B1"/>`);
@@ -105,12 +105,12 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Postfach (Postgres)", () => {
 
   it("legt nichts doppelt ab und holt eine gescheiterte Bestätigung beim nächsten Abruf nach", async () => {
     const failing = scriptedClient({ confirmOk: false });
-    const first = await postfach.fetchPostfach(actor, failing.client, { kind: "test", pin: "1234" });
+    const first = await postfach.fetchPostfach(actor, failing.client, { kind: "test", herstellerId: "12345", pin: "1234" });
     expect(first).toMatchObject({ neu: 2, bestaetigt: 0, bestaetigungFehler: "Server nicht erreichbar" });
     expect(await postfach.pendingConfirmations(true)).toEqual(["B1"]);
     expect(await postfach.pendingConfirmations(false)).toEqual([]);
 
-    const second = await postfach.fetchPostfach(actor, scriptedClient().client, { kind: "test", pin: "1234" });
+    const second = await postfach.fetchPostfach(actor, scriptedClient().client, { kind: "test", herstellerId: "12345", pin: "1234" });
     expect(second).toMatchObject({ neu: 0, bestaetigt: 1 });
     expect(await postfach.pendingConfirmations(true)).toEqual([]);
     expect((await postfach.lastPostfachRequest())?.test).toBe(true);
@@ -119,7 +119,7 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Postfach (Postgres)", () => {
   it("ruft ohne ERiC nicht echt ab und braucht ein Zertifikat", async () => {
     const fake = new EricGeprueftClient();
     await expect(postfach.fetchPostfach(actor, fake, { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(/Ohne ERiC/);
-    await expect(postfach.fetchPostfach(actor, fake, { kind: "send", pin: "1234" })).rejects.toThrow(/Hersteller-ID/);
+    await expect(postfach.fetchPostfach(actor, scriptedClient().client, { kind: "send", pin: "1234" })).rejects.toThrow(/Hersteller-ID/);
     await leeren(sql)`truncate elster_certificates`;
     await expect(postfach.fetchPostfach(actor, fake, { kind: "test", pin: "1234" })).rejects.toThrow(/Zertifikat/);
   });
@@ -166,7 +166,7 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Postfach (Postgres)", () => {
   });
 
   it("zeigt Einspruchsfristen nur für Bescheide und nur aus Echtabrufen", async () => {
-    await postfach.fetchPostfach(actor, scriptedClient().client, { kind: "test", pin: "1234" });
+    await postfach.fetchPostfach(actor, scriptedClient().client, { kind: "test", herstellerId: "12345", pin: "1234" });
     let docs = await postfach.listPostfachDocuments();
     const bescheid = docs.find((d) => d.datenart === "DivaBescheidESt")!;
     // 30.6.2025 + 4 Tage = 4.7. (Freitag), Frist 4.8.2025 (Montag)
