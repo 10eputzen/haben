@@ -305,6 +305,10 @@ Unter **Archiv › Voranmeldungen** stehen sie je Steuerjahr mit Kz 83; **Kennza
 
 Die Voranmeldungen aus sevDesk sind nur ein Nachweis: Haben rechnet sie nicht neu, sendet sie nicht und zählt sie nicht als [Voranmeldung in Haben](umsatzsteuer.md). Für denselben Zeitraum kannst du in Haben weiter eine eigene anlegen, senden oder vermerken; das Archiv ersetzt und sperrt sie nicht. Im Abgleich je Jahr zählen ihre Protokolle bei „ELSTER-Protokolle archiviert“ mit; unter [Schritt 5](#schritt-3-5-und-6) musst du sie nicht ablegen.
 
+#### Versteuerung wie in sevDesk
+
+Ob sevDesk nach Ist oder Soll versteuert, steht nur in den übermittelten Voranmeldungen (`actualTaxation`). Weicht die jüngste je Zeitraum von Haben ab, nennt der Abgleich je Jahr diese Zeiträume; dort kann die Umsatzsteuer je Monat von den Voranmeldungen abweichen. Haben stellt nichts um und sperrt nichts: Prüfe die [Versteuerung](einrichtung.md#versteuerung-ist-oder-soll) mit **Zur Einrichtung**.
+
 ### Wiederkehrende Rechnungen
 
 sevDesk liefert die Vorlagen nur mit dem Filter `invoiceType=WKR`; belegt ist das in Buchhaltungsversion 1.0 und 2.0. Haben legt jede als wiederkehrende Rechnung an, **pausiert** und mit „Entwurf anlegen“, ohne E-Mail-Versand und mit Zahlungsart Überweisung. Sie erzeugt nichts, bis du sie geprüft und **Aktiv** gesetzt hast. Das gilt für jeden Status in sevDesk: deaktiviert (50), aktiv (100) und beendet (1000). Ein Enddatum übernimmt Haben, auch wenn es vor dem nächsten Termin liegt; die Vorlage erzeugt dann auch aktiviert nichts mehr.
