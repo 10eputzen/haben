@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { decimalToCents, describeExtractionError, extractDocument, toFields, type Extraction } from "./extraction.ts";
 import { decimalToCentsGerundet } from "./extraction-schema.ts";
 import { ExtractionError } from "./extraction-schema.ts";
+import { EXTRACTION_INSTRUCTIONS } from "./extraction-schema.ts";
 
 const base: Extraction = {
   lieferant: " Hetzner Online GmbH ",
@@ -297,5 +298,17 @@ describe("Belegzeilen aus der KI-Auslesung (#1975)", () => {
     const felder = toFields({ ...base, betraege: [{ steuersatz: "19", netto: "32.40", steuer: "6.16" }], brutto: "38.56" });
     expect(felder.positionen ?? []).toHaveLength(0);
     expect(felder.amounts).toHaveLength(1);
+  });
+});
+
+describe("Anweisung an das Modell (#1975)", () => {
+  it("verlangt die Belegzeilen und nennt das Feld, sonst liefert das Modell sie nie", () => {
+    // Der Grund für diesen Test: Schema und toFields allein reichen nicht. Solange die Anweisung nur Beträge je
+    // Steuersatz verlangt, antwortet das Modell ohne positionen, und der ganze Weg bleibt wirkungslos.
+    expect(EXTRACTION_INSTRUCTIONS).toContain("positionen");
+    expect(EXTRACTION_INSTRUCTIONS).toMatch(/Zeilen/);
+    expect(EXTRACTION_INSTRUCTIONS).toMatch(/Steuersatz/);
+    // Der Rückfall muss genannt sein, sonst erfindet das Modell Zeilen, um eine Summe zu treffen
+    expect(EXTRACTION_INSTRUCTIONS).toMatch(/auf null/);
   });
 });
