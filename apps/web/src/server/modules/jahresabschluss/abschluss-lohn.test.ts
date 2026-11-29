@@ -143,11 +143,36 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss mit Lohn und Eröffnung (Post
     await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026.*12/);
   });
 
-  it("sperrt ein Storno ohne Ersatz auch nach Änderung zu einem nicht unterstützten Fall", async () => {
+  // Entscheidung des Maintainers zu #2100: Ein Storno ohne Ersatz sperrt nur, solange Haben den Monat noch rechnen kann
+  it("nennt ein Storno ohne Ersatz nach Änderung zu einem nicht unterstützten Fall nur als Hinweis", async () => {
     const id = await fest(12);
     await sql`update employees set steuerklasse = 6, eintritt = '2027-01-01', austritt = null`;
     expect((await lohn.stornieren(actor, { id }, "2027-01-05")).entwurf).toBeNull();
-    await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026.*12/);
+    const stand = await abschluss.jahresabschluss(2026, "2027-01-10");
+    expect(stand.issues).toEqual([{ tone: "hinweis", text: expect.stringMatching(/Max Beispiel: Lohn 2026, Monat 12: storniert ohne Ersatz/) }]);
+    expect(await abschluss.closeYear(actor, 2026, "2027-01-10")).toMatchObject({ intact: true });
+  });
+
+  it("nennt ein Storno ohne Ersatz nach korrigiertem Austritt nur als Hinweis", async () => {
+    await sql`update employees set eintritt = '2026-11-01', austritt = null`;
+    await fest(11);
+    const id = await fest(12);
+    // Der Austritt war schon Ende November: Dezember wird storniert, der neue Entwurf gelöscht
+    const { entwurf } = await lohn.stornieren(actor, { id }, "2027-01-05");
+    await sql`update employees set austritt = '2026-11-30'`;
+    await lohn.entwurfLoeschen(actor, entwurf!);
+    const stand = await abschluss.jahresabschluss(2026, "2027-01-10");
+    expect(stand.issues).toEqual([{ tone: "hinweis", text: expect.stringMatching(/Lohn 2026, Monat 12: storniert ohne Ersatz.*nicht beschäftigt/) }]);
+    expect(await abschluss.closeYear(actor, 2026, "2027-01-10")).toMatchObject({ intact: true });
+  });
+
+  it("sperrt ein Storno ohne Ersatz, solange Haben den Monat rechnen kann", async () => {
+    await sql`update employees set eintritt = '2026-11-01', austritt = null`;
+    await fest(11);
+    const id = await fest(12);
+    const { entwurf } = await lohn.stornieren(actor, { id }, "2027-01-05");
+    await lohn.entwurfLoeschen(actor, entwurf!);
+    await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026 fehlt oder ist noch nicht endgültig für Monat 12/);
   });
 
   it("setzt den Beginn nicht zurück, wenn die erste Abrechnung storniert wurde", async () => {
