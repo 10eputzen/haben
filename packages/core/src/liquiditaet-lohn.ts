@@ -103,31 +103,60 @@ function moeglicheTage(zahltag: string, bundesland: Bundesland | null): Set<numb
   return tage;
 }
 
+/** Termin eines Laufs: Abstand in Monaten zwischen dem Monat der Abrechnung und dem Zahltag, und der Tag */
+interface Termin {
+  versatz: number;
+  tag: number;
+}
+const termin = (datum: string, lauf: LohnLauf): Termin => ({
+  versatz: monatsnummer(Number(datum.slice(0, 4)), Number(datum.slice(5, 7))) - monatsnummer(lauf.jahr, lauf.monat),
+  tag: Number(datum.slice(8, 10)),
+});
+const schluessel = (t: Termin) => `${t.versatz}|${t.tag}`;
+
 /**
- * Fester Tag im Monat: der, zu dem die meisten der letzten drei Läufe passen, auch über ein Wochenende oder einen Feiertag
- * verschoben (ein Monatsende zählt als 31.). Bei Gleichstand das Monatsende, sonst der Tag des letzten Laufs.
+ * Termine, die ein Lauf gemeint haben kann: sein Zahltag und die arbeitsfreien Tage danach, auch die im nächsten Monat
+ * (Lohn zum 1. am 30.10., weil der 01.11. ein Sonntag ist)
  */
-function festerTag(letzte: readonly LohnLauf[], bundesland: Bundesland | null): number {
+function termineDanach(lauf: LohnLauf, bundesland: Bundesland | null): Termin[] {
+  const termine = [termin(lauf.zahltag, lauf)];
+  for (let d = addDays(lauf.zahltag, 1); isNonWorkingDay(d, bundesland); d = addDays(d, 1)) termine.push(termin(d, lauf));
+  return termine;
+}
+
+/**
+ * Termin aus den letzten drei Läufen (`letzte`, der jüngste zuerst): derselbe Abstand zum Monat wie im letzten Lauf und
+ * der Tag, zu dem die meisten passen, auch über ein Wochenende oder einen Feiertag verschoben (ein Monatsende zählt als
+ * 31.). War der letzte Lauf über das Monatsende vorgezogen, kann er auch einen Tag im Monat danach meinen, mit einem Monat
+ * mehr Abstand; dafür zählen die Läufe mit demselben Abstand und Tag. Bei Gleichstand das Monatsende, sonst ein Tag des
+ * letzten Laufs.
+ */
+function festerTermin(letzte: readonly LohnLauf[], bundesland: Bundesland | null): Termin {
+  const letzter = letzte[0]!;
+  const versatz = termin(letzter.zahltag, letzter).versatz;
   const moeglich = letzte.map((l) => moeglicheTage(l.zahltag, bundesland));
-  const passend = (tag: number) => moeglich.filter((m) => m.has(tag)).length;
-  const imLetzten = (tag: number) => Number(moeglich[0]!.has(tag));
-  // Alle Tage, die einer der Läufe gemeint haben kann: Weicht der letzte ab (etwa vor Weihnachten), gilt die Mehrheit
-  const kandidaten = [...new Set(moeglich.flatMap((m) => [...m]))].sort(
-    (a, b) => passend(b) - passend(a) || Number(b === 31) - Number(a === 31) || imLetzten(b) - imLetzten(a) || a - b,
+  const danach = letzte.map((l) => new Set(termineDanach(l, bundesland).map(schluessel)));
+  const kandidaten = [
+    ...[...new Set(moeglich.flatMap((m) => [...m]))].map((tag) => ({ versatz, tag })),
+    ...termineDanach(letzter, bundesland).filter((t) => t.versatz > versatz),
+  ];
+  const passend = (t: Termin) => (t.versatz === versatz ? moeglich.filter((m) => m.has(t.tag)) : danach.filter((d) => d.has(schluessel(t)))).length;
+  // Ein Termin im Folgemonat setzt einen Lauf am letzten Werktag voraus; bei Gleichstand gewinnt dann schon das Monatsende
+  const imLetzten = (t: Termin) => Number(moeglich[0]!.has(t.tag));
+  kandidaten.sort(
+    (a, b) => passend(b) - passend(a) || Number(b.tag === 31) - Number(a.tag === 31) || imLetzten(b) - imLetzten(a) || a.versatz - b.versatz || a.tag - b.tag,
   );
   return kandidaten[0]!;
 }
 
 /**
- * Zahltag eines Monats nach dem Muster der Läufe (`laeufe`, der jüngste zuerst): derselbe Abstand zwischen Monat und
- * Zahltag wie im letzten Lauf (der Lohn für November am 28. November oder am 10. Dezember), der feste Tag aus den letzten
- * drei Läufen (`festerTag`). Fällt er auf ein Wochenende oder einen Feiertag, gilt der Werktag davor, damit der Lohn
- * rechtzeitig da ist.
+ * Zahltag eines Monats nach dem Muster der Läufe (`laeufe`, der jüngste zuerst): der Termin aus den letzten drei Läufen
+ * (`festerTermin`), also derselbe Abstand zwischen Monat und Zahltag wie im letzten Lauf (der Lohn für November am 28.
+ * November oder am 10. Dezember) und der Tag, zu dem die meisten passen. Fällt er auf ein Wochenende oder einen Feiertag,
+ * gilt der Werktag davor, damit der Lohn rechtzeitig da ist.
  */
 export function kuenftigerZahltag(laeufe: readonly LohnLauf[], jahr: number, monat: number, bundesland: Bundesland | null): string {
-  const letzter = laeufe[0]!;
-  const versatz = monatsnummer(Number(letzter.zahltag.slice(0, 4)), Number(letzter.zahltag.slice(5, 7))) - monatsnummer(letzter.jahr, letzter.monat);
-  const tag = festerTag(laeufe.slice(0, 3), bundesland);
+  const { versatz, tag } = festerTermin(laeufe.slice(0, 3), bundesland);
   let datum = addMonthsAnchored(`${jahr}-${String(monat).padStart(2, "0")}-01`, versatz, tag);
   while (isNonWorkingDay(datum, bundesland)) datum = addDays(datum, -1);
   return datum;
