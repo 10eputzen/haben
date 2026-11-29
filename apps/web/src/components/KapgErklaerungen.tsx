@@ -8,6 +8,7 @@ import { ElsterSubmit } from "./ElsterSubmit.tsx";
 import { teileHinweise } from "../lib/hinweise.ts";
 import { Icon } from "./Icon.tsx";
 import { Status } from "./Status.tsx";
+import { ScrollTable } from "./ScrollTable.tsx";
 
 /*
  * GmbH und UG auf der Seite Jahreserklärung: Körperschaftsteuer- und Gewerbesteuererklärung mit den Werten aus der
@@ -150,7 +151,7 @@ export function KstSection({ data }: { data: Data }) {
         </h2>
         <Hinweise issues={geteilt(data).nurA} />
         {w && (
-          <table className="report-table">
+          <ScrollTable className="report-table">
             <tbody>
               <Zeile label="Einkünfte aus Gewerbebetrieb (Anlage GK, Zeile 300)" value={ganzeEuro(w.einkuenfte)} />
               {w.verlustabzug.sockel + w.verlustabzug.quote > 0 && (
@@ -160,7 +161,7 @@ export function KstSection({ data }: { data: Data }) {
               <Zeile label="Körperschaftsteuer 15 %" value={ganzeEuro(w.kst)} total />
               {w.verlust && <Zeile label={`Verbleibender Verlustvortrag zum 31.12.${data.year}`} value={ganzeEuro(w.verlust.ende)} />}
             </tbody>
-          </table>
+          </ScrollTable>
         )}
         <p className="small muted" style={{ margin: 0 }}>
           Mit Anlage GK, ZVE, WA, KSt 1 F und, wenn es Verluste gibt, Anlage Verluste; in vollen Euro. Den Solidaritätszuschlag setzt das Finanzamt fest.
@@ -188,14 +189,14 @@ export function GewstSection({ data }: { data: Data }) {
         </h2>
         <Hinweise issues={geteilt(data).nurB} />
         {w && (
-          <table className="report-table">
+          <ScrollTable className="report-table">
             <tbody>
               <Zeile label="Gewinn aus Gewerbebetrieb (Zeile 39)" value={formatEuro(w.gewinn)} />
               <Zeile label="Gewerbeertrag (berechnet)" value={formatEuro(w.gewerbeertrag)} />
               <Zeile label="Steuermessbetrag (berechnet)" value={formatEuro(w.messbetrag)} />
               <Zeile label="Gewerbesteuer (berechnet)" value={formatEuro(w.gewst)} total />
             </tbody>
-          </table>
+          </ScrollTable>
         )}
         <p className="small muted" style={{ margin: 0 }}>
           Gesendet werden Gewinn, Hinzurechnungen nach § 8 Nr. 1 GewStG in voller Höhe und der Gewerbeverlust des Vorjahres; Messbetrag und Steuer setzen

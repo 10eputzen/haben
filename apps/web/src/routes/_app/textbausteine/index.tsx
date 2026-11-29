@@ -7,7 +7,8 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { FormattedText } from "../../../components/FormattedText.tsx";
 import { FormattedTextarea } from "../../../components/FormattedTextarea.tsx";
 import type { Notice } from "../../../lib/use-action.ts";
-import { archiveTextBlock, getTextBlocks, saveTextBlock } from "../../../server/functions/text-blocks.ts";
+import { archiveTextBlock, getTextBlocks, removeTextBlock, saveTextBlock } from "../../../server/functions/text-blocks.ts";
+import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { ContactCombobox, type ContactChoice } from "../../../components/ContactCombobox.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
@@ -151,10 +152,12 @@ function TextBlocksPage() {
   const { blocks, contacts } = Route.useLoaderData();
   const router = useRouter();
   const archive = useServerFn(archiveTextBlock);
+  const remove = useServerFn(removeTextBlock);
   const [editing, setEditing] = useState<Block | null>(null);
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [deleting, setDeleting] = useState<Block | null>(null);
   const active = blocks.filter((b) => !b.archivedAt);
   const archived = blocks.filter((b) => b.archivedAt);
   const shown = showArchived ? archived : active;
@@ -165,6 +168,18 @@ function TextBlocksPage() {
       await archive({ data: { id: block.id, archived: !block.archivedAt } });
       await router.invalidate();
       setNotice({ tone: "ok", text: block.archivedAt ? "Textbaustein wieder aktiv." : "Textbaustein archiviert." });
+    } catch (e) {
+      setNotice({ tone: "danger", text: errorMessage(e) });
+    }
+  }
+
+  async function deleteBlock(block: Block) {
+    try {
+      await remove({ data: { id: block.id } });
+      // Ein offenes Formular dieses Bausteins speicherte sonst ins Leere
+      if (editing?.id === block.id) setEditing(null);
+      await router.invalidate();
+      setNotice({ tone: "ok", text: "Textbaustein gelöscht." });
     } catch (e) {
       setNotice({ tone: "danger", text: errorMessage(e) });
     }
@@ -232,41 +247,92 @@ function TextBlocksPage() {
           ) : (
             <div className="table">
               {shown.map((b) => (
-                <div key={b.id} className="table-row" style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 500 }}>{b.name}</div>
-                    <div className="small muted">
-                      {KIND_LABEL[b.kind]} · {contactName(b.contactId)}
-                      {b.standardFuer && <strong> · Standard für {STANDARD_LABEL[b.standardFuer]}</strong>}
-                    </div>
-                    <div className="small" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginTop: 4 }}>
-                      <FormattedText text={b.text} />
-                    </div>
-                  </div>
-                  <div className="actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
-                    {!b.archivedAt && (
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => {
-                          setCreating(false);
-                          setEditing(b);
-                        }}
-                        aria-label={`${b.name} bearbeiten`}
-                      >
-                        Bearbeiten
-                      </button>
-                    )}
-                    <button type="button" className="btn btn-sm" onClick={() => void toggleArchive(b)}>
-                      {b.archivedAt ? "Wiederherstellen" : "Archivieren"}
-                    </button>
-                  </div>
-                </div>
+                <TextBlockRow
+                  key={b.id}
+                  block={b}
+                  contactName={contactName(b.contactId)}
+                  onEdit={() => {
+                    setCreating(false);
+                    setEditing(b);
+                  }}
+                  onArchive={() => void toggleArchive(b)}
+                  onDelete={() => setDeleting(b)}
+                />
               ))}
             </div>
           )}
         </section>
       </div>
+      <TextBlockLoeschen block={deleting} loeschen={(b) => void deleteBlock(b)} schliessen={() => setDeleting(null)} />
     </>
+  );
+}
+
+/** Eine Zeile der Liste: Bezeichnung, Art, Kunde, Standard und Text, rechts Bearbeiten, Archivieren bzw. Wiederherstellen und Löschen */
+function TextBlockRow({
+  block: b,
+  contactName,
+  onEdit,
+  onArchive,
+  onDelete,
+}: {
+  block: Block;
+  contactName: string;
+  onEdit: () => void;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    // Am Handy reicht die Breite nicht für Text und drei Knöpfe: Die Knöpfe brechen dann unter den Text um
+    <div className="table-row" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
+      <div style={{ minWidth: 0, flex: "1 1 16rem" }}>
+        <div style={{ fontWeight: 500 }}>{b.name}</div>
+        <div className="small muted">
+          {KIND_LABEL[b.kind]} · {contactName}
+          {b.standardFuer && <strong> · Standard für {STANDARD_LABEL[b.standardFuer]}</strong>}
+        </div>
+        <div className="small" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginTop: 4 }}>
+          <FormattedText text={b.text} />
+        </div>
+      </div>
+      <div className="actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
+        {!b.archivedAt && (
+          <button type="button" className="btn btn-sm" onClick={onEdit} aria-label={`${b.name} bearbeiten`}>
+            Bearbeiten
+          </button>
+        )}
+        <button type="button" className="btn btn-sm" onClick={onArchive} aria-label={`${b.name} ${b.archivedAt ? "wiederherstellen" : "archivieren"}`}>
+          {b.archivedAt ? "Wiederherstellen" : "Archivieren"}
+        </button>
+        <button type="button" className="btn btn-sm btn-danger" onClick={onDelete} aria-label={`${b.name} löschen`}>
+          Löschen
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Rückfrage vor dem Löschen (#1896): Belege behalten ihre Kopie, ein Standard füllt nichts mehr vor. Nur bei einem aktiven
+ * Baustein der Rat, ihn stattdessen zu archivieren; ein archivierter steht schon nicht mehr zur Auswahl und ist kein Standard.
+ */
+function TextBlockLoeschen({ block, loeschen, schliessen }: { block: Block | null; loeschen: (block: Block) => void; schliessen: () => void }) {
+  const aktiv = block !== null && !block.archivedAt;
+  return (
+    <ConfirmDialog
+      open={block !== null}
+      title={`Textbaustein „${block?.name ?? ""}“ löschen?`}
+      confirmLabel="Löschen"
+      danger
+      onConfirm={() => block && loeschen(block)}
+      onClose={schliessen}
+    >
+      <p>
+        {aktiv ? "Der Baustein steht danach nicht mehr zur Auswahl und lässt sich" : "Der Baustein lässt sich danach"} nicht wiederherstellen; Belege, in die du
+        ihn eingefügt hast, behalten ihren Text.
+        {block?.standardFuer && ` Als Standard für ${STANDARD_LABEL[block.standardFuer]} füllt er neue Belege nicht mehr vor.`}
+        {aktiv && " Willst du ihn nur aus der Auswahl nehmen, archiviere ihn stattdessen."} Das Löschen steht im Änderungsprotokoll.
+      </p>
+    </ConfirmDialog>
   );
 }

@@ -1003,3 +1003,80 @@ test("Eigene Fußzeile: Die Knöpfe zeichnen den markierten Text aus", async ({ 
   await expect(spalte).toHaveValue(/\{firma\}/);
   await page.context().close();
 });
+
+test("Eigene Fußzeile richtet Werte aus und lädt die Einstellung nach dem Speichern erneut (#2047)", async ({ browser }) => {
+  const page = await editor(browser, BREIT);
+  await page.goto("/einstellungen?bereich=gestaltung");
+  await page.waitForLoadState("networkidle");
+  const card = page.getByRole("region", { name: "Fußzeile" });
+  const own = card.getByRole("checkbox", { name: "Eigene Fußzeile" });
+  await own.check();
+  const align = card.getByRole("checkbox", { name: "Werte bündig" });
+  const save = card.getByRole("button", { name: "Fußzeile speichern" });
+  const notice = card.getByText("Fußzeile gespeichert.", { exact: false });
+  const first = card.getByLabel("Spalte 1");
+  const second = card.getByLabel("Spalte 2");
+  const originalFirst = await first.inputValue();
+  const originalSecond = await second.inputValue();
+  const preview = card.locator(".footer-preview");
+  const input = "*E-Mail:* | {email}\n\nWeb: | studio.example\nSprechzeiten: | Nur nach Vereinbarung";
+  const valueX = (text: string) =>
+    preview.getByText(text, { exact: true }).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return range.getBoundingClientRect().left;
+    });
+
+  try {
+    await first.fill(input);
+    await first.press("Tab");
+    await expect(second).toBeFocused();
+    await second.fill("IBAN | {iban}\nSteuernummer: | {steuernummer}\nBüro \\| Werkstatt");
+    await expect(preview).toContainText("| studio.example");
+    await expect(align).toHaveAccessibleDescription(/E-Mail: \|/);
+    await align.check();
+    await expect(preview.getByText("E-Mail:", { exact: true })).toHaveJSProperty("tagName", "STRONG");
+    await expect(preview).toContainText("Büro | Werkstatt");
+    await expect(preview).not.toContainText("| studio.example");
+    expect(await valueX("studio.example")).toBeCloseTo(await valueX("Nur nach Vereinbarung"), 1);
+    await save.click();
+    await expect(notice).toBeVisible();
+
+    await page.reload();
+    await expect(align).toBeChecked();
+    await expect(first).toHaveValue(input);
+    expect(await valueX("studio.example")).toBeCloseTo(await valueX("Nur nach Vereinbarung"), 1);
+
+    await expect(preview).not.toHaveAttribute("data-stelle", "rand");
+    // Wie auf dem Blatt stehen die Spalten auch auf schmalen Bildschirmen nebeneinander
+    for (const width of [375, 901]) {
+      await page.setViewportSize({ width, height: 812 });
+      const columns = preview.locator(".footer-columns > div");
+      const firstColumn = (await columns.nth(0).boundingBox())!;
+      const secondColumn = (await columns.nth(1).boundingBox())!;
+      expect(secondColumn.x).toBeGreaterThanOrEqual(firstColumn.x + firstColumn.width);
+      expect(await valueX("studio.example")).toBeCloseTo(await valueX("Nur nach Vereinbarung"), 1);
+    }
+    await page.setViewportSize(BREIT);
+
+    await page.goto("/rechnungen/neu");
+    await page.waitForLoadState("networkidle");
+    await vorschauKnopf(page).click();
+    await expect(fuss(page)).toContainText("Web: studio.example");
+    await expect(blatt(page).locator(".sheet-page img").first()).toBeVisible();
+  } finally {
+    await page.goto("/einstellungen?bereich=gestaltung");
+    await page.waitForLoadState("networkidle");
+    if (await own.isChecked()) {
+      await first.fill(originalFirst);
+      await second.fill(originalSecond);
+      await align.uncheck();
+      await save.click();
+      await expect(notice).toBeVisible();
+      await own.uncheck();
+      await save.click();
+      await expect(notice).toBeVisible();
+    }
+    await page.context().close();
+  }
+});

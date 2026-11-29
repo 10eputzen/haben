@@ -27,7 +27,7 @@ Unter **Fristen** sammelt Haben alle steuerlichen Termine an einem Ort und erinn
 
 Bei einer GmbH oder UG fehlen Anlage EÜR, Einkommensteuererklärung und die Einkommensteuer-Vorauszahlungen; dafür stehen Körperschaftsteuer- und Gewerbesteuererklärung und die [E-Bilanz](gmbh-abschluss.md#e-bilanz-gmbh-und-ug) mit der Frist der Erklärungen in der Liste, erledigt mit der echten Übermittlung. Vorauszahlungen zur Körperschaft- und Gewerbesteuer stehen im Bescheid. Zu jeder [Ausschüttung](gmbh-abschluss.md#gewinnausschüttung-gmbh-und-ug) steht die Kapitalertragsteuer-Anmeldung in der Liste: am 10. des Monats nach dem Zufluss, verschoben auf den nächsten Werktag, erledigt mit der echten Übermittlung.
 
-Unter dem Fachbegriff in der Spalte **Art** steht eine Zeile, worum es bei der Frist geht, etwa „Umsatzsteuer melden und zahlen“. Rechts steht der Status jeder Frist: **Offen** mit den Tagen bis zur Frist, **Hinweis** bei Zahlungen, die Haben nicht nachverfolgt, und **Erledigt**. Ab 7 Tagen vor der Frist und danach ist „Offen“ farbig hinterlegt.
+Unter dem Fachbegriff in der Spalte **Art** steht eine Zeile, worum es bei der Frist geht, etwa „Umsatzsteuer melden und zahlen“. Rechts steht der Status jeder Frist: **Offen** mit den Tagen bis zur Frist, nach dem Tag der Frist **Überfällig** mit den Tagen seit der Frist, **Hinweis** bei Zahlungen, die Haben nicht nachverfolgt, und **Erledigt**. Ab 7 Tagen vor der Frist ist „Offen“ farbig hinterlegt, „Überfällig“ immer. Überfällige Fristen stehen auch auf der [Übersicht](einrichtung.md#die-übersicht) unter **Zu erledigen**, und **Umsatzsteuer** öffnet die älteste überfällige Voranmeldung.
 
 Fällt eine Frist auf ein Wochenende oder einen Feiertag im Bundesland der Firma, gilt der nächste Werktag (§ 108 Abs. 3 AO). Die Liste reicht ein Jahr voraus; Offenes aus der Vergangenheit bleibt stehen, bis es erledigt ist, Erledigtes der letzten 60 Tage steht eingeklappt darunter. Ein Klick auf eine Frist führt zur Seite, auf der sie sich erledigen lässt.
 
@@ -51,6 +51,8 @@ Mit einem E-Mail-Zugang (siehe [E-Mail-Versand](einrichtung-email.md)) schickt H
 - morgens nach 7 Uhr (Berliner Zeit) mit dem stündlichen Hintergrundjob, mehrere Fristen in einer Mail.
 
 Nennt das BZSt die USt-IdNr. eines EU-Kunden nicht gültig ([monatliche Bestätigung](kontakte.md#ust-idnr-beim-bzst-bestätigen)), steht sie mit Link auf den Kontakt in der Mail, einmal je Antwort, auch wenn gerade keine Frist ansteht.
+
+Fällt der erwartete Kontostand in den nächsten 13 Wochen unter den [Mindestbestand](liquiditaet.md), nennt jede Erinnerung den ersten Tag mit Stand, Fehlbetrag und Link auf die Liquiditätsvorschau; eine eigene Mail schickt Haben dafür nicht.
 
 Jede Frist und Stufe erinnert nur einmal. War der Server aus, holt der nächste Lauf die engste schon erreichte Stufe nach. Scheitert der Versand, steht der Fehler im Protokoll unter Einstellungen › E-Mail › E-Mail-Versand, und der nächste Lauf versucht es erneut. Gesendete Mails stehen unveränderlich im Protokoll.
 

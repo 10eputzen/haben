@@ -120,6 +120,15 @@ export const company = pgTable(
     strasse: text("strasse").notNull().default(""),
     plz: text("plz").notNull().default(""),
     ort: text("ort").notNull().default(""),
+    /**
+     * Abweichende Postanschrift für die Belege (#923), etwa c/o bei einem Dienstleister oder ein Postfach. Der Zusatz steht
+     * zwischen Name und Straße, in der E-Rechnung BT-36. Ohne Straße gilt die Anschrift oben; ELSTER, Lohn und
+     * Bescheinigungen nehmen immer die.
+     */
+    postanschriftAdresszusatz: text("postanschrift_adresszusatz").notNull().default(""),
+    postanschriftStrasse: text("postanschrift_strasse").notNull().default(""),
+    postanschriftPlz: text("postanschrift_plz").notNull().default(""),
+    postanschriftOrt: text("postanschrift_ort").notNull().default(""),
     email: text("email").notNull().default(""),
     steuernummer: text("steuernummer").notNull().default(""),
     ustId: text("ust_id").notNull().default(""),
@@ -145,6 +154,12 @@ export const company = pgTable(
     geschaeftsfuehrer: text("geschaeftsfuehrer").notNull().default(""),
     aufsichtsratVorsitz: text("aufsichtsrat_vorsitz").notNull().default(""),
     paymentTermDays: smallint("payment_term_days").notNull().default(14),
+    /**
+     * Eigener Satz unter der Summe (#1211), mit den Belegplatzhaltern (packages/core/src/beleg-platzhalter.ts): Zahlungssatz
+     * der Rechnung und Schlusssatz des Angebots, nur auf Belegen in Deutsch; leer = Vorgabe (SATZ_VORGABE)
+     */
+    zahlungssatz: text("zahlungssatz").notNull().default(""),
+    schlusssatzAngebot: text("schlusssatz_angebot").notNull().default(""),
     /** Vorgabe für das Skonto neuer Rechnungen, je Stufe Frist in Tagen und Satz in Basispunkten; leer = kein Skonto */
     skonto: jsonb("skonto").$type<SkontoStufe[]>().notNull().default([]),
     defaultFormat: invoiceFormatEnum("default_format").notNull().default("zugferd"),
@@ -226,6 +241,8 @@ export const company = pgTable(
     navLogo: boolean("nav_logo").notNull().default(false),
     /** Archiv aus dem Umzug in der Schnellsuche mitdurchsuchen (#617); Vorgabe an */
     archiveSearch: boolean("archive_search").notNull().default(true),
+    /** Liquiditätsvorschau (#1381): Fällt der erwartete Kontostand darunter, warnen Übersicht und Fristen-Mail; null = keine Warnung */
+    mindestbestand: bigint("mindestbestand", { mode: "number" }).$type<Cents>(),
     /**
      * KI-Auslesung (#1735): Warteschlange angehalten, und die Grenzen des Dienstes; null = keine Grenze. Haben schickt die
      * nächste Anfrage erst, wenn sie alle gesetzten Grenzen einhält.
@@ -242,7 +259,13 @@ export const company = pgTable(
     check("company_single_row", sql`${t.id} = 1`),
     check("company_rechtsform", sql`${t.rechtsform} in ('einzelunternehmen', 'gmbh', 'ug')`),
     check("company_nav_color", sql`${t.navColor} ~ '^#[0-9A-F]{6}$'`),
+    // Abweichende Postanschrift (#923) ganz oder gar nicht, auch an Zod vorbei (Instanzwechsel, künftige Schreibwege)
+    check(
+      "company_postanschrift_ganz",
+      sql`(${t.postanschriftStrasse} = '') = (${t.postanschriftPlz} = '') and (${t.postanschriftPlz} = '') = (${t.postanschriftOrt} = '')`,
+    ),
     check("company_extraction_max_parallel", sql`${t.extractionMaxParallel} between 1 and 20`),
+    check("company_mindestbestand", sql`${t.mindestbestand} >= 0`),
     check(
       "company_extraction_limits",
       sql`coalesce(${t.extractionMaxTokensPerRequest}, 1) > 0 and coalesce(${t.extractionRequestsPerMinute}, 1) > 0 and coalesce(${t.extractionTokensPerMinute}, 1) > 0`,
@@ -1131,6 +1154,20 @@ export const auditChain = pgTable(
     hash: bytea("hash").notNull(),
   },
   (t) => [check("audit_chain_single_row", sql`${t.id} = 1`)],
+);
+
+/**
+ * Ab welchem Eintrag im Audit-Log die Hashes von PDF und XML gelten (#2038): der Kopf der Kette, bevor die Migration die
+ * Hashes des Bestands nachträgt. Ein früherer Eintrag mit omitted_sha256 kann nur angehängt sein und zählt im Abgleich
+ * nicht. Eine Zeile, nur anhängen.
+ */
+export const auditHashSince = pgTable(
+  "audit_hash_since",
+  {
+    id: smallint("id").primaryKey().default(1),
+    seq: bigint("seq", { mode: "number" }).notNull(),
+  },
+  (t) => [check("audit_hash_since_single_row", sql`${t.id} = 1`)],
 );
 
 /**
@@ -2474,9 +2511,11 @@ export const documentAmounts = pgTable(
 );
 
 /**
- * Aufteilung eines Belegs auf mehrere Kontierungszeilen (#271): Kategorie, Steuersatz und Netto je Zeile, dazu der
- * anteilige Betrag der Vorsteuer des Satzes (allocateSplitTax). Ohne Zeilen gilt documents.category. Gesperrt mit dem
- * Beleg und Teil seines Siegels.
+ * Positionen eines Belegs (#271, #1975, docs/adr/belege-positionen.md): Kategorie, Steuersatz, Netto und der Anteil an
+ * der Steuer des Satzes je Position. Jeder neue oder offene Beleg hat hier seine Kontierung; ein Privatanteil ist eine
+ * Position `privatentnahme`. Nur festgeschriebene Belege aus der Zeit davor haben keine Zeilen, für sie gelten
+ * `documents.category` und `private_share` (belege/positionen.ts liest beides als Positionen). Der Name der Tabelle
+ * bleibt, weil Siegel und `haben_integrity_problems` ihn tragen. Gesperrt mit dem Beleg und Teil seines Siegels.
  */
 export const documentSplits = pgTable(
   "document_splits",
@@ -2487,7 +2526,8 @@ export const documentSplits = pgTable(
       .references(() => documents.id, { onDelete: "cascade" }),
     /** Reihenfolge wie eingegeben, ab 1 */
     position: smallint("position").notNull(),
-    category: text("category").notNull(),
+    /** Leer, solange ein Entwurf keiner Kategorie zugeordnet ist; gebucht wird nur mit Kategorie in jeder Position */
+    category: text("category"),
     /**
      * Freie Beschreibung der Zeile (#1975). Leer ist der leere Text, nie null: `0310` prüft eine Spalte, die einem
      * alten Siegel fehlt, gegen den Katalog-Default, deshalb bleibt der Default für immer `''`.
@@ -2498,6 +2538,12 @@ export const documentSplits = pgTable(
     taxRate: smallint("tax_rate").$type<BasisPoints>().notNull(),
     net: integer("net").$type<Cents>().notNull(),
     tax: integer("tax").$type<Cents>().notNull(),
+    /**
+     * Nur bei Fremdwährung: Netto der Position laut Beleg (#1975). Euro ergeben sich je Satz aus dem Kurs; die Position
+     * behält so ihren Anteil, auch solange der Kurs fehlt und alle Euro-Beträge 0 sind. Ohne Standardwert, damit ältere
+     * Siegel ohne die Spalte gültig bleiben.
+     */
+    originalNet: bigint("original_net", { mode: "number" }).$type<Cents>(),
   },
   (t) => [uniqueIndex("document_splits_position").on(t.documentId, t.position)],
 );
@@ -4340,7 +4386,7 @@ export const backupStatus = pgTable(
     bytes: bigint("bytes", { mode: "number" }),
     /** Zusammenfassung oder Fehlermeldung */
     message: text("message").notNull().default(""),
-    /** Ziel der Sicherung (RESTIC_REPOSITORY ohne Zugangsdaten), für Einstellungen → Export und die Verfahrensdokumentation; null bei älteren Images */
+    /** Ziel der Sicherung (RESTIC_REPOSITORY ohne Zugangsdaten), für Einstellungen → Prüfung und Betrieb und die Verfahrensdokumentation; null bei älteren Images */
     target: text("target"),
   },
   (t) => [check("backup_status_kind", sql`${t.kind} in ('backup', 'restore_check')`), index("backup_status_kind_at").on(t.kind, t.at)],

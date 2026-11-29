@@ -3,6 +3,7 @@ import { TEST_PIN, testZertifikatsdatei } from "../src/test-fixtures/elster-zert
 import { YEAR } from "./daten.ts";
 import { durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
 import { abzugSichern } from "./abzug.ts";
+import { vermerkKarte } from "./elster-senden.ts";
 
 /**
  * Belege, Bank und Steuern in eigener, leerer Datenbank (Projekt „belege-steuern“, e2e/durchlaeufe.ts), parallel zu
@@ -121,7 +122,7 @@ test("Anlage G: Gewerbegewinn und erklärte Steuerermäßigung nachtragen (#1214
   await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
   const jahr = YEAR - 2;
   await go(`/jahreserklaerung/${jahr}`);
-  const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Einkommensteuererklärung ${jahr}` });
+  const karte = await vermerkKarte(page, "est", jahr);
   await karte.getByRole("button", { name: "Abgabe vermerken" }).click();
   const dialog = page.getByRole("dialog", { name: `Einkommensteuererklärung ${jahr} als abgegeben vermerken` });
   await dialog.getByLabel("Tag der Abgabe").fill(`${jahr + 1}-05-20`);

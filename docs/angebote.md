@@ -78,7 +78,7 @@ Mit dem Festschreiben sind die Anhänge zusammen mit dem Angebot gesperrt: Die D
 **Festschreiben** vergibt die Nummer und erzeugt das PDF:
 
 - Angebote haben einen eigenen Nummernkreis: ab Werk `AN-2026-001`, `AN-2026-002` und so weiter, je Jahr neu oder auf Wunsch durchlaufend. Das Format lässt sich ändern, siehe [Nummernformat](einrichtung.md#nummernformat).
-- Das PDF hat dasselbe Layout wie die Rechnung, mit Angebotsnummer, Gültigkeit und dem Satz „Dieses Angebot gilt bis zum …“.
+- Das PDF hat dasselbe Layout wie die Rechnung, mit Angebotsnummer, Gültigkeit und dem Satz „Dieses Angebot gilt bis zum …“ oder deinem eigenen aus den [Firmendaten](einrichtung.md#firmendaten).
 - Ein E-Rechnungs-XML gibt es für Angebote nicht.
 
 Gebucht wird nichts: Ein Angebot ist kein Geschäftsvorfall.
@@ -146,5 +146,5 @@ Beide entstehen bei jedem Abruf neu aus dem festgeschriebenen Angebot und buchen
 
 Angebote sind Handelsbriefe (§ 257 HGB, § 147 AO) und werden sechs Jahre aufbewahrt.
 
-- In der Datenbank sind sie nach dem Festschreiben gesperrt, mit Rabatten, Art der Positionen, Zahlungsplan und Anhängen. Ein Trigger lässt nur noch die Antwort des Kunden und den Verweis auf die Rechnung zu. Die Auswahl des Kunden steht in einer eigenen Tabelle mit Änderungsprotokoll und ist fest, sobald eine Rechnung zum Angebot festgeschrieben ist.
+- In der Datenbank sind sie nach dem Festschreiben gesperrt, mit Rabatten, Art der Positionen, Zahlungsplan und Anhängen. Ein Trigger lässt nur noch die Antwort des Kunden und den Verweis auf die Rechnung zu. Ab dem Festschreiben tragen sie samt Positionen, Anhängen und PDF ein [Siegel](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel); Antwort und Rechnung gehören nicht dazu. Die Auswahl des Kunden steht in einer eigenen Tabelle mit Änderungsprotokoll und ist fest, sobald eine Rechnung zum Angebot festgeschrieben ist.
 - Im [Jahresarchiv](auswertungen.md#jahresexport) liegen sie unter `angebote/`: die PDFs plus `angebote.csv` mit Beträgen, Antwort, Rechnungsnummer und SHA-256, die Anhänge unter `angebote/anhaenge/` mit `anhaenge.csv`.

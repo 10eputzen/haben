@@ -337,15 +337,32 @@ describe("Sicherung lesen", () => {
     expect(read(part({ manifest: { version: 3 } }))).toThrow(/Version 3; diese Version von Haben liest bis Version 2/);
   });
 
+  /**
+   * ZIP mit je einem Byte Inhalt, dessen Verzeichnis die angegebenen entpackten Größen nennt. Nur nach diesen Angaben
+   * entscheidet `unzipBegrenzt`, deshalb braucht der Test keine echte Bombe, die erst Hunderte MB packen müsste (#2089).
+   */
+  function angeblichGross(sizes: Record<string, number>): Uint8Array {
+    const zip = zipSync(Object.fromEntries(Object.keys(sizes).map((name) => [name, new Uint8Array(1)])));
+    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    const eocdAt = zip.length - 22;
+    let at = view.getUint32(eocdAt + 16, true);
+    for (let i = 0; i < view.getUint16(eocdAt + 10, true); i++) {
+      const nameLength = view.getUint16(at + 28, true);
+      const name = new TextDecoder().decode(zip.subarray(at + 46, at + 46 + nameLength));
+      view.setUint32(at + 24, sizes[name]!, true);
+      at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+    }
+    return zip;
+  }
+
   it("lehnt eine ZIP-Datei ab, die entpackt weit größer wird (Zip-Bombe), ohne sie zu entpacken", () => {
     const read = (bytes: Uint8Array) => () => readWebExport([{ name: "x.zip", bytes }]);
-    // 100 MB Nullen sind gepackt nur wenige KB groß
-    const bomb = zipSync({ "dateien/gross.bin": new Uint8Array(100 * 1024 * 1024) });
-    expect(bomb.length).toBeLessThan(1024 * 1024);
-    expect(read(bomb)).toThrow(/entpackt viel größer als die ZIP-Datei/);
-    // Auch viele kleine Einträge zählen zusammen
-    const many = zipSync(Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`dateien/${i}.bin`, new Uint8Array(10 * 1024 * 1024)])));
-    expect(read(many)).toThrow(/entpackt viel größer/);
+    const MiB = 1024 * 1024;
+    expect(read(angeblichGross({ "dateien/gross.bin": 100 * MiB }))).toThrow(/entpackt viel größer als die ZIP-Datei/);
+    // Auch viele kleine Einträge zählen zusammen: jeder für sich unter der Grenze, alle zusammen darüber
+    const many = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`dateien/${i}.bin`, 10 * MiB]));
+    expect(read(angeblichGross({ "dateien/0.bin": 10 * MiB }))).toThrow(/manifest.json fehlt/);
+    expect(read(angeblichGross(many))).toThrow(/entpackt viel größer/);
   });
 
   it("lässt sich nicht mit gespeicherten Einträgen umgehen, die denselben Datenblock teilen und „0“ als Größe angeben", () => {

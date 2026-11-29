@@ -225,7 +225,7 @@ Haben liest höchstens so viele Belege gleichzeitig aus, wie unter **Parallele A
 Über der Liste steht, wie viele Belege warten, ausgelesen werden (ihr Punkt pulsiert) und fehlgeschlagen sind:
 
 - **Anhalten** und **Fortsetzen:** Laufende Belege werden noch fertig, die übrigen warten, auch über einen Neustart hinweg. Wartet eine Anfrage noch auf ihren Platz in den Grenzen, geht ihr Beleg zurück in die Warteschlange.
-- **Neu auslesen** für die markierten ungebuchten Belege und **Fehlgeschlagene neu auslesen**, beide in der Reihenfolge, die die Liste beim Klick zeigt (bei `?sort=datum&dir=ab` das neueste Belegdatum zuerst). Ein zweiter Lauf hilft auch ohne Fehler, denn ein Modell liefert nicht immer dasselbe.
+- **Neu auslesen** für die markierten ungebuchten Belege und **Fehlgeschlagene neu auslesen** für die angezeigten, beide in der Reihenfolge, die die Liste beim Klick zeigt (bei `?sort=datum&dir=ab` das neueste Belegdatum zuerst). Ein zweiter Lauf hilft auch ohne Fehler, denn ein Modell liefert nicht immer dasselbe.
 
 Unter **Einstellungen › KI-Assistenten und API › Grenzen der Belegauslesung** stellst du die parallelen Anfragen und das Kontingent deines Anbieters ein: Tokens je Anfrage, Anfragen pro Minute und Tokens pro Minute, je optional, gezählt über die letzten 60 Sekunden. Haben schickt die nächste Anfrage erst, wenn sie alle gesetzten Grenzen einhält. Eine Anfrage, die allein schon über den Tokens je Anfrage oder den Tokens pro Minute liegt, schickt es nicht; der Grund steht am Beleg. Die Tokens schätzt Haben vor dem Senden, eher zu hoch: drei Zeichen Text je Token, 1.600 je Bild oder PDF-Seite, 1.000 für die Antwort. Meldet der Dienst trotzdem „ausgelastet“ (HTTP 429), steht der Fehler am Beleg, und Haben fragt für ihn nicht von selbst erneut, auch bei Claude nicht.
 
@@ -244,7 +244,7 @@ Für Bankumsätze ohne Beleg lernt der Bankabgleich auf dieselbe Weise aus früh
 
 Lädst du eine Rechnung hoch, die du selbst ausgestellt hast, etwa das PDF aus einem Shop oder einem anderen Rechnungsprogramm, ist das keine Ausgabe. Haben erkennt solche Belege und schreibt dann an den Beleg „Das ist eine eigene Ausgangsrechnung, keine Ausgabe“ mit den Gründen dafür. Eine Kategorie wird nicht vorgeschlagen, auch nicht die der bisherigen Belege desselben „Lieferanten“. Gebucht oder gelöscht wird nichts: Der Beleg bleibt „Zu prüfen“. Ist es doch ein Eingangsbeleg, trägst du Kategorie und Beträge von Hand ein. Offene Ausgangsrechnungen aus einem anderen Programm übernimmst du beim Umzug als offene Posten ([Lexoffice](lexoffice.md#schritt-3-offene-posten-übernehmen), [sevDesk](sevdesk.md)) oder über den [JSON-Eingang](belegimport.md). Laufende Rechnungen aus einem anderen Programm übernimmst du unter [Rechnungen aus einem Fremdsystem](rechnungen.md#rechnungen-aus-einem-fremdsystem).
 
-Verglichen wird mit den [Firmendaten](einrichtung.md): USt-IdNr., Steuernummer (wie eingetragen und im ELSTER-Format), IBAN, Firmenname und PLZ. Fehlt dort eine Angabe, trägt sie nichts bei.
+Verglichen wird mit den [Firmendaten](einrichtung.md): USt-IdNr., Steuernummer (wie eingetragen und im ELSTER-Format), IBAN, Firmenname und PLZ, dazu die PLZ der [abweichenden Postanschrift](einrichtung.md#abweichende-postanschrift). Fehlt dort eine Angabe, trägt sie nichts bei.
 
 Haben sammelt dafür Hinweise und gewichtet sie. Je nach Stärke steht am Beleg „eine eigene Ausgangsrechnung“ (sicher) oder „vermutlich eine eigene Ausgangsrechnung“; schwache oder widersprüchliche Hinweise ergeben keinen Hinweis am Beleg.
 
@@ -365,7 +365,7 @@ Beispiel, alles zu 19 %: 100,00 € Handelsware, 50,00 € Software und 20,00 �
 
 Ohne Vorsteuerabzug (etwa als Kleinunternehmer oder mit steuerfreien Umsätzen: die Steuer nach § 13b schuldest du trotzdem) fehlt die Vorsteuerzeile, und neben jedem Netto steht auf demselben Konto sein Anteil an der Steuer als Aufwand (Steuerschlüssel `keineVSt`), im Beispiel 22,80 €, 11,40 €, 3,80 € und 9,50 €; zusammen genau Netto und Steuer des Belegs. So trägt das Journal die Bemessungsgrundlage (Kz 46 bzw. 84) netto, wie die Voranmeldung. Die Voranmeldung (Kz 46/47 bzw. 84/85 und 67) kommt wie ohne Aufteilung aus den Beträgen je Satz. In der [EÜR](auswertungen.md) zählt die Zahlung je Zeile mit ihrem Netto; die Summe ist dieselbe wie ohne Aufteilung, denn gezahlt ist nur netto, und die Steuer nach § 13b geht mit der Voranmeldung ans Finanzamt. Wie ohne Aufteilung gilt § 13b nicht für Wareneinkäufe und nur zu 19 % oder 7 %. Die Gebühren im Konto des Dienstleisters ordnest du dem aufgeteilten Beleg wie jedem anderen mit [Alle offenen Gebühren … diesem Beleg zuordnen](bank-zahlungsdienstleister.md) zu.
 
-**Noch nicht mit Aufteilung:** innergemeinschaftlicher Erwerb, Privatanteil, Fremdwährung und Anlagegüter. Haben lehnt das Buchen dann mit Grund ab („Innergemeinschaftlicher Erwerb mit Aufteilung wird nicht unterstützt“ usw.); solche Teile erfasst du als eigenen Beleg. Bei innergemeinschaftlichem Erwerb und Fremdwährung ist der Knopf zum Aufteilen gesperrt, mit Aufteilung fehlt das Feld **Privatanteil in %**.
+**Noch nicht mit Aufteilung:** innergemeinschaftlicher Erwerb, Privatanteil, Fremdwährung und Anlagegüter. Haben lehnt das Buchen dann mit Grund ab („Innergemeinschaftlicher Erwerb mit Aufteilung wird nicht unterstützt“ usw.); solche Teile erfasst du als eigenen Beleg. Bei innergemeinschaftlichem Erwerb und Fremdwährung ist der Knopf zum Aufteilen gesperrt, mit Aufteilung fehlt das Feld **Privatanteil in %**. Zeilen, die alle dieselbe Kategorie und dasselbe eigene Konto tragen, sind keine Aufteilung: Haben bucht sie wie einen Beleg mit dieser Kategorie, und Liste und `belege.csv` zeigen diese Kategorie ([Entscheidung](adr/belege-positionen.md)).
 
 ## Privatanteil
 
@@ -379,7 +379,7 @@ Den Privatanteil gibt es nur im Einzelunternehmen; bei einer GmbH oder UG fehlt 
 
 [Ohne Vorsteuerabzug](#ohne-vorsteuerabzug) wird der betriebliche Teil samt Steuer Ausgabe, im Beispiel 38,08 €.
 
-Vorgaben je Kategorie stellst du in den [Einstellungen](einrichtung.md#privatanteile) ein (Telefon, Internet). Sie werden beim Wählen der Kategorie und beim Auslesen übernommen. Bei Anlagegütern gibt es keinen Privatanteil; für Firmenwagen gilt die [Listenpreismethode](anlagen.md#private-nutzung-von-firmenwagen).
+Vorgaben je Kategorie stellst du in den [Einstellungen](einrichtung.md#privatanteile) ein (Telefon, Internet). Sie werden beim Wählen der Kategorie und beim Auslesen übernommen. Gespeichert wird der Privatanteil je Steuersatz als Position **Privatentnahme** mit dem privaten Teil von Netto und Steuer, gerundet wie die Buchung oben ([Entscheidung](adr/belege-positionen.md)). Bei Anlagegütern gibt es keinen Privatanteil; für Firmenwagen gilt die [Listenpreismethode](anlagen.md#private-nutzung-von-firmenwagen).
 
 ## Belege aus dem Ausland
 
@@ -400,7 +400,7 @@ Vor dem Buchen müssen Lieferant, Belegdatum und Kategorie (oder eine stimmige [
 - **Wann:** beim Öffnen, also auch nach dem Auslesen einer E-Rechnung oder mit der KI, und kurz nach jeder Eingabe in Lieferant oder Rechnungsnummer, schon vor dem Speichern.
 - **Keine Dublette:** ein Beleg ohne Rechnungsnummer, die Belege desselben [Dauerbelegs](#dauerbelege) (sie tragen jeden Monat die Vertrags- oder Kundennummer), eine Gutschrift zu einer Rechnung mit derselben Nummer und ein stornierter Beleg, auch am stornierten Beleg selbst.
 
-Beim Buchen legt Haben einen Buchungssatz mit dem Belegdatum an, schreibt ihn fest und sperrt den Beleg. Ab dann lehnen Datenbank-Trigger jede Änderung am Beleg, an seinen Beträgen und an seiner Aufteilung ab.
+Beim Buchen legt Haben einen Buchungssatz mit dem Belegdatum an, bei § 13b über die Bank mit dem Tag, an dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)), schreibt ihn fest und sperrt den Beleg. Ab dann lehnen Datenbank-Trigger jede Änderung am Beleg, an seinen Beträgen und an seiner Aufteilung ab.
 
 Beispiel: Softwarelizenz über 100,00 € netto zu 19 %, über das Geschäftskonto bezahlt:
 
@@ -492,7 +492,7 @@ Was das Zwischenkonto für die Auswertungen bedeutet:
 
 ## Belege nacheinander prüfen
 
-Nach einem Import liegen oft viele Belege auf „Zu prüfen“. Damit du sie ohne Umweg über die Liste abarbeitest, steht oben in der Detailansicht **‹ Vorheriger**, die Position („3 von 17“) und **Nächster ›**. Die Reihenfolge ist die der Liste: offene zuerst, dann nach Belegdatum.
+Nach einem Import liegen oft viele Belege auf „Zu prüfen“. Damit du sie ohne Umweg über die Liste abarbeitest, steht oben in der Detailansicht **‹ Vorheriger**, die Position („3 von 17“) und **Nächster ›**. Die Reihenfolge ist die der Liste ohne gewählte Spalte: der zuletzt hochgeladene Beleg zuerst.
 
 - **Nach dem Buchen** springt die Ansicht zum nächsten Beleg „Zu prüfen“; am Ende der Liste geht es vorn weiter. Ist keiner mehr offen, bleibt der gebuchte Beleg stehen, darüber steht „Alle Belege geprüft“ mit einem Link zur Liste.
 - **Hierbleiben:** Entfernst du den Haken **Nach dem Buchen zum nächsten offenen Beleg** unter den Knöpfen, bleibt die Ansicht nach dem Buchen beim gebuchten Beleg, etwa um ihn danach im Bankabgleich zuzuordnen. Haben merkt sich die Wahl in diesem Browser.
@@ -512,7 +512,7 @@ Im [Bankabgleich](bank.md#zuordnen) geht es genauso: Nach dem vollständigen Zuo
 
 ## Vorsteuer in der Voranmeldung
 
-Die Vorsteuer eines gebuchten Belegs zählt im Monat seines **Belegdatums**, auch bei Ist-Versteuerung; Ausnahmen (Leistungsdatum nach dem Belegdatum, Gutschrift „erstattet bereits Bezahltes“) und Herleitung stehen unter [Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66). Ungebuchte Belege zählen nicht, die [Vorprüfung](umsatzsteuer.md#vorprüfung) weist darauf hin. Ein Storno zählt mit umgekehrtem Vorzeichen am Datum seiner Gegenbuchung (siehe [Stornieren und neu erfassen](#stornieren-und-neu-erfassen)).
+Die Vorsteuer eines gebuchten Belegs zählt im Monat seines **Belegdatums**, auch bei Ist-Versteuerung; Ausnahmen (Leistungsdatum nach dem Belegdatum, Gutschrift „erstattet bereits Bezahltes“) und Herleitung stehen unter [Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66); § 13b über die Bank zählt im Monat, in dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)). Ungebuchte Belege zählen nicht, die [Vorprüfung](umsatzsteuer.md#vorprüfung) weist darauf hin. Ein Storno zählt mit umgekehrtem Vorzeichen am Datum seiner Gegenbuchung (siehe [Stornieren und neu erfassen](#stornieren-und-neu-erfassen)).
 
 ## Stornieren und neu erfassen
 
@@ -552,7 +552,7 @@ Nicht stornieren lassen sich:
 
 ## Liste und Status
 
-Die Liste zeigt Datum, Lieferant mit Rechnungsnummer und Quelle (ZUGFeRD, XRechnung, KI oder Hand), Kategorie mit der Nummer ihres Kontos (bei einer Aufteilung „Aufgeteilt auf 3 Zeilen“, darunter ein [eigenes Konto](buchhaltung.md#eigene-konten), wenn der Beleg eines hat), Bruttobetrag und Status. Solange du nicht nach einer Spalte sortierst, steht der zuletzt hochgeladene Beleg oben, gebucht oder nicht; ändert sich der Status, bleibt die Zeile, wo sie ist. Die Zahl „… zu prüfen“ in der Kopfzeile zählt die ungebuchten.
+Die Liste zeigt Datum, Lieferant mit Rechnungsnummer und Quelle (ZUGFeRD, XRechnung, KI oder Hand), Kategorie mit der Nummer ihres Kontos (bei einer Aufteilung „Aufgeteilt auf 3 Zeilen“, darunter ein [eigenes Konto](buchhaltung.md#eigene-konten), wenn der Beleg eines hat), Bruttobetrag und Status. Solange du nicht nach einer Spalte sortierst, steht der zuletzt hochgeladene Beleg oben, gebucht oder nicht, und über der Liste steht „Zuletzt hochgeladen zuerst“; ändert sich der Status, bleibt die Zeile, wo sie ist. Die Zahl „… zu prüfen“ in der Kopfzeile zählt die ungebuchten. Die Liste zeigt höchstens 500 Belege, bei mehr steht darunter „Angezeigt sind die ersten 500 von …“; Suche, Filter und Sortierung gelten trotzdem für alle Belege.
 
 Über der Liste filtern **Alle**, **Zu prüfen** (alle ungebuchten Belege, auch „Wartet auf Auslesung“, „Wird ausgelesen“ und „Prüfen“, mit ihrer Zahl) und **Gebucht** (auch stornierte). Der Filter steht als `status` in der Adresse, bleibt bei Sortierung und Suche erhalten und lässt sich verlinken. Die Suche gilt innerhalb des gewählten Filters; findet sie dort nichts, nennt die Meldung den Filter. Ohne Belege nennt die Liste den ersten Schritt: oben ablegen, zum Beispiel eine Stromrechnung, und solange kein Postfach eingerichtet ist, der Knopf **Postfach für Belege einrichten**. Unter „Zu prüfen“ und „Gebucht“ sagt sie, dass nichts mehr zu prüfen ist oder noch nichts gebucht wurde.
 
@@ -587,7 +587,8 @@ Für die Auswertungen zählt die Verrechnung wie eine Zahlung, und zwar am Tag d
 
 ## Grenzen
 
-- Fremdwährung: Der Umsatzsteuer-Umrechnungskurs ist der des Belegmonats, auch wenn ein Leistungszeitraum erfasst ist (§ 16 Abs. 6 UStG nennt den Monat der Leistung).
+- Fremdwährung: Die Zahlung kennt Haben für den Kurs nicht. Wird vor der Leistung gezahlt, nennt § 16 Abs. 6 UStG den Monat der Zahlung; Haben nimmt den Monat der Leistung oder, wenn sie nach dem Belegdatum liegt, den Belegmonat. Liegt die Leistung nach dem Belegdatum und wird erst danach gezahlt, nimmt Haben ebenfalls den Belegmonat statt des Leistungsmonats. Beim innergemeinschaftlichen Erwerb gilt immer der Belegmonat. Siehe [Fremdwährung](belege-ausland.md#fremdwährung).
+- § 13b im Monat, in dem die Steuer entsteht, nur bei Belegen über die Bank; bar oder privat bezahlte Belege zählen nach Belegdatum, auch wenn die Steuer früher entstanden ist ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)).
 - Nur die Steuersätze 19 %, 7 % und 0 %, je Satz eine Zeile.
 - Aufteilung auf mehrere Kategorien nur auf die festen Kategorien, nicht auf frei gewählte Sachkonten, und nur in Euro mit deutscher Umsatzsteuer oder § 13b (EU und Drittland): nicht mit innergemeinschaftlichem Erwerb, Privatanteil, Fremdwährung oder Anlagegut. Die Steuerbehandlung gilt für den ganzen Beleg, nicht je Zeile.
 - § 13b nur für sonstige Leistungen ausländischer Unternehmer (Kz 46/47 und 84/85), nicht für Bauleistungen, Gebäudereinigung, Gold oder Mobilfunkgeräte, und nicht bei Anlagegütern. Waren aus dem EU-Ausland sind ein [innergemeinschaftlicher Erwerb](belege-ausland.md#innergemeinschaftlicher-erwerb--1a-ustg); einen Beleg der Kategorie „Wareneinkauf (Handelsware)“ mit § 13b bucht Haben nicht.

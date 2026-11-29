@@ -2,13 +2,14 @@ import { germanDay } from "@haben/core";
 import { createElement, type ComponentType, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { formatDate, formatDateTime, formatLongDate } from "../../lib/format.ts";
+import { formatDate, formatDateTime, formatDayMonth, formatLongDate } from "../../lib/format.ts";
 
 // Die Aufgaben der Übersicht im Einzelnen: Text, Ziel samt Bereich der Einstellungen und Reihenfolge der Seite
 const state = vi.hoisted(() => ({ data: {} as Record<string, unknown> }));
 vi.mock("../../server/functions/backup.ts", () => ({}));
 vi.mock("../../server/functions/invoices.ts", () => ({}));
 vi.mock("../../server/functions/vat.ts", () => ({}));
+vi.mock("../../server/functions/liquiditaet.ts", () => ({}));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("../../server/functions/finanzamt.ts", () => ({ markPostfachDocument: () => undefined }));
 vi.mock("@tanstack/react-router", () => ({
@@ -31,6 +32,9 @@ const inTagen = (n: number) => {
   tag.setUTCDate(tag.getUTCDate() + n);
   return tag.toISOString().slice(0, 10);
 };
+
+/** Frist der Voranmeldung in den Tests zum ersten Buchungsmonat: bewusst in der Zukunft, sie prüfen den Start, nicht „überfällig“ */
+const frist = inTagen(10);
 
 const konto = (felder: Record<string, unknown>) => ({
   id: "k",
@@ -65,6 +69,9 @@ function fixture() {
     companyName: "Musterfirma",
     mode: "echt",
     ustIdUngueltig: [] as unknown[],
+    /** Überfällige Fristen aus listFristen ohne die Voranmeldung des Zeitraums, das Zertifikat und Einsprüche (getOverview) */
+    fristenUeberfaellig: [] as { id: string; titel: string; datum: string; link: string }[],
+    mindestbestand: null as { datum: string; stand: number; mindestbestand: number; fehlt: number } | null,
     invoices: {
       openTotal: 0,
       openCount: 0,
@@ -93,6 +100,27 @@ const aufgabe = (html: string, title: string) => {
 beforeEach(() => {
   data = fixture();
   state.data = data;
+});
+
+describe("Übersicht: Mindestbestand (#1381)", () => {
+  it("steht mit Tag, Stand und Fehlbetrag als Warnung, der Tag zählt wie eine Frist, und führt mit „Ansehen“ zur Liquiditätsvorschau", () => {
+    data.invoices.drafts = 1;
+    data.invoices.overdueCount = 2;
+    data.mindestbestand = { datum: inTagen(10), stand: 400_000, mindestbestand: 500_000, fehlt: 100_000 };
+    const html = render();
+    const titelMb = `Kontostand unterschreitet Mindestbestand am ${formatDate(inTagen(10))}`;
+    expect(titel(html)[0]).toBe(titelMb);
+    expect(aufgabe(html, titelMb)).toEqual({
+      href: "/auswertungen/liquiditaet",
+      detail: "Erwartet 4.000,00\u00a0€, 1.000,00\u00a0€ unter dem Mindestbestand von 5.000,00\u00a0€",
+    });
+    // Wie die übrigen Aufgaben, die man nur ansieht
+    expect(html).toMatch(new RegExp(`${titelMb}</span>(?:(?!</a>).)*?<span class="todo-action">Ansehen</span>`));
+  });
+
+  it("ohne Unterschreitung keine Aufgabe", () => {
+    expect(render()).not.toContain("Mindestbestand");
+  });
 });
 
 describe("Übersicht: Reihenfolge der Aufgaben", () => {
@@ -149,13 +177,87 @@ describe("Übersicht: Reihenfolge der Aufgaben", () => {
   });
 });
 
+describe("Übersicht: überfällige Fristen wie auf der Seite Fristen (#2103)", () => {
+  const euer = { id: "erklaerung-euer-2025", titel: "Anlage EÜR 2025", datum: inTagen(-121), link: "/jahreserklaerung/2025" };
+  const september = { id: "ustva-2026-09", titel: "Umsatzsteuer-Voranmeldung September 2026", datum: inTagen(-48), link: "/umsatzsteuer/2026-09" };
+  const dezember = { id: "ustva-2025-12", titel: "Umsatzsteuer-Voranmeldung Dezember 2025", datum: inTagen(-321), link: "/umsatzsteuer/2025-12" };
+
+  it("eine einzige überfällige Frist steht mit „Überfällig seit …“ vorn und führt direkt zu ihrer Seite (Thomas)", () => {
+    data.fristenUeberfaellig = [euer];
+    data.invoices.drafts = 1;
+    const html = render();
+    expect(titel(html)[0]).toBe("Anlage EÜR 2025");
+    expect(aufgabe(html, "Anlage EÜR 2025")).toEqual({
+      href: "/jahreserklaerung/2025",
+      detail: `Überfällig seit 121 Tagen (${formatLongDate(inTagen(-121))})`,
+    });
+    expect(html).toMatch(/Anlage EÜR 2025<\/span>(?:(?!<\/a>).)*?<span class="todo-action">Öffnen<\/span>/);
+  });
+
+  it("mehrere sind ein Eintrag mit Zahl und der ältesten Frist, vor der Voranmeldung des Zeitraums", () => {
+    data.fristenUeberfaellig = [dezember, euer, september];
+    data.dueDate = inTagen(5);
+    const html = render();
+    expect(titel(html).slice(0, 2)).toEqual(["3 Fristen überfällig", "Voranmeldung Oktober 2026 senden"]);
+    expect(aufgabe(html, "3 Fristen überfällig")).toEqual({
+      href: "/fristen",
+      detail: `Die älteste seit ${formatLongDate(inTagen(-321))}: Umsatzsteuer-Voranmeldung Dezember 2025`,
+    });
+    expect(html).not.toContain(">Anlage EÜR 2025<");
+  });
+
+  it("ist auch die Voranmeldung des Zeitraums überfällig, heißen die übrigen „weitere“", () => {
+    data.fristenUeberfaellig = [dezember, september];
+    data.dueDate = inTagen(-19);
+    expect(titel(render()).slice(0, 2)).toEqual(["2 weitere Fristen überfällig", "Voranmeldung Oktober 2026 senden"]);
+  });
+
+  it("ohne überfällige Frist kein Eintrag", () => {
+    expect(render()).not.toMatch(/Fristen überfällig|href="\/fristen"/);
+  });
+});
+
+describe("Übersicht: überfällige Voranmeldung", () => {
+  // Nach der Frist sagt die Übersicht „überfällig“ wie die Seite der Voranmeldung, nicht nur über die Farbe des Punkts (WCAG 1.4.1)
+  it("die Aufgabe nennt die Tage seit der Frist", () => {
+    data.dueDate = inTagen(-18);
+    expect(aufgabe(render(), "Voranmeldung Oktober 2026 senden")?.detail).toBe(`Überfällig seit 18 Tagen (${formatLongDate(inTagen(-18))})`);
+  });
+
+  it("die Karte zur Zahllast sagt „überfällig“ in der Farbe der Warnung", () => {
+    data.dueDate = inTagen(-1);
+    data.invoices.openCount = 1;
+    expect(render()).toContain(`<div class="small" style="color:var(--warn-ink);">Voranmeldung überfällig seit ${formatDayMonth(inTagen(-1))}</div>`);
+  });
+
+  // Eine Berichtigung (§ 153 AO) ist ein neuer Entwurf im schon abgegebenen Zeitraum (vat.ts: berichtigt, correctsId);
+  // die Frist des Zeitraums ist eingehalten, die Fristen zählen ihn als abgegeben (abgegebeneZeitraeume)
+  it("eine offene Berichtigung nach der Frist steht nicht als überfällig da", () => {
+    data.dueDate = inTagen(-18);
+    data.invoices.openCount = 1;
+    data.current = { status: "draft", kz83: 0, berichtigt: true } as unknown as typeof data.current;
+    const html = render();
+    expect(aufgabe(html, "Voranmeldung Oktober 2026 senden")?.detail).not.toMatch(/Überfällig/);
+    expect(html).not.toMatch(/Voranmeldung überfällig/);
+    expect(html).not.toContain("color:var(--warn-ink);");
+  });
+
+  it("am Tag der Frist und davor bleibt es bei „fällig“", () => {
+    data.dueDate = germanDay();
+    data.invoices.openCount = 1;
+    const html = render();
+    expect(aufgabe(html, "Voranmeldung Oktober 2026 senden")?.detail).toBe(`Fällig ${formatLongDate(germanDay())}`);
+    expect(html).toContain(`<div class="small" style="color:var(--muted);">Voranmeldung fällig ${formatDate(germanDay())}</div>`);
+  });
+});
+
 describe("Übersicht: Voranmeldung vor dem ersten Buchungsmonat", () => {
   // Wie die Fristen (finanzamt/fristen.ts): Was vor dem Start in Haben endete, ist nicht in Haben zu melden, sondern lag davor
   const quartal3 = { year: 2026, month: 43 };
 
   it("ein Zeitraum, der vor dem ersten Buchungsmonat endete, steht nicht als fällig oder überfällig da", () => {
     data.period = quartal3;
-    data.dueDate = "2026-10-12";
+    data.dueDate = frist;
     data.ersterBuchungsmonat = "2026-11";
     expect(titel(render())).toEqual([]);
     expect(render()).not.toContain("Fällig");
@@ -163,11 +265,11 @@ describe("Übersicht: Voranmeldung vor dem ersten Buchungsmonat", () => {
 
   it("ab dem Monat, in dem der Zeitraum endet, bleibt die Aufgabe wie bisher", () => {
     data.period = quartal3;
-    data.dueDate = "2026-10-12";
+    data.dueDate = frist;
     data.ersterBuchungsmonat = "2026-09";
     expect(aufgabe(render(), "Voranmeldung 3. Quartal 2026 senden")).toEqual({
       href: "/umsatzsteuer/$zeitraum",
-      detail: `Fällig ${formatLongDate("2026-10-12")}`,
+      detail: `Fällig ${formatLongDate(frist)}`,
     });
     data.ersterBuchungsmonat = "2026-07";
     expect(titel(render())).toEqual(["Voranmeldung 3. Quartal 2026 senden"]);
@@ -196,7 +298,7 @@ describe("Übersicht: Kennzahl „USt-Zahllast“ vor dem ersten Buchungsmonat",
   // Die Kennzahlenreihe erscheint erst, wenn es Zahlen gibt (ohneKennzahlen)
   const mitZahlen = (start: string) => {
     data.period = { year: 2026, month: 43 };
-    data.dueDate = "2026-10-12";
+    data.dueDate = frist;
     data.ersterBuchungsmonat = start;
     data.invoices.openCount = 1;
   };
@@ -205,14 +307,14 @@ describe("Übersicht: Kennzahl „USt-Zahllast“ vor dem ersten Buchungsmonat",
     mitZahlen("2026-11");
     const html = render();
     expect(html).toContain("Offene Forderungen");
-    expect(html).not.toContain("Voranmeldung fällig");
+    expect(html).not.toMatch(/Voranmeldung (über)?fällig/);
     expect(html).not.toContain("USt-Zahllast");
   });
 
   it("eine Zahllast aus Kz 39 (Sondervorauszahlung) vor dem Start macht den Zeitraum nicht fällig", () => {
     mitZahlen("2026-11");
     data.computedKz83 = -100000;
-    expect(render()).not.toContain("Voranmeldung fällig");
+    expect(render()).not.toMatch(/Voranmeldung (über)?fällig/);
   });
 
   it("eine Zahllast vor dem Start meldet kein zu knappes Steuerkonto", () => {
@@ -257,7 +359,7 @@ describe("Übersicht: Kennzahl „USt-Zahllast“ vor dem ersten Buchungsmonat",
 
   it("ab dem Startmonat bleibt die Karte wie bisher", () => {
     mitZahlen("2026-09");
-    expect(render()).toContain(`Voranmeldung fällig ${formatDate("2026-10-12")}`);
+    expect(render()).toContain(`Voranmeldung fällig ${formatDate(frist)}`);
   });
 
   it("mit gespeichertem Entwurf bleibt alles wie bisher: Aufgabe und Karte", () => {
@@ -265,7 +367,7 @@ describe("Übersicht: Kennzahl „USt-Zahllast“ vor dem ersten Buchungsmonat",
     data.current = { status: "draft", kz83: 0 } as unknown as typeof data.current;
     const html = render();
     expect(titel(html)).toContain("Voranmeldung 3. Quartal 2026 senden");
-    expect(html).toContain(`Voranmeldung fällig ${formatDate("2026-10-12")}`);
+    expect(html).toContain(`Voranmeldung fällig ${formatDate(frist)}`);
   });
 });
 
@@ -321,7 +423,7 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
       detail: "Die .pfx-Datei aus Mein ELSTER wird zum Senden gebraucht",
     });
     expect(aufgabe(html, "Backup fehlgeschlagen")).toEqual({
-      href: "/einstellungen?bereich=export",
+      href: "/einstellungen?bereich=betrieb",
       detail: `${formatDateTime("2026-11-20T03:00:00Z")} · Repository nicht erreichbar`,
     });
   });
@@ -351,7 +453,7 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
   it("Backup überfällig nennt das letzte erfolgreiche, sonst dass es keins gibt", () => {
     data.backup = { failed: [], overdue: true, state: "veraltet", lastBackup: { at: "2026-11-01T03:00:00Z" } };
     expect(aufgabe(render(), "Backup überfällig")).toEqual({
-      href: "/einstellungen?bereich=export",
+      href: "/einstellungen?bereich=betrieb",
       detail: `Letztes erfolgreiches Backup ${formatDateTime("2026-11-01T03:00:00Z")}`,
     });
     data.backup = { failed: [{ kind: "check", run: { at: "2026-11-21T03:00:00Z", message: "" } }], overdue: true, state: "fehler", lastBackup: null };
@@ -363,6 +465,6 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
 
   it("ohne Backup: „Backup einrichten“", () => {
     data.backup = { failed: [], overdue: false, state: "keins", lastBackup: null };
-    expect(aufgabe(render(), "Backup einrichten")).toEqual({ href: "/einstellungen?bereich=export", detail: "Noch kein Backup eingetragen" });
+    expect(aufgabe(render(), "Backup einrichten")).toEqual({ href: "/einstellungen?bereich=betrieb", detail: "Noch kein Backup eingetragen" });
   });
 });

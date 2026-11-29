@@ -9,6 +9,7 @@ import { NoticeBanner } from "../NoticeBanner.tsx";
 import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { Field } from "../Field.tsx";
 import { Status, type StatusLook } from "../Status.tsx";
+import { ScrollTable } from "../ScrollTable.tsx";
 
 /*
  * Eine Abrechnung im Monat: Beträge, Hinweise und je nach Stand die Aktionen. Ein Entwurf lässt sich neu rechnen (auf
@@ -40,7 +41,7 @@ function Betraege({ p }: { p: Abrechnung }) {
     ["Arbeitgeber zusätzlich (Anteile, Umlagen, Pauschsteuer)", p.svArbeitgeber],
   ];
   return (
-    <table className="report-table" aria-label="Beträge">
+    <ScrollTable className="report-table" aria-label="Beträge">
       <tbody>
         {zeilen.map(([label, betrag]) => (
           <tr key={label} style={label === "Auszahlung" ? { fontWeight: 600 } : undefined}>
@@ -49,7 +50,7 @@ function Betraege({ p }: { p: Abrechnung }) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </ScrollTable>
   );
 }
 

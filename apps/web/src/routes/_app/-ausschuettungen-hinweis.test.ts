@@ -84,7 +84,8 @@ describe("Ausschüttungen: Hinweis bei fehlendem ERiC", () => {
 
   it.each(["gmbh", "ug"] as const)("zeigt ihn bei %s einmal über den Sendekästen, nicht je Beschluss", (rechtsform) => {
     const html = seite({ rechtsform, ausschuettungen: [ausschuettung("a1", "2026-06-30"), ausschuettung("a2", "2026-06-15")] });
-    expect(html.split("Kapitalertragsteuer-Anmeldung 01.07.2026")).toHaveLength(3);
+    // Je Beschluss ein Sendekasten; ohne ERiC trägt ihn das Formular im zugeklappten „Über ERiC senden“ als Namen (#2114)
+    expect(html.split('<form class="stack" aria-label="Kapitalertragsteuer-Anmeldung 01.07.2026"')).toHaveLength(3);
     expect(html.split(hinweis)).toHaveLength(2);
   });
 });

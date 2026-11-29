@@ -224,6 +224,46 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
     expect(status.description).toMatch(/Zu prüfen/);
   });
 
+  it("beschreibt Anhänge am Rechnungsentwurf: nur PDF im Feld datei, Lesen und Ändern mit den Rechten der Rechnungen (#272)", () => {
+    type Op = {
+      security: unknown;
+      requestBody?: { content: Record<string, { schema: { $ref: string }; encoding: Record<string, { contentType: string }> }> };
+      responses: Record<string, { description: string }>;
+    };
+    const paths = doc.paths as Record<string, Record<string, Op>>;
+    const collection = paths["/rechnungen/{id}/anhaenge"]!;
+    expect(collection.get!.security).toEqual([{ token: ["rechnungen:lesen"] }]);
+    const post = collection.post!;
+    expect(post.security).toEqual([{ token: ["rechnungen:entwuerfe"] }]);
+    const multipart = post.requestBody!.content["multipart/form-data"]!;
+    expect(multipart.schema.$ref).toBe("#/components/schemas/InvoiceAttachmentUpload");
+    expect(multipart.encoding).toEqual({ datei: { contentType: "application/pdf" } });
+    expect(Object.keys(post.responses)).toEqual(expect.arrayContaining(["200", "201", "409", "413", "415", "422"]));
+    expect(post.responses["415"]!.description).toMatch(/kein PDF/);
+    expect(post.responses["415"]!.description).not.toMatch(/Bild/);
+    const upload = doc.components.schemas.InvoiceAttachmentUpload as { additionalProperties: boolean; required?: string[]; properties: object };
+    expect(upload.additionalProperties).toBe(false);
+    expect(upload.required).toEqual(["datei"]);
+    expect(Object.keys(upload.properties)).toEqual(["datei"]);
+    const remove = paths["/rechnungen/{id}/anhaenge/{anhangId}"]!.delete!;
+    expect(remove.security).toEqual([{ token: ["rechnungen:entwuerfe"] }]);
+    expect(Object.keys(remove.responses)).toEqual(expect.arrayContaining(["204", "404", "409"]));
+    // Der Beleg-Upload behält seine Formate
+    const belege = paths["/belege"]!.post!.requestBody!.content["multipart/form-data"]!;
+    expect(belege.encoding.datei!.contentType).toMatch(/image\/jpeg/);
+  });
+
+  it("jede Vorlage im Pfad ist als Pfadparameter beschrieben, auch {anhangId}", () => {
+    const paths = doc.paths as Record<string, Record<string, { parameters?: { name: string; in: string }[] }>>;
+    for (const [path, operations] of Object.entries(paths)) {
+      const expected = [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) => name);
+      for (const [method, op] of Object.entries(operations)) {
+        const declared = (op.parameters ?? []).filter((p) => p.in === "path").map((p) => p.name);
+        expect(declared, `${method.toUpperCase()} ${path}`).toEqual(expected);
+      }
+    }
+  });
+
   it("Listen haben Query-Parameter mit Grenzen", () => {
     const list = (doc.paths["/rechnungen"] as { get: { parameters: { name: string; in: string; schema: Record<string, unknown> }[] } }).get;
     const names = list.parameters.map((p) => p.name);

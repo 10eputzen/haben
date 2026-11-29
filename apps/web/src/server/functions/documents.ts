@@ -17,11 +17,12 @@ import {
   documentInputSchema,
   documentNavigation,
   dauerbelegName,
+  formularansicht,
   duplicateDocument,
   getDocument,
   supplierCategory,
   supplierPayment,
-  listDocuments,
+  belegliste,
   MAX_DOCUMENT_SIZE,
   queueExtraction,
   queueOverview,
@@ -50,6 +51,7 @@ import { eq } from "drizzle-orm";
 import { UserError } from "../errors.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
+import { beleglisteSchema } from "../../lib/belegliste.ts";
 
 /** KI-Auslesung läuft nach der Antwort weiter; Fehler landen am Beleg. */
 const inBackground = (work: Promise<void>) => void work.catch((error) => console.error("Belegauslesung", error));
@@ -59,11 +61,12 @@ const categoryOptions = (kontenrahmen: Kontenrahmen) => BELEGKATEGORIEN.map((val
 
 export const getDocuments = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .handler(async ({ context }) => {
+  .validator(beleglisteSchema)
+  .handler(async ({ data, context }) => {
     // Postfach für Belege per E-Mail ist eine Einstellung des Inhabers
     const inbox = context.user.role === "inhaber" ? await loadInboxSettings() : null;
     return {
-      documents: await listDocuments(),
+      ...(await belegliste(data, (await loadCompany()).kontenrahmen)),
       aiAvailable: extractionAvailable(),
       queue: await queueOverview(),
       inbox: inbox?.enabled ? { username: inbox.username, folder: inbox.folder, lastRunAt: inbox.lastRunAt, lastError: inbox.lastError } : null,
@@ -76,10 +79,12 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const result = await getDocument(data);
     if (!result) throw notFound();
-    // Rohdaten der Auslesung bleiben auf dem Server
-    const { extraction: _extraction, ...document } = result.document;
-    const [asset] = await db.select({ id: schema.assets.id }).from(schema.assets).where(eq(schema.assets.documentId, data));
     const company = await loadCompany();
+    // Das Formular kennt noch Kategorie und Privatanteil am Beleg (#1975): die Positionen in dieser Form, sonst als Aufteilung
+    const ansicht = formularansicht(result.document, result.positionen, (category) => (category ? company.privateShares[category] : undefined));
+    // Rohdaten der Auslesung bleiben auf dem Server
+    const { extraction: _extraction, ...document } = ansicht.document;
+    const [asset] = await db.select({ id: schema.assets.id }).from(schema.assets).where(eq(schema.assets.documentId, data));
     const { cancellation, reentryId } = await documentCancellation(data);
     return {
       document,
@@ -96,12 +101,12 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       // Bestätigter Umfang einschließlich ganzer Aufteilungen; der Storno prüft ihn erneut in seiner Transaktion.
       cancellationAllocations: result.document.lockedAt && !cancellation && result.document.payment === "bank" ? await documentBankAllocations(data) : [],
       // Was gegen einen Storno spricht; Bankzuordnungen werden nach ausdrücklicher Bestätigung mit aufgehoben.
-      cancellationIssues: result.document.lockedAt && !cancellation ? cancellationIssues(result.document) : [],
+      cancellationIssues: result.document.lockedAt && !cancellation ? cancellationIssues(result.document, result.positionen) : [],
       // Datum, das ein Storno heute bekäme: im noch offenen Zeitraum der Belegbuchung oder heute
       cancellationDate: result.document.lockedAt && !cancellation ? await plannedCancellationDate(data, today()) : null,
       today: today(),
       // Vor und zurück in der Reihenfolge der Belegliste
-      navigation: documentNavigation(await listDocuments(), data),
+      navigation: await documentNavigation(data),
       assetId: asset?.id ?? null,
       privateShares: company.privateShares,
       rechtsform: company.rechtsform,
@@ -109,9 +114,9 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       ohneVorsteuerabzug: company.ohneVorsteuerabzug,
       tageskurs: company.tageskurs,
       amounts: result.amounts,
-      splits: result.splits,
+      splits: ansicht.splits,
       // Je Hinweis das Feld, an dem er liegt: Die Seite klappt „Weitere Angaben“ dafür auf
-      issues: result.document.lockedAt ? [] : bookingIssueList(result.document, result.amounts, today(), result.splits, company.rechtsform),
+      issues: result.document.lockedAt ? [] : bookingIssueList(result.document, result.amounts, today(), result.positionen, company.rechtsform),
       // Andere Belege desselben Lieferanten mit derselben Rechnungsnummer: Hinweis auf eine mögliche Dublette (#1314)
       gleicheNummer: await belegeMitGleicherNummer(result.document),
       // Bisherige Kategorie und Bezahlung des Lieferanten als Hinweis am Feld, nur solange der Beleg offen ist (#295)

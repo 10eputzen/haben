@@ -12,13 +12,14 @@ import {
   type Prozent,
   type VatPeriod,
 } from "@haben/core";
-import { and, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { entnahmeZeilen } from "./entnahme-zeilen.ts";
 import { gutschriftAnteile } from "./gutschrift.ts";
 import { ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
 import { vorsteuerNachLeistungsdatum } from "./vorsteuer-leistungsdatum.ts";
 import type { InputTaxSource, ReverseChargeSource, IgErwerbSource } from "./vat-figures.ts";
+import { belegKategorieSql } from "../../db/beleg-kategorie.ts";
 
 /** Vorsteuer-Nebenbuch: Originalsteuer und historisch festgehaltene Abzugsanteile, unabhängig von heutigen Firmendaten. */
 export async function vorsteuerAusBelegen(period: VatPeriod, q: Db | Tx) {
@@ -94,7 +95,7 @@ export async function vorsteuerAusBelegen(period: VatPeriod, q: Db | Tx) {
 /** Gebuchte Originalbeträge und Gegenbuchungen im angefragten Zeitraum. */
 async function belegBetraege(period: VatPeriod, q: Db | Tx) {
   const { start, end } = periodRange(period);
-  // Belege nach Belegdatum; ein Storno (#237) zählt mit umgekehrtem Vorzeichen im Monat des Stornos (§ 17 Abs. 1 UStG)
+  // Belege nach Buchungstag; ein Storno (#237) zählt mit umgekehrtem Vorzeichen im Monat des Stornos (§ 17 Abs. 1 UStG)
   const documentColumns = {
     documentId: schema.documents.id,
     supplier: schema.documents.supplierName,
@@ -108,20 +109,19 @@ async function belegBetraege(period: VatPeriod, q: Db | Tx) {
     vorsteuerAnteil: schema.documents.vorsteuerAnteil,
     satzAnteil: schema.documentAmounts.vorsteuerAnteil,
     reverseCharge: schema.documents.reverseCharge,
-    category: schema.documents.category,
+    category: belegKategorieSql(schema.documents.id, schema.documents.category),
   };
+  // Am Buchungstag wie das Journal: bei § 13b der Tag, an dem die Steuer entsteht (#2137), sonst das Belegdatum
+  const buchungstag = sql<string>`coalesce(${schema.journalEntries.date}, ${schema.documents.documentDate})`;
   const booked = await q
-    .select({ ...documentColumns, date: schema.documents.documentDate })
+    .select({ ...documentColumns, date: buchungstag })
     .from(schema.documentAmounts)
     .innerJoin(schema.documents, eq(schema.documents.id, schema.documentAmounts.documentId))
-    .where(
-      and(
-        eq(schema.documents.status, "gebucht"),
-        gte(schema.documents.documentDate, start),
-        lt(schema.documents.documentDate, end),
-        isNull(schema.documents.lexofficeVoucherId),
-      ),
-    );
+    .leftJoin(
+      schema.journalEntries,
+      and(eq(schema.journalEntries.sourceType, "document"), eq(schema.journalEntries.sourceId, schema.documents.id), isNull(schema.journalEntries.reversesId)),
+    )
+    .where(and(eq(schema.documents.status, "gebucht"), gte(buchungstag, start), lt(buchungstag, end), isNull(schema.documents.lexofficeVoucherId)));
   const cancelled = await q
     .select({ ...documentColumns, date: schema.documentCancellations.date })
     .from(schema.documentAmounts)

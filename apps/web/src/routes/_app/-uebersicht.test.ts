@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
 vi.mock("../../server/functions/backup.ts", () => ({}));
 vi.mock("../../server/functions/invoices.ts", () => ({}));
 vi.mock("../../server/functions/vat.ts", () => ({}));
+vi.mock("../../server/functions/liquiditaet.ts", () => ({}));
 vi.mock("../../server/functions/finanzamt.ts", () => ({ markPostfachDocument: () => undefined }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
@@ -49,6 +50,7 @@ function fixture() {
     companyName: "Musterfirma",
     mode: "simuliert",
     ustIdUngueltig: [] as { contactId: string; kontakt: string; nummer: string; meldung: string }[],
+    fristenUeberfaellig: [] as { id: string; titel: string; datum: string; link: string }[],
     invoices: {
       openTotal: 0,
       openCount: 0,
@@ -84,9 +86,11 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
   it("bei Regelbesteuerung bleiben Voranmeldung, Fälligkeit, Aufgabe und ERiC-Hinweis sichtbar", () => {
     state.data.kleinunternehmer = false;
     (state.data.invoices as { revenuePreviousMonth: number }).revenuePreviousMonth = 100000;
+    // Frist in der Zukunft, sonst stünde „überfällig“ da
+    state.data.dueDate = "2099-01-10";
     const html = render();
     expect(html).toContain("Voranmeldung Oktober 2026 senden");
-    expect(html).toContain("Voranmeldung fällig 10.11.2026");
+    expect(html).toContain("Voranmeldung fällig 10.01.2099");
     expect(html).toContain("USt-Zahllast Oktober 2026");
     expect(html).toContain(hinweis);
   });
@@ -108,7 +112,7 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
     expect(html).toContain("Letzte Voranmeldungen");
     expect(html).toContain("19,00");
     expect(html).not.toContain("Voranmeldung Oktober 2026 senden");
-    expect(html).not.toContain("Voranmeldung fällig");
+    expect(html).not.toMatch(/Voranmeldung (über)?fällig/);
     // Weg 2 aus #1857: Der Zeitraum bleibt, wie er ist, die Übersicht sagt aber, dass er abgegeben ist
     expect(html).toContain("Voranmeldung Oktober 2026 · abgegeben");
   });
@@ -118,7 +122,7 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
     const html = render();
     expect(html).toContain("Umsatzsteuer September 2026 nicht bezahlt");
     expect(html).not.toContain("Voranmeldung Oktober 2026 senden");
-    expect(html).not.toContain("Voranmeldung fällig");
+    expect(html).not.toMatch(/Voranmeldung (über)?fällig/);
   });
 
   it.each([1900, -1900])("berechnete Steuerbeträge bleiben auch ohne reguläre Abgabepflicht sichtbar (%i Cent)", (amount) => {
@@ -128,7 +132,7 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
     expect(html).toContain("19,00");
     expect(html).toContain("/umsatzsteuer/$zeitraum");
     expect(html).not.toContain("Voranmeldung Oktober 2026 senden");
-    expect(html).not.toContain("Voranmeldung fällig");
+    expect(html).not.toMatch(/Voranmeldung (über)?fällig/);
   });
 });
 

@@ -1200,6 +1200,58 @@ test("Sondergebiete: tatsächlichen Leistungsort in Rechnung, Angebot und Serie 
   await sondergebietsLeistungsortPruefen(page);
 });
 
+test("PDF-Vorschau: ohne PDF-Anzeige im Browser eine Karte statt des leeren Rahmens, „PDF öffnen“ auch am Desktop (#2113)", async ({ browser }) => {
+  // Rechnung und Angebot hat dieser Abschnitt schon festgeschrieben; dazu ein Beleg als PDF
+  await go("/belege");
+  await page
+    .locator("input[type=file][multiple]")
+    .setInputFiles([{ name: "vorschau-beleg.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Vorschau") }]);
+  await expect(page.getByText("vorschau-beleg.pdf: abgelegt.")).toBeVisible();
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const seiten: [string, string][] = [];
+  try {
+    const [rechnung] = await sql`select id from invoices where status = 'final' and kind = 'rechnung' order by number limit 1`;
+    const [angebot] = await sql`select id from quotes where status = 'final' order by number limit 1`;
+    const [beleg] = await sql`select id from documents where filename = 'vorschau-beleg.pdf'`;
+    seiten.push(
+      [`/rechnungen/${rechnung!.id}`, `/api/rechnung/${rechnung!.id}/pdf`],
+      [`/angebote/${angebot!.id}`, `/api/angebot/${angebot!.id}`],
+      [`/belege/${beleg!.id}`, `/api/beleg/${beleg!.id}`],
+    );
+  } finally {
+    await sql.end();
+  }
+  for (const anzeige of [false, true]) {
+    const context = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 1280, height: 900 } });
+    // Wie Chrome mit „PDFs herunterladen“ bzw. ein Browser mit eingebauter Anzeige (HTML, „PDF viewing support“)
+    await context.addInitScript((wert) => Object.defineProperty(Navigator.prototype, "pdfViewerEnabled", { get: () => wert, configurable: true }), anzeige);
+    const seite = await context.newPage();
+    // Ohne Anzeige lädt die Seite das PDF gar nicht erst, sonst lädt der Browser es womöglich herunter
+    const geladen: string[] = [];
+    seite.on("request", (anfrage) => {
+      if (/\/api\/(rechnung|angebot|beleg)\//.test(anfrage.url())) geladen.push(new URL(anfrage.url()).pathname);
+    });
+    for (const [url, pdf] of seiten) {
+      await gehe(seite, url);
+      const vorschau = seite.getByRole("region", { name: "PDF" });
+      await expect(vorschau.getByRole("link", { name: "PDF öffnen" }), url).toBeVisible();
+      await expect(vorschau.getByRole("link", { name: "PDF öffnen" })).toHaveAttribute("href", pdf);
+      await expect(vorschau.getByRole("link", { name: "PDF öffnen" })).toHaveAttribute("target", "_blank");
+      // Herunterladen steht in beiden Fällen nur im Seitenkopf, bei Rechnung und Angebot als „PDF herunterladen“, beim Beleg als „Original herunterladen“
+      await expect(vorschau.getByRole("link", { name: /herunterladen/ })).toHaveCount(0);
+      await expect(seite.locator(".page-head").locator(`a[href="${pdf}?download"]`)).toBeVisible();
+      if (anzeige) {
+        await expect(vorschau.locator("iframe")).toHaveAttribute("src", `${pdf}#view=Fit`);
+      } else {
+        await expect(vorschau.locator("iframe")).toHaveCount(0);
+        await expect(vorschau).toContainText("Dein Browser zeigt das PDF hier nicht an.");
+      }
+    }
+    if (!anzeige) expect(geladen).toEqual([]);
+    await context.close();
+  }
+});
+
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
 });

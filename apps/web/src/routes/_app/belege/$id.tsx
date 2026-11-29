@@ -63,10 +63,13 @@ function DocumentPage() {
           <div className="eyebrow">
             <Link to="/belege">Belege</Link> › {doc.filename}
           </div>
-          <h1>{doc.supplierName || "Neuer Beleg"}</h1>
+          {/* Status neben dem Titel wie bei Rechnung und Angebot (DESIGN.md › Seitenkopf); am Handy bricht er darunter */}
+          <div className="title-with-status">
+            <h1>{doc.supplierName || "Neuer Beleg"}</h1>
+            <DocumentStatus status={doc.status} extractionStatus={doc.extractionStatus} cancelled={data.cancellation !== null} />
+          </div>
         </div>
         <div className="actions">
-          <DocumentStatus status={doc.status} extractionStatus={doc.extractionStatus} cancelled={data.cancellation !== null} />
           <BelegBlaettern navigation={navigation} go={go} />
           {data.assetId && (
             <Link to="/anlagen/$id" params={{ id: data.assetId }} className="btn">
@@ -113,7 +116,8 @@ function BelegMeldungen({ data, inhaber, geprueft }: { data: Detail; inhaber: bo
   return (
     <>
       {data.sepaTransfers.map((t) => (
-        <div key={t.endToEndId} className="banner" role="status">
+        // Eine Auskunft, keine Warnung: Es fehlt nichts, bis der Bankabgleich die Abbuchung zuordnet
+        <div key={t.endToEndId} className="banner banner-info" role="status">
           <Icon name="bank" />
           <span>
             Überweisung erzeugt am {formatDateTime(t.createdAt)}: {formatEuro(t.amount)}

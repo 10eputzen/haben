@@ -111,6 +111,17 @@ export function documentFieldErrors(
   };
 }
 
+/**
+ * Kurs, den das Formular speichert: keinen, solange der beim Öffnen übernommene USt-Kurs unverändert im Feld steht. Der
+ * Server ermittelt ihn dann neu; hat Haben den Beleg inzwischen auf einen anderen Kurs umgestellt (neuer Kurs, Monat der
+ * Leistung), würde der alte sonst als eigener Kurs gespeichert (#2138). Wie der Rechnungseditor, der einen USt-Kurs gar
+ * nicht ins Feld schreibt.
+ */
+export function kursFuerSpeichern(f: Pick<DocumentFields, "exchangeRate" | "exchangeRateGeladen">): string | null {
+  const unveraendert = f.exchangeRateGeladen !== null && parseExchangeRate(f.exchangeRate) === parseExchangeRate(f.exchangeRateGeladen);
+  return unveraendert ? null : f.exchangeRate;
+}
+
 /** Was saveDocument als Beleg bekommt */
 export function documentInput(f: DocumentFields, figures: DocumentFigures, splitting: boolean, ownAccounts: Detail["ownAccounts"]) {
   const { category, exchangeRate, assetMethod } = f;
@@ -134,7 +145,7 @@ export function documentInput(f: DocumentFields, figures: DocumentFigures, split
     erstattetBezahltes: gross !== null && gross < 0 && f.payment === "bank" ? f.erstattetBezahltes : false,
     reverseCharge: f.reverseCharge,
     currency: figures.currencyCode,
-    exchangeRate: foreign ? exchangeRate : null,
+    exchangeRate: foreign ? kursFuerSpeichern(f) : null,
     exchangeRateDate: foreign && exchangeRate.trim() && f.exchangeRateDate ? f.exchangeRateDate : null,
     asset:
       category === "anlage"

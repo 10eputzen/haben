@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
   createTextBlock,
+  deleteTextBlock,
   listContactChoices,
   listTextBlocks,
   setTextBlockArchived,
@@ -31,5 +32,14 @@ export const archiveTextBlock = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.uuid(), archived: z.boolean() }))
   .handler(async ({ data, context }) => {
     await setTextBlockArchived(context.user.id, data.id, data.archived);
+    return { ok: true };
+  });
+
+/** Endgültig löschen (#1896); wer den Baustein behalten will, archiviert ihn */
+export const removeTextBlock = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid() }))
+  .handler(async ({ data, context }) => {
+    await deleteTextBlock(context.user.id, data.id);
     return { ok: true };
   });

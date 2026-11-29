@@ -1,12 +1,11 @@
-import { inCents } from "@haben/core";
+import { inBasisPoints, inCents } from "@haben/core";
 import { z } from "zod";
-import { documentReferenceSchema, MAX_DOCUMENT_SIZE } from "../belege/index.ts";
+import { documentReferenceSchema } from "../belege/index.ts";
+import { MAX_DOCUMENT_MB } from "./http.ts";
 import { documentTaxShape } from "./document-tax-schema.ts";
 import { CENTS, isoDate, page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
 /* Schemas der REST-API für Belege: Upload, Liste und Detail. Gemeinsame Bausteine kommen aus schemas.ts. */
-
-const MB = MAX_DOCUMENT_SIZE / 1024 / 1024;
 
 /** Formate wie beim Upload unter Belege; Haben erkennt sie am Inhalt, nicht am Namen oder am angegebenen Typ */
 export const DOCUMENT_MEDIA_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "application/xml", "text/xml"] as const;
@@ -20,7 +19,9 @@ export const documentUploadSchema = z
     datei: z
       .file()
       .optional()
-      .describe(`Der Beleg: PDF, JPEG, PNG, WebP, HEIC oder E-Rechnungs-XML (XRechnung, ZUGFeRD), höchstens ${MB} MB; statt dessen auch im Feld file`),
+      .describe(
+        `Der Beleg: PDF, JPEG, PNG, WebP, HEIC oder E-Rechnungs-XML (XRechnung, ZUGFeRD), höchstens ${MAX_DOCUMENT_MB} MB; statt dessen auch im Feld file`,
+      ),
     // Paperless-ngx hängt die Datei in seiner Webhook-Aktion fest unter „file“ an (#104); eine Datei je Anfrage
     file: z.file().optional().describe("Wie datei, für Werkzeuge mit festem Feldnamen wie die Webhook-Aktion von Paperless-ngx; nur eines von beiden"),
     dateiname: z
@@ -63,7 +64,7 @@ const documentSummaryShape = {
   supplierName: z.string().describe("Lieferant, leer bis ausgelesen oder eingetragen"),
   invoiceNumber: z.string(),
   documentDate: isoDate.nullable().describe("Belegdatum"),
-  category: z.string().nullable().describe("Kategorie der Ausgabe, z. B. software"),
+  category: z.string().nullable().describe("Kategorie der Ausgabe, z. B. software; null bei mehreren Kategorien (siehe lines in der Einzelansicht)"),
   currency: z.string(),
   gross: inCents(z.number().int()).describe(`Brutto in Euro; ${CENTS}`),
   externalSource: z.string().nullable(),
@@ -94,6 +95,22 @@ export const documentSchema = z
     net: inCents(z.number().int()).describe(`Netto in Euro; ${CENTS}`),
     tax: inCents(z.number().int()).describe(`Steuer in Euro; ${CENTS}`),
     ...documentTaxShape,
+    lines: z
+      .array(
+        z.object({
+          category: z
+            .string()
+            .nullable()
+            .describe("Kategorie der Position, z. B. software; privatentnahme für einen Privatanteil; null, solange nicht zugeordnet"),
+          description: z.string().describe("Freie Beschreibung der Position; leer ohne"),
+          taxRate: inBasisPoints(z.number().int()).describe("Steuersatz in Basispunkten, 1900 = 19 %"),
+          net: inCents(z.number().int()).describe(`Netto in Euro; ${CENTS}`),
+          tax: inCents(z.number().int()).describe(`Anteil an der Steuer des Satzes in Euro; ${CENTS}`),
+        }),
+      )
+      .describe(
+        "Positionen des Belegs (Kontierung); je Satz ergeben sie Netto und Steuer aus amounts. Ein gebuchter Beleg aus der Zeit vor den Positionen hat eine je Satz",
+      ),
     issues: z.array(z.string()).describe("Was vor dem Buchen noch fehlt; leer, wenn bereit oder gebucht"),
     replacedById: z.uuid().nullable().describe("Bei einem stornierten Beleg: der neu erfasste Beleg mit derselben Datei"),
     replacesId: z.uuid().nullable().describe("Bei einer Neuerfassung: der stornierte Beleg, den dieser ersetzt"),

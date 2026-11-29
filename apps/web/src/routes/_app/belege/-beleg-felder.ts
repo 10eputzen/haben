@@ -81,6 +81,8 @@ function useSteuerFields(doc: Detail["document"], issues: Detail["issues"]) {
   const [currency, setCurrency] = useState(doc.currency);
   const [exchangeRate, setExchangeRate] = useState(doc.exchangeRate ? formatExchangeRate(doc.exchangeRate) : "");
   const [exchangeRateDate, setExchangeRateDate] = useState(doc.exchangeRateSource === "ust" ? "" : (doc.exchangeRateDate ?? ""));
+  // Der übernommene USt-Kurs beim Öffnen: steht er unverändert im Feld, schickt das Formular keinen Kurs (#2138)
+  const [exchangeRateGeladen] = useState(doc.exchangeRateSource === "ust" ? doc.exchangeRate : null);
   // „Weitere Angaben“ stehen offen, wo sie gebraucht werden: bei Fremdwährung (Kurs) und wenn ein Hinweis „Vor dem Buchen“ an
   // einem Feld darin liegt, etwa an der USt-IdNr. beim Erwerb
   const [weitereOffen, setWeitereOffen] = useState(() => doc.currency !== "EUR" || issues.some((issue) => inWeitereAngaben(issue.feld)));
@@ -99,6 +101,7 @@ function useSteuerFields(doc: Detail["document"], issues: Detail["issues"]) {
     setExchangeRate,
     exchangeRateDate,
     setExchangeRateDate,
+    exchangeRateGeladen,
     weitereOffen,
     setWeitereOffen,
   };

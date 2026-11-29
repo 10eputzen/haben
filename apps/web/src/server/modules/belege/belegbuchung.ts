@@ -6,10 +6,12 @@ import {
   type Kontenrahmen,
   type PostingLine,
   type Rechtsform,
+  buchungstagBeleg,
   vorsteuerWartetAufAusfuehrung,
 } from "@haben/core";
 import type { schema } from "../../db/index.ts";
-import { splitLines, type DocumentSplit } from "./splits.ts";
+import { belegKategorie, einzigePosition, privatteil, type Belegposition } from "./positionen.ts";
+import { splitLines } from "./splits.ts";
 
 /*
  * Buchungszeilen eines Belegs: beim Buchen und beim Storno (Gegenbuchung im heutigen Format, wenn es auf jedem Konto
@@ -35,12 +37,25 @@ export function belegSummen(doc: Pick<Document, "reverseCharge">, amounts: Amoun
 }
 
 /**
+ * Wunschtag der Buchung: der Tag, an dem die Steuer entsteht (buchungstagBeleg, bei § 13b nach der Leistung, #2137), nur
+ * bei Belegen über die Bank. Bar und privat ist der Beleg mit der Buchung bezahlt; mit ihr wanderte die Zahlung, und
+ * Kassenbuch und EÜR (Abfluss, § 11 Abs. 2 EStG) liefen vom Journal weg. Eine Gutschrift berichtigt im Zeitraum der
+ * Änderung (§ 17 Abs. 1 UStG), also beim Belegdatum. Lässt sich am Wunschtag nicht buchen (datumGesperrt), nimmt der
+ * Aufrufer das Belegdatum.
+ */
+export function belegBuchungstag(doc: Document): string {
+  const belegdatum = doc.documentDate!;
+  if (doc.payment !== "bank" || doc.gross < 0) return belegdatum;
+  return buchungstagBeleg({ belegdatum, leistungVon: doc.serviceFrom, leistungBis: doc.serviceTo, reverseCharge: doc.reverseCharge });
+}
+
+/**
  * Die Leistung ist beim Buchen noch nicht ausgeführt (#693): Die Vorsteuer kommt auf das Zwischenkonto und wird im Monat
  * der Ausführung frei, bei Zahlung vorher mit der Zahlung (umsatzsteuer/vorsteuer-freigabe.ts). Nur über die Bank: bar
  * und privat ist der Beleg mit der Buchung bezahlt, da gäbe es kein Ereignis, das sie nachzieht. Welche Belege
  * überhaupt warten, sagt vorsteuerWartetAufAusfuehrung.
  */
-export function leistungNochNichtAusgefuehrt(doc: Document): boolean {
+export function leistungNochNichtAusgefuehrt(doc: Document, positionen: readonly Belegposition[]): boolean {
   return (
     doc.payment === "bank" &&
     vorsteuerWartetAufAusfuehrung({
@@ -48,56 +63,60 @@ export function leistungNochNichtAusgefuehrt(doc: Document): boolean {
       leistungVon: doc.serviceFrom,
       leistungBis: doc.serviceTo,
       reverseCharge: doc.reverseCharge,
-      category: doc.category,
+      category: belegKategorie(positionen),
       gross: doc.gross,
       erstattetBezahltes: doc.erstattetBezahltes,
     })
   );
 }
 
-/** Die Zeilen der Belegbuchung; `vorsteuerAbzug` wie am Beleg festgehalten (Kleinunternehmer ziehen keine Vorsteuer ab) */
+/**
+ * Die Zeilen der Belegbuchung aus den Positionen (#1975); `vorsteuerAbzug` wie am Beleg festgehalten (Kleinunternehmer
+ * ziehen keine Vorsteuer ab). Eine betriebliche Kontierung neben Entnahmen bucht wie ein Beleg mit einer Kategorie
+ * (documentPosting), auch für Anlagen, Einfuhrumsatzsteuer und Erwerb; mehrere wie eine Aufteilung (documentSplitPosting).
+ */
 export function belegZeilen(
   doc: Document,
   amounts: Amount[],
-  splits: DocumentSplit[],
+  positionen: readonly Belegposition[],
   books: { kontenrahmen: Kontenrahmen; rechtsform: Rechtsform },
   vorsteuerAbzug: boolean | number,
-  /** Eigene Sachkonten (#270): ID → Nummer; ein Beleg oder eine Zeile mit eigenem Konto bucht dort statt auf das Konto der Kategorie */
+  /** Eigene Sachkonten (#270): ID → Nummer; eine Position mit eigenem Konto bucht dort statt auf das Konto der Kategorie */
   eigene: ReadonlyMap<string, string> = new Map(),
 ): PostingLine[] {
   const totals = belegSummen(doc, amounts);
+  const eine = einzigePosition(positionen);
+  const spaeter = leistungNochNichtAusgefuehrt(doc, positionen);
+  if (!eine) {
+    return documentSplitPosting(
+      totals,
+      splitLines(positionen, eigene),
+      books.kontenrahmen,
+      books.rechtsform,
+      doc.payment,
+      vorsteuerAbzug,
+      // ig_erwerb lehnt splitBookingIssues mit Aufteilung ab; § 13b (#508) bucht je Zeile mit RC13bEU bzw. RC13bDrittland
+      doc.reverseCharge === "eu" || doc.reverseCharge === "drittland" ? doc.reverseCharge : null,
+      // Gutschrift, die bereits Bezahltes erstattet: Vorsteuerminderung erst mit dem Ausgleich (#786)
+      doc.erstattetBezahltes,
+      // Leistung beim Buchen noch nicht ausgeführt: Vorsteuer auf das Zwischenkonto bis zur Freigabe oder Zahlung (#693)
+      spaeter,
+    );
+  }
   // Anlage: auf das Anlagekonto statt in den Aufwand; ohne Vorsteuerabzug gehört die Steuer zu den Anschaffungskosten
-  const asset = doc.category === "anlage" ? doc.asset : null;
-  const eigenesKonto = doc.ownAccountId ? eigene.get(doc.ownAccountId) : undefined;
-  const assetAccountNo = asset ? assetAccount(asset.kind, asset.method, books.kontenrahmen) : eigenesKonto;
-  // Aufgeteilt (#271): eine Buchung mit einer Aufwandszeile je Kategorie; sonst über die Kategorie des Belegs
-  const spaeter = leistungNochNichtAusgefuehrt(doc);
-  return splits.length > 0
-    ? documentSplitPosting(
-        totals,
-        splitLines(splits, eigene),
-        books.kontenrahmen,
-        books.rechtsform,
-        doc.payment,
-        vorsteuerAbzug,
-        // ig_erwerb lehnt splitBookingIssues mit Aufteilung ab; § 13b (#508) bucht je Zeile mit RC13bEU bzw. RC13bDrittland
-        doc.reverseCharge === "eu" || doc.reverseCharge === "drittland" ? doc.reverseCharge : null,
-        // Gutschrift, die bereits Bezahltes erstattet: Vorsteuerminderung erst mit dem Ausgleich (#786)
-        doc.erstattetBezahltes,
-        // Leistung beim Buchen noch nicht ausgeführt: Vorsteuer auf das Zwischenkonto bis zur Freigabe oder Zahlung (#693)
-        spaeter,
-      )
-    : documentPosting(
-        totals,
-        doc.category as ExpenseCategory,
-        books.kontenrahmen,
-        books.rechtsform,
-        doc.payment,
-        vorsteuerAbzug,
-        assetAccountNo,
-        doc.privateShare,
-        doc.reverseCharge,
-        doc.erstattetBezahltes,
-        spaeter,
-      );
+  const asset = eine.category === "anlage" ? doc.asset : null;
+  const eigenesKonto = eine.ownAccountId ? eigene.get(eine.ownAccountId) : undefined;
+  return documentPosting(
+    totals,
+    eine.category as ExpenseCategory,
+    books.kontenrahmen,
+    books.rechtsform,
+    doc.payment,
+    vorsteuerAbzug,
+    asset ? assetAccount(asset.kind, asset.method, books.kontenrahmen) : eigenesKonto,
+    privatteil(doc, positionen),
+    doc.reverseCharge,
+    doc.erstattetBezahltes,
+    spaeter,
+  );
 }

@@ -13,7 +13,7 @@ import {
 import { and, asc, eq, gt, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { loadCompany, type Company } from "../stammdaten/index.ts";
-import { db, schema, type Tx } from "../../db/index.ts";
+import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadOwnAccountParents, refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { accountName, herkunftVerweise } from "./journal.ts";
 import { UserError } from "../../errors.ts";
@@ -44,6 +44,43 @@ export interface Posting {
 }
 
 /**
+ * Warum sich an diesem Tag nichts buchen lässt; null = es geht. Dieselben Regeln prüft post() vor jeder Buchung; wer einen
+ * Buchungstag wählt (Belege mit § 13b, #2137), weicht damit vorher auf einen anderen aus, statt am Fehler zu scheitern.
+ */
+export async function datumGesperrt(q: Db | Tx, books: Pick<Books, "kontenrahmen">, date: string): Promise<string | null> {
+  // Abgeschlossene Jahre nehmen nichts mehr an; die Datenbank prüft dasselbe noch einmal (drizzle/0098)
+  const year = Number(date.slice(0, 4));
+  const [closed] = await q.select({ year: schema.yearClosings.year }).from(schema.yearClosings).where(eq(schema.yearClosings.year, year));
+  if (closed) return `Das Jahr ${year} ist abgeschlossen; Buchungen mit Datum darin sind nicht mehr möglich.`;
+  // Ein Jahr hat genau einen Kontenrahmen. Nach einem Wechsel zum Jahreswechsel stünde eine Buchung ins Vorjahr
+  // (Storno einer Zuordnung, rückdatierte Rechnung) sonst mit Kontonummern des neuen Rahmens zwischen denen des alten.
+  const [other] = await q
+    .select({ kontenrahmen: schema.journalEntries.kontenrahmen })
+    .from(schema.journalEntries)
+    .where(
+      and(
+        gte(schema.journalEntries.date, `${year}-01-01`),
+        lt(schema.journalEntries.date, `${year + 1}-01-01`),
+        ne(schema.journalEntries.kontenrahmen, books.kontenrahmen),
+      ),
+    )
+    .limit(1);
+  if (other) {
+    return `Das Jahr ${year} ist im Kontenrahmen ${other.kontenrahmen} gebucht, eingestellt ist jetzt ${books.kontenrahmen}. In dieses Jahr lässt sich nach dem Wechsel nichts mehr buchen.`;
+  }
+  // Mit einer Eröffnung beginnen die Bücher; davor gebucht, zählten die übernommenen Salden doppelt
+  const [opening] = await q
+    .select({ date: schema.journalEntries.date })
+    .from(schema.journalEntries)
+    .where(and(eq(schema.journalEntries.sourceType, OPENING_SOURCE), gt(schema.journalEntries.date, date)))
+    .limit(1);
+  if (opening) {
+    return `Die Bücher beginnen am ${opening.date.slice(8, 10)}.${opening.date.slice(5, 7)}.${opening.date.slice(0, 4)} mit der Eröffnung; davor lässt sich nichts buchen.`;
+  }
+  return null;
+}
+
+/**
  * Bucht und schreibt fest: Buchung anlegen, Zeilen anlegen, sperren. Beim Sperren prüft die Datenbank Soll = Haben und
  * setzt das Siegel (drizzle/0058, 0063); eine Buchung, die bis zum Commit nicht gesperrt ist, lehnt sie ab (0065).
  *
@@ -52,10 +89,9 @@ export interface Posting {
  * dazwischen geändert, und die Buchung wird abgelehnt statt mit veralteten Einstellungen festgeschrieben.
  */
 export async function post(tx: Tx, books: Books, posting: Posting): Promise<string> {
-  // Abgeschlossene Jahre nehmen nichts mehr an; die Datenbank prüft dasselbe noch einmal (drizzle/0098)
-  const closedYear = Number(posting.date.slice(0, 4));
-  const [closed] = await tx.select({ year: schema.yearClosings.year }).from(schema.yearClosings).where(eq(schema.yearClosings.year, closedYear));
-  if (closed) throw new LedgerError(`Das Jahr ${closedYear} ist abgeschlossen; Buchungen mit Datum darin sind nicht mehr möglich.`);
+  // Vorab mit verständlicher Meldung; ein abgeschlossenes Jahr lehnte sonst schon der Trigger beim Einfügen ab (0098)
+  const vorab = await datumGesperrt(tx, books, posting.date);
+  if (vorab) throw new LedgerError(vorab);
   const [entry] = await tx
     .insert(schema.journalEntries)
     .values({
@@ -76,36 +112,10 @@ export async function post(tx: Tx, books: Books, posting: Posting): Promise<stri
   ) {
     throw new LedgerError("Kontenrahmen, Rechtsform, Versteuerung oder Kleinunternehmer wurden gerade geändert. Bitte noch einmal buchen.");
   }
-  // Ein Jahr hat genau einen Kontenrahmen. Nach einem Wechsel zum Jahreswechsel stünde eine Buchung ins Vorjahr
-  // (Storno einer Zuordnung, rückdatierte Rechnung) sonst mit Kontonummern des neuen Rahmens zwischen denen des alten.
-  const year = posting.date.slice(0, 4);
-  const [other] = await tx
-    .select({ kontenrahmen: schema.journalEntries.kontenrahmen })
-    .from(schema.journalEntries)
-    .where(
-      and(
-        gte(schema.journalEntries.date, `${year}-01-01`),
-        lt(schema.journalEntries.date, `${Number(year) + 1}-01-01`),
-        ne(schema.journalEntries.kontenrahmen, books.kontenrahmen),
-      ),
-    )
-    .limit(1);
-  if (other) {
-    throw new LedgerError(
-      `Das Jahr ${year} ist im Kontenrahmen ${other.kontenrahmen} gebucht, eingestellt ist jetzt ${books.kontenrahmen}. In dieses Jahr lässt sich nach dem Wechsel nichts mehr buchen.`,
-    );
-  }
-  // Mit einer Eröffnung beginnen die Bücher; davor gebucht, zählten die übernommenen Salden doppelt
-  const [opening] = await tx
-    .select({ date: schema.journalEntries.date })
-    .from(schema.journalEntries)
-    .where(and(eq(schema.journalEntries.sourceType, OPENING_SOURCE), gt(schema.journalEntries.date, posting.date)))
-    .limit(1);
-  if (opening) {
-    throw new LedgerError(
-      `Die Bücher beginnen am ${opening.date.slice(8, 10)}.${opening.date.slice(5, 7)}.${opening.date.slice(0, 4)} mit der Eröffnung; davor lässt sich nichts buchen.`,
-    );
-  }
+  // Noch einmal unter der Sperre der Hash-Kette, die das Einfügen genommen hat: Erst jetzt sieht die Prüfung eine Eröffnung
+  // oder Buchung, die eine andere Transaktion inzwischen festgeschrieben hat
+  const hindernis = await datumGesperrt(tx, books, posting.date);
+  if (hindernis) throw new LedgerError(hindernis);
   // Zeilen ohne Betrag fallen weg, außer sie tragen eine Bemessungsgrundlage (Anteil ohne Steuer bei Ist, #542)
   // Konten nach dem Buchungsjahr (#2043, docs/adr/kontenrahmen-ausgaben.md): Die Module kontieren mit den Konten der
   // neuesten DATEV-Ausgabe, ins Journal kommen die, die im Buchungsjahr galten. Eine Gegenbuchung im Jahr ihrer
@@ -114,7 +124,7 @@ export async function post(tx: Tx, books: Books, posting: Posting): Promise<stri
     ? await tx.select({ date: schema.journalEntries.date }).from(schema.journalEntries).where(eq(schema.journalEntries.id, posting.reversesId))
     : [];
   const kontiert = zeilenFuersJournal(books.kontenrahmen, {
-    jahr: Number(year),
+    jahr: Number(posting.date.slice(0, 4)),
     herkunft: posting.sourceType,
     ursprungsjahr: ursprung ? Number(ursprung.date.slice(0, 4)) : null,
     zeilen: posting.lines,

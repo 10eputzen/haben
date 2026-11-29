@@ -214,3 +214,54 @@ test("Der Stichtag 31.12. steht in der Adresse und bleibt beim Jahreswechsel", a
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("group", { name: "Stand der offenen Posten" })).toHaveCount(0);
 });
+
+test("Überfällige Fristen: gleich auf Fristen, Übersicht und Voranmeldung, ab dem ersten Buchungsmonat (#2103)", async () => {
+  // Nichts aus den Vorjahren ist abgegeben: Voranmeldungen ab dem ersten Buchungsmonat und die Erklärungen sind überfällig
+  await page.goto("/fristen");
+  await page.waitForLoadState("networkidle");
+  const ueberfaellig = page.getByRole("region", { name: /^Überfällig/ });
+  const zeilen = ueberfaellig.locator("tbody tr");
+  expect(await zeilen.count()).toBeGreaterThan(1);
+  await expect(ueberfaellig.locator(".status-label")).toHaveText(Array(await zeilen.count()).fill("Überfällig"));
+  await expect(zeilen.first()).toContainText(/seit \d+ Tagen/);
+  const aelteste = (await zeilen.first().getByRole("link").textContent())!;
+  const voranmeldung = zeilen.getByRole("link", { name: /^Umsatzsteuer-Voranmeldung/ }).first();
+  const zeitraum = (await voranmeldung.getAttribute("href"))!;
+
+  // Übersicht: ein Eintrag zu den Fristen, der die älteste nennt, nicht nur die Voranmeldung des letzten Zeitraums
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const aufgabe = page.locator('section[aria-labelledby="todo-heading"] a[href="/fristen"]');
+  await expect(aufgabe).toHaveCount(1);
+  await expect(aufgabe).toContainText(aelteste);
+  await expect(aufgabe).toContainText(/Fristen überfällig|Überfällig seit/);
+
+  // /umsatzsteuer öffnet den ältesten offenen Zeitraum der Fristen, und der sagt „Überfällig“
+  await page.goto("/umsatzsteuer");
+  await page.waitForLoadState("networkidle");
+  expect(new URL(page.url()).pathname).toBe(zeitraum);
+  await expect(page.locator(".page-head .status-label")).toHaveText("Überfällig");
+});
+
+/*
+ * Konten (#2106): Im Einzelunternehmen trägt die Saldenliste nichts aus dem Vorjahr vor. Die Kacheln heißen deshalb nach
+ * dem Konto statt „Offene Forderungen“ und „Offene Verbindlichkeiten“ und verweisen auf die offenen Posten von heute.
+ */
+test("Konten: Forderungen und Verbindlichkeiten heißen nach dem Konto und verweisen auf die offenen Posten", async () => {
+  await page.setViewportSize(BREITEN.desktop);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto(`/konten?jahr=${JAHR}`);
+  await page.waitForLoadState("networkidle");
+  const kennzahlen = page.getByLabel("Kennzahlen");
+  const karte = (label: string) => kennzahlen.locator(".card").filter({ has: page.locator(".kpi-label").getByText(label, { exact: true }) });
+  await expect(kennzahlen.locator(".kpi-label").getByText(/^Offene /)).toHaveCount(0);
+
+  // Im laufenden Jahr ist nichts auf 1400 und 1600 gebucht; offen sind die Rechnungen und der Beleg aus früheren Jahren
+  await expect(karte("Forderungen (1400)")).toContainText("Saldo ohne Vortrag aus dem Vorjahr");
+  await expect(karte("Forderungen (1400)").getByRole("link", { name: /^heute offen: 357,00\s€$/ })).toBeVisible();
+  const verweis = karte("Verbindlichkeiten (1600)").getByRole("link", { name: new RegExp(`^heute offen: ${BELEG.brutto}\\s€$`) });
+  await expect(karte("Verbindlichkeiten (1600)")).toContainText("Saldo ohne Vortrag aus dem Vorjahr");
+  await verweis.click();
+  await expect(page).toHaveURL(/\/auswertungen#payables$/);
+  await expect(verbindlichkeit(page)).toHaveCount(1);
+});

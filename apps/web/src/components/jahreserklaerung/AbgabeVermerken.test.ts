@@ -20,7 +20,9 @@ const VERMERKT: JahresvermerkStand = {
 };
 
 const render = (vermerkt: JahresvermerkStand) =>
-  renderToStaticMarkup(createElement(AbgabeVermerken, { art: "ust", year: 2025, today: "2026-11-13", berechnet: 123456, vermerkt }));
+  renderToStaticMarkup(
+    createElement(AbgabeVermerken, { art: "ust", year: 2025, today: "2026-11-13", berechnet: 123456, vermerkt, abweichung: null, onAbweichung: () => {} }),
+  );
 
 /** Der kompakte Kopf: alles vor dem aufklappbaren Teil */
 const kopf = (html: string) => html.slice(0, html.indexOf("<details"));

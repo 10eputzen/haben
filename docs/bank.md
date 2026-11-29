@@ -396,9 +396,9 @@ Zieht der Kunde die Korrektur ab und dann Skonto, rechnet Haben das Skonto vom g
 Bei mehreren Steuersätzen mindert das Skonto die Entgelte, die nach den Korrekturen übrig sind, nicht den Mix der Rechnung ([§ 17 Abs. 1 Satz 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html): die Minderung je Umsatz). Beispiel: Rechnung 107,00 € (100,00 € netto zu 7 %) und 119,00 € (100,00 € netto zu 19 %), Korrektur −59,50 € nur auf den 19-%-Teil, offen 166,50 €, 2 % Skonto 3,33 €, Zahlung 163,17 €. Übrig sind 107,00 € zu 7 % und 59,50 € zu 19 %; danach teilt Haben das Skonto auf: 2,00 € netto und 0,14 € Umsatzsteuer zu 7 %, 1,00 € netto und 0,19 € Umsatzsteuer zu 19 %. Nach dem Mix der Rechnung wären es rund 1,58 € und 1,75 €, also zu viel Minderung auf 19 %.
 
 - Hat eine Korrektur einen Steuersatz, den die Rechnung nicht hat, gibt es den Knopf nicht; dann teilst du den Umsatz auf und buchst den Rest einzeln.
-- So verteilt nur **Mit Korrektur … zuordnen, Rest … als Skonto**. Teilst du von Hand auf und buchst den Rest danach unter **Ausbuchen** aus, verteilt Haben das Skonto nach dem Mix der Rechnung.
+- So verteilt nur **Mit Korrektur … zuordnen, Rest … als Skonto**. Teilst du von Hand auf und buchst den Rest danach unter **Rest ausbuchen** aus, verteilt Haben das Skonto nach dem Mix der Rechnung.
 
-Einen Forderungsausfall ohne Zahlung, etwa bei Insolvenz des Kunden, buchst du auf der Seite der Rechnung unter **Ausbuchen** (siehe [Rechnungen](rechnungen.md#ausbuchen)). Hebst du die Zuordnung einer Zahlung auf, hebt Haben einen mit ihr ausgebuchten Rest mit auf.
+Einen Forderungsausfall ohne Zahlung, etwa bei Insolvenz des Kunden, buchst du auf der Seite der Rechnung unter **Rest ausbuchen** (siehe [Rechnungen](rechnungen.md#ausbuchen)). Hebst du die Zuordnung einer Zahlung auf, hebt Haben einen mit ihr ausgebuchten Rest mit auf.
 
 ### Skonto auf eigene Rechnungen
 

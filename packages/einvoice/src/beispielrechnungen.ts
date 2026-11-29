@@ -1,6 +1,7 @@
 // Beispielrechnungen aller Fälle, die Haben als E-Rechnung erzeugt: geprüft mit dem KoSIT-Validator
 // (scripts/kosit-check.ts) und als festgehaltenes XML (e-rechnung-vergleich.test.ts)
 import type { Discount } from "@haben/core";
+import { KORREKTUREN_AUS_GESAMTSTAND } from "./beispielrechnungen-korrektur.ts";
 import {
   discountLines,
   euBuyer,
@@ -24,6 +25,7 @@ const sampleDirectDebit = {
 };
 /** Bauunternehmen in Deutschland, das selbst Bauleistungen erbringt (§ 13b Abs. 5 Satz 2 UStG) */
 const bauBuyer = { ...sampleBuyer, name: "Beispielbau GmbH", ustId: "DE123456788" };
+const cO = { ...sampleSeller, adresszusatz: "c/o Musterbüro#12" };
 const orderReferences = { buyerOrder: "4500012345", sellerOrder: "AN-2026-007", despatchAdvice: "LS-0815" };
 
 /** Name → Rechnung; der Name endet auf das Format (zugferd, xr-cii, xr-ubl oder das Format selbst) */
@@ -91,11 +93,11 @@ export const BEISPIELRECHNUNGEN: Record<string, InvoiceDocument> = {
       }),
     ]),
   ),
-  // Adresszusatz (#914): BT-51 am Käufer und, als innergemeinschaftliche Lieferung, BT-76 in der Lieferanschrift
+  // Adresszusatz: BT-51 am Käufer (#914), als innergemeinschaftliche Lieferung BT-76, BT-36 an der eigenen Firma (#923)
   ...Object.fromEntries(
     (["zugferd", "xrechnung-cii", "xrechnung-ubl"] as const).map((format) => [
       `adresszusatz-${format}`,
-      sampleDocument({ format, buyer: { ...euBuyer, adresszusatz: "Afdeling Inkoop" }, lines: zeroRateLines, taxTreatment: "ig_lieferung" }),
+      { ...sampleDocument({ format, buyer: { ...euBuyer, adresszusatz: "Afdeling Inkoop" }, lines: zeroRateLines, taxTreatment: "ig_lieferung" }), seller: cO },
     ]),
   ),
   "leitweg-xr-cii": sampleDocument({ format: "xrechnung-cii", buyer: publicBuyer }),
@@ -287,6 +289,7 @@ export const BEISPIELRECHNUNGEN: Record<string, InvoiceDocument> = {
     ],
     priceMode: "brutto",
   }),
+  ...KORREKTUREN_AUS_GESAMTSTAND,
   "nullsatz-xr-cii": sampleDocument({
     format: "xrechnung-cii",
     lines: [{ description: "Leistung zum Nullsatz", quantity: 1000, unit: "Psch.", unitPrice: 50000, taxRate: 0 }],

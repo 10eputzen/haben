@@ -1,10 +1,10 @@
-import { tageBis } from "@haben/core";
+import { fristUeberfaellig, tageBis } from "@haben/core";
 import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { formatDate, relativeDays } from "../../lib/format.ts";
-import { Status } from "../../components/Status.tsx";
+import { formatDate } from "../../lib/format.ts";
+import { FristStatus } from "../../components/FristStatus.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { createFristenAbo, getFristen, reactivateFristenAbo, revokeFristenAbo } from "../../server/functions/fristen.ts";
@@ -46,23 +46,6 @@ const ART_KLARTEXT: Record<Frist["art"], string> = {
   zertifikat: "Zertifikat für das Senden an ELSTER erneuern",
   sv: "Beiträge und Meldungen für Mitarbeiter an die Sozialversicherung",
 };
-
-/** Zustand einer Frist: erledigt, Hinweis (Haben prüft es nicht) oder offen, ab 7 Tagen vorher dringend */
-function FristStatus({ frist, today }: { frist: Frist; today: string }) {
-  const tage = tageBis(frist.datum, today);
-  if (frist.status === "erledigt") return <Status tone="ok">Erledigt</Status>;
-  if (frist.status === "hinweis")
-    return (
-      <Status tone="info" detail={relativeDays(tage)}>
-        Hinweis
-      </Status>
-    );
-  return (
-    <Status tone={tage <= 7 ? "warn" : "neutral"} emphasis={tage <= 7 ? "urgent" : undefined} detail={relativeDays(tage)}>
-      Offen
-    </Status>
-  );
-}
 
 function FristRow({ frist, today }: { frist: Frist; today: string }) {
   return (
@@ -139,7 +122,7 @@ function Gruppe({ titel, fristen, today, leer, kurz }: { titel: string; fristen:
 function FristenPage() {
   const { today, fristen } = Route.useLoaderData();
   const bald = (f: Frist) => tageBis(f.datum, today) <= 30;
-  const ueberfaellig = fristen.filter((f) => f.status === "offen" && f.datum < today);
+  const ueberfaellig = fristen.filter((f) => fristUeberfaellig(f, today));
   const naechste = fristen.filter((f) => f.status !== "erledigt" && f.datum >= today && bald(f));
   const spaeter = fristen.filter((f) => f.status !== "erledigt" && !bald(f));
   const erledigt = fristen.filter((f) => f.status === "erledigt").reverse();

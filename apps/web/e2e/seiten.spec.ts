@@ -80,6 +80,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einstellungen-bank", "/einstellungen?bereich=bank"],
     ["einstellungen-ki", "/einstellungen?bereich=ki"],
     ["einstellungen-export", "/einstellungen?bereich=export"],
+    ["einstellungen-betrieb", "/einstellungen?bereich=betrieb"],
     ["verfahrensdokumentation", "/einstellungen/verfahrensdokumentation"],
     ["einstellungen-konten", "/einstellungen?bereich=konten"],
     ["einstellungen-seiten", "/einstellungen?bereich=seiten"],

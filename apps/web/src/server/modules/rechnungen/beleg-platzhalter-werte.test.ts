@@ -20,13 +20,16 @@ const rechnung = (extra: Partial<InvoiceDocument> = {}) =>
     ...extra,
   }) as InvoiceDocument;
 
+/** Firmendaten ohne eigenen Satz unter der Summe (#1211) */
+const vorgabe = { zahlungssatz: "", schlusssatzAngebot: "" };
+
 describe("Platzhalter in Einleitung und Hinweis (#1334)", () => {
   it("hat für jeden angebotenen Platzhalter einen Wert", () => {
     expect(Object.keys(rechnungsWerte(rechnung())).sort()).toEqual(Object.keys(BELEG_PLATZHALTER).sort());
   });
 
   it("setzt Werte in Einleitung und Hinweis ein, IBAN in Vierergruppen; Unbekanntes und das übrige Blatt bleiben", () => {
-    const doc = rechnungMitPlatzhaltern(rechnung({ intro: "{art} {nummer} vom {datum} für {kunde}", note: "IBAN {iban}, BIC {bic}, {gibtsnicht}" }));
+    const doc = rechnungMitPlatzhaltern(rechnung({ intro: "{art} {nummer} vom {datum} für {kunde}", note: "IBAN {iban}, BIC {bic}, {gibtsnicht}" }), vorgabe);
     expect(doc.intro).toBe("Rechnung RE-2026-0042 vom 02.11.2026 für Hausverwaltung Musterhof GmbH");
     expect(doc.note).toBe("IBAN DE89 3704 0044 0532 0130 00, BIC COBADEFFXXX, {gibtsnicht}");
     expect(doc.number).toBe("RE-2026-0042");
@@ -57,6 +60,37 @@ describe("Platzhalter in Einleitung und Hinweis (#1334)", () => {
       ...rechnung({ intro: "{art} {nummer}, gültig bis {gueltig}{faellig}" }),
       validUntil: "2026-11-30",
     } as unknown as QuoteDocument;
-    expect(angebotMitPlatzhaltern(angebot).intro).toBe("Angebot RE-2026-0042, gültig bis 30.11.2026");
+    expect(angebotMitPlatzhaltern(angebot, vorgabe).intro).toBe("Angebot RE-2026-0042, gültig bis 30.11.2026");
+  });
+});
+
+// Eigener Satz unter der Summe aus den Firmendaten (#1211): dieselben Platzhalter, nur auf Belegen in Deutsch
+describe("Eigener Satz unter der Summe (#1211)", () => {
+  const saetze = { zahlungssatz: "Bitte {betrag} bis {faellig} an {iban}, {gibtsnicht}.", schlusssatzAngebot: "Gilt bis {gueltig}{faellig}." };
+  const angebot = (extra: Partial<InvoiceDocument> = {}) => ({ ...rechnung(extra), validUntil: "2026-11-30" }) as unknown as QuoteDocument;
+
+  it("setzt die Werte in den Zahlungssatz und den Schlusssatz ein", () => {
+    expect(rechnungMitPlatzhaltern(rechnung(), saetze).paymentText).toBe("Bitte 119,00\u00a0€ bis 16.11.2026 an DE89 3704 0044 0532 0130 00, {gibtsnicht}.");
+    expect(angebotMitPlatzhaltern(angebot(), saetze).closingText).toBe("Gilt bis 30.11.2026.");
+  });
+
+  it("setzt ohne eigenen Satz und auf englischen Belegen keinen", () => {
+    expect(rechnungMitPlatzhaltern(rechnung(), vorgabe)).not.toHaveProperty("paymentText");
+    expect(angebotMitPlatzhaltern(angebot(), vorgabe)).not.toHaveProperty("closingText");
+    expect(rechnungMitPlatzhaltern(rechnung({ language: "en" }), saetze)).not.toHaveProperty("paymentText");
+    expect(angebotMitPlatzhaltern(angebot({ language: "en" }), saetze)).not.toHaveProperty("closingText");
+  });
+
+  it("nimmt die Vorgabe, wenn vom Satz nach dem Einsetzen nichts bleibt, etwa {gueltig} auf einer Rechnung", () => {
+    expect(rechnungMitPlatzhaltern(rechnung(), { ...vorgabe, zahlungssatz: "{gueltig}" })).not.toHaveProperty("paymentText");
+    expect(rechnungMitPlatzhaltern(rechnung(), { ...vorgabe, zahlungssatz: "{gueltig} {gueltig}" })).not.toHaveProperty("paymentText");
+    expect(angebotMitPlatzhaltern(angebot(), { ...vorgabe, schlusssatzAngebot: "{faellig}" })).not.toHaveProperty("closingText");
+  });
+
+  it("hinterlässt bei leeren Werten keine doppelten Leerzeichen", () => {
+    const ohneZeitraum = rechnung({ serviceFrom: undefined, serviceTo: undefined });
+    expect(rechnungMitPlatzhaltern(ohneZeitraum, { ...vorgabe, zahlungssatz: "Leistung {leistungszeitraum} bis {faellig} zahlen." }).paymentText).toBe(
+      "Leistung bis 16.11.2026 zahlen.",
+    );
   });
 });

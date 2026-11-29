@@ -15,7 +15,6 @@ import { InboxCard } from "../../components/InboxCard.tsx";
 import { IntegrityCard } from "../../components/IntegrityCard.tsx";
 import { DatabaseAccessCard } from "../../components/DatabaseAccessCard.tsx";
 import { LatestVersionCard } from "../../components/LatestVersionCard.tsx";
-import { VersionsCard } from "../../components/VersionsCard.tsx";
 import { ProcedureDocCard } from "../../components/ProcedureDocCard.tsx";
 import { AccentColorCard } from "../../components/AccentColorCard.tsx";
 import { LetterheadBackgroundCard, LetterheadOptionsCard } from "../../components/GestaltungCards.tsx";
@@ -226,7 +225,12 @@ function SettingsPage() {
             </>
           )}
           {bereich === "persoenlich" && <TaxpayerForm />}
-          {bereich === "bereiche" && <BereicheCard ausgeblendet={ausgeblendet} />}
+          {bereich === "bereiche" && (
+            <>
+              <BereicheCard ausgeblendet={ausgeblendet} />
+              <ArchiveSearchCard enabled={company.archiveSearch} />
+            </>
+          )}
           {bereich === "rechnungen" && (
             <>
               <NumberingCard numbering={numbering.invoice} />
@@ -304,13 +308,23 @@ function SettingsPage() {
               <SettingsExportCard />
               <DatevCard years={exportYears} numbers={datev} />
               <ArchiveTargetCard data={ablage} />
+              {/* Bis #2116 stand das hier; ältere Prüfwert-Mails verlinken weiter ?bereich=export */}
+              <p className="small muted" style={{ margin: 0 }}>
+                Änderungsprotokoll, Backup, Version, Datenbankzugriff und Verfahrensdokumentation stehen unter{" "}
+                <Link to="/einstellungen" search={{ bereich: "betrieb" }}>
+                  Prüfung und Betrieb
+                </Link>
+                .
+              </p>
+            </>
+          )}
+          {bereich === "betrieb" && (
+            <>
               <IntegrityCard head={chainHead} />
-              <LatestVersionCard />
-              <VersionsCard versions={appVersions} />
-              <DatabaseAccessCard access={databaseAccess} />
               <BackupCard status={backup} />
+              <LatestVersionCard versions={appVersions} />
+              <DatabaseAccessCard access={databaseAccess} />
               <ProcedureDocCard />
-              <ArchiveSearchCard enabled={company.archiveSearch} />
             </>
           )}
         </div>

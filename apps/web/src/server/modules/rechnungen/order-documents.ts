@@ -41,12 +41,15 @@ export async function confirmationPdf(quoteId: string) {
   const standard = await standardTexte("auftragsbestaetigung");
   const texte = mitVorlage(quote);
   const mitStandard = { intro: texte.intro || standard.kopf, note: texte.note || standard.fuss };
-  // Platzhalter mit den Werten der Bestätigung (gewählte Positionen), nicht mit denen des Angebots (#1334)
+  const company = await loadCompany();
+  // Platzhalter mit den Werten der Bestätigung (gewählte Positionen), nicht mit denen des Angebots (#1334); unter der Summe
+  // steht der eigene Satz der Bestätigung (confirmationText), nicht der Schlusssatz des Angebots (#1211)
   const doc = angebotMitPlatzhaltern(
-    quoteDocumentFor({ ...quote, ...mitStandard }, lines, withCurrentSeller(quote.seller, await loadCompany()), buyer, quote.number, {
+    quoteDocumentFor({ ...quote, ...mitStandard }, lines, withCurrentSeller(quote.seller, company), buyer, quote.number, {
       choices,
       withPlan: quote.paymentPlanInConfirmation,
     }),
+    company,
   );
   const pdf = await withCustomLayout("auftragsbestaetigung", await loadLetterhead(), (letterhead) =>
     buildConfirmationPdf({ ...doc, ...letterhead }, today(quote.decidedAt)),

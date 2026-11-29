@@ -133,7 +133,8 @@ a:hover { color: var(--link-hover); }
 .skip-link:focus { top: 12px; }
 .main:focus { outline: none; }
 h1 { margin: 0; font-size: 28px; font-weight: 600; }
-.title-with-status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* Bricht der Status unter den Titel (Handy), steht er dicht darunter; nebeneinander 12px Abstand */
+.title-with-status { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
 h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .mono { font-family: var(--mono); }
 .muted { color: var(--muted); }
@@ -426,7 +427,6 @@ code { overflow-wrap: anywhere; }
 .combobox { position: relative; min-width: 0; }
 .combobox input { width: 100%; min-height: var(--control-h); padding: 0 36px 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); background-image: var(--select-arrow); background-position: right 14px center; background-size: 12px 8px; background-repeat: no-repeat; text-overflow: ellipsis; }
 .combobox input[aria-invalid="true"] { border-color: var(--danger-ink); }
-.combobox input:disabled { opacity: 0.7; }
 .line-row .combobox input { padding: 0 36px 0 8px; }
 .catalog-combobox { flex: 0 1 360px; }
 /* Kontofeld der manuellen Buchung: enge Zelle, die Liste breiter als das Feld, aber nie breiter als der Bildschirm */
@@ -472,7 +472,6 @@ select { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--
 .month-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); cursor: pointer; text-align: left; transition: border-color var(--fade), box-shadow var(--fade); }
 .month-picker-trigger svg { flex: none; color: var(--muted); }
 .month-picker-trigger[aria-invalid="true"] { border-color: var(--danger-ink); }
-.month-picker-trigger:disabled { opacity: 0.7; cursor: not-allowed; }
 .month-picker-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .month-picker-placeholder { color: var(--muted); }
 .month-picker-popup { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: max(100%, 256px); max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); display: flex; flex-direction: column; gap: 8px; }
@@ -603,6 +602,8 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
   .form-row.cols-2, .form-row.cols-3, .form-row.cols-4 { grid-template-columns: minmax(0, 1fr); }
   .form-row.cols-address, .form-row.cols-place { grid-template-columns: 100px minmax(0, 1fr); }
   .form-row.cols-address > :last-child, .form-row.cols-place > :last-child { grid-column: 1 / -1; }
+  /* Nur PLZ und Ort, ohne Bundesland (abweichende Postanschrift, #923): beide in einer Zeile */
+  .form-row.cols-place > :nth-child(2):last-child { grid-column: auto; }
   .form-row.cols-amount { grid-template-columns: 96px minmax(0, 1fr) 40px; }
   .form-row.cols-server { grid-template-columns: minmax(0, 1fr) 96px; }
   .form-row.cols-server > :last-child { grid-column: 1 / -1; }
@@ -623,6 +624,15 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .stack > .form-section-zu { border-top: 0; }
 /* In der schmalen Spalte steht die Auskunft unter der Überschrift, bündig mit ihr (12px Pfeil plus 12px Abstand) */
 .stack > .form-section-zu > details > summary > .form-section-kurz { flex-basis: 100%; padding-left: 24px; }
+/* Senden über ERiC, solange es nicht eingerichtet ist (ElsterSubmit, #2114): eine Zeile statt der Sendekarte, der Satz
+   darunter bündig mit der Auskunft des Abschnitts bzw., ohne Pfeil, mit der Überschrift. Der Link „ERiC einrichten“ steht
+   allein in seiner Zeile und ist deshalb mindestens 24px hoch (WCAG 2.5.8), direkt unter der Zeile zum Aufklappen */
+.elster-zu { gap: 0; }
+.elster-zu-titel { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.elster-zu-satz { margin: 0; }
+section.elster-zu { gap: 4px; }
+.elster-zu > .form-section-zu + .elster-zu-satz { padding-left: 24px; }
+.elster-zu > .form-section-zu + .elster-zu-satz > a { display: inline-flex; align-items: center; min-height: 24px; }
 /* GiroCode am Beleg (#1967): schwarz auf Weiß mit Ruhezone, auch im dunklen Modus; sonst lesen manche Banking-Apps ihn nicht */
 .girocode-bild { align-self: start; background: #fff; padding: 16px; line-height: 0; border-radius: 4px; }
 /* Ablauf der Voranmeldung (#1253): drei Schritte in einer Zeile, der aktuelle fett, Erledigtes mit Haken, darunter das Ergebnis */
@@ -719,10 +729,10 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .banner-warn { background: var(--warn-soft); color: var(--warn-ink); }
 .banner-ok { background: var(--accent-soft); color: var(--accent-ink); }
 .banner-danger { background: var(--danger-soft); color: var(--danger-ink); }
-.banner a { color: inherit; font-weight: 500; }
+.banner a:not(.btn) { color: inherit; font-weight: 500; }
 /* Hinweis mit Aktion (#1951): der Text links, der Knopf rechts daneben, auch am Handy; der Text bricht um, der Knopf nicht */
 .banner-aktion { align-items: center; }
-.banner-aktion > :first-child { flex: 1; min-width: 0; }
+.banner-aktion > :not(svg, .btn) { flex: 1; min-width: 0; }
 .banner-aktion > .btn { flex: none; }
 /* Negative Salden und Stände in der Farbe für Gefahr; Umsätze mit Minus bleiben schwarz (DESIGN.md, Beträge) */
 .betrag-negativ { color: var(--danger-ink); }
@@ -810,7 +820,8 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .own-account-rename input { flex: 1 1 140px; min-width: 0; }
 .contact-cols { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) 200px; }
 .table-row .row-title { font-weight: 500; color: var(--accent-ink); }
-.card > .table-scroll { overflow-x: auto; }
+/* Rahmen von ScrollBox (components/ScrollTable.tsx); die Tabelle darin scrollt nie selbst, siehe unten bei 720 px */
+.table-scroll { overflow-x: auto; max-width: 100%; }
 .plan-cols { grid-template-columns: 60px repeat(5, minmax(100px, 1fr)) 80px; }
 .dunning-cols { grid-template-columns: 100px minmax(0, 1.4fr) 110px 120px minmax(0, 1.4fr) 170px; }
 .recurring-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) 120px 110px 120px; }
@@ -898,11 +909,11 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
    Der Beleg bleibt nur neben dem Formular stehen; darüber deckte er beim Scrollen das Formular zu */
 @media (min-width: 1201px) {
   .editor-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .editor-grid > .doc-preview, .editor-grid > .doc-image { position: sticky; top: calc(var(--below-head) + 16px); }
+  .editor-grid > .pdf-vorschau, .editor-grid > .doc-image { position: sticky; top: calc(var(--below-head) + 16px); }
 }
 @media (min-width: 1033px) {
   :where([data-nav="collapsed"]) .editor-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  :where([data-nav="collapsed"]) .editor-grid > :is(.doc-preview, .doc-image) { position: sticky; top: calc(var(--below-head) + 16px); }
+  :where([data-nav="collapsed"]) .editor-grid > :is(.pdf-vorschau, .doc-image) { position: sticky; top: calc(var(--below-head) + 16px); }
 }
 /* Vorschau der Belegeditoren (#357): angeheftet als zweite Spalte, sonst hat das Formular die volle Breite. Die
    Mindestbreiten sind FORM_MIN_WIDTH und PREVIEW_MIN_WIDTH aus lib/vorschau.ts; darunter bietet der Editor kein Anheften an */
@@ -984,7 +995,9 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 @media (min-width: 1201px) {
   .main:has(> .doc-editor) { box-sizing: border-box; min-height: 100dvh; }
   .doc-editor { flex: 1 1 0; min-height: 520px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  .doc-editor > .doc-preview, .doc-editor > .doc-image { position: static; height: 100%; max-height: none; min-height: 0; }
+  .doc-editor > .pdf-vorschau, .doc-editor > .doc-image { position: static; height: 100%; max-height: none; min-height: 0; }
+  .doc-editor > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
+  .doc-editor > .pdf-ersatz { align-self: start; }
   .doc-editor > .stack { min-height: 0; overflow-y: auto; padding-right: 4px; }
   /* Kompakter, damit mehr ohne Scrollen passt; die 44 px für Touch bleiben auf schmalen Bildschirmen */
   .doc-editor > .stack { gap: 12px; }
@@ -1002,7 +1015,9 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 @media (min-width: 1033px) {
   [data-nav="collapsed"] .main:has(> .doc-editor) { box-sizing: border-box; min-height: 100dvh; }
   :where([data-nav="collapsed"]) .doc-editor { flex: 1 1 0; min-height: 520px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  :where([data-nav="collapsed"]) .doc-editor > :is(.doc-preview, .doc-image) { position: static; height: 100%; max-height: none; min-height: 0; }
+  :where([data-nav="collapsed"]) .doc-editor > :is(.pdf-vorschau, .doc-image) { position: static; height: 100%; max-height: none; min-height: 0; }
+  :where([data-nav="collapsed"]) .doc-editor > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
+  :where([data-nav="collapsed"]) .doc-editor > .pdf-ersatz { align-self: start; }
   :where([data-nav="collapsed"]) .doc-editor > .stack { min-height: 0; overflow-y: auto; padding-right: 4px; }
   :where([data-nav="collapsed"]) .doc-editor > .stack { gap: 12px; }
   :where([data-nav="collapsed"]) .doc-editor .card { padding: 12px 16px; gap: 8px; }
@@ -1056,6 +1071,12 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
   .line-row > .line-title.with-kind > .line-kind { grid-column: 1 / -1; }
 }
 textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); background-color: var(--surface); resize: vertical; min-height: 72px; }
+/* Gesperrte Felder sehen gleich aus, gebucht, nur zum Lesen oder kurz beim Speichern (DESIGN.md › Felder). Nach den
+   Grundregeln oben, die Schrift und Fläche fest setzen; ohne Deckkraft, damit der Wert lesbar bleibt (theme-kontrast.test.ts).
+   Safari malt die Schrift gesperrter Felder mit -webkit-text-fill-color, Chromium dimmt Auswahllisten mit opacity */
+.field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .kz-row input:disabled { color: var(--muted); -webkit-text-fill-color: var(--muted); background-color: var(--ground); border-color: var(--line); opacity: 1; cursor: not-allowed; }
+/* -webkit-text-fill-color erbt auch der Platzhalter; er behält seine eigene Farbe, sonst sähe „Vorgabe“ aus wie ein Wert */
+:disabled::placeholder { -webkit-text-fill-color: currentColor; }
 
 /* Papiervorschau */
 /* Rechnungsvorschau als A4-Blatt; Maße in mm wie templates/rechnung.typ, 1pt = 0,3528 mm */
@@ -1177,8 +1198,10 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 
 /* Bank */
 .tx-toolbar { display: flex; gap: 8px; padding: 12px 20px 16px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-.chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font-size: 13px; text-decoration: none; }
+/* Chips gibt es als Link und als Knopf; der Knopf nähme ohne font: inherit die Systemschrift */
+.chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
 .chip:hover { color: var(--ink); }
+.chip:disabled { cursor: default; }
 .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
 /* Filter über Listen: Suchfeld, Auswahl, Chips nebeneinander; gilt auf allen Seiten, nicht nur den Auswertungen */
 .filter-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
@@ -1224,7 +1247,6 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 
 /* Voranmeldung: Herkunft und Quellen der Kennzahlen */
 .mode-switch { display: flex; gap: 8px; flex-wrap: wrap; }
-.mode-switch .chip { cursor: pointer; font: inherit; font-size: 13px; }
 .kz-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kz-sources-toggle { display: block; padding: 2px 0; text-align: left; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; color: var(--link); }
 .kz-sources { margin: 0 4px 12px 64px; padding: 8px 12px; border-radius: 8px; background: var(--ground); }
@@ -1283,11 +1305,14 @@ fieldset.card > legend + * { clear: both; }
   .kpi-grid .kpi-value { font-size: 16px !important; }
 }
 
-/* Handy-Browser zeigen PDFs nicht eingebettet: dort ein Knopf statt der Vorschau */
-.pdf-open { display: none; }
+/* Gespeichertes PDF mit „PDF öffnen“ darunter (PdfVorschau, #2113): Der Rahmen lässt dem Knopf Platz im Fenster. Handy-Browser
+   zeigen PDFs nicht eingebettet: dort nur der Knopf */
+.pdf-vorschau { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pdf-vorschau > :is(.pdf-frame, .doc-preview) { height: calc(var(--viewer-height) - var(--control-h) - 8px); }
+.pdf-open { align-self: flex-start; }
 @media (max-width: 720px) {
-  .pdf-frame, iframe.doc-preview { display: none; }
-  .pdf-open { display: inline-flex; justify-content: center; width: 100%; }
+  .pdf-frame, .doc-preview:is(iframe, .pdf-vorschau > div) { display: none; }
+  .pdf-open { justify-content: center; align-self: stretch; }
 }
 
 @media (max-width: 640px) {
@@ -1297,8 +1322,9 @@ fieldset.card > legend + * { clear: both; }
 
 @media (max-width: 720px) {
   /* Übrige Tabellen: Text darf umbrechen (Beträge bleiben dank geschütztem Leerzeichen zusammen),
-     was dann noch zu breit ist, scrollt in der Karte statt die Seite zu verbreitern */
-  .report-table:not(.stack-table) { display: block; overflow-x: auto; }
+     was dann noch zu breit ist, scrollt in der Karte statt die Seite zu verbreitern. In einer ScrollBox scrollt nur
+     deren Rahmen: Er nimmt den Fokus an, nicht die Tabelle darin (WCAG 2.1.1) */
+  .report-table:not(.stack-table, .table-scroll *) { display: block; overflow-x: auto; }
 }
 
 /* Tablet mit ausgeklappter Seitenleiste (861–1024 px): die Arbeitsfläche ist schmaler als 760 px;
@@ -1543,6 +1569,13 @@ summary { cursor: pointer; min-height: 24px; }
 /* Wie auf dem Blatt: unten bündig stehen die letzten Zeilen auf einer Linie, eine leere Zeile hält ihre Höhe (#2046) */
 .footer-preview[data-align="unten"] .footer-columns { align-items: end; }
 .footer-preview .footer-columns > div > div { min-height: 1lh; }
+.footer-preview:not([data-stelle="rand"]) .footer-columns { grid-template-columns: repeat(var(--footer-preview-columns), minmax(0, 1fr)); }
+.footer-preview-aligned { display: grid; grid-template-columns: fit-content(calc(50% - 0.25em)) minmax(0, 1fr); column-gap: 0.5em; }
+.footer-preview-aligned > div { grid-column: 1 / -1; }
+.footer-preview-value-row { display: grid; grid-template-columns: subgrid; align-items: start; min-width: 0; }
+/* In der Randspalte steht die Beschriftung über dem Wert, wie im PDF */
+.footer-preview[data-stelle="rand"] :is(.footer-preview-aligned, .footer-preview-value-row) { display: block; }
+.footer-preview[data-stelle="rand"] .footer-preview-value-row > span { display: block; }
 /* Randspalte (Elegant, Atelier): alles untereinander, so schmal wie auf dem Blatt */
 .footer-preview[data-stelle="rand"] .footer-columns { max-width: 224px; gap: 12px; }
 /* Eigene Layouts in den Einstellungen; ab sieben Einträgen scrollt die Liste */

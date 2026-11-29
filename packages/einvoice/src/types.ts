@@ -27,7 +27,7 @@ export interface Address {
   ort: string;
   /** ISO 3166-1 alpha-2, z. B. "DE" */
   land: string;
-  /** Adresszusatz (Abteilung, c/o, Gebäude), beim Käufer BT-51 bzw. in der Lieferanschrift BT-76; leer = keiner (#914) */
+  /** Adresszusatz (Abteilung, c/o, Gebäude): beim Käufer BT-51 bzw. in der Lieferanschrift BT-76 (#914), beim Verkäufer BT-36 (#923); leer = keiner */
   adresszusatz?: string;
 }
 
@@ -185,6 +185,8 @@ export interface InvoiceDocument extends Letterhead {
   intro?: string;
   /** Hinweis unter den Summen (Fußtext) */
   note?: string;
+  /** Eigener Zahlungssatz aus den Firmendaten (#1211), Platzhalter eingesetzt; statt der Bitte um Überweisung, Skonto folgt dahinter */
+  paymentText?: string;
   /** Fester Aufbewahrungshinweis für private Grundstücksleistungen (§ 14 Abs. 4 Nr. 9, § 14b Abs. 1 Satz 5 UStG); fehlt = aus */
   propertyRetention?: boolean;
   /** Fehlt = regulär besteuert */

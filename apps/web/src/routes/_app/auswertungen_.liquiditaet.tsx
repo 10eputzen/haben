@@ -1,11 +1,22 @@
-import { HORIZONTE, HORIZONT_KEYS, addDays, formatEuro, type Horizont, type Vorschau } from "@haben/core";
+import {
+  HORIZONTE,
+  HORIZONT_KEYS,
+  STANDARD_HORIZONT,
+  addDays,
+  formatEuro,
+  unterschreitung,
+  unterschreitungText,
+  type Horizont,
+  type Vorschau,
+} from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { BalanceChart } from "../../components/BalanceChart.tsx";
 import { Field } from "../../components/Field.tsx";
 import { LiquiditaetVerlauf } from "../../components/LiquiditaetVerlauf.tsx";
+import { MindestbestandKarte } from "../../components/MindestbestandKarte.tsx";
 import { formatDate } from "../../lib/format.ts";
-import { siehtSeite } from "../../lib/rollen.ts";
+import { darf, siehtSeite } from "../../lib/rollen.ts";
 import { getLiquiditaet } from "../../server/functions/liquiditaet.ts";
 import type { Kontostaende } from "../../server/modules/liquiditaet/index.ts";
 import styles from "../../styles/auswertungen.css?url";
@@ -28,17 +39,17 @@ type Suche = z.infer<typeof search>;
 export const Route = createFileRoute("/_app/auswertungen_/liquiditaet")({
   validateSearch: search,
   loaderDeps: ({ search: { horizont, ueberfaellige } }) => ({ horizont, ueberfaellige }),
-  loader: ({ deps }) => getLiquiditaet({ data: { horizont: deps.horizont ?? "13w", ueberfaellige: deps.ueberfaellige ?? true } }),
+  loader: ({ deps }) => getLiquiditaet({ data: { horizont: deps.horizont ?? STANDARD_HORIZONT, ueberfaellige: deps.ueberfaellige ?? true } }),
   head: () => ({ meta: [{ title: "Liquiditätsvorschau · Haben" }], links: [{ rel: "stylesheet", href: styles }] }),
   component: LiquiditaetPage,
 });
 
 function LiquiditaetPage() {
-  const { vorschau, konten } = Route.useLoaderData();
+  const { vorschau, konten, mindestbestand, hinweise } = Route.useLoaderData();
   const { user } = Route.useRouteContext();
   const suche = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const horizont = suche.horizont ?? "13w";
+  const horizont = suche.horizont ?? STANDARD_HORIZONT;
   const ueberfaellige = suche.ueberfaellige ?? true;
   const neu = (s: Partial<Suche>) => navigate({ search: { ...suche, zeitraum: undefined, ...s } });
 
@@ -70,7 +81,8 @@ function LiquiditaetPage() {
         </div>
       </div>
 
-      <KontoHinweise konten={konten} rolle={user.role} />
+      <Hinweise konten={konten} weitere={hinweise} rolle={user.role} />
+      {mindestbestand !== null && konten.bekannt && <MindestbestandHinweis vorschau={vorschau} mindestbestand={mindestbestand} />}
       <Kennzahlen vorschau={vorschau} konten={konten} />
 
       <section className="card liq-kurve" aria-labelledby="liq-kurve-titel">
@@ -81,18 +93,27 @@ function LiquiditaetPage() {
           to={addDays(vorschau.bis, 1)}
           start={vorschau.start}
           points={vorschau.verlauf.map((s) => ({ date: s.datum, value: s.stand, label: tagesText(vorschau, s.datum) }))}
+          grenze={mindestbestand === null ? undefined : { value: mindestbestand, label: "Mindestbestand" }}
         />
       </section>
 
       <section className="card" aria-labelledby="liq-verlauf-titel">
         <h2 id="liq-verlauf-titel">Verlauf</h2>
         <p className="small muted">
-          Eigene Vorschau aus Kontoständen, offenen Posten, Dauerbelegen, wiederkehrenden Rechnungen, Umsatzsteuer und Vorauszahlungen; sie bucht nichts.
-          Sicherheit: fest heißt Betrag und Termin stehen, erwartet heißt der Betrag kommt aus Rechnung, Voranmeldung, Vorlage oder letzter Zahlung, ob und wann
-          er fließt, ist offen, geschätzt heißt Haben hat ihn gerechnet. Ein Zeitraum öffnet seine Posten.
+          Eigene Vorschau aus Kontoständen, offenen Posten, Dauerbelegen, wiederkehrenden Rechnungen, Umsatzsteuer, Vorauszahlungen und Darlehensraten; sie
+          bucht nichts. Sicherheit: fest heißt Betrag und Termin stehen, erwartet heißt der Betrag kommt aus Rechnung, Voranmeldung, Vorlage oder letzter
+          Zahlung, ob und wann er fließt, ist offen, geschätzt heißt Haben hat ihn gerechnet. Ein Zeitraum öffnet seine Posten.
         </p>
         <LiquiditaetVerlauf vorschau={vorschau} offen={suche.zeitraum} rolle={user.role} />
       </section>
+
+      {/* Neu je Ansicht: Die Meldung nach dem Speichern gilt für den Horizont, in dem gespeichert wurde */}
+      <MindestbestandKarte
+        key={`${horizont}:${ueberfaellige}`}
+        mindestbestand={mindestbestand}
+        vorschau={konten.bekannt ? vorschau : null}
+        aendern={darf(user.role, "inhaber")}
+      />
     </>
   );
 }
@@ -137,8 +158,23 @@ function Kennzahlen({ vorschau, konten }: { vorschau: Vorschau; konten: Kontosta
   );
 }
 
-/** Was den Startwert unsicher macht: fehlende oder alte Kontostände, noch nicht zugeordnete Umsätze */
-function KontoHinweise({ konten, rolle }: { konten: Kontostaende; rolle: string }) {
+/** Erster Tag im Horizont unter dem Mindestbestand (#1381); nichts, solange der Stand darüber bleibt oder kein Kontostand bekannt ist */
+function MindestbestandHinweis({ vorschau, mindestbestand }: { vorschau: Vorschau; mindestbestand: number }) {
+  const w = unterschreitung(vorschau, mindestbestand);
+  if (!w) return null;
+  const { titel, detail } = unterschreitungText(w);
+  return (
+    <div className="banner" role="note">
+      {titel}. {detail}.
+    </div>
+  );
+}
+
+/**
+ * Was den Startwert unsicher macht (fehlende oder alte Kontostände, noch nicht zugeordnete Umsätze) und was in der Vorschau
+ * fehlt (`weitere`, etwa ein Darlehen ohne zugeordnete Rate); beides klärt der Bankabgleich
+ */
+function Hinweise({ konten, weitere, rolle }: { konten: Kontostaende; weitere: string[]; rolle: string }) {
   const ohne = konten.konten.filter((k) => k.stand === null);
   const alt = konten.konten.filter((k) => k.alt && k.datum);
   const offen = konten.konten.reduce((s, k) => s + k.offeneUmsaetze, 0);
@@ -148,6 +184,7 @@ function KontoHinweise({ konten, rolle }: { konten: Kontostaende; rolle: string 
     ...(offen > 0
       ? [`${offen} ${offen === 1 ? "Umsatz ist" : "Umsätze sind"} noch nicht zugeordnet; die Rechnung oder der Beleg dazu kann hier noch als offen zählen.`]
       : []),
+    ...weitere,
   ];
   if (hinweise.length === 0) return null;
   return (

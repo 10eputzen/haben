@@ -1,21 +1,22 @@
 import { formatEuro, lastMonthOfPeriod, periodKey, periodLabel } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { daysUntil, formatDate, formatDateTime, formatLongDate } from "../../lib/format.ts";
+import { daysUntil, formatDate, formatDateTime, formatLongDate, relativeDays } from "../../lib/format.ts";
 import { InvoiceStatus } from "../../components/InvoiceStatus.tsx";
 import { EricHinweis } from "../../components/EricHinweis.tsx";
 import { KleinunternehmerHinweise } from "../../components/KleinunternehmerHinweise.tsx";
-import { UebersichtAufgaben, ZUERST, ordneAufgaben, type Todo } from "../../components/UebersichtAufgaben.tsx";
+import { UebersichtAufgaben, ZUERST, fristAufgaben, mindestbestandAufgaben, ordneAufgaben, type Todo } from "../../components/UebersichtAufgaben.tsx";
 import { UebersichtKennzahlen, ohneKennzahlen, type UebersichtDaten } from "../../components/UebersichtKennzahlen.tsx";
 import { getBackupStatus } from "../../server/functions/backup.ts";
 import { getInvoiceSummary } from "../../server/functions/invoices.ts";
+import { getMindestbestandWarnung } from "../../server/functions/liquiditaet.ts";
 import { getOverview } from "../../server/functions/vat.ts";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup] = await Promise.all([getOverview(), getInvoiceSummary(), getBackupStatus()]);
-    return { ...vat, invoices, backup };
+    const [vat, invoices, backup, mindestbestand] = await Promise.all([getOverview(), getInvoiceSummary(), getBackupStatus(), getMindestbestandWarnung()]);
+    return { ...vat, invoices, backup, mindestbestand };
   },
   head: () => ({ meta: [{ title: "Übersicht · Haben" }] }),
   component: OverviewPage,
@@ -63,7 +64,10 @@ function voranmeldungStand(data: UebersichtDaten) {
   const postenOffen = data.vatOpen.filter((p) => p.offen > 0).reduce((sum, p) => sum + p.offen, 0);
   const zahllastOffen = postenOffen + (sent || vorStart ? 0 : Math.max(0, data.computedKz83 - data.vatPaid));
   const taxShortfall = taxAccount && taxAccount.balance !== null && zahllastOffen > 0 ? zahllastOffen - taxAccount.balance : 0;
-  return { sent, vatRequired, vorStart, zahllast, periodOpen, showVatPeriod, zahllastOffen, taxAccount, taxShortfall };
+  // Nach der Frist sagen Aufgabe und Kennzahl „überfällig“ wie die Seite der Voranmeldung, nicht nur über die Farbe. Eine
+  // offene Berichtigung nicht: Der Zeitraum ist schon fristgerecht abgegeben (wie bei den Fristen, abgegebeneZeitraeume)
+  const ueberfaellig = !sent && vatRequired && !vorStart && !data.current?.berichtigt && daysUntil(data.dueDate) < 0;
+  return { sent, vatRequired, vorStart, ueberfaellig, zahllast, periodOpen, showVatPeriod, zahllastOffen, taxAccount, taxShortfall };
 }
 
 /** Umsatzsteuer: die Voranmeldung des Zeitraums, unbezahlte Voranmeldungen und ein zu knappes Steuerkonto */
@@ -73,15 +77,16 @@ function umsatzsteuerAufgaben(
     sent,
     vatRequired,
     vorStart,
+    ueberfaellig,
     taxAccount,
     taxShortfall,
-  }: { sent: boolean; vatRequired: boolean; vorStart: boolean; taxAccount: Konto | undefined; taxShortfall: number },
+  }: { sent: boolean; vatRequired: boolean; vorStart: boolean; ueberfaellig: boolean; taxAccount: Konto | undefined; taxShortfall: number },
 ): Todo[] {
   const todos: Todo[] = [];
   if (!sent && vatRequired && !vorStart) {
     todos.push({
       title: `Voranmeldung ${periodLabel(data.period)} senden`,
-      detail: `Fällig ${formatLongDate(data.dueDate)}`,
+      detail: ueberfaellig ? `Überfällig ${relativeDays(daysUntil(data.dueDate))} (${formatLongDate(data.dueDate)})` : `Fällig ${formatLongDate(data.dueDate)}`,
       frist: data.dueDate,
       action: "Öffnen",
       tone: daysUntil(data.dueDate) <= 3 ? "warn" : "info",
@@ -191,7 +196,7 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
       action: "Ansehen",
       tone: "warn",
       to: "/einstellungen",
-      bereich: "export",
+      bereich: "betrieb",
     });
   }
   if (backup.overdue) {
@@ -201,7 +206,7 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
       action: "Ansehen",
       tone: "warn",
       to: "/einstellungen",
-      bereich: "export",
+      bereich: "betrieb",
     });
   } else if (backup.state === "keins") {
     todos.push({
@@ -210,7 +215,7 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
       action: "Ansehen",
       tone: "neutral",
       to: "/einstellungen",
-      bereich: "export",
+      bereich: "betrieb",
     });
   }
   return todos;
@@ -219,12 +224,17 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
 function OverviewPage() {
   const data = Route.useLoaderData();
   const key = periodKey(data.period);
-  const { sent, vatRequired, vorStart, zahllast, periodOpen, showVatPeriod, zahllastOffen, taxAccount, taxShortfall } = voranmeldungStand(data);
+  const { sent, vatRequired, vorStart, ueberfaellig, zahllast, periodOpen, showVatPeriod, zahllastOffen, taxAccount, taxShortfall } = voranmeldungStand(data);
 
   const schreiben = useBereichAktiv("rechnungserstellung");
   const mahnwesen = useBereichAktiv("mahnwesen");
   const todos: Todo[] = [...einrichtungsAufgaben(Route.useRouteContext().einrichtung), ...ustIdAufgaben(data.ustIdUngueltig)];
-  todos.push(...umsatzsteuerAufgaben(data, { sent, vatRequired, vorStart, taxAccount, taxShortfall }), ...bankAufgaben(data));
+  todos.push(
+    ...fristAufgaben(data.fristenUeberfaellig, ueberfaellig),
+    ...umsatzsteuerAufgaben(data, { sent, vatRequired, vorStart, ueberfaellig, taxAccount, taxShortfall }),
+    ...mindestbestandAufgaben(data.mindestbestand),
+    ...bankAufgaben(data),
+  );
   if (data.invoices.overdueCount > 0) {
     todos.push({
       title: `${data.invoices.overdueCount} ${data.invoices.overdueCount === 1 ? "Rechnung" : "Rechnungen"} überfällig`,
@@ -306,6 +316,7 @@ function OverviewPage() {
           showVatPeriod={showVatPeriod}
           sent={sent}
           vatRequired={vatRequired}
+          ueberfaellig={ueberfaellig}
           periodOpen={periodOpen}
           zahllast={zahllast}
           zahllastOffen={zahllastOffen}

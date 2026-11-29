@@ -11,14 +11,18 @@ import { THEMES } from "./theme.ts";
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const FARBEN = THEMES.map((theme) => theme.id);
 
-/** Die Deklarationen des ersten Blocks mit genau diesem Selektor am Zeilenanfang */
+/** Die Deklarationen des ersten Blocks mit genau diesem Selektor am Zeilenanfang, Farb-Tokens wie Eigenschaften */
 function block(selektor: string): Record<string, string> {
   const start = css.indexOf(`\n${selektor} {`);
   if (start < 0) throw new Error(`${selektor} fehlt in styles.css`);
   const offen = css.indexOf("{", start) + 1;
   const text = css.slice(offen, css.indexOf("}", offen));
-  return Object.fromEntries([...text.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+  return Object.fromEntries([...text.matchAll(/([\w-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
 }
+
+/** Gesperrte Felder sehen überall gleich aus, gebucht wie kurz beim Speichern (DESIGN.md › Felder) */
+const GESPERRTE_FELDER =
+  ".field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .kz-row input:disabled";
 
 /** Tokens einer Farbe in einem Modus, in der Reihenfolge der Kaskade, var() aufgelöst */
 function tokens(farbe: (typeof FARBEN)[number], dunkel: boolean): Record<string, string> {
@@ -93,6 +97,17 @@ describe("Farbkontraste der Themes (WCAG 1.4.3)", () => {
         const blass = kontrast(mischen(t["--nav-ink"]!, t["--nav"]!, 0.7), t["--nav"]!);
         expect(zuWenig).toEqual([]);
         expect(blass, "--nav-ink mit 0.7 auf --nav").toBeGreaterThanOrEqual(4.5);
+      });
+
+  // Gebuchte Werte muss man lesen können: Schrift und Fläche aus der Regel für gesperrte Felder, ohne Deckkraft darüber
+  const gesperrt = block(GESPERRTE_FELDER);
+  for (const farbe of FARBEN)
+    for (const dunkel of [false, true])
+      it(`${farbe}${dunkel ? " dunkel" : ""}: Schrift gesperrter Felder auf ihrer Fläche mindestens 4,5 : 1`, () => {
+        const t = tokens(farbe, dunkel);
+        const token = (eigenschaft: string) => t[gesperrt[eigenschaft]?.match(/^var\((--[\w-]+)\)$/)?.[1] ?? ""];
+        expect(gesperrt.opacity).toBe("1");
+        expect(kontrast(token("color")!, token("background-color")!)).toBeGreaterThanOrEqual(4.5);
       });
 
   it("rechnet wie WCAG: Schwarz auf Weiß 21 : 1, #777 auf Weiß 4,48 : 1", () => {

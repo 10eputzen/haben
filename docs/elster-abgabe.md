@@ -26,7 +26,7 @@ Diese Seite behandelt die vier Formulare der Tabelle. Weitere Verfahren sendet H
 
 ## Welcher Weg passt?
 
-- **Du hast eine eigene Hersteller-ID:** direkt aus Haben senden. Die Voranmeldung wird festgeschrieben und die Frist erledigt, und Bescheide, Postfach und Belege von ELSTER gibt es dazu. Ohne Hersteller-ID erledigt bei der Voranmeldung der [Vermerk der Abgabe](#über-mein-elster) dasselbe; die Jahreserklärungen bleiben dann in Haben offen.
+- **Du hast eine eigene Hersteller-ID:** direkt aus Haben senden. Die Voranmeldung wird festgeschrieben und die Frist erledigt, und Bescheide, Postfach und Belege von ELSTER gibt es dazu. Ohne Hersteller-ID erledigt der [Vermerk der Abgabe](#über-mein-elster) die Frist ebenso.
 - **Du hast keine Hersteller-ID** (die Beantragung dauert oft Wochen, siehe [Hersteller-ID](einrichtung-elster.md#hersteller-id-wer-ist-hersteller)):
     - **Voranmeldung:** XML-Import. Eine Datei hochladen, Mein ELSTER füllt das Formular.
     - **Jahreserklärungen:** die Erweiterung. Sie trägt Seite für Seite ein, was Haben gerechnet hat.
@@ -42,6 +42,12 @@ Haben sendet über ERiC, die Bibliothek der Finanzverwaltung, mit deinem Zertifi
 | eigene Hersteller-ID (`ELSTER_HERSTELLER_ID`) | ELSTER-Entwicklerbereich, Prüfung durch das Bayerische Landesamt für Steuern |
 | Zertifikatsdatei (`.pfx`) und PIN | ELSTER-Benutzerkonto mit Anmeldeart „Zertifikatsdatei“; ELSTER Secure geht hier nicht |
 | bestätigte Datenschutzhinweise | **Einstellungen › ELSTER › ERiC** |
+
+Der Bereich zum Senden zeigt nur, was mit deiner Einrichtung geht:
+
+- **Ohne ERiC** steht er zugeklappt als **Über ERiC senden** mit „nicht eingerichtet“, darunter der Link **ERiC einrichten**. Aufgeklappt prüft und sendet Haben nur [simuliert](umsatzsteuer.md#simulierter-modus).
+- **Mit ERiC, ohne eigene Hersteller-ID** steht dort nur ein Satz dazu, ohne Knopf: ERiC lehnt dann schon das Prüfen ab.
+- **Ohne Zertifikat** geht nur **Nur prüfen**; PIN, Haken und Sendeknopf kommen mit dem Zertifikat.
 
 Auf der Seite der Voranmeldung bzw. Jahreserklärung: **Nur prüfen**, dann **Prüfen und testweise senden**, dann echt senden nach der Rückfrage im Dialog, der nennt, was gesendet wird (Steuerart, Zeitraum und, wo es sie gibt, die Zahllast). Danach:
 
@@ -60,7 +66,7 @@ Ohne Hersteller-ID gibst du im Portal **Mein ELSTER** ab. Für alle Wege dort gi
 - **Du meldest dich selbst an**, mit jeder Anmeldeart, die Mein ELSTER anbietet: Zertifikatsdatei, ELSTER Secure oder Ausweis. Haben verbindet sich nicht mit ELSTER und kennt weder Passwort noch Zertifikat.
 - **Die Werte sind dieselben**, die Haben über ERiC senden würde: ein von Hand überschriebener Entwurf der Voranmeldung, sonst die aus den Buchungen gerechneten Kennzahlen. Arbeite vorher die Hinweise der [Vorprüfung](umsatzsteuer.md#vorprüfung) bzw. der Jahreserklärung ab.
 - **Prüfen und Absenden machst du** in Mein ELSTER. Lade danach das Übermittlungsprotokoll herunter und leg es bei deinen Unterlagen ab.
-- **Die Abgabe vermerkst du in Haben.** Bei der Voranmeldung trägst du unter **Schon anders abgegeben?** im Bereich **Außerhalb von Haben abgegeben** Tag, Transferticket, Kz 83 und das Übermittlungsprotokoll ein; danach ist sie festgeschrieben, die [Frist](fristen.md) erledigt und die Zahllast ein offener Posten im Bankabgleich ([Abgabe vermerken](umsatzsteuer.md#abgabe-außerhalb-von-haben-vermerken)). Für die Jahreserklärungen gibt es den Vermerk noch nicht: Sie bleiben in Haben ein Entwurf, ihre Frist bleibt offen.
+- **Die Abgabe vermerkst du in Haben.** Bei der Voranmeldung trägst du unter **Schon anders abgegeben?** im Bereich **Außerhalb von Haben abgegeben** Tag, Transferticket, Kz 83 und das Übermittlungsprotokoll ein; danach ist sie festgeschrieben, die [Frist](fristen.md) erledigt und die Zahllast ein offener Posten im Bankabgleich ([Abgabe vermerken](umsatzsteuer.md#abgabe-außerhalb-von-haben-vermerken)). Bei den Jahreserklärungen steht derselbe Abschnitt je Erklärung, der Vermerk erledigt dort die Frist ([Abgabe außerhalb von Haben vermerken](jahreserklaerung.md#abgabe-außerhalb-von-haben-vermerken)).
 
 ### XML-Import in Mein ELSTER
 
