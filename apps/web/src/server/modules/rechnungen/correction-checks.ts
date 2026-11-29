@@ -4,6 +4,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { deductedElsewhere } from "./advance-deductions.ts";
 import { listInvoices, type Invoice } from "./invoices.ts";
+import { invoiceWrittenOff } from "./zahlungsstand.ts";
 
 /* Was gegen Storno oder Korrektur einer Rechnung spricht; geprüft beim Anlegen und beim Festschreiben */
 
@@ -54,6 +55,10 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
  */
 async function aufgehobenProblem(original: Invoice, q: Db | Tx): Promise<string | null> {
   if (original.variant === "schluss" || original.paymentMethod === "bereits_bezahlt") return null;
+  // Eine Ausbuchung zählt für „offen“ wie eine Zahlung (zahlungsstand.ts), hebt die Rechnung aber nicht auf. Ohne diese
+  // Prüfung ginge die Korrektur über den vollen Betrag einer voll ausgebuchten Rechnung durch (#2121).
+  const ausgebucht = (await invoiceWrittenOff([original.id], q)).get(original.id) ?? 0;
+  if (ausgebucht !== 0) return "Diese Rechnung ist ganz oder teilweise ausgebucht. Hebe die Ausbuchung auf, bevor du sie mit einer Korrektur aufhebst";
   const [offen] = await listInvoices(today(), original.id, q);
   if (offen?.open !== original.gross) return null;
   return "Diese Korrektur hebt die ganze Rechnung auf. Das ist ein Storno: storniere die Rechnung, statt die Korrektur festzuschreiben";

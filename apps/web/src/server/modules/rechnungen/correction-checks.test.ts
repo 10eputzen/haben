@@ -10,6 +10,7 @@ import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
  * und eine als bereits bezahlt ausgestellte Rechnung sind ausgenommen.
  */
 describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)", () => {
+  let bank: typeof import("../bank/index.ts");
   let invoices: typeof import("./index.ts");
   let contacts: typeof import("../stammdaten/contacts.ts");
   let sql: postgres.Sql;
@@ -18,6 +19,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
 
   beforeAll(async () => {
     sql = await setupTestDb();
+    bank = await import("../bank/index.ts");
     invoices = await import("./index.ts");
     contacts = await import("../stammdaten/contacts.ts");
   }, 60_000);
@@ -103,6 +105,29 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     // Der Entwurf bleibt Entwurf, nichts ist versiegelt
     const [zeile] = await invoices.listInvoices("2026-11-20", korrektur.id);
     expect(zeile).toMatchObject({ status: "draft" });
+  }, 60_000);
+
+  it("weist eine Korrektur über den vollen Betrag einer ausgebuchten Rechnung ab (#2121)", async () => {
+    // Eine Ausbuchung zählt für „offen“ wie eine Zahlung, hebt die Rechnung aber nicht auf: Ohne eigene Prüfung ginge
+    // die Korrektur durch und die Rechnung wäre doppelt erledigt, einmal als Forderungsausfall und einmal als Storno.
+    const rechnung = await fest("rechnung", 13_361);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10" });
+    expect(await offen(rechnung)).toBe(0);
+
+    const korrektur = await entwurf("korrektur", -13_361, rechnung);
+    await expect(invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand)).rejects.toThrow(/ausgebucht/);
+
+    const [zeile] = await invoices.listInvoices("2026-11-20", korrektur.id);
+    expect(zeile).toMatchObject({ status: "draft" });
+  }, 60_000);
+
+  it("lässt die Aufhebung einer nur teilweise ausgebuchten Rechnung ebenfalls nicht zu (#2121)", async () => {
+    const rechnung = await fest("rechnung", 13_361);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10", amount: 5_000 });
+    expect(await offen(rechnung)).toBe(10_900);
+
+    const korrektur = await entwurf("korrektur", -13_361, rechnung);
+    await expect(invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand)).rejects.toThrow(/ausgebucht/);
   }, 60_000);
 
   it("weist zwei Teilkorrekturen ab, die zusammen genau aufheben", async () => {
