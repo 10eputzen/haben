@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Icon } from "./Icon.tsx";
-import { FINALIZE_HINT, FINALIZE_HINT_ID } from "./InvoiceEditorHinweise.tsx";
+import { FINALIZE_HINT, FINALIZE_HINT_ID, vorFestschreibenText } from "./InvoiceEditorHinweise.tsx";
 import { InvoiceCopyButton } from "./InvoiceCopyButton.tsx";
 import { InvoiceReplacementNotice } from "./InvoiceReplacementNotice.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -41,14 +41,14 @@ export function InvoiceEditorHead({
     title,
   } = editor;
   const currentSellerIssues = alreadyPaid || (!quote && kind !== "rechnung") ? sellerIssues.filter((i) => i !== "IBAN fehlt") : sellerIssues;
-  const blocking = [
+  const weitere = [
     ...new Set([
-      ...currentSellerIssues.map((i) => `Firmendaten: ${i}`),
       ...(customerNumberIssue ? [customerNumberIssue.replace(/\.$/, "")] : []),
       ...(numberLengthIssue ? [numberLengthIssue.replace(/\.$/, "")] : []),
       ...(dirty ? [] : issues.filter((i) => !i.startsWith("Firmendaten"))),
     ]),
   ];
+  const blocking = currentSellerIssues.length + weitere.length > 0;
   return (
     <>
       <div className="page-head">
@@ -86,11 +86,11 @@ export function InvoiceEditorHead({
         </div>
       </div>
 
-      {blocking.length > 0 && (
+      {blocking && (
         <div className="banner" role="status">
           <Icon name="alert" />
           <span>
-            Vor dem Festschreiben: {blocking.join(", ")}.{" "}
+            {vorFestschreibenText(currentSellerIssues, weitere)}{" "}
             {currentSellerIssues.length > 0 && (
               <Link to="/einstellungen" search={{ bereich: "firma" }}>
                 Firmendaten ergänzen

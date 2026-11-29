@@ -550,7 +550,7 @@ test("Kunden im Rechnungsentwurf anlegen, ohne die Eingaben zu verlieren (#330)"
   const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await neuenKontaktOeffnen(page);
   await expect(dialog).toBeVisible();
-  await randImDialog(dialog, [dialog.getByLabel("Name oder Firma"), dialog.getByRole("button", { name: "Kontakt anlegen" })]);
+  await randImDialog(dialog, [dialog.getByLabel("Name oder Firma"), dialog.getByRole("button", { name: "Kunden anlegen" })]);
   await expect(dialog.getByLabel("Kunde", { exact: true })).toBeChecked();
   await expect(dialog.getByLabel("Lieferant", { exact: true })).not.toBeChecked();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
@@ -560,7 +560,7 @@ test("Kunden im Rechnungsentwurf anlegen, ohne die Eingaben zu verlieren (#330)"
   await neuenKontaktOeffnen(page);
   await dialog.getByLabel("Name oder Firma").fill("Dialogkunde GmbH");
   await dialog.getByLabel("Ort").fill("Bremen");
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).toHaveValue("Dialogkunde GmbH · Bremen");
   await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Workshop Barrierefreiheit");
@@ -596,7 +596,7 @@ test("Rechnungsentwurf: Kunden im Dialog anlegen speichert den Entwurf nicht mit
     await dialog.getByLabel("Name oder Firma").fill("Dialogkunde Süd GmbH");
     await dialog.getByLabel("Ort").fill("Passau");
     const aufrufe = serverAufrufe(page);
-    await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+    await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
     await expect(dialog).toBeHidden();
     await aufrufe.fertig();
     // Der neue Kunde steht im Feld, die Änderung bleibt ungespeichert
@@ -634,7 +634,7 @@ test("Kontakt: Schnellanlage und Bearbeiten speichern auch zugeklappte Weitere A
   await dialog.getByLabel("Stufe 1: Frist in Tagen").fill("10");
   await dialog.getByText("Weitere Angaben").click();
   await expect(dialog.locator("details.weitere-angaben")).toHaveJSProperty("open", false);
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
 
   await go("/kontakte");
@@ -815,7 +815,7 @@ test("Wiederkehrende Rechnung: Kunde suchen, ohne Kunde nicht speicherbar, neuen
   await expect(dialog.getByLabel("Name oder Firma")).toHaveValue("Vorlagenkunde GmbH");
   await expect(dialog.getByLabel("Kunde", { exact: true })).toBeChecked();
   await dialog.getByLabel("Ort").fill("Bremen");
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
   await expect(kunde).toHaveValue("Vorlagenkunde GmbH · Bremen");
   await expect(page.getByLabel("Bezeichnung")).toHaveValue("Wartungsvertrag Test");
