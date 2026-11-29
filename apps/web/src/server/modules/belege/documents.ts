@@ -25,7 +25,7 @@ import { documentOwnAccountProblems, loadOwnAccountNumbers } from "../eigene-kon
 import { contactRoleProblem, loadCompany } from "../stammdaten/index.ts";
 import { addDocumentCashEntry, lockCash } from "../bank/index.ts";
 import { isReadOnly, withActor } from "../../db/actor.ts";
-import { openBooks, periodReported, post } from "../buchhaltung/index.ts";
+import { datumGesperrt, openBooks, periodReported, post } from "../buchhaltung/index.ts";
 import { freigabeAmAusfuehrung } from "../umsatzsteuer/index.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { fileInUse } from "../../db/file-in-use.ts";
@@ -40,7 +40,7 @@ import { pdfTextLines } from "./pdf-text.ts";
 import { supplierCategory, supplierPayment } from "./vorschlaege.ts";
 import { splitInputSchema } from "./splits.ts";
 import { euroAmounts } from "./belegbetraege.ts";
-import { belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
+import { belegBuchungstag, belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
 import { betraegeDerEingabe, positionenDerEingabe } from "./beleg-eingabe.ts";
 import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
 import { belegKategorie, einzigePosition, loadPositionen, schreibePositionen, schreibePositionenAusBeleg, sperreEigeneKonten } from "./positionen.ts";
@@ -627,8 +627,11 @@ export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
   const asset = belegKategorie(positionen) === "anlage" ? doc.asset : null;
   const lines = belegZeilen(doc, wirksameBetraege, positionen, company, vorsteuerAnteil, await loadOwnAccountNumbers(tx));
   const now = new Date();
+  // Bei § 13b über die Bank der Tag, an dem die Steuer entsteht (#2137), wenn sich an ihm buchen lässt
+  const wunschtag = belegBuchungstag(doc);
+  const buchungstag = wunschtag !== doc.documentDate && (await datumGesperrt(tx, company, wunschtag)) ? doc.documentDate! : wunschtag;
   const entryId = await post(tx, company, {
-    date: doc.documentDate!,
+    date: buchungstag,
     description: `Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
     sourceType: "document",
     sourceId: id,

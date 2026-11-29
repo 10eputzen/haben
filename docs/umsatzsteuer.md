@@ -277,7 +277,13 @@ Die Buchung legt die Vorsteuer beim Buchen auf das Zwischenkonto. Bei der Gutsch
 
 ### § 13b als Leistungsempfänger
 
-Aus [Belegen mit § 13b](belege-ausland.md#reverse-charge-als-leistungsempfänger--13b) nach Belegdatum:
+Aus [Belegen mit § 13b](belege-ausland.md#reverse-charge-als-leistungsempfänger--13b) im Monat, in dem die Steuer entsteht, bei Ist- wie bei Soll-Versteuerung. Haben bucht den Beleg in diesem Monat: zum Belegdatum, liegt die Rechnung später, zum letzten Tag des Monats. Welcher Monat das ist:
+
+- Leistung eines Unternehmers aus dem EU-Ausland: mit Ablauf des Voranmeldungszeitraums der Leistung, auch wenn die Rechnung später kommt ([§ 13b Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)). Beispiel: Cloud-Dienst für Oktober, Rechnung vom 03.11.: Voranmeldung Oktober.
+- Leistung aus dem Drittland: mit der Rechnung, spätestens mit Ablauf des Monats nach der Leistung (§ 13b Abs. 2 Nr. 1 UStG, UStAE 13b.12 Abs. 1 Nr. 2). Beispiel: Leistung im Oktober, Rechnung vom 15.01.: Voranmeldung November.
+- Ohne Leistungszeitraum am Beleg oder mit einer Leistung nach dem Belegdatum (Anzahlung, Vorauszahlung) nach Belegdatum. Das Gesetz nennt bei einer Zahlung vor der Leistung den Monat der Zahlung (§ 13b Abs. 4 Satz 2 UStG); den kennt Haben beim Buchen nicht.
+- Nur bei Belegen, die über die Bank bezahlt werden. Bar oder privat bezahlt ist der Beleg mit der Buchung bezahlt; Haben bucht ihn beim Belegdatum, damit Kassenbuch und Ausgabe in der EÜR beim Tag der Zahlung bleiben. Eine Gutschrift berichtigt im Monat ihres Datums (§ 17 Abs. 1 UStG).
+- Lässt sich am Tag der Entstehung nicht buchen (abgeschlossenes Jahr, vor der Eröffnung, Vorjahr in einem anderen Kontenrahmen), bucht Haben zum Belegdatum. Ist der Monat schon gemeldet, zeigt der [Abgleich im Journal](buchhaltung.md#abgleich-im-journal) die gesendete Voranmeldung als abweichend, wie bei jedem nachgebuchten Beleg; dann ist eine [berichtigte Anmeldung](#berichtigte-anmeldung) fällig.
 
 | Kz | Inhalt |
 | --- | --- |

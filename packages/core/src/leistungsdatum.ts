@@ -43,6 +43,28 @@ export function kursdatumBeleg(angabe: Leistungsangabe & { reverseCharge?: strin
   return leistungsdatum(angabe);
 }
 
+/** Letzter Tag des Monats, der `monate` nach dem Monat von `datum` liegt (JJJJ-MM-TT) */
+function monatsende(datum: string, monate = 0): string {
+  const ende = new Date(Date.UTC(Number(datum.slice(0, 4)), Number(datum.slice(5, 7)) + monate, 0));
+  return ende.toISOString().slice(0, 10);
+}
+
+/**
+ * Buchungstag eines Eingangsbelegs: der Tag, an dem seine Steuer entsteht. Meist das Belegdatum; bei § 13b als
+ * Leistungsempfänger (#2137) für eine sonstige Leistung aus dem übrigen Gemeinschaftsgebiet der Ablauf des Monats der
+ * Leistung (§ 13b Abs. 1 UStG), aus dem Drittland die Rechnung, spätestens der Ablauf des Monats nach der Leistung (§ 13b
+ * Abs. 2 Nr. 1, UStAE 13b.12 Abs. 1). Ohne Leistungszeitraum oder mit einer Leistung nach dem Belegdatum (Anzahlung,
+ * § 13b Abs. 4 Satz 2: Monat der Zahlung, den Haben beim Buchen nicht kennt) bleibt es beim Belegdatum. Liegt der Tag im
+ * Monat des Belegdatums, gilt das Belegdatum; vordatiert wird nie.
+ */
+export function buchungstagBeleg(angabe: Leistungsangabe & { reverseCharge?: string | null }): string {
+  const { belegdatum, reverseCharge } = angabe;
+  if ((reverseCharge !== "eu" && reverseCharge !== "drittland") || leistungNichtAusgefuehrt(angabe)) return belegdatum;
+  const spaetestens = monatsende(leistungsdatum(angabe), reverseCharge === "eu" ? 0 : 1);
+  // Datumsangaben JJJJ-MM-TT: der Vergleich der Schreibweise ordnet sie; Math.min geht für Text nicht
+  return spaetestens.localeCompare(belegdatum) < 0 ? spaetestens : belegdatum;
+}
+
 /** Was am Beleg darüber entscheidet, ob seine Vorsteuer bis zur Ausführung wartet */
 export interface WarteAngabe {
   belegdatum: string | null;
