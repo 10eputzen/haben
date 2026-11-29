@@ -53,18 +53,23 @@ async function openWork(year: number, q: Db | Tx, land: Bundesland | null): Prom
  * § 242 Abs. 1–3 HGB verlangt Eröffnungsbilanz, Bilanz und GuV; § 246 Abs. 1 HGB deren Vollständigkeit:
  * https://www.gesetze-im-internet.de/hgb/__242.html und https://www.gesetze-im-internet.de/hgb/__246.html
  * Haben leitet daraus diese Kontrollen vor seiner Jahressperre ab: offene Vorträge, fehlende Postenzuordnung und
- * ungleiche Bilanzsummen weisen auf einen unvollständigen Abschluss hin. Auch für den DATEV-Abschluss im Archiv.
+ * ungleiche Bilanzsummen weisen auf einen unvollständigen Abschluss hin. Im DATEV-Abschluss des Archivs bleiben sie
+ * Hinweise: Dort gleichen sich 9000 bis 9009 erst zusammen aus, das prüft schlussbilanzIssues in @haben/core.
  */
-export function reportIssues(report: Abschluss, kontenrahmen: Parameters<typeof accountName>[0]): AbschlussHinweis[] {
+export function reportIssues(
+  report: Abschluss,
+  kontenrahmen: Parameters<typeof accountName>[0],
+  tone: AbschlussHinweis["tone"] = "fehler",
+): AbschlussHinweis[] {
   const konto = (account: string) => `${account}${accountName(kontenrahmen, account) ? ` ${accountName(kontenrahmen, account)}` : ""}`;
   return [
-    ...(report.aktiva === report.passiva ? [] : [{ tone: "fehler" as const, text: "Aktiva und Passiva stimmen nicht überein." }]),
+    ...(report.aktiva === report.passiva ? [] : [{ tone, text: "Aktiva und Passiva stimmen nicht überein." }]),
     ...report.offeneVortraege.map((k) => ({
-      tone: "fehler" as const,
+      tone,
       text: `Konto ${konto(k.account)} ist nicht ausgeglichen; die Eröffnung ist unvollständig oder eine Gegenbuchung fehlt.`,
     })),
     ...report.nichtZugeordnet.map((k) => ({
-      tone: "fehler" as const,
+      tone,
       text: `Konto ${konto(k.account)} hat keinen Posten in Bilanz oder GuV und fehlt dort.`,
     })),
   ];

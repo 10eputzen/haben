@@ -124,6 +124,6 @@ export async function datevAbschluss(year: number): Promise<DatevAbschluss | nul
     salden,
     names: Object.fromEntries(salden.map((s) => [s.account, accountName(kontenrahmen, s.account)])),
     steuern,
-    issues: [...hinweise(kontenrahmen, year, inYear, opening.vortrag, steuern !== null), ...abschlussHinweise(report, kontenrahmen)],
+    issues: [...hinweise(kontenrahmen, year, inYear, opening.vortrag, steuern !== null), ...abschlussHinweise(report, kontenrahmen, "hinweis")],
   };
 }
