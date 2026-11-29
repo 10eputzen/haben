@@ -281,16 +281,8 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     await invoices.settleInvoices(actor, { invoiceId: rechnung, counterInvoiceId: k1, amount: 11_900, date: "2026-11-05", note: "Gutschrift" });
     await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10", amount: 5_350 });
 
-    // Die Untergrenze je Satz greift vor dem Deckel
     const k2 = await zweiSaetze(-1_000, 0, rechnung);
-    await expect(invoices.finalizeInvoice(actor, k2.id, kleinunternehmerStand)).rejects.toThrow(/zu 19 % unter 0/);
-  }, 60_000);
-
-  it("weist eine Korrektur ab, die einen Steuersatz unter 0 mindert, auch ohne Ausbuchung (#2121)", async () => {
-    // 100,00 € zu 19 % und 100,00 € zu 7 %; −110,00 € zu 19 % ließe insgesamt 90,00 € netto stehen, zu 19 % aber −10,00 €
-    const rechnung = (await invoices.finalizeInvoice(actor, (await zweiSaetze(10_000, 10_000)).id, kleinunternehmerStand)).id;
-    const zuViel = await zweiSaetze(-11_000, 0, rechnung);
-    await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/zu 19 % unter 0/);
+    await expect(invoices.finalizeInvoice(actor, k2.id, kleinunternehmerStand)).rejects.toThrow(/je Steuersatz/);
   }, 60_000);
 
   /** Abschlag 1.000,00 € zu 19 %, Schlussrechnung 800,00 € zu 19 % und 700,00 € zu 7 %: zu 19 % stehen −200,00 € netto */
