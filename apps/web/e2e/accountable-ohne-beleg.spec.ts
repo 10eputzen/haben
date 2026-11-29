@@ -58,7 +58,7 @@ async function einrichten(page: Page): Promise<void> {
   await page.getByLabel("E-Mail").fill("max@mustermann.example");
   await page.getByLabel(/Passwort/).fill("ein-langes-testpasswort-2026");
 
-  const passkey = page.getByRole("button", { name: "Später" });
+  const passkey = page.getByRole("link", { name: "Später" });
   for (let i = 0; i < 3; i++) {
     await page.getByRole("button", { name: "Konto anlegen" }).click();
     // Entweder erscheint der Passkey-Schritt oder eine Fehlermeldung

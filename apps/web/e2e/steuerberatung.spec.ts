@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { ANONYMOUS, firstLink, SESSION, YEAR } from "./daten.ts";
+import { ANONYMOUS, firstLink, SESSION, USER, YEAR } from "./daten.ts";
 
 /*
  * Zugang für die Steuerberatung (Roadmap Platz 10, Stufe 1), mit den Daten aus app.spec.ts: Der Inhaber lädt ein, die
@@ -53,18 +53,42 @@ test("Einladung, lesen ja, ändern nein, sperren", async ({ page: owner, browser
   test.setTimeout(240_000);
   const url = await invite(owner, KANZLEI.name);
 
+  // Schon angemeldet: ein Weg zurück und einer zum Abmelden. Abgemeldet wird eine eigene Sitzung, nicht die der übrigen Tests
+  const eigene = await steuerberatung(browser);
+  await eigene.page.goto("/login", { waitUntil: "networkidle" });
+  await eigene.page.getByRole("button", { name: "Passwort verwenden" }).click();
+  await eigene.page.getByLabel("E-Mail").fill(USER.email);
+  await eigene.page.getByLabel("Passwort").fill(USER.password);
+  await eigene.page.getByRole("button", { name: "Mit Passwort anmelden" }).click();
+  await eigene.page.waitForURL((adresse) => !adresse.pathname.startsWith("/login"));
+  await eigene.page.goto(url);
+  await expect(eigene.page.getByRole("heading", { name: "Einladung", exact: true })).toBeVisible();
+  await expect(eigene.page.getByRole("link", { name: "Zu Haben" })).toHaveAttribute("href", "/");
+  await eigene.page.getByRole("button", { name: "Abmelden" }).click();
+  // Danach gilt die Einladung für diesen Browser, ihr Formular steht da
+  await expect(eigene.page.getByRole("heading", { name: "Zugang für die Steuerberatung" })).toBeVisible();
+  await eigene.context.close();
+
   // Ohne Konto: die Einladung einlösen
   const { context, page: stb } = await steuerberatung(browser);
   await stb.goto(url);
   await expect(stb.getByRole("heading", { name: "Zugang für die Steuerberatung" })).toBeVisible();
   expect(await axe(stb), "Einladung").toEqual([]);
+  // Leer abgeschickt: Fehler an jedem Feld statt der Blase des Browsers, Fokus auf dem ersten (#2105)
+  await stb.getByRole("button", { name: "Zugang anlegen" }).click();
+  await expect(stb.getByLabel("Name")).toBeFocused();
+  for (const feld of ["Name", "E-Mail", "Passwort"]) await expect(stb.getByLabel(feld), feld).toHaveAttribute("aria-invalid", "true");
+  await expect(stb.getByLabel("Passwort")).toHaveAccessibleDescription("Mindestens 12 Zeichen Gib ein Passwort ein.");
+  expect(await axe(stb), "Einladung mit Fehlern").toEqual([]);
   await stb.getByLabel("Name").fill(KANZLEI.name);
   await stb.getByLabel("E-Mail").fill(KANZLEI.email);
-  await stb.getByLabel("Passwort (mindestens 12 Zeichen)").fill(KANZLEI.password);
+  await stb.getByLabel("Passwort").fill(KANZLEI.password);
   await stb.getByRole("button", { name: "Zugang anlegen" }).click();
   await expect(stb.getByRole("button", { name: "Passkey hinzufügen" })).toBeVisible();
+  // „Später“ steht vor der Hauptaktion (DESIGN.md, Reihenfolge der Knöpfe)
+  await expect(stb.locator(".actions > .btn")).toHaveText(["Später", "Passkey hinzufügen"]);
   await expect(stb.getByText(/Mit einem Passkey meldest du dich künftig mit Fingerabdruck, Gesicht oder PIN deines Geräts an/)).toBeVisible();
-  await stb.getByRole("button", { name: "Später" }).click();
+  await stb.getByRole("link", { name: "Später" }).click();
   await stb.waitForURL(/\/steuerberatung$/);
   await expect(stb.getByRole("heading", { name: "Steuerberatung", level: 1 })).toBeVisible();
   await expect(stb.getByText("Erster Besuch")).toBeVisible();
@@ -75,6 +99,8 @@ test("Einladung, lesen ja, ändern nein, sperren", async ({ page: owner, browser
   await again.page.goto(url);
   await expect(again.page.getByRole("heading", { name: "Einladung ungültig" })).toBeVisible();
   expect(await axe(again.page), "Einladung ungültig").toEqual([]);
+  await again.page.getByRole("link", { name: "Zur Anmeldung" }).click();
+  await again.page.waitForURL(/\/login$/);
   await again.context.close();
 
   // Lesen: Auswertungen, Journal, Konten, Belege, Rechnungen, Exporte

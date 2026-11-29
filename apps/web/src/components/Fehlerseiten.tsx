@@ -1,13 +1,28 @@
 import { Link } from "@tanstack/react-router";
+import { createContext, useContext } from "react";
+import { AuthKarte } from "./AuthKarte.tsx";
+
+/** true im Inhalt des App-Layouts (`_app.tsx`); außerhalb, etwa bei einer unbekannten Adresse, fehlt die Navigation */
+export const ImAppLayout = createContext(false);
 
 function Fehlerseite({ titel, text }: { titel: string; text: string }) {
+  const imLayout = useContext(ImAppLayout);
+  const inhalt = (
+    <>
+      <p className="muted">{text}</p>
+      <div className="actions">
+        <Link to="/" className="btn">
+          Zur Übersicht
+        </Link>
+      </div>
+    </>
+  );
+  // Ohne Navigation steht die Meldung in derselben Karte wie die Anmeldung, sonst klebte sie oben links am Fenster
+  if (!imLayout) return <AuthKarte titel={titel}>{inhalt}</AuthKarte>;
   return (
     <div className="fehlerseite">
       <h1>{titel}</h1>
-      <p className="muted">{text}</p>
-      <Link to="/" className="btn">
-        Zur Übersicht
-      </Link>
+      {inhalt}
     </div>
   );
 }
