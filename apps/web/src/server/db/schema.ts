@@ -73,7 +73,7 @@ import {
   PAYMENT_PROVIDER_KEYS,
   RECURRENCE_KEYS,
 } from "@haben/core";
-import type { LstbWerte } from "@haben/core";
+import type { DauerbelegBetrag, LstbWerte } from "@haben/core";
 
 export * from "./auth-schema.ts";
 
@@ -1739,6 +1739,12 @@ export const invoiceLines = pgTable(
     discountAmount: integer("discount_amount").$type<Cents>(),
     /** Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG, BMF vom 09.11.2016 Rz. 39); ihr Anteil steht unter den Summen (#712) */
     arbeitskosten: boolean("arbeitskosten").notNull().default(false),
+    /** Überschrift über der Position (#2084); leer = keine */
+    heading: text("heading").notNull().default(""),
+    /** Zwischensumme nach der Position: Beträge seit der vorigen (#2084) */
+    subtotalAfter: boolean("subtotal_after").notNull().default(false),
+    /** Einzelpreis, Betrag und Rabatt bleiben auf dem Blatt leer; die E-Rechnung nennt die Position in einer Pauschale (#2084) */
+    hidePrice: boolean("hide_price").notNull().default(false),
   },
   (t) => [
     index("invoice_lines_invoice").on(t.invoiceId),
@@ -1929,6 +1935,12 @@ export const quoteLines = pgTable(
     kind: text("kind", { enum: QUOTE_LINE_KINDS }),
     /** Arbeits-, Maschinen- und Fahrtkosten wie bei der Rechnung; geht in die Rechnung aus dem Angebot über (#712) */
     arbeitskosten: boolean("arbeitskosten").notNull().default(false),
+    /** Überschrift über der Position (#2084); leer = keine */
+    heading: text("heading").notNull().default(""),
+    /** Zwischensumme nach der Position: Beträge seit der vorigen (#2084) */
+    subtotalAfter: boolean("subtotal_after").notNull().default(false),
+    /** Einzelpreis, Betrag und Rabatt bleiben auf dem Blatt leer; die E-Rechnung nennt die Position in einer Pauschale (#2084) */
+    hidePrice: boolean("hide_price").notNull().default(false),
   },
   (t) => [
     check("quote_lines_discount", sql`${t.discountPercent} is null or ${t.discountAmount} is null`),
@@ -2286,7 +2298,11 @@ export const recurringDocuments = pgTable(
       .notNull()
       .default("bank"),
     privateShare: smallint("private_share").$type<Prozent>().notNull().default(0),
-    amounts: jsonb("amounts").$type<{ taxRate: BasisPoints; net: Cents; tax: Cents }[]>().notNull(),
+    /**
+     * Positionen der Vorlage (#1975): Satz, Netto und Steuer je Zeile, dazu optional Kategorie und Beschreibung. Ohne
+     * Kategorie ist es eine Zeile aus der Zeit davor (Kategorie und Privatanteil der Vorlage gelten).
+     */
+    amounts: jsonb("amounts").$type<DauerbelegBetrag[]>().notNull(),
     /** Das Dokument weist die Umsatzsteuer gesondert aus (Dauerrechnung, Vertrag mit Steuerbetrag); sonst keine Vorsteuer */
     taxShown: boolean("tax_shown").notNull().default(false),
     /**
@@ -4185,8 +4201,8 @@ export const legacyFileStates = pgTable(
     /** Lauf, der den Stand festgestellt hat; null bei der Bestätigung durch eine Person */
     importId: uuid("import_id").references(() => lexofficeImports.id),
     state: text("state", { enum: LEGACY_FILE_STATES }).notNull(),
-    /** Welche Datei: pdf, xml oder anhang (Datei eines Belegs) */
-    role: text("role", { enum: ["pdf", "xml", "anhang"] }),
+    /** Welche Datei: pdf, xml, anhang (Datei eines Belegs) oder vorlage (Datei der Vorlage eines wiederkehrenden Belegs, #472) */
+    role: text("role", { enum: ["pdf", "xml", "anhang", "vorlage"] }),
     /** Kennung der Datei in der Quelle (sevDesk: Document-ID), soweit bekannt */
     sourceFileId: text("source_file_id"),
     /** Fehlergrund bzw. Herkunft der Bestätigung */
@@ -4318,6 +4334,10 @@ export const recurringInvoices = pgTable(
           taxRate: BasisPoints;
           /** § 35a EStG (#712); fehlt bei Vorlagen von vor dem Feld */
           arbeitskosten?: boolean;
+          /** Überschrift, Zwischensumme und ausgeblendeter Preis auf dem Blatt (#2084); fehlen bei Vorlagen von vor den Feldern */
+          heading?: string;
+          subtotalAfter?: boolean;
+          hidePrice?: boolean;
         }[]
       >()
       .notNull(),

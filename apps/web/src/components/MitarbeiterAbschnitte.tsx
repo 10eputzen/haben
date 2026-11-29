@@ -63,7 +63,7 @@ export function Person({ w, set, feld, error }: AbschnittProps) {
         </Field>
       </div>
       <Field label="IBAN für die Auszahlung" error={error("iban")}>
-        {(control) => <input {...control} {...feld("iban")} className="mono" autoComplete="off" />}
+        {(control) => <input {...control} {...feld("iban")} className="mono" autoComplete="off" spellCheck={false} autoCapitalize="off" />}
       </Field>
     </Abschnitt>
   );
@@ -243,7 +243,7 @@ export function Meldedaten({ w, set, feld, error }: AbschnittProps) {
     <Abschnitt titel="Meldedaten der Sozialversicherung">
       <div className="form-row cols-2">
         <Field label="Versicherungsnummer" error={error("svNummer")}>
-          {(control) => <input {...control} {...feld("svNummer")} className="mono uppercase" autoComplete="off" />}
+          {(control) => <input {...control} {...feld("svNummer")} className="mono uppercase" autoComplete="off" spellCheck={false} autoCapitalize="off" />}
         </Field>
         <Field label="Personengruppe" error={error("personengruppe")}>
           {(control) => <input {...control} {...feld("personengruppe")} inputMode="numeric" className="mono" placeholder={minijob ? "109" : "101"} />}

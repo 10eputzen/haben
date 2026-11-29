@@ -132,6 +132,9 @@ function draftInitial(data: Detail, invoice: Detail["invoice"]): InvoiceEditorPr
         taxRate: line.taxRate as 1900 | 700 | 0,
         discount: discountFromColumns(line.discountPercent, line.discountAmount),
         arbeitskosten: line.arbeitskosten,
+        heading: line.heading,
+        subtotalAfter: line.subtotalAfter,
+        hidePrice: line.hidePrice,
       })),
   };
 }

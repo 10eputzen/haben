@@ -7,7 +7,8 @@ import { VatTerritoryHint } from "./VatTerritoryHint.tsx";
 /**
  * Anschrift mit unverbindlichem Sondergebiets-Hinweis, auch im Dialog für einen neuen Kontakt. Das Land ist eine Auswahl
  * (#914). PLZ und Land hält das Formular, weil es die PLZ je Land beim Speichern prüft (useSubmitCheck); `plzFehler`
- * ist der Fehler, den es am Feld zeigt.
+ * ist der Fehler, den es am Feld zeigt. `autoComplete="off"`: Der Kontakt ist ein Dritter, der Browser füllte sonst die
+ * eigene Anschrift ein (#2108); die Firmendaten behalten ihre Tokens.
  */
 export function ContactAddressFields({
   initial,
@@ -30,11 +31,9 @@ export function ContactAddressFields({
     <section className="form-section" aria-labelledby="contact-address">
       <h2 id="contact-address">Anschrift</h2>
       <Field label="Adresszusatz" hint="Abteilung, c/o, Gebäude">
-        {(control) => <input {...control} name="adresszusatz" defaultValue={initial.adresszusatz ?? ""} maxLength={100} autoComplete="address-line2" />}
+        {(control) => <input {...control} name="adresszusatz" defaultValue={initial.adresszusatz ?? ""} maxLength={100} autoComplete="off" />}
       </Field>
-      <Field label="Straße und Hausnummer">
-        {(control) => <input {...control} name="strasse" defaultValue={initial.strasse} autoComplete="address-line1" />}
-      </Field>
+      <Field label="Straße und Hausnummer">{(control) => <input {...control} name="strasse" defaultValue={initial.strasse} autoComplete="off" />}</Field>
       <div className="form-row cols-address">
         <Field label="PLZ" describedBy={describedBy} error={plzFehler}>
           {(control) => (
@@ -43,13 +42,13 @@ export function ContactAddressFields({
               name="plz"
               value={plz}
               onChange={(event) => onPlz(event.target.value)}
-              autoComplete="postal-code"
+              autoComplete="off"
               // Ziffernblock nur für deutsche PLZ; britische und niederländische haben Buchstaben
               inputMode={land === "DE" ? "numeric" : "text"}
             />
           )}
         </Field>
-        <Field label="Ort">{(control) => <input {...control} name="ort" defaultValue={initial.ort} autoComplete="address-level2" />}</Field>
+        <Field label="Ort">{(control) => <input {...control} name="ort" defaultValue={initial.ort} autoComplete="off" />}</Field>
         <Field label="Land" describedBy={describedBy}>
           {(control) => <LandCombobox {...control} name="land" value={land} onChoose={onLand} />}
         </Field>

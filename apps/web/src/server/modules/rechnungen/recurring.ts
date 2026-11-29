@@ -23,6 +23,7 @@ import { createDraft } from "./invoice-drafts.ts";
 import { finalizeInvoice } from "./invoice-finalize.ts";
 import { sendInvoiceMailWithTemplate } from "./invoice-mail.ts";
 import { MailError } from "../mail/index.ts";
+import { lineLayout } from "./draft-line.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
 import type { UmsatzStand } from "./umsatzgrenze.ts";
 
@@ -246,6 +247,8 @@ export function invoiceForDate(
       taxRate: line.taxRate as 1900 | 700 | 0,
       // Vorlagen von vor dem Feld haben kein Kennzeichen
       arbeitskosten: line.arbeitskosten ?? false,
+      ...lineLayout(line),
+      heading: fillPlaceholders(line.heading ?? "", reference),
     })),
   };
 }

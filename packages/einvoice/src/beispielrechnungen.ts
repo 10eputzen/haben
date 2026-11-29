@@ -1,7 +1,8 @@
 // Beispielrechnungen aller Fälle, die Haben als E-Rechnung erzeugt: geprüft mit dem KoSIT-Validator
 // (scripts/kosit-check.ts) und als festgehaltenes XML (e-rechnung-vergleich.test.ts)
 import type { Discount } from "@haben/core";
-import { KORREKTUREN_AUS_GESAMTSTAND } from "./beispielrechnungen-korrektur.ts";
+import { KORREKTUREN_AUS_GESAMTSTAND, korrekturMitZuschlag } from "./beispielrechnungen-korrektur.ts";
+import { PAKETPREISE } from "./beispielrechnungen-paketpreis.ts";
 import {
   discountLines,
   euBuyer,
@@ -354,6 +355,7 @@ export const BEISPIELRECHNUNGEN: Record<string, InvoiceDocument> = {
       }),
     ),
   ),
+  ...PAKETPREISE,
 };
 
 /**
@@ -390,10 +392,4 @@ function schlussrechnung(format: InvoiceDocument["format"], priceMode: "netto" |
     variant: "schluss",
     deducted: [{ number: "2026-030", issueDate: "2026-09-15" }],
   };
-}
-
-/** Korrektur mit gutgeschriebenen und einer nachberechneten Position, insgesamt negativ */
-function korrekturMitZuschlag(format: InvoiceDocument["format"]): InvoiceDocument {
-  const lines = mixedRateLines.map((line, i) => (i === 2 ? { ...line, unitPrice: -line.unitPrice } : line));
-  return sampleDocument({ kind: "korrektur", format, lines });
 }

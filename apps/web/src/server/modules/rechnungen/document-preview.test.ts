@@ -122,6 +122,29 @@ describe.skipIf(!testDatabaseUrl)("Vorschau aus dem Formular (Postgres)", () => 
     expect(text(result.text)).toContain("1.190,00");
   });
 
+  it("setzt im Angebot Überschrift, Zwischensumme und ausgeblendete Preise wie im PDF (#2084)", async () => {
+    const result = text(
+      (
+        await preview.documentPreview(
+          input({
+            kind: "angebot",
+            validUntil: "2026-12-02",
+            lines: [
+              { description: "Konzept", quantity: 1000, unit: "Psch.", unitPrice: 80000, taxRate: 1900, heading: "Paket Website", hidePrice: true },
+              { description: "Gestaltung", quantity: 1000, unit: "Psch.", unitPrice: 120000, taxRate: 1900, hidePrice: true, subtotalAfter: true },
+              { description: "Schulung", quantity: 5000, unit: "Std.", unitPrice: 9000, taxRate: 1900, heading: "Zusätzlich" },
+            ],
+          }),
+        )
+      ).text,
+    );
+    expect(result).toContain("Paket Website");
+    expect(result).toContain("Zusätzlich");
+    expect(result).toMatch(/Zwischensumme: 2\.000,00\s€/);
+    // Einzelpreis und Betrag der ausgeblendeten Positionen stehen nicht auf dem Blatt
+    expect(result).not.toContain("1.200,00");
+  });
+
   it("zeigt Abzüge und Stornos mit negativen Beträgen", async () => {
     const result = await preview.documentPreview(
       input({

@@ -74,6 +74,8 @@ export const TEXTS = {
     grossColumn: "Brutto",
     totalNet: "Summe netto",
     subtotal: "Zwischensumme",
+    /** Name einer Paketposition der E-Rechnung ohne Überschrift (#2084) */
+    bundle: "Paket",
     documentDiscount: (label: string | null) => (label ? `Gesamtrabatt ${label}` : "Gesamtrabatt"),
     lineDiscount: (label: string, amount: string | null) => `abzüglich ${label} Rabatt${amount ? ` (${amount})` : ""}`,
     optionalTag: "Optional, nicht in der Angebotssumme",
@@ -187,6 +189,7 @@ export const TEXTS = {
     grossColumn: "Gross",
     totalNet: "Total net",
     subtotal: "Subtotal",
+    bundle: "Package",
     documentDiscount: (label: string | null) => (label ? `Discount ${label}` : "Discount"),
     lineDiscount: (label: string, amount: string | null) => `less ${label} discount${amount ? ` (${amount})` : ""}`,
     optionalTag: "Optional, not included in the quote total",

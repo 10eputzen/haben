@@ -179,7 +179,7 @@ curl -s -X POST "$HABEN/rechnungen" -H "Authorization: Bearer $TOKEN" -H "Conten
 }'
 ```
 
-Je Position nimmt die API optional `detail` (Text unter der Bezeichnung, BT-154), `itemNumber` (Artikelnummer, BT-155, bis 50 Zeichen) und `arbeitskosten` an. `arbeitskosten: true` kennzeichnet Arbeits-, Maschinen- und Fahrtkosten; ihr Anteil steht dann unter den Summen und in BT-22 ([§ 35a EStG](rechnungen.md#arbeits--maschinen--und-fahrtkosten--35a-estg)). Ohne Feld gilt `false`.
+Je Position nimmt die API optional `detail` (Text unter der Bezeichnung, BT-154), `itemNumber` (Artikelnummer, BT-155, bis 50 Zeichen) und `arbeitskosten` an. `arbeitskosten: true` kennzeichnet Arbeits-, Maschinen- und Fahrtkosten; ihr Anteil steht dann unter den Summen und in BT-22 ([§ 35a EStG](rechnungen.md#arbeits--maschinen--und-fahrtkosten--35a-estg)). Ohne Feld gilt `false`. Die Positionen gliedern `heading` (Überschrift über der Position, leer = keine), `subtotalAfter` (Zwischensumme danach) und `hidePrice` (Einzelpreis, Betrag und Rabatt im PDF leer, im XML eine Pauschale); Summen ändern sie nicht ([Überschriften, Zwischensummen und Paketpreise](rechnungen.md#überschriften-zwischensummen-und-paketpreise)). Ohne Feld gilt `""` bzw. `false`.
 
 Die Antwort enthält Summen, Positionen und `url`, den Link auf den Entwurf in Haben:
 

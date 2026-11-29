@@ -39,7 +39,9 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
       onOffen={setWeitereOffen}
     >
       <Field label="USt-IdNr. des Lieferanten">
-        {(control) => <input {...control} value={supplierUstId} onChange={(e) => touch(setSupplierUstId)(e.target.value)} />}
+        {(control) => (
+          <input {...control} value={supplierUstId} onChange={(e) => touch(setSupplierUstId)(e.target.value)} spellCheck={false} autoCapitalize="off" />
+        )}
       </Field>
       <Field label="Fällig am">{(control) => <input {...control} type="date" value={dueDate} onChange={(e) => touch(setDueDate)(e.target.value)} />}</Field>
       <Field label="Leistung von" describedBy="leistung-hint">

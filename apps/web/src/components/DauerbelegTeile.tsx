@@ -14,7 +14,7 @@ export type Rate = 1900 | 700 | 0;
 export const RATES: Rate[] = [1900, 700, 0];
 
 /** Bearbeitbarer Stand ohne Beträge; Fälligkeit und Ende als Text */
-export type DauerbelegState = Omit<DauerbelegValues, "amounts" | "taxShown" | "kleinbetrag" | "privateShare" | "endDate" | "dueDays"> & {
+export type DauerbelegState = Omit<DauerbelegValues, "amounts" | "taxShown" | "kleinbetrag" | "endDate" | "dueDays"> & {
   endDate: string;
   dueDays: string;
 };
@@ -83,7 +83,16 @@ export function DauerbelegAllgemein({
           )}
         </Field>
         <Field label="USt-IdNr. des Lieferanten (optional)">
-          {(control) => <input {...control} value={v.supplierUstId} onChange={(e) => set({ supplierUstId: e.target.value })} maxLength={20} />}
+          {(control) => (
+            <input
+              {...control}
+              value={v.supplierUstId}
+              onChange={(e) => set({ supplierUstId: e.target.value })}
+              maxLength={20}
+              spellCheck={false}
+              autoCapitalize="off"
+            />
+          )}
         </Field>
       </div>
       <div className="form-row cols-2">
@@ -279,7 +288,12 @@ export function DauerbelegBetraege(props: {
             </Field>
           )}
           {amounts.length > 1 && (
-            <button type="button" className="icon-btn" aria-label={`Steuersatz ${a.taxRate / 100} % entfernen`} onClick={() => props.removeAmount(a.key)}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon btn-danger"
+              aria-label={`Steuersatz ${a.taxRate / 100} % entfernen`}
+              onClick={() => props.removeAmount(a.key)}
+            >
               <Icon name="close" size={16} />
             </button>
           )}

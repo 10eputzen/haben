@@ -19,7 +19,7 @@ export function ContactBasics({ initial, isNew, nextNumber }: { initial: Contact
     <section className="form-section" aria-labelledby="contact-basics">
       <h2 id="contact-basics">Allgemein</h2>
       <Field label="Name oder Firma">
-        {(control) => <input {...control} name="name" defaultValue={initial.name} required autoComplete="organization" placeholder="z. B. Muster GmbH" />}
+        {(control) => <input {...control} name="name" defaultValue={initial.name} required autoComplete="off" placeholder="z. B. Muster GmbH" />}
       </Field>
       <fieldset className="field-group" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="small">Rolle</legend>
@@ -44,14 +44,14 @@ export function ContactBasics({ initial, isNew, nextNumber }: { initial: Contact
               type="email"
               multiple
               defaultValue={initial.email}
-              autoComplete="email"
+              autoComplete="off"
               placeholder="rechnung@kunde.de, freigabe@kunde.de"
             />
           )}
         </Field>
         <Field label="Telefon">
           {(control) => (
-            <input {...control} name="telefon" type="tel" defaultValue={initial.telefon} autoComplete="tel" placeholder="optional, z. B. +49 941 123456" />
+            <input {...control} name="telefon" type="tel" defaultValue={initial.telefon} autoComplete="off" placeholder="optional, z. B. +49 941 123456" />
           )}
         </Field>
       </div>
@@ -99,12 +99,32 @@ export function ContactTax({
       <h2 id="contact-tax">Steuer und Zahlung</h2>
       <div className="form-row cols-2">
         <Field label="USt-IdNr.">
-          {(control) => <input {...control} name="ustId" value={ustId} onChange={(e) => onUstId(e.target.value)} placeholder="DE123456789" className="mono" />}
+          {(control) => (
+            <input
+              {...control}
+              name="ustId"
+              value={ustId}
+              onChange={(e) => onUstId(e.target.value)}
+              placeholder="DE123456789"
+              className="mono"
+              spellCheck={false}
+              autoCapitalize="off"
+            />
+          )}
         </Field>
         <div className="stack" style={{ gap: 4 }}>
           <Field label="IBAN" describedBy={ibanSuggestion ? "iban-suggestion" : undefined}>
             {(control) => (
-              <input {...control} ref={ibanInput} name="iban" defaultValue={initial.iban} placeholder="DE00 0000 0000 0000 0000 00" className="mono" />
+              <input
+                {...control}
+                ref={ibanInput}
+                name="iban"
+                defaultValue={initial.iban}
+                placeholder="DE00 0000 0000 0000 0000 00"
+                className="mono"
+                spellCheck={false}
+                autoCapitalize="off"
+              />
             )}
           </Field>
           {ibanSuggestion && <IbanSuggestionHint suggestion={ibanSuggestion} onTake={() => takeIban(ibanSuggestion.iban)} />}

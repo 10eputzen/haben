@@ -8,7 +8,17 @@ export function Bankverbindung({ company }: { company: Firma }) {
     <section className="form-section" aria-labelledby="company-bank">
       <h3 id="company-bank">Bankverbindung</h3>
       <Field label="IBAN">
-        {(control) => <input {...control} name="iban" defaultValue={company.iban} placeholder="DE00 0000 0000 0000 0000 00" className="mono" />}
+        {(control) => (
+          <input
+            {...control}
+            name="iban"
+            defaultValue={company.iban}
+            placeholder="DE00 0000 0000 0000 0000 00"
+            className="mono"
+            spellCheck={false}
+            autoCapitalize="off"
+          />
+        )}
       </Field>
       <Field
         label="Kontoinhaber"
@@ -23,7 +33,9 @@ export function Bankverbindung({ company }: { company: Firma }) {
       </Field>
       <div className="form-row cols-2">
         <Field label="Bank">{(control) => <input {...control} name="bank" defaultValue={company.bank} />}</Field>
-        <Field label="BIC">{(control) => <input {...control} name="bic" defaultValue={company.bic} className="mono" />}</Field>
+        <Field label="BIC">
+          {(control) => <input {...control} name="bic" defaultValue={company.bic} className="mono" spellCheck={false} autoCapitalize="off" />}
+        </Field>
       </div>
       <Field
         label="Gläubiger-ID"
@@ -34,7 +46,17 @@ export function Bankverbindung({ company }: { company: Firma }) {
           </>
         }
       >
-        {(control) => <input {...control} name="glaeubigerId" defaultValue={company.glaeubigerId} placeholder="DE98ZZZ09999999999" className="mono" />}
+        {(control) => (
+          <input
+            {...control}
+            name="glaeubigerId"
+            defaultValue={company.glaeubigerId}
+            placeholder="DE98ZZZ09999999999"
+            className="mono"
+            spellCheck={false}
+            autoCapitalize="off"
+          />
+        )}
       </Field>
     </section>
   );

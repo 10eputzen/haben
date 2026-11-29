@@ -4,6 +4,7 @@ import type { RenderJob } from "./render-protocol.ts";
 import { compileWith, getCompiler, PACKAGE_DIR } from "./typst-compiler.ts";
 import { accountHolder, collectedByDirectDebit, formatIban, paidInvoicePayment, paymentSentence, referenceMeta } from "./format.ts";
 import { texts, TEXTS, type Texts } from "./i18n.ts";
+import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { layoutTemplate, templateInputs } from "./vorlage-eingaben.ts";
 
 export { layoutTemplate, templateInputs };
@@ -19,13 +20,9 @@ import {
   legalInFooter,
   parseTextFormatting,
   footerValues,
-  discountedLineAmount,
   documentAllowances,
-  lineAmount,
-  lineDiscountAmount,
   distinctVatRates,
   showsVatColumn,
-  type Discount,
   type LegalInfo,
 } from "@haben/core";
 import type { InvoiceDocument, InvoiceDocumentLine, Letterhead, Logo } from "./types.ts";
@@ -52,18 +49,8 @@ export function showsGrossPrices(doc: Pick<InvoiceDocument, "taxTreatment" | "pr
   return (doc.taxTreatment ?? "regulaer") === "regulaer" && doc.priceMode === "brutto";
 }
 
-/** Rabatt als Text: „10 %“ bzw. „49,00 €“ */
-const discountText = (discount: Discount, t: Texts) => (discount.kind === "prozent" ? t.percent(discount.value) : t.money(Math.abs(discount.value)));
-
 /** Abzug als Text mit Minus; bei Storno und Korrektur (negativer Abzug) ohne */
 const minus = (value: number, t: Texts) => (value >= 0 ? `\u2212${t.money(value)}` : t.money(-value));
-
-/** „abzüglich 10 % Rabatt (1.444,00 €)“ unter der Bezeichnung; null ohne Positionsrabatt */
-function lineDiscountText(line: InvoiceDocument["lines"][number], t: Texts): string | null {
-  if (!line.discount) return null;
-  const amount = Math.abs(lineDiscountAmount(lineAmount(line.quantity, line.unitPrice), line.discount));
-  return t.lineDiscount(discountText(line.discount, t), line.discount.kind === "prozent" ? t.money(amount) : null);
-}
 
 /**
  * Gesamtrabatt in den Summen: Zwischensumme der Positionen und der Abzug, im Preismodus des Belegs; leer ohne Rabatt.
@@ -73,7 +60,7 @@ function documentDiscountRows(doc: Pick<InvoiceDocument, "lines" | "totals" | "d
   if (!doc.discount) return [];
   const allowances = documentAllowances(doc.lines, doc.totals, gross ? "brutto" : "netto");
   if (allowances.length === 0) return [];
-  const subtotal = doc.lines.reduce((s, l) => s + (gross ? discountedLineAmount(l) : l.net), 0);
+  const subtotal = doc.lines.reduce((s, l) => s + columnAmount(l, gross), 0);
   const reduction = allowances.reduce((s, a) => s + a.amount, 0);
   return [
     { label: t.subtotal, value: t.money(subtotal) },
@@ -86,14 +73,17 @@ export function itemNumberColumn(lines: Pick<InvoiceDocumentLine, "itemNumber">[
   return { itemNumbers: options?.itemNumber !== false && lines.some((line) => Boolean(line.itemNumber?.trim())) };
 }
 
-/** Gemeinsamer Teil von Rechnung und Angebot: Adressen, Positionen, Summenzeilen, Hinweise, Fußzeile */
-export function documentPdfData(
-  doc: Pick<
-    InvoiceDocument,
-    "seller" | "buyer" | "lines" | "totals" | "taxTreatment" | "exemptionReason" | "intro" | "note" | "priceMode" | "discount" | "options"
-  >,
+/**
+ * Gemeinsamer Teil von Rechnung und Angebot: Adressen, Positionen, Summenzeilen, Hinweise, Fußzeile. counts nennt die
+ * Positionen, die in Zwischensummen zählen (im Angebot ohne optionale und alternative).
+ */
+export function documentPdfData<L extends InvoiceDocumentLine>(
+  doc: Pick<InvoiceDocument, "seller" | "buyer" | "totals" | "taxTreatment" | "exemptionReason" | "intro" | "note" | "priceMode" | "discount" | "options"> & {
+    lines: L[];
+  },
   t: Texts,
   showBank = true,
+  counts?: (line: L) => boolean,
 ) {
   const { seller, buyer } = doc;
   const treatment = doc.taxTreatment ?? "regulaer";
@@ -116,18 +106,7 @@ export function documentPdfData(
     senderLine: senderLine(seller),
     recipient: recipientLines(buyer, t),
     ...itemNumberColumn(doc.lines, doc.options),
-    lines: doc.lines.map((line) => ({
-      pos: String(line.position),
-      itemNumber: line.itemNumber?.trim() ?? "",
-      description: line.description,
-      detail: line.detail?.trim() ? line.detail.trim() : null,
-      detailFormatted: line.detail?.trim() ? parseTextFormatting(line.detail.trim()) : null,
-      quantity: t.quantity(line.quantity, line.unit),
-      unitPrice: t.money(line.unitPrice),
-      rate: treatment === "regulaer" ? t.rate(line.taxRate) : "–",
-      net: t.money(gross ? discountedLineAmount(line) : line.net),
-      discount: lineDiscountText(line, t),
-    })),
+    lines: sheetLines(doc.lines, t, { gross, treatment, counts }),
     totalRows: [...documentDiscountRows(doc, gross, t), ...(gross ? [] : [{ label: t.totalNet, value: t.money(doc.totals.net) }, ...taxRows])],
     included: gross ? { label: t.included, rows: includedRows } : null,
     grossLabel: (label: string) => (gross ? t.inclVat(label) : label),

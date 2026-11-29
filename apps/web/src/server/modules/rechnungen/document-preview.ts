@@ -6,6 +6,7 @@ import {
   discountSchema,
   ITEM_NUMBER_MAX,
   type LayoutDocumentType,
+  LINE_DESCRIPTION_MAX,
   LINE_DETAIL_MAX,
   letterheadDesignInputSchema,
   orderRateAmounts,
@@ -54,7 +55,7 @@ import {
   typstMeldung,
 } from "../stammdaten/index.ts";
 import { deductedRefs } from "./advance-deductions.ts";
-import { buyerFrom, draftSeller } from "./invoice-document.ts";
+import { buyerFrom, draftSeller, lineLayoutOf } from "./invoice-document.ts";
 import { directDebitFor } from "./lastschrift.ts";
 import { documentReferences, referenceColumns, referenceFieldsSchema } from "./order-references.ts";
 import { quoteCalculation } from "./quotes.ts";
@@ -103,6 +104,10 @@ export const documentPreviewSchema = z.object({
         kind: z.enum(QUOTE_LINE_KINDS).nullable().default(null),
         /** Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG, #712) */
         arbeitskosten: z.boolean().default(false),
+        /** Überschrift, Zwischensumme und ausgeblendeter Preis auf dem Blatt (#2084) */
+        heading: z.string().max(LINE_DESCRIPTION_MAX).default(""),
+        subtotalAfter: z.boolean().default(false),
+        hidePrice: z.boolean().default(false),
         /** Abzug einer Abschlagsrechnung: zählt nicht zur Grundlage des Gesamtrabatts (discountBasis) */
         deductionOf: z.string().max(100).optional(),
       }),
@@ -208,6 +213,7 @@ function invoiceDocument(
       ...(line.discount ? { discount: line.discount } : {}),
       ...(line.deductionOf ? { deductionOf: line.deductionOf } : {}),
       ...(line.arbeitskosten ? { arbeitskosten: true } : {}),
+      ...lineLayoutOf(line),
     })),
     totals,
     ...(input.discount ? { discount: input.discount } : {}),
@@ -255,6 +261,7 @@ function quoteDocument(input: Input, seller: Seller, buyer: Buyer, letterhead: L
       ...(line.kind ? { kind: line.kind } : {}),
       ...(line.kind === "alternative" ? { alternativeTo: alternativeMain(lines, line.position) ?? 0 } : {}),
       ...(line.arbeitskosten ? { arbeitskosten: true } : {}),
+      ...lineLayoutOf(line),
     })),
     totals: calc.totals,
     ...(input.discount ? { discount: input.discount } : {}),

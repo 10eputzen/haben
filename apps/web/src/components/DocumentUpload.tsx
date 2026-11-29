@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type DragEvent } from "react";
 import { errorMessage } from "../lib/format.ts";
 import { uploadDocuments } from "../server/functions/documents.ts";
+import { Icon } from "./Icon.tsx";
 import { UploadButton } from "./UploadButton.tsx";
 
 /** Dateien, die Haben als Beleg annimmt (documentFileProblem); auch für „Beleg duplizieren“ */
@@ -59,19 +60,7 @@ export function DocumentUpload({ aiAvailable }: { aiAvailable: boolean }) {
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
       >
-        <svg
-          width="28"
-          height="28"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-        </svg>
+        <Icon name="upload" size={28} />
         <div style={{ fontWeight: 500 }}>
           {busy ? (
             "Wird abgelegt …"

@@ -8,6 +8,7 @@ import {
   parseEuro,
   parseQuantity,
   RECURRING_PLACEHOLDERS,
+  lineSubtotals,
 } from "@haben/core";
 import type { ReactNode } from "react";
 import { positionsSchluessel } from "../lib/editor-lines.ts";
@@ -16,6 +17,8 @@ import { ArbeitskostenField, LineArbeitskosten, useArbeitskostenSchalter } from 
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
+import { aloneInBundle, LineHeading, LineHiddenPrice, lineLayoutActions, type LineLayoutState, LineSubtotal } from "./LineLayout.tsx";
+import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import { type PositionsMeldung, PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
 
 /* Positionen einer Vorlage für wiederkehrende Rechnungen (RecurringForm.tsx) */
@@ -32,9 +35,13 @@ export type RecurringLine = {
   taxRate: Rate;
   /** § 35a EStG (#712); fehlt bei Vorlagen von vor dem Feld */
   arbeitskosten?: boolean;
+  /** Überschrift, Zwischensumme und ausgeblendeter Preis auf dem Blatt (#2084); fehlen bei Vorlagen von vor den Feldern */
+  heading?: string;
+  subtotalAfter?: boolean;
+  hidePrice?: boolean;
 };
 
-export interface LineState {
+export interface LineState extends LineLayoutState {
   key: number;
   description: string;
   /** Mehrzeilige Beschreibung unter der Bezeichnung */
@@ -61,6 +68,9 @@ export const lineState = (line: RecurringLine): LineState => ({
   unitPrice: line.unitPrice ? formatDecimal(line.unitPrice) : "",
   taxRate: line.taxRate,
   arbeitskosten: line.arbeitskosten ?? false,
+  heading: line.heading ? line.heading : null,
+  subtotalAfter: line.subtotalAfter ?? false,
+  hidePrice: line.hidePrice ?? false,
 });
 
 /** Neue Position mit Einheit und Steuersatz der letzten */
@@ -74,9 +84,19 @@ export const newLine = (last: LineState | undefined): LineState => ({
   unitPrice: "",
   taxRate: last?.taxRate ?? 1900,
   arbeitskosten: false,
+  heading: null,
+  subtotalAfter: false,
+  hidePrice: false,
 });
 
-export type ParsedLine = RecurringLine & { itemNumber: string; arbeitskosten: boolean; valid: boolean };
+export type ParsedLine = RecurringLine & {
+  itemNumber: string;
+  arbeitskosten: boolean;
+  heading: string;
+  subtotalAfter: boolean;
+  hidePrice: boolean;
+  valid: boolean;
+};
 
 /** Position mit gelesenen Zahlen; ohne Steuerausweis (special) immer 0 % */
 export function parseLine(line: LineState, special: boolean): ParsedLine {
@@ -91,6 +111,9 @@ export function parseLine(line: LineState, special: boolean): ParsedLine {
     unitPrice: unitPrice ?? 0,
     taxRate: special ? (0 as Rate) : line.taxRate,
     arbeitskosten: line.arbeitskosten,
+    heading: line.heading?.trim() ?? "",
+    subtotalAfter: line.subtotalAfter,
+    hidePrice: line.hidePrice,
     valid: quantity !== null && quantity > 0 && unitPrice !== null && line.description.trim() !== "",
   };
 }
@@ -107,6 +130,10 @@ type RowProps = {
   removable: boolean;
   /** Auswahl „Material oder Arbeit“ zeigen (§ 35a EStG) */
   arbeitskosten: boolean;
+  /** Zwischensumme nach der Position (#2084), NaN solange eine Position davor unvollständig ist; fehlt = keine */
+  subtotal?: number | null;
+  /** In der E-Rechnung allein in ihrer Pauschale (#2084) */
+  alone?: boolean;
   update: (patch: Partial<LineState>) => void;
   remove: () => void;
 };
@@ -186,9 +213,10 @@ function LineNumbers({ line, index, special, units, update, meldung }: Pick<RowP
 }
 
 export function RecurringLineRow(props: RowProps) {
-  const { line, parsed: p, index, amountLabel, arbeitskosten, meldung, removable, update, remove } = props;
+  const { line, parsed: p, index, amountLabel, arbeitskosten, meldung, removable, subtotal, alone, update, remove } = props;
   return (
     <div className="line-row">
+      {line.heading !== null && <LineHeading index={index} value={line.heading} onChange={(heading) => update({ heading })} />}
       <LineTitle line={line} index={index} update={update} arbeitskosten={arbeitskosten} meldung={meldung} />
       <FormattedTextarea
         className="line-detail"
@@ -202,11 +230,20 @@ export function RecurringLineRow(props: RowProps) {
       <LineNumbers {...props} />
       <LineAmount label={amountLabel}>{p.valid ? formatEuro(lineAmount(p.quantity, p.unitPrice)) : "–"}</LineAmount>
       <div className="line-actions">
-        <button type="button" className="icon-btn" aria-label={`Position ${index + 1} entfernen`} disabled={!removable} onClick={remove}>
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon btn-danger"
+          aria-label={`Position ${index + 1} entfernen`}
+          disabled={!removable}
+          onClick={remove}
+        >
           <Icon name="close" size={16} />
         </button>
+        <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={lineLayoutActions(line, update)} ghost />
       </div>
+      {line.hidePrice && <LineHiddenPrice quote={false} alone={alone ?? false} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
+      {line.subtotalAfter && <LineSubtotal amount={subtotal ?? null} />}
     </div>
   );
 }
@@ -228,6 +265,9 @@ export function RecurringPositions(props: {
   const updateLine = (key: number, patch: Partial<LineState>) => setLines((prev) => prev.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   // § 35a EStG (#712), dieselbe Regel wie im Rechnungseditor
   const [arbeitskosten, setArbeitskosten] = useArbeitskostenSchalter(lines, setLines);
+  // Zwischensummen wie auf dem Blatt (#2084); eine unvollständige Position macht ihre Summe unbestimmt (NaN, angezeigt als „–“)
+  const subtotals = lineSubtotals(props.parsed, (p) => (p.valid ? lineAmount(p.quantity, p.unitPrice) : Number.NaN));
+  const alone = aloneInBundle(props.parsed);
   return (
     <section className="card" aria-labelledby="recurring-lines">
       <h2 id="recurring-lines">Positionen</h2>
@@ -252,6 +292,8 @@ export function RecurringPositions(props: {
           meldung={(feld) => props.error(positionsSchluessel(line.key, feld))}
           removable={lines.length > 1}
           arbeitskosten={arbeitskosten}
+          subtotal={subtotals[index] ?? null}
+          alone={alone.has(index)}
           update={(patch) => updateLine(line.key, patch)}
           remove={() => setLines((prev) => prev.filter((l) => l.key !== line.key))}
         />
@@ -264,7 +306,7 @@ export function RecurringPositions(props: {
       {props.fuss}
       <ArbeitskostenField checked={arbeitskosten} onChange={setArbeitskosten} />
       <p className="small muted" style={{ margin: 0 }}>
-        Platzhalter in Einleitung, Beschreibung, Text zur Position und Hinweis:{" "}
+        Platzhalter in Einleitung, Überschrift, Beschreibung, Text zur Position und Hinweis:{" "}
         {Object.entries(RECURRING_PLACEHOLDERS)
           .map(([key, label]) => `${key} (${label})`)
           .join(", ")}

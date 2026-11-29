@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { decimalToCents, describeExtractionError, extractDocument, toFields, type Extraction } from "./extraction.ts";
 import { decimalToCentsGerundet } from "./extraction-schema.ts";
 import { ExtractionError } from "./extraction-schema.ts";
+import { EXTRACTION_INSTRUCTIONS } from "./extraction-schema.ts";
 
 const base: Extraction = {
   lieferant: " Hetzner Online GmbH ",
@@ -266,5 +267,76 @@ describe("Anbieter der Auslesung", () => {
   it("Fehler des eigenen Dienstes stehen unverändert am Beleg", () => {
     const message = "Die Antwort des KI-Dienstes passt nicht zum Belegschema.";
     expect(describeExtractionError(new ExtractionError(message, "schema"))).toBe(message);
+  });
+});
+
+describe("Belegzeilen aus der KI-Auslesung (#1975)", () => {
+  const dreiZeilen = {
+    ...base,
+    betraege: [{ steuersatz: "19" as const, netto: "120.00", steuer: "22.80" }],
+    brutto: "142.80",
+    positionen: [
+      { beschreibung: "Server A", steuersatz: "19" as const, netto: "50.00" },
+      { beschreibung: "Server B", steuersatz: "19" as const, netto: "40.00" },
+      { beschreibung: "Montage", steuersatz: "19" as const, netto: "30.00" },
+    ],
+  };
+
+  it("gibt drei erkannte Zeilen als drei Positionen weiter, nicht als eine Summe", () => {
+    const felder = toFields(dreiZeilen);
+    expect(felder.positionen).toHaveLength(3);
+    expect(felder.positionen?.map((p) => p.net)).toEqual([5000, 4000, 3000]);
+    expect(felder.positionen?.map((p) => p.description)).toEqual(["Server A", "Server B", "Montage"]);
+  });
+
+  it("lässt die Summe je Steuersatz daneben stehen, damit die Gegenprobe möglich bleibt", () => {
+    const felder = toFields(dreiZeilen);
+    expect(felder.amounts).toEqual([{ taxRate: 1900, net: 12000, tax: 2280 }]);
+  });
+
+  it("ohne erkannte Zeilen bleibt es bei der Summe je Steuersatz", () => {
+    const felder = toFields({ ...base, betraege: [{ steuersatz: "19", netto: "32.40", steuer: "6.16" }], brutto: "38.56" });
+    expect(felder.positionen ?? []).toHaveLength(0);
+    expect(felder.amounts).toHaveLength(1);
+  });
+});
+
+describe("Anweisung an das Modell (#1975)", () => {
+  it("verlangt die Belegzeilen und nennt das Feld, sonst liefert das Modell sie nie", () => {
+    // Der Grund für diesen Test: Schema und toFields allein reichen nicht. Solange die Anweisung nur Beträge je
+    // Steuersatz verlangt, antwortet das Modell ohne positionen, und der ganze Weg bleibt wirkungslos.
+    expect(EXTRACTION_INSTRUCTIONS).toContain("positionen");
+    expect(EXTRACTION_INSTRUCTIONS).toMatch(/Zeilen/);
+    expect(EXTRACTION_INSTRUCTIONS).toMatch(/Steuersatz/);
+    // Der Rückfall muss genannt sein, sonst erfindet das Modell Zeilen, um eine Summe zu treffen
+    expect(EXTRACTION_INSTRUCTIONS).toMatch(/auf null/);
+  });
+});
+
+describe("Gegenprobe der Belegzeilen (#1975)", () => {
+  it("verwirft Zeilen mit einem Steuersatz, den der Beleg nicht ausweist", () => {
+    // Der Review hat den Fall gemessen: Zeilen 150,00 gegen Beleg 100,00, weil die 7-%-Zeile zu keinem
+    // ausgewiesenen Satz gehörte und die Gegenprobe nur über die Sätze aus betraege lief.
+    const felder = toFields({
+      ...base,
+      betraege: [{ steuersatz: "19" as const, netto: "100.00", steuer: "19.00" }],
+      brutto: "119.00",
+      positionen: [
+        { beschreibung: "Server", steuersatz: "19" as const, netto: "100.00" },
+        { beschreibung: "Zubehör", steuersatz: "7" as const, netto: "50.00" },
+      ],
+    });
+    expect(felder.positionen ?? []).toHaveLength(0);
+    expect(felder.warnings.some((w) => w.includes("keinem ausgewiesenen Steuersatz"))).toBe(true);
+  });
+
+  it("verwirft Zeilen ganz, wenn der Beleg gar keine Beträge ausweist", () => {
+    const felder = toFields({
+      ...base,
+      betraege: [],
+      brutto: null,
+      positionen: [{ beschreibung: "Server", steuersatz: "19" as const, netto: "100.00" }],
+    });
+    expect(felder.positionen ?? []).toHaveLength(0);
   });
 });

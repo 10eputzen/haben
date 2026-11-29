@@ -4,16 +4,16 @@ import { unitCodeOf } from "./einheit-code.ts";
 import { isCreditNote, paidInvoicePayment, presentReferences } from "./format.ts";
 import { texts } from "./i18n.ts";
 import type { Allowance, DocumentAllowance, Invoice, InvoiceLine } from "./modell.ts";
+import { type EInvoiceLine, eInvoiceLines } from "./paketpositionen.ts";
 import type { InvoiceDocument } from "./types.ts";
 import { amount, categoryWithRate, netUnitPrice, percent, quantity, withoutInvalidXmlChars } from "./daten-werte.ts";
 import { buyerParty, sellerParty } from "./daten-parteien.ts";
 import { setDelivery, setPayment } from "./daten-zahlung.ts";
 
-type DocumentLine = InvoiceDocument["lines"][number];
 type Allowances = ReturnType<typeof documentAllowances>;
 
 /** Position (BG-25) mit Positionsrabatt, Artikel und Preis */
-function invoiceLine(line: DocumentLine, sign: number, grossPrices: boolean, currency: string, doc: InvoiceDocument): InvoiceLine {
+function invoiceLine(line: EInvoiceLine, sign: number, grossPrices: boolean, currency: string, doc: InvoiceDocument): InvoiceLine {
   const priceMode = grossPrices ? "brutto" : "netto";
   const net = sign * line.net;
   // Preise sind nie negativ (BR-27); ein Vorzeichen trägt die Menge
@@ -21,6 +21,8 @@ function invoiceLine(line: DocumentLine, sign: number, grossPrices: boolean, cur
   // Netto vor dem Positionsrabatt; der Rabatt ist die Differenz zum Zeilennetto (BT-131 = Menge × Preis − BT-136)
   const before = line.discount ? netOf(lineAmount(line.quantity, line.unitPrice), line.taxRate, priceMode) : line.net;
   const allowance = lineAllowance(line.discount, sign * (before - line.net), sign * before, grossPrices, currency);
+  // Eine Pauschale (#2084) bringt ihre Beschreibung schon als reinen Text mit
+  const description = line.plainDetail ?? (line.detail?.trim() ? plainFormattedText(line.detail.trim()) : "");
   return {
     "cbc:ID": String(line.position),
     "cbc:InvoicedQuantity": quantity(qty),
@@ -30,7 +32,7 @@ function invoiceLine(line: DocumentLine, sign: number, grossPrices: boolean, cur
     ...(allowance ? { "cac:AllowanceCharge": [allowance] } : {}),
     "cac:Item": {
       // Beschreibung (BT-154) steht im UBL-Schema vor dem Namen (BT-153)
-      ...(line.detail?.trim() ? { "cbc:Description": plainFormattedText(line.detail.trim()) } : {}),
+      ...(description ? { "cbc:Description": description } : {}),
       "cbc:Name": line.description,
       // Artikelnummer des Verkäufers (BT-155), im UBL-Schema hinter dem Namen; im CII ram:SellerAssignedID
       ...(line.itemNumber?.trim() ? { "cac:SellersItemIdentification": { "cbc:ID": line.itemNumber.trim() } } : {}),
@@ -79,7 +81,8 @@ export function toEInvoiceData(doc: InvoiceDocument): Invoice {
 
   const grossPrices = doc.priceMode === "brutto";
   const priceMode = grossPrices ? "brutto" : "netto";
-  const lines = doc.lines.map((line) => invoiceLine(line, sign, grossPrices, currency, doc));
+  // Positionen mit ausgeblendetem Preis als Pauschale je Block und Satz (#2084); Summen und Abzüge aus den Positionen wie gespeichert
+  const lines = eInvoiceLines(doc.lines, texts(doc.language)).map((line) => invoiceLine(line, sign, grossPrices, currency, doc));
   // Gesamtrabatt je Steuersatz (BG-20), abgeleitet aus Zeilennetto und Steuerzeilen wie gespeichert
   const allowances = doc.discount ? documentAllowances(doc.lines, doc.totals, priceMode).filter((a) => a.net !== 0) : [];
   const allowanceTotal = allowances.reduce((s, a) => s + a.net, 0);

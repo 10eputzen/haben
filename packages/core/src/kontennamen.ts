@@ -10,6 +10,7 @@ export const ACCOUNT_NAMES: Record<Kontenrahmen, Record<string, string>> = {
     "0731": "Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit bis 1 Jahr",
     "0740": "Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit 1 bis 5 Jahre",
     "0750": "Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit größer 5 Jahre",
+    "0755": "Verbindlichkeiten gegenüber Gesellschaftern für offene Ausschüttungen",
     "0800": "Gezeichnetes Kapital",
     // Steuern vom Einkommen und Ertrag und ihre Rückstellungen (koerperschaft.ts)
     "0955": "Steuerrückstellungen",
@@ -75,6 +76,8 @@ export const ACCOUNT_NAMES: Record<Kontenrahmen, Record<string, string>> = {
     "3510": "Verbindlichkeiten gegenüber Gesellschaftern",
     "3511": "Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit bis 1 Jahr",
     "3514": "Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit 1 bis 5 Jahre",
+    "3517": "Verbindlichkeiten gegenüber Gesellschaftern, Restlaufzeit größer 5 Jahre",
+    "3519": "Verbindlichkeiten gegenüber Gesellschaftern für offene Ausschüttungen",
     "3801": "Umsatzsteuer 7 %",
     "3806": "Umsatzsteuer 19 %",
     "3837": "Umsatzsteuer nach § 13b UStG",

@@ -345,7 +345,7 @@ Unter **Buchungen** steht das Journal je Monat, neueste zuerst, mit Pfeilen zum 
 
 Der Pfeil links klappt alle Buchungszeilen mit Soll, Haben und Steuerschlüssel auf.
 
-Darüber lässt sich nach Herkunft, Kontonummer und Text filtern. Unten stehen die Zahl der Buchungen und ihre Summe.
+Darüber lässt sich nach Text, Herkunft und dem Anfang der Kontonummer filtern; zur Wahl stehen nur Herkünfte, die im Monat vorkommen. Rechts daneben steht, wie viele Buchungen passen, unten ihre Summe. Die Filter stehen in der Adresse und bleiben beim Blättern zum Vor- oder Folgemonat stehen.
 
 Der Weg zurück geht auch: Eine festgeschriebene Rechnung nennt unter **Angaben** bei **Im Journal** ihre Buchungen, ein gebuchter Beleg hinter „Im Journal:“ seine Buchung und die der [Vorsteuerfreigabe](umsatzsteuer.md#vorsteuer-kz-66), eine Zuordnung im Bankabgleich ihre Buchung unter **Zugeordnet**. Ein Klick auf „Buchung vom …“ öffnet das Journal des Monats, hebt die Zeile hervor und rollt zu ihr. Gegenbuchungen, etwa nach der Aufhebung einer Zuordnung oder dem Storno eines Belegs, stehen daneben als „Gegenbuchung vom …“. Eine Bankzahlung führt von der Rechnung unter **Zahlungen** auf ihren Umsatz, dort steht ihre Buchung.
 

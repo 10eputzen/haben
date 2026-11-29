@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { Icon } from "../Icon.tsx";
 import { ArchiveUpload } from "./ArchiveUpload.tsx";
 import { auftragsarchivText } from "./auftragsarchiv-text.ts";
 import { YearCheck } from "./MigrationJahre.tsx";
@@ -98,6 +99,16 @@ export function Migration({ data }: { data: MigrationData }) {
               {ready
                 ? `Alle Prüfungen sind erfüllt. Vergleiche noch die Summen und die Umsatzsteuer je Monat mit ${config.product}, dann kannst du kündigen.`
                 : "Noch nicht alles beisammen. Offene Punkte stehen bei den Jahren unten."}
+            </div>
+          )}
+          {data.versteuerungHinweis && (
+            // Verfälscht den Monatsvergleich der Umsatzsteuer, sperrt aber nichts: eigener Hinweis mit Ton Warnung (DESIGN.md)
+            <div className="banner banner-aktion" role="status">
+              <Icon name="alert" />
+              <span>{data.versteuerungHinweis}</span>
+              <Link to="/einrichtung" className="btn btn-sm">
+                Zur Einrichtung
+              </Link>
             </div>
           )}
         </div>

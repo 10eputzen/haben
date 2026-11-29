@@ -18,7 +18,7 @@ import {
   inCents,
   inProzent,
 } from "@haben/core";
-import { readEInvoice, type IncomingInvoice } from "@haben/einvoice";
+import { readEInvoice } from "@haben/einvoice";
 import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { documentOwnAccountProblems, loadOwnAccountNumbers } from "../eigene-konten/index.ts";
@@ -29,6 +29,7 @@ import { datumGesperrt, openBooks, periodReported, post } from "../buchhaltung/i
 import { freigabeAmAusfuehrung } from "../umsatzsteuer/index.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { fileInUse } from "../../db/file-in-use.ts";
+import { amountsByRate, fieldsFromEInvoice } from "./e-rechnung-felder.ts";
 import { describeExtractionError, extractDocument, extractionAvailable, type ExtractedFields } from "./extraction.ts";
 import { isPaused, type RequestGate } from "./extraction-limits.ts";
 import { enqueue, isRunning, kick, requeueInterrupted, SYSTEM_ACTOR } from "./extraction-queue.ts";
@@ -43,7 +44,15 @@ import { euroAmounts } from "./belegbetraege.ts";
 import { belegBuchungstag, belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
 import { betraegeDerEingabe, positionenDerEingabe } from "./beleg-eingabe.ts";
 import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
-import { belegKategorie, einzigePosition, loadPositionen, schreibePositionen, schreibePositionenAusBeleg, sperreEigeneKonten } from "./positionen.ts";
+import {
+  belegKategorie,
+  einzigePosition,
+  loadPositionen,
+  schreibePositionen,
+  schreibePositionenAusBeleg,
+  schreibePositionenAusZeilen,
+  sperreEigeneKonten,
+} from "./positionen.ts";
 import { resolveRate } from "./kurs.ts";
 
 export { bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
@@ -165,42 +174,6 @@ export { euroAmounts } from "./belegbetraege.ts";
 
 export type DocumentInput = z.input<typeof documentInputSchema>;
 
-function fieldsFromEInvoice(invoice: IncomingInvoice): ExtractedFields {
-  const warnings: string[] = [];
-  const amounts = invoice.taxes.flatMap((t) => {
-    if (t.rate !== 1900 && t.rate !== 700 && t.rate !== 0) {
-      warnings.push(`Steuersatz ${t.rate / 100} % wird nicht unterstützt`);
-      return [];
-    }
-    return [{ taxRate: t.rate as 1900 | 700 | 0, net: t.base, tax: t.tax }];
-  });
-  if (invoice.currency !== "EUR") warnings.push(`Währung ${invoice.currency}: bitte den Umrechnungskurs eintragen`);
-  return {
-    supplierName: invoice.seller.name,
-    supplierUstId: invoice.seller.ustId ?? "",
-    invoiceNumber: invoice.number,
-    documentDate: invoice.issueDate,
-    dueDate: invoice.dueDate ?? null,
-    // BT-73/BT-74 der E-Rechnung: der Leistungszeitraum ist die beste Vorbelegung, die ein Beleg mitbringt (#693)
-    serviceFrom: invoice.serviceFrom ?? null,
-    serviceTo: invoice.serviceTo ?? null,
-    currency: invoice.currency,
-    category: "sonstiges",
-    amounts,
-    warnings,
-  };
-}
-
-/** Ein Betrag je Steuersatz (eindeutiger Index): z. B. 0 % „Z“ und „E“ einer E-Rechnung zusammen */
-function amountsByRate(amounts: ExtractedFields["amounts"]): ExtractedFields["amounts"] {
-  const byRate = new Map<number, ExtractedFields["amounts"][number]>();
-  for (const a of amounts) {
-    const seen = byRate.get(a.taxRate);
-    byRate.set(a.taxRate, seen ? { ...seen, net: seen.net + a.net, tax: seen.tax + a.tax } : { ...a });
-  }
-  return [...byRate.values()];
-}
-
 /** Übernimmt ausgelesene Felder, solange der Beleg noch nicht gebucht ist. */
 async function applyFields(
   actor: string,
@@ -241,8 +214,10 @@ async function applyFields(
     const rateWarnings = rate.exchangeRate ? fields.warnings.filter((w) => !w.startsWith(`Währung ${fields.currency}`)) : fields.warnings;
     const warnings = hint ? [hint, ...rateWarnings] : rateWarnings;
     // Der Beleg weist bei § 13b 0 % aus; gebucht wird mit dem Satz, den der Leistungsempfänger schuldet (§ 12 Abs. 1
-    // UStG, 19 %; einen ermäßigten Satz stellt der Nutzer von Hand ein)
-    const rows = reverseCharge ? fields.amounts.map((a) => (a.taxRate === 0 ? { ...a, taxRate: 1900 as const } : a)) : fields.amounts;
+    // UStG, 19 %; einen ermäßigten Satz stellt der Nutzer von Hand ein). Die Zeilen ziehen mit, sonst passten sie nicht
+    // zu den Beträgen und das Buchen scheiterte an satzIssues
+    const mitSatz = <T extends { taxRate: 1900 | 700 | 0 }>(row: T): T => (reverseCharge && row.taxRate === 0 ? ({ ...row, taxRate: 1900 } as T) : row);
+    const rows = fields.amounts.map(mitSatz);
     const extracted = amountsByRate(rows).map((a) => ({ ...a, originalNet: a.net, originalTax: a.tax }));
     const amounts = euroAmounts({ currency: fields.currency, exchangeRate: rate.exchangeRate, reverseCharge, amounts: extracted });
     await tx.delete(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id));
@@ -252,7 +227,13 @@ async function applyFields(
     // Neu ausgelesen gilt die ausgelesene Kategorie als Position je Satz, der Privatanteil der Firmendaten gleich
     // abgespalten (#1975); frühere Positionen passten zu den alten Beträgen
     const fremd = fields.currency !== "EUR";
-    await schreibePositionenAusBeleg(tx, id, { category, ownAccountId: null, privateShare, fremd }, amounts);
+    // Erkannte Belegzeilen gehen vor: Sie ergeben eine Position je Zeile statt einer je Steuersatz (#1975)
+    const zeilen = (fields.positionen ?? []).map(mitSatz);
+    if (zeilen.length > 0) {
+      await schreibePositionenAusZeilen(tx, id, zeilen, { category, ownAccountId: null, privateShare, fremd }, amounts);
+    } else {
+      await schreibePositionenAusBeleg(tx, id, { category, ownAccountId: null, privateShare, fremd }, amounts);
+    }
     await tx
       .update(schema.documents)
       .set({

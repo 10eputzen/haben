@@ -30,6 +30,8 @@ const ANSWER: Extraction = {
   kategorie: "edv",
   // Der Beleg nennt keinen Reverse-Charge-Hinweis
   reverseCharge: null,
+  // Belegzeilen nennt die Antwort nicht; das Schema setzt sie auf null (#1975)
+  positionen: null,
   hinweis: null,
 };
 

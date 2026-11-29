@@ -5,6 +5,7 @@ import { DarlehenFelder, darlehenWahlFuer, type DarlehenOptionen, type DarlehenW
 import { KategorieFelder, kategorieWahlFuer, type KategorieOptionen, type KategorieWahl } from "../../components/KategorieFelder.tsx";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { Field } from "../../components/Field.tsx";
+import { Icon } from "../../components/Icon.tsx";
 import { DARLEHEN_OPTION, type Data, type Detail, KATEGORIE_OPTION, STEUER_OPTION, itemLabel, itemTarget } from "./-bank-daten.ts";
 import { ReassignmentField, reassignmentError, reassignmentId } from "./-bank-wiederzuordnung.tsx";
 
@@ -256,14 +257,12 @@ export function SplitForm({
           </Field>
           <button
             type="button"
-            className="icon-btn"
+            className="btn btn-ghost btn-icon btn-danger"
             aria-label={`Teil ${index + 1} entfernen`}
             disabled={rows.length <= 2}
             onClick={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <Icon name="close" size={16} />
           </button>
           {sources.length > 0 && (
             <div style={{ gridColumn: "1 / -1" }}>

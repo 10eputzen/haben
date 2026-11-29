@@ -1,5 +1,5 @@
 {
-  "id": "a727fa54-0f0e-4121-a60d-4f134ce37fca",
+  "id": "831b6aaa-8642-4928-b633-f5dc98ba9485",
   "prevId": "2c65ae6c-aec1-4069-8f63-f0da232d4310",
   "version": "7",
   "dialect": "postgresql",
@@ -7298,13 +7298,6 @@
           "notNull": true,
           "default": "''"
         },
-        "lohn_vermerke": {
-          "name": "lohn_vermerke",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -9654,6 +9647,27 @@
         },
         "arbeitskosten": {
           "name": "arbeitskosten",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "heading": {
+          "name": "heading",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "subtotal_after": {
+          "name": "subtotal_after",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "hide_price": {
+          "name": "hide_price",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -16011,6 +16025,27 @@
         },
         "arbeitskosten": {
           "name": "arbeitskosten",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "heading": {
+          "name": "heading",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "subtotal_after": {
+          "name": "subtotal_after",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "hide_price": {
+          "name": "hide_price",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

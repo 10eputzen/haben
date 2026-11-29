@@ -2,7 +2,7 @@ import { UserError } from "../../errors.ts";
 import {
   addDays,
   alternativeMain,
-  chosenLines,
+  chosenWithLayout,
   computeInvoice,
   countsInTotal,
   discountColumns,
@@ -44,12 +44,12 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadLetterhead, withCustomLayout } from "../stammdaten/index.ts";
 import { assertNumberingCurrent, circleContact, circleFor, customerNumberConflict, documentNumber, peekNumber, takeNumber } from "./number-counter.ts";
-import { quoteDraftLineSchema } from "./draft-line.ts";
+import { lineLayout, quoteDraftLineSchema } from "./draft-line.ts";
 import { openAbschlaege } from "./advance-deductions.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
 import { bankverbindungFuerEntwurf, uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
 import type { ExternalReference } from "./external-reference.ts";
-import { buyerFrom, buyerIssues, draftSeller, invoiceDiscountOf, lineDiscountOf } from "./invoice-document.ts";
+import { buyerFrom, buyerIssues, draftSeller, invoiceDiscountOf, lineDiscountOf, lineLayoutOf } from "./invoice-document.ts";
 import { insertDraft } from "./invoice-drafts.ts";
 import type { Invoice } from "./invoices.ts";
 import { removeFiles, unusedFiles } from "./attachment-store.ts";
@@ -176,6 +176,7 @@ function lineRows(quoteId: string, input: QuoteDraftInput) {
     ...discountColumns(line.discount),
     kind: line.kind ?? null,
     arbeitskosten: line.arbeitskosten ?? false,
+    ...lineLayout(line),
   }));
 }
 
@@ -398,7 +399,8 @@ export const calcLines = (lines: QuoteLine[]) =>
  * Positionen; ohne Auswahl die Hauptpositionen. Grundlage für Rechnung, Abschläge, Zahlungsplan und Auftragsbestätigung.
  */
 export function orderLines(lines: QuoteLine[], choices: number[]): QuoteLine[] {
-  return chosenLines(lines, choices).map((line) => ({ ...line, kind: null }));
+  // Mit der Gliederung einer nicht gewählten Position (#2084)
+  return chosenWithLayout(lines, choices).map((line) => ({ ...line, kind: null }));
 }
 
 /** Summen des Auftrags nach der Auswahl, mit den Rabatten des Angebots */
@@ -445,6 +447,7 @@ export function quoteDocumentFor(
         ...lineDiscountOf(line),
         ...(line.kind ? { kind: line.kind } : {}),
         ...(line.arbeitskosten ? { arbeitskosten: true } : {}),
+        ...lineLayoutOf(line),
         ...(line.kind === "alternative" ? { alternativeTo: alternativeMain(lines, line.position) ?? 0 } : {}),
       }),
     ),
@@ -664,6 +667,7 @@ export async function quoteToInvoice(
                 taxRate: line.taxRate as 1900 | 700 | 0,
                 ...lineDiscountOf(line),
                 arbeitskosten: line.arbeitskosten,
+                ...lineLayout(line),
               })),
       },
       planned ? { paymentPlanRow: planned.row } : {},
@@ -715,6 +719,7 @@ export async function copyQuote(actor: string, id: string, today: string): Promi
       kind: line.kind,
       ...lineDiscountOf(line),
       arbeitskosten: line.arbeitskosten,
+      ...lineLayout(line),
     })),
   };
   const parsed = quoteDraftSchema.parse(input);

@@ -1,6 +1,6 @@
-// Beispielrechnungen zur Korrektur, deren Steuer aus dem Gesamtstand folgt (#2079); Teil von BEISPIELRECHNUNGEN
+// Beispielrechnungen zur Korrektur: mit Zuschlag und mit Steuer aus dem Gesamtstand (#2079); Teil von BEISPIELRECHNUNGEN
 import { computeInvoice, correctionCalculation } from "@haben/core";
-import { sampleDocument } from "./samples.ts";
+import { mixedRateLines, sampleDocument } from "./samples.ts";
 import type { InvoiceDocument } from "./types.ts";
 
 /**
@@ -16,6 +16,12 @@ function korrekturAusGesamtstand(format: InvoiceDocument["format"], priceMode: "
   const inputs = [{ ...line, unitPrice: -part }];
   const { totals, lineNets } = correctionCalculation(computeInvoice(inputs, priceMode), inputs, priceMode, sealed);
   return { ...doc, totals, lines: doc.lines.map((l, i) => ({ ...l, net: lineNets[i]! })) };
+}
+
+/** Korrektur mit gutgeschriebenen und einer nachberechneten Position, insgesamt negativ */
+export function korrekturMitZuschlag(format: InvoiceDocument["format"]): InvoiceDocument {
+  const lines = mixedRateLines.map((line, i) => (i === 2 ? { ...line, unitPrice: -line.unitPrice } : line));
+  return sampleDocument({ kind: "korrektur", format, lines });
 }
 
 /** 0,09 € auf 0,50 € statt 0,10 €: BR-CO-17 und BR-S-09 lassen eine Abweichung unter einer Währungseinheit zu */

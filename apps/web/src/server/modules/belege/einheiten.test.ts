@@ -9,7 +9,8 @@ describe("Einheiten in den Eingaben der Belege", () => {
   it("Privatanteil in ganzen Prozent, Abzugsanteil in Basispunkten", () => {
     expectTypeOf<z.output<typeof documentInputSchema>["privateShare"]>().toEqualTypeOf<Prozent>();
     expectTypeOf<z.output<typeof documentInputSchema>["vorsteuerAnteil"]>().toEqualTypeOf<BasisPoints | null>();
-    expectTypeOf<z.output<typeof dauerbelegInputSchema>["privateShare"]>().toEqualTypeOf<Prozent>();
+    expectTypeOf<z.output<typeof dauerbelegInputSchema>["amounts"][number]["taxRate"]>().toMatchTypeOf<BasisPoints>();
+    expectTypeOf<z.output<typeof dauerbelegInputSchema>["amounts"][number]["description"]>().toEqualTypeOf<string>();
   });
 
   it("die Eingabe bleibt eine Zahl", () => {

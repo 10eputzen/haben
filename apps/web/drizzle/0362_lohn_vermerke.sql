@@ -1,1 +1,0 @@
-ALTER TABLE "employees" ADD COLUMN "lohn_vermerke" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -60,6 +60,15 @@ const WEITERE_REFERENZEN = [
 
 const mitWeiterenReferenzen = <T extends { meta: object[] }>(daten: T): T => ({ ...daten, meta: [...daten.meta, ...WEITERE_REFERENZEN] });
 
+/** Überschriften, ein Paket ohne Einzelpreise und seine Zwischensumme (#2084) */
+function paketMitGliederung() {
+  const doc = sampleDocument({});
+  return {
+    ...doc,
+    lines: doc.lines.map((line, i) => (i === 0 ? { ...line, heading: "Paket", hidePrice: true, subtotalAfter: true } : { ...line, heading: "Zusätzlich" })),
+  };
+}
+
 export function layoutBeispiele(): LayoutBeispiel[] {
   const kopf = briefkopf({ footerColumns: ["*{firma}*\nStraße: | {strasse}", "Steuernummer: | {steuernummer}"], footerAlignValues: true });
   const rechnung = {
@@ -142,6 +151,7 @@ export function layoutBeispiele(): LayoutBeispiel[] {
     rechnungBeleg("Rechnung als Kleinunternehmer", pdfData(klein)),
     rechnungBeleg("Rechnung mit Aufbewahrungshinweis", pdfData({ ...rechnung, propertyRetention: true }), kopf),
     rechnungBeleg("Stornorechnung", pdfData(storno)),
+    rechnungBeleg("Rechnung mit Überschriften, Zwischensumme und Paketpreis", pdfData(paketMitGliederung())),
     {
       ...rechnungBeleg("Rechnung mit den Pflichtangaben der GmbH in der Fußzeile", pdfData({ ...rechnung, ...mitPflichtangaben }), mitPflichtangaben),
       legalImFuss: true,
