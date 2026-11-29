@@ -83,7 +83,18 @@ Hat die Bilanz eine Vorjahresspalte, steht der Vorjahresstichtag darunter; was d
 > [!WARNING]
 > Bilanz und GuV sind ein **Entwurf für die Steuerberatung**. Die Rückstellungen für Körperschaft- und Gewerbesteuer rechnet und bucht Haben ([unten](#körperschaft--und-gewerbesteuer-gmbh-und-ug)); andere Abschlussbuchungen wie Abschlusskosten, Rechnungsabgrenzung und Wertberichtigungen erfasst ihr vorher als [manuelle Buchung](buchhaltung.md#manuelle-und-freie-buchungen). Die Bilanz zur Hinterlegung beim Unternehmensregister erstellt Haben aus denselben Zahlen ([unten](#hinterlegung-beim-unternehmensregister-gmbh-und-ug)).
 
-**Jahr abschließen:** Wenn die Steuerberatung den Abschluss freigegeben hat, schließt der Knopf **‹Jahr› abschließen** (etwa „2025 abschließen“) im Abschnitt **Jahr abschließen** das Jahr ab, nach einer Rückfrage mit Häkchen. Vorher muss das Jahr vorbei sein, die AfA aller Anlagen gebucht und jeder Beleg mit Datum im Jahr gebucht. Danach:
+**Jahr abschließen:** Wenn die Steuerberatung den Abschluss freigegeben hat, schließt der Knopf **‹Jahr› abschließen** (etwa „2025 abschließen“) im Abschnitt **Jahr abschließen** das Jahr ab, nach einer Rückfrage mit Häkchen. Vorher muss das Jahr vorbei sein. Haben prüft zusätzlich:
+
+- Die AfA aller Anlagen und jeder Beleg mit Datum im Jahr sind gebucht.
+- Ab dem ersten festgeschriebenen Abrechnungsmonat einer Person liegt für jeden Monat, den **Monat abrechnen** rechnen kann, eine gültige, festgeschriebene Lohnabrechnung vor. Vorhandene Entwürfe sperren immer, auch vor diesem Beginn; ein Storno ohne festgeschriebenen Ersatz sperrt, solange **Monat abrechnen** den Monat rechnen kann, sonst steht es als Hinweis da (etwa nach einem nachgetragenen Austritt).
+- Alle nicht stornierten, festgeschriebenen Lohnabrechnungen des Jahres sind gebucht; ältere Haben-Abrechnungen ohne Buchung lassen sich [nachbuchen](lohn.md#buchung).
+- Die Vortragskonten sind ausgeglichen, jedes Konto mit Saldo ist der Bilanz oder GuV zugeordnet und Aktiva und Passiva stimmen überein.
+
+Teilmonate, nicht unterstützte Fälle, fehlende Jahreswerte, Monate vor der ersten Haben-Festschreibung und Monate mit dem Vermerk [Kein Lohn in Haben](lohn.md#kein-lohn-in-haben) (extern abgerechnet oder ruhend) stehen unter **Offene Punkte** als Hinweis; sie sperren nicht. Monate vor diesem Beginn gelten als extern. Haben bestätigt damit weder eine externe Abrechnung noch deren Buchung. Die Übernahme externer Lohnbuchungen ist [separat geplant](https://github.com/Speicherstadt/haben/issues/2159); Haben meldet nur selbst abgerechneten Lohn.
+
+Die Bilanzfehler sperren auch das Prüfen und Übermitteln der E-Bilanz, selbst bei bereits abgeschlossenen Jahren, und der Körperschaft- und Gewerbesteuererklärung, solange das Jahr offen ist. In einem abgeschlossenen Jahr stehen sie bei den beiden Erklärungen als Hinweis, denn korrigieren lässt sich dort nichts mehr. Der gespeicherte Abschluss bleibt dabei unverändert; Haben öffnet das Jahr nicht erneut für Korrekturbuchungen. Die Lohnkontrollen werden bei bereits abgeschlossenen Jahren nicht erneut angewendet.
+
+Sperrende Fehler stehen ebenfalls unter **Offene Punkte**. Nach dem Abschluss:
 
 - nimmt das Jahr keine Buchung mehr an, auch keine Gegenbuchung. Das prüft das Hauptbuch und, auch für Schreiber an Haben vorbei, ein Trigger der Datenbank (`0098_jahresabschluss_trigger.sql`). Rückgängig machen lässt sich der Abschluss nicht; `year_closings` ist nur anhängbar.
 - hält Haben Zahl und Prüfwert der Buchungen des Jahres fest: SHA-256 über ID und Inhalt jeder Buchung samt Zeilen, gerechnet wie ihr Siegel. Die Seite rechnet ihn bei jedem Aufruf aus den aktuellen Daten nach und zeigt, ob die Buchungen seitdem unverändert sind. Der Abschluss selbst steht mit Prüfwert im Änderungsprotokoll und damit in der Hash-Kette.

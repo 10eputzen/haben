@@ -14,7 +14,7 @@ import { desc, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { einlagekontoJahr } from "../ausschuettung/index.ts";
-import { jahresabschluss } from "../buchhaltung/index.ts";
+import { jahresabschluss } from "../jahresabschluss/index.ts";
 import { PRODUKT_VERSION, uebermitteln } from "../elster/index.ts";
 import { companyIssues, loadCompany, type Company } from "../stammdaten/index.ts";
 import { kapgErklaerungAngaben, kapgSteuernJahr, KoerperschaftError, type KapgErklaerungAngaben } from "../koerperschaft/index.ts";
@@ -46,7 +46,11 @@ interface Grundlagen {
   steuerAngaben: KapgSteuerAngaben | null;
   erklaerung: KapgErklaerungAngaben;
   closed: boolean;
-  /** Fehler aus dem Jahresabschluss (Jahr nicht vorbei, offene Belege, AfA) */
+  /**
+   * Fehler aus dem Jahresabschluss (Jahr nicht vorbei, offene Belege, AfA, Kontrollen der Bilanz). Sie sperren nur ein
+   * offenes Jahr; in einem abgeschlossenen bleiben nur die Kontrollen der Bilanz, und die lassen sich dort nicht mehr
+   * korrigieren. Dann sind sie ein Hinweis (Entscheidung des Maintainers zu #2100).
+   */
   abschlussFehler: string[];
   /** Ausschüttungen des Jahres, Eigen- und Nennkapital für die Anlage KSt 1 F */
   einlagekonto: Awaited<ReturnType<typeof einlagekontoJahr>>;
@@ -83,7 +87,7 @@ function issuesFor(form: KapgForm, year: number, g: Grundlagen): KapgHinweis[] {
       link: "/einstellungen" as const,
       bereich: "firma" as const,
     })),
-    ...g.abschlussFehler.map((text) => ({ tone: "fehler" as const, text, link: "/abschluss" as const })),
+    ...g.abschlussFehler.map((text) => ({ tone: g.closed ? ("hinweis" as const) : ("fehler" as const), text, link: "/abschluss" as const })),
   ];
   if (!g.steuern) issues.push({ tone: "fehler", text: "Hebesatz und Verlustvorträge fehlen; sie stehen beim Jahresabschluss.", link: "/abschluss" });
   if (form === "kst" && g.erklaerung.anteilseigner.length === 0) issues.push({ tone: "fehler", text: "Die Anteilseigner fehlen." });

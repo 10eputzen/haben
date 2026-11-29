@@ -351,6 +351,22 @@ describe.skipIf(!testDatabaseUrl)("Eröffnung aus dem DATEV-Stapel (Postgres)", 
       await modul.bookDatevEroeffnung(actor, { year, fingerprint: vorschlag!.fingerprint }, today);
       expect(await sql`select 1 from journal_lines`).toHaveLength(31);
     });
+
+    it("Saldenvorträge über 9000 und 9008, die sich zusammen ausgleichen, sperren den Vorschlag nicht", async () => {
+      await setup(kontenrahmen);
+      // DATEV trägt Sachkonten über 9000 und Debitoren über 9008 vor; einzeln offen, zusammen null (schlussbilanzIssues)
+      await upload(
+        schlussjahr,
+        stack(schlussjahr, kontenrahmen, [
+          [80_000, "S", k.bank, "9008", "", "0101"],
+          [80_000, "S", "9000", k.kapital, "", "0101"],
+        ]),
+      );
+      const vorschlag = await modul.datevEroeffnung(today);
+      expect(vorschlag!.issues).toEqual([]);
+      await modul.bookDatevEroeffnung(actor, { year, fingerprint: vorschlag!.fingerprint }, today);
+      expect(await salden()).toEqual({ [k.bank]: 80_000, [k.kapital]: -80_000 });
+    });
   });
 
   it("nur GmbH und UG, nur mit Stapel", async () => {

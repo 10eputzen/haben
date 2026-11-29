@@ -1,6 +1,7 @@
 import { Link, createFileRoute, notFound, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { currentYear, isKapitalgesellschaft } from "@haben/core";
+import { LohnVermerke } from "../../../../components/LohnVermerke.tsx";
 import { beschaeftigungsartenFor, MitarbeiterForm } from "../../../../components/MitarbeiterForm.tsx";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../../lib/use-action.ts";
@@ -61,6 +62,7 @@ function MitarbeiterPage() {
           }
         />
         <NoticeBanner notice={notice} />
+        <LohnVermerke id={m.id} vermerke={m.lohnVermerke} />
       </div>
     </>
   );

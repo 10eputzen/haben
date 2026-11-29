@@ -162,6 +162,35 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
   });
 }
 
+const monat = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Monat im Format JJJJ-MM");
+
+/** Zeiträume ohne Lohn in Haben (#2100); geordnet nach Beginn, ohne Überschneidung, damit jeder Monat einen Grund hat */
+export const lohnVermerkeSchema = z
+  .array(
+    z
+      .object({ von: monat, bis: monat.nullable(), grund: z.enum(["extern", "ruhend"]) })
+      .refine((v) => v.bis === null || v.bis >= v.von, { message: "Das Ende liegt vor dem Beginn", path: ["bis"] }),
+  )
+  .max(50)
+  .transform((vermerke) => vermerke.toSorted((a, b) => a.von.localeCompare(b.von)))
+  .refine((vermerke) => vermerke.every((v, i) => i === 0 || (vermerke[i - 1]!.bis !== null && vermerke[i - 1]!.bis! < v.von)), {
+    message: "Die Zeiträume überschneiden sich",
+  });
+
+/** Ersetzt die Vermerke „kein Lohn in Haben“ einer Person */
+export async function saveLohnVermerke(actor: string, id: string, input: z.input<typeof lohnVermerkeSchema>): Promise<void> {
+  const parsed = lohnVermerkeSchema.safeParse(input);
+  if (!parsed.success) throw new LohnError(parsed.error.issues.map((i) => i.message).join(" "));
+  await withActor(actor, async (tx) => {
+    const [row] = await tx
+      .update(schema.employees)
+      .set({ lohnVermerke: parsed.data, updatedAt: new Date() })
+      .where(eq(schema.employees.id, id))
+      .returning({ id: schema.employees.id });
+    if (!row) throw new LohnError("Den Mitarbeiter gibt es nicht.");
+  });
+}
+
 /** Was die Rechnung aus den Stammdaten braucht (`lohnabrechnung` in @haben/core) */
 export function lohnStammdaten(e: Employee): LohnStammdaten {
   return {

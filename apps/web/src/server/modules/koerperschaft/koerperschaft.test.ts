@@ -219,7 +219,7 @@ describe.skipIf(!testDatabaseUrl)("Körperschaft- und Gewerbesteuer (Postgres)",
         today,
       );
       await buchhaltung.reverseManualEntry(actor, storniert, undefined, today);
-      await buchhaltung.closeYear(actor, 2024, today);
+      await (await import("../jahresabschluss/index.ts")).closeYear(actor, 2024, today);
       expect(await kst.kapgSteuernJahr(2024)).toMatchObject({ gespeichert: false, sperre: null });
       await kst.saveKapgAngaben(actor, 2024, angaben);
       await kst.saveKapgAngaben(actor, 2024, { ...angaben, verlustvortragKst: 500_000 });
@@ -230,7 +230,7 @@ describe.skipIf(!testDatabaseUrl)("Körperschaft- und Gewerbesteuer (Postgres)",
         [k.gewst, 40_000, 0],
         [k.rGewst, 0, 40_000],
       ]);
-      await buchhaltung.closeYear(actor, 2025, today);
+      await (await import("../jahresabschluss/index.ts")).closeYear(actor, 2025, today);
       expect(await kst.kapgSteuernJahr(2025)).toMatchObject({ gespeichert: false, sperre: null });
       await kst.saveKapgAngaben(actor, 2025, angaben);
       expect(await kst.kapgSteuernJahr(2025)).toMatchObject({ gespeichert: true, sperre: sperre(2025) });
@@ -245,7 +245,7 @@ describe.skipIf(!testDatabaseUrl)("Körperschaft- und Gewerbesteuer (Postgres)",
       const rueckstellung = await kst.bookSteuerrueckstellungen(actor, 2026, today);
       expect((await kst.kapgSteuernJahr(2026))!.sperre).toBeNull();
       await kst.saveKapgAngaben(actor, 2026, angaben);
-      await buchhaltung.closeYear(actor, 2026, today);
+      await (await import("../jahresabschluss/index.ts")).closeYear(actor, 2026, today);
       expect((await kst.kapgSteuernJahr(2026))!.sperre).toBe(sperre(2026));
       const abgelehnt = kst.saveKapgAngaben(actor, 2026, { ...angaben, hebesatz: 410 });
       await expect(abgelehnt).rejects.toThrow(sperre(2026));
@@ -284,7 +284,7 @@ describe.skipIf(!testDatabaseUrl)("Körperschaft- und Gewerbesteuer (Postgres)",
         today,
       );
       await kst.saveKapgAngaben(actor, 2025, angaben);
-      await buchhaltung.closeYear(actor, 2025, today);
+      await (await import("../jahresabschluss/index.ts")).closeYear(actor, 2025, today);
       expect(await kst.kapgSteuernJahr(2025)).toMatchObject({ gespeichert: true, sperre: null });
       await kst.saveKapgAngaben(actor, 2025, { ...angaben, verlustvortragKst: 500_000 });
       expect((await kst.kapgSteuernJahr(2025))!.angaben).toMatchObject({ verlustvortragKst: 500_000 });
@@ -313,7 +313,7 @@ describe.skipIf(!testDatabaseUrl)("Körperschaft- und Gewerbesteuer (Postgres)",
         today,
       );
       await kst.saveKapgAngaben(actor, 2025, angaben);
-      await buchhaltung.closeYear(actor, 2025, today);
+      await (await import("../jahresabschluss/index.ts")).closeYear(actor, 2025, today);
       expect((await kst.kapgSteuernJahr(2025))!.sperre).toBe(
         "2025 ist abgeschlossen und eine Steuerrückstellung für das Jahr gebucht; die Angaben lassen sich nicht mehr ändern.",
       );
@@ -338,7 +338,7 @@ describe.skipIf(!testDatabaseUrl)("Körperschaft- und Gewerbesteuer (Postgres)",
         );
       // 2024 mit Rückstellung zum 31.12., 2025 Verlustjahr, 2026 wieder mit Rückstellung
       await rueckstellung("2024-12-31", k.kst, k.rKst);
-      await buchhaltung.closeYear(actor, 2024, today);
+      await (await import("../jahresabschluss/index.ts")).closeYear(actor, 2024, today);
       await book("2025-07-01", [
         [k.bewirtung, 50_000, 0],
         [k.bank, 0, 50_000],
@@ -359,7 +359,7 @@ describe.skipIf(!testDatabaseUrl)("Körperschaft- und Gewerbesteuer (Postgres)",
         today,
       );
       await kst.saveKapgAngaben(actor, 2025, angaben);
-      await buchhaltung.closeYear(actor, 2025, today);
+      await (await import("../jahresabschluss/index.ts")).closeYear(actor, 2025, today);
       await rueckstellung("2026-12-31", k.gewst, k.rGewst);
       expect(await kst.kapgSteuernJahr(2025)).toMatchObject({ gespeichert: true, sperre: null });
       await kst.saveKapgAngaben(actor, 2025, { ...angaben, verlustvortragKst: 500_000 });

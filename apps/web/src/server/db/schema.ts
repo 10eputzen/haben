@@ -4618,6 +4618,16 @@ export interface PayslipMitarbeiter {
   lohn: LohnStammdaten;
 }
 
+/**
+ * Zeitraum, in dem Haben für eine Person keinen Lohn abrechnet (#2100): extern abgerechnet, etwa nach dem Wechsel zur
+ * Kanzlei, oder ruhend wie Elternzeit und unbezahlter Urlaub. Monate als JJJJ-MM, bis null für offen.
+ */
+export interface LohnVermerk {
+  von: string;
+  bis: string | null;
+  grund: "extern" | "ruhend";
+}
+
 /** Stammdaten der Mitarbeiter; änderbar, jede Änderung im Audit-Log. Abrechnungen halten ihren Stand selbst fest */
 export const employees = pgTable(
   "employees",
@@ -4672,6 +4682,8 @@ export const employees = pgTable(
     eintritt: date("eintritt", { mode: "string" }).notNull(),
     austritt: date("austritt", { mode: "string" }),
     iban: text("iban").notNull().default(""),
+    /** Monate ohne Lohn in Haben, nach Beginn geordnet und ohne Überschneidung (saveLohnVermerke) */
+    lohnVermerke: jsonb("lohn_vermerke").$type<LohnVermerk[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

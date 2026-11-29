@@ -1,12 +1,11 @@
-import { abschluss, isKapitalgesellschaft, type Abschluss } from "@haben/core";
+import { abschluss, isKapitalgesellschaft, type Abschluss, type Bundesland } from "@haben/core";
 import { and, count, eq, gte, lt, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { listAssets } from "./assets.ts";
-import { accountName } from "./journal.ts";
-import { ledgerRange, saldenliste } from "./ledger.ts";
+import { accountName, ledgerRange, listAssets, saldenliste } from "../buchhaltung/index.ts";
+import { lohnAbschlussHinweise } from "./abschluss-lohn.ts";
 
 /*
  * Jahresabschluss einer GmbH oder UG: Bilanz und GuV der Kleinstkapitalgesellschaft (abschluss in @haben/core) und das
@@ -29,7 +28,7 @@ export interface JahresabschlussStatus {
 }
 
 /** Was vor dem Abschluss noch zu buchen ist; dieselben Fragen wie beim Jahreswechsel der Firmendaten */
-async function openWork(year: number, q: Db | Tx): Promise<AbschlussHinweis[]> {
+async function openWork(year: number, q: Db | Tx, land: Bundesland | null): Promise<AbschlussHinweis[]> {
   const pendingAssets = (await listAssets(year, q)).filter((a) => a.pending).length;
   const [documents] = await q
     .select({ n: count() })
@@ -46,19 +45,31 @@ async function openWork(year: number, q: Db | Tx): Promise<AbschlussHinweis[]> {
       text: `${unbooked === 1 ? "Ein Beleg" : `${unbooked} Belege`} mit Datum in ${year} ${unbooked === 1 ? "ist" : "sind"} noch nicht gebucht.`,
     });
   }
+  issues.push(...(await lohnAbschlussHinweise(year, land, q)));
   return issues;
 }
 
-/** Offene Vorträge und Konten ohne Posten als Hinweise; auch für den Abschluss aus einem DATEV-Stapel im Archiv */
-export function reportIssues(report: Abschluss, kontenrahmen: Parameters<typeof accountName>[0]): AbschlussHinweis[] {
+/**
+ * § 242 Abs. 1–3 HGB verlangt Eröffnungsbilanz, Bilanz und GuV; § 246 Abs. 1 HGB deren Vollständigkeit:
+ * https://www.gesetze-im-internet.de/hgb/__242.html und https://www.gesetze-im-internet.de/hgb/__246.html
+ * Haben leitet daraus diese Kontrollen vor seiner Jahressperre ab: offene Vorträge, fehlende Postenzuordnung und
+ * ungleiche Bilanzsummen weisen auf einen unvollständigen Abschluss hin. Im DATEV-Abschluss des Archivs bleiben sie
+ * Hinweise: Dort gleichen sich 9000 bis 9009 erst zusammen aus, das prüft schlussbilanzIssues in @haben/core.
+ */
+export function reportIssues(
+  report: Abschluss,
+  kontenrahmen: Parameters<typeof accountName>[0],
+  tone: AbschlussHinweis["tone"] = "fehler",
+): AbschlussHinweis[] {
   const konto = (account: string) => `${account}${accountName(kontenrahmen, account) ? ` ${accountName(kontenrahmen, account)}` : ""}`;
   return [
+    ...(report.aktiva === report.passiva ? [] : [{ tone, text: "Aktiva und Passiva stimmen nicht überein." }]),
     ...report.offeneVortraege.map((k) => ({
-      tone: "hinweis" as const,
+      tone,
       text: `Konto ${konto(k.account)} ist nicht ausgeglichen; die Eröffnung ist unvollständig oder eine Gegenbuchung fehlt.`,
     })),
     ...report.nichtZugeordnet.map((k) => ({
-      tone: "hinweis" as const,
+      tone,
       text: `Konto ${konto(k.account)} hat keinen Posten in Bilanz oder GuV und fehlt dort.`,
     })),
   ];
@@ -71,23 +82,27 @@ async function closingStatus(year: number, q: Db | Tx): Promise<JahresabschlussS
   return { closedAt: closing.closedAt, entries: closing.entries, intact: now?.entries === closing.entries && now?.digest === closing.digest };
 }
 
+async function ledgerReport(year: number, kontenrahmen: Parameters<typeof accountName>[0], q: Db | Tx = db) {
+  const rows = (await saldenliste(ledgerRange(year), { aufgeloest: true }, q)).filter((r) => r.kontenrahmen === kontenrahmen);
+  const report = abschluss(
+    kontenrahmen,
+    rows.map((r) => ({ account: r.account, saldo: r.saldo })),
+  );
+  return { report, names: Object.fromEntries(rows.map((r) => [r.account, r.name])) };
+}
+
 /** Bilanz, GuV, offene Punkte und Stand des Abschlusses für ein Jahr; nur GmbH und UG */
 export async function jahresabschluss(year: number, today: string) {
   const company = await loadCompany();
   if (!isKapitalgesellschaft(company.rechtsform)) return { year, rechtsform: company.rechtsform, kapitalgesellschaft: false as const };
-  const rows = (await saldenliste(ledgerRange(year), { aufgeloest: true })).filter((r) => r.kontenrahmen === company.kontenrahmen);
-  const report = abschluss(
-    company.kontenrahmen,
-    rows.map((r) => ({ account: r.account, saldo: r.saldo })),
-  );
+  const { report, names } = await ledgerReport(year, company.kontenrahmen);
   const status = await closingStatus(year, db);
   const yearOver = `${year}-12-31` < today;
   const issues = [
     ...(yearOver ? [] : [{ tone: "fehler" as const, text: `Das Jahr ${year} ist noch nicht vorbei.` }]),
-    ...(status ? [] : await openWork(year, db)),
+    ...(status ? [] : await openWork(year, db, company.bundesland)),
     ...reportIssues(report, company.kontenrahmen),
   ];
-  const names = Object.fromEntries(rows.map((r) => [r.account, r.name]));
   return {
     year,
     rechtsform: company.rechtsform,
@@ -104,11 +119,15 @@ export async function jahresabschluss(year: number, today: string) {
 /** Schließt das Jahr ab: danach nimmt die Datenbank keine Buchung mit Datum darin mehr an. Nicht umkehrbar. */
 export async function closeYear(actor: string, year: number, today: string): Promise<JahresabschlussStatus> {
   return withActor(actor, async (tx) => {
+    // Dieselbe Sperre wie Buchungen und der Abschluss-Trigger: Nach der Prüfung darf kein Betrag mehr dazwischenkommen.
+    await tx.execute(sql`select haben_lock_audit_chain()`);
     const company = await loadCompany(tx);
     if (!isKapitalgesellschaft(company.rechtsform)) throw new AbschlussError("Ein Jahr abschließen lässt sich nur in GmbH und UG.");
     if (`${year}-12-31` >= today) throw new AbschlussError(`Das Jahr ${year} ist noch nicht vorbei.`);
     if (await closingStatus(year, tx)) throw new AbschlussError(`Das Jahr ${year} ist bereits abgeschlossen.`);
-    const blocking = (await openWork(year, tx)).filter((i) => i.tone === "fehler");
+    const blocking = (await openWork(year, tx, company.bundesland)).filter((i) => i.tone === "fehler");
+    const { report } = await ledgerReport(year, company.kontenrahmen, tx);
+    blocking.push(...reportIssues(report, company.kontenrahmen));
     if (blocking.length > 0) throw new AbschlussError(`Noch nicht bereit: ${blocking.map((i) => i.text).join(" ")}`);
     await tx.insert(schema.yearClosings).values({ year });
     return (await closingStatus(year, tx))!;
