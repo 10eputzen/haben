@@ -326,6 +326,17 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/je Steuersatz/);
   }, 60_000);
 
+  it("verlangt beim Deckel auch über alle Sätze mindestens den ausgebuchten Betrag (#2121)", async () => {
+    // Schluss 511,00 € brutto, davon 255,50 € als Forderungsausfall. −340,00 € zu 7 % lassen dort 360,00 € netto und
+    // 25,20 € Steuer stehen, mehr als der Anteil; über alle Sätze blieben aber nur 147,20 €, ein Guthaben ohne Zahlung.
+    const schluss = await schlussMitAbschlag();
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: schluss, date: "2026-11-10", amount: 25_550 });
+    const zuViel = await zweiSaetze(0, -34_000, schluss);
+    await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(
+      /255,50\u00a0€ sind als Skonto oder Forderungsausfall ausgebucht/,
+    );
+  }, 60_000);
+
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
     // Die Kursdifferenz mindert weder Entgelt noch Umsatzsteuer; der Kunde hat die 119,00 USD bezahlt und bekommt sie zurück
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
