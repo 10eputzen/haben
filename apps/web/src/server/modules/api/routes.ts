@@ -1,19 +1,19 @@
 import type { z } from "zod";
-import { MAX_DOCUMENT_SIZE } from "../belege/index.ts";
 import type { TokenScope } from "../mcp/index.ts";
 import { articleQuerySchema, createArticleHandler, getArticleHandler, listArticlesHandler, updateArticleHandler } from "./articles.ts";
 import { BANK_IMPORT_DESCRIPTION, createBankImportHandler, listBankSourcesHandler } from "./bankimporte.ts";
 import { createContactHandler, getContactHandler, listContactsHandler, updateContactHandler } from "./contacts.ts";
-import type { Handler } from "./http.ts";
+import { UPLOAD_LIMIT, type Handler } from "./http.ts";
 import { createDocumentHandler, getDocumentHandler, listDocumentsHandler } from "./documents.ts";
 import { createInvoiceHandler, deleteInvoiceHandler, getInvoiceHandler, listInvoicesHandler, updateInvoiceHandler } from "./invoices.ts";
+import { INVOICE_ATTACHMENT_ROUTES } from "./invoice-attachments.ts";
 import { INVOICE_FINALIZE_ROUTES } from "./invoice-finalize.ts";
 import { createServiceEntryHandler, deleteServiceEntryHandler, getServiceEntryHandler, listServiceEntriesHandler } from "./leistungen.ts";
 import { serviceEntryQuerySchema } from "./leistungen-schemas.ts";
 import { createQuoteHandler, deleteQuoteHandler, getQuoteHandler, listQuotesHandler, updateQuoteHandler } from "./quotes.ts";
 import { quoteQuerySchema } from "./quotes-schemas.ts";
 import { RECURRING_INVOICE_ROUTES } from "./recurring-invoices.ts";
-import { documentQuerySchema } from "./belege-schemas.ts";
+import { DOCUMENT_MEDIA_TYPES, documentQuerySchema } from "./belege-schemas.ts";
 import { contactQuerySchema, invoiceQuerySchema } from "./schemas.ts";
 
 /*
@@ -23,9 +23,21 @@ import { contactQuerySchema, invoiceQuerySchema } from "./schemas.ts";
 
 export type Method = "GET" | "POST" | "PATCH" | "DELETE";
 
+/** Datei-Upload: Grenze des Bodys und was der Endpunkt annimmt; Router und OpenAPI-Beschreibung lesen dasselbe */
+export interface Multipart {
+  /** Höchstens so viele Bytes */
+  limit: number;
+  /** Felder, in denen die Datei kommen darf (eine Datei je Anfrage) */
+  fields: readonly string[];
+  /** Medientypen der Datei für die OpenAPI-Beschreibung; Haben erkennt den Typ am Inhalt */
+  mediaTypes: readonly string[];
+  /** Die Formate in Worten, etwa „PDF, Bild oder E-Rechnungs-XML“ */
+  formats: string;
+}
+
 export interface ApiRoute {
   method: Method;
-  /** Pfad unter /api/v1 in der Schreibweise von OpenAPI, Parameter als {id} (immer eine UUID) */
+  /** Pfad unter /api/v1 in der Schreibweise von OpenAPI, Parameter wie {id} oder {anhangId} (immer eine UUID) */
   path: string;
   scope: TokenScope;
   summary: string;
@@ -34,8 +46,8 @@ export interface ApiRoute {
   query?: z.ZodObject;
   /** Name in requestSchemas */
   requestBody?: string;
-  /** Body als multipart/form-data statt JSON, höchstens so viele Bytes */
-  multipartLimit?: number;
+  /** Body als multipart/form-data statt JSON */
+  multipart?: Multipart;
   /** Status → Name in responseSchemas (null: ohne Inhalt) und Beschreibung */
   responses: Record<number, { schema: string | null; description: string }>;
   /** Fehler, die nur dieser Endpunkt kennt: Status → Beschreibung */
@@ -115,6 +127,7 @@ export const API_ROUTES: ApiRoute[] = [
   },
   ...RECURRING_INVOICE_ROUTES,
   ...INVOICE_FINALIZE_ROUTES,
+  ...INVOICE_ATTACHMENT_ROUTES,
   {
     method: "GET",
     path: "/rechnungen/{id}",
@@ -239,8 +252,7 @@ export const API_ROUTES: ApiRoute[] = [
       "Referenz schon, kommt der vorhandene Beleg unverändert mit 200 zurück. Dieselbe Datei ohne Referenz liefert ebenfalls den vorhandenen Beleg; " +
       "liegt sie mit einer anderen oder ohne Referenz schon vor, antwortet die API mit 409 und existingId.",
     requestBody: "DocumentUpload",
-    // Platz für die Felder und Grenzen des Formulars neben der größten Datei
-    multipartLimit: MAX_DOCUMENT_SIZE + 1024 * 1024,
+    multipart: { limit: UPLOAD_LIMIT, fields: ["datei", "file"], mediaTypes: DOCUMENT_MEDIA_TYPES, formats: "PDF, Bild oder E-Rechnungs-XML" },
     responses: {
       201: { schema: "Document", description: "Beleg angelegt; Location zeigt auf ihn" },
       200: { schema: "Document", description: "Diese Referenz oder ohne Referenz diese Datei gibt es schon; der Beleg bleibt unverändert" },
