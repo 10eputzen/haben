@@ -39,6 +39,7 @@ export {
   type Einrichtung,
   sellerIssues,
   setArchiveSearch,
+  setLiquiditaetLohn,
   setMindestbestand,
   versteuerungForYear,
   type Company,

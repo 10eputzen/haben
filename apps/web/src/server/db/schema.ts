@@ -244,6 +244,11 @@ export const company = pgTable(
     /** Liquiditätsvorschau (#1381): Fällt der erwartete Kontostand darunter, warnen Übersicht und Fristen-Mail; null = keine Warnung */
     mindestbestand: bigint("mindestbestand", { mode: "number" }).$type<Cents>(),
     /**
+     * Lohn in der Liquiditätsvorschau (#1381): null = automatisch, an, sobald eine nicht stornierte Abrechnung festgeschrieben ist;
+     * true bzw. false ausdrücklich, etwa wenn der Lohn extern abgerechnet und als Beleg gebucht wird
+     */
+    liquiditaetLohn: boolean("liquiditaet_lohn"),
+    /**
      * KI-Auslesung (#1735): Warteschlange angehalten, und die Grenzen des Dienstes; null = keine Grenze. Haben schickt die
      * nächste Anfrage erst, wenn sie alle gesetzten Grenzen einhält.
      */

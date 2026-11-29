@@ -252,7 +252,8 @@
 .liq-aufgeklappt > td { padding: 0 0 12px 20px; }
 .liq-posten { font-size: 13px; }
 .liq-hinweise { margin: 0; padding-left: 20px; }
-.form-row.liq-mindestbestand { grid-template-columns: minmax(0, 240px); }
+.form-row.liq-mindestbestand,
+.form-row.liq-lohn { grid-template-columns: minmax(0, 240px); }
 
 /* Gesamtumsatz nach § 19: lange Dateinamen als Quelle (DATEV-Stapel ohne Leerzeichen) brechen um, statt die Spalte so
    breit zu machen, dass die Begründung der Einordnung in einer schmalen Spalte viele Zeilen hoch wird */

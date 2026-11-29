@@ -2528,6 +2528,13 @@
       "when": 1795977294043,
       "tag": "0360_amazon_sp_abruf_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 361,
+      "version": "7",
+      "when": 1795982515092,
+      "tag": "0361_liquiditaet_lohn",
+      "breakpoints": true
     }
   ]
 }
