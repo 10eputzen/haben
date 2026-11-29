@@ -1,5 +1,6 @@
 import { cancellationProblem, formatEuro, type TaxBreakdown, type TaxShare } from "@haben/core";
 import { and, eq, gt, inArray, ne } from "drizzle-orm";
+import { formatDate } from "../../../lib/format.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { deductedElsewhere } from "./advance-deductions.ts";
@@ -47,11 +48,13 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
   // Heute und an jedem Tag ab dem Datum der Korrektur, an dem sich der Stand ändert, je mit Korrekturen und Ausbuchungen
   // bis zu diesem Tag: Eine später aufgehobene Ausbuchung zählt in dem Zeitraum, für den die Korrektur die Umsatzsteuer
-  // mindert (Soll: Monat der Korrektur), und eine rückdatierte Korrektur auch an den Tagen späterer Korrekturen
+  // mindert (Soll: Monat der Korrektur), und eine rückdatierte Korrektur auch an den Tagen späterer Korrekturen. Heute
+  // zuerst: Nur dann rät die Meldung, die Ausbuchung aufzuheben; geht es nur an einem früheren Tag nicht, ist sie dort
+  // seither aufgehoben, und die Meldung nennt den Tag
   const heute = ausbuchungProblem(rest, await invoiceEntgeltWrittenOff(original.id, q));
   if (heute) return heute;
   for (const tag of await stichtage(invoice, original, q)) {
-    const problem = ausbuchungProblem(await gesamtstandAm(invoice, original, rest, tag, q), await invoiceEntgeltWrittenOff(original.id, q, tag));
+    const problem = ausbuchungProblem(await gesamtstandAm(invoice, original, rest, tag, q), await invoiceEntgeltWrittenOff(original.id, q, tag), tag);
     if (problem) return problem;
   }
   return rest.netto === 0 ? aufgehobenProblem(original, q) : null;
@@ -64,7 +67,7 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
  * verglichen sperrte der Rundungscent die Erstattung genau des gezahlten Betrags. Ein unberührter Satz bleibt, wie er
  * ist, auch wenn er bei einer Schlussrechnung nach dem Abzug der Abschläge schon unter seinem Anteil liegt.
  */
-function ausbuchungProblem(rest: Gesamtstand, ausgebucht: { amount: number; shares: TaxShare[] }): string | null {
+function ausbuchungProblem(rest: Gesamtstand, ausgebucht: { amount: number; shares: TaxShare[] }, tag?: string): string | null {
   if (ausgebucht.amount <= 0) return null;
   const unterAnteil = [...rest.mindert].some((rate) => {
     const stand = rest.jeSatz.get(rate) ?? { base: 0, tax: 0 };
@@ -73,6 +76,9 @@ function ausbuchungProblem(rest: Gesamtstand, ausgebucht: { amount: number; shar
   });
   const brutto = [...rest.jeSatz.values()].reduce((sum, stand) => sum + stand.base + stand.tax, 0);
   if (!unterAnteil && brutto >= ausgebucht.amount) return null;
+  if (tag) {
+    return `Am ${formatDate(tag)} waren ${formatEuro(ausgebucht.amount)} als Skonto oder Forderungsausfall ausgebucht; ab ihrem Datum dürfen die Korrekturen die Rechnung an keinem Tag brutto unter den damals ausgebuchten Teil mindern, insgesamt und je Steuersatz. Datiere die Korrektur sonst auf den Tag der Aufhebung oder später`;
+  }
   return `${formatEuro(ausgebucht.amount)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung brutto höchstens bis auf den ausgebuchten Teil mindern, insgesamt und je Steuersatz. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung, zu einer Bareinnahme mit deren Storno im Kassenbuch`;
 }
 
