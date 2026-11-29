@@ -3440,8 +3440,8 @@
       "config": [],
       "language": "plpgsql",
       "securityDefiner": false,
-      "sourceHash": "0d1ac034c24efeac99024aacd1aa18f04abca65aab5c6c7ba6ade96509fac7ac",
-      "definitionHash": "c55b614bb8ab8bfe2c0067fc9e979d50e455dc52a32b66a13c5a7caac23d49d3"
+      "sourceHash": "070a88c7dbba5e4ac4bc79cec0aa7365127949b14d1ad336a49b72c6bad4e298",
+      "definitionHash": "b4e2adbd0cf2f06f2e2c1c4d3e17be0d64abc416a3dbb6da956c4ca4c0adadf8"
     },
     {
       "name": "public.haben_audit()",
@@ -3502,10 +3502,10 @@
     {
       "name": "public.haben_audit_omitted_sha256(rec anyelement)",
       "config": ["bytea_output=hex"],
-      "language": "sql",
+      "language": "plpgsql",
       "securityDefiner": false,
-      "sourceHash": "afb954333f586bfd3033af4c3f3977d566749c6466aaa556e04761d594ce3a83",
-      "definitionHash": "bce3cec44fd76d4bdffd29451f4bac4167ec21968137b67f8c7d8c561370e7a9"
+      "sourceHash": "7dc2cb109f1cd4e6e12306907b72b530d35fa1ea64f5f61150e705d00caa1e68",
+      "definitionHash": "007747efa69ad9b602e8ad6b1b94f8cdf37ccf49be59c402dfe4cdb00a7c2baa"
     },
     {
       "name": "public.haben_audited_append_only_tables()",

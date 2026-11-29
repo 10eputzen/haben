@@ -144,6 +144,41 @@ describe.skipIf(!testDatabaseUrl)("PDF und XML nur anhängbarer Tabellen gegen d
     expect(found).toEqual([{ art: "siegel", tabelle: "sepa_transfers", zeile: id, seq: null, befund: "Zeile ohne Hash von PDF und XML im Audit-Log" }]);
   });
 
+  // jsonb (#2133): Der Hash geht über den Text (->>), damit bleiben Objekt und JSON-String mit genau seinem Text gleich, ebenso
+  // SQL NULL und JSON null. Seit 0358 steht der JSON-Typ der Spalte daneben unter omitted_jsonb_type.
+  async function abruf(abholung: string | null) {
+    const [r] = await sql`insert into vast_requests (person, idnr, year, test, ok, code, message, request_xml, response_xml,
+        server_response_xml, abholung)
+      values ('a', '01234567890', 2026, true, true, 0, 'ok', '<Elster/>', '<Elster/>', '<Server/>', ${abholung}::jsonb)
+      returning id`;
+    return r!.id as string;
+  }
+  const objekt = '{"requestXml": "<A/>", "responseXml": "<B/>", "serverResponseXml": "<C/>"}';
+
+  it.each([
+    { fall: "Objekt gegen JSON-String mit seinem Text", vorher: objekt, nachher: JSON.stringify(objekt) },
+    { fall: "SQL NULL gegen JSON null", vorher: null, nachher: "null" },
+    { fall: "JSON null gegen SQL NULL", vorher: "null", nachher: null },
+  ])("meldet bei jsonb einen anderen JSON-Typ mit gleichem Text: $fall", async ({ vorher, nachher }) => {
+    const id = await abruf(vorher);
+    const found = await rolledBack(sql, async (tx) => {
+      await tamper(tx, () => tx`update vast_requests set abholung = ${nachher}::jsonb where id = ${id}`);
+      return (await problems(tx)).filter((p) => p.art === "siegel");
+    });
+    expect(found).toEqual([
+      { art: "siegel", tabelle: "vast_requests", zeile: id, seq: (await eintrag("vast_requests", id)).seq, befund: "Spalte abholung weicht vom Audit-Log ab" },
+    ]);
+  });
+
+  it("schreibt den JSON-Typ nur für jsonb-Spalten", async () => {
+    const leer = await abruf(null);
+    const voll = await abruf(objekt);
+    expect((await eintrag("vast_requests", leer)).new_value.omitted_jsonb_type).toEqual({ abholung: null });
+    expect((await eintrag("vast_requests", voll)).new_value.omitted_jsonb_type).toEqual({ abholung: "object" });
+    expect((await eintrag("sepa_transfers", await ueberweisung())).new_value).not.toHaveProperty("omitted_jsonb_type");
+    expect((await rolledBack(sql, problems)).filter((p) => p.tabelle === "vast_requests")).toEqual([]);
+  });
+
   // Nur die nur anhängbaren Tabellen gleicht die Prüfung mit dem Audit-Log ab; Zugangsdaten, Logos und versiegelte Rechnungen
   // bekommen keine Hashes (Rechnungen deckt das Siegel ab).
   it("schreibt Hashes nur für nur anhängbare Tabellen", async () => {
