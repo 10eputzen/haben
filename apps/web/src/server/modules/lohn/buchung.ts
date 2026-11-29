@@ -89,16 +89,21 @@ export async function nachbuchen(actor: string, id: string): Promise<void> {
   });
 }
 
-/**
- * Offener Betrag einer Lohnverbindlichkeit über alle Buchungen im Kontenrahmen (Haben − Soll; negativ = überzahlt). Sperrt
- * bis zum Ende der Transaktion, damit zwei gleichzeitige Lohnzahlungen dieselbe Verbindlichkeit nicht gemeinsam überziehen.
- */
-export async function offeneLohnverbindlichkeit(tx: Tx, konto: string, kontenrahmen: Kontenrahmen): Promise<Cents> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.lohnzahlung'))`);
-  const [row] = await tx
+/** Saldo einer Lohnverbindlichkeit über alle Buchungen im Kontenrahmen (Haben − Soll; negativ = überzahlt) */
+export async function lohnverbindlichkeitSaldo(q: Db | Tx, konto: string, kontenrahmen: Kontenrahmen): Promise<Cents> {
+  const [row] = await q
     .select({ offen: sql<number>`coalesce(sum(${schema.journalLines.credit} - ${schema.journalLines.debit}), 0)`.mapWith(Number) })
     .from(schema.journalLines)
     .innerJoin(schema.journalEntries, eq(schema.journalEntries.id, schema.journalLines.entryId))
     .where(and(eq(schema.journalLines.account, konto), eq(schema.journalEntries.kontenrahmen, kontenrahmen)));
   return row?.offen ?? 0;
+}
+
+/**
+ * Offener Betrag einer Lohnverbindlichkeit (`lohnverbindlichkeitSaldo`). Sperrt bis zum Ende der Transaktion, damit zwei
+ * gleichzeitige Lohnzahlungen dieselbe Verbindlichkeit nicht gemeinsam überziehen.
+ */
+export async function offeneLohnverbindlichkeit(tx: Tx, konto: string, kontenrahmen: Kontenrahmen): Promise<Cents> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.lohnzahlung'))`);
+  return lohnverbindlichkeitSaldo(tx, konto, kontenrahmen);
 }
