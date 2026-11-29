@@ -11,6 +11,7 @@ import {
   steuerausweisUmschalten,
   type Betragszeile,
 } from "../lib/betragszeile.ts";
+import { vorlagenBetraege } from "../lib/dauerbeleg.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import {
@@ -108,12 +109,9 @@ export function DauerbelegForm({
       reference: v.reference.trim(),
       // Neue Vorlagen tragen ihre Kategorie an jeder Zeile und damit Positionen (#1975). Eine Vorlage aus der Zeit davor
       // bleibt ohne eigene Kategorie je Zeile: Ihr Privatanteil in Prozent gilt weiter, und das Formular würde ihn sonst
-      // stillschweigend verlieren.
-      amounts: parsed.map(({ valid: _valid, ...a }, i) => ({
-        ...a,
-        category: amounts[i]!.category ?? (isNew ? v.category : undefined),
-        description: amounts[i]!.description ?? "",
-      })),
+      // stillschweigend verlieren. Wechselt die Kategorie, ziehen die Zeilen mit, die bisher nur die Kategorie der Vorlage
+      // trugen; eine eigene Position (etwa die Entnahme) bleibt.
+      amounts: vorlagenBetraege(parsed, amounts, { gewaehlt: v.category, geladen: initial.category, neu: isNew }),
       taxShown: nachweis === "ausweis",
       kleinbetrag: nachweis === "kleinbetrag",
       endDate: v.endDate || null,

@@ -1,5 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { vorlagenBetraege } from "../../../lib/dauerbeleg.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 /*
@@ -485,6 +486,36 @@ describe.skipIf(!testDatabaseUrl)("Dauerbelege (Postgres)", () => {
     expect(await sql`select count(*)::int as zeilen, coalesce(sum(debit), 0)::int as soll from journal_lines where account = '1800'`).toEqual([
       { zeilen: 1, soll: 1_190 },
     ]);
+    // Abziehbar ist nur die Vorsteuer der betrieblichen Position: 570 aus der Telefonzeile, nicht die 190 der Entnahme
+    expect(await sql`select account, debit from journal_lines where account = '1576'`).toEqual([{ account: "1576", debit: 570 }]);
+  });
+
+  it("Kategorie der Vorlage geändert: die Positionen ziehen mit und buchen auf das neue Konto (#1975)", async () => {
+    await reset();
+    const vorlage = await dauer.createDauerbeleg(
+      actor,
+      miete({
+        category: "telefon",
+        amounts: [
+          { taxRate: 1900, net: 3_000, tax: 570, category: "telefon", description: "Telefon betrieblich" },
+          { taxRate: 1900, net: 1_000, tax: 190, category: "privatentnahme", description: "25 % privat" },
+        ],
+      }),
+      vertrag(),
+    );
+    // So lädt die Seite die Vorlage, und so schickt das Formular sie mit gewechselter Kategorie zurück
+    const geladen = (await dauer.getDauerbeleg(vorlage.id))!.vorlage;
+    const zeilen = geladen.amounts.map((a) => ({ ...a, taxRate: a.taxRate as 1900 | 700 | 0 }));
+    const amounts = vorlagenBetraege(zeilen, zeilen, { gewaehlt: "internet", geladen: geladen.category, neu: false });
+    expect(amounts.map((a) => a.category)).toEqual(["internet", "privatentnahme"]);
+    await dauer.updateDauerbeleg(actor, vorlage.id, miete({ category: "internet", amounts }), null);
+    expect((await dauer.getDauerbeleg(vorlage.id))!.vorlage.amounts.map((a) => a.category)).toEqual(["internet", "privatentnahme"]);
+
+    expect(await lauf.runDueDauerbelege("2026-09-05")).toEqual({ created: 1, errors: [] });
+    const [beleg] = await sql<{ id: string }[]>`select id from documents where recurring_document_id = ${vorlage.id} order by recurring_period`;
+    await documents.bookDocument(actor, beleg!.id);
+    // Gebucht wird auf das Konto der neuen Kategorie (SKR03 4925 Internet), nicht mehr auf Telefon (4920)
+    expect(await sql`select account, debit from journal_lines where account in ('4920', '4925')`).toEqual([{ account: "4925", debit: 3_000 }]);
   });
 
   it("Dauerbeleg ohne Positionen: wie bisher, der Privatanteil der Vorlage wird je Satz zur Entnahme (#1975)", async () => {
