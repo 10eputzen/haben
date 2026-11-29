@@ -117,6 +117,7 @@ export * from "./footer-legal.ts";
 export * from "./units.ts";
 export * from "./letterhead-design.ts";
 export * from "./layout-katalog.ts";
+export * from "./text-blocks.ts";
 export * from "./text-format.ts";
 export * from "./text-format-edit.ts";
 export * from "./number-format.ts";

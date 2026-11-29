@@ -117,7 +117,7 @@ Es gibt zwei Arten mit eigenen Feldern: **Beleg** (Rechnung, Storno, Korrektur, 
 
 - Ein Feld mit „Immer da: nein“ kann fehlen. Lies es mit \`d.at("feld", default: none)\`, sonst bricht das Layout bei Belegen ohne dieses Feld.
 - \`null\` heißt: auf diesem Beleg gibt es das nicht. Prüfe mit \`!= none\`.
-- Text mit Auszeichnungen kommt zweimal: als reiner Text (\`intro\`) und in Abschnitten (\`introFormatted\`, je Abschnitt \`text\`, \`bold\`, \`italic\`, \`underline\`). Für das Blatt die Abschnitte nehmen.
+- Text mit Auszeichnungen kommt dreimal: als reiner Text (\`intro\`), in Abschnitten (\`introFormatted\`, je Abschnitt \`text\`, \`bold\`, \`italic\`, \`underline\`) und in Blöcken (\`introBlocks\`): Absätze mit ihren Abschnitten und Listen mit fertigem Zeichen je Punkt. Für das Blatt die Blöcke nehmen, Punkte mit hängendem Einzug; die Startvorlage zeigt es mit \`textbloecke\`. Zwischen zwei Blöcken steht ein Zeilenumbruch. Die Fußzeile hat keine Blöcke, dort \`footerFormatted\`.
 - Neue Felder kommen nur dazu. Ein Layout für Version ${LAYOUT_SCHEMA_VERSION} bekommt auch künftig alle Felder dieser Version mit gleichem Namen und Typ.
 
 ## Schriften

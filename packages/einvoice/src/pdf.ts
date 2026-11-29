@@ -2,12 +2,12 @@ import { mitArbeitskostenHinweis } from "./arbeitskosten-hinweis.ts";
 import { join } from "node:path";
 import type { RenderJob } from "./render-protocol.ts";
 import { compileWith, getCompiler, PACKAGE_DIR } from "./typst-compiler.ts";
-import { accountHolder, collectedByDirectDebit, formatIban, paidInvoicePayment, paymentSentence, referenceMeta } from "./format.ts";
+import { accountHolder, belegText, collectedByDirectDebit, formatIban, paidInvoicePayment, paymentSentence, referenceMeta } from "./format.ts";
 import { texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { layoutTemplate, templateInputs } from "./vorlage-eingaben.ts";
 
-export { layoutTemplate, templateInputs };
+export { belegText, layoutTemplate, templateInputs };
 import { girocodeSvg } from "./qr.ts";
 import {
   needsSellerVatId,
@@ -18,7 +18,6 @@ import {
   flattenFooterLine,
   legalFooterValues,
   legalInFooter,
-  parseTextFormatting,
   footerValues,
   documentAllowances,
   distinctVatRates,
@@ -111,11 +110,9 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
     included: gross ? { label: t.included, rows: includedRows } : null,
     grossLabel: (label: string) => (gross ? t.inclVat(label) : label),
     taxNote: mitArbeitskostenHinweis(t.note(treatment, doc.exemptionReason), doc, t),
-    intro: doc.intro?.trim() ? doc.intro.trim() : null,
     hideVatColumn: !showsVatColumn(doc.options?.vatColumn ?? true, treatment === "regulaer" ? distinctVatRates(doc.lines) : doc.totals.taxes.length),
-    note: doc.note?.trim() ? doc.note.trim() : null,
-    introFormatted: doc.intro?.trim() ? parseTextFormatting(doc.intro.trim()) : null,
-    noteFormatted: doc.note?.trim() ? parseTextFormatting(doc.note.trim()) : null,
+    ...belegText("intro", doc.intro),
+    ...belegText("note", doc.note),
     ...footerData(showBank ? seller : { ...seller, bank: "", iban: "", bic: "", kontoinhaber: "" }, t, doc, treatment),
   };
 }

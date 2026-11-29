@@ -98,7 +98,7 @@
       if itemNumbers and item != "" { parts.push(text(size: 7.8pt, fill: muted, cols.at("itemNumber", default: "Art.-Nr.") + " " + item)) }
       parts.push(l.description)
       let detail = l.at("detail", default: none)
-      if detail != none { parts.push(text(size: 8.3pt, fill: muted, formatted(l.detailFormatted))) }
+      if detail != none { parts.push(text(size: 8.3pt, fill: muted, textbloecke(l.detailBlocks, formatted))) }
       let discount = l.at("discount", default: none)
       if discount != none { parts.push(text(size: 8.3pt, fill: muted, discount)) }
       let desc = stack(spacing: 1.2mm, ..parts)

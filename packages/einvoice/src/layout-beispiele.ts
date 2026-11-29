@@ -72,11 +72,13 @@ function paketMitGliederung() {
 export function layoutBeispiele(): LayoutBeispiel[] {
   const kopf = briefkopf({ footerColumns: ["*{firma}*\nStraße: | {strasse}", "Steuernummer: | {steuernummer}"], footerAlignValues: true });
   const rechnung = {
-    ...sampleDocument({ intro: "Vielen *Dank* für Ihren Auftrag.", note: "Bitte _pünktlich_ zahlen." }),
+    ...sampleDocument({ intro: "Vielen *Dank* für Ihren Auftrag.", note: "Bitte _pünktlich_ zahlen.\n- Verwendungszweck: Rechnungsnummer" }),
     seller: gmbhSeller,
     skonto: [{ days: 7, percent: 200 }],
     lines: sampleDocument({}).lines.map((line, i) =>
-      i === 0 ? { ...line, itemNumber: "ET-1042", detail: "Konzeption und *Umsetzung*" } : { ...line, discount: { kind: "prozent" as const, value: 1000 } },
+      i === 0
+        ? { ...line, itemNumber: "ET-1042", detail: "Konzeption und *Umsetzung*:\n- Entwurf\n- Abnahme" }
+        : { ...line, discount: { kind: "prozent" as const, value: 1000 } },
     ),
     ...kopf,
   };
@@ -136,8 +138,8 @@ export function layoutBeispiele(): LayoutBeispiel[] {
       { date: "2026-09-12", amount: 20_000, via: "bank" as const, text: "Aufgehobene Zuordnung", reversed: true },
     ],
     amounts: dunningAmounts({ open: 1_740_958, dueDate: "2026-09-16", date: "2026-10-16", fee: 5_000, flatFee: true, interestRate: 1_027 }),
-    intro: "leider haben wir *keinen* Zahlungseingang erhalten.",
-    closing: "Sollten Sie bereits gezahlt haben, ist dieses Schreiben gegenstandslos.",
+    intro: "leider haben wir *keinen* Zahlungseingang erhalten für:\n1. Wartung\n2. Material",
+    closing: "Sollten Sie bereits gezahlt haben, ist dieses Schreiben gegenstandslos.\n- Fragen beantworten wir gern.",
     ...briefkopf(),
   };
   const beleg = (name: string, data: object, lh: Letterhead = {}): LayoutBeispiel => ({ name, art: "beleg", data: templateInputs(data, lh) });

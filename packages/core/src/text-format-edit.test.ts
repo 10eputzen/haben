@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fillPlaceholders } from "./recurring.ts";
 import { parseTextFormatting, plainFormattedText, type TextStyle } from "./text-format.ts";
+import { parseTextBlocks } from "./text-blocks.ts";
 import { toggleTextStyle } from "./text-format-edit.ts";
 
 /** Schreibweise wie im Feld: [ und ] markieren die Auswahl */
@@ -292,5 +293,158 @@ describe("Platzhalter der Fußzeile", () => {
 
   it("Auswahl endet in einem Platzhalter: Er kommt ganz dazu", () => {
     expect(toggleTextStyle("Firma {ort}", 0, 8, "italic")?.text).toBe("_Firma {ort}_");
+  });
+});
+
+describe("Knöpfe auf Listenzeilen (#1977)", () => {
+  it("lässt das Listenzeichen außerhalb der Auszeichnung", () => {
+    expect(toggle("[- Punkt]", "bold")).toBe("- *Punkt*");
+    expect(toggle("[1. Termin vor Ort]", "italic")).toBe("1. _Termin vor Ort_");
+    expect(toggle("Text\n[- a\n- b]", "bold")).toBe("Text\n- *a*\n- *b*");
+  });
+
+  it("ändert nichts, wenn die Auswahl nur das Zeichen trifft", () => {
+    expect(toggle("Leistung:\n[-] Wartung", "bold")).toBeNull();
+    expect(toggle("Leistung:\n[12.] Wartung", "italic")).toBeNull();
+    expect(toggle("Leistung:\n[]- Wartung", "underline")).toBeNull();
+  });
+
+  const punkte = (text: string) =>
+    parseTextBlocks(text).flatMap((b) =>
+      b.kind === "list" ? b.items.map((i) => i.runs.map((r) => `${r.text}${r.bold ? "(f)" : ""}${r.italic ? "(k)" : ""}`).join("")) : [],
+    );
+
+  it("nimmt Fett für einen Punkt zurück, den der Knopf über zwei Punkte gesetzt hat (TDD-Review)", () => {
+    const fett = toggle("[- Sichtprüfung\n- Plakette]", "bold")!;
+    expect(punkte(fett)).toEqual(["Sichtprüfung(f)", "Plakette(f)"]);
+    const start = fett.indexOf("Plakette");
+    const zurueck = toggleTextStyle(fett, start, start + "Plakette".length, "bold");
+    expect(zurueck, "Knopf tut nichts").not.toBeNull();
+    expect(punkte(zurueck!.text)).toEqual(["Sichtprüfung(f)", "Plakette"]);
+  });
+
+  it("nimmt Fett und Kursiv für einen Punkt zurück, wenn die Auszeichnung beim Absatz davor beginnt (TDD-Review)", () => {
+    const fett = toggle("*Umfang:\n- [Sichtprüfung]\n- Plakette*", "bold");
+    expect(fett, "Knopf tut nichts").not.toBeNull();
+    expect(punkte(fett!)).toEqual(["Sichtprüfung", "Plakette(f)"]);
+    const kursiv = toggle("_Umfang:\n- [Sichtprüfung]\n- Plakette_", "italic");
+    expect(kursiv, "Knopf tut nichts").not.toBeNull();
+    expect(punkte(kursiv!)).toEqual(["Sichtprüfung", "Plakette(k)"]);
+  });
+
+  it("nimmt mit dem zweiten Klick die Auszeichnung über mehrere Punkte wieder zurück (Doku-Prüfung)", () => {
+    expect(toggle("[1. a\n2. b]", "italic")).toBe("1. _a_\n2. _b_");
+    expect(toggle("[1. _a_\n2. _b_]", "italic")).toBe("1. a\n2. b");
+    for (const [eingabe, style] of [
+      ["Text\n[- a\n- b]", "bold"],
+      ["[- a\n- b]", "underline"],
+      ["[Umfang:\n- a\n- b]", "bold"],
+      ["- Si[chtprüfung\n- Pla]kette", "bold"],
+    ] as const) {
+      const { text, start, end } = auswahl(eingabe);
+      const an = toggleTextStyle(text, start, end, style)!;
+      expect(toggleTextStyle(an.text, an.start, an.end, style)?.text, eingabe).toBe(text);
+    }
+  });
+
+  it("lässt einen Strich vor der ersten Listenzeile in der Auszeichnung (TDD-Review, dritte Runde)", () => {
+    expect(toggle("Text *- 50 € Rabatt\n- [Plakette]*", "bold")).toBe("Text *- 50 € Rabatt*\n- Plakette");
+    expect(toggle("*- Wartung\n- [Plakette]*", "bold")).toBe("*- Wartung*\n- Plakette");
+  });
+
+  it("behält die Liste, auch wenn die Auswahl über mehrere Punkte reicht", () => {
+    const text = toggle("[Umfang:\n- Sichtprüfung\n- Plakette]", "bold")!;
+    expect(parseTextBlocks(text).map((block) => block.kind)).toEqual(["paragraph", "list"]);
+    expect(plainFormattedText(text)).toBe("Umfang:\n- Sichtprüfung\n- Plakette");
+  });
+});
+
+const form = (text: string) => parseTextBlocks(text).map((b) => (b.kind === "list" ? `list:${b.items.map((i) => i.marker).join(" ")}` : "paragraph"));
+const runs = (text: string) => parseTextBlocks(text).flatMap((b) => (b.kind === "list" ? b.items.flatMap((i) => i.runs) : b.runs));
+/** Die Auszeichnung des Abschnitts, in dem das Wort steht */
+const stilVon = (text: string, wort: string, style: TextStyle) => runs(text).find((r) => r.text.includes(wort))?.[style];
+
+function knopf(mitKlammern: string, style: TextStyle) {
+  const start = mitKlammern.indexOf("[");
+  const end = mitKlammern.indexOf("]") - 1;
+  const text = mitKlammern.replace("[", "").replace("]", "");
+  return { text, edit: toggleTextStyle(text, start, end, style) };
+}
+
+describe("Knöpfe über eine Auszeichnung, die als ein Paar über Listenzeilen reicht (TDD-Review, dritte Runde)", () => {
+  it.each([
+    ["[- *Sichtprüfung\n- Plakette\n- Bericht* (neu)]", "bold"],
+    ["- [*Sichtprüfung\n- Plakette\n- Bericht* neu]", "bold"],
+    ["[Nr. *Umfang:\n- Sichtprüfung\n- Plakette*]", "bold"],
+    ["[_Umfang:\n- Sichtprüfung\n- Plakette_ inkl.]", "italic"],
+  ] as const)("zeichnet die ganze Auswahl aus: %j", (eingabe, style) => {
+    const { text, edit } = knopf(eingabe, style);
+    expect(edit, "Knopf tut nichts").not.toBeNull();
+    expect(form(edit!.text)).toEqual(form(text));
+    expect(plainFormattedText(edit!.text)).toBe(plainFormattedText(text));
+    expect(runs(edit!.text).filter((r) => r.text.trim() && !r[style])).toEqual([]);
+  });
+});
+
+describe("Knöpfe neben einer Zeile mit Backslash (\\- , \\1. ) in einer Auszeichnung (TDD-Review, dritte Runde)", () => {
+  it.each([
+    ["*Leistung: [Wartung]\n\\- 50,00 € Rabatt*", "Wartung", "Rabatt"],
+    ["*[Leistung]:\n\\- 50,00 € Rabatt*", "Leistung", "Rabatt"],
+    ["*Leistung:\n- Wartung\n\\1. [Rate]*", "Rate", "Wartung"],
+    ["*Leistung:\n- [Wartung]\n\\- 50,00 € Rabatt*", "Wartung", "Rabatt"],
+  ])("nimmt Fett für das Wort zurück und lässt die Zeile mit Backslash ohne Liste: %j", (eingabe, normal, fett) => {
+    const { text, edit } = knopf(eingabe, "bold");
+    expect(edit, "Knopf tut nichts").not.toBeNull();
+    expect(form(edit!.text)).toEqual(form(text));
+    expect(plainFormattedText(edit!.text)).toBe(plainFormattedText(text));
+    expect(stilVon(edit!.text, normal, "bold")).toBe(false);
+    expect(stilVon(edit!.text, fett, "bold")).toBe(true);
+  });
+});
+
+function knopfMitAuswahl(mitKlammern: string, style: "bold" | "italic" | "underline") {
+  const start = mitKlammern.indexOf("[");
+  const end = mitKlammern.indexOf("]") - 1;
+  const text = mitKlammern.replace("[", "").replace("]", "");
+  const edit = toggleTextStyle(text, start, end, style);
+  return edit && `${edit.text.slice(0, edit.start)}[${edit.text.slice(edit.start, edit.end)}]${edit.text.slice(edit.end)}`;
+}
+
+describe("Kürzel ohne Wort direkt hinter einem getippten Listenzeichen (TDD-Review, vierte Runde)", () => {
+  it("setzt das leere Paar ohne Backslash, wie auf main", () => {
+    expect(knopfMitAuswahl("- []", "bold")).toBe("- *[]*");
+    expect(knopfMitAuswahl("Leistung:\n- []", "bold")).toBe("Leistung:\n- *[]*");
+    expect(knopfMitAuswahl("Leistung:\n1. []", "italic")).toBe("Leistung:\n1. _[]_");
+    expect(knopfMitAuswahl("* []", "underline")).toBe("* __[]__");
+  });
+
+  it("ein zweiter Druck lässt die Zeile wie getippt", () => {
+    for (const style of ["bold", "italic", "underline"] as const) {
+      const an = toggleTextStyle("Leistung:\n- ", 12, 12, style)!;
+      expect(an, style).not.toBeNull();
+      expect(toggleTextStyle(an.text, an.start, an.end, style)?.text, style).toBe("Leistung:\n- ");
+    }
+  });
+});
+
+describe("Auswahl nach dem Backslash, den keepParagraphLines einfügt (TDD-Review, vierte Runde, Gegenprobe)", () => {
+  it("verschiebt Anfang und Ende der Auswahl um den Backslash", () => {
+    expect(knopfMitAuswahl("Leistung:\n*[- 50,00 € Rabatt]*", "bold")).toBe("Leistung:\n\\[- 50,00 € Rabatt]");
+    expect(knopfMitAuswahl("[*Leistung:\n\\- 50 € Rabatt* neu]", "bold")).toBe("*[Leistung:*\n\\- *50 € Rabatt neu]*");
+  });
+});
+
+describe("Fett über ein Paar mit mehrzeiligem Absatz vor der Liste (TDD-Review, vierte Runde, Gegenprobe)", () => {
+  it("zählt Umbrüche im Absatz nicht als ausgezeichnete Zeichen", () => {
+    expect(knopfMitAuswahl("[*Umfang:\nText\nMehr\n- a* b]", "bold")).toBe("*[Umfang:*\n*Text*\n*Mehr*\n- *a b]*");
+  });
+});
+
+describe("Leeres Paar hinter `- ` mit Tab oder geschütztem Leerzeichen und Text dahinter (TDD-Review, fünfte Runde, Gegenprobe)", () => {
+  it("macht die Zeile nicht zur Liste: Nur eine Zeile, die nach dem Zeichen endet, ist ein begonnener Punkt", () => {
+    expect(knopfMitAuswahl("Leistung:\n- []\tWartung", "bold")).toBe("Leistung:\n\\- *[]*\tWartung");
+    expect(knopfMitAuswahl("Leistung:\n1. [] Wartung", "italic")).toBe("Leistung:\n\\1. _[]_ Wartung");
+    const edit = toggleTextStyle("Leistung:\n- \tWartung", 12, 12, "underline")!;
+    expect(form(edit.text)).toEqual(["paragraph"]);
   });
 });

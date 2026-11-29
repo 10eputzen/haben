@@ -29,6 +29,28 @@ const runs = z
   )
   .describe("Text mit Auszeichnungen in Abschnitten, wie im Feld eingegeben (*fett*, _kursiv_, __unterstrichen__)");
 
+/** Derselbe Text in Absätzen und Listen (#1977, parseTextBlocks); die Felder hängen an kind */
+const blocks = z
+  .array(
+    z.strictObject({
+      kind: z.enum(["paragraph", "list"]).describe("„paragraph“ für einen Absatz, „list“ für eine Liste"),
+      runs: runs.optional().describe("Absatz: Text mit Auszeichnungen, Zeilenumbrüche und Leerzeilen wie eingegeben; fehlt bei einer Liste"),
+      ordered: flag("Liste: nummeriert; false bei einer Aufzählung; fehlt beim Absatz").optional(),
+      items: z
+        .array(
+          z.strictObject({
+            marker: text("Zeichen vor dem Punkt, fertig gesetzt: „•“ oder die eingegebene Nummer mit Punkt, z. B. „10.“"),
+            runs: runs.describe("Text des Punkts mit Auszeichnungen"),
+          }),
+        )
+        .optional()
+        .describe("Liste: die Punkte; fehlt beim Absatz"),
+    }),
+  )
+  .describe(
+    "Text mit Auszeichnungen in Absätzen und Listen (- , * oder 1. am Zeilenanfang). Zwischen zwei Blöcken steht ein Zeilenumbruch; ein Punkt, der umbricht, gehört mit hängendem Einzug gesetzt",
+  );
+
 /** Was jede Vorlage bekommt, gleich ob Beleg oder Mahnung */
 const common = {
   docTitle: text("Titel des PDF-Dokuments, z. B. „Rechnung 2026-001“"),
@@ -122,6 +144,7 @@ const line = z.strictObject({
   description: text("Bezeichnung"),
   detail: text("Text zur Position ohne Auszeichnungszeichen; null ohne").nullable(),
   detailFormatted: runs.nullable().describe("Text zur Position mit Auszeichnungen; null ohne"),
+  detailBlocks: blocks.nullable().describe("Text zur Position in Absätzen und Listen; null ohne"),
   quantity: text("Menge mit Einheit, z. B. „8 Std.“"),
   unitPrice: text("Einzelpreis; leer auf dem Lieferschein und bei ausgeblendetem Preis"),
   rate: text("Steuersatz, z. B. „19 %“; „–“ ohne Steuerausweis, leer auf dem Lieferschein"),
@@ -181,6 +204,8 @@ export const belegDatenSchema = z
     introFormatted: runs.nullable().optional().describe("Einleitung mit Auszeichnungen; null ohne, fehlt auf dem Lieferschein"),
     note: text("Hinweis unter den Summen ohne Auszeichnungszeichen; null ohne").nullable(),
     noteFormatted: runs.nullable().describe("Hinweis mit Auszeichnungen; null ohne"),
+    introBlocks: blocks.nullable().optional().describe("Einleitung in Absätzen und Listen; null ohne, fehlt auf dem Lieferschein"),
+    noteBlocks: blocks.nullable().describe("Hinweis in Absätzen und Listen; null ohne"),
     plan: z
       .strictObject({
         title: text("Überschrift des Zahlungsplans"),
@@ -214,6 +239,7 @@ export const mahnungDatenSchema = z
     salutation: text("Anrede"),
     intro: text("Einleitung ohne Auszeichnungszeichen"),
     introFormatted: runs.describe("Einleitung mit Auszeichnungen"),
+    introBlocks: blocks.describe("Einleitung in Absätzen und Listen"),
     invoices: z
       .array(z.strictObject({ number: text("Rechnungsnummer"), date: text("Rechnungsdatum"), due: text("Fällig seit"), open: text("Offener Betrag") }))
       .describe("Gemahnte Rechnungen"),
@@ -260,6 +286,7 @@ export const mahnungDatenSchema = z
       .describe("Forderungsbestandteile aus der bestehenden Berechnung; keine neue Berechnung im Layout"),
     closing: text("Schlusstext ohne Auszeichnungszeichen"),
     closingFormatted: runs.describe("Schlusstext mit Auszeichnungen"),
+    closingBlocks: blocks.describe("Schlusstext in Absätzen und Listen"),
     greeting: text("Gruß und Firmenname, mit Zeilenumbruch"),
   })
   .describe(`Daten für Mahnungen (Feldvertrag v${LAYOUT_SCHEMA_VERSION})`);
@@ -306,11 +333,11 @@ export const LAYOUT_PFLICHTFELDER = {
     "senderLine",
     "recipient",
     "meta",
-    "intro|introFormatted",
+    "intro|introFormatted|introBlocks",
     "invoices",
     "rows",
     "total",
-    "closing|closingFormatted",
+    "closing|closingFormatted|closingBlocks",
     "footer|footerFormatted",
     "legal",
     "draft",

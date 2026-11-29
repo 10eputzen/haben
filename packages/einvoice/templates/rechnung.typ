@@ -4,6 +4,7 @@
 #let d = json(bytes(sys.inputs.data))
 #import "entwurf.typ": entwurf-vermerk, girocode-feld
 #import "footer-format.typ": footer-wrap, footer-layout-col
+#import "text-bloecke.typ": textbloecke
 // Pflichtangaben einer GmbH oder UG (§ 35a GmbHG); ohne sie bleibt der Fuß wie bisher. Hier ab Werk als Zeile unter den
 // Spalten, mit look.legalPosition „spalte“ als eigene Spalte daneben, je Angabe eine Zeile
 #let legal = d.at("legal", default: none)
@@ -198,7 +199,7 @@
 // Einleitung (Kopftext) über den Positionen
 #let intro = d.at("intro", default: none)
 #if intro != none {
-  formatted(d.introFormatted)
+  textbloecke(d.introBlocks, formatted)
   v(4mm)
 }
 
@@ -235,7 +236,7 @@
       let parts = ()
       if tag != none { parts.push(medium(text(size: 8pt, fill: accent, tag))) }
       parts.push(if detail == none and tag == none { l.description } else { medium(l.description) })
-      if detail != none { parts.push(text(size: 8.5pt, fill: muted, formatted(l.detailFormatted))) }
+      if detail != none { parts.push(text(size: 8.5pt, fill: muted, textbloecke(l.detailBlocks, formatted))) }
       if discount != none { parts.push(text(size: 8.5pt, fill: muted, discount)) }
       stack(spacing: 1.4mm, ..parts)
     }
@@ -358,5 +359,5 @@
 }
 #if d.note != none {
   v(2mm)
-  formatted(d.noteFormatted)
+  textbloecke(d.noteBlocks, formatted)
 }

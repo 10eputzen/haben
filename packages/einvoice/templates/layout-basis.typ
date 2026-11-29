@@ -4,6 +4,7 @@
 
 #import "entwurf.typ": entwurf-vermerk, girocode-feld
 #import "footer-format.typ": footer-wrap, footer-layout-col
+#import "text-bloecke.typ": textbloecke
 
 #let d = json(bytes(sys.inputs.data))
 #let legal = d.at("legal", default: none)
@@ -326,7 +327,7 @@
 #let einleitung() = {
   let intro = d.at("intro", default: none)
   if intro != none {
-    formatted(d.introFormatted)
+    textbloecke(d.introBlocks, formatted)
     v(4mm)
   }
 }
@@ -394,7 +395,7 @@
         let parts = ()
         if tag != none { parts.push(medium(text(size: 8pt, fill: tag-farbe, tag))) }
         parts.push(if detail == none and tag == none { l.description } else { medium(l.description) })
-        if detail != none { parts.push(text(size: 0.9em, fill: muted, formatted(l.detailFormatted))) }
+        if detail != none { parts.push(text(size: 0.9em, fill: muted, textbloecke(l.detailBlocks, formatted))) }
         if discount != none { parts.push(text(size: 0.9em, fill: muted, discount)) }
         stack(spacing: 1.4mm, ..parts)
       }
@@ -514,7 +515,7 @@
   }
   if d.note != none {
     v(2mm)
-    formatted(d.noteFormatted)
+    textbloecke(d.noteBlocks, formatted)
   }
 }
 
@@ -528,7 +529,7 @@
 ) = {
   d.salutation
   parbreak()
-  formatted(d.introFormatted)
+  textbloecke(d.introBlocks, formatted)
   v(3mm)
   satz-tabelle(
     haengend: if haengend == auto { fill != none } else { haengend },
@@ -562,7 +563,7 @@
     block(breakable: false, semibold(d.payment))
   }
   v(2mm)
-  formatted(d.closingFormatted)
+  textbloecke(d.closingBlocks, formatted)
   v(4mm)
   d.greeting.split("\n").join(linebreak())
 }

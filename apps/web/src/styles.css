@@ -1584,6 +1584,10 @@ summary { cursor: pointer; min-height: 24px; }
 /* Auszeichnungen bleiben in der Vorschau an die vorhandene Schrift gebunden. */
 .formatted-text strong { font-weight: 600; }
 .formatted-text u { text-underline-offset: 0.15em; }
+/* Listen in Belegtexten (#1977): Zeichen rechtsbündig in der Breite des längsten, Text mit hängendem Einzug wie im PDF */
+.formatted-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.5em; margin: 0; padding: 0; list-style: none; }
+.formatted-list > li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.formatted-list-marker { text-align: right; }
 /* Knöpfe für fett, kursiv und unterstrichen: schweben an der Markierung, über dem stehenden Seitenkopf und der Navigation am Handy */
 .format-field { position: relative; display: block; }
 .format-field > textarea { display: block; box-sizing: border-box; width: 100%; }

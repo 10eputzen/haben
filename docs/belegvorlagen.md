@@ -161,6 +161,21 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `lines[].detailFormatted[].bold` | `boolean` | ja |  | fett |
 | `lines[].detailFormatted[].italic` | `boolean` | ja |  | kursiv |
 | `lines[].detailFormatted[].underline` | `boolean` | ja |  | unterstrichen |
+| `lines[].detailBlocks` | `null \| object[]` | ja |  | Text zur Position in Absätzen und Listen; null ohne |
+| `lines[].detailBlocks[].kind` | `"paragraph" \| "list"` | ja |  | „paragraph“ für einen Absatz, „list“ für eine Liste |
+| `lines[].detailBlocks[].runs` | `object[]` | nein |  | Absatz: Text mit Auszeichnungen, Zeilenumbrüche und Leerzeilen wie eingegeben; fehlt bei einer Liste |
+| `lines[].detailBlocks[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `lines[].detailBlocks[].runs[].bold` | `boolean` | ja |  | fett |
+| `lines[].detailBlocks[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `lines[].detailBlocks[].runs[].underline` | `boolean` | ja |  | unterstrichen |
+| `lines[].detailBlocks[].ordered` | `boolean` | nein |  | Liste: nummeriert; false bei einer Aufzählung; fehlt beim Absatz |
+| `lines[].detailBlocks[].items` | `object[]` | nein |  | Liste: die Punkte; fehlt beim Absatz |
+| `lines[].detailBlocks[].items[].marker` | `string` | ja |  | Zeichen vor dem Punkt, fertig gesetzt: „•“ oder die eingegebene Nummer mit Punkt, z. B. „10.“ |
+| `lines[].detailBlocks[].items[].runs` | `object[]` | ja |  | Text des Punkts mit Auszeichnungen |
+| `lines[].detailBlocks[].items[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `lines[].detailBlocks[].items[].runs[].bold` | `boolean` | ja |  | fett |
+| `lines[].detailBlocks[].items[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `lines[].detailBlocks[].items[].runs[].underline` | `boolean` | ja |  | unterstrichen |
 | `lines[].quantity` | `string` | ja | ja | Menge mit Einheit, z. B. „8 Std.“ |
 | `lines[].unitPrice` | `string` | ja |  | Einzelpreis; leer auf dem Lieferschein und bei ausgeblendetem Preis |
 | `lines[].rate` | `string` | ja | ja | Steuersatz, z. B. „19 %“; „–“ ohne Steuerausweis, leer auf dem Lieferschein |
@@ -200,6 +215,36 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `noteFormatted[].bold` | `boolean` | ja |  | fett |
 | `noteFormatted[].italic` | `boolean` | ja |  | kursiv |
 | `noteFormatted[].underline` | `boolean` | ja |  | unterstrichen |
+| `introBlocks` | `null \| object[]` | nein |  | Einleitung in Absätzen und Listen; null ohne, fehlt auf dem Lieferschein |
+| `introBlocks[].kind` | `"paragraph" \| "list"` | ja |  | „paragraph“ für einen Absatz, „list“ für eine Liste |
+| `introBlocks[].runs` | `object[]` | nein |  | Absatz: Text mit Auszeichnungen, Zeilenumbrüche und Leerzeilen wie eingegeben; fehlt bei einer Liste |
+| `introBlocks[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `introBlocks[].runs[].bold` | `boolean` | ja |  | fett |
+| `introBlocks[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `introBlocks[].runs[].underline` | `boolean` | ja |  | unterstrichen |
+| `introBlocks[].ordered` | `boolean` | nein |  | Liste: nummeriert; false bei einer Aufzählung; fehlt beim Absatz |
+| `introBlocks[].items` | `object[]` | nein |  | Liste: die Punkte; fehlt beim Absatz |
+| `introBlocks[].items[].marker` | `string` | ja |  | Zeichen vor dem Punkt, fertig gesetzt: „•“ oder die eingegebene Nummer mit Punkt, z. B. „10.“ |
+| `introBlocks[].items[].runs` | `object[]` | ja |  | Text des Punkts mit Auszeichnungen |
+| `introBlocks[].items[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `introBlocks[].items[].runs[].bold` | `boolean` | ja |  | fett |
+| `introBlocks[].items[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `introBlocks[].items[].runs[].underline` | `boolean` | ja |  | unterstrichen |
+| `noteBlocks` | `null \| object[]` | ja |  | Hinweis in Absätzen und Listen; null ohne |
+| `noteBlocks[].kind` | `"paragraph" \| "list"` | ja |  | „paragraph“ für einen Absatz, „list“ für eine Liste |
+| `noteBlocks[].runs` | `object[]` | nein |  | Absatz: Text mit Auszeichnungen, Zeilenumbrüche und Leerzeilen wie eingegeben; fehlt bei einer Liste |
+| `noteBlocks[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `noteBlocks[].runs[].bold` | `boolean` | ja |  | fett |
+| `noteBlocks[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `noteBlocks[].runs[].underline` | `boolean` | ja |  | unterstrichen |
+| `noteBlocks[].ordered` | `boolean` | nein |  | Liste: nummeriert; false bei einer Aufzählung; fehlt beim Absatz |
+| `noteBlocks[].items` | `object[]` | nein |  | Liste: die Punkte; fehlt beim Absatz |
+| `noteBlocks[].items[].marker` | `string` | ja |  | Zeichen vor dem Punkt, fertig gesetzt: „•“ oder die eingegebene Nummer mit Punkt, z. B. „10.“ |
+| `noteBlocks[].items[].runs` | `object[]` | ja |  | Text des Punkts mit Auszeichnungen |
+| `noteBlocks[].items[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `noteBlocks[].items[].runs[].bold` | `boolean` | ja |  | fett |
+| `noteBlocks[].items[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `noteBlocks[].items[].runs[].underline` | `boolean` | ja |  | unterstrichen |
 | `plan` | `null \| object` | nein |  | Angebot und Auftragsbestätigung: Zahlungsplan; null ohne |
 | `plan.title` | `string` | ja |  | Überschrift des Zahlungsplans |
 | `plan.columns` | `object` | ja |  | Spaltenköpfe |
@@ -281,6 +326,21 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `introFormatted[].bold` | `boolean` | ja |  | fett |
 | `introFormatted[].italic` | `boolean` | ja |  | kursiv |
 | `introFormatted[].underline` | `boolean` | ja |  | unterstrichen |
+| `introBlocks` | `object[]` | ja | ja | Einleitung in Absätzen und Listen |
+| `introBlocks[].kind` | `"paragraph" \| "list"` | ja |  | „paragraph“ für einen Absatz, „list“ für eine Liste |
+| `introBlocks[].runs` | `object[]` | nein |  | Absatz: Text mit Auszeichnungen, Zeilenumbrüche und Leerzeilen wie eingegeben; fehlt bei einer Liste |
+| `introBlocks[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `introBlocks[].runs[].bold` | `boolean` | ja |  | fett |
+| `introBlocks[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `introBlocks[].runs[].underline` | `boolean` | ja |  | unterstrichen |
+| `introBlocks[].ordered` | `boolean` | nein |  | Liste: nummeriert; false bei einer Aufzählung; fehlt beim Absatz |
+| `introBlocks[].items` | `object[]` | nein |  | Liste: die Punkte; fehlt beim Absatz |
+| `introBlocks[].items[].marker` | `string` | ja |  | Zeichen vor dem Punkt, fertig gesetzt: „•“ oder die eingegebene Nummer mit Punkt, z. B. „10.“ |
+| `introBlocks[].items[].runs` | `object[]` | ja |  | Text des Punkts mit Auszeichnungen |
+| `introBlocks[].items[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `introBlocks[].items[].runs[].bold` | `boolean` | ja |  | fett |
+| `introBlocks[].items[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `introBlocks[].items[].runs[].underline` | `boolean` | ja |  | unterstrichen |
 | `invoices` | `object[]` | ja | ja | Gemahnte Rechnungen |
 | `invoices[].number` | `string` | ja |  | Rechnungsnummer |
 | `invoices[].date` | `string` | ja |  | Rechnungsdatum |
@@ -323,6 +383,21 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `closingFormatted[].bold` | `boolean` | ja |  | fett |
 | `closingFormatted[].italic` | `boolean` | ja |  | kursiv |
 | `closingFormatted[].underline` | `boolean` | ja |  | unterstrichen |
+| `closingBlocks` | `object[]` | ja | ja | Schlusstext in Absätzen und Listen |
+| `closingBlocks[].kind` | `"paragraph" \| "list"` | ja |  | „paragraph“ für einen Absatz, „list“ für eine Liste |
+| `closingBlocks[].runs` | `object[]` | nein |  | Absatz: Text mit Auszeichnungen, Zeilenumbrüche und Leerzeilen wie eingegeben; fehlt bei einer Liste |
+| `closingBlocks[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `closingBlocks[].runs[].bold` | `boolean` | ja |  | fett |
+| `closingBlocks[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `closingBlocks[].runs[].underline` | `boolean` | ja |  | unterstrichen |
+| `closingBlocks[].ordered` | `boolean` | nein |  | Liste: nummeriert; false bei einer Aufzählung; fehlt beim Absatz |
+| `closingBlocks[].items` | `object[]` | nein |  | Liste: die Punkte; fehlt beim Absatz |
+| `closingBlocks[].items[].marker` | `string` | ja |  | Zeichen vor dem Punkt, fertig gesetzt: „•“ oder die eingegebene Nummer mit Punkt, z. B. „10.“ |
+| `closingBlocks[].items[].runs` | `object[]` | ja |  | Text des Punkts mit Auszeichnungen |
+| `closingBlocks[].items[].runs[].text` | `string` | ja |  | Text des Abschnitts |
+| `closingBlocks[].items[].runs[].bold` | `boolean` | ja |  | fett |
+| `closingBlocks[].items[].runs[].italic` | `boolean` | ja |  | kursiv |
+| `closingBlocks[].items[].runs[].underline` | `boolean` | ja |  | unterstrichen |
 | `greeting` | `string` | ja |  | Gruß und Firmenname, mit Zeilenumbruch |
 
 ### Einstellungen der Gestaltung

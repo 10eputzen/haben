@@ -1,4 +1,4 @@
-import { DUNNING_LEVELS, formatEuro, parseTextFormatting, type Cents, type DunningAmounts, type DunningLevel } from "@haben/core";
+import { DUNNING_LEVELS, formatEuro, parseTextBlocks, parseTextFormatting, type Cents, type DunningAmounts, type DunningLevel } from "@haben/core";
 import { dunningLayoutData, dunningRate } from "./dunning-layout-data.ts";
 import { accountHolder, formatDate, formatIban } from "./format.ts";
 import { TEXTS } from "./i18n.ts";
@@ -59,6 +59,7 @@ export function dunningPdfData(doc: DunningDocument) {
     salutation: "Sehr geehrte Damen und Herren,",
     intro: doc.intro.trim(),
     introFormatted: parseTextFormatting(doc.intro.trim()),
+    introBlocks: parseTextBlocks(doc.intro.trim()),
     invoices: [
       {
         number: doc.invoice.number,
@@ -85,6 +86,7 @@ export function dunningPdfData(doc: DunningDocument) {
         : null,
     closing: doc.closing.trim(),
     closingFormatted: parseTextFormatting(doc.closing.trim()),
+    closingBlocks: parseTextBlocks(doc.closing.trim()),
     greeting: `Mit freundlichen Grüßen\n${seller.name}`,
     ...footerData(seller, TEXTS.de, doc),
   };
