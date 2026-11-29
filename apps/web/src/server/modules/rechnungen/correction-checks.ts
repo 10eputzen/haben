@@ -1,5 +1,5 @@
 import { cancellationProblem, formatEuro, type TaxBreakdown, type TaxShare } from "@haben/core";
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, inArray, ne } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { deductedElsewhere } from "./advance-deductions.ts";
@@ -45,13 +45,15 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
   if (invoice.kind !== "korrektur") return null;
   const rest = await gesamtstand(invoice, q);
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
-  // Heute und zum Datum der Korrektur: Eine später aufgehobene Ausbuchung zählt in dem Zeitraum, für den die Korrektur
-  // die Umsatzsteuer mindert (Soll: Monat der Korrektur); dann mit den Korrekturen bis zu diesem Tag
-  const amTag = await gesamtstandAm(invoice, original, rest, q);
-  const problem =
-    ausbuchungProblem(rest, await invoiceEntgeltWrittenOff(original.id, q)) ??
-    ausbuchungProblem(amTag, await invoiceEntgeltWrittenOff(original.id, q, invoice.issueDate));
-  if (problem) return problem;
+  // Heute und an jedem Tag ab dem Datum der Korrektur, an dem sich der Stand ändert, je mit Korrekturen und Ausbuchungen
+  // bis zu diesem Tag: Eine später aufgehobene Ausbuchung zählt in dem Zeitraum, für den die Korrektur die Umsatzsteuer
+  // mindert (Soll: Monat der Korrektur), und eine rückdatierte Korrektur auch an den Tagen späterer Korrekturen
+  const heute = ausbuchungProblem(rest, await invoiceEntgeltWrittenOff(original.id, q));
+  if (heute) return heute;
+  for (const tag of await stichtage(invoice, original, q)) {
+    const problem = ausbuchungProblem(await gesamtstandAm(invoice, original, rest, tag, q), await invoiceEntgeltWrittenOff(original.id, q, tag));
+    if (problem) return problem;
+  }
   return rest.netto === 0 ? aufgehobenProblem(original, q) : null;
 }
 
@@ -110,10 +112,34 @@ async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<Gesamtstand & 
   return { netto, jeSatz: jeSatzAus([...basis.euro, ...taxes]), mindert, eigene: taxes };
 }
 
-/** Derselbe Stand zum Datum der Korrektur: Rechnung, Korrekturen bis zu diesem Tag und diese Korrektur */
-async function gesamtstandAm(invoice: Invoice, original: Invoice, rest: Gesamtstand & { eigene: TaxBreakdown[] }, q: Db | Tx): Promise<Gesamtstand> {
-  const basis = await correctionBasis(q, original.id, invoice.id, invoice.issueDate);
+/** Derselbe Stand an einem Tag: Rechnung, Korrekturen bis zu diesem Tag und diese Korrektur */
+async function gesamtstandAm(
+  invoice: Invoice,
+  original: Invoice,
+  rest: Gesamtstand & { eigene: TaxBreakdown[] },
+  tag: string,
+  q: Db | Tx,
+): Promise<Gesamtstand> {
+  const basis = await correctionBasis(q, original.id, invoice.id, tag);
   return { ...rest, jeSatz: jeSatzAus([...basis.euro, ...rest.eigene]) };
+}
+
+/**
+ * Tage, an denen sich ab dem Datum der Korrektur der Stand ändert: das Datum selbst, spätere festgeschriebene Korrekturen
+ * und spätere Ausbuchungen oder deren Aufhebung (Skonto und Forderungsausfall)
+ */
+async function stichtage(invoice: Invoice, original: Invoice, q: Db | Tx): Promise<string[]> {
+  const i = schema.invoices;
+  const w = schema.writeOffs;
+  const korrekturen = await q
+    .select({ tag: i.issueDate })
+    .from(i)
+    .where(and(eq(i.correctsId, original.id), eq(i.kind, "korrektur"), eq(i.status, "final"), ne(i.id, invoice.id), gt(i.issueDate, invoice.issueDate)));
+  const ausbuchungen = await q
+    .select({ tag: w.date })
+    .from(w)
+    .where(and(eq(w.invoiceId, original.id), inArray(w.kind, ["skonto", "forderungsausfall"]), gt(w.date, invoice.issueDate)));
+  return [...new Set([invoice.issueDate, ...korrekturen.map((r) => r.tag), ...ausbuchungen.map((r) => r.tag)])].sort();
 }
 
 /** Netto und Steuer je Satz, summiert */

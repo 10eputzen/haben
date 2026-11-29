@@ -465,10 +465,11 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
   }, 60_000);
 
   it("zählt eine aufgehobene Ausbuchung nicht: die volle Korrektur ist dann wieder ein Storno (#2121)", async () => {
+    // Ausbuchung und Aufhebung am Tag der Rechnung; die Korrektur (ebenfalls vom 01.09.) liegt nicht dazwischen
     const rechnung = await fest("rechnung", 13_361);
-    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10" });
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-09-01" });
     const [ausbuchung] = await sql`select id from write_offs where invoice_id = ${rechnung}`;
-    await bank.reverseWriteOff(actor, (ausbuchung as { id: string }).id, "2026-11-12");
+    await bank.reverseWriteOff(actor, (ausbuchung as { id: string }).id, "2026-09-01");
 
     const korrektur = await entwurf("korrektur", -13_361, rechnung);
     await expect(invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand)).rejects.toThrow(/ist ein Storno/);
