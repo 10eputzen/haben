@@ -219,7 +219,7 @@ Die Einstellung bestimmt, wann die Umsatzsteuer aus deinen Rechnungen in der Vor
 | Umsatzsteuer in der Voranmeldung | im Monat des zugeordneten Zahlungseingangs, bei Teilzahlungen anteilig | im Monat des Rechnungsdatums |
 | Zahlungseingang im Bankabgleich | bucht den Steueranteil von „nicht fällig“ auf „Umsatzsteuer“ um | nur Bank an Forderungen |
 
-Die Vorsteuer aus Belegen zählt in beiden Fällen nach Belegdatum, § 13b im Monat der Entstehung ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)). Bei Ist-Versteuerung ist der Bankabgleich deshalb Pflicht: Ein nicht zugeordneter Zahlungseingang fehlt sonst in der Voranmeldung, und die Vorprüfung warnt davor.
+Die Vorsteuer aus Belegen zählt in beiden Fällen nach Belegdatum, § 13b und innergemeinschaftlicher Erwerb im Monat der Entstehung ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)). Bei Ist-Versteuerung ist der Bankabgleich deshalb Pflicht: Ein nicht zugeordneter Zahlungseingang fehlt sonst in der Voranmeldung, und die Vorprüfung warnt davor.
 
 Die Einstellung wirkt auf alles, was danach gebucht wird. Bereits festgeschriebene Rechnungen behalten ihre Buchung. Umstellen lässt sie sich nur, solange es im laufenden Jahr keine Buchungen und keine offenen Rechnungen gibt (siehe [unten](#wann-sich-die-einstellungen-ändern-lassen)). Ob du Ist-Versteuerung nutzen darfst, entscheidet das Finanzamt; das klärst du mit deiner Steuerberatung. Details zur Berechnung stehen in [Umsatzsteuer](umsatzsteuer.md).
 

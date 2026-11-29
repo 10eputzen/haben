@@ -11,7 +11,8 @@ import { loadPositionen, schreibePositionen, sperreEigeneKonten } from "./positi
 
 /*
  * Umsatzsteuer-Umrechnungskurs eines Belegs in Fremdwährung (aus documents.ts): der Monat nach kursdatumBeleg, also nach
- * der Leistung, wenn sie am oder vor dem Belegdatum lag (#2093), sonst nach dem Belegdatum.
+ * der Leistung, wenn sie am oder vor dem Belegdatum lag (#2093), sonst nach dem Belegdatum; beim innergemeinschaftlichen
+ * Erwerb nach dem Monat, in dem die Erwerbsteuer entsteht (#2139).
  */
 
 /** Was am Beleg den Monat des Kurses bestimmt */

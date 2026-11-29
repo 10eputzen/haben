@@ -63,7 +63,7 @@ Der Steueranteil ist Zahlbetrag mal Steuer durch Bruttobetrag der Rechnung, je S
 
 ## Beleg buchen
 
-Beim Buchen eines Eingangsbelegs, gebucht auf das Belegdatum, bei § 13b über die Bank auf den Tag, an dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)). Beschreibung: `Beleg <Rechnungsnummer> · <Lieferant>`. Die Beträge je Satz kommen vom Beleg, Haben rechnet die Steuer nicht nach.
+Beim Buchen eines Eingangsbelegs, gebucht auf das Belegdatum, bei § 13b und innergemeinschaftlichem Erwerb über die Bank auf den Tag, an dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)). Beschreibung: `Beleg <Rechnungsnummer> · <Lieferant>`. Die Beträge je Satz kommen vom Beleg, Haben rechnet die Steuer nicht nach.
 
 | Konto SKR03 | Konto SKR04 | Soll | Haben |
 | --- | --- | --- | --- |

@@ -194,6 +194,14 @@ describe.skipIf(!testDatabaseUrl)("Belege: Kurs nach dem Monat der Leistung (Pos
     expect(await documents.applyPublishedRates(actor)).toBe(0);
   });
 
+  it("Erwerb mit später Rechnung: Kurs des Monats, in dem die Erwerbsteuer entsteht (#2139)", async () => {
+    await reset();
+    await stammdaten.storeExchangeRates(actor, [OKTOBER, NOVEMBER, { currency: "USD", month: "2027-01", rate: "1.2" }], "bmf");
+    // Lieferung im Oktober, Rechnung erst im Januar: Die Steuer entsteht mit Ablauf des Novembers (§ 13 Abs. 1 Nr. 6 UStG)
+    const id = await beleg({ ...eingabe({ reverseCharge: "ig_erwerb" }), documentDate: "2027-01-10" });
+    expect((await documents.getDocument(id))!.document).toMatchObject({ exchangeRate: "1.150000", exchangeRateDate: "2026-11-01" });
+  });
+
   it("KI-Auslesung mit Leistungszeitraum: Kurs des Leistungsmonats", async () => {
     await reset();
     await stammdaten.storeExchangeRates(actor, [OKTOBER, NOVEMBER], "bmf");

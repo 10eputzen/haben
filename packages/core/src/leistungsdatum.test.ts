@@ -113,9 +113,11 @@ describe("Datum für den USt-Umrechnungskurs eines Belegs (§ 16 Abs. 6 Satz 1 U
     expect(kursdatumBeleg({ belegdatum: "2026-11-05", leistungVon: null, leistungBis: null })).toBe("2026-11-05");
   });
 
-  it("innergemeinschaftlicher Erwerb: das Belegdatum, § 13b nach der Leistung", () => {
+  it("innergemeinschaftlicher Erwerb: Monat der Entstehung (#2139), § 13b nach der Leistung", () => {
     const angabe = { belegdatum: "2026-11-05", leistungVon: "2026-10-07", leistungBis: "2026-10-19" };
     expect(kursdatumBeleg({ ...angabe, reverseCharge: "ig_erwerb" })).toBe("2026-11-05");
+    // Rechnung erst im Januar: die Erwerbsteuer entsteht mit Ablauf des Novembers, also Kurs 11/2026
+    expect(kursdatumBeleg({ ...angabe, belegdatum: "2027-01-10", reverseCharge: "ig_erwerb" })).toBe("2026-11-30");
     expect(kursdatumBeleg({ ...angabe, reverseCharge: "drittland" })).toBe("2026-10-19");
     expect(kursdatumBeleg({ ...angabe, reverseCharge: "eu" })).toBe("2026-10-19");
   });
@@ -145,8 +147,16 @@ describe("Buchungstag eines Belegs: Monat, in dem die Steuer nach § 13b entsteh
     expect(buchungstagBeleg({ belegdatum: "2026-11-03", leistungVon: "2026-12-01", reverseCharge: "drittland" })).toBe("2026-11-03");
   });
 
-  it("deutsche Umsatzsteuer und Erwerb: das Belegdatum", () => {
+  it("deutsche Umsatzsteuer: das Belegdatum", () => {
     expect(buchungstagBeleg({ belegdatum: "2026-11-03", ...oktober, reverseCharge: null })).toBe("2026-11-03");
     expect(buchungstagBeleg({ belegdatum: "2026-11-03", ...oktober })).toBe("2026-11-03");
+  });
+
+  it("innergemeinschaftlicher Erwerb (§ 13 Abs. 1 Nr. 6): mit der Rechnung, spätestens mit Ablauf des Monats nach der Lieferung (#2139)", () => {
+    const lieferung = { leistungVon: "2026-10-20", reverseCharge: "ig_erwerb" };
+    expect(buchungstagBeleg({ belegdatum: "2026-11-05", ...lieferung })).toBe("2026-11-05");
+    expect(buchungstagBeleg({ belegdatum: "2027-01-10", ...lieferung })).toBe("2026-11-30");
+    expect(buchungstagBeleg({ belegdatum: "2027-01-10", reverseCharge: "ig_erwerb" })).toBe("2027-01-10");
+    expect(buchungstagBeleg({ belegdatum: "2026-10-15", ...lieferung })).toBe("2026-10-15");
   });
 });
