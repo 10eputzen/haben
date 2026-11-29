@@ -5,38 +5,47 @@ describe("kuenftigerZahltag", () => {
   it("hält den Tag des letzten Laufs und nimmt vor einem Wochenende den Werktag davor", () => {
     const letzter = { jahr: 2026, monat: 10, zahltag: "2026-10-15" };
     // 15.11.2026 ist ein Sonntag
-    expect(kuenftigerZahltag(letzter, 2026, 11, "BY")).toBe("2026-11-13");
-    expect(kuenftigerZahltag(letzter, 2026, 12, "BY")).toBe("2026-12-15");
+    expect(kuenftigerZahltag([letzter], 2026, 11, "BY")).toBe("2026-11-13");
+    expect(kuenftigerZahltag([letzter], 2026, 12, "BY")).toBe("2026-12-15");
   });
 
   it("bleibt nach einem Zahltag am letzten Werktag am Monatsende, auch im Februar", () => {
     const letzter = { jahr: 2026, monat: 11, zahltag: "2026-11-30" };
-    expect(kuenftigerZahltag(letzter, 2026, 12, "BY")).toBe("2026-12-31");
+    expect(kuenftigerZahltag([letzter], 2026, 12, "BY")).toBe("2026-12-31");
     // 31.01.2027 ist ein Sonntag, 28.02.2027 auch
-    expect(kuenftigerZahltag(letzter, 2027, 1, "BY")).toBe("2027-01-29");
-    expect(kuenftigerZahltag(letzter, 2027, 2, "BY")).toBe("2027-02-26");
+    expect(kuenftigerZahltag([letzter], 2027, 1, "BY")).toBe("2027-01-29");
+    expect(kuenftigerZahltag([letzter], 2027, 2, "BY")).toBe("2027-02-26");
   });
 
   it("erkennt das Monatsende auch, wenn der letzte Zahltag vor einem Wochenende lag", () => {
     // 28.02.2026 ist ein Samstag: Der Lohn ging am Freitag, dem 27., also am Monatsende
-    expect(kuenftigerZahltag({ jahr: 2026, monat: 2, zahltag: "2026-02-27" }, 2026, 3, "BY")).toBe("2026-03-31");
+    expect(kuenftigerZahltag([{ jahr: 2026, monat: 2, zahltag: "2026-02-27" }], 2026, 3, "BY")).toBe("2026-03-31");
     // Der 27.11.2026 ist ein Freitag, der 30. ein Montag: ein fester Tag, kein Monatsende; im Dezember fallen der 27. auf
     // einen Sonntag, der 26. und 25. auf Feiertage
-    expect(kuenftigerZahltag({ jahr: 2026, monat: 11, zahltag: "2026-11-27" }, 2026, 12, "BY")).toBe("2026-12-24");
+    expect(kuenftigerZahltag([{ jahr: 2026, monat: 11, zahltag: "2026-11-27" }], 2026, 12, "BY")).toBe("2026-12-24");
+  });
+
+  it("zählt für den festen Tag nur arbeitsfreie Tage im Monat des Laufs", () => {
+    // Nach dem 30.04.2027 sind der 1. (Samstag, Feiertag) und 2. Mai arbeitsfrei; sie zählen nicht für den 2. eines Monats
+    const laeufe = [
+      { jahr: 2027, monat: 4, zahltag: "2027-04-30" },
+      { jahr: 2027, monat: 3, zahltag: "2027-03-02" },
+    ];
+    expect(kuenftigerZahltag(laeufe, 2027, 5, "BY")).toBe("2027-05-31");
   });
 
   it("hält den Abstand zum Folgemonat über den Jahreswechsel", () => {
     const letzter = { jahr: 2026, monat: 10, zahltag: "2026-11-10" };
-    expect(kuenftigerZahltag(letzter, 2026, 11, "BY")).toBe("2026-12-10");
+    expect(kuenftigerZahltag([letzter], 2026, 11, "BY")).toBe("2026-12-10");
     // 10.01.2027 ist ein Sonntag
-    expect(kuenftigerZahltag(letzter, 2026, 12, "BY")).toBe("2027-01-08");
+    expect(kuenftigerZahltag([letzter], 2026, 12, "BY")).toBe("2027-01-08");
   });
 
   it("weicht einem Feiertag des Bundeslands aus", () => {
     const letzter = { jahr: 2026, monat: 11, zahltag: "2026-11-06" };
     // Heilige Drei Könige: Feiertag in Bayern, nicht in Nordrhein-Westfalen
-    expect(kuenftigerZahltag(letzter, 2027, 1, "BY")).toBe("2027-01-05");
-    expect(kuenftigerZahltag(letzter, 2027, 1, "NW")).toBe("2027-01-06");
+    expect(kuenftigerZahltag([letzter], 2027, 1, "BY")).toBe("2027-01-05");
+    expect(kuenftigerZahltag([letzter], 2027, 1, "NW")).toBe("2027-01-06");
   });
 });
 
@@ -188,6 +197,16 @@ describe("lohnPosten", () => {
       { jahr: 2026, monat: 11, zahltag: "2026-11-13" },
     ];
     expect(gerechnet("2026-11-29", "2027-02-27", zum15, 2026, 12)).toEqual(["2026-12-15"]);
+    // Nur die letzten drei Läufe: Bis August ging der Lohn am 30., seit September am Monatsende (der 30.10.2026 ist der
+    // letzte Werktag); der 28.08.2026 ist ein Freitag vor dem 30.
+    const gewechselt = [
+      { jahr: 2026, monat: 7, zahltag: "2026-07-30" },
+      { jahr: 2026, monat: 8, zahltag: "2026-08-28" },
+      { jahr: 2026, monat: 9, zahltag: "2026-09-30" },
+      { jahr: 2026, monat: 10, zahltag: "2026-10-30" },
+      { jahr: 2026, monat: 11, zahltag: "2026-11-30" },
+    ];
+    expect(gerechnet("2026-11-29", "2027-02-27", gewechselt, 2026, 12)).toEqual(["2026-12-31"]);
   });
 
   it("lässt Zahltage nach dem Horizont weg", () => {

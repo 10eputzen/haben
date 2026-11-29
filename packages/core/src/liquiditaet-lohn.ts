@@ -92,13 +92,38 @@ function letzterWerktag(datum: string, bundesland: Bundesland | null): boolean {
 }
 
 /**
- * Zahltag eines Monats nach dem Muster des letzten Laufs: derselbe Abstand zwischen Monat und Zahltag (der Lohn für
- * November am 28. November oder am 10. Dezember), derselbe Tag, nach einem Zahltag am letzten Werktag des Monats wieder das
- * Monatsende. Fällt er auf ein Wochenende oder einen Feiertag, gilt der Werktag davor, damit der Lohn rechtzeitig da ist.
+ * Tage im Monat, die ein Zahltag gemeint haben kann: er selbst und die arbeitsfreien Tage direkt danach (der Lohn geht am
+ * Werktag davor), am letzten Werktag des Monats auch das Monatsende (31)
  */
-export function kuenftigerZahltag(letzter: LohnLauf, jahr: number, monat: number, bundesland: Bundesland | null): string {
+function moeglicheTage(zahltag: string, bundesland: Bundesland | null): Set<number> {
+  const tage = new Set([Number(zahltag.slice(8, 10))]);
+  const ende = monatsende(zahltag);
+  for (let d = addDays(zahltag, 1); d <= ende && isNonWorkingDay(d, bundesland); d = addDays(d, 1)) tage.add(Number(d.slice(8, 10)));
+  if (letzterWerktag(zahltag, bundesland)) tage.add(31);
+  return tage;
+}
+
+/**
+ * Fester Tag im Monat: der, zu dem die meisten der letzten drei Läufe passen, auch über ein Wochenende oder einen Feiertag
+ * verschoben (ein Monatsende zählt als 31.). Bei Gleichstand das Monatsende, sonst der Tag des letzten Laufs.
+ */
+function festerTag(letzte: readonly LohnLauf[], bundesland: Bundesland | null): number {
+  const moeglich = letzte.map((l) => moeglicheTage(l.zahltag, bundesland));
+  const passend = (tag: number) => moeglich.filter((m) => m.has(tag)).length;
+  const kandidaten = [...moeglich[0]!].sort((a, b) => passend(b) - passend(a) || Number(b === 31) - Number(a === 31) || a - b);
+  return kandidaten[0]!;
+}
+
+/**
+ * Zahltag eines Monats nach dem Muster der Läufe (`laeufe`, der jüngste zuerst): derselbe Abstand zwischen Monat und
+ * Zahltag wie im letzten Lauf (der Lohn für November am 28. November oder am 10. Dezember), der feste Tag aus den letzten
+ * drei Läufen (`festerTag`). Fällt er auf ein Wochenende oder einen Feiertag, gilt der Werktag davor, damit der Lohn
+ * rechtzeitig da ist.
+ */
+export function kuenftigerZahltag(laeufe: readonly LohnLauf[], jahr: number, monat: number, bundesland: Bundesland | null): string {
+  const letzter = laeufe[0]!;
   const versatz = monatsnummer(Number(letzter.zahltag.slice(0, 4)), Number(letzter.zahltag.slice(5, 7))) - monatsnummer(letzter.jahr, letzter.monat);
-  const tag = letzterWerktag(letzter.zahltag, bundesland) ? 31 : Number(letzter.zahltag.slice(8, 10));
+  const tag = festerTag(laeufe.slice(0, 3), bundesland);
   let datum = addMonthsAnchored(`${jahr}-${String(monat).padStart(2, "0")}-01`, versatz, tag);
   while (isNonWorkingDay(datum, bundesland)) datum = addDays(datum, -1);
   return datum;
@@ -130,10 +155,10 @@ const quelleId = (jahr: number, monat: number) => `${jahr}-${String(monat).padSt
  * Bankumsatz. Ungebuchte Monate mit Zahltag vor heute fallen weg. Für die Lücken im Horizont nennt `hinweise` den Monat.
  */
 export function lohnPosten(e: LohnVorschauEingabe): { posten: LiquiditaetsPosten[]; hinweise: string[] } {
-  const letzter = [...e.laeufe].sort((a, b) => monatsnummer(b.jahr, b.monat) - monatsnummer(a.jahr, a.monat))[0];
+  const laeufe = [...e.laeufe].sort((a, b) => monatsnummer(b.jahr, b.monat) - monatsnummer(a.jahr, a.monat));
   const laufZahltag = new Map(e.laeufe.map((l) => [quelleId(l.jahr, l.monat), l.zahltag]));
   const zahltagIm = (jahr: number, monat: number) =>
-    laufZahltag.get(quelleId(jahr, monat)) ?? (letzter ? kuenftigerZahltag(letzter, jahr, monat, e.bundesland) : null);
+    laufZahltag.get(quelleId(jahr, monat)) ?? (laeufe.length > 0 ? kuenftigerZahltag(laeufe, jahr, monat, e.bundesland) : null);
 
   const gebucht = e.anteile
     .filter((a) => a.herkunft === "gebucht")
