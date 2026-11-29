@@ -293,9 +293,8 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/zu 19 % unter 0/);
   }, 60_000);
 
-  it("lässt bei einer Schlussrechnung einen durch den Abschlag negativen Satz stehen und korrigiert einen anderen (#2121)", async () => {
-    // Abschlag 1.000,00 € zu 19 %, Schluss 800,00 € zu 19 % und 700,00 € zu 7 %: Zu 19 % steht die Schlussrechnung schon
-    // mit −200,00 € netto. Eine Korrektur über −100,00 € zu 7 % berührt diesen Satz nicht.
+  /** Abschlag 1.000,00 € zu 19 %, Schlussrechnung 800,00 € zu 19 % und 700,00 € zu 7 %: zu 19 % stehen −200,00 € netto */
+  async function schlussMitAbschlag(): Promise<string> {
     const basis = { contactId, issueDate: "2026-09-01", serviceFrom: "2026-09-01", serviceTo: null, paymentTermDays: 14, format: "zugferd" as const, note: "" };
     const abschlag = await invoices.finalizeInvoice(
       actor,
@@ -308,23 +307,31 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
       ).id,
       kleinunternehmerStand,
     );
-    const schluss = await invoices.finalizeInvoice(
-      actor,
-      (
-        await invoices.createDraft(actor, {
-          ...basis,
-          variant: "schluss",
-          deducts: [abschlag.id],
-          lines: [
-            { description: "Beratung", quantity: 1000, unit: "Psch.", unitPrice: 80_000, taxRate: 1900 },
-            { description: "Fachbuch", quantity: 1000, unit: "Stk.", unitPrice: 70_000, taxRate: 700 },
-          ],
-        })
-      ).id,
-      kleinunternehmerStand,
-    );
-    const korrektur = await invoices.finalizeInvoice(actor, (await zweiSaetze(0, -10_000, schluss.id)).id, kleinunternehmerStand);
+    const lines = [
+      { description: "Beratung", quantity: 1000, unit: "Psch." as const, unitPrice: 80_000, taxRate: 1900 as const },
+      { description: "Fachbuch", quantity: 1000, unit: "Stk." as const, unitPrice: 70_000, taxRate: 700 as const },
+    ];
+    const entwurfSchluss = await invoices.createDraft(actor, { ...basis, variant: "schluss", deducts: [abschlag.id], lines });
+    return (await invoices.finalizeInvoice(actor, entwurfSchluss.id, kleinunternehmerStand)).id;
+  }
+
+  it("lässt bei einer Schlussrechnung einen durch den Abschlag negativen Satz stehen und korrigiert einen anderen (#2121)", async () => {
+    const schluss = await schlussMitAbschlag();
+    const korrektur = await invoices.finalizeInvoice(actor, (await zweiSaetze(0, -10_000, schluss)).id, kleinunternehmerStand);
     expect(korrektur).toMatchObject({ status: "final" });
+  }, 60_000);
+
+  it("prüft den Deckel nur für die Sätze, die die Korrektur mindert, auch bei einer Schlussrechnung (#2121)", async () => {
+    // Forderungsausfall über die Hälfte des Rests (255,50 €): zu 7 % 350,00 € netto und 24,50 € Steuer, zu 19 % ein negativer
+    // Anteil. Die Korrektur zu 7 % lässt dort 600,00 € stehen; der unberührte 19-%-Satz zählt nicht.
+    const schluss = await schlussMitAbschlag();
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: schluss, date: "2026-11-10", amount: 25_550 });
+    const erlaubt = await invoices.finalizeInvoice(actor, (await zweiSaetze(0, -10_000, schluss)).id, kleinunternehmerStand);
+    expect(erlaubt).toMatchObject({ status: "final" });
+
+    // Weitere −300,00 € zu 7 % ließen dort 300,00 € stehen, weniger als die ausgebuchten 350,00 €
+    const zuViel = await zweiSaetze(0, -30_000, schluss);
+    await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/je Steuersatz/);
   }, 60_000);
 
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
