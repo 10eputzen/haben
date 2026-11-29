@@ -2549,6 +2549,13 @@
       "when": 1795989424673,
       "tag": "0363_lohn_vermerke",
       "breakpoints": true
+    },
+    {
+      "idx": 364,
+      "version": "7",
+      "when": 1795993779793,
+      "tag": "0364_belegnummer_index",
+      "breakpoints": true
     }
   ]
 }

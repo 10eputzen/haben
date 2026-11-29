@@ -1,7 +1,10 @@
 import { mapSevInvoice, type SevInvoice } from "@haben/import";
+import type { SQL } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { datevGuidFound, datevVoucherFound } from "./datev-belegnummer.ts";
 
 /*
  * #472: sevDesk entfernt beim DATEV-Export aus der Belegnummer alle Zeichen außerhalb des Zeichensatzes von Belegfeld 1
@@ -100,5 +103,22 @@ describe.skipIf(!testDatabaseUrl)("Belegnummern aus dem DATEV-Export von sevDesk
   it("findet den Beleg auch in der Belegsuche", async () => {
     await insert("RE.2025.0004");
     expect(await lexoffice.findLegacyVouchers("RE20250004")).toHaveLength(1);
+  });
+
+  it("sucht die Belegnummer über Indizes statt alle Belege je Buchung zu lesen (#2050)", async () => {
+    // Ohne Index las die Suche je Buchung alle Belege mit regexp_replace auf jeder Zeile: bei 3.306 Belegen und 7.918
+    // Buchungen rund 30 s für die Jahresübersicht. Der Planer nimmt die Indizes erst, wenn genug Belege da sind.
+    const [{ id: importId }] = (await sql`select id from lexoffice_imports limit 1`) as unknown as [{ id: string }];
+    await sql`insert into lexoffice_vouchers (lexoffice_id, source, import_id, type, direction, number, date, status, net, tax, gross, taxes, categories, raw)
+      select 'lx-' || i, 'lexoffice', ${importId}, 'invoice', 'einnahme', 'RE ' || i, '2025-03-10', 'paid', 100, 19, 119, '[]'::jsonb, '[]'::jsonb, '{}'::jsonb
+      from generate_series(1, 5000) i`;
+    await sql`analyze lexoffice_vouchers`;
+    const plan = async (expression: string) => JSON.stringify(await sql.unsafe(`explain (format json) select ${expression}`));
+    const text = (query: SQL) => new PgDialect().sqlToQuery(query).sql;
+    const nummer = await plan(text(datevVoucherFound("'RE4711'")));
+    expect(nummer).toContain("lexoffice_vouchers_number_normalized");
+    expect(nummer).toContain("lexoffice_vouchers_source");
+    expect(nummer).not.toContain('"Seq Scan"');
+    expect(await plan(text(datevGuidFound(`'BEDI "0b7c1e52-3f6a-4d8e-9a10-2c4b5d6e7f80"'`)))).toContain("lexoffice_vouchers_source");
   });
 });

@@ -4068,6 +4068,9 @@ export const lexofficeVouchers = pgTable(
   (t) => [
     index("lexoffice_vouchers_date").on(t.date),
     index("lexoffice_vouchers_number").on(t.number),
+    // Belegnummer der DATEV-Buchung ohne Leerzeichen (datevVoucherFound in datev-belegnummer.ts), Ausdruck genau wie dort (#2050)
+    index("lexoffice_vouchers_number_normalized").on(sql`lower(regexp_replace(${t.number}, '\\s+', '', 'g'))`),
+    index("lexoffice_vouchers_source").on(t.source),
     index("lexoffice_vouchers_number_trgm_idx").using("gin", sql`haben_unaccent(${t.number}) gin_trgm_ops`),
     index("lexoffice_vouchers_contact_name_trgm_idx").using("gin", sql`haben_unaccent(${t.contactName}) gin_trgm_ops`),
     index("lexoffice_vouchers_remark_trgm_idx").using("gin", sql`haben_unaccent(${t.remark}) gin_trgm_ops`),

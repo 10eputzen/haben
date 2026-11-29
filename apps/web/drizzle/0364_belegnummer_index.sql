@@ -1,0 +1,2 @@
+CREATE INDEX "lexoffice_vouchers_number_normalized" ON "lexoffice_vouchers" USING btree (lower(regexp_replace("number", '\s+', '', 'g')));--> statement-breakpoint
+CREATE INDEX "lexoffice_vouchers_source" ON "lexoffice_vouchers" USING btree ("source");
