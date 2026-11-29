@@ -9,8 +9,8 @@ import { existsSync } from "node:fs";
  * EricBearbeiteVorgang() kein Transferhandle mehr (ERiC-Releasenotes 45.1, Kap. 6.2.6, ERIC-36021);
  * welche Signatur gilt, sagt EricVersion() der geladenen Bibliothek.
  */
-import { parsePostfachAntwort, testabruf, type PostfachBereitstellung } from "./postfach.ts";
-import { mitServerMeldung } from "./serverantwort.ts";
+import { bearbeiteVorgang, fehlerText } from "./eric-vorgang.ts";
+import { parsePostfachAntwort, type PostfachBereitstellung } from "./postfach.ts";
 import { parseTransferTicket } from "./ticket.ts";
 import { buildVastAbholungXml, parseVastBelegListe, parseVastDatenpakete, VAST_DATENART_VERSION, type VastBelegRef, type VastXmlInput } from "./vast.ts";
 
@@ -239,29 +239,7 @@ export async function runEric(config: EricConfig, request: EricRequest): Promise
     const hauptversion = ericHauptversion(eric);
     const mitTransferhandle = hauptversion !== null && hauptversion < 44;
     const datenabholung = request.datenartVersion.startsWith("Postfach") || request.datenartVersion === VAST_DATENART_VERSION;
-    const bearbeite = (xml: string) => {
-      const rueckgabe = eric.EricRueckgabepufferErzeugen();
-      const serverantwort = eric.EricRueckgabepufferErzeugen();
-      try {
-        const code = mitTransferhandle
-          ? eric.EricBearbeiteVorgang43(xml, request.datenartVersion, flags, druck, crypto, datenabholung ? [0] : null, rueckgabe, serverantwort)
-          : eric.EricBearbeiteVorgang(xml, request.datenartVersion, flags, druck, crypto, rueckgabe, serverantwort);
-        const serverResponseXml = eric.EricRueckgabepufferInhalt(serverantwort) ?? "";
-        const message = fehlerText(eric, code);
-        return {
-          code,
-          // Bei einem Fehler nennt ERiC nur den allgemeinen Text; was der Server bemängelt, steht in seiner Antwort (#525)
-          message: code === ERIC_OK ? message : mitServerMeldung(message, serverResponseXml, testabruf(request.op, request.xml)),
-          responseXml: eric.EricRueckgabepufferInhalt(rueckgabe) ?? "",
-          serverResponseXml,
-        };
-      } finally {
-        eric.EricRueckgabepufferFreigeben(rueckgabe);
-        eric.EricRueckgabepufferFreigeben(serverantwort);
-      }
-    };
-
-    const first = bearbeite(request.xml);
+    const first = bearbeiteVorgang(eric, request, flags, druck, crypto, mitTransferhandle, datenabholung, request.xml);
     const { code, serverResponseXml } = first;
     const result: EricRawResult = { ...first, transferTicket: parseTransferTicket(serverResponseXml) };
     if (request.op === "postfach" && code === ERIC_OK) {
@@ -280,7 +258,7 @@ export async function runEric(config: EricConfig, request: EricRequest): Promise
           liste.map((b) => b.id),
           request.vast,
         );
-        const abholung = bearbeite(requestXml);
+        const abholung = bearbeiteVorgang(eric, request, flags, druck, crypto, mitTransferhandle, datenabholung, requestXml);
         result.vast.abholung = { requestXml, ...abholung };
         if (abholung.code === ERIC_OK) {
           const pakete = new Map(parseVastDatenpakete(abholung.serverResponseXml).map((p) => [p.id, p.datenpaket]));
@@ -318,16 +296,6 @@ function ericHauptversion(eric: EricApi): number | null {
   try {
     if (eric.EricVersion(puffer) !== ERIC_OK) return null;
     return ericHauptversionAusXml(eric.EricRueckgabepufferInhalt(puffer) ?? "");
-  } finally {
-    eric.EricRueckgabepufferFreigeben(puffer);
-  }
-}
-
-function fehlerText(eric: EricApi, code: number): string {
-  const puffer = eric.EricRueckgabepufferErzeugen();
-  try {
-    eric.EricHoleFehlerText(code, puffer);
-    return eric.EricRueckgabepufferInhalt(puffer) || `ERiC-Fehler ${code}`;
   } finally {
     eric.EricRueckgabepufferFreigeben(puffer);
   }
