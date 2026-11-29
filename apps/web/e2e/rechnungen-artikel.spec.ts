@@ -227,6 +227,39 @@ test("Textbausteine: Kopftext für einen Kunden anlegen und im Rechnungseditor e
   await expect(insert).toHaveValue("");
 });
 
+test("Textbausteine: Löschen fragt nach, Abbrechen behält den Baustein, Löschen nimmt ihn weg (#1896)", async () => {
+  await go("/textbausteine");
+  await page.locator(".page-head").getByRole("button", { name: "Neuer Textbaustein" }).click();
+  const form = page.getByRole("form", { name: "Neuer Textbaustein" });
+  await form.getByLabel("Bezeichnung").fill("Probetext zum Löschen");
+  await form.getByRole("textbox", { name: "Text", exact: true }).fill("Nur zum Ausprobieren.");
+  await form.getByRole("button", { name: "Anlegen" }).click();
+  const liste = page.getByRole("region", { name: "Textbausteine" });
+  await expect(liste).toContainText("Probetext zum Löschen");
+
+  await liste.getByRole("button", { name: "Probetext zum Löschen löschen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Textbaustein „Probetext zum Löschen“ löschen?" });
+  await expect(dialog).toContainText("behalten ihren Text");
+  // Aktiv: Der Dialog rät, ihn stattdessen zu archivieren
+  await expect(dialog).toContainText("steht danach nicht mehr zur Auswahl");
+  await expect(dialog).toContainText("archiviere ihn stattdessen");
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(liste).toContainText("Probetext zum Löschen");
+
+  // Archiviert steht er schon nicht mehr zur Auswahl: kein Rat zum Archivieren, löschen geht trotzdem
+  await liste.getByRole("button", { name: "Probetext zum Löschen archivieren" }).click();
+  await liste.getByRole("button", { name: /^Archiviert/ }).click();
+  await liste.getByRole("button", { name: "Probetext zum Löschen löschen" }).click();
+  await expect(dialog).toContainText("lässt sich danach nicht wiederherstellen");
+  await expect(dialog).not.toContainText("archiviere ihn stattdessen");
+  await dialog.getByRole("button", { name: "Löschen" }).click();
+  await expect(page.getByText("Textbaustein gelöscht.")).toBeVisible();
+  await expect(liste).not.toContainText("Probetext zum Löschen");
+  // Auch nicht wieder unter den aktiven
+  await liste.getByRole("button", { name: /^Aktiv/ }).click();
+  await expect(liste).not.toContainText("Probetext zum Löschen");
+});
+
 // Kopf-Aktionen am Handy brechen um, statt seitlich aus dem Bild zu laufen (#1790); die Hauptaktion schließt rechts ab
 test("Handy: Knöpfe im Seitenkopf brechen um, ohne aus dem Bild zu ragen", async () => {
   const vorher = page.viewportSize();
