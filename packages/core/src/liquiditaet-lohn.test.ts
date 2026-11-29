@@ -68,6 +68,17 @@ describe("kuenftigerZahltag", () => {
     expect(kuenftigerZahltag(nachDezember, 2027, 1, "BY")).toBe("2027-02-01");
   });
 
+  it("liest auch ältere vorgezogene Läufe als Zahltag im Folgemonat", () => {
+    // Lohn zum 1.: der 01.02. und der 01.03.2026 sind Sonntage, Januar und Februar gingen am 30.01. und 27.02.; der
+    // 01.05.2026 ist ein Feiertag (Freitag)
+    const laeufe = [
+      { jahr: 2026, monat: 3, zahltag: "2026-04-01" },
+      { jahr: 2026, monat: 2, zahltag: "2026-02-27" },
+      { jahr: 2026, monat: 1, zahltag: "2026-01-30" },
+    ];
+    expect(kuenftigerZahltag(laeufe, 2026, 4, "BY")).toBe("2026-04-30");
+  });
+
   it("hält den Abstand zum Folgemonat über den Jahreswechsel", () => {
     const letzter = { jahr: 2026, monat: 10, zahltag: "2026-11-10" };
     expect(kuenftigerZahltag([letzter], 2026, 11, "BY")).toBe("2026-12-10");
