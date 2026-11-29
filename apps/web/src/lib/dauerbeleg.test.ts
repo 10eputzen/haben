@@ -47,3 +47,27 @@ describe("Beträge einer Dauerbeleg-Vorlage beim Speichern (#1975)", () => {
     ]);
   });
 });
+
+describe("Neue Zeile in einer Vorlage mit Positionen (#1975)", () => {
+  it("bekommt die Kategorie der Vorlage, statt den Privatanteil still fallen zu lassen", () => {
+    // Bestehende Vorlage mit Positionen, im Formular kommt eine Satzzeile dazu („+ Steuersatz“): Sie hat noch keine
+    // eigene Kategorie. Ohne diesen Fall entstünde ein Mischzustand, und der Prozentwert der Vorlage fiele weg.
+    const betraege = [
+      { taxRate: 1900 as const, net: 1_000, tax: 190 },
+      { taxRate: 700 as const, net: 500, tax: 35 },
+    ];
+    const zeilenEingabe = [{ category: "telefon" as const, description: "" }, { description: "" }];
+    const gespeichert = vorlagenBetraege(betraege, zeilenEingabe, { gewaehlt: "telefon", geladen: "telefon", neu: false });
+    expect(gespeichert.map((z) => z.category)).toEqual(["telefon", "telefon"]);
+  });
+
+  it("lässt den Altbestand ohne jede Zeilenkategorie in Ruhe", () => {
+    // Vorlage aus der Zeit davor: keine Zeile trägt eine Kategorie, der Prozentwert bleibt gültig
+    const betraege = [
+      { taxRate: 1900 as const, net: 1_000, tax: 190 },
+      { taxRate: 700 as const, net: 500, tax: 35 },
+    ];
+    const gespeichert = vorlagenBetraege(betraege, [{}, {}], { gewaehlt: "telefon", geladen: "telefon", neu: false });
+    expect(gespeichert.map((z) => z.category)).toEqual([undefined, undefined]);
+  });
+});

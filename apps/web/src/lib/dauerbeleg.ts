@@ -31,11 +31,14 @@ export function vorlagenBetraege<Kategorie extends string>(
     neu: boolean;
   },
 ): { taxRate: VorlagenBetrag["taxRate"]; net: number; tax: number; category?: Kategorie | null; description: string }[] {
+  // Trägt die Vorlage schon Positionen, ist eine Zeile ohne eigene Kategorie eine neu hinzugefügte („+ Steuersatz“).
+  // Sie bekommt die Kategorie der Vorlage, sonst entstünde ein Mischzustand, in dem der Privatanteil still wegfiele.
+  const traegtPositionen = zeilen.some((zeile) => zeile.category != null);
   return betraege.map((betrag, i) => {
     const zeile = zeilen[i] ?? {};
     return {
       ...betrag,
-      category: zeilenKategorie(zeile.category ?? null, vorlage),
+      category: zeilenKategorie(zeile.category ?? null, { ...vorlage, traegtPositionen }),
       description: zeile.description ?? "",
     };
   });
@@ -44,8 +47,8 @@ export function vorlagenBetraege<Kategorie extends string>(
 /** Kategorie, die die Zeile speichert: Die eigene bleibt, die der Vorlage zieht mit, ohne eigene Zeilenkategorie gilt sie nur beim Anlegen (#1975) */
 function zeilenKategorie<Kategorie extends string>(
   eigene: Kategorie | null,
-  vorlage: { gewaehlt: Kategorie; geladen: string; neu: boolean },
+  vorlage: { gewaehlt: Kategorie; geladen: string; neu: boolean; traegtPositionen: boolean },
 ): Kategorie | undefined {
-  if (eigene === null) return vorlage.neu ? vorlage.gewaehlt : undefined;
+  if (eigene === null) return vorlage.neu || vorlage.traegtPositionen ? vorlage.gewaehlt : undefined;
   return eigene === vorlage.geladen ? vorlage.gewaehlt : eigene;
 }

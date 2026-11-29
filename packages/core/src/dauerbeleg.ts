@@ -59,7 +59,7 @@ export interface DauerbelegPosition {
  * Nur dieser Altbestand liest den Prozentsatz der Vorlage noch.
  */
 export function dauerbelegPositionen(vorlage: { category: string; privateShare: Prozent; amounts: DauerbelegBetrag[] }): DauerbelegPosition[] {
-  if (vorlage.amounts.every((a) => a.category === undefined)) {
+  if (vorlage.amounts.every((a) => a.category == null)) {
     const saetze = [...vorlage.amounts].sort((a, b) => b.taxRate - a.taxRate);
     const kategorie = Object.hasOwn(EXPENSE_CATEGORIES, vorlage.category) ? (vorlage.category as ExpenseCategory) : null;
     return positionenAusSaetzen(kategorie, vorlage.privateShare, saetze).map(({ category, taxRate, net, tax }) => ({
@@ -71,7 +71,7 @@ export function dauerbelegPositionen(vorlage: { category: string; privateShare: 
     }));
   }
   return vorlage.amounts.map((a) => ({
-    category: a.category === undefined ? (vorlage.category as ExpenseCategory) : a.category,
+    category: a.category == null ? (vorlage.category as ExpenseCategory) : a.category,
     description: a.description ?? "",
     taxRate: a.taxRate,
     net: a.net,

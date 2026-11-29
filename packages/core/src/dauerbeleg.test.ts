@@ -202,3 +202,17 @@ describe("Dauerbelege: Prüfung der Vorlage", () => {
     ).toEqual({ net: 105000, tax: 19000, gross: 124000 });
   });
 });
+
+describe("Positionen einer Vorlage: null gilt wie undefined (#1975)", () => {
+  it("liest eine Zeile mit category null als Altbestand, nicht als Position ohne Kategorie", () => {
+    const vorlage = {
+      category: "telefon",
+      privateShare: 40,
+      amounts: [{ taxRate: 1900, net: 10_000, tax: 1_900, category: null, description: "" }],
+    };
+    const positionen = dauerbelegPositionen(vorlage as unknown as Parameters<typeof dauerbelegPositionen>[0]);
+    // Altbestand: Kategorie der Vorlage und der Privatanteil als Entnahmezeile, keine Position ohne Kategorie
+    expect(positionen.every((p) => p.category !== null && p.category !== undefined)).toBe(true);
+    expect(positionen.some((p) => p.category === "privatentnahme")).toBe(true);
+  });
+});
