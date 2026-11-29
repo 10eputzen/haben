@@ -13,7 +13,7 @@ export interface LohnSchalter {
 }
 
 /*
- * Lohn (#1381): Automatisch zählt er, sobald eine Abrechnung in Haben festgeschrieben ist; wer extern abrechnet und den
+ * Lohn (#1381): Automatisch zählt er, sobald eine nicht stornierte Abrechnung in Haben festgeschrieben ist; wer extern abrechnet und den
  * Lohn als Beleg bucht, hätte ihn sonst doppelt. Die Einstellung in den Firmendaten übersteuert das. Posten und Hinweise
  * rechnet `lohnPosten` (liquiditaet-lohn.ts) aus den Daten des Moduls `lohn`. Lohn trägt keine Umsatzsteuer.
  */

@@ -1,5 +1,5 @@
 import { LOHN_KONTEN, monatsgrenzen, type Cents, type LohnAnteil, type LohnLauf, type LohnLuecke } from "@haben/core";
-import { eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo } from "./buchung.ts";
@@ -12,12 +12,17 @@ import { berechne } from "./payroll.ts";
  */
 
 /**
- * Für den Schalter „Lohn in der Liquiditätsvorschau“: `festgeschrieben`, wenn mindestens eine Abrechnung festgeschrieben ist,
- * auch eine später stornierte (dann rechnet die Firma den Lohn in Haben ab); `mitarbeiter`, wenn es welche gibt
+ * Für den Schalter „Lohn in der Liquiditätsvorschau“: `festgeschrieben`, wenn mindestens eine nicht stornierte Abrechnung
+ * festgeschrieben ist (dann rechnet die Firma den Lohn in Haben ab); `mitarbeiter`, wenn es welche gibt
  */
 export async function lohnStand(): Promise<{ festgeschrieben: boolean; mitarbeiter: boolean }> {
   const [[festgeschrieben], mitarbeiter] = await Promise.all([
-    db.select({ id: schema.payslips.id }).from(schema.payslips).where(isNotNull(schema.payslips.lockedAt)).limit(1),
+    db
+      .select({ id: schema.payslips.id })
+      .from(schema.payslips)
+      .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, schema.payslips.id))
+      .where(and(isNotNull(schema.payslips.lockedAt), isNull(schema.payslipCancellations.id)))
+      .limit(1),
     hasEmployees(),
   ]);
   return { festgeschrieben: festgeschrieben !== undefined, mitarbeiter };
