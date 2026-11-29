@@ -22,7 +22,7 @@ import { Reihenfolge, SentPill } from "../../../components/jahreserklaerung/Reih
 import { Row } from "../../../components/jahreserklaerung/Row.tsx";
 import type { Data } from "../../../components/jahreserklaerung/typen.ts";
 import { SubmitPanel } from "./-jahr-senden.tsx";
-import { EuerSection, History, Issues, UstSection } from "./-jahr-teile.tsx";
+import { EuerSection, History, Issues, sperrgrund, UstSection } from "./-jahr-teile.tsx";
 import { useFokusUeberWechsel } from "../../../lib/use-fokus-ueber-wechsel.ts";
 
 export const Route = createFileRoute("/_app/jahreserklaerung/$jahr")({
@@ -193,7 +193,6 @@ function EstSection({ data }: { data: Data }) {
     useEstFormular(data);
   const nameA = est.person.a?.split(" ")[0] ?? "Person A";
   const nameB = est.person.b?.split(" ")[0] ?? "Ehegatte";
-  const blocked = est.issues.some((i) => i.tone === "fehler");
 
   return (
     <section className="grid-main jump-target" id="est" aria-labelledby="est-heading">
@@ -342,7 +341,7 @@ function EstSection({ data }: { data: Data }) {
           </div>
         </div>
       </form>
-      <SubmitPanel form="est" data={data} blocked={blocked} sent={Boolean(est.sent)} submitted={est.submitted} />
+      <SubmitPanel form="est" data={data} sperrgrund={sperrgrund(est.issues)} sent={Boolean(est.sent)} submitted={est.submitted} />
     </section>
   );
 }

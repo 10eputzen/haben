@@ -152,7 +152,7 @@ export function LeistungsKopf({ wahl }: { wahl: boolean }) {
   );
 }
 
-/** Ein Zeiteintrag; auf einer Rechnung lässt er sich weder bearbeiten noch löschen. `wahl` zeigt vorn das Kästchen zum Abrechnen. */
+/** Ein Zeiteintrag; auf einer Rechnung lässt er sich weder bearbeiten noch löschen, die Knöpfe fehlen dann. `wahl` zeigt vorn das Kästchen zum Abrechnen. */
 export function LeistungsZeile({
   e,
   kunde,
@@ -190,11 +190,13 @@ export function LeistungsZeile({
             {serviceEntryNote(e)}
           </div>
         )}
+        {/* Auf einer Rechnung fehlen Bearbeiten und Löschen; die Zeile sagt, wo es weitergeht (DESIGN.md › Gesperrte Knöpfe) */}
         {e.invoiceId && (
           <div className="small">
             <Link to="/rechnungen/$id" params={{ id: e.invoiceId }}>
               {e.invoiceNumber ? `Rechnung ${e.invoiceNumber}` : "Rechnungsentwurf"}
             </Link>
+            <span className="muted">{e.invoiceNumber ? ": zum Ändern die Rechnung stornieren" : ": zum Ändern den Entwurf löschen"}</span>
           </div>
         )}
       </div>
@@ -209,26 +211,16 @@ export function LeistungsZeile({
       <div className="num">{e.hourlyRateCents === null ? <span className="muted">fehlt</span> : formatEuro(e.hourlyRateCents)}</div>
       <div className="num">{e.hourlyRateCents === null || e.nonBillable ? "" : formatEuro(billableAmount(e))}</div>
       <div className="actions" style={{ justifyContent: "flex-end", flexWrap: "nowrap" }}>
-        <button
-          type="button"
-          className="btn btn-sm"
-          disabled={e.invoiceId !== null}
-          title={e.invoiceId ? "Auf einer Rechnung: erst den Entwurf löschen oder die Rechnung stornieren" : undefined}
-          aria-label={`Eintrag vom ${formatDate(e.workedOn)} bearbeiten`}
-          onClick={bearbeiten}
-        >
-          Bearbeiten
-        </button>
-        <button
-          type="button"
-          className="btn btn-sm btn-danger"
-          disabled={e.invoiceId !== null}
-          title={e.invoiceId ? "Auf einer Rechnung: erst den Entwurf löschen oder die Rechnung stornieren" : undefined}
-          aria-label={`Eintrag vom ${formatDate(e.workedOn)} löschen`}
-          onClick={loeschen}
-        >
-          Löschen
-        </button>
+        {e.invoiceId === null && (
+          <>
+            <button type="button" className="btn btn-sm" aria-label={`Eintrag vom ${formatDate(e.workedOn)} bearbeiten`} onClick={bearbeiten}>
+              Bearbeiten
+            </button>
+            <button type="button" className="btn btn-sm btn-danger" aria-label={`Eintrag vom ${formatDate(e.workedOn)} löschen`} onClick={loeschen}>
+              Löschen
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

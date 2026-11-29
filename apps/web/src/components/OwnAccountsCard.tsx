@@ -1,8 +1,9 @@
-import { type ExpenseCategory, type Kontenrahmen, ownAccountProblem } from "@haben/core";
+import { type ExpenseCategory, type Kontenrahmen, ownAccountNameProblem, ownAccountNumberProblem } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { useAction } from "../lib/use-action.ts";
+import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { archiveOwnAccountFn, createOwnAccountFn, deleteOwnAccountFn, type getOwnAccounts, renameOwnAccountFn } from "../server/functions/eigene-konten.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { Field } from "./Field.tsx";
@@ -15,7 +16,7 @@ type Run = ReturnType<typeof useAction>["run"];
 /**
  * Eigene Sachkonten (#270): ein Aufwandskonto mit eigener Nummer und eigenem Namen, das für Steuer und EÜR wie seine
  * Elternkategorie zählt. Am Beleg und an einer Zeile der Aufteilung wählt man es statt des Kontos der Kategorie. Die Regel für
- * die Nummer ist dieselbe wie im Server (ownAccountProblem); der Server prüft zusätzlich, ob das Journal die Nummer schon kennt.
+ * Nummer und Name ist dieselbe wie im Server (ownAccountProblem); der Server prüft zusätzlich, ob das Journal die Nummer schon kennt.
  */
 export function OwnAccountsCard({ overview }: { overview: Overview }) {
   const router = useRouter();
@@ -87,7 +88,10 @@ export function OwnAccountsCard({ overview }: { overview: Overview }) {
   );
 }
 
-/** Neues Konto: Elternkategorie, Nummer, Name; der Fehler der Regel steht am Feld der Nummer, erst wenn etwas eingegeben ist */
+/**
+ * Neues Konto: Elternkategorie, Nummer, Name. „Konto anlegen“ ist nur gesperrt, solange es läuft; ein Druck prüft die Angaben
+ * und nennt den Fehler am Feld (useSubmitCheck, DESIGN.md › Gesperrte Knöpfe)
+ */
 function NewOwnAccountForm({ overview, busy, run }: { overview: Overview; busy: boolean; run: Run }) {
   const router = useRouter();
   const create = useServerFn(createOwnAccountFn);
@@ -96,12 +100,15 @@ function NewOwnAccountForm({ overview, busy, run }: { overview: Overview; busy: 
   const [parent, setParent] = useState<ExpenseCategory | "">("");
   const kontenrahmen: Kontenrahmen = overview.kontenrahmen;
   const parentInfo = overview.parents.find((p) => p.value === parent);
-  const started = account !== "" || name !== "";
-  const problem = parent === "" ? null : ownAccountProblem({ kontenrahmen, account, name, parentCategory: parent });
+  const pruefung = useSubmitCheck({
+    parent: parent === "" ? "Wähle die Elternkategorie." : null,
+    account: ownAccountNumberProblem({ kontenrahmen, account, parentCategory: parent === "" ? null : parent }),
+    name: ownAccountNameProblem(name),
+  });
 
   async function onCreate(event: React.FormEvent) {
     event.preventDefault();
-    if (parent === "") return;
+    if (!pruefung.check() || parent === "") return;
     const ok = await run(async () => {
       await create({ data: { account, name, parentCategory: parent } });
       await router.invalidate();
@@ -113,9 +120,13 @@ function NewOwnAccountForm({ overview, busy, run }: { overview: Overview; busy: 
   }
 
   return (
-    <form className="stack" aria-label="Neues Konto" onSubmit={onCreate}>
+    <form ref={pruefung.form} className="stack" aria-label="Neues Konto" onSubmit={onCreate} noValidate>
       <div className="form-row cols-3">
-        <Field label="Elternkategorie" hint={parentInfo ? `Die Nummer liegt im Bereich von ${parentInfo.account}.` : "Daran hängen Umsatzsteuer und EÜR."}>
+        <Field
+          label="Elternkategorie"
+          hint={parentInfo ? `Die Nummer liegt im Bereich von ${parentInfo.account}.` : "Daran hängen Umsatzsteuer und EÜR."}
+          error={pruefung.error("parent")}
+        >
           {(control) => (
             <select {...control} value={parent} onChange={(e) => setParent(e.target.value as ExpenseCategory | "")} required>
               <option value="" disabled>
@@ -129,7 +140,7 @@ function NewOwnAccountForm({ overview, busy, run }: { overview: Overview; busy: 
             </select>
           )}
         </Field>
-        <Field label="Kontonummer" hint="Vier Ziffern." error={started && problem ? problem : undefined}>
+        <Field label="Kontonummer" hint="Vier Ziffern." error={pruefung.error("account")}>
           {(control) => (
             <input
               {...control}
@@ -142,10 +153,12 @@ function NewOwnAccountForm({ overview, busy, run }: { overview: Overview; busy: 
             />
           )}
         </Field>
-        <Field label="Name">{(control) => <input {...control} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} required />}</Field>
+        <Field label="Name" error={pruefung.error("name")}>
+          {(control) => <input {...control} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} required />}
+        </Field>
       </div>
       <div className="actions">
-        <button type="submit" className="btn btn-primary" disabled={busy || parent === "" || problem !== null}>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           Konto anlegen
         </button>
       </div>

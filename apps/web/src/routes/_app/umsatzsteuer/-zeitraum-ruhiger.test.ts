@@ -402,3 +402,21 @@ describe("Voranmeldung: rechte Spalte je nach Einrichtung (#2114)", () => {
     expect(html).not.toContain(">Nur prüfen</button>");
   });
 });
+
+describe("Voranmeldung: „In Mein ELSTER eintragen“ nennt, warum der Knopf gesperrt ist (#2110)", () => {
+  /** Die Karte allein, vom Titel bis zu ihrem Ende */
+  const karte = (html: string) => html.slice(html.indexOf("In Mein ELSTER eintragen"), html.indexOf("</section>", html.indexOf("In Mein ELSTER eintragen")));
+
+  it("mit unvollständigen Firmendaten: der Satz mit Link über dem gesperrten Knopf", () => {
+    const html = karte(seite({ current: entwurfVonHand, herstellerIdConfigured: false, companyIssues: ["Steuernummer"] }));
+    expect(html).toContain("Firmendaten unvollständig: Steuernummer. <a>In den Einstellungen ergänzen</a>");
+    expect(html.indexOf("Firmendaten unvollständig")).toBeLessThan(html.indexOf("Werte für Mein ELSTER kopieren"));
+    expect(/<button[^>]*>/.exec(html.slice(html.indexOf("Firmendaten unvollständig")))?.[0]).toMatch(/disabled=""[^>]*aria-describedby="/);
+  });
+
+  it("ohne Sperre: kein Satz, der Knopf frei", () => {
+    const html = karte(seite({ current: entwurfVonHand, herstellerIdConfigured: false }));
+    expect(html).not.toContain("Firmendaten unvollständig");
+    expect(/<button[^>]*>/.exec(html)?.[0]).not.toContain("disabled");
+  });
+});

@@ -1387,15 +1387,23 @@ test("Eigene Konten: anlegen, am Beleg und in der Aufteilung wählen, buchen, ar
   const karte = page.getByRole("region", { name: "Eigene Konten", exact: true });
   const neu = karte.getByRole("form", { name: "Neues Konto" });
   await expect(karte).toContainText("Noch keine eigenen Konten.");
-  // Dieselbe Regel wie im Server: eine Nummer, die Haben schon belegt, wird vor dem Anlegen abgelehnt
+  // Der Knopf ist nicht gesperrt: Ein Druck ohne Angaben nennt die Fehler an den Feldern, der Fokus steht im ersten (#2110)
+  const anlegen = neu.getByRole("button", { name: "Konto anlegen" });
+  await anlegen.click();
+  await expect(neu.getByLabel("Elternkategorie")).toBeFocused();
+  await expect(neu.getByLabel("Elternkategorie")).toHaveAccessibleDescription(/Wähle die Elternkategorie\./);
+  await expect(neu.getByLabel("Kontonummer")).toHaveAccessibleDescription(/vier Ziffern/);
+  await expect(neu.getByLabel("Name", { exact: true })).toHaveAccessibleDescription(/Der Name fehlt/);
+  // Dieselbe Regel wie im Server: eine Nummer, die Haben schon belegt, wird vor dem Anlegen abgelehnt, am Feld der Nummer
   await neu.getByLabel("Elternkategorie").selectOption("software");
   await neu.getByLabel("Kontonummer").fill("4964");
   await neu.getByLabel("Name", { exact: true }).fill("Software: Entwicklung");
-  await expect(neu).toContainText("in Haben schon belegt");
-  await expect(neu.getByRole("button", { name: "Konto anlegen" })).toBeDisabled();
+  await anlegen.click();
+  await expect(neu.getByLabel("Kontonummer")).toBeFocused();
+  await expect(neu.getByLabel("Kontonummer")).toHaveAccessibleDescription(/in Haben schon belegt/);
   await neu.getByLabel("Kontonummer").fill("4999");
-  await expect(neu.getByRole("button", { name: "Konto anlegen" })).toBeEnabled();
-  await neu.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(neu).not.toContainText("in Haben schon belegt");
+  await anlegen.click();
   await expect(page.getByText("Konto 4999 angelegt.")).toBeVisible();
   const liste = karte.getByRole("group", { name: "Eigene Konten der Firma" });
   await expect(liste).toContainText("4999");

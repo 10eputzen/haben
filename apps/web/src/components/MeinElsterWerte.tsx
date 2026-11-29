@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useAction } from "../lib/use-action.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 
@@ -6,11 +6,13 @@ const DOCS = "https://haben.app/elster-mit-erweiterung.html";
 
 /**
  * Ohne eigene Hersteller-ID: die Werte einer Erklärung oder Voranmeldung in die Zwischenablage, für die Erweiterung,
- * die sie in Mein ELSTER einträgt. Abgeschickt wird dort, von Hand. `load` holt die Werte vom Server.
+ * die sie in Mein ELSTER einträgt. Abgeschickt wird dort, von Hand. `load` holt die Werte vom Server. `sperrgrund` sperrt
+ * den Knopf und steht als Satz darüber, mit Link dorthin, wo er sich beheben lässt (DESIGN.md › Gesperrte Knöpfe).
  */
-export function MeinElsterWerte({ load, label, blocked }: { load: () => Promise<{ felder: unknown[] }>; label: string; blocked: boolean }) {
+export function MeinElsterWerte({ load, label, sperrgrund }: { load: () => Promise<{ felder: unknown[] }>; label: string; sperrgrund: ReactNode }) {
   const { busy, notice, run } = useAction();
   const [copied, setCopied] = useState<number | null>(null);
+  const grundId = useId();
 
   const copy = () =>
     run(async () => {
@@ -29,8 +31,19 @@ export function MeinElsterWerte({ load, label, blocked }: { load: () => Promise<
           Anleitung
         </a>
       </p>
+      {sperrgrund && (
+        <p id={grundId} className="small" style={{ margin: 0 }}>
+          {sperrgrund}
+        </p>
+      )}
       <div className="actions">
-        <button type="button" className="btn" onClick={() => void copy()} disabled={busy || blocked}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => void copy()}
+          disabled={busy || Boolean(sperrgrund)}
+          aria-describedby={sperrgrund ? grundId : undefined}
+        >
           {copied === null ? "Werte für Mein ELSTER kopieren" : `${copied} Werte kopiert`}
         </button>
       </div>

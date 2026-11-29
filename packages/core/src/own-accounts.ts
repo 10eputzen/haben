@@ -110,13 +110,26 @@ export const OWN_ACCOUNT_NAME_MAX = 80;
 
 /** Warum ein eigenes Konto so nicht angelegt werden kann; null, wenn es geht. Ob das Journal die Nummer schon kennt, prüft der Server. */
 export function ownAccountProblem(input: OwnAccountInput): string | null {
-  const { kontenrahmen, account, name, parentCategory } = input;
+  return ownAccountNumberProblem(input) ?? ownAccountNameProblem(input.name);
+}
+
+/**
+ * Der Teil von ownAccountProblem, der am Feld der Nummer steht: Form, Kontenklasse, schon belegt, passende Elternkategorie.
+ * Ohne Elternkategorie (null) nur, was nicht von ihr abhängt.
+ */
+export function ownAccountNumberProblem({
+  kontenrahmen,
+  account,
+  parentCategory,
+}: {
+  kontenrahmen: Kontenrahmen;
+  account: string;
+  parentCategory: ExpenseCategory | null;
+}): string | null {
   if (!/^\d{4}$/.test(account)) return "Die Kontonummer hat genau vier Ziffern.";
   if (!account.startsWith(CLASS_PREFIX[kontenrahmen])) return `Im ${kontenrahmen} liegen Aufwandskonten von ${CLASS_RANGE[kontenrahmen]}.`;
   if (reservedAccountNumbers(kontenrahmen).has(account)) return `Das Konto ${account} ist in Haben schon belegt.`;
-  // Zeichen wie die Datenbank zählt (length), nicht UTF-16-Einheiten
-  const nameLength = Array.from(name.trim()).length;
-  if (nameLength === 0 || nameLength > OWN_ACCOUNT_NAME_MAX) return `Der Name fehlt oder ist länger als ${OWN_ACCOUNT_NAME_MAX} Zeichen.`;
+  if (parentCategory === null) return null;
   if (!ownAccountParents(kontenrahmen).includes(parentCategory)) return "Diese Elternkategorie kann kein eigenes Konto haben.";
   // Die Steuerberatung bekommt im DATEV-Stapel die eigene Nummer und legt sie nach dem Kontenrahmen aus: Liegt sie in einem
   // anderen Bereich als das Konto der Kategorie, zählt das Konto dort als andere Art Aufwand als in Haben (#270)
@@ -126,6 +139,13 @@ export function ownAccountProblem(input: OwnAccountInput): string | null {
     return `Die Nummer muss im Bereich von ${EXPENSE_CATEGORIES[parentCategory][kontenrahmen]} (${EXPENSE_CATEGORIES[parentCategory].label}) liegen, sonst legt die Steuerberatung das Konto im DATEV-Export als andere Art Aufwand aus.`;
   }
   return null;
+}
+
+/** Der Name eines eigenen Kontos: nicht leer, höchstens OWN_ACCOUNT_NAME_MAX Zeichen */
+export function ownAccountNameProblem(name: string): string | null {
+  // Zeichen wie die Datenbank zählt (length), nicht UTF-16-Einheiten
+  const nameLength = Array.from(name.trim()).length;
+  return nameLength === 0 || nameLength > OWN_ACCOUNT_NAME_MAX ? `Der Name fehlt oder ist länger als ${OWN_ACCOUNT_NAME_MAX} Zeichen.` : null;
 }
 
 /** Das Konto, mit dem Steuer, EÜR und E-Bilanz rechnen: bei einem eigenen Konto das seiner Elternkategorie, sonst unverändert */

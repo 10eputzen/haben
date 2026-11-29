@@ -4,7 +4,14 @@ import { bereichPosten } from "./hgb.ts";
 import { euerZuordnung } from "./journal-euer.ts";
 import { GEWST_HINZURECHNUNG_KONTEN } from "./koerperschaft.ts";
 import { ledgerManagedAccounts } from "./manual.ts";
-import { ownAccountParents, ownAccountProblem, reservedAccountNumbers, resolveOwnAccount } from "./own-accounts.ts";
+import {
+  ownAccountNameProblem,
+  ownAccountNumberProblem,
+  ownAccountParents,
+  ownAccountProblem,
+  reservedAccountNumbers,
+  resolveOwnAccount,
+} from "./own-accounts.ts";
 import { EXPENSE_CATEGORIES, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 
 /*
@@ -61,6 +68,16 @@ describe.each(KR)("Prüfung beim Anlegen (%s)", (kr) => {
     expect(ownAccountProblem({ ...ok, name: "😀".repeat(41) })).toBeNull();
     expect(ownAccountProblem({ ...ok, parentCategory: "anlage" as never })).toMatch(/Elternkategorie/);
     expect(ownAccountProblem({ ...ok, parentCategory: "gibtsnicht" as never })).toMatch(/Elternkategorie/);
+  });
+
+  // Das Formular nennt jeden Fehler an seinem Feld (#2110): Nummer und Name getrennt, die Nummer auch ohne Elternkategorie
+  it("trennt die Fehler der Nummer von denen des Namens", () => {
+    expect(ownAccountNumberProblem(ok)).toBeNull();
+    expect(ownAccountNameProblem("")).toMatch(/Name/);
+    expect(ownAccountNumberProblem({ kontenrahmen: kr, account: "49", parentCategory: null })).toMatch(/vier Ziffern/);
+    expect(ownAccountNumberProblem({ kontenrahmen: kr, account: EXPENSE_CATEGORIES.software[kr], parentCategory: null })).toMatch(/belegt/);
+    // Den Bereich der Kategorie prüft die Nummer erst mit Kategorie
+    expect(ownAccountNumberProblem({ kontenrahmen: kr, account: frei[kr], parentCategory: null })).toBeNull();
   });
 });
 

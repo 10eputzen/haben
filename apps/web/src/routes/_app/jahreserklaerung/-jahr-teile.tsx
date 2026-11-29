@@ -1,5 +1,6 @@
 import { formatEuro } from "@haben/core";
 import { Link } from "@tanstack/react-router";
+import { Fragment, type ReactNode } from "react";
 import { Icon } from "../../../components/Icon.tsx";
 import { ELSTER_KIND_LABEL } from "../../../lib/elster.ts";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
@@ -29,24 +30,44 @@ export function Issues({ issues }: { issues: Issue[] }) {
         <div key={issue.text} className={`banner ${issue.tone === "hinweis" ? "banner-info" : ""}`} role="status">
           <Icon name={issue.tone === "hinweis" ? "info" : "alert"} />
           <span>
-            {issue.text} {/* Ein Zeitraum führt auf den betroffenen Zeitraum statt auf den laufenden (#869) */}
-            {issue.link &&
-              (issue.zeitraum ? (
-                <Link to="/umsatzsteuer/$zeitraum" params={{ zeitraum: issue.zeitraum }}>
-                  {LINK_LABEL[issue.link]}
-                </Link>
-              ) : issue.link === "/einstellungen" ? (
-                <Link to="/einstellungen" search={issue.bereich ? { bereich: issue.bereich } : {}}>
-                  {LINK_LABEL[issue.link]}
-                </Link>
-              ) : (
-                <Link to={issue.link}>{LINK_LABEL[issue.link]}</Link>
-              ))}
+            {issue.text} <IssueLink issue={issue} />
           </span>
         </div>
       ))}
     </>
   );
+}
+
+/** Der Link eines Hinweises dorthin, wo er sich beheben lässt; ein Zeitraum führt auf den betroffenen statt auf den laufenden (#869) */
+function IssueLink({ issue }: { issue: Issue }) {
+  if (!issue.link) return null;
+  if (issue.zeitraum) {
+    return (
+      <Link to="/umsatzsteuer/$zeitraum" params={{ zeitraum: issue.zeitraum }}>
+        {LINK_LABEL[issue.link]}
+      </Link>
+    );
+  }
+  if (issue.link === "/einstellungen") {
+    return (
+      <Link to="/einstellungen" search={issue.bereich ? { bereich: issue.bereich } : {}}>
+        {LINK_LABEL[issue.link]}
+      </Link>
+    );
+  }
+  return <Link to={issue.link}>{LINK_LABEL[issue.link]}</Link>;
+}
+
+/** Was die Abgabe sperrt, als Satz für die Karte daneben (DESIGN.md › Gesperrte Knöpfe); null, wenn nichts sperrt */
+export function sperrgrund(issues: Issue[]): ReactNode {
+  const fehler = issues.filter((issue) => issue.tone === "fehler");
+  if (fehler.length === 0) return null;
+  return fehler.map((issue, i) => (
+    <Fragment key={issue.text}>
+      {i > 0 && " "}
+      {issue.text} <IssueLink issue={issue} />
+    </Fragment>
+  ));
 }
 
 export function UstSection({ data }: { data: Data }) {
@@ -64,7 +85,7 @@ export function UstSection({ data }: { data: Data }) {
         <ErklaerteZeilen form="ust" year={data.year} zeilen={ust.erklaert} vermerkt={ust.submitted !== null} />
         <UstTabelle data={data} />
       </div>
-      <SubmitPanel form="ust" data={data} blocked={ust.issues.some((i) => i.tone === "fehler")} sent={Boolean(ust.sent)} submitted={ust.submitted} />
+      <SubmitPanel form="ust" data={data} sperrgrund={sperrgrund(ust.issues)} sent={Boolean(ust.sent)} submitted={ust.submitted} />
     </section>
   );
 }
@@ -128,7 +149,7 @@ export function EuerSection({ data }: { data: Data }) {
           </div>
         )}
       </div>
-      <SubmitPanel form="euer" data={data} blocked={euer.issues.some((i) => i.tone === "fehler")} sent={Boolean(euer.sent)} submitted={euer.submitted} />
+      <SubmitPanel form="euer" data={data} sperrgrund={sperrgrund(euer.issues)} sent={Boolean(euer.sent)} submitted={euer.submitted} />
     </section>
   );
 }

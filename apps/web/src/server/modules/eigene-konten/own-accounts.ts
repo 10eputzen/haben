@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES, ownAccountParents, ownAccountProblem, type ExpenseCategory, type Kontenrahmen, OWN_ACCOUNT_NAME_MAX } from "@haben/core";
+import { EXPENSE_CATEGORIES, ownAccountNameProblem, ownAccountParents, ownAccountProblem, type ExpenseCategory, type Kontenrahmen } from "@haben/core";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -136,8 +136,8 @@ export async function insertImportedOwnAccount(
 
 export async function renameOwnAccount(actor: string, id: string, name: string): Promise<void> {
   const clean = name.trim();
-  if (clean === "" || Array.from(clean).length > OWN_ACCOUNT_NAME_MAX)
-    throw new OwnAccountError(`Der Name fehlt oder ist länger als ${OWN_ACCOUNT_NAME_MAX} Zeichen.`);
+  const problem = ownAccountNameProblem(clean);
+  if (problem) throw new OwnAccountError(problem);
   await withActor(actor, async (tx) => {
     const [konto] = await tx.select({ id: schema.ownAccounts.id }).from(schema.ownAccounts).where(eq(schema.ownAccounts.id, id)).for("update");
     if (!konto) throw new OwnAccountError("Konto nicht gefunden.");

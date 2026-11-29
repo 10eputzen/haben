@@ -26,7 +26,7 @@ Eine Buchung entsteht aus einem Eintrag nicht: Er ist die Grundlage, aus der die
 | Stundensatz | Optional. Ohne Angabe nimmt Haben den Satz des Kunden, siehe unten. |
 | Tätigkeit | Optional. Steht später auf der Rechnung. |
 
-Die Liste zeigt die neuesten Arbeitstage zuerst und lässt sich nach Kunde, Zeitraum, Projekt und Tätigkeit eingrenzen; Projekt und Tätigkeit suchen einen Teil des Textes, ohne auf Groß- und Kleinschreibung zu achten. Je Eintrag stehen Kunde und Tätigkeit in einer Zeile, darunter Projekt und „nicht abrechenbar“; weicht die abrechenbare Dauer ab, steht sie als „abr.“ unter der Dauer. Unter der Liste stehen Anzahl, Stunden und Summe der Einträge im Filter; ein Eintrag ohne Stundensatz zählt in der Summe nicht mit. Einträge lassen sich ändern und löschen, solange sie auf keiner Rechnung stehen. Jede Änderung steht im Änderungsprotokoll. Der Filter **Stand** zeigt offene, abgerechnete und nicht abrechenbare Einträge. Bei [eingeschaltetem Bereich](einrichtung.md#bereiche-ausblenden) erreichst du die Einträge eines Kunden auch von seiner Kontaktseite mit **Zeiteinträge** ([Kontakte](kontakte.md#rechnungen-und-belege-am-kontakt)).
+Die Liste zeigt die neuesten Arbeitstage zuerst und lässt sich nach Kunde, Zeitraum, Projekt und Tätigkeit eingrenzen; Projekt und Tätigkeit suchen einen Teil des Textes, ohne auf Groß- und Kleinschreibung zu achten. Je Eintrag stehen Kunde und Tätigkeit in einer Zeile, darunter Projekt und „nicht abrechenbar“; weicht die abrechenbare Dauer ab, steht sie als „abr.“ unter der Dauer. Unter der Liste stehen Anzahl, Stunden und Summe der Einträge im Filter; ein Eintrag ohne Stundensatz zählt in der Summe nicht mit. Einträge lassen sich ändern und löschen, solange sie auf keiner Rechnung stehen; sonst fehlen die Knöpfe. Jede Änderung steht im Änderungsprotokoll. Der Filter **Stand** zeigt offene, abgerechnete und nicht abrechenbare Einträge. Bei [eingeschaltetem Bereich](einrichtung.md#bereiche-ausblenden) erreichst du die Einträge eines Kunden auch von seiner Kontaktseite mit **Zeiteinträge** ([Kontakte](kontakte.md#rechnungen-und-belege-am-kontakt)).
 
 ## Stundensatz
 
@@ -64,7 +64,7 @@ Die Einzelaufstellung (Tag, Dauer, Tätigkeit) steht noch nicht auf der Rechnung
 
 ### Nicht zweimal abrechnen
 
-- Ein Eintrag auf einer Rechnung ist mit ihr verknüpft; in der Liste steht die Rechnungsnummer (bzw. „Rechnungsentwurf“) als Link. Er lässt sich nicht noch einmal abrechnen, auch nicht, wenn zwei Abrechnungen gleichzeitig laufen.
+- Ein Eintrag auf einer Rechnung ist mit ihr verknüpft; in der Liste steht die Rechnungsnummer (bzw. „Rechnungsentwurf“) als Link, dahinter, was zum Ändern nötig ist. Er lässt sich nicht noch einmal abrechnen, auch nicht, wenn zwei Abrechnungen gleichzeitig laufen.
 - Solange die Rechnung ein **Entwurf** ist, lässt sich der Eintrag nicht ändern oder löschen. **Lösche den Entwurf**, dann ist er wieder offen.
 - Der Entwurf bleibt beim Kunden der Einträge: Einen anderen Kunden lehnt Haben beim Speichern ab, und festschreiben lässt er sich nur, wenn alle Einträge dem Kunden der Rechnung gehören. Für einen anderen Kunden den Entwurf löschen, an den Einträgen den Kunden ändern und neu abrechnen.
 - Mit der **festgeschriebenen** Rechnung ist er gesperrt: Dauer, Satz, Kunde, Tag, Text und die Verknüpfung ändern sich nicht mehr, auch nicht über die API.

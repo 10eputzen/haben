@@ -1,5 +1,5 @@
 import { type computeUstva, periodLabel } from "@haben/core";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { EinklappAbschnitt, type Aufklappen } from "../../../components/firma/EinklappAbschnitt.tsx";
@@ -194,7 +194,18 @@ export function AbgabeSpalte({
     <MeinElsterWerte
       load={() => loadWerte({ data: { id: current.id } })}
       label={`Umsatzsteuer-Voranmeldung ${periodLabel(data.period)}`}
-      blocked={dirty || stale || data.companyIssues.length > 0}
+      sperrgrund={
+        data.companyIssues.length > 0 ? (
+          <>
+            Firmendaten unvollständig: {data.companyIssues.join(", ")}.{" "}
+            <Link to="/einstellungen" search={{ bereich: "firma" }}>
+              In den Einstellungen ergänzen
+            </Link>
+          </>
+        ) : dirty || stale ? (
+          "Erst den Entwurf speichern; kopiert werden die gespeicherten Werte."
+        ) : null
+      }
     />
   );
   const zahlung = <UstvaZahlung posten={data.posten} />;
