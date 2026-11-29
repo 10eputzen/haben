@@ -45,8 +45,10 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
   if (invoice.kind !== "korrektur") return null;
   const rest = await gesamtstand(invoice, q);
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
-  // Je Satz ebenso: Entgelt und Steuer eines Satzes mindert eine Korrektur höchstens bis auf 0 (§ 17 Abs. 1 UStG)
-  const unterNull = [...rest.jeSatz].find(([, stand]) => stand.base < 0 || stand.tax < 0);
+  // Je Satz ebenso: Entgelt und Steuer eines Satzes, den die Korrektur mindert, höchstens bis auf 0 (§ 17 Abs. 1 UStG).
+  // Nicht bei der Schlussrechnung: Ihre Sätze stehen nach dem Abzug der Abschläge, ein Satz kann schon negativ sein.
+  const unterNull =
+    original.variant === "schluss" ? undefined : [...rest.jeSatz].find(([rate, stand]) => rest.mindert.has(rate) && (stand.base < 0 || stand.tax < 0));
   if (unterNull) return `Die Korrekturen mindern die Rechnung zu ${formatRate(unterNull[0] as BasisPoints)} unter 0`;
   const ausgebucht = await invoiceEntgeltWrittenOff(original.id, q);
   // Alle Sätze aus Gesamtstand und Ausbuchung: Ein Satz ohne Anteil darf ebenfalls nicht unter 0 fallen
@@ -85,10 +87,10 @@ async function aufgehobenProblem(original: Invoice, q: Db | Tx): Promise<string 
 
 /**
  * Gesamtstand von Rechnung, festgeschriebenen Korrekturen und dieser Korrektur: Netto in der Währung der Rechnung,
- * Netto und Steuer je Satz in Euro. Die Korrektur zählt mit den Steuerzeilen, die das Festschreiben jetzt rechnet, nicht mit den beim
+ * Netto und Steuer je Satz in Euro, dazu die Sätze, die diese Korrektur mindert. Die Korrektur zählt mit den Steuerzeilen, die das Festschreiben jetzt rechnet, nicht mit den beim
  * Speichern gerechneten: Ist seither eine andere Korrektur festgeschrieben, weichen diese um Rundungscent ab (#2079).
  */
-async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<{ netto: number; jeSatz: Map<number, { base: number; tax: number }> }> {
+async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<{ netto: number; jeSatz: Map<number, { base: number; tax: number }>; mindert: Set<number> }> {
   const { basis, taxes } = await korrekturAusGesamtstand(q, invoice);
   const jeSatz = new Map<number, { base: number; tax: number }>();
   for (const t of [...basis.euro, ...taxes]) {
@@ -96,5 +98,6 @@ async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<{ netto: numbe
     jeSatz.set(t.rate, { base: bisher.base + t.base, tax: bisher.tax + t.tax });
   }
   const netto = [...basis.document.map((t) => t.base), ...taxes.map((t) => t.originalBase ?? t.base)].reduce((s, n) => s + n, 0);
-  return { netto, jeSatz };
+  const mindert = new Set(taxes.filter((t) => t.base < 0 || t.tax < 0).map((t) => t.rate));
+  return { netto, jeSatz, mindert };
 }
