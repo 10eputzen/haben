@@ -14,7 +14,7 @@ export type Rate = 1900 | 700 | 0;
 export const RATES: Rate[] = [1900, 700, 0];
 
 /** Bearbeitbarer Stand ohne Beträge; Fälligkeit und Ende als Text */
-export type DauerbelegState = Omit<DauerbelegValues, "amounts" | "taxShown" | "kleinbetrag" | "privateShare" | "endDate" | "dueDays"> & {
+export type DauerbelegState = Omit<DauerbelegValues, "amounts" | "taxShown" | "kleinbetrag" | "endDate" | "dueDays"> & {
   endDate: string;
   dueDays: string;
 };
