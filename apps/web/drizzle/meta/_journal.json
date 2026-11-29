@@ -2542,6 +2542,13 @@
       "when": 1795984215763,
       "tag": "0362_positionen_gliedern",
       "breakpoints": true
+    },
+    {
+      "idx": 363,
+      "version": "7",
+      "when": 1795989424673,
+      "tag": "0363_lohn_vermerke",
+      "breakpoints": true
     }
   ]
 }
