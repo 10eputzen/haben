@@ -1,4 +1,4 @@
-import { cancellationProblem, formatEuro } from "@haben/core";
+import { cancellationProblem, formatEuro, formatRate, type BasisPoints } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
@@ -32,7 +32,8 @@ export async function originalProblem(original: Invoice, q: Db | Tx = db, of?: I
 
 /**
  * Mehrere Korrekturen zusammen mindern eine Rechnung höchstens bis auf 0. Gerechnet wird das Netto in der Währung der
- * Rechnung: Die Steuer folgt daraus (Gesamtstand, #2079), der Euro-Betrag rundet je Beleg; das Netto entscheidet.
+ * Rechnung: Die Steuer folgt daraus (Gesamtstand, #2079), der Euro-Betrag rundet je Beleg; das Netto entscheidet. Je
+ * Steuersatz gilt die Grenze ebenso, in Euro für Netto und Steuer.
  *
  * Ist ein Teil als Skonto oder Forderungsausfall ausgebucht, mindern sie höchstens bis auf diesen Teil (#2121): Die
  * Ausbuchung hat Entgelt und Umsatzsteuer dafür schon gemindert (§ 17 Abs. 1 und Abs. 2 Nr. 1 UStG), eine Korrektur
@@ -44,6 +45,9 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
   if (invoice.kind !== "korrektur") return null;
   const rest = await gesamtstand(invoice, q);
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
+  // Je Satz ebenso: Entgelt und Steuer eines Satzes mindert eine Korrektur höchstens bis auf 0 (§ 17 Abs. 1 UStG)
+  const unterNull = [...rest.jeSatz].find(([, stand]) => stand.base < 0 || stand.tax < 0);
+  if (unterNull) return `Die Korrekturen mindern die Rechnung zu ${formatRate(unterNull[0] as BasisPoints)} unter 0`;
   const ausgebucht = await invoiceEntgeltWrittenOff(original.id, q);
   // Alle Sätze aus Gesamtstand und Ausbuchung: Ein Satz ohne Anteil darf ebenfalls nicht unter 0 fallen
   const saetze = new Set([...rest.jeSatz.keys(), ...ausgebucht.shares.map((anteil) => anteil.rate)]);

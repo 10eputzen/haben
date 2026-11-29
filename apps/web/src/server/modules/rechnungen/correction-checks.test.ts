@@ -281,8 +281,9 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     await invoices.settleInvoices(actor, { invoiceId: rechnung, counterInvoiceId: k1, amount: 11_900, date: "2026-11-05", note: "Gutschrift" });
     await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10", amount: 5_350 });
 
+    // Die Untergrenze je Satz greift vor dem Deckel
     const k2 = await zweiSaetze(-1_000, 0, rechnung);
-    await expect(invoices.finalizeInvoice(actor, k2.id, kleinunternehmerStand)).rejects.toThrow(/je Steuersatz/);
+    await expect(invoices.finalizeInvoice(actor, k2.id, kleinunternehmerStand)).rejects.toThrow(/zu 19 % unter 0/);
   }, 60_000);
 
   it("weist eine Korrektur ab, die einen Steuersatz unter 0 mindert, auch ohne Ausbuchung (#2121)", async () => {
