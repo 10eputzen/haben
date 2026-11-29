@@ -63,7 +63,7 @@ test("Kontaktdialog im Rechnungsentwurf: Hauptaktion zuletzt", async ({ page }) 
   const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await expect(dialog).toBeVisible();
   const abbrechen = dialog.getByRole("button", { name: "Abbrechen" });
-  const anlegen = dialog.getByRole("button", { name: "Kontakt anlegen" });
+  const anlegen = dialog.getByRole("button", { name: "Kunden anlegen" });
   expect((await anlegen.boundingBox())?.x ?? 0).toBeGreaterThan((await abbrechen.boundingBox())?.x ?? 0);
   await abbrechen.focus();
   await page.keyboard.press("Tab");

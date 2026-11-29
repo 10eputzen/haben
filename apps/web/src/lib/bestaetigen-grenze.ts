@@ -15,3 +15,9 @@ export function umschalten(markiert: ReadonlySet<string>, id: string): { markier
   next.add(id);
   return { markiert: next, voll: false };
 }
+
+/** Text am Kästchen „alle markieren“: bei einem Vorschlag in der Einzahl, über der Grenze nur die ersten (#2108) */
+export function markierenText(anzahl: number): string {
+  if (anzahl > BESTAETIGEN_HOECHSTENS) return `Die ersten ${BESTAETIGEN_HOECHSTENS} von ${anzahl} Vorschlägen markieren`;
+  return anzahl === 1 ? "Den Vorschlag markieren" : `Alle ${anzahl} Vorschläge markieren`;
+}

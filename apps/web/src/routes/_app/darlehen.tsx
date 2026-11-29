@@ -184,7 +184,7 @@ function NeuesDarlehen({ data }: { data: Data }) {
         </div>
         <div className="form-row cols-2">
           <Field label="Restschuld bei Übernahme (€, leer bei einem neuen Darlehen)" error={pruefung.error("restschuld")}>
-            {(control) => <input {...control} className="mono" inputMode="decimal" value={restschuld} onChange={(e) => setRestschuld(e.target.value)} />}
+            {(control) => <input {...control} className="amount" inputMode="decimal" value={restschuld} onChange={(e) => setRestschuld(e.target.value)} />}
           </Field>
           <Field label="Stichtag der Restschuld" error={pruefung.error("stichtag")}>
             {(control) => <input {...control} type="date" disabled={restschuld.trim() === ""} value={stichtag} onChange={(e) => setStichtag(e.target.value)} />}

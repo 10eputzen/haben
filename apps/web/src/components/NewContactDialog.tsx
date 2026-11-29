@@ -5,6 +5,8 @@ import type { IbanSuggestion } from "./ContactFormTeile.tsx";
 import { FormDialog } from "./FormDialog.tsx";
 
 const TITLE = { kunde: "Neuen Kunden anlegen", lieferant: "Neuen Lieferanten anlegen" } as const;
+/** Der Knopf nimmt den Titel auf, damit er sagt, was er anlegt (#2108) */
+const ANLEGEN = { kunde: "Kunden anlegen", lieferant: "Lieferanten anlegen" } as const;
 
 /**
  * Neuen Kontakt anlegen, wo er gebraucht wird (Rechnungsentwurf, wiederkehrende Rechnung, Beleg, Dauerbeleg, #330): Kunde
@@ -38,6 +40,7 @@ export function NewContactDialog({
     <FormDialog open={name !== null} title={TITLE[rolle]} onClose={onClose}>
       <ContactForm
         contact={null}
+        anlegenText={ANLEGEN[rolle]}
         prefill={{ ...prefill, ...(name ? { name } : {}), isCustomer: rolle === "kunde", isSupplier: rolle === "lieferant" }}
         ibanSuggestion={ibanSuggestion}
         onSaved={(saved) => {

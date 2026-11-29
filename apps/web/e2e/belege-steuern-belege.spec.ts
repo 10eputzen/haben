@@ -1201,7 +1201,7 @@ test("Lieferant im Kontaktverzeichnis und im Beleg auswählen", async ({ browser
   await dialog.getByLabel("Name oder Firma").fill("Druckerei Süd GmbH");
   await dialog.getByLabel("USt-IdNr.").fill("");
   await expect(dialog.getByRole("status")).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Lieferanten anlegen" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByLabel("Lieferant", { exact: true })).toHaveValue("Druckerei Süd GmbH");
   await expect(page.getByLabel("Lieferant", { exact: true })).toHaveAccessibleDescription("Aus den Kontakten gewählt.");
@@ -1255,7 +1255,7 @@ test("Beleg prüfen: Lieferant im Dialog anlegen speichert den Beleg nicht mit (
     await neuenLieferantenOeffnen(page);
     await expect(dialog.getByLabel("Name oder Firma")).toHaveValue("Kopierwerk Nord GmbH");
     const aufrufe = serverAufrufe(page);
-    await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+    await dialog.getByRole("button", { name: "Lieferanten anlegen" }).click();
     await expect(dialog).toBeHidden();
     await aufrufe.fertig();
     // Der neue Kontakt steht im Feld, die Änderung bleibt ungespeichert: Das Absenden im Dialog erreicht das Belegformular nicht
@@ -1321,7 +1321,7 @@ test("Dauerbeleg: Lieferanten suchen und direkt anlegen, ohne die Eingaben zu ve
   await dialog.getByLabel("USt-IdNr.").fill("");
   await expect(dialog.getByRole("status")).toHaveCount(0);
   await dialog.getByLabel("Ort").fill("Köln");
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Lieferanten anlegen" }).click();
   await expect(dialog).toBeHidden();
   await expect(kontakte).toHaveValue("Neufirma Süd · Köln");
   await expect(page.getByLabel("Lieferant", { exact: true })).toHaveValue("Neufirma Süd");

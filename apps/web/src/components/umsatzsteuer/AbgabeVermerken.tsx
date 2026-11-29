@@ -86,7 +86,7 @@ export function AbgabeVermerken({
         hint={<>Muss der Voranmeldung entsprechen ({formatEuro(kz83)}), sonst lehnt Haben den Vermerk ab.</>}
         error={error("zahllast")}
       >
-        {(control) => <input {...control} inputMode="decimal" className="mono" value={zahllast} onChange={(event) => setZahllast(event.target.value)} />}
+        {(control) => <input {...control} inputMode="decimal" className="amount" value={zahllast} onChange={(event) => setZahllast(event.target.value)} />}
       </Field>
       <Field label="Übermittlungsprotokoll (PDF)" error={error("file")}>
         {(control) => <FilePicker {...control} accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} required />}

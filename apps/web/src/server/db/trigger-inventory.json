@@ -64,6 +64,41 @@
       "function": "public.haben_allocation_vat_return()"
     },
     {
+      "table": "public.amazon_settlement_reports",
+      "name": "amazon_settlement_reports_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_settlement_reports_append_only BEFORE DELETE OR UPDATE ON public.amazon_settlement_reports FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.amazon_settlement_reports",
+      "name": "amazon_settlement_reports_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_settlement_reports_audit AFTER INSERT ON public.amazon_settlement_reports FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.amazon_settlement_reports",
+      "name": "amazon_settlement_reports_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_settlement_reports_no_truncate BEFORE TRUNCATE ON public.amazon_settlement_reports FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
+      "table": "public.amazon_sp_connections",
+      "name": "amazon_sp_connections_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_sp_connections_audit AFTER INSERT OR DELETE OR UPDATE ON public.amazon_sp_connections FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.amazon_sp_connections",
+      "name": "amazon_sp_connections_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_sp_connections_no_truncate BEFORE TRUNCATE ON public.amazon_sp_connections FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.annual_submission_figures",
       "name": "annual_submission_figures_append_only",
       "enabled": "O",
@@ -3512,8 +3547,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "4b6aa3369ce874ccd476c6c4232d3f1adbd734805276f15766ef969543bed005",
-      "definitionHash": "9fd68d7bda7d26736d22f8dd9117089a7fcfabff353d871b820e6ea10a60de3d"
+      "sourceHash": "04ff60348bd2ce739253e0c979a0a9cbfa96e02f7be4df1b47b9a775eec14c73",
+      "definitionHash": "71ae678324c7af3020c9eab232aebd4c167709b61640eb7d1f93e3581f5f48e8"
     },
     {
       "name": "public.haben_bank_duplicate(umsatz_id uuid)",

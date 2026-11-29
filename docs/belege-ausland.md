@@ -98,6 +98,6 @@ Bei § 13b steht keine Steuer auf der Rechnung. Haben rechnet dann das Netto in 
 
 Beispiel: 100,00 USD netto zu 19 % bei 1 EUR = 1,0812 USD ergibt 92,49 € netto und 17,57 € Vorsteuer (19,00 USD / 1,0812).
 
-Das BMF veröffentlicht die Kurse eines Monats am ersten Arbeitstag des Folgemonats. Bis dahin lässt sich der Beleg speichern, aber nicht buchen („Kurs für 10/2026 noch nicht veröffentlicht“). Sobald der Kurs in den gespeicherten Kursen steht, rechnet Haben wartende Belege von selbst um: gleich, wenn du ihn unter **Einstellungen → Fremdwährung** abrufst oder einträgst, sonst mit dem stündlichen Hintergrundlauf; du kannst auch einen Kurs von Hand eintragen. Einen gebuchten Beleg ändert ein später abgerufener oder geänderter Kurs nicht.
+Das BMF veröffentlicht die Kurse eines Monats am ersten Arbeitstag des Folgemonats. Bis dahin lässt sich der Beleg speichern, aber nicht buchen („Kurs für 10/2026 noch nicht veröffentlicht“). Sobald der Kurs in den gespeicherten Kursen steht, rechnet Haben wartende Belege von selbst um: gleich, wenn du ihn unter **Einstellungen › Fremdwährung** abrufst oder einträgst, sonst mit dem stündlichen Hintergrundlauf; du kannst auch einen Kurs von Hand eintragen. Einen gebuchten Beleg ändert ein später abgerufener oder geänderter Kurs nicht.
 
 Belastet die Bank einen anderen Euro-Betrag als den umgerechneten, gleichst du die Differenz im Bankabgleich als [Kursdifferenz](bank.md#kursdifferenz-bei-fremdwährung) aus.
