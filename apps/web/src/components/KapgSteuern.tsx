@@ -5,6 +5,7 @@ import { useId, useState, type FormEvent } from "react";
 import { useAction } from "../lib/use-action.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { bookSteuerrueckstellungenFn, saveKapgAngabenFn } from "../server/functions/abschluss.ts";
+import { rueckstellungZuBuchen } from "./abschluss/AbschlussAblauf.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { Field } from "./Field.tsx";
@@ -104,9 +105,7 @@ export function KapgSteuern({ year, data, closed }: { year: number; data: KapgSt
       </form>
 
       {s && <SteuerRechnung year={year} s={s} hebesatz={data.angaben?.hebesatz} />}
-      {s && !closed && (s.rueckstellung.kst > 0 || s.rueckstellung.gewst > 0) && (
-        <RueckstellungenBuchen year={year} s={s} disabled={busy || !data.gespeichert} run={run} />
-      )}
+      {s && !closed && rueckstellungZuBuchen(s) && <RueckstellungenBuchen year={year} s={s} disabled={busy || !data.gespeichert} run={run} />}
       <NoticeBanner notice={notice} />
     </section>
   );

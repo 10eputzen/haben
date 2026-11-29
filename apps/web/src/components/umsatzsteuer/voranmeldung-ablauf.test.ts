@@ -1,6 +1,6 @@
 import { formatEuro } from "@haben/core";
 import { describe, expect, it } from "vitest";
-import { ablaufSchritt, ergebnisSatz } from "./VoranmeldungAblauf.tsx";
+import { ablaufSchritt, ergebnisSatz } from "./voranmeldung-ablauf.ts";
 
 describe("Ergebnissatz der Voranmeldung (#1253, Punkt 43)", () => {
   it("nennt bei Zahllast mit künftiger Frist Betrag und Frist", () => {

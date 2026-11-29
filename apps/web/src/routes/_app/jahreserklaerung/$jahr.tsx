@@ -74,23 +74,14 @@ function AnnualPage() {
       {data.mode === "simuliert" && <EricHinweis />}
 
       {gesellschaft && (
-        <>
-          <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
-            Umsatzsteuer-, Körperschaftsteuer- und Gewerbesteuererklärung rechnet Haben aus den Buchungen und dem <Link to="/abschluss">Jahresabschluss</Link>.
-            Anlage EÜR und Einkommensteuer gibt es für {RECHTSFORMEN[data.rechtsform]} nicht.
-          </p>
-          <nav className="jump-nav" aria-label="Abschnitte der Jahreserklärung">
-            <a href="#ust">Umsatzsteuer</a>
-            <a href="#kst">Körperschaftsteuer</a>
-            <a href="#gewst">Gewerbesteuer</a>
-            <a href="#kapg-angaben">Angaben</a>
-            <a href="#verlauf">Verlauf</a>
-          </nav>
-        </>
+        <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
+          Umsatzsteuer-, Körperschaftsteuer- und Gewerbesteuererklärung rechnet Haben aus den Buchungen und dem <Link to="/abschluss">Jahresabschluss</Link>.
+          Anlage EÜR und Einkommensteuer gibt es für {RECHTSFORMEN[data.rechtsform]} nicht.
+        </p>
       )}
 
       <div className="stack" style={{ gap: 24 }}>
-        {!gesellschaft && <Reihenfolge data={data} />}
+        <Reihenfolge data={data} />
         <UstSection data={data} />
         {!gesellschaft && <EuerSection data={data} />}
         {!gesellschaft && <EstSection data={data} />}
