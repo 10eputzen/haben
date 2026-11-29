@@ -293,6 +293,40 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/zu 19 % unter 0/);
   }, 60_000);
 
+  it("lässt bei einer Schlussrechnung einen durch den Abschlag negativen Satz stehen und korrigiert einen anderen (#2121)", async () => {
+    // Abschlag 1.000,00 € zu 19 %, Schluss 800,00 € zu 19 % und 700,00 € zu 7 %: Zu 19 % steht die Schlussrechnung schon
+    // mit −200,00 € netto. Eine Korrektur über −100,00 € zu 7 % berührt diesen Satz nicht.
+    const basis = { contactId, issueDate: "2026-09-01", serviceFrom: "2026-09-01", serviceTo: null, paymentTermDays: 14, format: "zugferd" as const, note: "" };
+    const abschlag = await invoices.finalizeInvoice(
+      actor,
+      (
+        await invoices.createDraft(actor, {
+          ...basis,
+          variant: "abschlag",
+          lines: [{ description: "Abschlag", quantity: 1000, unit: "Psch.", unitPrice: 100_000, taxRate: 1900 }],
+        })
+      ).id,
+      kleinunternehmerStand,
+    );
+    const schluss = await invoices.finalizeInvoice(
+      actor,
+      (
+        await invoices.createDraft(actor, {
+          ...basis,
+          variant: "schluss",
+          deducts: [abschlag.id],
+          lines: [
+            { description: "Beratung", quantity: 1000, unit: "Psch.", unitPrice: 80_000, taxRate: 1900 },
+            { description: "Fachbuch", quantity: 1000, unit: "Stk.", unitPrice: 70_000, taxRate: 700 },
+          ],
+        })
+      ).id,
+      kleinunternehmerStand,
+    );
+    const korrektur = await invoices.finalizeInvoice(actor, (await zweiSaetze(0, -10_000, schluss.id)).id, kleinunternehmerStand);
+    expect(korrektur).toMatchObject({ status: "final" });
+  }, 60_000);
+
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
     // Die Kursdifferenz mindert weder Entgelt noch Umsatzsteuer; der Kunde hat die 119,00 USD bezahlt und bekommt sie zurück
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
