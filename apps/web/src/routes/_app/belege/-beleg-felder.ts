@@ -130,7 +130,7 @@ export function useDocumentRows(data: Detail, calculateInitialTax: boolean) {
   );
   // Aufteilung auf mehrere Kategorien (#271); leer = die Kategorie gilt für den ganzen Beleg
   const [splitRows, setSplitRows] = useState<SplitRowState[]>(() =>
-    splits.map((s) => splitRow(s.category as ExpenseCategory, s.taxRate as Rate, formatDecimal(s.net), s.ownAccountId ?? "")),
+    splits.map((s) => splitRow(s.category as ExpenseCategory, s.taxRate as Rate, formatDecimal(s.net), s.ownAccountId ?? "", s.description ?? "")),
   );
   const splitting = splitRows.length > 0;
   const [dirty, setDirty] = useState(

@@ -45,7 +45,6 @@ function NewDauerbelegPage() {
           reference: "",
           category: "",
           payment: "bank",
-          privateShare: 0,
           amounts: [{ taxRate: 0, net: 0, tax: 0 }],
           taxShown: false,
           kleinbetrag: false,

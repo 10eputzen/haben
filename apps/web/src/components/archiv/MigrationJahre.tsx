@@ -137,6 +137,12 @@ export function YearCheck({ year, versteuerung, product }: { year: MigrationData
         )}
       </div>
       {year.neutral.length > 0 && <NeutralSums year={year.year} rows={year.neutral} />}
+      {year.versteuerungHinweis && (
+        <p className="banner" role="status">
+          <Icon name="alert" />
+          <span>{year.versteuerungHinweis}</span>
+        </p>
+      )}
       {year.vatIssue && (
         <p className="banner banner-info" role="status">
           {year.vatIssue}

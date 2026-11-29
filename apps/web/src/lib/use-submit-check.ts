@@ -15,15 +15,14 @@ export type FieldErrors<K extends string> = Record<K, string | null>;
  * `noValidate` trägt, oder, wo es kein Formular gibt (Zuordnung im Bankabgleich), an das Element um die Felder.
  */
 export function useSubmitCheck<K extends string>(errors: FieldErrors<K>) {
-  // false: noch nichts zeigen; sonst die Schlüssel, die der letzte Versuch ausgelassen hat
-  const [shown, setShown] = useState<false | readonly K[]>(false);
+  const [shown, setShown] = useState<Zeigen<K>>(false);
   const scope = useRef<HTMLElement | null>(null);
   return {
     // Als Funktion passt der Ref an jedes Element, ein Objekt-Ref nur an genau einen Elementtyp
     form: (element: HTMLElement | null) => {
       scope.current = element;
     },
-    error: (key: K): string | undefined => (shown && !shown.includes(key) ? (errors[key] ?? undefined) : undefined),
+    error: (key: K): string | undefined => (zeigt(shown, key) ? (errors[key] ?? undefined) : undefined),
     /**
      * `ohne` lässt Schlüssel aus, die diese Aktion nicht braucht (Entwurf speichern ohne Kunden): Ihr Fehler hält nicht an und
      * erscheint nicht, bis eine Aktion ihn braucht
@@ -34,11 +33,38 @@ export function useSubmitCheck<K extends string>(errors: FieldErrors<K>) {
         return true;
       }
       // Sofort rendern, damit die Felder aria-invalid tragen, bevor der Fokus sie sucht
-      flushSync(() => setShown(ohne));
+      flushSync(() => setShown({ ohne }));
       scope.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       return false;
     },
+    /**
+     * Nur `nur` prüfen, etwa eine Position vor einer Aktion an ihr: Ihre Fehler erscheinen, was schon zu sehen war, bleibt.
+     * Den Fokus setzt der Aufrufer, denn das erste Feld mit Fehler im Formular kann zu einer anderen Zeile gehören.
+     */
+    checkNur(nur: readonly K[]): boolean {
+      if (nur.every((key) => errors[key] === null)) return true;
+      flushSync(() => setShown((bisher) => mitZeigen(bisher, nur)));
+      return false;
+    },
   };
+}
+
+/**
+ * Welche Fehler zu sehen sind: `false` noch keine; nach `check` alle außer `ohne`; nach `checkNur` vor dem ersten `check` nur
+ * `nur`. Als Liste der gezeigten Schlüssel, nicht der ausgelassenen: Eine später angefügte Zeile meldet sonst sofort (#2110).
+ */
+export type Zeigen<K extends string> = false | { ohne: readonly K[] } | { nur: readonly K[] };
+
+export function zeigt<K extends string>(shown: Zeigen<K>, key: K): boolean {
+  if (shown === false) return false;
+  return "nur" in shown ? shown.nur.includes(key) : !shown.ohne.includes(key);
+}
+
+/** `shown` nach einer Prüfung nur von `nur`: Was schon zu sehen war, bleibt, dazu `nur` */
+export function mitZeigen<K extends string>(bisher: Zeigen<K>, nur: readonly K[]): Zeigen<K> {
+  if (bisher === false) return { nur };
+  if ("nur" in bisher) return { nur: [...bisher.nur, ...nur.filter((key) => !bisher.nur.includes(key))] };
+  return { ohne: bisher.ohne.filter((key) => !nur.includes(key)) };
 }
 
 const monthFormat = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" });

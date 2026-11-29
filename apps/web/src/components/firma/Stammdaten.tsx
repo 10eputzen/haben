@@ -22,7 +22,7 @@ export function Unternehmen({
       <h3 id="company-basics">Unternehmen</h3>
       <div className="form-row cols-2">
         <Field label="Name">{(control) => <input {...control} name="name" defaultValue={company.name} autoComplete="organization" />}</Field>
-        <Field label="Art des Betriebs (Anlage EÜR) bzw. Gegenstand des Unternehmens">
+        <Field label="Art des Betriebs" hint="Für die Anlage EÜR, bei GmbH und UG der Gegenstand des Unternehmens">
           {(control) => <input {...control} name="taetigkeit" defaultValue={company.taetigkeit} placeholder="z. B. Softwareentwicklung" maxLength={100} />}
         </Field>
       </div>
@@ -30,7 +30,7 @@ export function Unternehmen({
         <Field label="E-Mail" error={error("email")}>
           {(control) => <input {...control} name="email" type="email" value={email} onChange={(e) => onEmail(e.target.value)} autoComplete="email" />}
         </Field>
-        <Field label="Telefon (Pflicht für XRechnung)">
+        <Field label="Telefon" hint="Pflicht für XRechnung">
           {(control) => <input {...control} name="telefon" type="tel" defaultValue={company.telefon} autoComplete="tel" />}
         </Field>
       </div>

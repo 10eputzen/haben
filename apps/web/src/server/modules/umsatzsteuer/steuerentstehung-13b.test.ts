@@ -41,7 +41,7 @@ describe.skipIf(!testDatabaseUrl)("§ 13b im Monat der Entstehung (#2137)", () =
 
   async function beleg(input: {
     datum: string;
-    rc: "eu" | "drittland";
+    rc: "eu" | "drittland" | "ig_erwerb";
     von?: string | null;
     bis?: string | null;
     vorsteuerAnteil?: number | null;
@@ -55,13 +55,13 @@ describe.skipIf(!testDatabaseUrl)("§ 13b im Monat der Entstehung (#2137)", () =
     const { id } = await documents.uploadDocument(actor, { bytes, filename: `rc-${lauf}.jpg` });
     await documents.updateDocument(actor, id, {
       supplierName: input.rc === "eu" ? "Beispiel Cloud Ltd." : "Example Hosting Inc.",
-      supplierUstId: "",
+      supplierUstId: input.rc === "ig_erwerb" ? "ATU12345675" : "",
       invoiceNumber: `RC-${lauf}`,
       documentDate: input.datum,
       dueDate: null,
       serviceFrom: input.von === undefined ? "2026-10-01" : input.von,
       serviceTo: input.bis === undefined ? "2026-10-31" : input.bis,
-      category: "software",
+      category: input.rc === "ig_erwerb" ? "wareneinkauf" : "software",
       privateShare: input.privatanteil ?? 0,
       payment: input.payment ?? "bank",
       note: "",
@@ -84,6 +84,11 @@ describe.skipIf(!testDatabaseUrl)("§ 13b im Monat der Entstehung (#2137)", () =
     return { kz46: f.kz46, kz47: f.kz47, kz84: f.kz84, kz85: f.kz85, kz67: f.kz67, belege: f.reverseCharge.length };
   }
   const leer = { kz46: 0, kz47: 0, kz84: 0, kz85: 0, kz67: 0, belege: 0 };
+
+  async function erwerb(year: number, month: number) {
+    const f = await figures.computeVatFigures({ year, month });
+    return { kz89: f.kz89, kz61: f.kz61, belege: f.igErwerb.length };
+  }
 
   for (const kontenrahmen of ["SKR03", "SKR04"] as const) {
     for (const versteuerung of ["ist", "soll"] as const) {
@@ -109,6 +114,27 @@ describe.skipIf(!testDatabaseUrl)("§ 13b im Monat der Entstehung (#2137)", () =
       });
     }
   }
+
+  for (const kontenrahmen of ["SKR03", "SKR04"] as const) {
+    for (const versteuerung of ["ist", "soll"] as const) {
+      it(`${kontenrahmen}, ${versteuerung}: Erwerb, Lieferung am 20.10., Rechnung im Januar: Kz 89 und 61 im November (#2139)`, async () => {
+        await firma({ kontenrahmen, versteuerung });
+        const spaet = await beleg({ datum: "2027-01-10", rc: "ig_erwerb", von: "2026-10-20", bis: null });
+        const puenktlich = await beleg({ datum: "2026-11-05", rc: "ig_erwerb", von: "2026-10-20", bis: null });
+        expect([await buchungstag(spaet), await buchungstag(puenktlich)]).toEqual(["2026-11-30", "2026-11-05"]);
+        expect(await erwerb(2026, 11)).toEqual({ kz89: 200_000, kz61: 38_000, belege: 2 });
+        expect(await erwerb(2026, 10)).toEqual({ kz89: 0, kz61: 0, belege: 0 });
+        expect(await erwerb(2027, 1)).toEqual({ kz89: 0, kz61: 0, belege: 0 });
+        expect((await abgleich.vatAbgleich({ year: 2026, month: 11 })).zeilen.filter((z) => z.journal !== z.quelle)).toEqual([]);
+      });
+    }
+  }
+
+  it("Erwerb ohne Lieferdatum: nach Belegdatum (#2139)", async () => {
+    await firma();
+    const id = await beleg({ datum: "2027-01-10", rc: "ig_erwerb", von: null, bis: null });
+    expect(await buchungstag(id)).toBe("2027-01-10");
+  });
 
   it("vor dem Stichjahr aus den Nebenbüchern: dieselbe Zuordnung", async () => {
     await firma({ journalAb: 2030 });

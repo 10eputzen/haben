@@ -165,8 +165,14 @@ export function MandateCard({ contactId, contactName, contactIban, isCustomer, m
           </div>
           <Field label="Kontoinhaber">{(control) => <input {...control} name="debtorName" required maxLength={70} defaultValue={contactName} />}</Field>
           <div className="form-row cols-2">
-            <Field label="IBAN">{(control) => <input {...control} name="debtorIban" required defaultValue={contactIban} className="mono" />}</Field>
-            <Field label="BIC (optional)">{(control) => <input {...control} name="debtorBic" className="mono" />}</Field>
+            <Field label="IBAN">
+              {(control) => (
+                <input {...control} name="debtorIban" required defaultValue={contactIban} className="mono" spellCheck={false} autoCapitalize="off" />
+              )}
+            </Field>
+            <Field label="BIC (optional)">
+              {(control) => <input {...control} name="debtorBic" className="mono" spellCheck={false} autoCapitalize="off" />}
+            </Field>
           </div>
           <label className="checkbox">
             <input type="checkbox" checked={migrated} onChange={(e) => setMigrated(e.target.checked)} />

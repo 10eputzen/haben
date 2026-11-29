@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datumFehler, emailFehler, monatFehler } from "./use-submit-check.ts";
+import { datumFehler, emailFehler, mitZeigen, monatFehler, zeigt, type Zeigen } from "./use-submit-check.ts";
 
 describe("datumFehler", () => {
   it("meldet ein leeres Feld", () => {
@@ -41,5 +41,27 @@ describe("emailFehler", () => {
 
   it("meldet, was der Server mit z.email() ablehnt", () => {
     for (const value of ["rechnung", "a@b", "a b@c.example"]) expect(emailFehler(value), value).toContain("E-Mail-Adresse");
+  });
+});
+
+describe("mitZeigen", () => {
+  type Key = "kunde" | "pos-1-menge" | "pos-2-menge" | "pos-3-menge";
+  const sichtbar = (shown: Zeigen<Key>) => (["kunde", "pos-1-menge", "pos-2-menge", "pos-3-menge"] as const).filter((key) => zeigt(shown, key));
+
+  it("zeigt vor dem ersten Druck nur die geprüften Schlüssel", () => {
+    expect(sichtbar(mitZeigen<Key>(false, ["pos-2-menge"]))).toEqual(["pos-2-menge"]);
+  });
+
+  // #2110: Eine danach angefügte Position (pos-3) meldet nicht sofort, nur weil sie beim Prüfen noch nicht da war
+  it("zeigt keine Schlüssel, die erst später dazukommen", () => {
+    expect(zeigt(mitZeigen<Key>(false, ["pos-2-menge"]), "pos-3-menge")).toBe(false);
+    expect(zeigt(mitZeigen<Key>({ nur: ["pos-1-menge"] }, ["pos-2-menge"]), "pos-3-menge")).toBe(false);
+  });
+
+  // #2110: „Als Artikel speichern“ an einer Position räumt die Fehler eines gescheiterten Festschreibens nicht ab
+  it("lässt sichtbare Fehler stehen", () => {
+    expect(sichtbar(mitZeigen<Key>({ ohne: [] }, ["pos-2-menge"]))).toEqual(["kunde", "pos-1-menge", "pos-2-menge", "pos-3-menge"]);
+    expect(sichtbar(mitZeigen<Key>({ ohne: ["kunde", "pos-2-menge"] }, ["pos-2-menge"]))).toEqual(["pos-1-menge", "pos-2-menge", "pos-3-menge"]);
+    expect(sichtbar(mitZeigen<Key>({ nur: ["pos-1-menge"] }, ["pos-2-menge"]))).toEqual(["pos-1-menge", "pos-2-menge"]);
   });
 });

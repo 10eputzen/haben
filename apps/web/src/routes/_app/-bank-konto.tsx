@@ -10,6 +10,7 @@ import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { importStatements, updateBankAccount } from "../../server/functions/bank.ts";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { Field } from "../../components/Field.tsx";
+import { Icon } from "../../components/Icon.tsx";
 import { UploadButton } from "../../components/UploadButton.tsx";
 import { ImportMeldungen, importMessages, type ImportMessage } from "../../components/BankImportMeldungen.tsx";
 import type { FintsZustand } from "../../components/FintsAbruf.tsx";
@@ -136,10 +137,7 @@ export function SearchBox({ initial }: { initial: string }) {
   }, [entwurf, suche, navigate]);
   return (
     <label className="search-box">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7" />
-        <path d="M20 20l-3.5-3.5" />
-      </svg>
+      <Icon name="search" size={16} />
       <span className="visually-hidden">Umsätze durchsuchen</span>
       <input type="search" placeholder="Suchen" value={entwurf ?? suche} onChange={(e) => setEntwurf(e.target.value)} />
     </label>

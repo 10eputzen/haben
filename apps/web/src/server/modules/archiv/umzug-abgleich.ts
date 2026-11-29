@@ -10,8 +10,9 @@ import { fastbillWaitingByYear } from "./fastbill-belege.ts";
 import { abgleichJahr } from "./umzug-abgleich-jahr.ts";
 import { legacyTaxSetFields } from "./sevdesk-steuerarten.ts";
 import { latestImportFor } from "./umzug-lauf.ts";
+import { versteuerungAbweichung, versteuerungHinweis } from "./sevdesk-versteuerung.ts";
 import { neutralKindOf } from "./umzug-umsatzsteuer.ts";
-import { reconciliationVoucherRows, reconciliationDatevRows, reconciliationSourceFiles } from "./umzug-abgleich-daten.ts";
+import { reconciliationVoucherRows, reconciliationDatevRows, reconciliationSourceFiles, reconciliationVatTaxations } from "./umzug-abgleich-daten.ts";
 
 /** Belege nur als Archiv: Summen und Steuer kommen aus ihrem DATEV-Buchungsstapel. */
 const ARCHIVE_ONLY_SOURCES = new Set<LegacySource>(["buchhaltungsbutler", "sevdesk-export"]);
@@ -50,6 +51,8 @@ async function reconciliationData() {
   const datevRows = await reconciliationDatevRows();
 
   const { bbFileIds, sevExportFileIds } = await reconciliationSourceFiles();
+  // Versteuerung laut den übermittelten Voranmeldungen aus sevDesk: Warnung, wenn sie von Haben abweicht (#472)
+  const versteuerungAbweichend = versteuerungAbweichung(await reconciliationVatTaxations(), versteuerung);
 
   // Ausgaben aus FastBill, die noch auf ihren Beleg warten, liegen nicht in lexoffice_vouchers: sonst sähe ein Jahr vollständig aus
   const fastbillWaiting = await fastbillWaitingByYear();
@@ -79,6 +82,7 @@ async function reconciliationData() {
     sevExportFileIds,
     fastbillWaiting,
     fastbillPartlyCanceled,
+    versteuerungAbweichend,
     years,
   };
 }
@@ -89,5 +93,11 @@ export type ReconciliationData = Awaited<ReturnType<typeof reconciliationData>>;
 export async function reconciliation() {
   const data = await reconciliationData();
   const years = [...data.years].sort((a, b) => b - a).map((year) => abgleichJahr(year, data));
-  return { versteuerung: data.versteuerung, rechtsform: data.company.rechtsform, years, lastImport: data.lastImport };
+  return {
+    versteuerung: data.versteuerung,
+    versteuerungHinweis: data.versteuerungAbweichend ? versteuerungHinweis(data.versteuerungAbweichend) : null,
+    rechtsform: data.company.rechtsform,
+    years,
+    lastImport: data.lastImport,
+  };
 }

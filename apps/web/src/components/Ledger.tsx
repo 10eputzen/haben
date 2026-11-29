@@ -120,14 +120,12 @@ export function BuchungLink({ id, date, children }: { id: string; date: string; 
   );
 }
 
-/** Herkünfte, die es nur in einer Rechtsform gibt: Pauschalen im Einzelunternehmen, die übrigen in GmbH und UG (docs/einrichtung.md) */
-const NUR_EINZELUNTERNEHMEN: readonly JournalSource[] = ["pauschale"];
-const NUR_KAPITALGESELLSCHAFT: readonly JournalSource[] = ["manuell", "eroeffnung", "ausschuettung"];
-
-/** Herkünfte für den Filter: ohne die der anderen Rechtsform, außer es gibt doch Buchungen damit */
-export function journalSourcesFor(gesellschaft: boolean, counts: Readonly<Record<string, number>>): JournalSource[] {
-  const fremd = gesellschaft ? NUR_EINZELUNTERNEHMEN : NUR_KAPITALGESELLSCHAFT;
-  return (Object.keys(JOURNAL_SOURCE) as JournalSource[]).filter((s) => !fremd.includes(s) || (counts[s] ?? 0) > 0);
+/**
+ * Herkünfte für die Auswahl über dem Journal: nur die, die im Monat vorkommen, in der Reihenfolge von JOURNAL_SOURCE;
+ * die gewählte bleibt stehen, auch wenn ein anderer Monat sie nicht hat (DESIGN.md › Filter über Listen)
+ */
+export function herkunftOptionen(counts: Readonly<Record<string, number>>, gewaehlt: JournalSource | undefined): JournalSource[] {
+  return (Object.keys(JOURNAL_SOURCE) as JournalSource[]).filter((s) => (counts[s] ?? 0) > 0 || s === gewaehlt);
 }
 
 /** Letzter Tag vor einem ausschließlichen Enddatum (YYYY-MM-DD) */

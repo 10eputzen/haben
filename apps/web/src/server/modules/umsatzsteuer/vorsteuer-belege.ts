@@ -68,8 +68,8 @@ export async function vorsteuerAusBelegen(period: VatPeriod, q: Db | Tx) {
         gespeicherterAnteil({ vorsteuerAbzug, vorsteuerAnteil }, satzAnteil),
       ),
     }));
-  // Innergemeinschaftlicher Erwerb ebenso, nach Belegdatum auch bei Ist-Versteuerung: Die Steuer entsteht mit Ausstellung
-  // der Rechnung, spätestens mit Ablauf des Folgemonats (§ 13 Abs. 1 Nr. 6 UStG), nicht mit der Zahlung
+  // Innergemeinschaftlicher Erwerb ebenso, nach dem Buchungstag auch bei Ist-Versteuerung: Die Steuer entsteht mit
+  // Ausstellung der Rechnung, spätestens mit Ablauf des Folgemonats (§ 13 Abs. 1 Nr. 6 UStG, #2139), nicht mit der Zahlung
   const igErwerb: IgErwerbSource[] = amounts
     .filter((a) => a.reverseCharge === "ig_erwerb")
     .map(({ privateShare, vorsteuerAbzug, vorsteuerAnteil, satzAnteil, reverseCharge: _rc, erstattetBezahltes: _e, sign, ...a }) => ({
@@ -111,7 +111,7 @@ async function belegBetraege(period: VatPeriod, q: Db | Tx) {
     reverseCharge: schema.documents.reverseCharge,
     category: belegKategorieSql(schema.documents.id, schema.documents.category),
   };
-  // Am Buchungstag wie das Journal: bei § 13b der Tag, an dem die Steuer entsteht (#2137), sonst das Belegdatum
+  // Am Buchungstag wie das Journal: bei § 13b und Erwerb der Tag, an dem die Steuer entsteht (#2137, #2139), sonst das Belegdatum
   const buchungstag = sql<string>`coalesce(${schema.journalEntries.date}, ${schema.documents.documentDate})`;
   const booked = await q
     .select({ ...documentColumns, date: buchungstag })

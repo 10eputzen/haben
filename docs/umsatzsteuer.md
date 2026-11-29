@@ -295,7 +295,7 @@ Die Zeilen erscheinen nur, wenn es solche Belege gibt oder du die Werte von Hand
 
 ### Innergemeinschaftlicher Erwerb
 
-Aus [Belegen mit innergemeinschaftlichem Erwerb](belege-ausland.md#innergemeinschaftlicher-erwerb--1a-ustg) nach **Belegdatum**, bei Ist- wie bei Soll-Versteuerung: Die Erwerbsteuer entsteht mit der Ausstellung der Rechnung, spätestens mit Ablauf des Monats nach dem Erwerb (§ 13 Abs. 1 Nr. 6 UStG), nicht mit der Zahlung.
+Aus [Belegen mit innergemeinschaftlichem Erwerb](belege-ausland.md#innergemeinschaftlicher-erwerb--1a-ustg) im Monat, in dem die Erwerbsteuer entsteht, bei Ist- wie bei Soll-Versteuerung: mit der Ausstellung der Rechnung, spätestens mit Ablauf des Monats nach dem Erwerb ([§ 13 Abs. 1 Nr. 6 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13.html)), nicht mit der Zahlung. Haben bucht den Beleg zu diesem Tag: meist das Belegdatum; kommt die Rechnung später als im Monat nach der Lieferung, das Ende dieses Monats nach der Lieferung (Datum bei **Leistung bis**, sonst bei **Leistung von**). Beispiel: Lieferung am 20.10., Rechnung vom 10.01.: Voranmeldung November. Ohne Lieferdatum bleibt es beim Belegdatum; bar oder privat bezahlte Belege, Gutschriften, Tage, an denen sich nicht buchen lässt, und schon gemeldete Monate wie bei [§ 13b](#-13b-als-leistungsempfänger).
 
 | Kz | Inhalt |
 | --- | --- |

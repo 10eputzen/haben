@@ -156,6 +156,7 @@ export function BankChangeForm({ data }: { data: Data }) {
                 onChange={(e) => setFrei(e.target.value)}
                 autoComplete="off"
                 spellCheck={false}
+                autoCapitalize="off"
                 placeholder="DE.."
                 aria-invalid={frei.trim() !== "" && !plausible}
               />

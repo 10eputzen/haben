@@ -1,10 +1,11 @@
 import {
   abziehbarerAnteil,
   abziehbareSteuer,
-  betrieblicherAnteil,
   dauerbelegFaellig,
+  dauerbelegPositionen,
   dauerbelegSummen,
   folgeTermin,
+  PRIVATENTNAHME,
   type BasisPoints,
   type Cents,
   type DauerbelegBetrag,
@@ -34,12 +35,16 @@ function erwarteteVorsteuer(
   vorlage: { category: string; amounts: DauerbelegBetrag[]; privateShare: Prozent; taxShown: boolean; kleinbetrag: boolean },
   anteil: BasisPoints,
 ): Cents {
+  // Die betriebliche Steuer steht in den Positionen der Vorlage (#1975): Bei Vorlagen der Zeit davor teilt sie der
+  // Privatanteil je Satz, wie die Buchung es tut (positionenAusSaetzen in @haben/core)
+  const positionen = dauerbelegPositionen(vorlage);
+  const entnahme = positionen.some((p) => p.category === PRIVATENTNAHME);
   if (vorlage.category === "einfuhrumsatzsteuer") {
-    return anteil === VOLLER_ABZUG && vorlage.privateShare === 0 ? dauerbelegSummen(vorlage.amounts).gross : 0;
+    return anteil === VOLLER_ABZUG && vorlage.privateShare === 0 && !entnahme ? dauerbelegSummen(vorlage.amounts).gross : 0;
   }
   // Eine Kleinbetragsrechnung gibt die Vorsteuer aus der Aufteilung des Endbetrags (§ 35 Abs. 1 UStDV, #1101)
   if (!vorlage.taxShown && !vorlage.kleinbetrag) return 0;
-  return vorlage.amounts.reduce((sum, a) => sum + abziehbareSteuer(betrieblicherAnteil(a.tax, vorlage.privateShare), anteil), 0);
+  return positionen.reduce((sum, p) => (p.category === PRIVATENTNAHME ? sum : sum + abziehbareSteuer(p.tax, anteil)), 0);
 }
 
 /** Höchstens so viele Termine je Vorlage; zwölf Monate mit monatlichem Intervall brauchen 13 */

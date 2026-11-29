@@ -150,9 +150,7 @@ export function ContactWeitereAngaben({
             />
           )}
         </Field>
-        <Field label="Leitweg-ID (öffentliche Auftraggeber)" hint="Nur bei Rechnungen an Behörden nötig; steht in deren Auftrag.">
-          {(control) => <input {...control} name="leitwegId" value={leitwegId} onChange={(e) => setLeitwegId(e.target.value)} className="mono" />}
-        </Field>
+        <LeitwegIdFeld value={leitwegId} onChange={setLeitwegId} />
         {/* Die Nummer, unter der uns der Kunde führt (#711); nicht die Lieferantennummer unter „Allgemein“, die meint die Gegenrichtung */}
         <Field
           label="Unsere Lieferantennummer bei diesem Kunden"
@@ -208,5 +206,24 @@ export function ContactWeitereAngaben({
         />
       </WeitereAngaben>
     </div>
+  );
+}
+
+/** Leitweg-ID für Rechnungen an öffentliche Auftraggeber, eine Kennung: ohne Autokorrektur (DESIGN.md, Felder) */
+function LeitwegIdFeld({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <Field label="Leitweg-ID" hint="Nur bei Rechnungen an Behörden und andere öffentliche Auftraggeber nötig; steht in deren Auftrag.">
+      {(control) => (
+        <input
+          {...control}
+          name="leitwegId"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="mono"
+          spellCheck={false}
+          autoCapitalize="off"
+        />
+      )}
+    </Field>
   );
 }

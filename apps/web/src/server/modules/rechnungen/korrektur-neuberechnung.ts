@@ -1,10 +1,10 @@
-import { computeInvoice, discountFromColumns, totalsFromTaxes, type InvoiceTotals } from "@haben/core";
+import { totalsFromTaxes, type InvoiceTotals } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { reductionProblem } from "./correction-checks.ts";
-import { lineInputOf } from "./invoice-drafts.ts";
 import { InvoiceError } from "./invoice-error.ts";
-import { correctionBasis, correctionTaxes, sameTaxRows, storeInvoiceTaxes } from "./invoice-taxes.ts";
+import { type correctionTaxes, sameTaxRows, storeInvoiceTaxes } from "./invoice-taxes.ts";
+import { korrekturAusGesamtstand } from "./korrektur-gesamtstand.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 
 /*
@@ -26,10 +26,7 @@ export interface CorrectionRecalculation {
 /** Neu gerechnete Werte einer Korrektur; null, wenn es keine Korrektur ist oder sich nichts geändert hat */
 export async function correctionRecalculation(tx: Tx, invoice: Invoice, rows: InvoiceLine[]): Promise<CorrectionRecalculation | null> {
   if (invoice.kind !== "korrektur" || !invoice.correctsId) return null;
-  const lines = rows.map((line) => ({ ...lineInputOf(line), ...(line.deductionOf ? { deductionOf: line.deductionOf } : {}) }));
-  const own = computeInvoice(lines, invoice.priceMode, discountFromColumns(invoice.discountPercent, invoice.discountAmount));
-  const basis = await correctionBasis(tx, invoice.correctsId);
-  const { calculation, taxes } = correctionTaxes(own, lines, invoice.priceMode, basis, invoice.currency, invoice.exchangeRate);
+  const { calculation, taxes } = await korrekturAusGesamtstand(tx, invoice, rows);
   const stored = await tx.select().from(schema.invoiceTaxes).where(eq(schema.invoiceTaxes.invoiceId, invoice.id));
   if (sameTaxRows(stored, taxes) && rows.every((line, i) => line.net === calculation.lineNets[i])) return null;
   return {
@@ -46,7 +43,8 @@ export const withRecalculatedNets = (rows: InvoiceLine[], recalculated: Correcti
 
 /**
  * Speichert die neu gerechneten Werte und prüft danach, was finalizeIssues auf dem alten Stand geprüft hat: Die Korrektur
- * muss weiter mindern, und sie darf die Rechnung nicht unter 0 mindern oder als unbezahlte ganz aufheben.
+ * muss weiter mindern, und sie darf die Rechnung nicht unter 0 oder unter den ausgebuchten Teil mindern oder als
+ * unbezahlte ganz aufheben.
  */
 export async function storeCorrectionRecalculation(tx: Tx, invoice: Invoice, original: Invoice, recalculated: CorrectionRecalculation): Promise<void> {
   const rows = await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoice.id)).orderBy(asc(schema.invoiceLines.position));

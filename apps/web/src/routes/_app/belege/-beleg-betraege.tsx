@@ -2,6 +2,7 @@ import { formatDecimal, formatEuro, isKapitalgesellschaft } from "@haben/core";
 import { BelegUmsatzsteuer } from "../../../components/BelegUmsatzsteuer.tsx";
 import { betragszeileAus } from "../../../lib/betragszeile.ts";
 import { Field } from "../../../components/Field.tsx";
+import { Icon } from "../../../components/Icon.tsx";
 import { VorsteuerAnteil, privatanteilHinweis, steuerSpalte } from "../../../components/VorsteuerAnteil.tsx";
 import { type AmountState, nextRowKey, type Rate } from "./-beleg-zeile.ts";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
@@ -183,7 +184,7 @@ function AmountRow({ f, row, index }: { f: DocumentFormState; row: AmountState; 
       )}
       <button
         type="button"
-        className="icon-btn"
+        className="btn btn-ghost btn-icon btn-danger"
         aria-label={`Zeile ${index + 1} entfernen`}
         disabled={rows.length === 1}
         onClick={() => {
@@ -191,9 +192,7 @@ function AmountRow({ f, row, index }: { f: DocumentFormState; row: AmountState; 
           setDirty(true);
         }}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        <Icon name="close" size={16} />
       </button>
     </div>
   );

@@ -4,7 +4,7 @@ import { InvoiceTabs } from "../../../../components/InvoiceTabs.tsx";
 import { formatDate } from "../../../../lib/format.ts";
 import { useBereichAktiv } from "../../../../lib/use-bereich.ts";
 import { getOverdue } from "../../../../server/functions/dunning.ts";
-import { fremdeStufe, fristText } from "./-mahnung-texte.ts";
+import { fremdeStufe, fristText, tageText } from "./-mahnung-texte.ts";
 
 export const Route = createFileRoute("/_app/rechnungen/mahnwesen/")({
   loader: () => getOverdue(),
@@ -50,7 +50,8 @@ function DunningPage() {
                 </div>
                 <div>{invoice.customer}</div>
                 <div className="small">
-                  {daysOverdue(invoice.dueDate, today)} Tage
+                  {tageText(daysOverdue(invoice.dueDate, today))}
+                  <span className="overdue-word"> überfällig</span>
                   <div className="muted">fällig {formatDate(invoice.dueDate)}</div>
                 </div>
                 <div className="num">{formatEuro(invoice.open)}</div>

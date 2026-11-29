@@ -9,6 +9,7 @@ import { customTaxSetId } from "./sevdesk-steuerarten.ts";
 import { latestFileStateSql } from "./dateistand.ts";
 import { WITHOUT_RECEIPT } from "./umzug-belege.ts";
 import { ohneSevdeskExportBelegbildSql } from "./sevdesk-export-abgleich.ts";
+import type { SevVatTaxation } from "./sevdesk-versteuerung.ts";
 
 const TAX_TYPE = sql<string | null>`${taxTypeOf("lexoffice_vouchers")}`;
 const TAX_SUB_TYPE = sql<string | null>`lexoffice_vouchers.raw->'taxConditions'->>'taxSubType'`;
@@ -79,4 +80,20 @@ export async function reconciliationSourceFiles() {
   const sevExportFileIds = new Set(sevExportImports.flatMap((i) => i.progress.sevdeskExport?.stackFileIds ?? []));
 
   return { bbFileIds, sevExportFileIds };
+}
+
+/** Versteuerung der aus sevDesk übernommenen Voranmeldungen, auch ohne Angabe: Welche gilt, entscheidet die jüngste je Zeitraum */
+export async function reconciliationVatTaxations(): Promise<SevVatTaxation[]> {
+  return db
+    .select({
+      year: schema.legacyVatReports.year,
+      month: schema.legacyVatReports.month,
+      periodText: schema.legacyVatReports.periodText,
+      submittedAt: schema.legacyVatReports.submittedAt,
+      actualTaxation: schema.legacyVatReports.actualTaxation,
+      corrected: schema.legacyVatReports.corrected,
+      externalId: schema.legacyVatReports.externalId,
+    })
+    .from(schema.legacyVatReports)
+    .where(eq(schema.legacyVatReports.source, "sevdesk"));
 }

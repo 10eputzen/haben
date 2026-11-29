@@ -230,7 +230,13 @@ export function RecurringLineRow(props: RowProps) {
       <LineNumbers {...props} />
       <LineAmount label={amountLabel}>{p.valid ? formatEuro(lineAmount(p.quantity, p.unitPrice)) : "–"}</LineAmount>
       <div className="line-actions">
-        <button type="button" className="icon-btn" aria-label={`Position ${index + 1} entfernen`} disabled={!removable} onClick={remove}>
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon btn-danger"
+          aria-label={`Position ${index + 1} entfernen`}
+          disabled={!removable}
+          onClick={remove}
+        >
           <Icon name="close" size={16} />
         </button>
         <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={lineLayoutActions(line, update)} ghost />

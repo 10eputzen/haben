@@ -1,4 +1,4 @@
-/* Suchfeld einer Liste, dessen Suche nach einer Pause in die Adresse kommt (Bank, Belegliste) */
+/* Suchfeld einer Liste, dessen Suche nach einer Pause in die Adresse kommt (Bank, Belegliste, Filter über Listen in ListenFilter.tsx) */
 
 type Ort = { pathname: string; search: { suche?: unknown } };
 

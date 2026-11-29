@@ -1327,9 +1327,8 @@ test("Anzeige nach Rechtsform: nichts, was es nur im Einzelunternehmen gibt", as
 
   // Pauschalen gibt es nur im Einzelunternehmen, also auch keine Herkunft „Pauschale“ im Journal
   await go("/buchungen");
-  const herkunft = page.getByRole("group", { name: "Herkunft" });
-  await expect(herkunft.getByRole("button", { name: /^Manuell/ })).toBeVisible();
-  await expect(herkunft.getByRole("button", { name: /^Pauschale/ })).toHaveCount(0);
+  const herkunft = page.getByRole("search", { name: "Buchungen filtern" }).getByLabel("Herkunft").locator("option");
+  await expect(herkunft.filter({ hasText: /^Pauschale/ })).toHaveCount(0);
 
   // Aus eigenem Geld bezahlt: bei der GmbH das Verrechnungskonto, keine Privateinlage
   await go("/dauerbelege/neu");

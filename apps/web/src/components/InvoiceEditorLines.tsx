@@ -270,9 +270,12 @@ function LineTitle({
   );
 }
 
-/** Als Artikel speichern und Entfernen */
+/**
+ * Als Artikel speichern und Entfernen. Steht die Position schon im Katalog, fehlt „Als Artikel speichern“; stimmt sie
+ * nicht, meldet der Knopf die Fehler an ihren Feldern (DESIGN.md, Gesperrte Knöpfe)
+ */
 function LineActions({ editor, line, index, p }: { editor: InvoiceEditorModel; line: LineState; index: number; p: InvoiceEditorModel["parsed"][number] }) {
-  const { articles, busy, grossPrices, lines, setDirty, setLines, storeAsArticle, updateLine } = editor;
+  const { articles, busy, grossPrices, lines, pruefePosition, setDirty, setLines, storeAsArticle, updateLine } = editor;
   const inCatalog = articles.some(
     (a) =>
       sameText(a.description, p.description) &&
@@ -284,31 +287,20 @@ function LineActions({ editor, line, index, p }: { editor: InvoiceEditorModel; l
   );
   return (
     <div className="line-actions">
-      <button
-        type="button"
-        className="icon-btn icon-btn-plain"
-        aria-label={`Position ${index + 1} als Artikel speichern`}
-        title={inCatalog ? "Steht schon im Artikelkatalog" : "Als Artikel speichern"}
-        disabled={busy || !p.valid || inCatalog}
-        onClick={() => storeAsArticle(p)}
-      >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
+      {!inCatalog && (
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon"
+          aria-label={`Position ${index + 1} als Artikel speichern`}
+          disabled={busy}
+          onClick={() => pruefePosition(line.key) && storeAsArticle(p)}
         >
-          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-        </svg>
-      </button>
+          <Icon name="bookmark" size={16} />
+        </button>
+      )}
       <button
         type="button"
-        className="icon-btn"
+        className="btn btn-ghost btn-icon btn-danger"
         aria-label={`Position ${index + 1} entfernen`}
         disabled={lines.length === 1}
         onClick={() => {
@@ -316,9 +308,7 @@ function LineActions({ editor, line, index, p }: { editor: InvoiceEditorModel; l
           setDirty(true);
         }}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        <Icon name="close" size={16} />
       </button>
       <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={lineLayoutActions(line, (patch) => updateLine(line.key, patch))} ghost />
     </div>

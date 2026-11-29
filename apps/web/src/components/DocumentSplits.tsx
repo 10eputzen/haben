@@ -2,6 +2,7 @@ import { allocateSplitTax, formatDecimal, formatEuro, parseEuro, type ExpenseCat
 import { CategoryCombobox } from "./CategoryCombobox.tsx";
 import { EigenesKontoWahl, passendesKonto, type OwnAccountChoice } from "./EigenesKontoWahl.tsx";
 import { Field } from "./Field.tsx";
+import { Icon } from "./Icon.tsx";
 
 /*
  * Aufteilung eines Belegs auf mehrere Kategorien (#271): Zeilen mit Kategorie, Steuersatz und Netto. Die Vorsteuer je
@@ -18,19 +19,35 @@ export interface SplitRowState {
   net: string;
   /** Eigenes Sachkonto der Zeile (#270); leer = das Konto der Kategorie */
   ownAccountId: string;
+  /** Beschreibung der Position, etwa aus Auslesung oder E-Rechnung (#1975); das Formular zeigt sie nicht, trägt sie aber mit */
+  description: string;
 }
 
 let nextSplitKey = 1;
 
-export function splitRow(category: ExpenseCategory | "", taxRate: Rate, net: string, ownAccountId = ""): SplitRowState {
-  return { key: nextSplitKey++, category, taxRate, net, ownAccountId };
+export function splitRow(category: ExpenseCategory | "", taxRate: Rate, net: string, ownAccountId = "", description = ""): SplitRowState {
+  return { key: nextSplitKey++, category, taxRate, net, ownAccountId, description };
 }
 
 /** Eingegebene Zeilen als Daten; null, wenn eine Zeile noch keine Kategorie oder kein lesbares Netto hat */
-export function parseSplitRows(rows: SplitRowState[]): { category: ExpenseCategory; taxRate: Rate; net: number; ownAccountId: string | null }[] | null {
-  const parsed = rows.map((row) => ({ category: row.category, taxRate: row.taxRate, net: parseEuro(row.net || "0"), ownAccountId: row.ownAccountId || null }));
+export function parseSplitRows(
+  rows: SplitRowState[],
+): { category: ExpenseCategory; taxRate: Rate; net: number; ownAccountId: string | null; description: string }[] | null {
+  const parsed = rows.map((row) => ({
+    category: row.category,
+    taxRate: row.taxRate,
+    net: parseEuro(row.net || "0"),
+    ownAccountId: row.ownAccountId || null,
+    description: row.description,
+  }));
   if (parsed.some((p) => p.category === "" || p.net === null)) return null;
-  return parsed.map((p) => ({ category: p.category as ExpenseCategory, taxRate: p.taxRate, net: p.net!, ownAccountId: p.ownAccountId }));
+  return parsed.map((p) => ({
+    category: p.category as ExpenseCategory,
+    taxRate: p.taxRate,
+    net: p.net!,
+    ownAccountId: p.ownAccountId,
+    description: p.description,
+  }));
 }
 
 const percent = (rate: number) => `${rate / 100} %`;
@@ -80,7 +97,7 @@ export function DocumentSplits({
       </p>
       {rows.map((row, index) => (
         <div className="document-split-row" key={row.key}>
-          <Field label="Kategorie" error={error("kategorie", row.key)}>
+          <Field label={`Kategorie Zeile ${index + 1}`} error={error("kategorie", row.key)}>
             {(control) => (
               <CategoryCombobox
                 {...control}
@@ -118,14 +135,12 @@ export function DocumentSplits({
           </Field>
           <button
             type="button"
-            className="icon-btn"
+            className="btn btn-ghost btn-icon btn-danger"
             aria-label={`Zeile ${index + 1} der Aufteilung entfernen`}
             disabled={rows.length <= 2}
             onClick={() => onChange(rows.filter((r) => r.key !== row.key))}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <Icon name="close" size={16} />
           </button>
           <EigenesKontoWahl
             accounts={ownAccounts}

@@ -63,7 +63,17 @@ function Beteiligung({ p, i, set, fehler }: Zeile) {
   return (
     <div className="form-row cols-3">
       <Field label={<Label text="Identifikationsnummer oder Steuernummer" i={i} />} hint="11 oder 13 Ziffern" error={fehler("nummer")}>
-        {(control) => <input {...control} inputMode="numeric" value={p.nummer} onChange={(e) => set({ nummer: e.target.value })} required />}
+        {(control) => (
+          <input
+            {...control}
+            inputMode="numeric"
+            value={p.nummer}
+            onChange={(e) => set({ nummer: e.target.value })}
+            required
+            spellCheck={false}
+            autoCapitalize="off"
+          />
+        )}
       </Field>
       <Field label={<Label text="Beteiligung in Euro" i={i} />} error={fehler("beteiligung")}>
         {(control) => <input {...control} inputMode="decimal" value={p.beteiligung} onChange={(e) => set({ beteiligung: e.target.value })} required />}
