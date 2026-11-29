@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, type Ref, useRef } from "react";
 
 /**
  * Knopf, der eine Datei hochlädt, statt sie in ein Formular zu legen (Belege, Kontoauszüge, Anhänge, Logo).
@@ -18,6 +18,7 @@ export function UploadButton({
   disabled,
   className = "btn",
   inputLabel,
+  knopfRef,
   "aria-describedby": describedBy,
 }: {
   children: ReactNode;
@@ -30,12 +31,14 @@ export function UploadButton({
   className?: string;
   /** Name des Eingabefelds, etwa „Kontoauszugsdateien“ */
   inputLabel: string;
+  /** Der sichtbare Knopf, etwa um ihn zu fokussieren; das Eingabefeld dahinter bleibt verborgen */
+  knopfRef?: Ref<HTMLButtonElement>;
   "aria-describedby"?: string | undefined;
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" className={className} disabled={disabled} aria-describedby={describedBy} onClick={() => input.current?.click()}>
+      <button ref={knopfRef} type="button" className={className} disabled={disabled} aria-describedby={describedBy} onClick={() => input.current?.click()}>
         {children}
       </button>
       <input

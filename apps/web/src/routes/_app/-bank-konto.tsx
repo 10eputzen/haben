@@ -218,6 +218,8 @@ export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "ac
   /** Konto für die nächste Wahl über das Menü einer Karte */
   const [ziel, setZiel] = useState<string | null>(null);
   const zielEingabe = useRef<HTMLInputElement>(null);
+  /** Knopf „Datei importieren“ im Kopf der Seite, für den Fokus aus der Schnellsuche */
+  const kopf = useRef<HTMLButtonElement>(null);
   /** Konto eines Zahlungsdienstleisters mit bekanntem Format: erst der Dialog mit der Anleitung (#2008) */
   const [mitAnleitung, setMitAnleitung] = useState<{ id: string; name: string; weg: DateiWeg } | null>(null);
 
@@ -256,9 +258,11 @@ export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "ac
       setZiel(kontoId);
       zielEingabe.current?.click();
     },
+    /** Fokus auf „Datei importieren“, etwa für „Umsätze importieren“ aus der Schnellsuche (#1052) */
+    fokussieren: () => kopf.current?.focus(),
     /** Knopf „Datei importieren“ im Kopf, mit seinem Eingabefeld */
     knopf: (
-      <UploadButton multiple accept={DATEIEN} disabled={busy} inputLabel="Kontoauszugsdateien" onFiles={(files) => importieren(files, null)}>
+      <UploadButton knopfRef={kopf} multiple accept={DATEIEN} disabled={busy} inputLabel="Kontoauszugsdateien" onFiles={(files) => importieren(files, null)}>
         {busy ? "Importiere …" : "Datei importieren"}
       </UploadButton>
     ),

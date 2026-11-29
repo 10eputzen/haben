@@ -1,10 +1,12 @@
 import { formatEuro } from "@haben/core";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import { amazonMenuePunkt } from "../../components/AmazonAbruf.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
 import { Status } from "../../components/Status.tsx";
 import type { Kontokarte } from "../../lib/kontenkarten.ts";
+import type { KontoAbruf } from "./-bank-abruf.tsx";
 import type { Data } from "./-bank-daten.ts";
 
 /*
@@ -247,4 +249,43 @@ export function Kartenleiste(props: Props) {
       <KontenKlein {...props} />
     </>
   );
+}
+
+/** Punkte im Menü `⋯` einer Karte (#1951): Abruf oder Datei, Name und Zweck, die Verbindung, zuletzt alle Verbindungen */
+export function kartenAktionen(
+  karte: Kontokarte | "alle",
+  {
+    abruf,
+    dateiFuer,
+    nameUndZweck,
+    zuVerbindungen,
+    hatVerbindungen,
+    amazon,
+  }: {
+    abruf: KontoAbruf;
+    dateiFuer: (id: string) => void;
+    nameUndZweck: (id: string) => void;
+    zuVerbindungen: () => void;
+    hatVerbindungen: boolean;
+    /** „Amazon Datenabruf“ an den Amazon-Karten, sobald der Zugang eingerichtet ist (#1947) */
+    amazon: { konten: Set<string>; starten: (wo: "abschnitt" | "seite") => void; laeuft: boolean } | null;
+  },
+): ActionMenuItem[] {
+  const alle: ActionMenuItem = { key: "verbindungen", label: "Alle Verbindungen", trenner: true, onSelect: zuVerbindungen };
+  if (karte === "alle")
+    return [
+      ...(hatVerbindungen ? [{ key: "abrufen", label: "Alle abrufen", disabled: abruf.beschaeftigt, onSelect: () => void abruf.alleAbrufen() }] : []),
+      { ...alle, trenner: hatVerbindungen },
+    ];
+  const z = karte.zugang;
+  const amazonKarte = amazon?.konten.has(karte.id) ?? false;
+  return [
+    ...(amazonKarte && amazon ? [amazonMenuePunkt(amazon)] : []),
+    z
+      ? { key: "abrufen", label: "Jetzt abrufen", disabled: !abruf.abrufbar(z).geht, onSelect: () => void abruf.abrufen(z) }
+      : { key: "datei", label: "Datei importieren", onSelect: () => dateiFuer(karte.id) },
+    { key: "name", label: "Name und Zweck …", onSelect: () => nameUndZweck(karte.id) },
+    ...(z ? [{ key: "zugang", label: "Verbindung bearbeiten", onSelect: () => (z.art === "enablebanking" ? zuVerbindungen() : abruf.zugangAendern(z)) }] : []),
+    alle,
+  ];
 }

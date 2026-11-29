@@ -7,7 +7,7 @@ description: >-
 
 # Suchen
 
-Die Schnellsuche findet von jeder Seite aus Seiten, Einstellungen und Einträge von Kontakten, Rechnungen und Belegen über Bankumsätze und Buchungen bis zu Meldungen und dem Umzugsarchiv.
+Die Schnellsuche findet von jeder Seite aus Seiten, Einstellungen und Einträge von Kontakten, Rechnungen und Belegen über Bankumsätze und Buchungen bis zu Meldungen und dem Umzugsarchiv. Formulare wie **Neue Rechnung** öffnet sie über [Aktionen](#aktionen).
 
 ## Öffnen
 
@@ -42,10 +42,22 @@ Seiten erscheinen sofort, Daten ab zwei Zeichen. Je Bereich stehen bis zu fünf 
 
 **Daten** wie `14.11.2026` oder `2026-11-14` treffen das Datum in jeder Gruppe, die oben „Datum“ nennt.
 
+## Aktionen
+
+Ab zwei Zeichen stehen unter den Seiten bis zu drei Aktionen, etwa **Neue Rechnung**, **Beleg hochladen** oder **Umsätze importieren**. Du findest sie über das, was du anlegen willst, und Wörter wie „neu“, „anlegen“, „erstellen“, „erfassen“, „hochladen“ oder „importieren“, zum Beispiel mit „kontakt anlegen“.
+
+Eine Aktion öffnet nur das Formular, gespeichert oder gesendet wird nichts:
+
+- **Neue Rechnung**, **Neue wiederkehrende Rechnung**, **Neues Angebot**, **Neuer Kontakt**, **Neuer Dauerbeleg**, **Buchung erfassen**, **Anlage übernehmen** und **Mitarbeiter anlegen** öffnen ihre Seite zum Anlegen.
+- **Neuer Artikel**, **Neuer Textbaustein** und **Neuer Zeiteintrag** öffnen das Formular über ihrer Liste.
+- **Beleg hochladen** und **Umsätze importieren** setzen den Fokus auf **Dateien auswählen** bzw. **Datei importieren**. Die Datei wählst du dann selbst, mit `Enter` oder einem Klick.
+
+Aktionen für [ausgeblendete Bereiche](einrichtung.md#bereiche-ausblenden) fehlen; ohne „Rechnungen schreiben“ auch **Neue Rechnung**. Ist die Seite schon offen, fallen bei Belegen, Bankumsätzen und Zeiteinträgen die gesetzten Filter weg; ein Formular, das du gerade ausfüllst, bleibt stehen.
+
 ## Zuletzt angesehen
 
 Ohne Eingabe zeigt die Suche die zuletzt geöffneten Kontakte, Rechnungen, Angebote und Belege, bis zu acht, und darunter die Seiten. Gemerkt werden sie nur in deinem Browser, getrennt je Instanz und Rolle; Haben prüft beim Anzeigen erneut, ob du sie sehen darfst.
 
 ## Steuerberatung
 
-Der [Zugang für die Steuerberatung](steuerberatung.md) findet nur, was er auch sonst lesen darf: die Seiten seiner Navigation, festgeschriebene Rechnungen, alle Belege (auch ungebuchte), Buchungen und Sachkonten. Kontakte, Angebote, Rechnungsentwürfe, Bankumsätze, Mitarbeiter und das Umzugsarchiv erscheinen nicht, auch nicht unter „Zuletzt angesehen“.
+Der [Zugang für die Steuerberatung](steuerberatung.md) findet nur, was er auch sonst lesen darf: die Seiten seiner Navigation, festgeschriebene Rechnungen, alle Belege (auch ungebuchte), Buchungen und Sachkonten. Kontakte, Angebote, Rechnungsentwürfe, Bankumsätze, Mitarbeiter und das Umzugsarchiv erscheinen nicht, auch nicht unter „Zuletzt angesehen“, und Aktionen gibt es für ihn keine.

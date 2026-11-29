@@ -12,8 +12,12 @@ import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { ContactCombobox, type ContactChoice } from "../../../components/ContactCombobox.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
+import { neuParam, useNeuAusAdresse } from "../../../lib/use-neu-aus-adresse.ts";
+import { z } from "zod/mini";
 
 export const Route = createFileRoute("/_app/textbausteine/")({
+  // neu=1: „Neuer Textbaustein“ aus der Schnellsuche (#1052)
+  validateSearch: z.object({ neu: neuParam }),
   loader: () => getTextBlocks(),
   head: () => ({ meta: [{ title: "Textbausteine · Haben" }] }),
   component: TextBlocksPage,
@@ -186,16 +190,14 @@ function TextBlocksPage() {
   }
 
   const formOpen = creating || editing !== null;
+  const neu = () => {
+    setEditing(null);
+    setCreating(true);
+    setNotice(null);
+  };
+  useNeuAusAdresse(neu, formOpen);
   const newButton = (
-    <button
-      type="button"
-      className="btn btn-primary"
-      onClick={() => {
-        setEditing(null);
-        setCreating(true);
-        setNotice(null);
-      }}
-    >
+    <button type="button" className="btn btn-primary" onClick={neu}>
       Neuer Textbaustein
     </button>
   );

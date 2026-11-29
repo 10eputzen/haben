@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { RefObject } from "react";
-import type { PaletteItem, PaletteSection, PaletteStatus } from "../lib/befehlspalette.ts";
+import { DATEN_AB_ZEICHEN, type PaletteItem, type PaletteSection, type PaletteStatus } from "../lib/befehlspalette.ts";
 import { TransactionStatus } from "./BankStatus.tsx";
 import { DocumentStatus } from "./DocumentStatus.tsx";
 import { Icon } from "./Icon.tsx";
@@ -29,7 +29,13 @@ export function PaletteListbox({ baseId, listboxId, sections, loading, query, sa
   return (
     <div className="cmd-list">
       {sections.length === 0 && (
-        <p className="cmd-empty">{loading ? "Suche läuft …" : query.length < 2 ? "Mindestens 2 Zeichen für die Datensuche." : "Keine Treffer gefunden."}</p>
+        <p className="cmd-empty">
+          {loading
+            ? "Suche läuft …"
+            : query.length < DATEN_AB_ZEICHEN
+              ? `Mindestens ${DATEN_AB_ZEICHEN} Zeichen für die Datensuche.`
+              : "Keine Treffer gefunden."}
+        </p>
       )}
       <div
         id={listboxId}

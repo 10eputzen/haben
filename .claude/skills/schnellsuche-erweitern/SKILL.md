@@ -1,6 +1,6 @@
 ---
 name: "schnellsuche-erweitern"
-description: "Die Schnellsuche (Befehlspalette, Strg+K) von Haben um eine Gruppe erweitern oder eine ändern, wenn ein neues Objekt oder Feld durchsuchbar werden soll."
+description: "Die Schnellsuche (Befehlspalette, Strg+K) von Haben um eine Gruppe erweitern oder eine ändern, wenn ein neues Objekt oder Feld durchsuchbar werden soll, oder um eine Aktion wie „Neue Rechnung“."
 ---
 
 # Schnellsuche erweitern
@@ -19,6 +19,13 @@ Was die Schnellsuche findet und warum, steht in `docs/suche.md` und `docs/archit
 8. **Treffer:** in `lib/befehlspalette-stufe2.ts` (Stufe-1-Gruppen in `lib/befehlspalette.ts`) mit Titel, Kontext in `meta` und Ziel. Bezeichnungen statt gespeicherter Schlüssel (`PAUSCHALE_LABEL`, `ELSTER_KIND_LABEL` …).
 9. **Zustand:** Hat das Objekt einen Zustand, kommt er aus der Status-Komponente, die auch seine Seite nutzt (`TransactionStatus`, `VatStatus`, `RecurringInvoiceStatus` …): als `status` am Treffer (`PaletteStatus` in `lib/befehlspalette.ts`) und gezeigt in `LinkStatus` in `components/PaletteListbox.tsx`. Zeigt die Seite den Zustand nur inline, ihn erst als eigene Komponente herausziehen und auf der Seite nutzen. Ohne Zustand kein Status. Am Handy steht das Statuswort **immer am Ende** (`DESIGN.md`, Status › Anordnung).
 10. **Alle anzeigen:** nur, wo die Liste `?suche=` kennt und dieselben Treffer zeigt; `to` und, wenn nötig, `moreSearch` an der Gruppe; eine neue Liste kommt in `MoreTarget` (`lib/befehlspalette.ts`).
+
+## Neue Aktion
+
+1. **Eintrag** in `AKTIONEN` (`lib/aktionen.ts`): `seite` ist der Menüpunkt aus `NAV_GROUPS`, dessen Sichtbarkeit (Rechtsform, Mitarbeiter, ausgeblendete Bereiche) die Aktion übernimmt; die Steuerberatung bekommt nie eine; `bereich` nur für einen Bereich ohne Menüpunkt wie `rechnungserstellung`. `woerter`: Objekt, Synonyme und Verben.
+2. **Ziel:** die Route „neu“ der Seite. Hat sie keine, öffnet die Seite ihr Formular mit `?neu=1`: `neu: neuParam` in `validateSearch` und `useNeuAusAdresse` aus `lib/use-neu-aus-adresse.ts` mit derselben Funktion wie ihr Knopf „Neu …“. Bei einem Upload nur der Fokus auf den Knopf (`knopfRef` an `UploadButton`); den Dateidialog öffnet nur ein Klick.
+3. **Nie** etwas, das speichert, festschreibt, sendet, löscht, storniert oder mahnt (#1052).
+4. **Tests und Doku:** `lib/aktionen.test.ts` für Suchwörter und Sichtbarkeit, bei neuem `?neu=1` der Ablauf in `e2e/befehlspalette.spec.ts`; die Liste unter „Aktionen“ in `docs/suche.md`.
 
 ## Tests
 

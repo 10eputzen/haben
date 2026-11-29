@@ -10,8 +10,12 @@ import type { Notice } from "../../../lib/use-action.ts";
 import { archiveArticle, getArticles } from "../../../server/functions/articles.ts";
 import { getUnits } from "../../../server/functions/units.ts";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
+import { neuParam, useNeuAusAdresse } from "../../../lib/use-neu-aus-adresse.ts";
+import { z } from "zod/mini";
 
 export const Route = createFileRoute("/_app/artikel/")({
+  // neu=1: „Neuer Artikel“ aus der Schnellsuche (#1052)
+  validateSearch: z.object({ neu: neuParam }),
   loader: async () => {
     const [articles, units] = await Promise.all([getArticles(), getUnits()]);
     return { articles, units: units.filter((unit) => !unit.archivedAt).map((unit) => unit.label) };
@@ -45,16 +49,14 @@ function ArticlesPage() {
   }
 
   const formOpen = creating || editing !== null;
+  const neu = () => {
+    setEditing(null);
+    setCreating(true);
+    setNotice(null);
+  };
+  useNeuAusAdresse(neu, formOpen);
   const newButton = (
-    <button
-      type="button"
-      className="btn btn-primary"
-      onClick={() => {
-        setEditing(null);
-        setCreating(true);
-        setNotice(null);
-      }}
-    >
+    <button type="button" className="btn btn-primary" onClick={neu}>
       Neuer Artikel
     </button>
   );

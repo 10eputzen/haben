@@ -13,6 +13,7 @@ import type { Notice } from "../../lib/use-action.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import { getServiceEntries, removeServiceEntry } from "../../server/functions/leistungen.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
+import { neuParam, useNeuAusAdresse } from "../../lib/use-neu-aus-adresse.ts";
 
 const searchSchema = z.object({
   kunde: z.uuid().optional(),
@@ -21,6 +22,8 @@ const searchSchema = z.object({
   stand: z.enum(["offen", "abgerechnet", "nicht-abrechenbar"]).optional(),
   projekt: z.string().max(200).optional(),
   taetigkeit: z.string().max(200).optional(),
+  /** „Neuer Zeiteintrag“ aus der Schnellsuche (#1052) */
+  neu: neuParam,
 });
 
 type Search = z.infer<typeof searchSchema>;
@@ -64,6 +67,7 @@ function ServiceEntriesPage() {
     setBilling(form === "billing");
     setNotice(null);
   };
+  useNeuAusAdresse(() => openForm("creating"), formOpen);
   const newButton = (
     <button type="button" className="btn btn-primary" onClick={() => openForm("creating")}>
       Neuer Eintrag

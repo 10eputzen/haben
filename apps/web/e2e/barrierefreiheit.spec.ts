@@ -807,6 +807,11 @@ test("Befehlspalette: Strg+K, Tastatursteuerung, Fokus-Rückgabe und axe hell, d
   await page.keyboard.press("Home");
   expect(await input.getAttribute("aria-activedescendant")).toBe(davor);
 
+  // Aktionen (#1052) mit derselben Trefferzeile wie Seiten und Daten
+  await input.fill("neu");
+  await expect(dialog.getByRole("group", { name: "Aktionen" }).getByRole("option")).toHaveCount(3);
+  expect(await axe(page), "Befehlspalette mit Aktionen").toEqual([]);
+
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(uebersicht).toBeFocused();
@@ -830,6 +835,9 @@ test("Befehlspalette: Strg+K, Tastatursteuerung, Fokus-Rückgabe und axe hell, d
   await expect(alle).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   expect(await axe(page), "Befehlspalette am Handy").toEqual([]);
+  await input.fill("neu");
+  await expect(dialog.getByRole("group", { name: "Aktionen" }).getByRole("option")).toHaveCount(3);
+  expect(await axe(page), "Befehlspalette mit Aktionen am Handy").toEqual([]);
 });
 
 /* Review #1470: Die Aufklappköpfe (`.est-block > summary`) der Jahreserklärung am Handy: Titel und Kurztext überlappen nicht und ragen nicht aus ihrer Box */

@@ -1,6 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { type KeyboardEvent as ReactKeyboardEvent, type RefObject, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { buildPageSection, buildRemoteSections, type PaletteItem, statusMessage } from "../lib/befehlspalette.ts";
+import { sichtbareAktionen } from "../lib/aktionen.ts";
+import { buildActionSection, buildPageSection, DATEN_AB_ZEICHEN, buildRemoteSections, type PaletteItem, statusMessage } from "../lib/befehlspalette.ts";
 import { moveActive } from "../lib/combobox.ts";
 import { type EigeneSeiteNav, sichtbareNavSeiten } from "../lib/navigation.ts";
 import { type CommandPaletteResult, searchCommandPalette } from "../server/functions/search.ts";
@@ -42,7 +43,7 @@ function useRemotePaletteSearch(open: boolean, trimmed: string) {
   }, []);
 
   useEffect(() => {
-    if (!open || trimmed.length < 2) {
+    if (!open || trimmed.length < DATEN_AB_ZEICHEN) {
       resetRemote();
       return;
     }
@@ -222,14 +223,20 @@ function usePaletteSections(
     () => sichtbareNavSeiten({ inhaber, gesellschaft, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly }),
     [inhaber, gesellschaft, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly],
   );
+  const aktionen = useMemo(
+    () => sichtbareAktionen({ inhaber, gesellschaft, hatMitarbeiter, ausgeblendet }),
+    [inhaber, gesellschaft, hatMitarbeiter, ausgeblendet],
+  );
   const sections = useMemo(() => {
     const pageSection = buildPageSection(pages, trimmed);
+    const actionSection = buildActionSection(aktionen, trimmed);
     return [
       ...(trimmed === "" && recent.length > 0 ? [{ id: "zuletzt", label: "Zuletzt angesehen", items: recent }] : []),
       ...(pageSection ? [pageSection] : []),
+      ...(actionSection ? [actionSection] : []),
       ...(remote ? buildRemoteSections(remote, inhaber) : []),
     ];
-  }, [pages, trimmed, remote, inhaber, recent]);
+  }, [pages, aktionen, trimmed, remote, inhaber, recent]);
   const items = useMemo(() => sections.flatMap((section) => section.items), [sections]);
   return { sections, items, loading, resetRemote };
 }

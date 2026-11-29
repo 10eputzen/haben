@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useId, useState, type DragEvent } from "react";
+import { useId, useState, type DragEvent, type Ref } from "react";
 import { errorMessage } from "../lib/format.ts";
 import { uploadDocuments } from "../server/functions/documents.ts";
 import { Icon } from "./Icon.tsx";
@@ -9,8 +9,8 @@ import { UploadButton } from "./UploadButton.tsx";
 /** Dateien, die Haben als Beleg annimmt (documentFileProblem); auch für „Beleg duplizieren“ */
 export const BELEG_DATEITYPEN = "application/pdf,image/jpeg,image/png,image/webp,image/heic,.xml,application/xml,text/xml";
 
-/** Ablagefläche für Belege: Ziehen und Ablegen, Dateiauswahl oder Kamera (Handy). */
-export function DocumentUpload({ aiAvailable }: { aiAvailable: boolean }) {
+/** Ablagefläche für Belege: Ziehen und Ablegen, Dateiauswahl oder Kamera (Handy). `knopfRef` zeigt auf „Dateien auswählen“. */
+export function DocumentUpload({ aiAvailable, knopfRef }: { aiAvailable: boolean; knopfRef?: Ref<HTMLButtonElement> }) {
   const router = useRouter();
   const upload = useServerFn(uploadDocuments);
   const hintId = useId();
@@ -80,6 +80,7 @@ export function DocumentUpload({ aiAvailable }: { aiAvailable: boolean }) {
             Foto aufnehmen
           </UploadButton>
           <UploadButton
+            knopfRef={knopfRef}
             className="btn btn-primary"
             multiple
             accept={BELEG_DATEITYPEN}
