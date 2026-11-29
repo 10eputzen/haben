@@ -37,8 +37,8 @@ export async function originalProblem(original: Invoice, q: Db | Tx = db, of?: I
  * Ist ein Teil als Skonto oder Forderungsausfall ausgebucht, mindern sie höchstens bis auf diesen Teil (#2121): Die
  * Ausbuchung hat Entgelt und Umsatzsteuer dafür schon gemindert (§ 17 Abs. 1 und Abs. 2 Nr. 1 UStG), eine Korrektur
  * minderte dasselbe Entgelt ein zweites Mal und stünde als Guthaben offen, für das kein Geld geflossen ist. Verglichen
- * wird je Steuersatz, den die Korrektur mindert, in Euro, Netto und Steuer, mit den Anteilen der Ausbuchung, und dazu
- * brutto über alle Sätze mit dem ausgebuchten Betrag. Eine Kursdifferenz mindert kein Entgelt und zählt nicht.
+ * wird brutto in Euro je Steuersatz, den die Korrektur mindert, mit den Anteilen der Ausbuchung, und über alle Sätze
+ * mit dem ausgebuchten Betrag. Eine Kursdifferenz mindert kein Entgelt und zählt nicht.
  */
 export async function reductionProblem(invoice: Invoice, original: Invoice, q: Db | Tx = db): Promise<string | null> {
   if (invoice.kind !== "korrektur") return null;
@@ -54,8 +54,10 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
 }
 
 /**
- * Deckel für Ausbuchungen: je Satz, den die Korrektur mindert, Netto und Steuer mindestens die Anteile der Ausbuchungen
- * (ein Satz ohne Anteil bis 0), dazu brutto über alle Sätze mindestens der ausgebuchte Betrag. Ein unberührter Satz
+ * Deckel für Ausbuchungen, brutto in Euro: je Satz, den die Korrektur mindert, mindestens die Anteile der Ausbuchungen
+ * (ein Satz ohne Anteil bis 0), dazu über alle Sätze mindestens der ausgebuchte Betrag. Brutto, nicht Netto und Steuer
+ * einzeln: Der Anteil der Ausbuchung rundet seine Steuer aus dem Brutto, der Gesamtstand aus dem Netto (#2079); einzeln
+ * verglichen sperrte der Rundungscent die Erstattung genau des gezahlten Betrags. Ein unberührter Satz
  * bleibt, wie er ist, auch wenn er bei einer Schlussrechnung nach dem Abzug der Abschläge schon unter seinem Anteil liegt.
  */
 function ausbuchungProblem(rest: Gesamtstand, ausgebucht: { amount: number; shares: TaxShare[] }): string | null {
@@ -63,11 +65,11 @@ function ausbuchungProblem(rest: Gesamtstand, ausgebucht: { amount: number; shar
   const unterAnteil = [...rest.mindert].some((rate) => {
     const stand = rest.jeSatz.get(rate) ?? { base: 0, tax: 0 };
     const anteil = ausgebucht.shares.find((a) => a.rate === rate) ?? { base: 0, tax: 0 };
-    return stand.base < anteil.base || stand.tax < anteil.tax;
+    return stand.base + stand.tax < anteil.base + anteil.tax;
   });
   const brutto = [...rest.jeSatz.values()].reduce((sum, stand) => sum + stand.base + stand.tax, 0);
   if (!unterAnteil && brutto >= ausgebucht.amount) return null;
-  return `${formatEuro(ausgebucht.amount)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung je Steuersatz höchstens bis auf den ausgebuchten Teil mindern. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung, zu einer Bareinnahme mit deren Storno im Kassenbuch`;
+  return `${formatEuro(ausgebucht.amount)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung brutto höchstens bis auf den ausgebuchten Teil mindern, insgesamt und je Steuersatz. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung, zu einer Bareinnahme mit deren Storno im Kassenbuch`;
 }
 
 /**
