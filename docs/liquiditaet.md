@@ -1,8 +1,8 @@
 ---
 title: "Liquiditätsvorschau: Kontostand der nächsten Wochen und Monate"
 description: >-
-  Erwarteter Kontostand aus offenen Posten, Dauerbelegen, wiederkehrenden Rechnungen, Umsatzsteuer und
-  Vorauszahlungen, mit Tiefpunkt und Sicherheit je Posten.
+  Erwarteter Kontostand aus offenen Posten, Dauerbelegen, wiederkehrenden Rechnungen, Umsatzsteuer, Vorauszahlungen
+  und Löhnen, mit Tiefpunkt und Sicherheit je Posten.
 ---
 
 # Liquiditätsvorschau
@@ -23,6 +23,7 @@ Die Liquiditätsvorschau (`/auswertungen/liquiditaet`, im Kopf der Auswertungen 
 | Vorauszahlungen zu Einkommensteuer, Soli und Kirchensteuer | wie unter [Fristen](fristen.md#welche-fristen) | wie zuletzt gezahlt erwartet, aus der Prognose geschätzt |
 | Vorauszahlungen zu Körperschaftsteuer und Soli | 10. März, Juni, September, Dezember (§ 31 Abs. 1 KStG) | wie zuletzt gezahlt erwartet |
 | Gewerbesteuer-Vorauszahlung | 15. Februar, Mai, August, November (§ 19 Abs. 1 GewStG) | wie zuletzt gezahlt erwartet |
+| Auszahlung der [Löhne](lohn.md), je Zahltag eine Summe ohne Namen | Zahltag der Abrechnung, sonst wie beim letzten Lauf | festgeschrieben fest, Entwurf und aus den Stammdaten gerechnet erwartet, fortgeschrieben geschätzt |
 
 **Fest** heißt, Betrag und Termin stehen; **erwartet**, der Betrag kommt aus Rechnung, Voranmeldung, Vorlage oder letzter Zahlung, ob und wann er fließt, ist offen; **geschätzt**, Haben hat den Betrag gerechnet. Steuertermine verschieben sich wie unter [Fristen](fristen.md#welche-fristen) auf den nächsten Werktag. Was überfällig ist, steht heute, Forderungen am nächsten Werktag, und trägt den Status „Überfällig“ mit dem eigentlichen Termin („fällig 10.02.2027“).
 
@@ -32,11 +33,20 @@ Die Liquiditätsvorschau (`/auswertungen/liquiditaet`, im Kopf der Auswertungen 
 
 **Überfällige Steuertermine:** Ein Termin vor heute, der nicht gezahlt ist, bleibt mit seiner Sicherheit in der Vorschau: die angemeldete Sondervorauszahlung, bis eine Zahlung als Sondervorauszahlung zugeordnet ist, und eine Vorauszahlung, deren Termin mehr als 30 Tage nach der letzten Zahlung liegt. Umsatzsteuer nicht abgegebener Zeiträume und offener Voranmeldungen steht ohnehin, bis sie gezahlt ist. Ob gezahlt ist, sieht Haben nur an den Bankumsätzen. Deshalb zählt ein Termin nur, wenn er nach dem ersten Umsatz der Konten im Bestand liegt (dieselben Konten wie beim Start); ohne Bankumsätze zählt keiner. So steht im ersten Jahr mit Haben keine längst gezahlte Rate als offen da, nur weil die Auszüge später beginnen. Ohne frühere Zahlung bleiben Vorauszahlungen aus der Prognose und die nur aus dem Vorjahr geschätzte Sondervorauszahlung nach ihrem Termin weg: Ob sie überhaupt festgesetzt bzw. angemeldet sind, weiß Haben dann nicht. Der Schalter „Überfällige Forderungen einrechnen“ betrifft Steuertermine nicht.
 
+**Löhne:** Unten auf der Seite stellst du unter **Lohn in der Vorschau** ein, ob Löhne zählen: **Automatisch** heißt an, sobald eine Abrechnung in Haben festgeschrieben ist, **An** oder **Aus** gilt immer. Rechnest du den Lohn extern ab und buchst ihn als Beleg, stell Aus ein, sonst zählt er doppelt. Die Karte steht da, sobald es Mitarbeiter gibt oder der Schalter gesetzt ist; ändern kann ihn nur der Inhaber. Bisher zählt nur die Auszahlung an die Beschäftigten (SKR03 1740, SKR04 3720); Lohnsteuer und Beiträge zur Sozialversicherung folgen. Dabei gilt:
+
+- Für einen Monat mit Abrechnung zählt ihr Betrag. Ohne Abrechnung rechnet Haben den Monat aus den Stammdaten; geht das nicht, etwa weil die Werte des neuen Jahres noch fehlen, schreibt es die letzte Abrechnung mit dem Monatsgehalt fort.
+- Der Zahltag ist der des Lohnlaufs im Monat, ohne Lauf der nach dem Muster des letzten: derselbe Tag und derselbe Abstand zum Monat, nach einem Zahltag am letzten Werktag wieder das Monatsende. Fällt er auf ein Wochenende oder einen Feiertag, gilt der Werktag davor. Ohne einen Lauf kennt Haben keinen Zahltag und zeigt nichts.
+- Was schon bezahlt ist, sieht Haben am Saldo der Lohnverbindlichkeit: Er gehört den jüngsten gebuchten Abrechnungen. Liegt ihr Zahltag vor heute, steht der offene Teil überfällig, wie die Steuertermine nur nach dem ersten Bankumsatz. Was der Saldo darüber hinaus offen hat, etwa aus der Eröffnung, steht als „Löhne aus früheren Zeiträumen“ heute. Ist das Konto überzahlt, steht nichts.
+- Ein Monat ohne Abrechnung, dessen Zahltag vorbei ist, fällt weg.
+- Ein Eintritt oder Austritt im Lauf eines Monats und ein Monat, den Haben weder rechnen noch fortschreiben kann, stehen als Hinweis oben statt als Posten.
+- Der Posten verlinkt in den Monat der Abrechnungen unter [Lohn](lohn.md); die Steuerberatung sieht nur den Text.
+
 **Mindestbestand:** Unten auf der Seite trägst du ein, wie viel mindestens auf den Konten bleiben soll; leer heißt keine Warnung, 0 € warnt vor einem Minus. Die Kurve zeigt ihn als gestrichelte Linie. Fällt der erwartete Stand am Ende eines Tages darunter, nennt ein Hinweis über den Kennzahlen den ersten solchen Tag mit Stand und Fehlbetrag, im gewählten Horizont. Die Meldung nach dem Speichern nennt diesen Tag ebenfalls oder sagt, dass der Stand darüber bleibt. Unabhängig davon prüft Haben die nächsten 13 Wochen mit überfälligen Forderungen, wie die Seite ohne Auswahl: Liegt der Stand dort an einem Tag darunter, steht unter **Zu erledigen** in der [Übersicht](einrichtung.md#die-übersicht) „Kontostand unterschreitet Mindestbestand am …“ mit Stand und Fehlbetrag, und jede [Fristen-Mail](fristen.md#erinnerungen-per-e-mail) nennt es. Kennt Haben für kein Geschäfts-, Steuer- oder Zahlungsdienstleisterkonto einen Kontostand (beim Zahlungsdienstleister: noch keine Umsätze), warnt der Mindestbestand nirgends, weil die Vorschau dann bei 0 € beginnt; der Hinweis oben nennt die Konten ohne Saldo. Die Steuerberatung sieht Linie und Hinweis, ändern kann den Mindestbestand nur der Inhaber.
 
 Grenzen:
 
-- Löhne, Darlehensraten, Privatentnahmen, Zahlungspläne aus Angeboten und das Zahlungsverhalten je Kunde fehlen noch.
+- Lohnsteuer und Beiträge zur Sozialversicherung, Sonderzahlungen, bevor sie abgerechnet sind, Darlehensraten, Privatentnahmen, Zahlungspläne aus Angeboten und das Zahlungsverhalten je Kunde fehlen noch.
 - Gewerbesteuer ohne frühere Zahlung fehlt bei jeder Rechtsform, Körperschaftsteuer ohne frühere Zahlung bei GmbH und UG; für sie gibt es keine Prognose des laufenden Jahres.
 - Eine Steuerzahlung, die noch nicht im Bankabgleich zugeordnet ist, lässt ihren Termin überfällig erscheinen.
 - Bei Sollversteuerung steht die Steuer einer Anforderung im Zeitraum der Leistung, nicht im Monat des Zahlungseingangs, in dem sie schon entsteht (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG); die Summe stimmt, nur der Monat kann abweichen.
