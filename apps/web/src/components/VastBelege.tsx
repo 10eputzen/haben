@@ -9,7 +9,7 @@ import type { getAnnualReturns } from "../server/functions/annual.ts";
 import { activateVastBerechtigung, fetchVast, refreshVastBerechtigung, requestVastBerechtigung, revokeVastBerechtigung } from "../server/functions/annual.ts";
 import { ScrollTable } from "./ScrollTable.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
-import { CertificateStatus } from "./ElsterSubmit.tsx";
+import { CertificateStatus, HerstellerIdFehlt, sendeStand } from "./ElsterSubmit.tsx";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { Field } from "./Field.tsx";
 import { Tag } from "./Status.tsx";
@@ -62,6 +62,53 @@ function BelegDetails({ beleg }: { beleg: Beleg }) {
 
 /** Belege der vorausgefüllten Steuererklärung: anzeigen und von ELSTER abholen */
 export function VastBelege({ data }: { data: Data }) {
+  return (
+    <section className="card" aria-labelledby="vast-heading">
+      <h2 id="vast-heading">Belege von ELSTER {data.year}</h2>
+      <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
+        Was Arbeitgeber, Rentenversicherung, Krankenkasse und andere Stellen dem Finanzamt für {data.year} gemeldet haben (vorausgefüllte Steuererklärung). Zum
+        Abgleich mit deinen Angaben oben; Haben übernimmt die Werte nicht von selbst in die Erklärung.
+      </p>
+      <div className="grid-main">
+        <BelegListe vast={data.vast} />
+        {/* Mit ERiC, aber ohne eigene Hersteller-ID nimmt ERiC keinen Abruf an, auch keinen zum Test (#2156) */}
+        {data.vast.personen.length > 0 && (sendeStand(data) === "ohne-hersteller-id" ? <HerstellerIdFehlt zum="Abrufen" /> : <AbrufFormular data={data} />)}
+      </div>
+    </section>
+  );
+}
+
+function BelegListe({ vast }: { vast: Data["vast"] }) {
+  return (
+    <div className="stack" style={{ gap: 12 }}>
+      {vast.personen.length === 0 ? (
+        <p className="muted" style={{ margin: 0 }}>
+          Für den Abruf braucht Haben die Steuer-IdNr. Trage die persönlichen Angaben in den Einstellungen ein.
+        </p>
+      ) : vast.belege.length === 0 ? (
+        <p className="muted" style={{ margin: 0 }}>
+          Noch keine Belege abgeholt. Die meisten Meldungen liegen ab Ende Februar des Folgejahres vor.
+        </p>
+      ) : (
+        vast.personen.map((p) => {
+          const belege = vast.belege.filter((b) => b.person === p.key);
+          if (belege.length === 0) return null;
+          return (
+            <div key={p.key}>
+              <h3 style={{ margin: "0 0 4px", fontSize: 16 }}>{p.name}</h3>
+              {belege.map((b) => (
+                <BelegDetails key={b.id} beleg={b} />
+              ))}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+}
+
+/** Abruf mit PIN; ohne ERiC nur simuliert zum Test, mit eigener Hersteller-ID auch echt */
+function AbrufFormular({ data }: { data: Data }) {
   const router = useRouter();
   const fetchBelege = useServerFn(fetchVast);
   const { vast } = data;
@@ -95,109 +142,73 @@ export function VastBelege({ data }: { data: Data }) {
   }
 
   return (
-    <section className="card" aria-labelledby="vast-heading">
-      <h2 id="vast-heading">Belege von ELSTER {data.year}</h2>
-      <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
-        Was Arbeitgeber, Rentenversicherung, Krankenkasse und andere Stellen dem Finanzamt für {data.year} gemeldet haben (vorausgefüllte Steuererklärung). Zum
-        Abgleich mit deinen Angaben oben; Haben übernimmt die Werte nicht von selbst in die Erklärung.
-      </p>
-      <div className="grid-main">
-        <div className="stack" style={{ gap: 12 }}>
-          {vast.personen.length === 0 ? (
-            <p className="muted" style={{ margin: 0 }}>
-              Für den Abruf braucht Haben die Steuer-IdNr. Trage die persönlichen Angaben in den Einstellungen ein.
-            </p>
-          ) : vast.belege.length === 0 ? (
-            <p className="muted" style={{ margin: 0 }}>
-              Noch keine Belege abgeholt. Die meisten Meldungen liegen ab Ende Februar des Folgejahres vor.
-            </p>
-          ) : (
-            vast.personen.map((p) => {
-              const belege = vast.belege.filter((b) => b.person === p.key);
-              if (belege.length === 0) return null;
-              return (
-                <div key={p.key}>
-                  <h3 style={{ margin: "0 0 4px", fontSize: 16 }}>{p.name}</h3>
-                  {belege.map((b) => (
-                    <BelegDetails key={b.id} beleg={b} />
-                  ))}
-                </div>
-              );
-            })
+    <form ref={form} className="stack" style={{ gap: 12 }} onSubmit={onSubmit} aria-label="Belege abrufen" noValidate>
+      {vast.personen.length > 1 && (
+        <Field label="Für">
+          {(control) => (
+            <select {...control} value={person} onChange={(e) => setPerson(e.target.value as "a" | "b")}>
+              {vast.personen.map((p) => (
+                <option key={p.key} value={p.key}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
           )}
-        </div>
-        {vast.personen.length > 0 && (
-          <form ref={form} className="stack" style={{ gap: 12 }} onSubmit={onSubmit} aria-label="Belege abrufen" noValidate>
-            {vast.personen.length > 1 && (
-              <Field label="Für">
-                {(control) => (
-                  <select {...control} value={person} onChange={(e) => setPerson(e.target.value as "a" | "b")}>
-                    {vast.personen.map((p) => (
-                      <option key={p.key} value={p.key}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-            )}
-            {/* Ohne Zertifikat sperrt der Abruf; der Grund steht hier über PIN und Knopf (DESIGN.md, Gesperrte Knöpfe) */}
-            <CertificateStatus certificate={data.certificate} />
-            <Field label="Zertifikats-PIN" error={error("pin")}>
-              {(control) => (
-                <input
-                  {...control}
-                  type="password"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value)}
-                  autoComplete="off"
-                  placeholder={canUseSavedPin ? "gespeicherte PIN verwenden" : undefined}
-                />
-              )}
-            </Field>
-            <div className="checkbox-hinted">
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={testOnly || !data.herstellerIdConfigured}
-                  disabled={!data.herstellerIdConfigured}
-                  onChange={(e) => setTestOnly(e.target.checked)}
-                  aria-describedby={data.herstellerIdConfigured ? undefined : "vast-test-hint"}
-                />
-                Nur testweise abrufen
-              </label>
-              {!data.herstellerIdConfigured && (
-                <span id="vast-test-hint" className="field-hint">
-                  {data.mode === "simuliert"
-                    ? "Der Testabruf läuft ohne ERiC simuliert und liefert Beispielbelege."
-                    : "ERiC nimmt Abrufe, auch zum Test, nur mit eigener Hersteller-ID an (ELSTER_HERSTELLER_ID)."}
-                </span>
-              )}
-            </div>
-            {person === "b" && (
-              <BerechtigungPanel
-                data={data}
-                live={live}
-                name={vast.personen.find((p) => p.key === "b")?.name.split(" ")[0] ?? "Ehegatte"}
-                busy={busy}
-                certificate={Boolean(data.certificate)}
-                checkPin={check}
-                run={run}
-              />
-            )}
-            <NoticeBanner notice={notice} />
-            <button type="submit" className="btn btn-primary" disabled={busy || !data.certificate}>
-              {busy ? "Läuft …" : live ? "Belege abrufen" : "Testweise abrufen"}
-            </button>
-            <p className="small muted" style={{ margin: 0 }}>
-              {vast.last
-                ? `Zuletzt ${formatDateTime(vast.last.createdAt)}${vast.last.test ? " (Test)" : ""}${vast.last.ok ? "" : `: ${vast.last.message}`}.`
-                : "Die Belege lassen sich beliebig oft abrufen."}
-            </p>
-          </form>
+        </Field>
+      )}
+      {/* Ohne Zertifikat sperrt der Abruf; der Grund steht hier über PIN und Knopf (DESIGN.md, Gesperrte Knöpfe) */}
+      <CertificateStatus certificate={data.certificate} />
+      <Field label="Zertifikats-PIN" error={error("pin")}>
+        {(control) => (
+          <input
+            {...control}
+            type="password"
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            autoComplete="off"
+            placeholder={canUseSavedPin ? "gespeicherte PIN verwenden" : undefined}
+          />
+        )}
+      </Field>
+      <div className="checkbox-hinted">
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            checked={testOnly || !data.herstellerIdConfigured}
+            disabled={!data.herstellerIdConfigured}
+            onChange={(e) => setTestOnly(e.target.checked)}
+            aria-describedby={data.herstellerIdConfigured ? undefined : "vast-test-hint"}
+          />
+          Nur testweise abrufen
+        </label>
+        {/* Ohne Hersteller-ID steht das Formular nur ohne ERiC da (`sendeStand`) */}
+        {!data.herstellerIdConfigured && (
+          <span id="vast-test-hint" className="field-hint">
+            Der Testabruf läuft ohne ERiC simuliert und liefert Beispielbelege.
+          </span>
         )}
       </div>
-    </section>
+      {person === "b" && (
+        <BerechtigungPanel
+          data={data}
+          live={live}
+          name={vast.personen.find((p) => p.key === "b")?.name.split(" ")[0] ?? "Ehegatte"}
+          busy={busy}
+          certificate={Boolean(data.certificate)}
+          checkPin={check}
+          run={run}
+        />
+      )}
+      <NoticeBanner notice={notice} />
+      <button type="submit" className="btn btn-primary" disabled={busy || !data.certificate}>
+        {busy ? "Läuft …" : live ? "Belege abrufen" : "Testweise abrufen"}
+      </button>
+      <p className="small muted" style={{ margin: 0 }}>
+        {vast.last
+          ? `Zuletzt ${formatDateTime(vast.last.createdAt)}${vast.last.test ? " (Test)" : ""}${vast.last.ok ? "" : `: ${vast.last.message}`}.`
+          : "Die Belege lassen sich beliebig oft abrufen."}
+      </p>
+    </form>
   );
 }
 

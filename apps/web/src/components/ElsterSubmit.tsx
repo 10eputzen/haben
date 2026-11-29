@@ -72,17 +72,18 @@ export function TestOnlyToggle({
   ) : (
     <div className="checkbox-hinted">
       {box}
+      {/* Mit ERiC, aber ohne Hersteller-ID gibt es den Schalter nicht (`sendeStand`); ohne Sperrgrund fehlt also ERiC */}
       <span id={hintId} className="field-hint">
-        {lockedHint ??
-          (setup.mode === "simuliert"
-            ? "Echtübermittlung erst mit eingerichtetem ERiC (Einstellungen) und eigener Hersteller-ID."
-            : "ERiC nimmt Prüfungen und Übermittlungen, auch zum Test, nur mit eigener Hersteller-ID an (ELSTER_HERSTELLER_ID).")}
+        {lockedHint ?? "Echtübermittlung erst mit eingerichtetem ERiC (Einstellungen) und eigener Hersteller-ID."}
       </span>
     </div>
   );
 }
 
-/** Wie weit das Senden über ERiC eingerichtet ist; danach richtet sich, was die Sendekarte zeigt (#2114) */
+/**
+ * Wie weit das Senden über ERiC eingerichtet ist; danach richten sich die Sendekarte (#2114) und der Abruf von Postfach
+ * und Belegen von ELSTER (#2156)
+ */
 export type SendeStand = "ohne-eric" | "ohne-hersteller-id" | "ohne-zertifikat" | "bereit";
 
 export function sendeStand(setup: ElsterSetup): SendeStand {
@@ -157,19 +158,26 @@ function OhneEric(props: ElsterSubmitProps) {
 }
 
 /**
- * Mit ERiC, aber ohne eigene Hersteller-ID: ERiC lehnt schon das Prüfen ab, also kein Knopf (DESIGN.md, Gesperrte Knöpfe).
- * Die Meldung der Seite bleibt, sie kann von einer anderen Aktion kommen (Storno der Ausschüttung).
+ * Satz statt PIN, Test-Schalter und Knopf, wenn ERiC eingerichtet ist, aber die eigene Hersteller-ID fehlt: ERiC lehnt dann
+ * schon das Prüfen und jeden Abruf ab (DESIGN.md, Gesperrte Knöpfe: geht grundsätzlich nicht, also fehlt der Knopf)
  */
+export function HerstellerIdFehlt({ zum }: { zum: "Senden" | "Abrufen" }) {
+  return (
+    <p className="small elster-zu-satz">
+      Zum {zum} fehlt die eigene Hersteller-ID (ELSTER_HERSTELLER_ID).{" "}
+      <a href={HERSTELLER_ID_DOCS} target="_blank" rel="noreferrer">
+        Hersteller-ID beantragen
+      </a>
+    </p>
+  );
+}
+
+/** Sendekarte mit ERiC ohne eigene Hersteller-ID; die Meldung der Seite bleibt, sie kann von einer anderen Aktion kommen (Storno der Ausschüttung) */
 function OhneHerstellerId({ title, notice }: { title: string; notice: Notice }) {
   return (
     <section className="stack elster-zu" aria-label={`Über ERiC senden: ${title}`}>
       <h3 className="elster-zu-titel">Über ERiC senden</h3>
-      <p className="small elster-zu-satz">
-        Zum Senden fehlt die eigene Hersteller-ID (ELSTER_HERSTELLER_ID).{" "}
-        <a href={HERSTELLER_ID_DOCS} target="_blank" rel="noreferrer">
-          Hersteller-ID beantragen
-        </a>
-      </p>
+      <HerstellerIdFehlt zum="Senden" />
       <NoticeBanner notice={notice} />
     </section>
   );
