@@ -122,6 +122,36 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur nach Ausbuchung: Stichtage
     expect(meldung).not.toMatch(/Hebe sonst zuerst die Ausbuchung auf/);
   }, 60_000);
 
+  it("Meldung, wenn nur der Tag einer früheren Korrektur scheitert und nichts aufgehoben ist: rät, später zu datieren", async () => {
+    await firma(u, { kontenrahmen: "SKR03", versteuerung: "soll" });
+    // 100,00 € zu 19 % und 100,00 € zu 7 %, die Hälfte ausgebucht (je Satz 50,00 € netto). Am 25.10. ein falscher Satz
+    // berichtigt: −20,00 € zu 19 %, +10,00 € zu 7 %. Eine Korrektur vom 20.10. über −55,00 € zu 7 % hält heute (55,00 €
+    // stehen), am 20.10. stünden nur 45,00 € netto. Die Ausbuchung gilt weiter; aufzuheben ist nichts.
+    const r = await rechnung(u, [
+      { netto: 10_000, satz: 1900 },
+      { netto: 10_000, satz: 700 },
+    ]);
+    await u.bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: r.id, date: "2026-10-05", amount: 11_300 });
+    await korrektur(
+      u,
+      r.id,
+      [
+        { netto: -2_000, satz: 1900 },
+        { netto: 1_000, satz: 700 },
+      ],
+      { datum: "2026-10-25" },
+    );
+    const k = await u.invoices.createDraft(
+      actor,
+      { ...entwurf(r.contactId!), lines: [{ ...zeile(-5_500), taxRate: 700 as const }] },
+      { kind: "korrektur", correctsId: r.id },
+    );
+    const [meldung] = await u.invoices.finalizeIssues(k.id);
+    expect(meldung).toMatch(/^Am 20\.10\.2026 waren 113,00 € als Skonto oder Forderungsausfall ausgebucht/);
+    expect(meldung).toMatch(/Datiere die Korrektur sonst später$/);
+    expect(meldung).not.toMatch(/Aufhebung|Hebe sonst/);
+  }, 60_000);
+
   it("REST-API: eine Korrektur lässt sich dort nicht festschreiben, auch nicht unter dem Deckel", async () => {
     await firma(u, { kontenrahmen: "SKR03", versteuerung: "soll" });
     const r = await ausgebucht(5_950, "2026-10-05");
