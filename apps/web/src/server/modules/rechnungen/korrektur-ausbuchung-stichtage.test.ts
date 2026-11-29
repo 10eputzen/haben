@@ -150,6 +150,8 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur nach Ausbuchung: Stichtage
     expect(meldung).toMatch(/^Am 20\.10\.2026 waren 113,00 € als Skonto oder Forderungsausfall ausgebucht/);
     expect(meldung).toMatch(/Datiere die Korrektur sonst später$/);
     expect(meldung).not.toMatch(/Aufhebung|Hebe sonst/);
+    // Am Tag der Berichtigung datiert geht sie
+    expect(await erlaubt(u, r.id, 700, 5_500, { datum: "2026-10-25" })).toBe(true);
   }, 60_000);
 
   it("REST-API: eine Korrektur lässt sich dort nicht festschreiben, auch nicht unter dem Deckel", async () => {
