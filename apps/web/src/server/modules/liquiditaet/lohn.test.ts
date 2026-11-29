@@ -263,6 +263,16 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     expect((await liquiditaet.liquiditaetsvorschau(HEUTE, "13w")).hinweise).toEqual(r.hinweise);
   });
 
+  it("Einzelunternehmen, SKR03: Ein Austritt im Lauf des Monats ist ein Hinweis, nicht fortgeschrieben", async () => {
+    await neu("einzelunternehmen", "SKR03", "ist");
+    await stammdaten.setLiquiditaetLohn(ACTOR, true);
+    await lohn.saveEmployee(ACTOR, null, { ...MINIJOB, austritt: "2026-12-15" });
+    await lohn.abrechnen(ACTOR, { year: 2026, month: 11, zahltag: "2026-11-30" });
+    const r = await laden();
+    expect(kurz(r)).toEqual([["2026-11-30", 581_29, "erwartet", "Löhne November 2026", "2026-11"]]);
+    expect(r.hinweise).toEqual(["Eintritt oder Austritt im Dezember 2026: Den Lohn dieses Teilmonats kennt die Vorschau erst mit der Abrechnung."]);
+  });
+
   it("GmbH, SKR04: Fortgeschrieben wird die letzte Abrechnung mit dem Monatsgehalt, nicht eine mit anderem Entgelt", async () => {
     await neu("gmbh", "SKR04", "soll");
     await lohn.saveEmployee(ACTOR, null, GGF);
