@@ -408,11 +408,11 @@ Das Formular zeigt beim Tippen, was fehlt. Nach **Buchen** steht ein Fehler unte
 Unter **Konten** stehen oben Kacheln:
 
 - Bankstand laut Buchungen.
-- Offene Forderungen und offene Verbindlichkeiten.
+- Forderungen und Verbindlichkeiten.
 - Fällige Umsatzsteuer nach Vorsteuer und Vorauszahlungen.
 - Erlöse minus Aufwand im Zeitraum.
 
-Im Einzelunternehmen rechnen Bank und Umsatzsteuer ab Jahresbeginn, ein Vortrag aus dem Vorjahr fehlt. In einer GmbH oder UG enthalten sie den [Saldenvortrag](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug).
+Im Einzelunternehmen rechnen Bank, Forderungen, Verbindlichkeiten und Umsatzsteuer ab Jahresbeginn, ein Vortrag aus dem Vorjahr fehlt. Was aus dem Vorjahr noch offen ist, fehlt deshalb auf den Konten: Forderungen und Verbindlichkeiten heißen nach ihrem Konto, etwa „Forderungen (1400)“ im SKR03 oder „Verbindlichkeiten (3300)“ im SKR04. Ist das laufende Jahr gewählt und weicht der Saldo von den [offenen Posten](auswertungen.md#offene-posten) ab, nennt die Kachel deren Betrag von heute, mit Link dorthin. In einer GmbH oder UG enthalten Bank, Forderungen, Verbindlichkeiten und Umsatzsteuer den [Saldenvortrag](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug); Forderungen und Verbindlichkeiten heißen dort „Offene Forderungen“ und „Offene Verbindlichkeiten“, wie die offenen Posten.
 
 Darunter steht die **Saldenliste**: jedes bebuchte Konto des Jahres, Quartals oder Monats mit Soll, Haben und Saldo.
 
