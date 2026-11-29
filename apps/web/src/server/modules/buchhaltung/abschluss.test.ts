@@ -168,6 +168,9 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss (Postgres)", () => {
     );
     const result = await abschluss.jahresabschluss(2026, today);
     if (!result.kapitalgesellschaft) throw new Error("GmbH erwartet");
-    expect(result.issues).toEqual([{ tone: "hinweis", text: expect.stringContaining("Konto 9000") }]);
+    expect(result.issues).toEqual([
+      { tone: "fehler", text: "Aktiva und Passiva stimmen nicht überein." },
+      { tone: "fehler", text: expect.stringContaining("Konto 9000") },
+    ]);
   });
 });

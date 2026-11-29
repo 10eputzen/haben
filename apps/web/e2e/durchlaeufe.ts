@@ -63,6 +63,7 @@ export const DURCHLAEUFE = {
   "rechnungen-angebote": 49,
   // Warteschlange der KI-Auslesung (#1735): nur dieser Server liest Belege mit dem nachgebauten Dienst auf KI_PORT aus
   "ki-warteschlange": 50,
+  abschlusskontrollen: 52,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -105,6 +106,7 @@ export const TEILE = {
   "ablauf-3": ["ablauf", "abzug", "mit-daten-3", "paypal-abruf", "stripe-abruf", "ki-warteschlange"],
   gmbh: ["gmbh", "rueckfragen", "belegimport", "bb-import", "beleg-storno", "dauerfrist-euer", "verrechnung", "firmen", "passwort", "fastbill-import"],
   importe: [
+    "abschlusskontrollen",
     "wiso-import",
     "sevdesk-export",
     "sevdesk-anlagen",
