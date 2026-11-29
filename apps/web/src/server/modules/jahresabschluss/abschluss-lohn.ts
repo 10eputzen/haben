@@ -1,6 +1,7 @@
-import { type Bundesland, monatsgrenzen } from "@haben/core";
+import { type Bundesland, MONTHS, monatsgrenzen } from "@haben/core";
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import type { LohnVermerk } from "../../db/schema.ts";
 import { berechne, gebuchteAbrechnungen, type Employee } from "../lohn/index.ts";
 import type { AbschlussHinweis } from "./abschluss.ts";
 
@@ -19,6 +20,18 @@ function rechenbar(e: Employee, year: number, month: number, land: Bundesland | 
   return r.ok ? { ok: true } : { ok: false, meldung: r.meldung };
 }
 
+const monatsname = (m: string) => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+
+/** Hinweis statt Sperre für die Monate eines Vermerks „kein Lohn in Haben“ (Entscheidung des Maintainers zu #2100) */
+function vermerkHinweis(name: string, v: LohnVermerk, monate: string[]): AbschlussHinweis {
+  const zeitraum = v.bis ? `${monatsname(v.von)} bis ${monatsname(v.bis)}` : `ab ${monatsname(v.von)}`;
+  const text =
+    v.grund === "extern"
+      ? `${name} für Monat ${monate.join(", ")} laut Vermerk extern abgerechnet (${zeitraum}); hier nicht geprüft.`
+      : `${name} für Monat ${monate.join(", ")} laut Vermerk ruhend, ohne Lohn (${zeitraum}).`;
+  return { tone: "hinweis", text };
+}
+
 /** Entscheidung in #2120: https://github.com/Speicherstadt/haben/issues/2120#issuecomment-7258177268 */
 function hinweiseProPerson(e: Employee, year: number, land: Bundesland | null, slips: Abrechnung[]): AbschlussHinweis[] {
   // Auch stornierte Festschreibungen markieren den Beginn; ein Storno macht frühere Haben-Monate nicht extern.
@@ -27,13 +40,19 @@ function hinweiseProPerson(e: Employee, year: number, land: Bundesland | null, s
   const ungebucht: string[] = [];
   const extern: string[] = [];
   const issues: AbschlussHinweis[] = [];
+  const vermerkt = new Map<LohnVermerk, string[]>();
+  const vermerken = (v: LohnVermerk, mm: string) => vermerkt.set(v, [...(vermerkt.get(v) ?? []), mm]);
   const name = `${e.vorname} ${e.nachname}: Lohn ${year}`;
   for (let month = 1; month <= 12; month++) {
     const mm = String(month).padStart(2, "0");
+    const monat = `${year}-${mm}`;
+    // Ohne gültige Haben-Abrechnung im Monat ersetzt der Vermerk die Sperre; Entwürfe und Ungebuchtes sperren weiter.
+    const vermerk = e.lohnVermerke.find((v) => v.von <= monat && (v.bis === null || monat <= v.bis));
     const vorhanden = slips.filter((p) => p.year === year && p.month === month);
     if (vorhanden.length) {
       const aktuell = vorhanden.filter((p) => !p.storno);
-      if (aktuell.length === 0) {
+      if (aktuell.length === 0 && vermerk) vermerken(vermerk, mm);
+      else if (aktuell.length === 0) {
         // Storno ohne Ersatz: sperrt nur, solange Haben den Monat rechnen kann (Entscheidung des Maintainers zu #2100)
         const r = rechenbar(e, year, month, land);
         if (r.ok) fehlend.push(mm);
@@ -44,6 +63,10 @@ function hinweiseProPerson(e: Employee, year: number, land: Bundesland | null, s
     }
     const { erster, letzter } = monatsgrenzen(year, month);
     if (e.eintritt > letzter || (e.austritt && e.austritt < erster)) continue;
+    if (vermerk) {
+      vermerken(vermerk, mm);
+      continue;
+    }
     if (zeitraum({ year, month }) < beginn) {
       extern.push(mm);
       continue;
@@ -52,6 +75,7 @@ function hinweiseProPerson(e: Employee, year: number, land: Bundesland | null, s
     if (r.ok) fehlend.push(mm);
     else issues.push({ tone: "hinweis", text: `${name}, Monat ${mm}: ${r.meldung} Externe Abrechnung prüfen.` });
   }
+  for (const [v, monate] of vermerkt) issues.push(vermerkHinweis(name, v, monate));
   if (extern.length) {
     issues.unshift({ tone: "hinweis", text: `${name} für Monat ${extern.join(", ")} gilt als extern; die externe Abrechnung ist hier nicht geprüft.` });
   }
@@ -65,7 +89,7 @@ function hinweiseProPerson(e: Employee, year: number, land: Bundesland | null, s
   return issues;
 }
 
-/** Offene Haben-Abrechnungen sperren; externe und nicht abrechenbare Beschäftigungsmonate bleiben Hinweise. */
+/** Offene Haben-Abrechnungen sperren; externe, vermerkte und nicht abrechenbare Beschäftigungsmonate bleiben Hinweise. */
 export async function lohnAbschlussHinweise(year: number, land: Bundesland | null, q: Db | Tx): Promise<AbschlussHinweis[]> {
   const e = schema.employees;
   const p = schema.payslips;
