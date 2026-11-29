@@ -679,7 +679,7 @@ Eine festgeschriebene Rechnung änderst du nicht, du stellst eine neue aus. Auf 
 | Zweck | Hebt die Rechnung vollständig auf. | Mindert den Betrag. |
 | Ergebnis | Stornorechnung mit allen Positionen negativ, sofort festgeschrieben und gebucht. Das Papierstorno einer Schlussrechnung oder Anzahlungsanforderung bei GmbH und UG ([Bilanzverfahren](#abschlags--und-schlussrechnung)) bucht nichts. Festgeschriebene Korrekturen der Rechnung bekommen je ein eigenes Storno. | Entwurf mit allen Positionen negativ, den du auf die Minderung kürzt. |
 | Bestätigung | Im Dialog **Stornieren**. | Festschreiben wie bei einer Rechnung. |
-| Bedingung | – | Gesamtbetrag muss negativ bleiben; die Korrekturen zusammen dürfen die Rechnung nicht ganz aufheben (Netto 0 in der Währung der Rechnung), solange darauf nichts bezahlt, verrechnet oder ausgebucht ist und sie nicht als bereits bezahlt ausgestellt ist. Haben weist das Festschreiben dann ab. Bei einer Schlussrechnung gilt das nicht: Der abgezogene Abschlag bleibt stehen. |
+| Bedingung | – | Gesamtbetrag muss negativ bleiben; die Korrekturen zusammen dürfen die Rechnung nicht ganz aufheben (Netto 0 in der Währung der Rechnung), solange darauf nichts bezahlt oder verrechnet ist, nichts davon ausgebucht ist und sie nicht als bereits bezahlt ausgestellt ist. Eine Ausbuchung zählt dabei nicht als Zahlung: Sie lässt die Rechnung erledigt aussehen, hebt sie aber nicht auf — erst die Ausbuchung aufheben, dann korrigieren. Haben weist das Festschreiben dann ab. Bei einer Schlussrechnung gilt das nicht: Der abgezogene Abschlag bleibt stehen. |
 
 Für beide gilt:
 
