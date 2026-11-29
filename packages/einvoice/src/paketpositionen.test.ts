@@ -41,22 +41,22 @@ describe("Paketpositionen der E-Rechnung", () => {
 
   it("trennt die Blöcke an der Zwischensumme und die Steuersätze innerhalb eines Blocks", () => {
     const lines = [
-      zeile(1, "Suppe", 20_000, { heading: "Menü", hidePrice: true, taxRate: 700 }),
-      zeile(2, "Saft", 6_000, { hidePrice: true }),
-      zeile(3, "Hauptgang", 40_000, { hidePrice: true, taxRate: 700 }),
-      zeile(4, "Lieferung", 5_000, { subtotalAfter: true }),
-      zeile(5, "Dessert", 9_000, { hidePrice: true, taxRate: 700 }),
-      zeile(6, "Kaffee", 3_000, { hidePrice: true, taxRate: 700, subtotalAfter: true }),
+      zeile(1, "Fachbuch", 20_000, { heading: "Seminar", hidePrice: true, taxRate: 700 }),
+      zeile(2, "Raummiete", 6_000, { hidePrice: true }),
+      zeile(3, "Arbeitsheft", 40_000, { hidePrice: true, taxRate: 700 }),
+      zeile(4, "Anfahrt", 5_000, { subtotalAfter: true }),
+      zeile(5, "Handbuch", 9_000, { hidePrice: true, taxRate: 700 }),
+      zeile(6, "Lernkarten", 3_000, { hidePrice: true, taxRate: 700, subtotalAfter: true }),
     ];
     const result = eInvoiceLines(lines, de);
     expect(result.map((l) => [l.position, l.description, l.taxRate, l.net])).toEqual([
-      [1, "Menü (7 %)", 700, 60_000],
-      [2, "Menü (19 %)", 1900, 6_000],
-      [4, "Lieferung", 1900, 5_000],
-      // Der zweite Block hat keine eigene Überschrift: Er gehört noch zum Abschnitt „Menü“
-      [5, "Menü", 700, 12_000],
+      [1, "Seminar (7 %)", 700, 60_000],
+      [2, "Seminar (19 %)", 1900, 6_000],
+      [4, "Anfahrt", 1900, 5_000],
+      // Der zweite Block hat keine eigene Überschrift: Er gehört noch zum Abschnitt „Seminar“
+      [5, "Seminar", 700, 12_000],
     ]);
-    expect(result[0]!.plainDetail).toBe("2 Stk. Suppe\n2 Stk. Hauptgang");
+    expect(result[0]!.plainDetail).toBe("2 Stk. Fachbuch\n2 Stk. Arbeitsheft");
   });
 
   it("heißt ohne Überschrift Paket und nimmt den Text zur Position mit", () => {

@@ -48,9 +48,9 @@ describe("Gliederung nach einer Auswahl (#2084)", () => {
   });
 
   it("lässt die Überschrift fallen, wenn ihr Abschnitt leer bleibt", () => {
-    expect(nachAuswahl([pos("A"), pos("Option", { heading: "Optional" }, false), pos("B", { heading: "Getränke" })])).toEqual([
+    expect(nachAuswahl([pos("A"), pos("Option", { heading: "Optional" }, false), pos("B", { heading: "Material" })])).toEqual([
       { name: "A", heading: "", subtotalAfter: false },
-      { name: "B", heading: "Getränke", subtotalAfter: false },
+      { name: "B", heading: "Material", subtotalAfter: false },
     ]);
   });
 
