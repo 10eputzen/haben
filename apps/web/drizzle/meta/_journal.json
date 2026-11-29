@@ -2535,6 +2535,13 @@
       "when": 1795982515092,
       "tag": "0361_liquiditaet_lohn",
       "breakpoints": true
+    },
+    {
+      "idx": 362,
+      "version": "7",
+      "when": 1795984215763,
+      "tag": "0362_positionen_gliedern",
+      "breakpoints": true
     }
   ]
 }
