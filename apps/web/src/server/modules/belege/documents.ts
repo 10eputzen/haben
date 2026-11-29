@@ -440,6 +440,8 @@ async function insertDocument(
 ): Promise<string | null> {
   const { reference, ...values } = row;
   return withActor(actor, async (tx) => {
+    // Das Anlegen schreibt ins Audit-Log; die eigenen Konten der Felder deshalb vorher sperren (sperreEigeneKonten)
+    if (fields) await sperreEigeneKonten(tx, [fields, ...(fields.splits ?? []), ...(fields.positions ?? [])]);
     const [created] = await tx
       .insert(schema.documents)
       .values({ ...values, ...reference })

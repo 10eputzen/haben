@@ -138,7 +138,7 @@ export type NeuePosition = Omit<Belegposition, "position">;
  * Audit-Log der Transaktion: Ab dem hält sie die Hash-Kette. Wer gleichzeitig ein Konto umbenennt, hält dessen Zeile und
  * wartet auf die Kette; sperrte erst danach der Fremdschlüssel, wäre das ein Deadlock (#1978).
  */
-export async function sperreEigeneKonten(tx: Tx, positionen: readonly Pick<NeuePosition, "ownAccountId">[]): Promise<void> {
+export async function sperreEigeneKonten(tx: Tx, positionen: readonly { ownAccountId?: string | null }[]): Promise<void> {
   const konten = [...new Set(positionen.flatMap((p) => (p.ownAccountId ? [p.ownAccountId] : [])))];
   if (konten.length > 0) await tx.select({ id: schema.ownAccounts.id }).from(schema.ownAccounts).where(inArray(schema.ownAccounts.id, konten)).for("key share");
 }

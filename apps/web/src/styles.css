@@ -720,10 +720,10 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .banner-warn { background: var(--warn-soft); color: var(--warn-ink); }
 .banner-ok { background: var(--accent-soft); color: var(--accent-ink); }
 .banner-danger { background: var(--danger-soft); color: var(--danger-ink); }
-.banner a { color: inherit; font-weight: 500; }
+.banner a:not(.btn) { color: inherit; font-weight: 500; }
 /* Hinweis mit Aktion (#1951): der Text links, der Knopf rechts daneben, auch am Handy; der Text bricht um, der Knopf nicht */
 .banner-aktion { align-items: center; }
-.banner-aktion > :first-child { flex: 1; min-width: 0; }
+.banner-aktion > :not(svg, .btn) { flex: 1; min-width: 0; }
 .banner-aktion > .btn { flex: none; }
 /* Negative Salden und Stände in der Farbe für Gefahr; Umsätze mit Minus bleiben schwarz (DESIGN.md, Beträge) */
 .betrag-negativ { color: var(--danger-ink); }
