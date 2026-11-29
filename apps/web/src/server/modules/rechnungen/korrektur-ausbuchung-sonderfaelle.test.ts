@@ -203,4 +203,41 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur nach Ausbuchung: Sonderfä
     await u.invoices.deleteDraft(actor, zuViel.id);
     expect(await korrektur(u, r.id, [{ netto: -3_500, satz: 700 }])).toMatchObject({ status: "final" });
   }, 60_000);
+
+  it("je Satz brutto: Netto gleich dem Anteil reicht nicht, wenn sein Steueranteil 1 Cent mehr trägt", async () => {
+    await firma(u, { kontenrahmen: "SKR04", versteuerung: "soll" });
+    // 100,00 € zu 19 % und 10,00 € zu 7 %; 2,78 € Forderungsausfall tragen zu 7 % 0,21 € netto und 0,02 € Steuer.
+    // 0,21 € netto stehen lassen ergibt 0,01 € Steuer, brutto 0,22 € unter dem Anteil von 0,23 €; 0,22 € netto ergeben 0,24 €.
+    const r = await rechnung(u, [
+      { netto: 10_000, satz: 1900 },
+      { netto: 1_000, satz: 700 },
+    ]);
+    await u.bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: r.id, date: "2026-11-10", amount: 278 });
+    expect((await gebuchteAnteile(u, r.id)).shares.get(700)).toEqual({ base: 21, tax: 2 });
+    expect(await grenzeUndInvarianten(u, r.id, 700, 1_000)).toBe(978);
+  }, 120_000);
+
+  it("Anteile, die für eine andere Rechnung gespeichert sind, zählen nicht: Rest-Mix wie die Voranmeldung", async () => {
+    await firma(u, { kontenrahmen: "SKR03", versteuerung: "soll" });
+    // Wie die Altzeile, nur trägt die Zeile Anteile, die für die Korrektur gerechnet sind (fast alles zu 19 %); die
+    // Voranmeldung nimmt dann den Rest-Mix
+    const r = await rechnung(u, [
+      { netto: 10_000, satz: 1900 },
+      { netto: 10_000, satz: 700 },
+    ]);
+    const k1 = await korrektur(u, r.id, [{ netto: -6_000, satz: 1900 }]);
+    await u.invoices.settleInvoices(actor, { invoiceId: r.id, counterInvoiceId: k1.id, amount: 7_140, date: "2026-11-05", note: "Gutschrift" });
+    await u.bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: r.id, date: "2026-11-10", amount: 10_000 });
+    const fremd = JSON.stringify([
+      { rate: 1900, base: 8_000, tax: 1_520 },
+      { rate: 700, base: 449, tax: 31 },
+    ]);
+    await u.sql.begin(async (tx) => {
+      await tx`alter table write_offs disable trigger user`;
+      await tx`update write_offs set tax_shares = ${fremd}::jsonb, tax_shares_invoice_id = ${k1.id}`;
+      await tx`alter table write_offs enable trigger user`;
+    });
+    const zuViel = await korrekturEntwurf(u, r.id, [{ netto: -4_000, satz: 700 }]);
+    await expect(u.invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/je Steuersatz/);
+  }, 60_000);
 });
