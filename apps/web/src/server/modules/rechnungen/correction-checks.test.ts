@@ -285,6 +285,13 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     await expect(invoices.finalizeInvoice(actor, k2.id, kleinunternehmerStand)).rejects.toThrow(/je Steuersatz/);
   }, 60_000);
 
+  it("weist eine Korrektur ab, die einen Steuersatz unter 0 mindert, auch ohne Ausbuchung (#2121)", async () => {
+    // 100,00 € zu 19 % und 100,00 € zu 7 %; −110,00 € zu 19 % ließe insgesamt 90,00 € netto stehen, zu 19 % aber −10,00 €
+    const rechnung = (await invoices.finalizeInvoice(actor, (await zweiSaetze(10_000, 10_000)).id, kleinunternehmerStand)).id;
+    const zuViel = await zweiSaetze(-11_000, 0, rechnung);
+    await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/zu 19 % unter 0/);
+  }, 60_000);
+
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
     // Die Kursdifferenz mindert weder Entgelt noch Umsatzsteuer; der Kunde hat die 119,00 USD bezahlt und bekommt sie zurück
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
