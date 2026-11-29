@@ -37,15 +37,20 @@ export async function originalProblem(original: Invoice, q: Db | Tx = db, of?: I
  * Ist ein Teil als Skonto oder Forderungsausfall ausgebucht, mindern sie höchstens bis auf diesen Teil (#2121): Die
  * Ausbuchung hat Entgelt und Umsatzsteuer dafür schon gemindert (§ 17 Abs. 1 und Abs. 2 Nr. 1 UStG), eine Korrektur
  * minderte dasselbe Entgelt ein zweites Mal und stünde als Guthaben offen, für das kein Geld geflossen ist. Verglichen
- * wird brutto in Euro wie die Ausbuchung. Eine Kursdifferenz mindert kein Entgelt und zählt nicht.
+ * wird je Steuersatz in Euro, Netto und Steuer, mit den Anteilen der Ausbuchung: Mindert eine Korrektur nur einen Satz,
+ * reicht ein Rest über alle Sätze nicht. Eine Kursdifferenz mindert kein Entgelt und zählt nicht.
  */
 export async function reductionProblem(invoice: Invoice, original: Invoice, q: Db | Tx = db): Promise<string | null> {
   if (invoice.kind !== "korrektur") return null;
   const rest = await gesamtstand(invoice, q);
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
-  const ausgebucht = (await invoiceEntgeltWrittenOff([original.id], q)).get(original.id) ?? 0;
-  if (ausgebucht > 0 && rest.brutto < ausgebucht) {
-    return `${formatEuro(ausgebucht)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung höchstens bis auf diesen Betrag mindern. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung, zu einer Bareinnahme mit deren Storno im Kassenbuch`;
+  const ausgebucht = await invoiceEntgeltWrittenOff(original.id, q);
+  const unterAusgebucht = ausgebucht.shares.some((anteil) => {
+    const stand = rest.jeSatz.get(anteil.rate) ?? { base: 0, tax: 0 };
+    return stand.base < anteil.base || stand.tax < anteil.tax;
+  });
+  if (ausgebucht.amount > 0 && unterAusgebucht) {
+    return `${formatEuro(ausgebucht.amount)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung je Steuersatz höchstens bis auf den ausgebuchten Teil mindern. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung, zu einer Bareinnahme mit deren Storno im Kassenbuch`;
   }
   return rest.netto === 0 ? aufgehobenProblem(original, q) : null;
 }
@@ -73,14 +78,16 @@ async function aufgehobenProblem(original: Invoice, q: Db | Tx): Promise<string 
 
 /**
  * Gesamtstand von Rechnung, festgeschriebenen Korrekturen und dieser Korrektur: Netto in der Währung der Rechnung,
- * Brutto in Euro. Die Korrektur zählt mit den Steuerzeilen, die das Festschreiben jetzt rechnet, nicht mit den beim
+ * Netto und Steuer je Satz in Euro. Die Korrektur zählt mit den Steuerzeilen, die das Festschreiben jetzt rechnet, nicht mit den beim
  * Speichern gerechneten: Ist seither eine andere Korrektur festgeschrieben, weichen diese um Rundungscent ab (#2079).
  */
-async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<{ netto: number; brutto: number }> {
+async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<{ netto: number; jeSatz: Map<number, { base: number; tax: number }> }> {
   const { basis, taxes } = await korrekturAusGesamtstand(q, invoice);
-  const summe = <T>(rows: T[], wert: (row: T) => number) => rows.reduce((s, row) => s + wert(row), 0);
-  return {
-    netto: summe(basis.document, (t) => t.base) + summe(taxes, (t) => t.originalBase ?? t.base),
-    brutto: summe(basis.euro, (t) => t.base + t.tax) + summe(taxes, (t) => t.base + t.tax),
-  };
+  const jeSatz = new Map<number, { base: number; tax: number }>();
+  for (const t of [...basis.euro, ...taxes]) {
+    const bisher = jeSatz.get(t.rate) ?? { base: 0, tax: 0 };
+    jeSatz.set(t.rate, { base: bisher.base + t.base, tax: bisher.tax + t.tax });
+  }
+  const netto = [...basis.document.map((t) => t.base), ...taxes.map((t) => t.originalBase ?? t.base)].reduce((s, n) => s + n, 0);
+  return { netto, jeSatz };
 }
