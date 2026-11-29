@@ -587,7 +587,7 @@ Für die Auswertungen zählt die Verrechnung wie eine Zahlung, und zwar am Tag d
 
 ## Grenzen
 
-- Fremdwährung: Der Umsatzsteuer-Umrechnungskurs ist der des Belegmonats, auch wenn ein Leistungszeitraum erfasst ist (§ 16 Abs. 6 UStG nennt den Monat der Leistung).
+- Fremdwährung: Die Zahlung kennt Haben für den Kurs nicht. Wird vor der Leistung gezahlt, nennt § 16 Abs. 6 UStG den Monat der Zahlung; Haben nimmt den Monat der Leistung oder, wenn sie nach dem Belegdatum liegt, den Belegmonat. Liegt die Leistung nach dem Belegdatum und wird erst danach gezahlt, nimmt Haben ebenfalls den Belegmonat statt des Leistungsmonats. Beim innergemeinschaftlichen Erwerb gilt immer der Belegmonat. Siehe [Fremdwährung](belege-ausland.md#fremdwährung).
 - Nur die Steuersätze 19 %, 7 % und 0 %, je Satz eine Zeile.
 - Aufteilung auf mehrere Kategorien nur auf die festen Kategorien, nicht auf frei gewählte Sachkonten, und nur in Euro mit deutscher Umsatzsteuer oder § 13b (EU und Drittland): nicht mit innergemeinschaftlichem Erwerb, Privatanteil, Fremdwährung oder Anlagegut. Die Steuerbehandlung gilt für den ganzen Beleg, nicht je Zeile.
 - § 13b nur für sonstige Leistungen ausländischer Unternehmer (Kz 46/47 und 84/85), nicht für Bauleistungen, Gebäudereinigung, Gold oder Mobilfunkgeräte, und nicht bei Anlagegütern. Waren aus dem EU-Ausland sind ein [innergemeinschaftlicher Erwerb](belege-ausland.md#innergemeinschaftlicher-erwerb--1a-ustg); einen Beleg der Kategorie „Wareneinkauf (Handelsware)“ mit § 13b bucht Haben nicht.

@@ -5,7 +5,7 @@ import type { Cents } from "./money.ts";
  *
  * „Ausgeführt am“ ist der letzte Tag des Leistungszeitraums. Steht nur der Anfang („Leistung von“), gilt dieser Tag;
  * ohne Angabe das Beleg- bzw. Rechnungsdatum. Eine Stelle für alle, die das Datum brauchen: Vorsteuerzuordnung am Beleg,
- * Umsatzsteuer der Ausgangsrechnung im Monat der Leistung und der Umrechnungskurs, der heute schon so rechnet.
+ * Umsatzsteuer der Ausgangsrechnung im Monat der Leistung und der Umrechnungskurs (bei Belegen siehe kursdatumBeleg).
  *
  * Bestehende Belege haben kein Leistungsdatum; sie zählen damit unverändert nach Belegdatum.
  */
@@ -30,6 +30,17 @@ export function leistungsdatum({ belegdatum, leistungVon, leistungBis }: Leistun
  */
 export function leistungNichtAusgefuehrt(angabe: Leistungsangabe): boolean {
   return leistungsdatum(angabe).localeCompare(angabe.belegdatum) > 0;
+}
+
+/**
+ * Datum, nach dessen Monat ein Eingangsbeleg in Fremdwährung umgerechnet wird (§ 16 Abs. 6 Satz 1 UStG, #2093): der Tag
+ * der Leistung, wenn sie am oder vor dem Belegdatum ausgeführt war. Liegt sie danach (Vorauszahlung, Jahresabo), nennt
+ * das Gesetz den Monat der Zahlung; den kennt Haben beim Buchen nicht, meist ist es der Belegmonat, also das Belegdatum.
+ * Der innergemeinschaftliche Erwerb bleibt beim Belegdatum. Ausgangsrechnungen nehmen immer das Leistungsdatum (#694).
+ */
+export function kursdatumBeleg(angabe: Leistungsangabe & { reverseCharge?: string | null }): string {
+  if (angabe.reverseCharge === "ig_erwerb" || leistungNichtAusgefuehrt(angabe)) return angabe.belegdatum;
+  return leistungsdatum(angabe);
 }
 
 /** Was am Beleg darüber entscheidet, ob seine Vorsteuer bis zur Ausführung wartet */

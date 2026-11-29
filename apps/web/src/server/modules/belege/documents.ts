@@ -22,12 +22,12 @@ import { readEInvoice, type IncomingInvoice } from "@haben/einvoice";
 import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { documentOwnAccountProblems, loadOwnAccountNumbers } from "../eigene-konten/index.ts";
-import { contactRoleProblem, loadCompany, resolveExchangeRate } from "../stammdaten/index.ts";
+import { contactRoleProblem, loadCompany } from "../stammdaten/index.ts";
 import { addDocumentCashEntry, lockCash } from "../bank/index.ts";
 import { isReadOnly, withActor } from "../../db/actor.ts";
 import { openBooks, periodReported, post } from "../buchhaltung/index.ts";
 import { freigabeAmAusfuehrung } from "../umsatzsteuer/index.ts";
-import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { fileInUse } from "../../db/file-in-use.ts";
 import { describeExtractionError, extractDocument, extractionAvailable, type ExtractedFields } from "./extraction.ts";
 import { isPaused, type RequestGate } from "./extraction-limits.ts";
@@ -41,12 +41,14 @@ import { supplierCategory, supplierPayment } from "./vorschlaege.ts";
 import { splitInputSchema } from "./splits.ts";
 import { euroAmounts } from "./belegbetraege.ts";
 import { belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
-import { betraegeDerEingabe, positionenDerEingabe, positionenZumKurs } from "./beleg-eingabe.ts";
+import { betraegeDerEingabe, positionenDerEingabe } from "./beleg-eingabe.ts";
 import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
 import { belegKategorie, einzigePosition, loadPositionen, schreibePositionen, schreibePositionenAusBeleg, sperreEigeneKonten } from "./positionen.ts";
 import { belegAufteilungSql, belegKategorieSql, belegKontoSql } from "../../db/beleg-kategorie.ts";
+import { resolveRate } from "./kurs.ts";
 
 export { bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
+export { applyPublishedRates } from "./kurs.ts";
 
 export type Document = typeof schema.documents.$inferSelect;
 export type DocumentAmount = typeof schema.documentAmounts.$inferSelect;
@@ -164,16 +166,6 @@ export { euroAmounts } from "./belegbetraege.ts";
 
 export type DocumentInput = z.input<typeof documentInputSchema>;
 
-/** Kurs eines Fremdwährungsbelegs: Monat laut Belegdatum (siehe resolveExchangeRate) */
-function resolveRate(
-  q: Db | Tx,
-  input: { currency: string; documentDate: string | null; exchangeRate: string | null; exchangeRateDate: string | null },
-  previous: Pick<Document, "exchangeRate" | "exchangeRateSource"> | null,
-  tageskurs: boolean,
-) {
-  return resolveExchangeRate(q, { ...input, date: input.documentDate }, previous, tageskurs);
-}
-
 function fieldsFromEInvoice(invoice: IncomingInvoice): ExtractedFields {
   const warnings: string[] = [];
   const amounts = invoice.taxes.flatMap((t) => {
@@ -226,17 +218,7 @@ async function applyFields(
   const lieferant = { supplierName: fields.supplierName, supplierUstId: fields.supplierUstId, supplierContactId: null };
   const category = hint ? null : ((await supplierCategory(lieferant))?.category ?? (categoryKnown ? fields.category : null));
   const payment = hint ? null : ((await supplierPayment(lieferant))?.payment ?? null);
-  // Fremdwährung: die ausgelesenen Beträge sind die Originalbeträge; Euro mit dem USt-Kurs des Monats, sobald es ihn gibt
   const company = await loadCompany();
-  const rate = await resolveRate(
-    db,
-    { currency: fields.currency, documentDate: fields.documentDate, exchangeRate: null, exchangeRateDate: null },
-    null,
-    company.tageskurs,
-  );
-  // Mit dem Kurs des Monats ist der Hinweis auf den fehlenden Kurs erledigt
-  const rateWarnings = rate.exchangeRate ? fields.warnings.filter((w) => !w.startsWith(`Währung ${fields.currency}`)) : fields.warnings;
-  const warnings = hint ? [hint, ...rateWarnings] : rateWarnings;
   // Privatanteil aus den Vorgaben der Firmendaten, z. B. Telefon 20 %
   const { privateShares } = company;
   const privateShare = category ? (privateShares[category] ?? 0) : 0;
@@ -247,6 +229,18 @@ async function applyFields(
     // Ist am Beleg noch nichts gewählt, gilt der Vorschlag aus dem Beleg (Reverse-Charge-Hinweis, #1054), nicht aber bei
     // einer eigenen Ausgangsrechnung: Dort schuldet der Kunde die Steuer (§ 13b Abs. 5 UStG)
     const reverseCharge = doc.reverseCharge ?? (hint ? null : (fields.reverseCharge ?? null));
+    // Fremdwährung: die ausgelesenen Beträge sind die Originalbeträge; Euro mit dem USt-Kurs des Monats, sobald es ihn
+    // gibt, nach Leistungszeitraum und Steuerbehandlung (kursdatumBeleg)
+    const { serviceFrom = null, serviceTo = null } = fields;
+    const rate = await resolveRate(
+      tx,
+      { currency: fields.currency, documentDate: fields.documentDate, serviceFrom, serviceTo, reverseCharge, exchangeRate: null, exchangeRateDate: null },
+      null,
+      company.tageskurs,
+    );
+    // Mit dem Kurs des Monats ist der Hinweis auf den fehlenden Kurs erledigt
+    const rateWarnings = rate.exchangeRate ? fields.warnings.filter((w) => !w.startsWith(`Währung ${fields.currency}`)) : fields.warnings;
+    const warnings = hint ? [hint, ...rateWarnings] : rateWarnings;
     // Der Beleg weist bei § 13b 0 % aus; gebucht wird mit dem Satz, den der Leistungsempfänger schuldet (§ 12 Abs. 1
     // UStG, 19 %; einen ermäßigten Satz stellt der Nutzer von Hand ein)
     const rows = reverseCharge ? fields.amounts.map((a) => (a.taxRate === 0 ? { ...a, taxRate: 1900 as const } : a)) : fields.amounts;
@@ -607,56 +601,6 @@ export async function getDocument(id: string) {
   }
   const amounts = await db.select().from(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id)).orderBy(desc(schema.documentAmounts.taxRate));
   return { document: doc, amounts, positionen: await loadPositionen(id) };
-}
-
-/**
- * Belege in Fremdwährung ohne Kurs, deren USt-Umrechnungskurs inzwischen veröffentlicht ist: Kurs übernehmen und in Euro
- * umrechnen. Nach dem Abruf der Kurse; gibt die Zahl der umgerechneten Belege zurück.
- */
-export async function applyPublishedRates(actor: string): Promise<number> {
-  const open = await db
-    .select()
-    .from(schema.documents)
-    .where(
-      and(
-        sql`${schema.documents.currency} <> 'EUR'`,
-        // Ohne Kurs oder mit übernommenem USt-Kurs: Ändert sich der Kurs in der Tabelle (der amtliche ersetzt einen vorab
-        // von Hand eingetragenen), folgen ungebuchte Belege; ein eigener Kurs am Beleg bleibt
-        sql`(${schema.documents.exchangeRate} is null or ${schema.documents.exchangeRateSource} = 'ust')`,
-        sql`${schema.documents.lockedAt} is null`,
-        sql`${schema.documents.documentDate} is not null`,
-      ),
-    );
-  let count = 0;
-  for (const candidate of open) {
-    const applied = await withActor(actor, async (tx) => {
-      const [doc] = await tx.select().from(schema.documents).where(eq(schema.documents.id, candidate.id)).for("update");
-      if (!doc || doc.lockedAt || doc.currency === "EUR" || (doc.exchangeRate && doc.exchangeRateSource !== "ust")) return false;
-      const rate = await resolveRate(tx, { ...doc, exchangeRate: null, exchangeRateDate: null }, null, false);
-      if (!rate.exchangeRate || (doc.exchangeRate && parseExchangeRate(doc.exchangeRate) === rate.exchangeRate)) return false;
-      const rows = await tx.select().from(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, doc.id));
-      let amounts;
-      try {
-        amounts = euroAmounts({ currency: doc.currency, exchangeRate: rate.exchangeRate, reverseCharge: doc.reverseCharge, amounts: rows });
-      } catch {
-        // Umgerechnet zu groß: bleibt ohne Kurs, der Beleg zeigt es beim Speichern
-        return false;
-      }
-      // Die Positionen folgen dem neuen Euro-Netto je Satz (#1975); ihre Konten vor dem ersten Eintrag ins Audit-Log sperren
-      const positionen = positionenZumKurs(await loadPositionen(doc.id, tx), amounts);
-      await sperreEigeneKonten(tx, positionen);
-      await tx.delete(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, doc.id));
-      if (amounts.length > 0) await tx.insert(schema.documentAmounts).values(amounts.map((a) => ({ documentId: doc.id, ...a })));
-      await schreibePositionen(tx, doc.id, positionen);
-      await tx
-        .update(schema.documents)
-        .set({ ...rate, ...totalsOf(amounts, doc.reverseCharge), updatedAt: new Date() })
-        .where(eq(schema.documents.id, doc.id));
-      return true;
-    });
-    if (applied) count++;
-  }
-  return count;
 }
 
 /** Bucht den Beleg (Aufwand + Vorsteuer an Verbindlichkeiten bzw. Privateinlage) und sperrt ihn. */
