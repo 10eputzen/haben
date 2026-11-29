@@ -39,8 +39,8 @@ describe("sevAccountCategory", () => {
     for (const [key, { label }] of Object.entries(EXPENSE_CATEGORIES)) if (key !== "privatentnahme") expect(neutral(label), label).toBeNull();
   });
 
-  it("lässt Anlagegut und Einfuhrumsatzsteuer aus, sie brauchen Anlagenverzeichnis bzw. Bescheid", () => {
-    expect(sevAccountCategory([{ skr03: "0490", skr04: "0690" }])).toBeNull();
+  it("gibt dem Anlagegut keine Ausgabenkategorie und lässt die Einfuhrumsatzsteuer aus, sie brauchen Anlagenverzeichnis bzw. Bescheid", () => {
+    expect(sevAccountCategory([{ skr03: "0490", skr04: "0690" }])).toEqual({ art: "anlage", name: "Sonstige Betriebs- und Geschäftsausstattung" });
     expect(sevAccountCategory([{ skr03: "1588", skr04: "1433" }])).toBeNull();
   });
 
