@@ -9,8 +9,8 @@ import { existsSync } from "node:fs";
  * EricBearbeiteVorgang() kein Transferhandle mehr (ERiC-Releasenotes 45.1, Kap. 6.2.6, ERIC-36021);
  * welche Signatur gilt, sagt EricVersion() der geladenen Bibliothek.
  */
-import { parsePostfachAntwort, testabruf, type PostfachBereitstellung } from "./postfach.ts";
-import { mitServerMeldung } from "./serverantwort.ts";
+import { bearbeiteVorgang, fehlerText } from "./eric-vorgang.ts";
+import { parsePostfachAntwort, type PostfachBereitstellung } from "./postfach.ts";
 import { parseTransferTicket } from "./ticket.ts";
 import { buildVastAbholungXml, parseVastBelegListe, parseVastDatenpakete, VAST_DATENART_VERSION, type VastBelegRef, type VastXmlInput } from "./vast.ts";
 
@@ -284,37 +284,6 @@ export async function runEric(config: EricConfig, request: EricRequest): Promise
   }
 }
 
-function bearbeiteVorgang(
-  eric: EricApi,
-  request: EricRequest,
-  flags: number,
-  druck: object | null,
-  crypto: object | null,
-  mitTransferhandle: boolean,
-  datenabholung: boolean,
-  xml: string,
-) {
-  const rueckgabe = eric.EricRueckgabepufferErzeugen();
-  const serverantwort = eric.EricRueckgabepufferErzeugen();
-  try {
-    const code = mitTransferhandle
-      ? eric.EricBearbeiteVorgang43(xml, request.datenartVersion, flags, druck, crypto, datenabholung ? [0] : null, rueckgabe, serverantwort)
-      : eric.EricBearbeiteVorgang(xml, request.datenartVersion, flags, druck, crypto, rueckgabe, serverantwort);
-    const serverResponseXml = eric.EricRueckgabepufferInhalt(serverantwort) ?? "";
-    const message = fehlerText(eric, code);
-    return {
-      code,
-      // Bei einem Fehler nennt ERiC nur den allgemeinen Text; was der Server bemängelt, steht in seiner Antwort (#525)
-      message: code === ERIC_OK ? message : mitServerMeldung(message, serverResponseXml, testabruf(request.op, request.xml)),
-      responseXml: eric.EricRueckgabepufferInhalt(rueckgabe) ?? "",
-      serverResponseXml,
-    };
-  } finally {
-    eric.EricRueckgabepufferFreigeben(rueckgabe);
-    eric.EricRueckgabepufferFreigeben(serverantwort);
-  }
-}
-
 /** Hauptversion von libericapi.so aus der Antwort von EricVersion(), z. B. 45 aus <Produktversion>45, 1, 3, 0</Produktversion> */
 export function ericHauptversionAusXml(versionXml: string): number | null {
   const produkt = /<Name>libericapi\.so<\/Name>\s*<Produktversion>\s*(\d+)\s*,/.exec(versionXml)?.[1];
@@ -327,16 +296,6 @@ function ericHauptversion(eric: EricApi): number | null {
   try {
     if (eric.EricVersion(puffer) !== ERIC_OK) return null;
     return ericHauptversionAusXml(eric.EricRueckgabepufferInhalt(puffer) ?? "");
-  } finally {
-    eric.EricRueckgabepufferFreigeben(puffer);
-  }
-}
-
-function fehlerText(eric: EricApi, code: number): string {
-  const puffer = eric.EricRueckgabepufferErzeugen();
-  try {
-    eric.EricHoleFehlerText(code, puffer);
-    return eric.EricRueckgabepufferInhalt(puffer) || `ERiC-Fehler ${code}`;
   } finally {
     eric.EricRueckgabepufferFreigeben(puffer);
   }
