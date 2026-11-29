@@ -138,7 +138,7 @@ export async function deliveryNotePdf(source: "angebot" | "rechnung", id: string
         description: l.description,
         ...(l.detail ? { detail: l.detail } : {}),
         ...(l.itemNumber ? { itemNumber: l.itemNumber } : {}),
-        ...(l.heading.trim() ? { heading: l.heading.trim() } : {}),
+        heading: l.heading,
         quantity: l.quantity,
         unit: l.unit as UnitLabel,
       })),

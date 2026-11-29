@@ -21,6 +21,10 @@ export const headingField = (line: Pick<InvoiceDocumentLine, "heading">) => (lin
 /**
  * Positionen für die Vorlage von Rechnung, Angebot und Auftragsbestätigung. Ein ausgeblendeter Preis (#2084) lässt
  * Einzelpreis, Betrag und Rabatt leer wie auf dem Lieferschein, so blenden auch eigene Layouts ohne Änderung aus.
+ * Einzelpreise sind keine Pflichtangabe: § 14 Abs. 4 Satz 1 UStG verlangt Menge und Art (Nr. 5) und das nach
+ * Steuersätzen aufgeschlüsselte Entgelt (Nr. 7), ebenso Abschnitt 14.5 Abs. 15 und 18 UStAE. Die E-Rechnung nennt
+ * jede Position weiter mit Preis; bei ZUGFeRD ist sie der führende Teil (Abschnitt 14.4 Abs. 3 UStAE, BMF-Schreiben
+ * vom 15.10.2025), Überschrift und Zwischensumme sind ergänzende Angaben im Bildteil (Abschnitt 14c.1 Abs. 4a UStAE).
  */
 export function sheetLines<L extends InvoiceDocumentLine>(
   lines: L[],

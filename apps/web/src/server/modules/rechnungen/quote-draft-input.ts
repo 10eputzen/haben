@@ -1,4 +1,5 @@
 import { discountFromColumns, type UnitLabel } from "@haben/core";
+import { lineLayout } from "./draft-line.ts";
 import type { Quote, QuoteDraftInput, QuoteLine } from "./quotes.ts";
 
 /**
@@ -39,9 +40,7 @@ export function quoteDraftInputOf(quote: Quote, lines: QuoteLine[]): QuoteDraftI
       discount: discountFromColumns(line.discountPercent, line.discountAmount),
       kind: line.kind,
       arbeitskosten: line.arbeitskosten,
-      heading: line.heading,
-      subtotalAfter: line.subtotalAfter,
-      hidePrice: line.hidePrice,
+      ...lineLayout(line),
     })),
   };
 }

@@ -110,7 +110,10 @@ export interface InvoiceDocumentLine {
   heading?: string;
   /** Zwischensumme nach der Position: Beträge seit der vorigen, nur auf dem Blatt (#2084); fehlt = nein */
   subtotalAfter?: boolean;
-  /** Einzelpreis, Betrag und Rabatt bleiben auf dem Blatt leer; im XML und in den Summen zählt die Position wie jede (#2084) */
+  /**
+   * Einzelpreis, Betrag und Rabatt bleiben auf dem Blatt leer; im XML und in den Summen zählt die Position wie jede (#2084).
+   * Einzelpreise verlangt § 14 Abs. 4 Satz 1 UStG nicht (Nr. 5 Menge und Art, Nr. 7 Entgelt je Steuersatz).
+   */
   hidePrice?: boolean;
 }
 

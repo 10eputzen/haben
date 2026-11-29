@@ -136,6 +136,18 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
     );
     // Dieselbe Rechnung ohne Gliederung, bis auf ihre Nummer
     expect(rechnung.xml!.replaceAll(rechnung.number!, "NR")).toBe(ohne.xml!.replaceAll(ohne.number!, "NR"));
+    // Summen, Steuer je Satz und Buchung wie ohne Gliederung
+    const summen = async (id: string) => ({
+      rechnung: (await sql`select net, tax, gross from invoices where id = ${id}`).map((r) => ({ ...r })),
+      steuer: (await sql`select rate, base, tax from invoice_taxes where invoice_id = ${id} order by rate`).map((r) => ({ ...r })),
+      buchung: (
+        await sql`select l.account, l.debit, l.credit, l.tax_code from journal_lines l join journal_entries e on e.id = l.entry_id
+          where e.source_type = 'invoice' and e.source_id = ${id} order by l.account, l.debit, l.credit`
+      ).map((r) => ({ ...r })),
+    });
+    const mit = await summen(rechnung.id);
+    expect(mit.buchung.length).toBeGreaterThan(0);
+    expect(mit).toEqual(await summen(ohne.id));
 
     // Der Lieferschein zeigt die Überschriften, aber keine Zwischensumme: Er hat keine Preise
     const lieferschein = pdfText((await orderDocuments.deliveryNotePdf("rechnung", rechnung.id)).pdf);
@@ -149,6 +161,12 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
     expect(await gliederung("invoice_lines", "invoice_id", storno.id)).toEqual(gespeichert);
     const kopie = await invoices.copyInvoice(actor, rechnung.id, "2026-12-01");
     expect(await gliederung("invoice_lines", "invoice_id", kopie.id)).toEqual(gespeichert);
+  }, 60_000);
+
+  it("die Rechnungskorrektur übernimmt die Gliederung", async () => {
+    const rechnung = await invoices.finalizeInvoice(actor, (await entwurf(paket)).id, kleinunternehmerStand);
+    const korrektur = await invoices.createCorrection(actor, rechnung.id, "2026-11-03");
+    expect(await gliederung("invoice_lines", "invoice_id", korrektur.id)).toEqual(gespeichert);
   }, 60_000);
 
   it("Angebot: PDF mit Gliederung; Kopie und Rechnung aus dem Angebot behalten sie", async () => {

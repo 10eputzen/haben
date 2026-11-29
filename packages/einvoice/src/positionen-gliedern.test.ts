@@ -1,16 +1,16 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { EINGEBAUTE_LAYOUTS, type InvoiceLineInput, layoutVorlagen, wertErlaubt } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { texts } from "./i18n.ts";
-import { layoutBeispiele } from "./layout-beispiele.ts";
+import { BEISPIEL_PNG, layoutBeispiele } from "./layout-beispiele.ts";
 import { confirmationPdfData, deliveryNotePdfData } from "./order.ts";
 import { pdfData, renderInvoicePdf } from "./pdf.ts";
 import { type QuoteDocument, quotePdfData } from "./quote.ts";
 import { sampleBuyer, sampleDocument, sampleSeller } from "./samples.ts";
-import { compileWith, getCompiler, PACKAGE_DIR } from "./typst-compiler.ts";
+import { compileWith, createCompiler, getCompiler, PACKAGE_DIR } from "./typst-compiler.ts";
 import { type SheetData, sheetText } from "./sheet-text.ts";
 import type { InvoiceDocument, InvoiceFormat } from "./types.ts";
 import { buildEInvoice } from "./xml.ts";
@@ -218,5 +218,26 @@ describe.skipIf(!hasPoppler)("Eingebaute Layouts", () => {
     expect(text).toMatch(/Zusätzlich/i);
     expect(text).toMatch(/Zwischensumme\s+14\.440,00\s€/);
     expect(text).not.toMatch(/9\s?5,00\s€/);
+  });
+});
+
+describe.skipIf(!hasPoppler)("Eigenes Layout nach Feldvertrag v1", () => {
+  it("zeigt einen ausgeblendeten Preis nicht, ohne Änderung an der Vorlage", () => {
+    const beispiel = layoutBeispiele().find((b) => b.name === "Rechnung mit Überschriften, Zwischensumme und Paketpreis")!;
+    // Eingefrorene Vorlage wie in layout-kompatibel.test.ts: gesetzt nur aus ihrem Ordner
+    const vorlage = join(PACKAGE_DIR, "templates", "kompatibel", "v1", "rechnung.typ");
+    const typst = createCompiler(dirname(vorlage));
+    const dateien = ["logo.png", "briefpapier.png"].map((datei) => join(dirname(vorlage), datei));
+    for (const datei of dateien) typst.mapShadow(datei, Buffer.from(BEISPIEL_PNG));
+    try {
+      const text = pdfText(compileWith(typst, vorlage, beispiel.data, "2026-10-02", "Probe"));
+      // Softwareentwicklung, 152 Std. zu 95,00 €, ausgeblendet; die Reisekosten mit Preis
+      expect(text).toContain("Softwareentwicklung September");
+      expect(text).not.toMatch(/95,00\s€/);
+      expect(text).not.toMatch(/14\.440,00\s€/);
+      expect(text).toMatch(/189,90\s€/);
+    } finally {
+      for (const datei of dateien) typst.unmapShadow(datei);
+    }
   });
 });
