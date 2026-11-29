@@ -200,6 +200,36 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     expect(await offen(korrektur.id)).toBe(-3_335);
   }, 60_000);
 
+  /** Rechnung oder Korrektur mit je einer Position zu 19 % und 7 %, Netto in Cent */
+  async function zweiSaetze(netto19: number, netto7: number, correctsFor?: string) {
+    const lines = [
+      { description: "Beratung", quantity: 1000, unit: "Psch." as const, unitPrice: netto19, taxRate: 1900 as const },
+      { description: "Fachbuch", quantity: 1000, unit: "Stk." as const, unitPrice: netto7, taxRate: 700 as const },
+    ].filter((line) => line.unitPrice !== 0);
+    const draft = await invoices.createDraft(
+      actor,
+      { contactId, issueDate: "2026-09-01", serviceFrom: null, serviceTo: null, paymentTermDays: 14, format: "zugferd", note: "", lines },
+      correctsFor ? { kind: "korrektur", correctsId: correctsFor } : {},
+    );
+    return draft;
+  }
+
+  it("prüft den Deckel je Steuersatz: eine Korrektur nur zu 19 % darf dort nicht unter den ausgebuchten Anteil mindern (#2121)", async () => {
+    // 100,00 € zu 19 % und 100,00 € zu 7 %, brutto 226,00 €. Der Forderungsausfall über 100,00 € verteilt sich nach dem
+    // Mix: 44,25 € netto und 8,41 € Steuer zu 19 %. Eine Korrektur über die ganzen 100,00 € zu 19 % lässt brutto 107,00 €
+    // stehen, mehr als ausgebucht, minderte zu 19 % aber Entgelt und Steuer ein zweites Mal (§ 17 UStG je Steuersatz).
+    const rechnung = (await invoices.finalizeInvoice(actor, (await zweiSaetze(10_000, 10_000)).id, kleinunternehmerStand)).id;
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10", amount: 10_000 });
+
+    const zuViel = await zweiSaetze(-10_000, 0, rechnung);
+    await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/je Steuersatz/);
+    await invoices.deleteDraft(actor, zuViel.id);
+
+    // −30,00 € zu 19 % lässt dort 70,00 € netto und 13,30 € Steuer stehen, mehr als die 44,25 € und 8,41 € ausgebucht
+    const teil = await invoices.finalizeInvoice(actor, (await zweiSaetze(-3_000, 0, rechnung)).id, kleinunternehmerStand);
+    expect(await offen(teil.id)).toBe(-3_570);
+  }, 60_000);
+
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
     // Die Kursdifferenz mindert weder Entgelt noch Umsatzsteuer; der Kunde hat die 119,00 USD bezahlt und bekommt sie zurück
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
