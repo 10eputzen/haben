@@ -44,7 +44,7 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
   const ausgebucht = (await invoiceEntgeltWrittenOff([original.id], q)).get(original.id) ?? 0;
   if (ausgebucht > 0 && rest.brutto < ausgebucht) {
-    return `${formatEuro(ausgebucht)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung höchstens bis auf diesen Betrag mindern. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung`;
+    return `${formatEuro(ausgebucht)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung höchstens bis auf diesen Betrag mindern. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung, zu einer Bareinnahme mit deren Storno im Kassenbuch`;
   }
   return rest.netto === 0 ? aufgehobenProblem(original, q) : null;
 }

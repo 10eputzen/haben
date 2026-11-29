@@ -46,7 +46,8 @@ export const withRecalculatedNets = (rows: InvoiceLine[], recalculated: Correcti
 
 /**
  * Speichert die neu gerechneten Werte und prüft danach, was finalizeIssues auf dem alten Stand geprüft hat: Die Korrektur
- * muss weiter mindern, und sie darf die Rechnung nicht unter 0 mindern oder als unbezahlte ganz aufheben.
+ * muss weiter mindern, und sie darf die Rechnung nicht unter 0 oder unter den ausgebuchten Teil mindern oder als
+ * unbezahlte ganz aufheben.
  */
 export async function storeCorrectionRecalculation(tx: Tx, invoice: Invoice, original: Invoice, recalculated: CorrectionRecalculation): Promise<void> {
   const rows = await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoice.id)).orderBy(asc(schema.invoiceLines.position));
