@@ -173,7 +173,7 @@ describe.skipIf(!hasPoppler)("Auf dem Blatt", () => {
     const text = pdfText(renderInvoicePdf(gegliedert(rechnung())));
     expect(text).toContain("Paket Website");
     expect(text).toContain("Zusätzlich");
-    expect(text).toMatch(/Zwischensumme\s+2\.880,00\s€/);
+    expect(text).toMatch(/Zwischensumme[^\S\n]+2\.880,00\s€/);
     expect(text).not.toMatch(/800,00\s€/);
     expect(text).toMatch(/450,00\s€/);
   });
@@ -216,7 +216,7 @@ describe.skipIf(!hasPoppler)("Eingebaute Layouts", () => {
     const text = pdfText(pdf);
     expect(text).toMatch(/Paket/i);
     expect(text).toMatch(/Zusätzlich/i);
-    expect(text).toMatch(/Zwischensumme\s+14\.440,00\s€/);
+    expect(text).toMatch(/Zwischensumme[^\S\n]+14\.440,00\s€/);
     expect(text).not.toMatch(/9\s?5,00\s€/);
   });
 });

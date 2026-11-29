@@ -47,7 +47,8 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate recurring_invoices, quote_lines, quotes, quote_number_counters, journal_lines, journal_entries,
+    // Siegel und Audit-Log mit, sonst meldet die Integritätsprüfung die geleerten Belege der vorigen Tests
+    await leeren(sql)`truncate seals, audit_log, audit_chain, recurring_invoices, quote_lines, quotes, quote_number_counters, journal_lines, journal_entries,
       invoice_lines, invoices, invoice_number_counters, contact_versions, contacts, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, ust_id, bundesland, iban, bic, bank, payment_term_days)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'DE123456789', 'BY',
@@ -161,6 +162,8 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
     expect(await gliederung("invoice_lines", "invoice_id", storno.id)).toEqual(gespeichert);
     const kopie = await invoices.copyInvoice(actor, rechnung.id, "2026-12-01");
     expect(await gliederung("invoice_lines", "invoice_id", kopie.id)).toEqual(gespeichert);
+    // Rechnung und Storno sind versiegelt, mit der Gliederung; die Prüfung findet nichts
+    expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
   }, 60_000);
 
   it("die Rechnungskorrektur übernimmt die Gliederung", async () => {
@@ -183,6 +186,8 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
     const angebot = await quotes.finalizeQuote(actor, angebotsEntwurf.id);
     expect(await gliederung("quote_lines", "quote_id", angebot.id)).toEqual(gespeichert);
     blattStimmt((await quotes.loadQuotePdf(angebot.id))?.pdf);
+    // Angebot und Rechnung sind versiegelt (0353); die Gliederung gehört zum Siegel, die Prüfung findet nichts
+    expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
 
     const kopie = await quotes.copyQuote(actor, angebot.id, "2026-12-01");
     expect(await gliederung("quote_lines", "quote_id", kopie.id)).toEqual(gespeichert);

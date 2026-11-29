@@ -2476,8 +2476,15 @@
     {
       "idx": 353,
       "version": "7",
-      "when": 1795897369160,
-      "tag": "0353_positionen_gliedern",
+      "when": 1795889202380,
+      "tag": "0353_siegel_angebote_anlagen",
+      "breakpoints": true
+    },
+    {
+      "idx": 354,
+      "version": "7",
+      "when": 1795946445372,
+      "tag": "0354_positionen_gliedern",
       "breakpoints": true
     }
   ]
