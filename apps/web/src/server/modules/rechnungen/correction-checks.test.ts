@@ -8,7 +8,7 @@ import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
  * hebt die Rechnung auf und ist ein Storno; das wird abgewiesen, bevor versiegelt wird, statt erst beim Verrechnen
  * (#877). Die Regel rechnet netto in der Währung der Rechnung und nur, solange nichts bezahlt ist; eine Schlussrechnung
  * und eine als bereits bezahlt ausgestellte Rechnung sind ausgenommen. Ist ein Teil als Skonto oder Forderungsausfall
- * ausgebucht, mindern die Korrekturen die Rechnung brutto in Euro höchstens bis auf diesen Teil (#2121).
+ * ausgebucht, bleibt je Steuersatz in Euro mindestens dieser Teil stehen, Netto wie Steuer (#2121).
  */
 describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)", () => {
   let bank: typeof import("../bank/index.ts");
@@ -271,6 +271,18 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     // −50,00 € zu 7 % lässt dort genau 50,00 € netto und 3,50 € Steuer stehen
     const genau = await invoices.finalizeInvoice(actor, (await zweiSaetze(0, -5_000, rechnung)).id, kleinunternehmerStand);
     expect(genau).toMatchObject({ status: "final" });
+  }, 60_000);
+
+  it("lässt beim Deckel auch einen Satz ohne Anteil der Ausbuchung nicht unter 0 fallen (#2121)", async () => {
+    // Nach Korrektur und Verrechnung des 19-%-Teils trägt der Forderungsausfall nur einen Anteil zu 7 %. Eine weitere
+    // Korrektur zu 19 % ließe dort −10,00 € netto stehen; über alle Sätze bliebe netto noch genug.
+    const rechnung = (await invoices.finalizeInvoice(actor, (await zweiSaetze(10_000, 10_000)).id, kleinunternehmerStand)).id;
+    const k1 = (await invoices.finalizeInvoice(actor, (await zweiSaetze(-10_000, 0, rechnung)).id, kleinunternehmerStand)).id;
+    await invoices.settleInvoices(actor, { invoiceId: rechnung, counterInvoiceId: k1, amount: 11_900, date: "2026-11-05", note: "Gutschrift" });
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10", amount: 5_350 });
+
+    const k2 = await zweiSaetze(-1_000, 0, rechnung);
+    await expect(invoices.finalizeInvoice(actor, k2.id, kleinunternehmerStand)).rejects.toThrow(/je Steuersatz/);
   }, 60_000);
 
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
