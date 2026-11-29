@@ -1,10 +1,10 @@
 import { type Bundesland, monatsgrenzen } from "@haben/core";
 import { and, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
-import { berechne, type Employee } from "../lohn/index.ts";
+import { berechne, gebuchteAbrechnungen, type Employee } from "../lohn/index.ts";
 import type { AbschlussHinweis } from "./abschluss.ts";
 
-type Abrechnung = { year: number; month: number; lockedAt: Date | null; storno: string | null };
+type Abrechnung = { year: number; month: number; lockedAt: Date | null; storno: string | null; gebucht: boolean };
 const zeitraum = (p: { year: number; month: number }) => p.year * 12 + p.month;
 
 /** Entscheidung in #2120: https://github.com/Speicherstadt/haben/issues/2120#issuecomment-7258177268 */
@@ -12,6 +12,7 @@ function hinweiseProPerson(e: Employee, year: number, land: Bundesland | null, s
   // Auch stornierte Festschreibungen markieren den Beginn; ein Storno macht frühere Haben-Monate nicht extern.
   const beginn = Math.min(...slips.filter((p) => p.lockedAt).map(zeitraum));
   const fehlend: string[] = [];
+  const ungebucht: string[] = [];
   const extern: string[] = [];
   const issues: AbschlussHinweis[] = [];
   const name = `${e.vorname} ${e.nachname}: Lohn ${year}`;
@@ -21,6 +22,7 @@ function hinweiseProPerson(e: Employee, year: number, land: Bundesland | null, s
     if (vorhanden.length) {
       const aktuell = vorhanden.filter((p) => !p.storno);
       if (aktuell.length !== 1 || !aktuell[0]?.lockedAt) fehlend.push(mm);
+      else if (!aktuell[0].gebucht) ungebucht.push(mm);
       continue;
     }
     const { erster, letzter } = monatsgrenzen(year, month);
@@ -38,6 +40,12 @@ function hinweiseProPerson(e: Employee, year: number, land: Bundesland | null, s
     issues.unshift({ tone: "hinweis", text: `${name} für Monat ${extern.join(", ")} gilt als extern; die externe Abrechnung ist hier nicht geprüft.` });
   }
   if (fehlend.length) issues.unshift({ tone: "fehler", text: `${name} fehlt oder ist noch nicht endgültig für Monat ${fehlend.join(", ")}.` });
+  if (ungebucht.length) {
+    issues.unshift({
+      tone: "fehler",
+      text: `${name} für Monat ${ungebucht.join(", ")} ist festgeschrieben, aber noch nicht gebucht. Lohnabrechnung nachbuchen.`,
+    });
+  }
   return issues;
 }
 
@@ -58,7 +66,7 @@ export async function lohnAbschlussHinweise(year: number, land: Bundesland | nul
     );
   if (!employees.length) return [];
   const slips = await q
-    .select({ employeeId: p.employeeId, year: p.year, month: p.month, lockedAt: p.lockedAt, storno: c.id })
+    .select({ id: p.id, employeeId: p.employeeId, year: p.year, month: p.month, lockedAt: p.lockedAt, storno: c.id })
     .from(p)
     .leftJoin(c, eq(c.payslipId, p.id))
     .where(
@@ -70,12 +78,17 @@ export async function lohnAbschlussHinweise(year: number, land: Bundesland | nul
         ),
       ),
     );
+  // Altbestand vor der automatischen Lohnbuchung ist festgeschrieben, muss aber vor der Jahressperre nachgebucht werden.
+  const gebucht = await gebuchteAbrechnungen(
+    slips.map((p) => p.id),
+    q,
+  );
   return employees.flatMap((e) =>
     hinweiseProPerson(
       e,
       year,
       land,
-      slips.filter((p) => p.employeeId === e.id),
+      slips.filter((p) => p.employeeId === e.id).map((p) => ({ ...p, gebucht: gebucht.has(p.id) })),
     ),
   );
 }
