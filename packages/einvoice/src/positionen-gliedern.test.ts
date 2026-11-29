@@ -13,12 +13,13 @@ import { sampleBuyer, sampleDocument, sampleSeller } from "./samples.ts";
 import { compileWith, createCompiler, getCompiler, PACKAGE_DIR } from "./typst-compiler.ts";
 import { type SheetData, sheetText } from "./sheet-text.ts";
 import type { InvoiceDocument, InvoiceFormat } from "./types.ts";
+import { parseEInvoiceXml } from "./incoming.ts";
 import { buildEInvoice } from "./xml.ts";
 
-// Überschrift, Zwischensumme und ausgeblendeter Preis je Position (#2084) betreffen nur das Blatt. Einzelpreise sind
-// keine Pflichtangabe: § 14 Abs. 4 Satz 1 UStG verlangt Menge und Art (Nr. 5) und das nach Steuersätzen aufgeschlüsselte
-// Entgelt (Nr. 7), ebenso Abschnitt 14.5 Abs. 15 und 18 UStAE. Bei ZUGFeRD ist das XML der führende Teil (Abschnitt
-// 14.4 Abs. 3 UStAE); es bleibt unverändert, jede Position behält Preis und Betrag (BT-146, BT-131).
+// Überschrift, Zwischensumme und ausgeblendeter Preis je Position (#2084). Einzelpreise sind keine Pflichtangabe:
+// § 14 Abs. 4 Satz 1 UStG verlangt Menge und Art (Nr. 5) und das nach Steuersätzen aufgeschlüsselte Entgelt (Nr. 7),
+// ebenso Abschnitt 14.5 Abs. 15 und 18 UStAE. In der E-Rechnung braucht jede Position Preis und Betrag (BT-146, BT-131):
+// Dort bündelt eine Pauschale die Positionen ohne Preis (paketpositionen.ts).
 
 const hasPoppler = spawnSync("pdftotext", ["-v"]).status === 0;
 /** Betrag, wie ihn das Blatt schreibt (mit geschütztem Leerzeichen vor dem Euro) */
@@ -152,9 +153,21 @@ describe("Ohne die Angaben", () => {
 });
 
 describe("E-Rechnung", () => {
-  it.each(["zugferd", "xrechnung-cii", "xrechnung-ubl"] as InvoiceFormat[])("bleibt das XML gleich (%s)", async (format) => {
+  const formate = ["zugferd", "xrechnung-cii", "xrechnung-ubl"] as InvoiceFormat[];
+
+  it.each(formate)("bündelt die Positionen ohne Preis zu einer Pauschale; Summen und Steuern bleiben (%s)", async (format) => {
     const doc = sampleDocument({ lines: paket, format });
-    expect((await buildEInvoice(gegliedert(doc))).xml).toBe((await buildEInvoice(doc)).xml);
+    const { lines: gebuendelt, ...summen } = parseEInvoiceXml((await buildEInvoice(gegliedert(doc))).xml);
+    const { lines: einzeln, ...summenEinzeln } = parseEInvoiceXml((await buildEInvoice(doc)).xml);
+    expect(gebuendelt).toEqual([{ description: "Paket Website", quantity: 1000, unitCode: "LS", net: 288_000, taxRate: 1900 }, einzeln[3]]);
+    expect(summen).toEqual(summenEinzeln);
+  });
+
+  it.each(formate)("nennt keinen ausgeblendeten Preis, aber jede Position mit Menge (%s)", async (format) => {
+    const { xml } = await buildEInvoice(gegliedert(sampleDocument({ lines: paket, format })));
+    // Einzelpreise 800, 1.200 und 1.000 €, Rabatt 120 €, Betrag nach Rabatt 1.080 €
+    expect(xml).not.toMatch(/>(800|1200|1000|120|1080)\.00</);
+    expect(xml).toContain(["1 Psch. Konzept", "1 Psch. Gestaltung", "1 Psch. Umsetzung"].join("\n"));
   });
 });
 

@@ -200,7 +200,7 @@ export function lineDiscountOf(line: { discountPercent: number | null; discountA
   return discount ? { discount } : {};
 }
 
-/** Überschrift, Zwischensumme und ausgeblendeter Preis fürs Blatt (#2084); ohne sie fehlen die Felder, PDF und XML bleiben wie bisher */
+/** Überschrift, Zwischensumme und ausgeblendeter Preis (#2084); ohne sie fehlen die Felder, PDF und XML bleiben wie bisher */
 export function lineLayoutOf(line: { heading?: string; subtotalAfter?: boolean; hidePrice?: boolean }) {
   return {
     ...(line.heading?.trim() ? { heading: line.heading.trim() } : {}),

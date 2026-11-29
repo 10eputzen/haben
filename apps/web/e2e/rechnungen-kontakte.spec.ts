@@ -160,10 +160,10 @@ test("Gliederung: Überschrift, ausgeblendeter Preis und Zwischensumme über das
 
   await menue(1, "Überschrift davor");
   await ueberschrift.fill("Paket Website");
-  await menue(1, "Preis im PDF ausblenden");
+  await menue(1, "Preis ausblenden");
   await menue(1, "Zwischensumme danach");
-  // Die Rechnung nennt den Preis weiter in der E-Rechnung; das steht an der Position
-  await expect(page.getByText("Die E-Rechnung (XML) nennt ihn weiter")).toBeVisible();
+  // Allein ohne Preis bis zur Zwischensumme: Die Pauschale der E-Rechnung nennt ihren Betrag, das steht an der Position
+  await expect(page.getByText("Die E-Rechnung (XML) nennt ihren Betrag")).toBeVisible();
   await expect(zwischensumme).toContainText("800,00");
   await expect(vorschau).toContainText("Paket Website");
   await expect(vorschau).toContainText(/Zwischensumme: 800,00\s€/);

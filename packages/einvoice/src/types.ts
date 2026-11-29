@@ -106,12 +106,13 @@ export interface InvoiceDocumentLine {
   deductionOf?: string;
   /** Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG, #712); ihr Anteil steht unter den Summen, fehlt = nein */
   arbeitskosten?: boolean;
-  /** Überschrift über der Position, nur auf dem Blatt (#2084); fehlt oder leer = keine */
+  /** Überschrift über der Position (#2084), im XML der Name einer Pauschale; fehlt oder leer = keine */
   heading?: string;
-  /** Zwischensumme nach der Position: Beträge seit der vorigen, nur auf dem Blatt (#2084); fehlt = nein */
+  /** Zwischensumme nach der Position: Beträge seit der vorigen (#2084), im XML das Ende einer Pauschale; fehlt = nein */
   subtotalAfter?: boolean;
   /**
-   * Einzelpreis, Betrag und Rabatt bleiben auf dem Blatt leer; im XML und in den Summen zählt die Position wie jede (#2084).
+   * Einzelpreis, Betrag und Rabatt bleiben auf dem Blatt leer, in den Summen zählt die Position wie jede (#2084). Im XML
+   * steht sie mit den anderen ohne Preis ihres Pakets in einer Pauschale (priceBundles in packages/core, paketpositionen.ts).
    * Einzelpreise verlangt § 14 Abs. 4 Satz 1 UStG nicht (Nr. 5 Menge und Art, Nr. 7 Entgelt je Steuersatz).
    */
   hidePrice?: boolean;

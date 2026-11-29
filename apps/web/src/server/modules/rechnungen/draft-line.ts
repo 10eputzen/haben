@@ -13,11 +13,11 @@ export const draftLineSchema = z.object({
   itemNumber: z.string().trim().max(ITEM_NUMBER_MAX, `Artikelnummer höchstens ${ITEM_NUMBER_MAX} Zeichen`).default(""),
   /** Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG); ihr Anteil steht unter den Summen (#712) */
   arbeitskosten: z.boolean().default(false),
-  /** Überschrift über der Position, nur auf dem Blatt (#2084); leer = keine */
+  /** Überschrift über der Position (#2084); leer = keine */
   heading: z.string().trim().max(LINE_DESCRIPTION_MAX, `Überschrift höchstens ${LINE_DESCRIPTION_MAX} Zeichen`).default(""),
-  /** Zwischensumme nach der Position, nur auf dem Blatt (#2084) */
+  /** Zwischensumme nach der Position (#2084) */
   subtotalAfter: z.boolean().default(false),
-  /** Einzelpreis, Betrag und Rabatt auf dem Blatt leer; die E-Rechnung nennt sie weiter (#2084) */
+  /** Einzelpreis, Betrag und Rabatt auf dem Blatt leer; die E-Rechnung nennt die Position in einer Pauschale (#2084) */
   hidePrice: z.boolean().default(false),
 });
 

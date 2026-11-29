@@ -35,9 +35,9 @@ export interface LineState {
   kind: QuoteLineKind | null;
   /** Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG, #712), aus dem Artikel vorbelegt */
   arbeitskosten: boolean;
-  /** Überschrift über der Position, nur auf dem Blatt (#2084); null = keine, "" = Feld offen und noch leer */
+  /** Überschrift über der Position (#2084); null = keine, "" = Feld offen und noch leer */
   heading: string | null;
-  /** Zwischensumme nach der Position, nur auf dem Blatt (#2084) */
+  /** Zwischensumme nach der Position (#2084) */
   subtotalAfter: boolean;
   /** Einzelpreis, Betrag und Rabatt auf dem Blatt leer (#2084) */
   hidePrice: boolean;

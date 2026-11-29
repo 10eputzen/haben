@@ -17,7 +17,7 @@ import { ArbeitskostenField, LineArbeitskosten, useArbeitskostenSchalter } from 
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
-import { LineHeading, LineHiddenPrice, lineLayoutActions, type LineLayoutState, LineSubtotal } from "./LineLayout.tsx";
+import { aloneInBundle, LineHeading, LineHiddenPrice, lineLayoutActions, type LineLayoutState, LineSubtotal } from "./LineLayout.tsx";
 import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import { type PositionsMeldung, PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
 
@@ -132,6 +132,8 @@ type RowProps = {
   arbeitskosten: boolean;
   /** Zwischensumme nach der Position (#2084), NaN solange eine Position davor unvollständig ist; fehlt = keine */
   subtotal?: number | null;
+  /** In der E-Rechnung allein in ihrer Pauschale (#2084) */
+  alone?: boolean;
   update: (patch: Partial<LineState>) => void;
   remove: () => void;
 };
@@ -211,7 +213,7 @@ function LineNumbers({ line, index, special, units, update, meldung }: Pick<RowP
 }
 
 export function RecurringLineRow(props: RowProps) {
-  const { line, parsed: p, index, amountLabel, arbeitskosten, meldung, removable, subtotal, update, remove } = props;
+  const { line, parsed: p, index, amountLabel, arbeitskosten, meldung, removable, subtotal, alone, update, remove } = props;
   return (
     <div className="line-row">
       {line.heading !== null && <LineHeading index={index} value={line.heading} onChange={(heading) => update({ heading })} />}
@@ -233,7 +235,7 @@ export function RecurringLineRow(props: RowProps) {
         </button>
         <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={lineLayoutActions(line, update)} ghost />
       </div>
-      {line.hidePrice && <LineHiddenPrice quote={false} />}
+      {line.hidePrice && <LineHiddenPrice quote={false} alone={alone ?? false} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
       {line.subtotalAfter && <LineSubtotal amount={subtotal ?? null} />}
     </div>
@@ -259,6 +261,7 @@ export function RecurringPositions(props: {
   const [arbeitskosten, setArbeitskosten] = useArbeitskostenSchalter(lines, setLines);
   // Zwischensummen wie auf dem Blatt (#2084); eine unvollständige Position macht ihre Summe unbestimmt (NaN, angezeigt als „–“)
   const subtotals = lineSubtotals(props.parsed, (p) => (p.valid ? lineAmount(p.quantity, p.unitPrice) : Number.NaN));
+  const alone = aloneInBundle(props.parsed);
   return (
     <section className="card" aria-labelledby="recurring-lines">
       <h2 id="recurring-lines">Positionen</h2>
@@ -284,6 +287,7 @@ export function RecurringPositions(props: {
           removable={lines.length > 1}
           arbeitskosten={arbeitskosten}
           subtotal={subtotals[index] ?? null}
+          alone={alone.has(index)}
           update={(patch) => updateLine(line.key, patch)}
           remove={() => setLines((prev) => prev.filter((l) => l.key !== line.key))}
         />

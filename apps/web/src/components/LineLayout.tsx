@@ -1,8 +1,8 @@
-import { formatEuro, LINE_DESCRIPTION_MAX } from "@haben/core";
+import { formatEuro, keepLayout, LINE_DESCRIPTION_MAX, priceBundles } from "@haben/core";
 import type { ActionMenuItem } from "./MoreActionsMenu.tsx";
 
-// Gliederung einer Position (#2084): Überschrift davor, Zwischensumme danach, Preis ausgeblendet. Alles nur fürs Blatt;
-// Beträge, Steuer und E-Rechnung bleiben gleich.
+// Gliederung einer Position (#2084): Überschrift davor, Zwischensumme danach, Preis ausgeblendet. Beträge und Steuer
+// bleiben gleich; die E-Rechnung bündelt Positionen ohne Preis zu einer Pauschale (paketpositionen.ts in packages/einvoice).
 
 /** Gliederung im Eingabestand einer Position, in Rechnung, Angebot und wiederkehrender Rechnung gleich */
 export interface LineLayoutState {
@@ -27,7 +27,7 @@ export function lineLayoutActions(line: LineLayoutState, change: (patch: Partial
     },
     {
       key: "preis",
-      label: line.hidePrice ? "Preis im PDF zeigen" : "Preis im PDF ausblenden",
+      label: line.hidePrice ? "Preis zeigen" : "Preis ausblenden",
       onSelect: () => change({ hidePrice: !line.hidePrice }),
     },
   ];
@@ -58,11 +58,35 @@ export function LineSubtotal({ amount }: { amount: number | null }) {
   );
 }
 
-/** Hinweis an einer Position mit ausgeblendetem Preis; die Rechnung trägt ihn weiter in der E-Rechnung */
-export function LineHiddenPrice({ quote }: { quote: boolean }) {
-  return (
-    <p className="line-note small muted">
-      {quote ? "Preis im PDF ausgeblendet." : "Preis im PDF ausgeblendet. Die E-Rechnung (XML) nennt ihn weiter, wie jede Position."}
-    </p>
+/** Was aloneInBundle von einer Position im Editor braucht */
+interface BundleInput {
+  taxRate: number;
+  unitPrice: number;
+  hidePrice: boolean;
+  heading?: string;
+  subtotalAfter?: boolean;
+  /** Unvollständige Positionen fallen beim Speichern weg (keepLayout) */
+  valid: boolean;
+}
+
+/** Indizes der Positionen, die in der E-Rechnung allein in ihrer Pauschale stehen; dort steht ihr Betrag */
+export function aloneInBundle(lines: readonly BundleInput[]): Set<number> {
+  // Wie beim Speichern: ohne unvollständige Positionen, deren Überschrift und Zwischensumme gehen weiter
+  const kept = keepLayout(
+    lines.map((line, index) => ({ ...line, index })),
+    (line) => line.valid,
   );
+  const bundles = priceBundles(kept, (line) => line.hidePrice);
+  return new Set(bundles.filter((bundle) => bundle.lines.length === 1).map((bundle) => kept[bundle.lines[0]!]!.index));
+}
+
+/**
+ * Hinweis an einer Position mit ausgeblendetem Preis. In der E-Rechnung einer Rechnung steht sie in einer Pauschale
+ * (priceBundles in packages/core); steht sie dort allein, nennt die Pauschale ihren Betrag
+ */
+export function LineHiddenPrice({ quote, alone }: { quote: boolean; alone: boolean }) {
+  const xml = alone
+    ? "Die E-Rechnung (XML) nennt ihren Betrag: Ihre Pauschale (bis zur nächsten Überschrift oder Zwischensumme, je Steuersatz) hat nur sie."
+    : "Die E-Rechnung (XML) nennt nur die Pauschale der Positionen ohne Preis bis zur nächsten Überschrift oder Zwischensumme, je Steuersatz.";
+  return <p className="line-note small muted">{quote ? "Preis ausgeblendet." : `Preis ausgeblendet. ${xml}`}</p>;
 }

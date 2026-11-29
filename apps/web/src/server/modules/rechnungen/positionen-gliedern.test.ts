@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { parseEInvoiceXml } from "@haben/einvoice";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
@@ -21,8 +22,8 @@ function pdfText(pdf: Uint8Array): string | null {
   }
 }
 
-// Überschrift, Zwischensumme und ausgeblendeter Preis je Position (#2084): auf allen Wegen gespeichert, nur auf dem Blatt
-// wirksam; Summen und E-Rechnung bleiben, wie sie ohne die Angaben wären
+// Überschrift, Zwischensumme und ausgeblendeter Preis je Position (#2084): auf allen Wegen gespeichert; Summen und Buchung
+// bleiben, wie sie ohne die Angaben wären, die E-Rechnung bündelt die Positionen ohne Preis zu einer Pauschale
 describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () => {
   let invoices: typeof import("./index.ts");
   let quotes: typeof import("./quotes.ts");
@@ -122,21 +123,25 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
     expect(text).toContain("450,00 €");
   };
 
-  it("die festgeschriebene Rechnung zeigt die Gliederung im PDF, das XML nennt alle Preise; Storno und Kopie behalten sie", async () => {
+  it("die festgeschriebene Rechnung zeigt die Gliederung im PDF, das XML eine Pauschale; Storno und Kopie behalten sie", async () => {
     const rechnung = await invoices.finalizeInvoice(actor, (await entwurf(paket)).id, kleinunternehmerStand);
     expect(await gliederung("invoice_lines", "invoice_id", rechnung.id)).toEqual(gespeichert);
     blattStimmt(rechnung.pdf);
-    // E-Rechnung wie ohne Gliederung: jede Position mit Preis (BT-146) und Betrag (BT-131)
-    expect(rechnung.xml).toContain("<ram:ChargeAmount>1200.00</ram:ChargeAmount>");
-    expect(rechnung.xml).toContain("<ram:LineTotalAmount>1200.00</ram:LineTotalAmount>");
-    expect(rechnung.xml).not.toContain("Paket Website");
+    // E-Rechnung: die drei Positionen ohne Preis als eine Pauschale, benannt nach der Überschrift, kein Einzelpreis
+    expect(rechnung.xml).not.toMatch(/>(800|1200|1000)\.00</);
     const ohne = await invoices.finalizeInvoice(
       actor,
       (await entwurf(paket.map(({ description, quantity, unit, unitPrice, taxRate }) => ({ description, quantity, unit, unitPrice, taxRate })))).id,
       kleinunternehmerStand,
     );
-    // Dieselbe Rechnung ohne Gliederung, bis auf ihre Nummer
-    expect(rechnung.xml!.replaceAll(rechnung.number!, "NR")).toBe(ohne.xml!.replaceAll(ohne.number!, "NR"));
+    const { lines: positionen, ...xmlSummen } = parseEInvoiceXml(rechnung.xml!);
+    expect(positionen.map(({ description, quantity, unitCode, net }) => ({ description, quantity, unitCode, net }))).toEqual([
+      { description: "Paket Website", quantity: 1000, unitCode: "LS", net: 300_000 },
+      { description: "Schulung", quantity: 5000, unitCode: "HUR", net: 45_000 },
+    ]);
+    // Bis auf die Nummer dieselben Summen und Steuern wie dieselbe Rechnung ohne Gliederung
+    const { lines: _einzeln, ...ohneSummen } = parseEInvoiceXml(ohne.xml!.replaceAll(ohne.number!, rechnung.number!));
+    expect(xmlSummen).toEqual(ohneSummen);
     // Summen, Steuer je Satz und Buchung wie ohne Gliederung
     const summen = async (id: string) => ({
       rechnung: (await sql`select net, tax, gross from invoices where id = ${id}`).map((r) => ({ ...r })),

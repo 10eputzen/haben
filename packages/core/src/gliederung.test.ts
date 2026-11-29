@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosenWithLayout, keepLayout, lineSubtotals } from "./gliederung.ts";
+import { chosenWithLayout, keepLayout, lineSubtotals, priceBundles } from "./gliederung.ts";
 
 const zeile = (betrag: number, subtotalAfter = false, optional = false) => ({ betrag, subtotalAfter, optional });
 
@@ -104,5 +104,40 @@ describe("Auswahl des Kunden im Angebot (#2084)", () => {
       { position: 1, heading: "Paket", subtotalAfter: true },
       { position: 3, heading: "", subtotalAfter: false },
     ]);
+  });
+});
+
+describe("Pakete der E-Rechnung (#2084)", () => {
+  const z = (taxRate: number, hidePrice: boolean, subtotalAfter = false, unitPrice = 1_000) => ({ taxRate, hidePrice, subtotalAfter, unitPrice });
+  const ohnePreis = (line: { hidePrice: boolean }) => line.hidePrice;
+
+  it("bündelt die Positionen ohne Preis je Block und Steuersatz, an der Stelle der ersten", () => {
+    const lines = [z(700, true), z(1900, true), z(700, true), z(1900, false, true), z(700, true), z(700, true, true), z(1900, true)];
+    expect(priceBundles(lines, ohnePreis)).toEqual([
+      { lines: [0, 2], sharesBlock: true },
+      { lines: [1], sharesBlock: true },
+      { lines: [4, 5], sharesBlock: false },
+      { lines: [6], sharesBlock: false },
+    ]);
+  });
+
+  it("beginnt an einer Überschrift ein neues Paket, auch mitten im Block", () => {
+    const lines = [{ ...z(1900, true), heading: "Paket A" }, z(1900, true), { ...z(1900, true), heading: "Paket B" }, z(1900, true, true)];
+    expect(priceBundles(lines, ohnePreis)).toEqual([
+      { lines: [0, 1], sharesBlock: false },
+      { lines: [2, 3], sharesBlock: false },
+    ]);
+  });
+
+  it("trennt Gutschrift und Berechnung, etwa in einer Rechnungskorrektur", () => {
+    const lines = [z(1900, true, false, -80_000), z(1900, true, false, 90_000), z(1900, true, true, -5_000)];
+    expect(priceBundles(lines, ohnePreis)).toEqual([
+      { lines: [0, 2], sharesBlock: false },
+      { lines: [1], sharesBlock: false },
+    ]);
+  });
+
+  it("hat ohne ausgeblendete Preise keine Pakete", () => {
+    expect(priceBundles([z(1900, false), z(700, false, true)], ohnePreis)).toEqual([]);
   });
 });

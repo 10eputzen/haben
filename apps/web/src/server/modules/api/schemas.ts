@@ -161,10 +161,10 @@ export const lineInputSchema = z
     arbeitskosten: lineFields.arbeitskosten.describe(
       "Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG); ihr Anteil steht dann unter den Summen und im XML. Fehlt = nein",
     ),
-    heading: lineFields.heading.describe("Überschrift als eigene Zeile über der Position, nur im PDF; leer = keine"),
+    heading: lineFields.heading.describe("Überschrift als eigene Zeile über der Position im PDF; leer = keine"),
     subtotalAfter: lineFields.subtotalAfter.describe("Zwischensumme nach der Position im PDF: Beträge seit der vorigen. Fehlt = nein"),
     hidePrice: lineFields.hidePrice.describe(
-      "Einzelpreis, Betrag und Rabatt im PDF leer; Summen und E-Rechnung (XML) nennen die Position weiter mit Preis. Fehlt = nein",
+      "Einzelpreis, Betrag und Rabatt im PDF leer; die E-Rechnung (XML) nennt nur die Pauschale der Positionen ohne Preis bis zur nächsten Überschrift oder Zwischensumme, je Steuersatz. Fehlt = nein",
     ),
   })
   .strict()
@@ -239,7 +239,7 @@ const lineSchema = z.object({
   arbeitskosten: z.boolean().describe("Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG)"),
   heading: z.string().describe("Überschrift über der Position im PDF; leer = keine"),
   subtotalAfter: z.boolean().describe("Zwischensumme nach der Position im PDF"),
-  hidePrice: z.boolean().describe("Preis im PDF ausgeblendet; im XML steht er weiter"),
+  hidePrice: z.boolean().describe("Preis ausgeblendet; im XML in einer Pauschale mit den Positionen ohne Preis bis zur Überschrift oder Zwischensumme"),
 });
 
 const LIST_STATUS = ["entwurf", "offen", "teilbezahlt", "bezahlt", "ausgebucht", "ueberfaellig", "storniert", "storno", "korrektur"] as const;

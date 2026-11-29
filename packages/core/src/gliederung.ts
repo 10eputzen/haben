@@ -29,6 +29,39 @@ export function lineSubtotals<L extends LineLayout>(
   });
 }
 
+/** Paket der E-Rechnung aus Positionen ohne Preis */
+export interface PriceBundle {
+  /** Indizes der Positionen, aufsteigend */
+  lines: number[];
+  /** Im selben Block steht ein Paket zu einem anderen Steuersatz; der Name nennt dann den Satz */
+  sharesBlock: boolean;
+}
+
+/**
+ * Pakete der E-Rechnung: Eine Position nach EN 16931 hat einen Steuersatz, einen Einzelpreis und einen Betrag (BT-151,
+ * BT-146, BT-131) und ist entweder berechnet oder gutgeschrieben; Positionen ohne Preis stehen dort deshalb gebündelt
+ * als Pauschale. Ein Paket sind die Positionen, die bundled nennt, mit demselben Steuersatz und derselben Richtung
+ * (Einzelpreis negativ = Gutschrift, etwa in einer Rechnungskorrektur) in einem Block: Er endet mit der Position mit
+ * Zwischensumme, eine Überschrift beginnt einen neuen, damit jedes Paket unter genau einer steht. Geordnet nach ihrer
+ * ersten Position. Steht eine Position allein in ihrem Paket, nennt die E-Rechnung ihren Betrag.
+ */
+export function priceBundles<L extends LineLayout & { taxRate: number; unitPrice: number }>(lines: readonly L[], bundled: (line: L) => boolean): PriceBundle[] {
+  // Je Block: Steuersatz und Richtung → Indizes, in der Reihenfolge der ersten Position
+  const blocks: Map<string, { rate: number; lines: number[] }>[] = [new Map()];
+  lines.forEach((line, i) => {
+    if (line.heading?.trim()) blocks.push(new Map());
+    const block = blocks.at(-1)!;
+    const key = `${line.taxRate}${line.unitPrice < 0 ? "-" : "+"}`;
+    if (bundled(line)) block.set(key, { rate: line.taxRate, lines: [...(block.get(key)?.lines ?? []), i] });
+    if (line.subtotalAfter) blocks.push(new Map());
+  });
+  return blocks.flatMap((block) => {
+    const bundles = [...block.values()];
+    const severalRates = new Set(bundles.map((bundle) => bundle.rate)).size > 1;
+    return bundles.map((bundle) => ({ lines: bundle.lines, sharesBlock: severalRates }));
+  });
+}
+
 /**
  * Positionen nach einer Auswahl, etwa der des Kunden im Angebot: Eine weggefallene Position gibt ihre Überschrift an die
  * nächste bleibende Position ihres Abschnitts weiter (bis zur nächsten Überschrift) und ihre Zwischensumme an die vorige

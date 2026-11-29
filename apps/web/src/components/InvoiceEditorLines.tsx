@@ -7,7 +7,7 @@ import { Field } from "./Field.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
-import { LineHeading, LineHiddenPrice, lineLayoutActions, LineSubtotal } from "./LineLayout.tsx";
+import { aloneInBundle, LineHeading, LineHiddenPrice, lineLayoutActions, LineSubtotal } from "./LineLayout.tsx";
 import { LineKind } from "./LineKind.tsx";
 import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import { PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
@@ -53,6 +53,7 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
     (p) => (p.valid ? discountedLineAmount(p) : Number.NaN),
     (p) => !quote || p.kind === null,
   );
+  const alone = aloneInBundle(parsed);
   return (
     <section className="card" aria-labelledby="lines-heading">
       <h2 id="lines-heading">Positionen</h2>
@@ -75,7 +76,7 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
         <div />
       </div>
       {lines.map((line, index) => (
-        <EditorLineRow key={line.key} editor={editor} line={line} index={index} subtotal={subtotals[index] ?? null} />
+        <EditorLineRow key={line.key} editor={editor} line={line} index={index} subtotal={subtotals[index] ?? null} alone={alone.has(index)} />
       ))}
       {kindIssue && (
         <p className="field-error" role="alert" style={{ margin: 0 }}>
@@ -141,7 +142,8 @@ function zellenFehler(editor: InvoiceEditorModel, line: LineState) {
   return { meldung, zelle: (feld: PositionsFeld) => zellenAttribute(meldung, line.key, feld, editor.showError(line.key) && fehler[feld] !== null) };
 }
 
-function EditorLineRow({ editor, line, index, subtotal }: { editor: InvoiceEditorModel; line: LineState; index: number; subtotal: number | null }) {
+function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; index: number; subtotal: number | null; alone: boolean }) {
+  const { editor, line, index, subtotal, alone } = props;
   const { amountLabel, markTouched, parsed, quote, special, units, updateLine } = editor;
   const p = parsed[index]!;
   const { meldung, zelle } = zellenFehler(editor, line);
@@ -216,7 +218,7 @@ function EditorLineRow({ editor, line, index, subtotal }: { editor: InvoiceEdito
       </LineCell>
       <LineAmount label={amountLabel}>{p.valid ? formatEuro(discountedLineAmount(p)) : "–"}</LineAmount>
       <LineActions editor={editor} line={line} index={index} p={p} />
-      {line.hidePrice && <LineHiddenPrice quote={quote} />}
+      {line.hidePrice && <LineHiddenPrice quote={quote} alone={alone} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
       {line.subtotalAfter && <LineSubtotal amount={subtotal} />}
     </div>
