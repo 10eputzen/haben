@@ -515,6 +515,57 @@ test("Belegliste: Kategorie sortiert nach dem angezeigten Text mit Kontonummer, 
   expect(aufsteigend(kategorien), kategorien.join(" | ")).toBe(true);
 });
 
+test("Belegliste: höchstens 500 Zeilen, die Suche findet auch ältere Belege, die Belegseite zählt alle (#2118)", async () => {
+  // Ältere Belege als alle bisherigen, also unten in der Liste; der älteste mit eigenem Lieferanten
+  await sql`insert into documents (sha256, filename, mime_type, size, supplier_name, invoice_number, gross, uploaded_at)
+    select 'grenze-' || g, 'grenze-' || g || '.pdf', 'application/pdf', 1, case when g = 510 then 'Grenzwerk Uralt' else 'Grenzbeleg' end,
+      'GR-' || g, 1000, timestamptz '2020-01-01' - (g || ' minutes')::interval
+    from generate_series(1, 510) g`;
+  try {
+    const gesamt = Number((await sql`select count(*) from documents`)[0]!.count);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/belege");
+    const liste = page.getByRole("region", { name: "Belegliste" });
+    const zeilen = liste.locator("a.table-row.document-cols");
+    await expect(zeilen).toHaveCount(500);
+    await expect(liste).toContainText(`Angezeigt sind die ersten 500 von ${gesamt.toLocaleString("de-DE")} Belegen.`);
+    await expect(zeilen.filter({ hasText: "Grenzwerk Uralt" })).toHaveCount(0);
+
+    // Nicht alle geladen: Die Suche kommt in die Adresse, der Server sucht über alle. Getipptes bleibt stehen, auch wenn
+    // die Adresse zwischendurch einen Teil übernimmt
+    await page.waitForLoadState("networkidle");
+    const feld = page.getByLabel("Belege durchsuchen");
+    await feld.pressSequentially("grenz", { delay: 40 });
+    await expect(page).toHaveURL(/suche=grenz(&|$)/);
+    await feld.pressSequentially("werk", { delay: 450 });
+    await expect(page).toHaveURL(/suche=grenzwerk/);
+    await expect(feld).toHaveValue("grenzwerk");
+    await expect(zeilen).toHaveCount(1);
+    await expect(zeilen.first()).toContainText("Grenzwerk Uralt");
+    await expect(liste).not.toContainText("Angezeigt sind");
+
+    // Eine Suche aus der Schnellsuche gilt, auch auf der Liste selbst
+    await page.keyboard.press("Control+k");
+    const dialog = page.getByRole("dialog", { name: "Befehlspalette" });
+    await dialog.getByRole("combobox").fill("Grenzbeleg");
+    await dialog.getByRole("link", { name: "Alle anzeigen: Belege" }).click();
+    await expect(page).toHaveURL(/suche=Grenzbeleg/);
+    await expect(feld).toHaveValue("Grenzbeleg");
+    await expect(liste).toContainText("Angezeigt sind die ersten 500 von 509 Belegen.");
+
+    // Eine überlange Suche in der Adresse kürzt der Server, statt mit der Fehlerseite abzubrechen
+    await page.goto(`/belege?suche=${"x".repeat(250)}`);
+    await expect(liste).toContainText(`Kein Beleg passt zu „${"x".repeat(200)}“.`);
+
+    await page.goto("/belege?suche=grenzwerk");
+    await expect(zeilen).toHaveCount(1);
+    await zeilen.first().click();
+    await expect(page.getByText(`${gesamt} von ${gesamt}`, { exact: true })).toBeVisible();
+  } finally {
+    await sql`delete from documents where sha256 like 'grenze-%'`;
+  }
+});
+
 test("Kontaktliste: Spaltenkopf sortiert und nennt die Richtung (#1112)", async () => {
   const stammdaten = await import("../src/server/modules/stammdaten/index.ts");
   const kontakt = (name: string, plz: string, ort: string) =>

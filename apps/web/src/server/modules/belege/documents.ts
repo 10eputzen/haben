@@ -44,7 +44,6 @@ import { belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from
 import { betraegeDerEingabe, positionenDerEingabe } from "./beleg-eingabe.ts";
 import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
 import { belegKategorie, einzigePosition, loadPositionen, schreibePositionen, schreibePositionenAusBeleg, sperreEigeneKonten } from "./positionen.ts";
-import { belegAufteilungSql, belegKategorieSql, belegKontoSql } from "../../db/beleg-kategorie.ts";
 import { resolveRate } from "./kurs.ts";
 
 export { bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
@@ -678,43 +677,6 @@ export async function deleteDocument(actor: string, id: string): Promise<void> {
     return { sha256: doc.sha256, shared: await fileInUse(tx, doc.sha256) };
   });
   if (!shared) await removeFile(sha256);
-}
-
-export async function listDocuments() {
-  return (
-    db
-      .select({
-        id: schema.documents.id,
-        filename: schema.documents.filename,
-        mimeType: schema.documents.mimeType,
-        status: schema.documents.status,
-        extractedBy: schema.documents.extractedBy,
-        extractionStatus: schema.documents.extractionStatus,
-        supplierName: schema.documents.supplierName,
-        invoiceNumber: schema.documents.invoiceNumber,
-        documentDate: schema.documents.documentDate,
-        /** Die eine Kategorie der Positionen (#1975), beim Altbestand die am Beleg; null bei mehreren */
-        category: belegKategorieSql(schema.documents.id, schema.documents.category),
-        /** Eigenes Sachkonto (#270): Nummer und Name statt des Kontos der Kategorie; null ohne eigenes Konto */
-        ownAccount: belegKontoSql(schema.documents.id, schema.documents.ownAccountId),
-        /** Zahl der Positionen bei mehreren Kategorien (#271); 0 = eine Kategorie gilt für den ganzen Beleg */
-        splitCount: belegAufteilungSql(schema.documents.id),
-        gross: schema.documents.gross,
-        currency: schema.documents.currency,
-        externalSource: schema.documents.externalSource,
-        externalId: schema.documents.externalId,
-        lockedAt: schema.documents.lockedAt,
-        uploadedAt: schema.documents.uploadedAt,
-        /** Aus einem Dauerbeleg angelegt */
-        recurringDocumentId: schema.documents.recurringDocumentId,
-        /** Storniert am (#237); der Beleg bleibt gebucht */
-        cancelledOn: schema.documentCancellations.date,
-      })
-      .from(schema.documents)
-      .leftJoin(schema.documentCancellations, eq(schema.documentCancellations.documentId, schema.documents.id))
-      // Nur nach dem Hochladen, der neueste oben: Ändert sich der Status (ausgelesen, gebucht), bleibt die Zeile, wo sie ist (#1735)
-      .orderBy(desc(schema.documents.uploadedAt), desc(schema.documents.id))
-  );
 }
 
 /** Vorsteuer aus gebuchten Belegen eines Monats oder Quartals (nach Belegdatum), für Kz 66; ohne die vorgetragene aus einer Eröffnung */

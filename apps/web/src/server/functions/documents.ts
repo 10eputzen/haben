@@ -22,7 +22,7 @@ import {
   getDocument,
   supplierCategory,
   supplierPayment,
-  listDocuments,
+  belegliste,
   MAX_DOCUMENT_SIZE,
   queueExtraction,
   queueOverview,
@@ -51,6 +51,7 @@ import { eq } from "drizzle-orm";
 import { UserError } from "../errors.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
+import { beleglisteSchema } from "../../lib/belegliste.ts";
 
 /** KI-Auslesung läuft nach der Antwort weiter; Fehler landen am Beleg. */
 const inBackground = (work: Promise<void>) => void work.catch((error) => console.error("Belegauslesung", error));
@@ -60,11 +61,12 @@ const categoryOptions = (kontenrahmen: Kontenrahmen) => BELEGKATEGORIEN.map((val
 
 export const getDocuments = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .handler(async ({ context }) => {
+  .validator(beleglisteSchema)
+  .handler(async ({ data, context }) => {
     // Postfach für Belege per E-Mail ist eine Einstellung des Inhabers
     const inbox = context.user.role === "inhaber" ? await loadInboxSettings() : null;
     return {
-      documents: await listDocuments(),
+      ...(await belegliste(data, (await loadCompany()).kontenrahmen)),
       aiAvailable: extractionAvailable(),
       queue: await queueOverview(),
       inbox: inbox?.enabled ? { username: inbox.username, folder: inbox.folder, lastRunAt: inbox.lastRunAt, lastError: inbox.lastError } : null,
@@ -104,7 +106,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       cancellationDate: result.document.lockedAt && !cancellation ? await plannedCancellationDate(data, today()) : null,
       today: today(),
       // Vor und zurück in der Reihenfolge der Belegliste
-      navigation: documentNavigation(await listDocuments(), data),
+      navigation: await documentNavigation(data),
       assetId: asset?.id ?? null,
       privateShares: company.privateShares,
       rechtsform: company.rechtsform,
