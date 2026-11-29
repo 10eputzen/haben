@@ -52,19 +52,37 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     return (await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand)).id;
   }
 
-  /** Zahlungseingang über die Bank, wie aus dem Kontoauszug */
-  async function zahle(invoiceId: string, betrag: number): Promise<void> {
+  /** Umsatz auf dem Geschäftskonto, wie aus dem Kontoauszug */
+  async function umsatz(betrag: number): Promise<string> {
     const [konto] = await sql`insert into bank_accounts (name, iban, purpose) values ('Geschäftskonto', 'DE89370400440532013000', 'geschaeft') returning id`;
     const [import_] = await sql`
       insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped)
       values (${(konto as { id: string }).id}, 'umsatz.csv', ${"a".repeat(64)}, 'swan', 1, 0) returning id`;
-    const [umsatz] = await sql`
+    const [zeile] = await sql`
       insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, dedup_hash)
       values (${(konto as { id: string }).id}, ${(import_ as { id: string }).id}, '2026-10-01', ${betrag}, 'Nordwerk Software GmbH', ${`h${betrag}`})
       returning id`;
-    const bank = await import("../bank/index.ts");
-    await bank.allocate(actor, { kind: "invoice", transactionId: (umsatz as { id: string }).id, invoiceId, amount: betrag });
+    return (zeile as { id: string }).id;
   }
+
+  /** Zahlungseingang über die Bank, ganz zugeordnet */
+  async function zahle(invoiceId: string, betrag: number): Promise<void> {
+    await bank.allocate(actor, { kind: "invoice", transactionId: await umsatz(betrag), invoiceId, amount: betrag });
+  }
+
+  /** Entwurf in USD zum Kurs 1,20, eine Zeile */
+  const usd = (netto: number) => ({
+    contactId,
+    issueDate: "2026-09-01",
+    serviceFrom: null,
+    serviceTo: null,
+    paymentTermDays: 14,
+    format: "zugferd" as const,
+    note: "",
+    currency: "USD",
+    exchangeRate: "1,20",
+    lines: [{ description: "Beratung", quantity: 1000, unit: "Psch." as const, unitPrice: netto, taxRate: 1900 as const }],
+  });
 
   async function offen(id: string): Promise<number> {
     const [row] = await invoices.listInvoices("2026-11-20", id);
@@ -130,6 +148,67 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     await expect(invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand)).rejects.toThrow(/ausgebucht/);
   }, 60_000);
 
+  it("lässt eine Teilkorrektur einer teilweise ausgebuchten Rechnung zu, solange sie den ausgebuchten Teil stehen lässt (#2121)", async () => {
+    const rechnung = await fest("rechnung", 13_361);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10", amount: 5_000 });
+    const teil = await fest("korrektur", -1_470, rechnung);
+    expect(await offen(teil)).toBe(-1_750);
+  }, 60_000);
+
+  it("weist nach vollem Forderungsausfall auch eine Teilkorrektur ab, bei SKR04 und Ist-Versteuerung (#2121)", async () => {
+    // Der Forderungsausfall hat Erlös und Umsatzsteuer schon ganz gemindert (§ 17 Abs. 2 Nr. 1 UStG). Jede Korrektur
+    // minderte dasselbe Entgelt ein zweites Mal und stünde als Guthaben eines Kunden offen, der nie gezahlt hat.
+    await sql`update company set kontenrahmen = 'SKR04', versteuerung = 'ist'`;
+    const rechnung = await fest("rechnung", 13_361);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10" });
+
+    const teil = await entwurf("korrektur", -1_470, rechnung);
+    await expect(invoices.finalizeInvoice(actor, teil.id, kleinunternehmerStand)).rejects.toThrow(
+      /159,00\u00a0€ sind als Skonto oder Forderungsausfall ausgebucht/,
+    );
+    const [zeile] = await invoices.listInvoices("2026-11-20", teil.id);
+    expect(zeile).toMatchObject({ status: "draft" });
+  }, 60_000);
+
+  it("mindert nach Skonto aus dem Bankabgleich höchstens bis auf das Skonto (#2121)", async () => {
+    // 155,00 € gezahlt, 4,00 € Skonto: Zurück an den Kunden gehen höchstens die 155,00 €. Gesamtstand 3,36 € netto
+    // ergibt 0,64 € Steuer und 4,00 € brutto, 3,35 € netto nur 3,99 € (#2079).
+    const rechnung = await fest("rechnung", 13_361);
+    await bank.allocateWithRest(actor, { transactionId: await umsatz(15_500), target: { kind: "invoice", invoiceId: rechnung }, rest: "skonto" });
+
+    const zuViel = await entwurf("korrektur", -13_026, rechnung);
+    await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/im Bankabgleich/);
+    await invoices.deleteDraft(actor, zuViel.id);
+
+    const genau = await fest("korrektur", -13_025, rechnung);
+    expect(await offen(genau)).toBe(-15_500);
+  }, 60_000);
+
+  it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
+    // Die Kursdifferenz mindert weder Entgelt noch Umsatzsteuer; der Kunde hat die 119,00 USD bezahlt und bekommt sie zurück
+    const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
+    await bank.allocateWithRest(actor, {
+      transactionId: await umsatz(rechnung.gross - 300),
+      target: { kind: "invoice", invoiceId: rechnung.id },
+      rest: "kursdifferenz",
+    });
+    expect(await offen(rechnung.id)).toBe(0);
+
+    const entwurfUsd = await invoices.createDraft(actor, usd(-10_000), { kind: "korrektur", correctsId: rechnung.id });
+    const korrektur = await invoices.finalizeInvoice(actor, entwurfUsd.id, kleinunternehmerStand);
+    expect(await offen(korrektur.id)).toBe(-rechnung.gross);
+  }, 60_000);
+
+  it("zählt eine aufgehobene Ausbuchung nicht: die volle Korrektur ist dann wieder ein Storno (#2121)", async () => {
+    const rechnung = await fest("rechnung", 13_361);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10" });
+    const [ausbuchung] = await sql`select id from write_offs where invoice_id = ${rechnung}`;
+    await bank.reverseWriteOff(actor, (ausbuchung as { id: string }).id, "2026-11-12");
+
+    const korrektur = await entwurf("korrektur", -13_361, rechnung);
+    await expect(invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand)).rejects.toThrow(/ist ein Storno/);
+  }, 60_000);
+
   it("weist zwei Teilkorrekturen ab, die zusammen genau aufheben", async () => {
     const rechnung = await fest("rechnung", 13_361);
     await fest("korrektur", -6_000, rechnung);
@@ -175,18 +254,6 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
   }, 60_000);
   it("Fremdwährung: lässt eine Korrektur zu, die in der Rechnungswährung einen Rest übrig lässt", async () => {
     // 100,00 USD und −99,99 USD ergeben beim Kurs 1,20 in Euro dieselben Cent; in USD bleibt 0,01 offen
-    const usd = (netto: number) => ({
-      contactId,
-      issueDate: "2026-09-01",
-      serviceFrom: null,
-      serviceTo: null,
-      paymentTermDays: 14,
-      format: "zugferd" as const,
-      note: "",
-      currency: "USD",
-      exchangeRate: "1,20",
-      lines: [{ description: "Beratung", quantity: 1000, unit: "Psch." as const, unitPrice: netto, taxRate: 1900 as const }],
-    });
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
     const entwurf = await invoices.createDraft(actor, usd(-9_999), { kind: "korrektur", correctsId: rechnung.id });
     const korrektur = await invoices.finalizeInvoice(actor, entwurf.id, kleinunternehmerStand);
@@ -232,18 +299,6 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
 
   it("Fremdwährung: weist eine Korrektur ab, die in der Rechnungswährung unter 0 mindert", async () => {
     // 99,99 USD und −100,00 USD ergeben beim Kurs 1,20 in Euro dieselben Cent; in USD fehlt 0,01
-    const usd = (netto: number) => ({
-      contactId,
-      issueDate: "2026-09-01",
-      serviceFrom: null,
-      serviceTo: null,
-      paymentTermDays: 14,
-      format: "zugferd" as const,
-      note: "",
-      currency: "USD",
-      exchangeRate: "1,20",
-      lines: [{ description: "Beratung", quantity: 1000, unit: "Psch." as const, unitPrice: netto, taxRate: 1900 as const }],
-    });
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(9_999))).id, kleinunternehmerStand);
     const entwurf = await invoices.createDraft(actor, usd(-10_000), { kind: "korrektur", correctsId: rechnung.id });
     await expect(invoices.finalizeInvoice(actor, entwurf.id, kleinunternehmerStand)).rejects.toThrow(/unter 0/);
