@@ -1,8 +1,9 @@
-import { cancellationProblem, formatEuro, type TaxShare } from "@haben/core";
+import { cancellationProblem, formatEuro, type TaxBreakdown, type TaxShare } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { deductedElsewhere } from "./advance-deductions.ts";
+import { correctionBasis } from "./invoice-taxes.ts";
 import { listInvoices, type Invoice } from "./invoices.ts";
 import { korrekturAusGesamtstand } from "./korrektur-gesamtstand.ts";
 import { invoiceEntgeltWrittenOff } from "./zahlungsstand.ts";
@@ -45,11 +46,12 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
   const rest = await gesamtstand(invoice, q);
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
   // Heute und zum Datum der Korrektur: Eine später aufgehobene Ausbuchung zählt in dem Zeitraum, für den die Korrektur
-  // die Umsatzsteuer mindert (Soll: Monat der Korrektur)
-  for (const ausgebucht of [await invoiceEntgeltWrittenOff(original.id, q), await invoiceEntgeltWrittenOff(original.id, q, invoice.issueDate)]) {
-    const problem = ausbuchungProblem(rest, ausgebucht);
-    if (problem) return problem;
-  }
+  // die Umsatzsteuer mindert (Soll: Monat der Korrektur); dann mit den Korrekturen bis zu diesem Tag
+  const amTag = await gesamtstandAm(invoice, original, rest, q);
+  const problem =
+    ausbuchungProblem(rest, await invoiceEntgeltWrittenOff(original.id, q)) ??
+    ausbuchungProblem(amTag, await invoiceEntgeltWrittenOff(original.id, q, invoice.issueDate));
+  if (problem) return problem;
   return rest.netto === 0 ? aufgehobenProblem(original, q) : null;
 }
 
@@ -57,8 +59,8 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
  * Deckel für Ausbuchungen, brutto in Euro: je Satz, den die Korrektur mindert, mindestens die Anteile der Ausbuchungen
  * (ein Satz ohne Anteil bis 0), dazu über alle Sätze mindestens der ausgebuchte Betrag. Brutto, nicht Netto und Steuer
  * einzeln: Der Anteil der Ausbuchung rundet seine Steuer aus dem Brutto, der Gesamtstand aus dem Netto (#2079); einzeln
- * verglichen sperrte der Rundungscent die Erstattung genau des gezahlten Betrags. Ein unberührter Satz
- * bleibt, wie er ist, auch wenn er bei einer Schlussrechnung nach dem Abzug der Abschläge schon unter seinem Anteil liegt.
+ * verglichen sperrte der Rundungscent die Erstattung genau des gezahlten Betrags. Ein unberührter Satz bleibt, wie er
+ * ist, auch wenn er bei einer Schlussrechnung nach dem Abzug der Abschläge schon unter seinem Anteil liegt.
  */
 function ausbuchungProblem(rest: Gesamtstand, ausgebucht: { amount: number; shares: TaxShare[] }): string | null {
   if (ausgebucht.amount <= 0) return null;
@@ -95,19 +97,31 @@ async function aufgehobenProblem(original: Invoice, q: Db | Tx): Promise<string 
 
 /**
  * Gesamtstand von Rechnung, festgeschriebenen Korrekturen und dieser Korrektur: Netto in der Währung der Rechnung,
- * Netto und Steuer je Satz in Euro, dazu die Sätze, die diese Korrektur mindert. Die Korrektur zählt mit den Steuerzeilen, die das Festschreiben jetzt rechnet, nicht mit den beim
- * Speichern gerechneten: Ist seither eine andere Korrektur festgeschrieben, weichen diese um Rundungscent ab (#2079).
+ * Netto und Steuer je Satz in Euro, dazu die Sätze, die diese Korrektur mindert. Die Korrektur zählt mit den
+ * Steuerzeilen, die das Festschreiben jetzt rechnet, nicht mit den beim Speichern gerechneten: Ist seither eine andere
+ * Korrektur festgeschrieben, weichen diese um Rundungscent ab (#2079).
  */
 type Gesamtstand = { netto: number; jeSatz: Map<number, { base: number; tax: number }>; mindert: Set<number> };
 
-async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<Gesamtstand> {
+async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<Gesamtstand & { eigene: TaxBreakdown[] }> {
   const { basis, taxes } = await korrekturAusGesamtstand(q, invoice);
+  const netto = [...basis.document.map((t) => t.base), ...taxes.map((t) => t.originalBase ?? t.base)].reduce((s, n) => s + n, 0);
+  const mindert = new Set(taxes.filter((t) => t.base < 0 || t.tax < 0).map((t) => t.rate));
+  return { netto, jeSatz: jeSatzAus([...basis.euro, ...taxes]), mindert, eigene: taxes };
+}
+
+/** Derselbe Stand zum Datum der Korrektur: Rechnung, Korrekturen bis zu diesem Tag und diese Korrektur */
+async function gesamtstandAm(invoice: Invoice, original: Invoice, rest: Gesamtstand & { eigene: TaxBreakdown[] }, q: Db | Tx): Promise<Gesamtstand> {
+  const basis = await correctionBasis(q, original.id, invoice.id, invoice.issueDate);
+  return { ...rest, jeSatz: jeSatzAus([...basis.euro, ...rest.eigene]) };
+}
+
+/** Netto und Steuer je Satz, summiert */
+function jeSatzAus(zeilen: TaxBreakdown[]): Map<number, { base: number; tax: number }> {
   const jeSatz = new Map<number, { base: number; tax: number }>();
-  for (const t of [...basis.euro, ...taxes]) {
+  for (const t of zeilen) {
     const bisher = jeSatz.get(t.rate) ?? { base: 0, tax: 0 };
     jeSatz.set(t.rate, { base: bisher.base + t.base, tax: bisher.tax + t.tax });
   }
-  const netto = [...basis.document.map((t) => t.base), ...taxes.map((t) => t.originalBase ?? t.base)].reduce((s, n) => s + n, 0);
-  const mindert = new Set(taxes.filter((t) => t.base < 0 || t.tax < 0).map((t) => t.rate));
-  return { netto, jeSatz, mindert };
+  return jeSatz;
 }

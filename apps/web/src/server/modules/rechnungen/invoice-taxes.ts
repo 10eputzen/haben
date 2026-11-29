@@ -8,7 +8,7 @@ import {
   type PriceMode,
   type TaxBreakdown,
 } from "@haben/core";
-import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, eq, inArray, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 
 /*
@@ -57,9 +57,9 @@ export interface CorrectionBasis {
 /**
  * Gesamtstand für die Steuer einer neuen Korrektur (#2079): die Rechnung und ihre festgeschriebenen Korrekturen je Satz,
  * mit den Beträgen, wie sie auf den versiegelten Belegen stehen. Entwürfe zählen nicht mit, ebenso wenig `ohne`, die
- * Korrektur, deren Steuer gerade gerechnet wird.
+ * Korrektur, deren Steuer gerade gerechnet wird; mit `bis` nur Korrekturen bis einschließlich dieses Rechnungsdatums.
  */
-export async function correctionBasis(q: Db | Tx, originalId: string, ohne?: string): Promise<CorrectionBasis> {
+export async function correctionBasis(q: Db | Tx, originalId: string, ohne?: string, bis?: string): Promise<CorrectionBasis> {
   const t = schema.invoiceTaxes;
   const i = schema.invoices;
   const rows = await q
@@ -72,7 +72,13 @@ export async function correctionBasis(q: Db | Tx, originalId: string, ohne?: str
     })
     .from(t)
     .innerJoin(i, eq(i.id, t.invoiceId))
-    .where(and(eq(i.status, "final"), or(eq(i.id, originalId), and(eq(i.correctsId, originalId), eq(i.kind, "korrektur"))), ohne ? ne(i.id, ohne) : undefined))
+    .where(
+      and(
+        eq(i.status, "final"),
+        or(eq(i.id, originalId), and(eq(i.correctsId, originalId), eq(i.kind, "korrektur"), bis ? lte(i.issueDate, bis) : undefined)),
+        ohne ? ne(i.id, ohne) : undefined,
+      ),
+    )
     .groupBy(t.rate);
   return {
     document: rows.map((r) => ({ rate: r.rate, base: r.originalBase, tax: r.originalTax })),
