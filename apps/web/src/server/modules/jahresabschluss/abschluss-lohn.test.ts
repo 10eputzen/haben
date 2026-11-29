@@ -57,6 +57,21 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss mit Lohn und Eröffnung (Post
     expect(await abschluss.closeYear(actor, 2026, "2027-01-10")).toMatchObject({ intact: true });
   });
 
+  it.each(["SKR03", "SKR04"] as const)("%s: sperrt festgeschriebenen Lohn aus dem Altbestand bis zur Nachbuchung", async (kontenrahmen) => {
+    await sql`update company set kontenrahmen = ${kontenrahmen}`;
+    await lohn.abrechnen(actor, { year: 2026, month: 12, zahltag: "2026-12-31" });
+    const [p] = await sql`select id from payslips where employee_id = ${employeeId} and month = 12`;
+    // Altbestand vor der Lohnbuchung, wie in lohn/buchung.test.ts: festgeschrieben, aber noch ohne Journalbuchung.
+    await sql`update payslips set locked_at = now(), pdf = '\\x00', sha256 = 'x' where id = ${p!.id}`;
+    await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026.*12/);
+    expect((await abschluss.jahresabschluss(2026, "2027-01-10")).issues).toContainEqual(
+      expect.objectContaining({ tone: "fehler", text: expect.stringMatching(/Lohn 2026.*12/) }),
+    );
+    expect(await sql`select * from year_closings`).toEqual([]);
+    await lohn.nachbuchen(actor, p!.id);
+    expect(await abschluss.closeYear(actor, 2026, "2027-01-10")).toMatchObject({ intact: true });
+  });
+
   it("nennt Teilmonate nur als Hinweis und ignoriert Beschäftigung vollständig außerhalb des Jahres", async () => {
     await sql`update employees set eintritt = '2026-12-16', austritt = '2026-12-18'`;
     await sql`insert into employees (personalnummer, vorname, nachname, geburtsdatum, steuerklasse, art, monatsgehalt, eintritt, austritt)
