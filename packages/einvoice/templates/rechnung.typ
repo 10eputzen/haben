@@ -239,7 +239,15 @@
       if discount != none { parts.push(text(size: 8.5pt, fill: muted, discount)) }
       stack(spacing: 1.4mm, ..parts)
     }
-    withItem(if noPrices { (l.pos, desc, l.quantity) } else if hideVat { (l.pos, desc, l.quantity, l.unitPrice, l.net) } else { (l.pos, desc, l.quantity, l.unitPrice, l.rate, l.net) }, l.at("itemNumber", default: ""))
+    let zeile = withItem(if noPrices { (l.pos, desc, l.quantity) } else if hideVat { (l.pos, desc, l.quantity, l.unitPrice, l.net) } else { (l.pos, desc, l.quantity, l.unitPrice, l.rate, l.net) }, l.at("itemNumber", default: ""))
+    // Überschrift als eigene Zeile über die ganze Breite, Zwischensumme als eigene Zeile unter der Beschreibung mit dem
+    // Betrag in der letzten Spalte (#2084); ohne die Felder bleibt eine Position eine Zeile
+    let n = zeile.len()
+    let ueberschrift = l.at("heading", default: none)
+    let zwischen = l.at("subtotal", default: none)
+    (if ueberschrift != none { (table.cell(colspan: n, medium(ueberschrift)),) } else { () }) + zeile + (
+      if zwischen != none { ("", table.cell(colspan: n - 2, medium(zwischen.label)), medium(zwischen.value)) } else { () }
+    )
   }).flatten()
 )
 

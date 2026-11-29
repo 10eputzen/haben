@@ -12,6 +12,8 @@ interface Row {
 }
 
 interface SheetLine {
+  /** Überschrift über der Position (#2084) */
+  heading?: string;
   pos: string;
   itemNumber?: string;
   /** Angebot: „Optional“ oder „Alternative zu Pos. 1“ */
@@ -23,6 +25,8 @@ interface SheetLine {
   unitPrice: string;
   rate: string;
   net: string;
+  /** Zwischensumme nach der Position (#2084) */
+  subtotal?: Row;
 }
 
 export interface SheetData {
@@ -55,6 +59,7 @@ export function sheetText(data: SheetData): SheetTextPart[] {
     {
       part: "positionen",
       lines: data.lines.flatMap((line) => [
+        ...filled([line.heading]),
         filled([
           line.pos,
           data.itemNumbers ? line.itemNumber : null,
@@ -65,6 +70,7 @@ export function sheetText(data: SheetData): SheetTextPart[] {
           line.net,
         ]).join(" "),
         ...filled([line.tag, plain(line.detailFormatted), line.discount]),
+        ...(line.subtotal ? [row(line.subtotal)] : []),
       ]),
     },
     {

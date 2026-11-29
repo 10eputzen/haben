@@ -349,6 +349,16 @@
   }
 }
 
+// Überschrift als eigene Zeile über die ganze Breite, Zwischensumme als eigene Zeile mit dem Betrag in der letzten Spalte
+// (#2084); ohne die Felder bleibt eine Position eine Zeile
+#let gegliedert(l, zeile, n, ueber: medium, summe: medium, vor: ()) = {
+  let ueberschrift = l.at("heading", default: none)
+  let zwischen = l.at("subtotal", default: none)
+  (if ueberschrift != none { (table.cell(colspan: n, ueber(ueberschrift)),) } else { () }) + zeile + (
+    if zwischen != none { vor + (table.cell(colspan: n - 1 - vor.len(), summe(zwischen.label)), summe(zwischen.value)) } else { () }
+  )
+}
+
 // Positionen. kopf formatiert eine Kopfzelle, stroke und fill kommen vom Layout; Spalte „Art.-Nr.“ nur mit Artikelnummern
 // (BT-155), Spalte USt nur bei mehr als einem Satz, auf dem Lieferschein nur Position, Beschreibung und Menge
 #let positionen(
@@ -359,9 +369,10 @@
   tag-farbe: accent,
   haengend: auto,
 ) = {
+  let spalten = withItem(if noPrices { (auto, 1fr, auto) } else if hideVat { (auto, 1fr, auto, auto, auto) } else { (auto, 1fr, auto, auto, auto, auto) }, auto)
   satz-tabelle(
     haengend: if haengend == auto { fill != none } else { haengend },
-    columns: withItem(if noPrices { (auto, 1fr, auto) } else if hideVat { (auto, 1fr, auto, auto, auto) } else { (auto, 1fr, auto, auto, auto, auto) }, auto),
+    columns: spalten,
     align: withItem(if noPrices { (left, left, right) } else if hideVat { (left, left, right, right, right) } else { (left, left, right, right, right, right) }, left),
     stroke: stroke,
     fill: fill,
@@ -387,7 +398,9 @@
         if discount != none { parts.push(text(size: 0.9em, fill: muted, discount)) }
         stack(spacing: 1.4mm, ..parts)
       }
-      withItem(if noPrices { (l.pos, desc, l.quantity) } else if hideVat { (l.pos, desc, l.quantity, l.unitPrice, l.net) } else { (l.pos, desc, l.quantity, l.unitPrice, l.rate, l.net) }, l.at("itemNumber", default: ""))
+      let zeile = withItem(if noPrices { (l.pos, desc, l.quantity) } else if hideVat { (l.pos, desc, l.quantity, l.unitPrice, l.net) } else { (l.pos, desc, l.quantity, l.unitPrice, l.rate, l.net) }, l.at("itemNumber", default: ""))
+      // Die Zwischensumme beginnt unter der Beschreibung, die Spalte Pos. bleibt frei
+      gegliedert(l, zeile, spalten.len(), vor: ("",))
     }).flatten()
   )
   v(3mm)

@@ -1,3 +1,4 @@
+import { keepLayout } from "@haben/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import type { FormEvent } from "react";
@@ -114,7 +115,7 @@ function useInvoiceEditorFinalize(editor: InvoiceEditorFigures, persist: () => P
 }
 
 /** Entwurf einer Rechnung, wie ihn saveInvoiceDraft speichert */
-function draftInput(editor: InvoiceEditorFigures): DraftInput {
+export function draftInput(editor: InvoiceEditorFigures): DraftInput {
   const { advanceType, alreadyPaid, bankverbindungId, contactId, contactPersonId, currencyCode, deducted, discount, exchangeRate, exchangeRateDate, foreign } =
     editor;
   const { format, grossPrices, initial, intro, issueDate, kind, language, lastschrift, mandateId, note, paidOn, paidVia, parsed } = editor;
@@ -152,12 +153,13 @@ function draftInput(editor: InvoiceEditorFigures): DraftInput {
     sepaMandateId: lastschrift ? mandateId || null : null,
     paidVia: alreadyPaid ? paidVia : null,
     paidOn: alreadyPaid ? paidOn || null : null,
-    lines: parsed.filter((l) => l.valid).map(({ valid: _valid, discountError: _error, kind: _kind, ...line }) => line),
+    // Unvollständige Positionen fallen weg, ihre Überschrift und Zwischensumme gehen an die Nachbarn (#2084)
+    lines: keepLayout(parsed, (l) => l.valid).map(({ valid: _valid, discountError: _error, kind: _kind, ...line }) => line),
   };
 }
 
 /** Entwurf eines Angebots: der Rechnungsentwurf ohne Zahlungsangaben, mit Gültigkeit und Zahlungsplan */
-function quoteDraftInput(editor: InvoiceEditorFigures) {
+export function quoteDraftInput(editor: InvoiceEditorFigures) {
   const { parsed, plan, planInConfirmation, validUntil } = editor;
   const {
     paymentTermDays: _term,
@@ -174,6 +176,6 @@ function quoteDraftInput(editor: InvoiceEditorFigures) {
     propertyRetention: _propertyRetention,
     ...common
   } = draftInput(editor);
-  const quoteLines = parsed.filter((l) => l.valid).map(({ valid: _valid, discountError: _error, ...line }) => line);
+  const quoteLines = keepLayout(parsed, (l) => l.valid).map(({ valid: _valid, discountError: _error, ...line }) => line);
   return { ...common, lines: quoteLines, validUntil, paymentPlan: plan.rows, paymentPlanInConfirmation: plan.rows.length > 0 && planInConfirmation };
 }

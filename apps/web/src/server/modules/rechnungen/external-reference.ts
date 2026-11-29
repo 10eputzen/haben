@@ -4,6 +4,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { isUniqueViolation } from "../../errors.ts";
+import { lineLayout } from "./draft-line.ts";
 import type { DraftInput } from "./draft-schema.ts";
 import { assertCustomer, insertDraft } from "./invoice-drafts.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
@@ -132,6 +133,7 @@ export function draftInputOf(invoice: Invoice, lines: InvoiceLine[]): DraftInput
         taxRate: line.taxRate as 1900 | 700 | 0,
         discount: discountFromColumns(line.discountPercent, line.discountAmount),
         arbeitskosten: line.arbeitskosten,
+        ...lineLayout(line),
       })),
   };
 }
