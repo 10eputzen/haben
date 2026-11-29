@@ -1,6 +1,7 @@
 import { BILANZ_POSTEN, formatEuro, GUV_POSTEN, type Abschluss, type BilanzPosten, type BilanzVermerk, type GuvPosten, type Posten } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { Fragment, useId, useState } from "react";
+import { ScrollTable } from "./ScrollTable.tsx";
 
 const AKTIVA: BilanzPosten[] = ["aktiva.A", "aktiva.B", "aktiva.C", "aktiva.D", "aktiva.E"];
 const PASSIVA: BilanzPosten[] = ["passiva.A", "passiva.B", "passiva.C", "passiva.D", "passiva.E"];
@@ -89,7 +90,7 @@ export function BilanzGuv(props: Props) {
           <h2 id={`${id}-aktiva`} style={{ marginTop: 0 }}>
             Aktiva zum 31.12.{year}
           </h2>
-          <table className="report-table">
+          <ScrollTable className="report-table">
             <tbody>
               {AKTIVA.filter((p) => report.bilanz[p] !== 0 || p === "aktiva.A" || p === "aktiva.B").map((p) => (
                 <Fragment key={p}>
@@ -104,13 +105,13 @@ export function BilanzGuv(props: Props) {
                 <td className="num">{formatEuro(report.aktiva)}</td>
               </tr>
             </tfoot>
-          </table>
+          </ScrollTable>
         </section>
         <section className="card" aria-labelledby={`${id}-passiva`}>
           <h2 id={`${id}-passiva`} style={{ marginTop: 0 }}>
             Passiva zum 31.12.{year}
           </h2>
-          <table className="report-table">
+          <ScrollTable className="report-table">
             <tbody>
               {PASSIVA.filter((p) => report.bilanz[p] !== 0 || p === "passiva.A" || p === "passiva.C").map((p) => (
                 <Fragment key={p}>
@@ -125,7 +126,7 @@ export function BilanzGuv(props: Props) {
                 <td className="num">{formatEuro(report.passiva)}</td>
               </tr>
             </tfoot>
-          </table>
+          </ScrollTable>
           <p className="small muted" style={{ marginBottom: 0 }}>
             Das Eigenkapital enthält den {report.jahresergebnis >= 0 ? "Jahresüberschuss" : "Jahresfehlbetrag"} von{" "}
             {formatEuro(Math.abs(report.jahresergebnis))}.
@@ -137,7 +138,7 @@ export function BilanzGuv(props: Props) {
         <h2 id={`${id}-guv`} style={{ marginTop: 0 }}>
           Gewinn- und Verlustrechnung {year} (§ 275 Abs. 5 HGB)
         </h2>
-        <table className="report-table">
+        <ScrollTable className="report-table">
           <tbody>
             {[...ERTRAEGE, ...AUFWAND].map((p) => (
               <PostenRow key={p} {...props} posten={p} label={GUV_POSTEN[p]} amount={AUFWAND.includes(p) ? -report.guv[p] : report.guv[p]} />
@@ -149,7 +150,7 @@ export function BilanzGuv(props: Props) {
               <td className="num">{formatEuro(report.jahresergebnis)}</td>
             </tr>
           </tfoot>
-        </table>
+        </ScrollTable>
       </section>
     </>
   );

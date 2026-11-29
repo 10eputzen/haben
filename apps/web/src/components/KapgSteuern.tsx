@@ -10,6 +10,7 @@ import { NoticeBanner } from "./NoticeBanner.tsx";
 import { Field } from "./Field.tsx";
 import { vorschlagHinweis } from "./kapg-vorschlag.ts";
 import { kapgSteuernFehler } from "./kapg-steuern-pruefung.ts";
+import { ScrollTable } from "./ScrollTable.tsx";
 
 export interface KapgSteuernData {
   angaben: KapgSteuerAngaben | null;
@@ -108,7 +109,7 @@ export function KapgSteuern({ year, data, closed }: { year: number; data: KapgSt
       </form>
 
       {s && (
-        <table className="report-table" style={{ marginTop: 16 }}>
+        <ScrollTable className="report-table" style={{ marginTop: 16 }}>
           <tbody>
             {row("Jahresergebnis", s.jahresergebnis)}
             {s.hinzurechnungen.map((z) => row(`+ ${z.text}`, z.betrag))}
@@ -129,7 +130,7 @@ export function KapgSteuern({ year, data, closed }: { year: number; data: KapgSt
             {row(`Verlustvortrag Körperschaftsteuer zum 31.12.${year}`, s.verlustvortragKst)}
             {row(`Gewerbeverlust zum 31.12.${year}`, s.verlustvortragGewst)}
           </tbody>
-        </table>
+        </ScrollTable>
       )}
       {s && (s.rueckstellung.kst < 0 || s.rueckstellung.gewst < 0) && (
         <p className="small" style={{ marginBottom: 0 }}>

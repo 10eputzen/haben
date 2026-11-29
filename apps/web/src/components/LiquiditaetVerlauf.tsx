@@ -100,7 +100,7 @@ function QuelleLink({ posten, rolle }: { posten: LiquiditaetsPosten; rolle: stri
 
 function PostenListe({ zeitraum, raster, rolle }: { zeitraum: ZeitraumStand; raster: "woche" | "monat"; rolle: string }) {
   return (
-    <table className="report-table liq-posten">
+    <ScrollTable className="report-table liq-posten">
       <caption className="visually-hidden">Posten {zeitraumText(zeitraum, raster)}</caption>
       <thead>
         <tr>
@@ -143,7 +143,7 @@ function PostenListe({ zeitraum, raster, rolle }: { zeitraum: ZeitraumStand; ras
           </tr>
         ))}
       </tbody>
-    </table>
+    </ScrollTable>
   );
 }
 

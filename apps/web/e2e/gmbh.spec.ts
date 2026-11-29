@@ -8,6 +8,7 @@ import { FORM01 } from "@haben/core";
 import { bestaetigen, fragenUeberspringen, faktenZeigen, kundeWaehlen, ueberSchnellsuche } from "./einrichtung.ts";
 import { currentDay, currentYear, vorschauAnheften } from "./daten.ts";
 import { anzahlungsbilanzPruefen } from "./anzahlung-bilanz.ts";
+import { amHandy, perTastaturBisSpalte } from "./handy-tabelle.ts";
 
 /**
  * Eine GmbH in eigener, leerer Datenbank (Projekt „gmbh“ in playwright.config.ts, eigener Server): einrichten mit
@@ -815,6 +816,26 @@ test("Restlaufzeiten und Vermerke: Gesellschafter-Verrechnungskonto, vorschlagen
   await expect(passiva.getByRole("row", { name: "davon mit einer Restlaufzeit bis zu einem Jahr" })).toBeVisible();
   await expect(rlz).toContainText("Zuletzt bestätigt am");
   expect(await axe(), `/abschluss/${year} Restlaufzeiten bestätigt`).toEqual([]);
+});
+
+// Breite Tabellen scrollen am Handy in einem Rahmen, der den Fokus annimmt (#2109); die Daten stammen aus den Tests davor
+test("Am Handy: Tabellen der GmbH per Tastatur scrollbar und ohne axe-Verstöße", async () => {
+  const year = currentYear();
+  const archiv = `/archiv?ansicht=buchungen&jahr=${year - 3}`;
+  await amHandy(page, async () => {
+    await go(archiv);
+    const karte = page.getByRole("region", { name: `DATEV-Buchungen ${year - 3}`, exact: true });
+    await perTastaturBisSpalte(
+      page,
+      karte.getByPlaceholder("Text, Belegnummer, Konto"),
+      karte.getByRole("region", { name: `Buchungen des DATEV-Stapels ${year - 3}` }),
+      "Haben",
+    );
+    for (const path of [archiv, `/abschluss/${year}`, `/abschluss/${year - 1}`, `/jahreserklaerung/${year}`]) {
+      await go(path);
+      expect.soft(await axe(), `Handy ${path}`).toEqual([]);
+    }
+  });
 });
 
 /*
