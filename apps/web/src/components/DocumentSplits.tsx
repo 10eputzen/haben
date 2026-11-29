@@ -80,7 +80,7 @@ export function DocumentSplits({
       </p>
       {rows.map((row, index) => (
         <div className="document-split-row" key={row.key}>
-          <Field label="Kategorie" error={error("kategorie", row.key)}>
+          <Field label={`Kategorie Zeile ${index + 1}`} error={error("kategorie", row.key)}>
             {(control) => (
               <CategoryCombobox
                 {...control}
