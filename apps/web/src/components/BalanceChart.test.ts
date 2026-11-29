@@ -1,11 +1,19 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
-import { BalanceChart, grenzeLabelSeite } from "./BalanceChart.tsx";
+import { describe, expect, it, test, vi } from "vitest";
+import { BalanceChart, grenzeLabelSeite, monthTicks } from "./BalanceChart.tsx";
 
 // Breite des Diagramms: im Browser gemessen, beim Rendern auf dem Server 720
 const breite = vi.hoisted(() => ({ wert: 720 }));
 vi.mock("../lib/chart.ts", async (original) => ({ ...(await original<typeof import("../lib/chart.ts")>()), useChartWidth: () => [() => {}, breite.wert] }));
+
+const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
+
+function monthPosition(markup: string, label: string): number {
+  const match = markup.match(new RegExp(`<text x="([^"]+)"[^>]*>${label}</text>`));
+  if (!match) throw new Error(`Beschriftung ${label} fehlt`);
+  return Number(match[1]);
+}
 
 /** Kurve von 8.000 € über 4.000 € bis ende, Grenze bei 5.000 € */
 const chart = (ende: number) =>
@@ -43,7 +51,7 @@ describe("BalanceChart: Grenze (#1381)", () => {
   });
 
   it("bleibt über der Achse der Monate, wenn die Grenze unten auf der Nulllinie liegt (0 €) und die Kurve knapp darüber endet", () => {
-    // Am Handy (330 px) 13 Wochen ab 20.11.: „Jan“ steht unter dem rechten Ende der Linie
+    // Am Handy (330 px) 13 Wochen ab 20.11.: „Feb“ (01.02.) steht unter dem rechten Ende der Linie
     breite.wert = 330;
     const svg = renderToStaticMarkup(
       createElement(BalanceChart, {
@@ -59,7 +67,7 @@ describe("BalanceChart: Grenze (#1381)", () => {
     const nulllinie = attr(svg, "grenze", "y1");
     expect(nulllinie).toBe(attr(svg, "axis-base", "y1"));
     // Die Beschriftung reicht rechtsbündig bis 318, grob 7 px je Zeichen
-    expect(Number(svg.match(/<text x="([^"]+)"[^>]*>Jan<\/text>/)?.[1])).toBeGreaterThan(318 - "Mindestbestand".length * 7);
+    expect(Number(svg.match(/<text x="([^"]+)"[^>]*>Feb<\/text>/)?.[1])).toBeGreaterThan(318 - "Mindestbestand".length * 7);
     expect(attr(svg, "tick grenze-label", "y")).toBeLessThanOrEqual(nulllinie);
   });
 });
@@ -91,4 +99,69 @@ describe("Beschriftung der Grenze: oben oder unten (#1381)", () => {
   it("oben, wenn die Kurve dort beide Bänder belegt", () => {
     expect(seite([0, 95], [650, 95], [650, 105], [720, 105])).toBe("oben");
   });
+});
+
+test("beschriftet Monate ab dem ersten Monatsersten im sichtbaren Zeitraum", () => {
+  const from = "2026-11-28";
+  const to = "2027-02-28";
+  const markup = renderToStaticMarkup(createElement(BalanceChart, { title: "Test", from, to, start: 0, points: [] }));
+  const last = day(to) - 1;
+  const expectedDecember = 72 + ((day("2026-12-01") - day(from)) / (last - day(from))) * (720 - 72 - 12);
+  const expectedJanuary = 72 + ((day("2027-01-01") - day(from)) / (last - day(from))) * (720 - 72 - 12);
+
+  expect(monthPosition(markup, "Dez")).toBeCloseTo(expectedDecember);
+  expect(monthPosition(markup, "Jan")).toBeCloseTo(expectedJanuary);
+});
+
+test.each([
+  ["mitten im Monat", "2026-11-28", "2027-02-28", ["2026-12-01", "2027-01-01", "2027-02-01"]],
+  ["am Monatsersten", "2026-11-01", "2027-02-01", ["2026-11-01", "2026-12-01", "2027-01-01"]],
+  ["am 29.", "2026-01-29", "2026-04-01", ["2026-02-01", "2026-03-01"]],
+  ["am 30.", "2026-01-30", "2026-04-01", ["2026-02-01", "2026-03-01"]],
+  ["am 31.", "2026-01-31", "2026-04-01", ["2026-02-01", "2026-03-01"]],
+  ["im Schaltjahr", "2024-01-31", "2024-04-01", ["2024-02-01", "2024-03-01"]],
+  ["über den Jahreswechsel", "2026-12-31", "2027-03-01", ["2027-01-01", "2027-02-01"]],
+  ["bis unmittelbar vor den Monatsersten", "2026-01-31", "2026-02-01", []],
+  ["bis einschließlich eines Monatsersten", "2026-01-31", "2026-02-02", ["2026-02-01"]],
+  ["für dreizehn Wochen", "2026-11-28", "2027-02-27", ["2026-12-01", "2027-01-01", "2027-02-01"]],
+  ["für sechs Monate", "2026-11-28", "2027-05-28", ["2026-12-01", "2027-01-01", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-01"]],
+  [
+    "für zwölf Monate",
+    "2026-11-28",
+    "2027-11-28",
+    [
+      "2026-12-01",
+      "2027-01-01",
+      "2027-02-01",
+      "2027-03-01",
+      "2027-04-01",
+      "2027-05-01",
+      "2027-06-01",
+      "2027-07-01",
+      "2027-08-01",
+      "2027-09-01",
+      "2027-10-01",
+      "2027-11-01",
+    ],
+  ],
+])("ermittelt Monatsanfänge %s", (_name, from, to, expected) => {
+  expect(monthTicks(from, to).map((tick) => tick.iso)).toEqual(expected);
+});
+
+test("ordnet den Monatsanfängen deutsche Monatsnamen zu", () => {
+  expect(monthTicks("2026-11-28", "2027-02-02")).toEqual([
+    { iso: "2026-12-01", label: "Dez" },
+    { iso: "2027-01-01", label: "Jan" },
+    { iso: "2027-02-01", label: "Feb" },
+  ]);
+});
+
+test("richtet Monatsbeschriftungen nahe dem rechten Rand rechtsbündig aus", () => {
+  // 13 Wochen ab 03.11.: 01.02. liegt direkt am rechten Plotrand (x = 708 > 720 - 12 - 24)
+  const markup = renderToStaticMarkup(createElement(BalanceChart, { title: "Test", from: "2026-11-03", to: "2027-02-02", start: 0, points: [] }));
+  const dez = markup.match(/<text[^>]*>Dez<\/text>/)?.[0];
+  const feb = markup.match(/<text[^>]*>Feb<\/text>/)?.[0];
+
+  expect(dez).toContain("text-anchor:start");
+  expect(feb).toContain("text-anchor:end");
 });
