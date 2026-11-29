@@ -115,7 +115,7 @@ function useInvoiceEditorFinalize(editor: InvoiceEditorFigures, persist: () => P
 }
 
 /** Entwurf einer Rechnung, wie ihn saveInvoiceDraft speichert */
-function draftInput(editor: InvoiceEditorFigures): DraftInput {
+export function draftInput(editor: InvoiceEditorFigures): DraftInput {
   const { advanceType, alreadyPaid, bankverbindungId, contactId, contactPersonId, currencyCode, deducted, discount, exchangeRate, exchangeRateDate, foreign } =
     editor;
   const { format, grossPrices, initial, intro, issueDate, kind, language, lastschrift, mandateId, note, paidOn, paidVia, parsed } = editor;
@@ -159,7 +159,7 @@ function draftInput(editor: InvoiceEditorFigures): DraftInput {
 }
 
 /** Entwurf eines Angebots: der Rechnungsentwurf ohne Zahlungsangaben, mit Gültigkeit und Zahlungsplan */
-function quoteDraftInput(editor: InvoiceEditorFigures) {
+export function quoteDraftInput(editor: InvoiceEditorFigures) {
   const { parsed, plan, planInConfirmation, validUntil } = editor;
   const {
     paymentTermDays: _term,
