@@ -43,7 +43,15 @@ import { euroAmounts } from "./belegbetraege.ts";
 import { belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
 import { betraegeDerEingabe, positionenDerEingabe, positionenZumKurs } from "./beleg-eingabe.ts";
 import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
-import { belegKategorie, einzigePosition, loadPositionen, schreibePositionen, schreibePositionenAusBeleg, sperreEigeneKonten } from "./positionen.ts";
+import {
+  belegKategorie,
+  einzigePosition,
+  loadPositionen,
+  schreibePositionen,
+  schreibePositionenAusBeleg,
+  schreibePositionenAusZeilen,
+  sperreEigeneKonten,
+} from "./positionen.ts";
 import { belegAufteilungSql, belegKategorieSql, belegKontoSql } from "../../db/beleg-kategorie.ts";
 
 export { bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
@@ -259,7 +267,13 @@ async function applyFields(
     // Neu ausgelesen gilt die ausgelesene Kategorie als Position je Satz, der Privatanteil der Firmendaten gleich
     // abgespalten (#1975); frühere Positionen passten zu den alten Beträgen
     const fremd = fields.currency !== "EUR";
-    await schreibePositionenAusBeleg(tx, id, { category, ownAccountId: null, privateShare, fremd }, amounts);
+    // Erkannte Belegzeilen gehen vor: Sie ergeben eine Position je Zeile statt einer je Steuersatz (#1975)
+    const zeilen = fields.positionen ?? [];
+    if (zeilen.length > 0) {
+      await schreibePositionenAusZeilen(tx, id, zeilen, { category, ownAccountId: null, privateShare, fremd }, amounts);
+    } else {
+      await schreibePositionenAusBeleg(tx, id, { category, ownAccountId: null, privateShare, fremd }, amounts);
+    }
     await tx
       .update(schema.documents)
       .set({

@@ -1,4 +1,6 @@
 import {
+  allocateSplitTax,
+  belegAnteile,
   belegPrivat,
   einzigeKontierung,
   positionenAusSaetzen,
@@ -164,6 +166,69 @@ export async function schreibePositionenAusBeleg(
   amounts: readonly Satzbetrag[],
 ): Promise<void> {
   await schreibePositionen(tx, documentId, ohnePlatz(positionenAusBeleg(beleg, amounts)));
+}
+
+/**
+ * Positionen aus erkannten Belegzeilen (#1975): Jede Zeile wird eine betriebliche Position mit ihrer Beschreibung. Die
+ * Steuer des Satzes verteilt allocateSplitTax nach Netto auf die Zeilen, damit sie zusammen genau die Steuer des Belegs
+ * ergibt. Ein Privatanteil aus den Firmendaten wird je Zeile abgespalten (privat gerundet, betrieblich der Rest) und je
+ * Satz zu einer Entnahmezeile zusammengefasst: So bleibt die Summe die des Belegs, und je Satz steht höchstens eine
+ * Entnahme, wie es die Gegenrichtung (privatanteilDerPositionen) erwartet.
+ */
+export function positionenAusZeilen(
+  zeilen: readonly { description: string; taxRate: BasisPoints; net: Cents }[],
+  beleg: Altbeleg & { privateShare: Prozent; fremd: boolean },
+  amounts: readonly Satzbetrag[],
+): NeuePosition[] {
+  if (zeilen.length === 0) return [];
+  const category = (beleg.category ?? "sonstiges") as ExpenseCategory;
+  const mitSteuer = allocateSplitTax(
+    zeilen.map((zeile) => ({ category, taxRate: zeile.taxRate, net: zeile.net })),
+    [...amounts],
+  );
+  const positionen: NeuePosition[] = [];
+  const entnahmen = new Map<BasisPoints, { net: Cents; tax: Cents }>();
+  mitSteuer.forEach((line, i) => {
+    const quelle = zeilen[i]!;
+    const netto = belegAnteile(line.net, beleg.privateShare);
+    const steuer = belegAnteile(line.tax, beleg.privateShare);
+    positionen.push({
+      category: beleg.category,
+      ownAccountId: beleg.ownAccountId,
+      taxRate: line.taxRate,
+      net: netto.business,
+      tax: steuer.business,
+      originalNet: beleg.fremd ? netto.business : null,
+      description: quelle.description,
+    });
+    if (netto.private !== 0 || steuer.private !== 0) {
+      const bisher = entnahmen.get(line.taxRate) ?? { net: 0, tax: 0 };
+      entnahmen.set(line.taxRate, { net: bisher.net + netto.private, tax: bisher.tax + steuer.private });
+    }
+  });
+  for (const [taxRate, betrag] of entnahmen) {
+    positionen.push({
+      category: PRIVATENTNAHME,
+      ownAccountId: null,
+      taxRate,
+      net: betrag.net,
+      tax: betrag.tax,
+      originalNet: null,
+      description: "",
+    });
+  }
+  return positionen;
+}
+
+/** Schreibt die Positionen eines offenen Belegs aus erkannten Belegzeilen (#1975) */
+export async function schreibePositionenAusZeilen(
+  tx: Tx,
+  documentId: string,
+  zeilen: readonly { description: string; taxRate: BasisPoints; net: Cents }[],
+  beleg: Altbeleg & { privateShare: Prozent; fremd: boolean },
+  amounts: readonly Satzbetrag[],
+): Promise<void> {
+  await schreibePositionen(tx, documentId, positionenAusZeilen(zeilen, beleg, amounts));
 }
 
 /** Positionen ohne ihre Nummer, zum neu Schreiben in derselben Reihenfolge */

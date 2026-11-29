@@ -19,6 +19,7 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
   let eingabe: typeof import("./beleg-eingabe.ts");
   let duplizieren: typeof import("./duplizieren.ts");
   let stammdaten: typeof import("../stammdaten/index.ts");
+  let positionenModul: typeof import("./positionen.ts");
   let sql: postgres.Sql;
   const actor = "test-user";
   let fileSeq = 0;
@@ -29,6 +30,7 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
     eingabe = await import("./beleg-eingabe.ts");
     duplizieren = await import("./duplizieren.ts");
     stammdaten = await import("../stammdaten/index.ts");
+    positionenModul = await import("./positionen.ts");
   }, 30_000);
 
   afterAll(async () => {
@@ -282,5 +284,50 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
     const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 7, 7, 7]);
     const kopie = await duplizieren.duplicateDocument(actor, id, { bytes, filename: "kopie.jpg" });
     expect(await positionen(kopie.id)).toEqual(await positionen(id));
+  });
+
+  describe("Positionen aus Belegzeilen (#1975)", () => {
+    const altbeleg = (privateShare = 0) => ({ category: "edv" as const, ownAccountId: null, privateShare, fremd: false });
+    const saetze = [{ taxRate: 1900 as const, net: 12000, tax: 2280 }];
+
+    it("macht aus drei Zeilen drei Positionen statt einer Summe", () => {
+      const ergebnis = positionenModul.positionenAusZeilen(
+        [
+          { description: "Server A", taxRate: 1900 as const, net: 5000 },
+          { description: "Server B", taxRate: 1900 as const, net: 4000 },
+          { description: "Montage", taxRate: 1900 as const, net: 3000 },
+        ],
+        altbeleg(),
+        saetze,
+      );
+      expect(ergebnis).toHaveLength(3);
+      expect(ergebnis.map((p) => p.description)).toEqual(["Server A", "Server B", "Montage"]);
+      expect(ergebnis.reduce((summe, p) => summe + p.net, 0)).toBe(12000);
+      expect(ergebnis.reduce((summe, p) => summe + p.tax, 0)).toBe(2280);
+    });
+
+    it("spaltet den Privatanteil je Zeile ab und fasst ihn je Satz zu einer Entnahme zusammen", () => {
+      const ergebnis = positionenModul.positionenAusZeilen(
+        [
+          { description: "Internet", taxRate: 1900 as const, net: 3360 },
+          { description: "Telefon", taxRate: 1900 as const, net: 853 },
+        ],
+        { ...altbeleg(40), category: "telefon" as const },
+        [{ taxRate: 1900 as const, net: 4213, tax: 800 }],
+      );
+      const entnahmen = ergebnis.filter((p) => p.category === "privatentnahme");
+      expect(entnahmen).toHaveLength(1);
+      // 40 % von 3.360 = 1.344, 40 % von 853 = 341,20 auf 341 gerundet, zusammen 1.685
+      expect(entnahmen[0]!.net).toBe(1685);
+      // Die Summe bleibt die des Belegs, Entnahme und Betrieb zusammen
+      expect(ergebnis.reduce((summe, p) => summe + p.net, 0)).toBe(4213);
+      expect(ergebnis.reduce((summe, p) => summe + p.tax, 0)).toBe(800);
+      // Die betrieblichen Zeilen behalten ihre Beschreibung, die Entnahme trägt keine
+      expect(ergebnis.filter((p) => p.category !== "privatentnahme").map((p) => p.description)).toEqual(["Internet", "Telefon"]);
+    });
+
+    it("ohne Zeilen entstehen keine Positionen", () => {
+      expect(positionenModul.positionenAusZeilen([], altbeleg(), saetze)).toEqual([]);
+    });
   });
 });
