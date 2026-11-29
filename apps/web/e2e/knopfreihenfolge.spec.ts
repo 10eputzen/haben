@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { firstLink, SESSION, YEAR } from "./daten.ts";
 import { gehe, neuenKontaktOeffnen } from "./einrichtung.ts";
+import { vermerkeAufklappen } from "./elster-senden.ts";
 
 /**
  * Reihenfolge der Knöpfe (#394, DESIGN.md, Reihenfolge der Knöpfe): In einer Knopfzeile mit genau einer
@@ -118,6 +119,8 @@ test("Formulare, die erst nach einem Klick aufgehen: Hauptaktion zuletzt", async
     [`/jahreserklaerung/${YEAR - 1}`, "Abgabe vermerken", null],
   ] as const) {
     await gehe(page, url);
+    // Auf der Jahreserklärung steht der Vermerk unter „Schon anders abgegeben?“ zugeklappt (#2114)
+    if (url.startsWith("/jahreserklaerung/")) await vermerkeAufklappen(page, YEAR - 1);
     await page.getByRole("button", { name: knopf, exact: true }).first().click();
     await expect(formular ? page.getByRole("form", { name: formular }) : page.getByRole("dialog")).toBeVisible();
     befunde.push(...(await abweichungen(page)).map((b) => `${url}: ${b}`));
@@ -154,6 +157,7 @@ test("Knopfzeilen auf den Seiten mit Formularen und Rückfragen", async ({ page 
 
 test("Abgabe vermerken: Knopfzeile im Dialog rechtsbündig wie im Kontaktdialog", async ({ page }) => {
   await gehe(page, `/jahreserklaerung/${YEAR - 1}`);
+  await vermerkeAufklappen(page, YEAR - 1);
   await page.getByRole("button", { name: "Abgabe vermerken", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();

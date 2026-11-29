@@ -624,6 +624,15 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .stack > .form-section-zu { border-top: 0; }
 /* In der schmalen Spalte steht die Auskunft unter der Überschrift, bündig mit ihr (12px Pfeil plus 12px Abstand) */
 .stack > .form-section-zu > details > summary > .form-section-kurz { flex-basis: 100%; padding-left: 24px; }
+/* Senden über ERiC, solange es nicht eingerichtet ist (ElsterSubmit, #2114): eine Zeile statt der Sendekarte, der Satz
+   darunter bündig mit der Auskunft des Abschnitts bzw., ohne Pfeil, mit der Überschrift. Der Link „ERiC einrichten“ steht
+   allein in seiner Zeile und ist deshalb mindestens 24px hoch (WCAG 2.5.8), direkt unter der Zeile zum Aufklappen */
+.elster-zu { gap: 0; }
+.elster-zu-titel { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.elster-zu-satz { margin: 0; }
+section.elster-zu { gap: 4px; }
+.elster-zu > .form-section-zu + .elster-zu-satz { padding-left: 24px; }
+.elster-zu > .form-section-zu + .elster-zu-satz > a { display: inline-flex; align-items: center; min-height: 24px; }
 /* GiroCode am Beleg (#1967): schwarz auf Weiß mit Ruhezone, auch im dunklen Modus; sonst lesen manche Banking-Apps ihn nicht */
 .girocode-bild { align-self: start; background: #fff; padding: 16px; line-height: 0; border-radius: 4px; }
 /* Ablauf der Voranmeldung (#1253): drei Schritte in einer Zeile, der aktuelle fett, Erledigtes mit Haken, darunter das Ergebnis */

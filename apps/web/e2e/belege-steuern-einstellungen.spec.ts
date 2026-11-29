@@ -21,6 +21,7 @@ import {
 } from "./einrichtung.ts";
 import { LAPTOP } from "./kopfzeile.ts";
 import { abzugEinspielen } from "./abzug.ts";
+import { ericSenden, vermerkKarte } from "./elster-senden.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -969,7 +970,7 @@ test("Abgabe vermerken bei niedrigem Fenster: Tab hält jedes Feld über der Kno
   ] as const) {
     await page.setViewportSize({ width: breite, height: hoehe });
     await go(`/jahreserklaerung/${jahr}`);
-    const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${jahr}`, exact: true });
+    const karte = await vermerkKarte(page, "euer", jahr);
     await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: `Anlage EÜR ${jahr} als abgegeben vermerken` });
     // Das Datumsfeld hat drei Tab-Stopps (Tag, Monat, Jahr); der Lauf beginnt beim Ticket
@@ -1027,10 +1028,7 @@ test("Formular-Dialog bei niedrigem Fenster: Beim Öffnen bleibt das erste Feld 
     await expect(dialog).toBeHidden();
   };
   await go(`/jahreserklaerung/${jahr}`);
-  await page
-    .getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${jahr}`, exact: true })
-    .getByRole("button", { name: "Abgabe vermerken", exact: true })
-    .click();
+  await (await vermerkKarte(page, "euer", jahr)).getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
   await pruefen(page.getByRole("dialog", { name: `Anlage EÜR ${jahr} als abgegeben vermerken` }), "Tag der Abgabe");
   await go("/dauerbelege/neu");
   await neuenLieferantenOeffnen(page);
@@ -1041,7 +1039,7 @@ test("Formular-Dialog bei niedrigem Fenster: Beim Öffnen bleibt das erste Feld 
 test("Jahreserklärung: Abgabetag im Erklärungsjahr meldet das Feld, nicht erst der Server (Review #975)", async () => {
   const jahr = YEAR - 1;
   await go(`/jahreserklaerung/${jahr}`);
-  const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${jahr}`, exact: true });
+  const karte = await vermerkKarte(page, "euer", jahr);
   await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: `Anlage EÜR ${jahr} als abgegeben vermerken` });
   // Alles stimmt bis auf den Tag: Er liegt im Erklärungsjahr, der Server nimmt erst ab dem 1. Januar des Folgejahres an (vermerk.ts)
@@ -1060,9 +1058,31 @@ test("Jahreserklärung: im laufenden Jahr gibt es keinen Abgabetag, die Karte sa
   // Das Kalenderjahr, nicht YEAR: das rechnet in den ersten Wochen des Jahres im Vorjahr (daten.ts)
   const jahr = currentYear();
   await go(`/jahreserklaerung/${jahr}`);
-  const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${jahr}`, exact: true });
+  const karte = await vermerkKarte(page, "euer", jahr);
   await expect(karte).toContainText(`Vermerken geht erst nach Ablauf des Jahres ${jahr}`);
   await expect(karte.getByRole("button", { name: "Abgabe vermerken", exact: true })).toHaveCount(0);
+});
+
+test("Jahreserklärung ohne eingerichtetes Senden: je Erklärung höchstens eine offene Karte, Senden über ERiC zugeklappt (#2114)", async () => {
+  const jahr = YEAR - 1;
+  await go(`/jahreserklaerung/${jahr}`);
+  for (const art of ["ust", "euer", "est"]) {
+    const spalte = page.locator(`#${art} .sticky-panel`);
+    await expect(spalte).toBeVisible();
+    await expect(spalte.locator(".card").filter({ visible: true }), art).toHaveCount(1);
+    // Was ohne Hersteller-ID geht, steht zuerst; vermerkt steht dort die Karte des Vermerks
+    await expect(spalte.locator(":scope > *").first(), art).toContainText(/In Mein ELSTER eintragen|Außerhalb von Haben abgegeben/);
+  }
+  // In den Spalten der Erklärungen; „Belege von ELSTER“ darunter hat sein eigenes PIN-Feld
+  const spalten = page.locator(".sticky-panel");
+  await expect(spalten.getByLabel("Zertifikats-PIN").filter({ visible: true })).toHaveCount(0);
+  await expect(spalten.getByRole("button", { name: "Nur prüfen" }).filter({ visible: true })).toHaveCount(0);
+  // Aufgeklappt steht das simulierte Senden wie bisher da
+  const ust = page.locator("#ust");
+  await expect(ust.getByRole("link", { name: "ERiC einrichten" })).toHaveAttribute("href", "/einstellungen?bereich=elster");
+  const senden = await ericSenden(ust, "Umsatzsteuererklärung übermitteln");
+  await expect(senden.getByLabel("Zertifikats-PIN")).toBeVisible();
+  await expect(senden.getByRole("button", { name: "Nur prüfen" })).toBeVisible();
 });
 
 test("Jahreserklärung: Abgabe außerhalb von Haben vermerken, mit Protokoll und ohne zweiten Vermerk", async () => {
@@ -1070,9 +1090,8 @@ test("Jahreserklärung: Abgabe außerhalb von Haben vermerken, mit Protokoll und
   await go(`/jahreserklaerung/${jahr}`);
   const ust = page.getByRole("region", { name: "Umsatzsteuererklärung", exact: true });
   // Die Karte traegt Formular und Jahr im Namen, weil sie auf der Seite zweimal vorkommt (USt und EÜR)
-  const karte = ust.getByRole("region", { name: `Abgabe außerhalb von Haben: Umsatzsteuererklärung ${jahr}`, exact: true });
-  const uebermitteln = ust.getByRole("form", { name: "Umsatzsteuererklärung übermitteln", exact: true });
-  await expect(uebermitteln).toBeVisible();
+  const karte = await vermerkKarte(page, "ust", jahr);
+  const uebermitteln = await ericSenden(ust, "Umsatzsteuererklärung übermitteln");
   await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
 
   const dialog = page.getByRole("dialog", { name: `Umsatzsteuererklärung ${jahr} als abgegeben vermerken` });
@@ -1106,6 +1125,7 @@ test("Jahreserklärung: Abgabe außerhalb von Haben vermerken, mit Protokoll und
   await expect(karte.getByRole("button", { name: "Abgabe vermerken" })).toHaveCount(0);
   // Neben der Vermerk-Karte steht kein ausgegrauter Kasten zum Übermitteln mehr (#1080)
   await expect(uebermitteln).toHaveCount(0);
+  await expect(ust.getByRole("heading", { name: "Über ERiC senden" })).toHaveCount(0);
   // Begründung und Protokoll stehen zugeklappt darunter: verdeckt heißt nicht sichtbar, also erst zugeklappt
   // prüfen, dann aufklappen und Begründung wie Protokollverweis sichtbar nachsehen
   const begruendung = karte.getByText("Umsatzsteuererklärung extern mit WISO abgegeben.");
@@ -1124,11 +1144,28 @@ test("Jahreserklärung: Abgabe außerhalb von Haben vermerken, mit Protokoll und
   await expect(page.getByRole("region", { name: "Umsatzsteuererklärung", exact: true }).getByText(`Außerhalb abgegeben am 02.01.${jahr + 1}`)).toBeVisible();
 });
 
+test("Jahreserklärung: Nach dem Vermerk mit abweichendem Betrag steht der Hinweis auf die Abweichung da (#2114)", async () => {
+  const jahr = YEAR - 2;
+  await go(`/jahreserklaerung/${jahr}`);
+  const karte = await vermerkKarte(page, "ust", jahr);
+  await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: `Umsatzsteuererklärung ${jahr} als abgegeben vermerken` });
+  await dialog.getByLabel("Tag der Abgabe", { exact: true }).fill(`${jahr + 1}-03-02`);
+  await dialog.getByLabel("Transferticket", { exact: true }).fill("et9f3k2m7q2y");
+  // Ein Betrag, den Haben nicht gerechnet hat: Der Dialog verlangt die Bestätigung, der Server meldet die Abweichung
+  await dialog.getByLabel("Betrag", { exact: true }).fill("987.654,32");
+  await dialog.getByLabel("Abweichung geprüft und bewusst übernommen").check();
+  await dialog.getByLabel("Begründung", { exact: true }).fill("Umsatzsteuererklärung extern mit WISO abgegeben.");
+  await dialog.getByRole("button", { name: "Vermerken", exact: true }).click();
+  await expect(karte).toContainText("Ein zweiter Vermerk ist nicht möglich.");
+  await expect(karte.getByRole("status").filter({ hasText: "weicht vom gerechneten Wert" })).toBeVisible();
+});
+
 test("Jahreserklärung: Einkommensteuererklärung außerhalb von Haben vermerken, ohne Betrag (#1073)", async () => {
   const jahr = YEAR - 1;
   await go(`/jahreserklaerung/${jahr}`);
   const est = page.getByRole("region", { name: `Einkommensteuererklärung ${jahr}`, exact: true });
-  const karte = est.getByRole("region", { name: `Abgabe außerhalb von Haben: Einkommensteuererklärung ${jahr}`, exact: true });
+  const karte = await vermerkKarte(page, "est", jahr);
   await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
 
   // Das Übermittlungsprotokoll der Einkommensteuer nennt keinen Steuerbetrag: kein Feld dafür, auch keine Schätzung
@@ -1150,7 +1187,7 @@ test("Jahreserklärung: Speichern sperrt die Einkommensteuer-Maske wieder (#1098
   const form = page.getByRole("form", { name: "Angaben zur Einkommensteuer" });
 
   // Vermerkt ist die Maske zu. Ohne Vermerk gäbe es nichts zu sperren, deshalb legt der Test ihn hier an.
-  const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Einkommensteuererklärung ${jahr}` });
+  const karte = await vermerkKarte(page, "est", jahr);
   const vermerken = karte.getByRole("button", { name: "Abgabe vermerken" });
   if (await vermerken.isVisible().catch(() => false)) {
     await vermerken.click();
@@ -1217,7 +1254,7 @@ test("Zeilenwerte aus dem Übermittlungsprotokoll ersetzen Habens Rechnung (#997
 
   // Der Durchlauf hat die Anlage EÜR weiter oben schon vermerkt; ohne Vermerk gäbe es keine Erklärung, zu
   // der Zeilen gehören können. Falls nicht, hier anlegen.
-  const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${YEAR - 1}` });
+  const karte = await vermerkKarte(page, "euer", YEAR - 1);
   const vermerken = karte.getByRole("button", { name: "Abgabe vermerken" });
   if (await vermerken.isVisible().catch(() => false)) {
     await vermerken.click();

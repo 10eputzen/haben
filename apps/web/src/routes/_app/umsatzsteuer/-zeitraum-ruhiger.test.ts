@@ -376,3 +376,29 @@ describe("Voranmeldung: Abgabe außerhalb von Haben eingeklappt (#1253, Punkt 42
     expect(vermerk(seite({ current: gesendet }))).toBeNull();
   });
 });
+
+/** Stellen der Texte im HTML; aufsteigend heißt: in dieser Reihenfolge auf der Seite */
+const stellen = (html: string, texte: string[]) => texte.map((text) => html.indexOf(text));
+const aufsteigend = (zahlen: number[]) => zahlen.every((zahl, i) => zahl >= 0 && (i === 0 || zahl > (zahlen[i - 1] ?? -1)));
+
+describe("Voranmeldung: rechte Spalte je nach Einrichtung (#2114)", () => {
+  it("mit eigener Hersteller-ID wie bisher: die Sendekarte vor dem Vermerk, ohne „In Mein ELSTER eintragen“", () => {
+    const html = seite({ current: entwurfVonHand, herstellerIdConfigured: true });
+    expect(html).not.toContain("In Mein ELSTER eintragen");
+    expect(aufsteigend(stellen(html, [">An ELSTER übermitteln</h2>", "Schon anders abgegeben?", "Verlauf"]))).toBe(true);
+  });
+
+  it("ohne ERiC: zuerst Mein ELSTER, dann der Vermerk, zuletzt zugeklappt „Über ERiC senden“", () => {
+    const html = seite({ current: entwurfVonHand, mode: "simuliert", herstellerIdConfigured: false });
+    expect(aufsteigend(stellen(html, ["In Mein ELSTER eintragen", "Schon anders abgegeben?", ">Über ERiC senden</h3>", "Verlauf"]))).toBe(true);
+    expect(html).not.toContain(">An ELSTER übermitteln</h2>");
+  });
+
+  it("mit ERiC ohne eigene Hersteller-ID: zuerst Mein ELSTER, dann der Vermerk, zuletzt der Satz zur Hersteller-ID", () => {
+    const html = seite({ current: entwurfVonHand, mode: "eric", herstellerIdConfigured: false });
+    expect(aufsteigend(stellen(html, ["In Mein ELSTER eintragen", "Schon anders abgegeben?", "Zum Senden fehlt die eigene Hersteller-ID", "Verlauf"]))).toBe(
+      true,
+    );
+    expect(html).not.toContain(">Nur prüfen</button>");
+  });
+});
