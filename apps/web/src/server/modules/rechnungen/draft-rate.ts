@@ -20,7 +20,8 @@ export const serviceDate = (input: { issueDate: string; serviceFrom?: string | n
 
 /**
  * Storno, Korrektur und Rechnungsaustausch behalten die Währung und den Kurs des ursprünglichen Belegs.
- * Sonst gilt wie bei Belegen der Monat der Leistung (resolveExchangeRate).
+ * Sonst gilt der Monat der Leistung (resolveExchangeRate), auch wenn sie nach dem Rechnungsdatum liegt; anders als bei
+ * Belegen (kursdatumBeleg), die dann das Belegdatum nehmen.
  */
 export async function draftRate(tx: Tx, input: DraftInput, correctsId: string | null, previous: Invoice | null): Promise<{ currency: string } & RateFields> {
   const originalId = correctsId ?? input.replacesInvoiceId;

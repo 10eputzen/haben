@@ -2,12 +2,13 @@ import { type computeUstva, periodLabel } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { EinklappAbschnitt } from "../../../components/firma/EinklappAbschnitt.tsx";
+import { EinklappAbschnitt, type Aufklappen } from "../../../components/firma/EinklappAbschnitt.tsx";
 import { ElsterSubmit } from "../../../components/ElsterSubmit.tsx";
 import { MeinElsterWerte } from "../../../components/MeinElsterWerte.tsx";
 import { AbgabeVermerken } from "../../../components/umsatzsteuer/AbgabeVermerken.tsx";
 import { UstvaZahlung } from "../../../components/umsatzsteuer/UstvaZahlung.tsx";
-import { ablaufSchritt, ergebnisSatz, VoranmeldungAblauf } from "../../../components/umsatzsteuer/VoranmeldungAblauf.tsx";
+import { Ablauf } from "../../../components/Ablauf.tsx";
+import { ablaufSchritt, ergebnisSatz, VORANMELDUNG_SCHRITTE } from "../../../components/umsatzsteuer/voranmeldung-ablauf.ts";
 import { elsterNotice, zahllastFakt, type ElsterKind } from "../../../lib/elster.ts";
 import { errorMessage } from "../../../lib/format.ts";
 import type { Notice } from "../../../lib/use-action.ts";
@@ -114,14 +115,19 @@ export function ZeitraumAblauf({
     ausgeglichen: !data.posten.some((p) => p.offen > 0),
   });
   return (
-    <VoranmeldungAblauf
+    <Ablauf
+      label="Ablauf der Voranmeldung"
+      schritte={VORANMELDUNG_SCHRITTE}
       schritt={schritt}
       satz={locked || data.current?.berichtigt || !anmeldbar(data) || !werteGueltig ? null : ergebnisSatz(shown.kz83, data.dueDate, data.today)}
     />
   );
 }
 
-/** Rechte Spalte: an ELSTER senden, Zahlung an das Finanzamt, Abgabe außerhalb von Haben, Werte für Mein ELSTER, Verlauf */
+/**
+ * Rechte Spalte: an ELSTER senden, Zahlung an das Finanzamt, Abgabe außerhalb von Haben, Verlauf; ohne eigene Hersteller-ID
+ * zuerst die Werte für Mein ELSTER und der Vermerk, dann Senden über ERiC
+ */
 export function AbgabeSpalte({
   data,
   locked,
@@ -133,6 +139,7 @@ export function AbgabeSpalte({
   onSubmit,
   setNotice,
   vermerk,
+  ericSenden,
 }: {
   data: PageData;
   locked: boolean;
@@ -145,54 +152,67 @@ export function AbgabeSpalte({
   onSubmit: (kind: ElsterKind, pin?: string) => Promise<void>;
   setNotice: (notice: Notice) => void;
   /** Ob „Schon anders abgegeben?“ offen steht; die Seite hält es, damit es das Neuaufsetzen nach dem Speichern übersteht */
-  vermerk: { offen: boolean; onOffen: (offen: boolean) => void };
+  vermerk: Aufklappen;
+  /** Ob „Über ERiC senden“ ohne ERiC offen steht; die Seite hält es aus demselben Grund */
+  ericSenden: Aufklappen;
 }) {
   const loadWerte = useServerFn(getMeinElsterUstvaWerte);
   const current = data.current;
+  // Ohne eigene Hersteller-ID ist Mein ELSTER der Weg, der geht: Werte und Vermerk stehen zuerst, Senden über ERiC darunter (#2114)
+  const ohneSenden = !data.herstellerIdConfigured;
+  const senden = !locked && (
+    <ElsterSubmit
+      setup={data}
+      title="An ELSTER übermitteln"
+      ready={anmeldbar(data) && data.companyIssues.length === 0}
+      busy={busy}
+      confirmTitle="Voranmeldung verbindlich senden?"
+      confirmFacts={[
+        { label: "Steuerart", value: "Umsatzsteuer-Voranmeldung" },
+        { label: "Zeitraum", value: periodLabel(data.period) },
+        zahllastFakt(shown.kz83),
+      ]}
+      confirmText="Die Voranmeldung geht an das Finanzamt und wird danach festgeschrieben."
+      footer="ERiC prüft die Daten vor dem Versand. Das Übertragungsprotokoll wird als PDF abgelegt. Die PIN wird nicht gespeichert."
+      pruefen={check}
+      onSubmit={onSubmit}
+      aufgeklappt={ericSenden}
+    />
+  );
+  const anders = !locked && current && (
+    <EinklappAbschnitt id="ust-vermerk" titel="Schon anders abgegeben?" kurz="Abgabe in Mein ELSTER vermerken" offen={vermerk.offen} onOffen={vermerk.onOffen}>
+      <AbgabeVermerken
+        returnId={current.id}
+        kz83={shown.kz83}
+        blocked={dirty || stale}
+        today={data.today}
+        onFiled={() => setNotice({ tone: "ok", text: "Abgabe vermerkt und Voranmeldung festgeschrieben. Die Zahllast steht jetzt im Bankabgleich." })}
+      />
+    </EinklappAbschnitt>
+  );
+  const meinElster = ohneSenden && !locked && current && (
+    <MeinElsterWerte
+      load={() => loadWerte({ data: { id: current.id } })}
+      label={`Umsatzsteuer-Voranmeldung ${periodLabel(data.period)}`}
+      blocked={dirty || stale || data.companyIssues.length > 0}
+    />
+  );
+  const zahlung = <UstvaZahlung posten={data.posten} />;
   return (
     <div className="stack">
-      {!locked && (
-        <ElsterSubmit
-          setup={data}
-          title="An ELSTER übermitteln"
-          ready={anmeldbar(data) && data.companyIssues.length === 0}
-          busy={busy}
-          confirmTitle="Voranmeldung verbindlich senden?"
-          confirmFacts={[
-            { label: "Steuerart", value: "Umsatzsteuer-Voranmeldung" },
-            { label: "Zeitraum", value: periodLabel(data.period) },
-            zahllastFakt(shown.kz83),
-          ]}
-          confirmText="Die Voranmeldung geht an das Finanzamt und wird danach festgeschrieben."
-          footer="ERiC prüft die Daten vor dem Versand. Das Übertragungsprotokoll wird als PDF abgelegt. Die PIN wird nicht gespeichert."
-          pruefen={check}
-          onSubmit={onSubmit}
-        />
-      )}
-      <UstvaZahlung posten={data.posten} />
-      {!locked && current && (
-        <EinklappAbschnitt
-          id="ust-vermerk"
-          titel="Schon anders abgegeben?"
-          kurz="Abgabe in Mein ELSTER vermerken"
-          offen={vermerk.offen}
-          onOffen={vermerk.onOffen}
-        >
-          <AbgabeVermerken
-            returnId={current.id}
-            kz83={shown.kz83}
-            blocked={dirty || stale}
-            today={data.today}
-            onFiled={() => setNotice({ tone: "ok", text: "Abgabe vermerkt und Voranmeldung festgeschrieben. Die Zahllast steht jetzt im Bankabgleich." })}
-          />
-        </EinklappAbschnitt>
-      )}
-      {!data.herstellerIdConfigured && !locked && current && (
-        <MeinElsterWerte
-          load={() => loadWerte({ data: { id: current.id } })}
-          label={`Umsatzsteuer-Voranmeldung ${periodLabel(data.period)}`}
-          blocked={dirty || stale || data.companyIssues.length > 0}
-        />
+      {ohneSenden ? (
+        <>
+          {meinElster}
+          {anders}
+          {senden}
+          {zahlung}
+        </>
+      ) : (
+        <>
+          {senden}
+          {zahlung}
+          {anders}
+        </>
       )}
       <History data={data} />
     </div>

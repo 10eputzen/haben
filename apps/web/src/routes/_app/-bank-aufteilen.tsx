@@ -245,7 +245,7 @@ export function SplitForm({
             {(control) => (
               <input
                 {...control}
-                className="mono"
+                className="amount"
                 inputMode="decimal"
                 value={row.amount}
                 placeholder="-0,00"

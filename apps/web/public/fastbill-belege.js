@@ -7,7 +7,7 @@
  *
  * Ausführen: In my.fastbill.com anmelden, die Entwicklerwerkzeuge öffnen (F12), in der Konsole dieses Skript einfügen und
  * mit Enter starten. Es lädt mit deiner Anmeldung genau diese Dateien und gibt sie als ZIP-Dateien zurück (je höchstens
- * etwa 50 MB). Diese lädst du in Haben unter Archiv → Umzug → Umzug aus FastBill hoch. Das Skript liest nur.
+ * etwa 50 MB). Diese lädst du in Haben unter Archiv › Umzug › Umzug aus FastBill hoch. Das Skript liest nur.
  *
  * Inhalt jeder ZIP-Datei:
  *   manifest.json             Format, Version, Teil, Zeitpunkt, IDs ohne Datei

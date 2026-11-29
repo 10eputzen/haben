@@ -69,6 +69,8 @@ function fixture() {
     companyName: "Musterfirma",
     mode: "echt",
     ustIdUngueltig: [] as unknown[],
+    /** Überfällige Fristen aus listFristen ohne die Voranmeldung des Zeitraums, das Zertifikat und Einsprüche (getOverview) */
+    fristenUeberfaellig: [] as { id: string; titel: string; datum: string; link: string }[],
     mindestbestand: null as { datum: string; stand: number; mindestbestand: number; fehlt: number } | null,
     invoices: {
       openTotal: 0,
@@ -172,6 +174,46 @@ describe("Übersicht: Reihenfolge der Aufgaben", () => {
     data.exempt = true;
     expect(titel(render())).toEqual([]);
     expect(render()).toContain("Alles erledigt.");
+  });
+});
+
+describe("Übersicht: überfällige Fristen wie auf der Seite Fristen (#2103)", () => {
+  const euer = { id: "erklaerung-euer-2025", titel: "Anlage EÜR 2025", datum: inTagen(-121), link: "/jahreserklaerung/2025" };
+  const september = { id: "ustva-2026-09", titel: "Umsatzsteuer-Voranmeldung September 2026", datum: inTagen(-48), link: "/umsatzsteuer/2026-09" };
+  const dezember = { id: "ustva-2025-12", titel: "Umsatzsteuer-Voranmeldung Dezember 2025", datum: inTagen(-321), link: "/umsatzsteuer/2025-12" };
+
+  it("eine einzige überfällige Frist steht mit „Überfällig seit …“ vorn und führt direkt zu ihrer Seite (Thomas)", () => {
+    data.fristenUeberfaellig = [euer];
+    data.invoices.drafts = 1;
+    const html = render();
+    expect(titel(html)[0]).toBe("Anlage EÜR 2025");
+    expect(aufgabe(html, "Anlage EÜR 2025")).toEqual({
+      href: "/jahreserklaerung/2025",
+      detail: `Überfällig seit 121 Tagen (${formatLongDate(inTagen(-121))})`,
+    });
+    expect(html).toMatch(/Anlage EÜR 2025<\/span>(?:(?!<\/a>).)*?<span class="todo-action">Öffnen<\/span>/);
+  });
+
+  it("mehrere sind ein Eintrag mit Zahl und der ältesten Frist, vor der Voranmeldung des Zeitraums", () => {
+    data.fristenUeberfaellig = [dezember, euer, september];
+    data.dueDate = inTagen(5);
+    const html = render();
+    expect(titel(html).slice(0, 2)).toEqual(["3 Fristen überfällig", "Voranmeldung Oktober 2026 senden"]);
+    expect(aufgabe(html, "3 Fristen überfällig")).toEqual({
+      href: "/fristen",
+      detail: `Die älteste seit ${formatLongDate(inTagen(-321))}: Umsatzsteuer-Voranmeldung Dezember 2025`,
+    });
+    expect(html).not.toContain(">Anlage EÜR 2025<");
+  });
+
+  it("ist auch die Voranmeldung des Zeitraums überfällig, heißen die übrigen „weitere“", () => {
+    data.fristenUeberfaellig = [dezember, september];
+    data.dueDate = inTagen(-19);
+    expect(titel(render()).slice(0, 2)).toEqual(["2 weitere Fristen überfällig", "Voranmeldung Oktober 2026 senden"]);
+  });
+
+  it("ohne überfällige Frist kein Eintrag", () => {
+    expect(render()).not.toMatch(/Fristen überfällig|href="\/fristen"/);
   });
 });
 
@@ -381,7 +423,7 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
       detail: "Die .pfx-Datei aus Mein ELSTER wird zum Senden gebraucht",
     });
     expect(aufgabe(html, "Backup fehlgeschlagen")).toEqual({
-      href: "/einstellungen?bereich=export",
+      href: "/einstellungen?bereich=betrieb",
       detail: `${formatDateTime("2026-11-20T03:00:00Z")} · Repository nicht erreichbar`,
     });
   });
@@ -411,7 +453,7 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
   it("Backup überfällig nennt das letzte erfolgreiche, sonst dass es keins gibt", () => {
     data.backup = { failed: [], overdue: true, state: "veraltet", lastBackup: { at: "2026-11-01T03:00:00Z" } };
     expect(aufgabe(render(), "Backup überfällig")).toEqual({
-      href: "/einstellungen?bereich=export",
+      href: "/einstellungen?bereich=betrieb",
       detail: `Letztes erfolgreiches Backup ${formatDateTime("2026-11-01T03:00:00Z")}`,
     });
     data.backup = { failed: [{ kind: "check", run: { at: "2026-11-21T03:00:00Z", message: "" } }], overdue: true, state: "fehler", lastBackup: null };
@@ -423,6 +465,6 @@ describe("Übersicht: Aufgaben zu den Einstellungen", () => {
 
   it("ohne Backup: „Backup einrichten“", () => {
     data.backup = { failed: [], overdue: false, state: "keins", lastBackup: null };
-    expect(aufgabe(render(), "Backup einrichten")).toEqual({ href: "/einstellungen?bereich=export", detail: "Noch kein Backup eingetragen" });
+    expect(aufgabe(render(), "Backup einrichten")).toEqual({ href: "/einstellungen?bereich=betrieb", detail: "Noch kein Backup eingetragen" });
   });
 });

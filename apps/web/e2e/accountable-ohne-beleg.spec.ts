@@ -58,7 +58,7 @@ async function einrichten(page: Page): Promise<void> {
   await page.getByLabel("E-Mail").fill("max@mustermann.example");
   await page.getByLabel(/Passwort/).fill("ein-langes-testpasswort-2026");
 
-  const passkey = page.getByRole("button", { name: "Später" });
+  const passkey = page.getByRole("link", { name: "Später" });
   for (let i = 0; i < 3; i++) {
     await page.getByRole("button", { name: "Konto anlegen" }).click();
     // Entweder erscheint der Passkey-Schritt oder eine Fehlermeldung
@@ -77,9 +77,9 @@ async function einrichten(page: Page): Promise<void> {
   const firma = page.getByRole("form", { name: "Firmendaten" });
   await firma.getByLabel("Name", { exact: true }).fill("Mustermann IT · Max Mustermann");
   await firma.getByLabel("E-Mail", { exact: true }).fill("rechnung@mustermann.example");
-  await firma.getByLabel("Straße und Hausnummer").fill("Musterstraße 12");
-  await firma.getByLabel("PLZ").fill("93047");
-  await firma.getByLabel("Ort").fill("Regensburg");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Straße und Hausnummer").fill("Musterstraße 12");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("PLZ").fill("93047");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Ort").fill("Regensburg");
   await firma.getByLabel("Bundesland").selectOption("BY");
   await firma.getByLabel(/^Steuernummer/).fill("198/113/10010");
   await firma.getByLabel("IBAN").fill("DE89370400440532013000");

@@ -11,14 +11,15 @@
 #let linie-x = spalte-x - 4mm
 #let rechts-rand = 210mm - (linie-x - 4mm)
 
-#let fuss-spalte = {
+#let fuss-spalte(gestapelt) = {
   set text(size: 7.2pt, fill: muted)
   set par(leading: 0.5em)
-  let spalten = if d.at("footerFormatted", default: none) != none {
-    d.footerFormatted.map(zeilen => zeilen.map(runs => einpassen(formatted(runs), spalte-breite)).join(linebreak()))
-  } else { d.footer.map(zeilen => zeilen.map(z => einpassen(z, spalte-breite)).join(linebreak())) }
+  // Bündige Werte (footerRows): die Beschriftung über dem Wert, gesetzt wie die Angaben zum Beleg darüber; ohne Platz in einer Zeile
+  let spalten = footer-sidebar-cols(spalte-breite, l => gesperrt(l), gestapelt: gestapelt)
   stack(spacing: 4.5mm, ..spalten, ..if legal != none { (text(size: 6.6pt, legal.split(" · ").map(z => einpassen(z, spalte-breite)).join(linebreak())),) })
 }
+
+#let randdaten = box(width: spalte-breite, stack(spacing: 3.6mm, ..d.meta.map(m => stack(spacing: 1.3mm, gesperrt(m.label), text(font: serif, size: 10.5pt, zusammen(m.value))))))
 
 #set document(title: d.docTitle, author: d.author)
 #set text(font: font.regular, size: 9pt, fill: ink, lang: "de", region: "de", number-type: "lining", number-width: "tabular")
@@ -38,7 +39,7 @@
       place(top + left, dx: 4mm, dy: 210mm, line(length: 4mm, stroke: 0.4pt + rule))
     }
     place(top + left, dx: linie-x, dy: 58mm, line(angle: 90deg, length: 297mm - 58mm - 16mm, stroke: haar))
-    place(bottom + left, dx: spalte-x, dy: -16mm, box(width: spalte-breite, fuss-spalte))
+    place(bottom + left, dx: spalte-x, dy: -16mm, sidebar-footer(spalte-breite, fuss-spalte, randdaten, 45mm + 17.7mm - 3.9mm))
   },
   footer: seitenzahl(),
 )
@@ -59,8 +60,7 @@
 }
 #anschrift()
 // Angaben zum Beleg in der Randspalte, ab Höhe der Anschrift, jede Länge
-#place(top + left, dx: spalte-x - links, dy: 45mm - oben + 17.7mm - 3.9mm, box(width: spalte-breite, stack(spacing: 3.6mm,
-  ..d.meta.map(m => stack(spacing: 1.3mm, gesperrt(m.label), text(font: serif, size: 10.5pt, zusammen(m.value)))))))
+#place(top + left, dx: spalte-x - links, dy: 45mm - oben + 17.7mm - 3.9mm, randdaten)
 #bis-betreff()
 #text(font: serif, size: 36pt, d.title)
 #if d.reference != none { v(-1mm); text(fill: muted, d.reference) }

@@ -115,6 +115,11 @@ export async function boundAccountIds(): Promise<string[]> {
   return gebundeneKonten(db);
 }
 
+/** Konten, in die keine Datei darf (#1988): wie boundAccountIds, aber Amazon-Konten nehmen neben dem Abruf Dateien an (#1947) */
+export async function dateiGesperrteKonten(): Promise<string[]> {
+  return gebundeneKonten(db, { fuerDatei: true });
+}
+
 /** Ob die jüngste Lieferung je Quelle ihren Zeitraum vollständig abgeschlossen hat */
 async function completeness(sourceIds: string[]): Promise<Map<string, boolean>> {
   const result = new Map<string, boolean>();

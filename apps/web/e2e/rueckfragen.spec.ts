@@ -84,14 +84,14 @@ test("Einrichtung als GmbH, eine Rechnung im Vorjahr und zwei im laufenden", asy
   await page.getByLabel("E-Mail").fill(USER.email);
   await page.getByLabel(/Passwort/).fill(USER.password);
   await page.getByRole("button", { name: "Konto anlegen" }).click();
-  await page.getByRole("button", { name: "Später" }).click();
+  await page.getByRole("link", { name: "Später" }).click();
   await fragenUeberspringen(page);
   const firma = page.getByRole("form", { name: "Firmendaten" });
   await firma.getByLabel("Name", { exact: true }).fill("Nordlicht Software GmbH");
   await firma.getByLabel("E-Mail", { exact: true }).fill("rechnung@nordlicht.example");
-  await firma.getByLabel("Straße und Hausnummer").fill("Hafenallee 3");
-  await firma.getByLabel("PLZ").fill("28217");
-  await firma.getByLabel("Ort").fill("Bremen");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Straße und Hausnummer").fill("Hafenallee 3");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("PLZ").fill("28217");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Ort").fill("Bremen");
   await firma.getByLabel("Bundesland").selectOption("HB");
   await firma.getByLabel(/^Steuernummer/).fill("60/145/12345");
   await firma.getByLabel("IBAN").fill("DE89370400440532013000");
@@ -269,18 +269,26 @@ test("Ausbuchung aufheben fragt mit Art und Betrag nach", async () => {
     .click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
-  const karte = page.getByRole("region", { name: "Ausbuchen" });
+  // Selten gebraucht: zugeklappt, der offene Betrag steht in der Überschrift (#2113)
+  const abschnitt = page.getByRole("region", { name: "Rest ausbuchen" });
+  await expect(abschnitt).toContainText("Offen: 595,00");
+  const betrag = abschnitt.getByLabel("Betrag");
+  await expect(betrag).toBeHidden();
+  await abschnitt.getByRole("heading", { name: "Rest ausbuchen" }).click();
   // Nicht lesbarer Betrag: Meldung am Feld, Fokus dort, nichts ausgebucht (#1270)
-  const betrag = karte.getByLabel("Betrag");
   await betrag.fill("12€50");
-  await karte.getByRole("button", { name: "Ausbuchen" }).click();
-  await expect(karte.getByText("Trag einen Betrag über 0 bis zum offenen Rest ein, etwa 595,00.")).toBeVisible();
+  await abschnitt.getByRole("button", { name: "Ausbuchen" }).click();
+  await expect(abschnitt.getByText("Trag einen Betrag über 0 bis zum offenen Rest ein, etwa 595,00.")).toBeVisible();
   await expect(betrag).toBeFocused();
-  await expect(karte.getByRole("button", { name: "Aufheben", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Ausbuchungen" })).toHaveCount(0);
   await betrag.fill("595,00");
-  await karte.getByRole("button", { name: "Ausbuchen" }).click();
+  await abschnitt.getByRole("button", { name: "Ausbuchen" }).click();
+  // Ganz ausgebucht: Das Formular entfällt, die Ausbuchung steht mit „Aufheben“ in ihrer Karte
+  const karte = page.getByRole("region", { name: "Ausbuchungen" });
   const aufheben = karte.getByRole("button", { name: "Aufheben", exact: true });
   await expect(aufheben).toBeVisible();
+  await expect(karte.getByRole("status")).toHaveText("Ausgebucht.");
+  await expect(abschnitt).toHaveCount(0);
 
   await aufheben.click();
   await faktenZeigen(page, "Art", "Betrag");
@@ -292,6 +300,12 @@ test("Ausbuchung aufheben fragt mit Art und Betrag nach", async () => {
   await aufheben.click();
   await bestaetigen(page, "Ausbuchung aufheben");
   await expect(karte.getByText("aufgehoben")).toBeVisible();
+  // Wieder offen: das Formular steht wieder da, zugeklappt und ohne die Meldung vom Ausbuchen
+  await expect(abschnitt).toContainText("Offen: 595,00");
+  await expect(betrag).toBeHidden();
+  await abschnitt.getByRole("heading", { name: "Rest ausbuchen" }).click();
+  await expect(betrag).toBeVisible();
+  await expect(page.getByText("Ausgebucht.")).toHaveCount(0);
 });
 
 test("Bankabgleich: ein fremdes Konto ausschließen fragt nach, blendet es aus und lässt sich wieder aufnehmen (#462)", async () => {
@@ -836,4 +850,24 @@ test("Navigation: auf den Verbindungen ist nur „Verbindungen“ markiert, nich
   await go("/bank/verbinden/stripe");
   await expect(verbindungen).toHaveAttribute("aria-current", "page");
   await expect(bank).not.toHaveAttribute("aria-current", "page");
+});
+
+test("Abgeschlossenes Jahr mit gebuchter Steuerrückstellung: Angaben gesperrt, ohne Knopf, ein Satz nennt den Grund (#2119)", async () => {
+  // Zuletzt, weil danach nichts mehr ins Vorjahr gebucht werden kann; die Rückstellung kommt aus dem Test oben
+  await go(`/abschluss/${VORJAHR}`);
+  await page.getByRole("button", { name: `${VORJAHR} abschließen` }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("checkbox", { name: /nicht mehr änderbar/ })
+    .check();
+  await bestaetigen(page, `${VORJAHR} abschließen`);
+  await expect(page.getByText(`Das Jahr ${VORJAHR} ist abgeschlossen.`)).toBeVisible();
+
+  const steuern = page.getByRole("form", { name: "Angaben zur Körperschaft- und Gewerbesteuer" });
+  const grund = `${VORJAHR} ist abgeschlossen und eine Steuerrückstellung für das Jahr gebucht; die Angaben lassen sich nicht mehr ändern.`;
+  await expect(steuern.getByText(grund)).toBeVisible();
+  await expect(steuern.getByRole("button", { name: "Angaben speichern" })).toHaveCount(0);
+  await expect(steuern.getByRole("group")).toHaveAccessibleDescription(grund);
+  await expect(steuern.getByLabel("Hebesatz der Gemeinde (%)")).toBeDisabled();
+  await expect(steuern.getByLabel(/^Verlustvortrag Körperschaftsteuer/)).toBeDisabled();
 });

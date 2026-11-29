@@ -8,6 +8,7 @@ import { useAction } from "../lib/use-action.ts";
 import type { RestlaufzeitBlock, RestlaufzeitenAnsicht } from "../server/modules/jahreserklaerung/index.ts";
 import { saveRestlaufzeitenFn } from "../server/functions/abschluss.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
+import { ScrollBox } from "./ScrollTable.tsx";
 
 const euroInput = (cents: number) => formatEuro(cents).replace(/\s*€$/, "");
 
@@ -35,7 +36,7 @@ function Stichtag({ block, werte, setWert }: { block: RestlaufzeitBlock; werte: 
       <p className="small" style={{ margin: 0 }}>
         {STAND[block.stand]}
       </p>
-      <div className="table-scroll">
+      <ScrollBox label={`Restlaufzeiten zum ${datum}`}>
         <table className="report-table">
           <thead>
             <tr>
@@ -75,7 +76,7 @@ function Stichtag({ block, werte, setWert }: { block: RestlaufzeitBlock; werte: 
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollBox>
       {hinweise.size > 0 && (
         <ol className="small muted" style={{ margin: 0, paddingLeft: 20 }} aria-label={`Hinweise zum ${datum}`}>
           {[...hinweise.keys()].map((grund, index) => (

@@ -17,6 +17,7 @@
 			<cbc:EndpointID schemeID="EM">rechnung@mustermann.example</cbc:EndpointID>
 			<cac:PostalAddress>
 				<cbc:StreetName>Lindenstraße 12</cbc:StreetName>
+				<cbc:AdditionalStreetName>c/o Musterbüro#12</cbc:AdditionalStreetName>
 				<cbc:CityName>Berlin</cbc:CityName>
 				<cbc:PostalZone>10969</cbc:PostalZone>
 				<cac:Country>

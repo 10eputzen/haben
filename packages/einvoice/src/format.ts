@@ -31,7 +31,7 @@ export function servicePeriod(doc: InvoiceDocument): { from: string; to: string 
   return { from, to };
 }
 
-type PaymentFields = Pick<InvoiceDocument, "kind" | "totals" | "issueDate" | "dueDate" | "skonto" | "directDebit" | "paidPayment">;
+type PaymentFields = Pick<InvoiceDocument, "kind" | "totals" | "issueDate" | "dueDate" | "skonto" | "directDebit" | "paidPayment" | "paymentText">;
 
 export function paidInvoicePayment(doc: Pick<InvoiceDocument, "kind" | "totals" | "paidPayment">): InvoiceDocument["paidPayment"] {
   return doc.kind === "rechnung" && doc.totals.gross > 0 ? doc.paidPayment : undefined;
@@ -62,7 +62,7 @@ export function paymentSentence(doc: PaymentFields, t: Texts = TEXTS.de): string
     return t.directDebit(t.money(doc.totals.gross), t.date(d.collectionDate), formatIban(d.debtorIban), d.mandateReference, d.creditorId);
   }
   const skonto = invoiceSkonto(doc).map((s) => t.skonto(t.percent(s.percent), t.date(s.until), t.money(s.amount), t.money(s.payable)));
-  return [t.payBy(t.date(doc.dueDate)), ...skonto].join(" ");
+  return [doc.paymentText ?? t.payBy(t.date(doc.dueDate)), ...skonto].join(" ");
 }
 
 export function countryName(code: string, locale = "de"): string {

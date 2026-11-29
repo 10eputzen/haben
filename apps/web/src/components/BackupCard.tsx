@@ -37,7 +37,7 @@ function RcloneKonfiguration() {
   );
 }
 
-/** Stand von Backup und wöchentlichem Test-Restore aus dem Backup-Container (Einstellungen → Export) */
+/** Stand von Backup und wöchentlichem Test-Restore aus dem Backup-Container (Einstellungen → Prüfung und Betrieb) */
 export function BackupCard({ status }: { status: Status }) {
   const { state, overdue, lastBackup, lastCheck, failed, target } = status;
   return (

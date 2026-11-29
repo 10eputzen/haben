@@ -427,7 +427,6 @@ code { overflow-wrap: anywhere; }
 .combobox { position: relative; min-width: 0; }
 .combobox input { width: 100%; min-height: var(--control-h); padding: 0 36px 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); background-image: var(--select-arrow); background-position: right 14px center; background-size: 12px 8px; background-repeat: no-repeat; text-overflow: ellipsis; }
 .combobox input[aria-invalid="true"] { border-color: var(--danger-ink); }
-.combobox input:disabled { opacity: 0.7; }
 .line-row .combobox input { padding: 0 36px 0 8px; }
 .catalog-combobox { flex: 0 1 360px; }
 /* Kontofeld der manuellen Buchung: enge Zelle, die Liste breiter als das Feld, aber nie breiter als der Bildschirm */
@@ -473,7 +472,6 @@ select { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--
 .month-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); cursor: pointer; text-align: left; transition: border-color var(--fade), box-shadow var(--fade); }
 .month-picker-trigger svg { flex: none; color: var(--muted); }
 .month-picker-trigger[aria-invalid="true"] { border-color: var(--danger-ink); }
-.month-picker-trigger:disabled { opacity: 0.7; cursor: not-allowed; }
 .month-picker-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .month-picker-placeholder { color: var(--muted); }
 .month-picker-popup { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; width: max(100%, 256px); max-width: calc(100vw - 32px); padding: 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); display: flex; flex-direction: column; gap: 8px; }
@@ -510,7 +508,7 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .settings-content { max-width: 820px; min-width: 0; }
 /* Kopf: am Desktop „Einstellungen“, das Zurück und der Name des Bereichs nur am Handy */
 .settings-back, .settings-title-area { display: none; }
-.settings-back { align-items: center; gap: 2px; min-height: 44px; margin: -10px 0 -6px -6px; padding-right: 8px; color: var(--link); font-size: 15px; font-weight: 500; text-decoration: none; }
+.settings-back { align-items: center; gap: 2px; min-height: 44px; margin: -10px 0 -6px -6px; padding-right: 8px; color: var(--link); font-size: 16px; font-weight: 500; text-decoration: none; }
 .settings-back:hover { color: var(--link-hover); }
 /* Safari legt beim Antippen einen dunklen Rahmen um den Link; wie bei iOS wird stattdessen die Schrift blasser */
 .settings-back { -webkit-tap-highlight-color: transparent; }
@@ -521,7 +519,7 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .settings-layout[data-uebersicht] .settings-content, .settings-layout:not([data-uebersicht]) .settings-nav { display: none; }
   .settings-nav { position: static; max-height: none; overflow: visible; gap: 0; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-  .settings-nav-link { min-height: 60px; align-content: center; padding: 10px 12px 10px 16px; border-radius: 0; font-size: 15px; line-height: 20px; }
+  .settings-nav-link { min-height: 60px; align-content: center; padding: 10px 12px 10px 16px; border-radius: 0; font-size: 16px; line-height: 20px; }
   .settings-nav-link:first-child { border-radius: 11px 11px 0 0; }
   .settings-nav-link:last-child { border-radius: 0 0 11px 11px; }
   .settings-nav-link + .settings-nav-link { border-top: 1px solid var(--line-soft); }
@@ -604,6 +602,8 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
   .form-row.cols-2, .form-row.cols-3, .form-row.cols-4 { grid-template-columns: minmax(0, 1fr); }
   .form-row.cols-address, .form-row.cols-place { grid-template-columns: 100px minmax(0, 1fr); }
   .form-row.cols-address > :last-child, .form-row.cols-place > :last-child { grid-column: 1 / -1; }
+  /* Nur PLZ und Ort, ohne Bundesland (abweichende Postanschrift, #923): beide in einer Zeile */
+  .form-row.cols-place > :nth-child(2):last-child { grid-column: auto; }
   .form-row.cols-amount { grid-template-columns: 96px minmax(0, 1fr) 40px; }
   .form-row.cols-server { grid-template-columns: minmax(0, 1fr) 96px; }
   .form-row.cols-server > :last-child { grid-column: 1 / -1; }
@@ -614,7 +614,7 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .form-section-zu { padding: 0; gap: 0; }
 .form-section-zu > details > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; align-content: center; min-height: 48px; padding: 12px 24px; cursor: pointer; list-style: none; }
 .form-section-zu > details > summary::-webkit-details-marker { display: none; }
-.form-section-zu > details > summary::before { content: "›"; content: "›" / ""; display: inline-block; width: 12px; color: var(--muted); transition: transform 0.15s; }
+.form-section-zu > details > summary::before { content: "›"; content: "›" / ""; display: inline-block; width: 12px; color: var(--muted); transition: transform var(--fade); }
 .form-section-zu > details[open] > summary::before { transform: rotate(90deg); }
 .form-section-zu > details > summary > :is(h2, h3) { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
 .form-section-kurz { font-size: 13px; color: var(--ink); }
@@ -624,6 +624,15 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .stack > .form-section-zu { border-top: 0; }
 /* In der schmalen Spalte steht die Auskunft unter der Überschrift, bündig mit ihr (12px Pfeil plus 12px Abstand) */
 .stack > .form-section-zu > details > summary > .form-section-kurz { flex-basis: 100%; padding-left: 24px; }
+/* Senden über ERiC, solange es nicht eingerichtet ist (ElsterSubmit, #2114): eine Zeile statt der Sendekarte, der Satz
+   darunter bündig mit der Auskunft des Abschnitts bzw., ohne Pfeil, mit der Überschrift. Der Link „ERiC einrichten“ steht
+   allein in seiner Zeile und ist deshalb mindestens 24px hoch (WCAG 2.5.8), direkt unter der Zeile zum Aufklappen */
+.elster-zu { gap: 0; }
+.elster-zu-titel { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.elster-zu-satz { margin: 0; }
+section.elster-zu { gap: 4px; }
+.elster-zu > .form-section-zu + .elster-zu-satz { padding-left: 24px; }
+.elster-zu > .form-section-zu + .elster-zu-satz > a { display: inline-flex; align-items: center; min-height: 24px; }
 /* GiroCode am Beleg (#1967): schwarz auf Weiß mit Ruhezone, auch im dunklen Modus; sonst lesen manche Banking-Apps ihn nicht */
 .girocode-bild { align-self: start; background: #fff; padding: 16px; line-height: 0; border-radius: 4px; }
 /* Ablauf der Voranmeldung (#1253): drei Schritte in einer Zeile, der aktuelle fett, Erledigtes mit Haken, darunter das Ergebnis */
@@ -763,7 +772,7 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .vergleich-table thead th { border-top: 0; font-size: 13px; }
 .vergleich-table .num { text-align: right; }
 .vergleich-table td.num { white-space: nowrap; }
-.kz-row input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; font-family: var(--mono); font-size: 14px; text-align: right; color: var(--ink); background-color: var(--surface); }
+.kz-row input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; font-family: var(--sans); font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background-color: var(--surface); }
 .kz-row input[aria-invalid="true"] { border-color: var(--danger-ink); }
 @media (max-width: 640px) {
   /* Handy: Bezeichnung über die volle Breite, darunter Bemessung und Steuer nebeneinander mit Beschriftung (#376).
@@ -793,6 +802,11 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 
 .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .auth-card { width: 100%; max-width: 420px; }
+/* Die Marke steht hier auf der Karte, nicht auf der Navigation: Schriftfarbe der Seite, ohne Abstände und Wachsen der Navigation */
+.auth-card .brand, .auth-card .brand:hover { color: var(--ink); padding: 0; flex: none; }
+.auth-card h1 { font-size: 24px; }
+.auth-card p { margin: 0; }
+.auth-card ul { margin: 0; padding-left: 20px; }
 
 /* Tabellenlisten */
 .table { display: flex; flex-direction: column; }
@@ -811,7 +825,8 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .own-account-rename input { flex: 1 1 140px; min-width: 0; }
 .contact-cols { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) 200px; }
 .table-row .row-title { font-weight: 500; color: var(--accent-ink); }
-.card > .table-scroll { overflow-x: auto; }
+/* Rahmen von ScrollBox (components/ScrollTable.tsx); die Tabelle darin scrollt nie selbst, siehe unten bei 720 px */
+.table-scroll { overflow-x: auto; max-width: 100%; }
 .plan-cols { grid-template-columns: 60px repeat(5, minmax(100px, 1fr)) 80px; }
 .dunning-cols { grid-template-columns: 100px minmax(0, 1.4fr) 110px 120px minmax(0, 1.4fr) 170px; }
 .recurring-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) 120px 110px 120px; }
@@ -882,8 +897,10 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
   .table-row.head.contact-cols { display: none; }
   .asset-cols { grid-template-columns: minmax(0, 1fr) 110px; }
   .recurring-cols { grid-template-columns: minmax(0, 1fr) 110px; }
+  /* Kunde und Betrag oben, darunter Zuletzt samt „Frist läuft bis …“ und der Knopf: Der Knopf sagt das nicht mehr (#2108) */
   .dunning-cols { grid-template-columns: minmax(0, 1fr) auto; }
-  .dunning-cols > :nth-child(1), .dunning-cols > :nth-child(3), .dunning-cols > :nth-child(5) { display: none; }
+  .dunning-cols:not(.head) { row-gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+  .dunning-cols > :nth-child(1), .dunning-cols > :nth-child(3), .table-row.head.dunning-cols > :nth-child(5) { display: none; }
   .recurring-cols > :nth-child(2), .recurring-cols > :nth-child(3), .recurring-cols > :nth-child(5) { display: none; }
   .asset-cols > :nth-child(n + 2):not(:nth-child(5)) { display: none; }
 }
@@ -899,11 +916,11 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
    Der Beleg bleibt nur neben dem Formular stehen; darüber deckte er beim Scrollen das Formular zu */
 @media (min-width: 1201px) {
   .editor-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .editor-grid > .doc-preview, .editor-grid > .doc-image { position: sticky; top: calc(var(--below-head) + 16px); }
+  .editor-grid > .pdf-vorschau, .editor-grid > .doc-image { position: sticky; top: calc(var(--below-head) + 16px); }
 }
 @media (min-width: 1033px) {
   :where([data-nav="collapsed"]) .editor-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  :where([data-nav="collapsed"]) .editor-grid > :is(.doc-preview, .doc-image) { position: sticky; top: calc(var(--below-head) + 16px); }
+  :where([data-nav="collapsed"]) .editor-grid > :is(.pdf-vorschau, .doc-image) { position: sticky; top: calc(var(--below-head) + 16px); }
 }
 /* Vorschau der Belegeditoren (#357): angeheftet als zweite Spalte, sonst hat das Formular die volle Breite. Die
    Mindestbreiten sind FORM_MIN_WIDTH und PREVIEW_MIN_WIDTH aus lib/vorschau.ts; darunter bietet der Editor kein Anheften an */
@@ -985,7 +1002,9 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 @media (min-width: 1201px) {
   .main:has(> .doc-editor) { box-sizing: border-box; min-height: 100dvh; }
   .doc-editor { flex: 1 1 0; min-height: 520px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  .doc-editor > .doc-preview, .doc-editor > .doc-image { position: static; height: 100%; max-height: none; min-height: 0; }
+  .doc-editor > .pdf-vorschau, .doc-editor > .doc-image { position: static; height: 100%; max-height: none; min-height: 0; }
+  .doc-editor > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
+  .doc-editor > .pdf-ersatz { align-self: start; }
   .doc-editor > .stack { min-height: 0; overflow-y: auto; padding-right: 4px; }
   /* Kompakter, damit mehr ohne Scrollen passt; die 44 px für Touch bleiben auf schmalen Bildschirmen */
   .doc-editor > .stack { gap: 12px; }
@@ -1003,7 +1022,9 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 @media (min-width: 1033px) {
   [data-nav="collapsed"] .main:has(> .doc-editor) { box-sizing: border-box; min-height: 100dvh; }
   :where([data-nav="collapsed"]) .doc-editor { flex: 1 1 0; min-height: 520px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  :where([data-nav="collapsed"]) .doc-editor > :is(.doc-preview, .doc-image) { position: static; height: 100%; max-height: none; min-height: 0; }
+  :where([data-nav="collapsed"]) .doc-editor > :is(.pdf-vorschau, .doc-image) { position: static; height: 100%; max-height: none; min-height: 0; }
+  :where([data-nav="collapsed"]) .doc-editor > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
+  :where([data-nav="collapsed"]) .doc-editor > .pdf-ersatz { align-self: start; }
   :where([data-nav="collapsed"]) .doc-editor > .stack { min-height: 0; overflow-y: auto; padding-right: 4px; }
   :where([data-nav="collapsed"]) .doc-editor > .stack { gap: 12px; }
   :where([data-nav="collapsed"]) .doc-editor .card { padding: 12px 16px; gap: 8px; }
@@ -1057,6 +1078,12 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
   .line-row > .line-title.with-kind > .line-kind { grid-column: 1 / -1; }
 }
 textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); background-color: var(--surface); resize: vertical; min-height: 72px; }
+/* Gesperrte Felder sehen gleich aus, gebucht, nur zum Lesen oder kurz beim Speichern (DESIGN.md › Felder). Nach den
+   Grundregeln oben, die Schrift und Fläche fest setzen; ohne Deckkraft, damit der Wert lesbar bleibt (theme-kontrast.test.ts).
+   Safari malt die Schrift gesperrter Felder mit -webkit-text-fill-color, Chromium dimmt Auswahllisten mit opacity */
+.field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .kz-row input:disabled { color: var(--muted); -webkit-text-fill-color: var(--muted); background-color: var(--ground); border-color: var(--line); opacity: 1; cursor: not-allowed; }
+/* -webkit-text-fill-color erbt auch der Platzhalter; er behält seine eigene Farbe, sonst sähe „Vorgabe“ aus wie ein Wert */
+:disabled::placeholder { -webkit-text-fill-color: currentColor; }
 
 /* Papiervorschau */
 /* Rechnungsvorschau als A4-Blatt; Maße in mm wie templates/rechnung.typ, 1pt = 0,3528 mm */
@@ -1285,11 +1312,14 @@ fieldset.card > legend + * { clear: both; }
   .kpi-grid .kpi-value { font-size: 16px !important; }
 }
 
-/* Handy-Browser zeigen PDFs nicht eingebettet: dort ein Knopf statt der Vorschau */
-.pdf-open { display: none; }
+/* Gespeichertes PDF mit „PDF öffnen“ darunter (PdfVorschau, #2113): Der Rahmen lässt dem Knopf Platz im Fenster. Handy-Browser
+   zeigen PDFs nicht eingebettet: dort nur der Knopf */
+.pdf-vorschau { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pdf-vorschau > :is(.pdf-frame, .doc-preview) { height: calc(var(--viewer-height) - var(--control-h) - 8px); }
+.pdf-open { align-self: flex-start; }
 @media (max-width: 720px) {
-  .pdf-frame, iframe.doc-preview { display: none; }
-  .pdf-open { display: inline-flex; justify-content: center; width: 100%; }
+  .pdf-frame, .doc-preview:is(iframe, .pdf-vorschau > div) { display: none; }
+  .pdf-open { justify-content: center; align-self: stretch; }
 }
 
 @media (max-width: 640px) {
@@ -1299,8 +1329,9 @@ fieldset.card > legend + * { clear: both; }
 
 @media (max-width: 720px) {
   /* Übrige Tabellen: Text darf umbrechen (Beträge bleiben dank geschütztem Leerzeichen zusammen),
-     was dann noch zu breit ist, scrollt in der Karte statt die Seite zu verbreitern */
-  .report-table:not(.stack-table) { display: block; overflow-x: auto; }
+     was dann noch zu breit ist, scrollt in der Karte statt die Seite zu verbreitern. In einer ScrollBox scrollt nur
+     deren Rahmen: Er nimmt den Fokus an, nicht die Tabelle darin (WCAG 2.1.1) */
+  .report-table:not(.stack-table, .table-scroll *) { display: block; overflow-x: auto; }
 }
 
 /* Tablet mit ausgeklappter Seitenleiste (861–1024 px): die Arbeitsfläche ist schmaler als 760 px;
@@ -1321,8 +1352,8 @@ fieldset.card > legend + * { clear: both; }
 @media (min-width: 1101px) { .sticky-panel { position: sticky; top: calc(var(--below-head) + 16px); align-self: start; } }
 
 /* Knopf, der wie ein Link aussieht (z. B. „per E-Mail“ in Listen) */
-.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-ink); text-decoration: underline; cursor: pointer; }
-.link-button:hover { color: var(--accent-hover); }
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+.link-button:hover { color: var(--link-hover); }
 
 /* Zwischenüberschrift in Formularen (Fieldset-Legenden), gleiche Rolle überall gleich groß */
 .subhead { font-size: 14px; font-weight: 600; padding: 0; margin: 8px 0 8px; color: var(--ink); }
@@ -1496,7 +1527,7 @@ summary { cursor: pointer; min-height: 24px; }
 .color-swatch-dot { display: block; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; }
 .layouts-je-beleg > summary { display: flex; align-items: center; gap: 4px; min-height: 44px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 500; }
 .layouts-je-beleg > summary::-webkit-details-marker { display: none; }
-.layouts-je-beleg > summary::before { content: "›"; content: "›" / ""; display: inline-block; width: 12px; color: var(--muted); transition: transform 0.15s; }
+.layouts-je-beleg > summary::before { content: "›"; content: "›" / ""; display: inline-block; width: 12px; color: var(--muted); transition: transform var(--fade); }
 .layouts-je-beleg[open] > summary::before { transform: rotate(90deg); }
 .layouts-table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
 /* Feste Spalten: Sonst wäre die Auswahl so breit wie ihr längster Eintrag und schöbe die Seite am Handy über den Rand */
@@ -1545,6 +1576,13 @@ summary { cursor: pointer; min-height: 24px; }
 /* Wie auf dem Blatt: unten bündig stehen die letzten Zeilen auf einer Linie, eine leere Zeile hält ihre Höhe (#2046) */
 .footer-preview[data-align="unten"] .footer-columns { align-items: end; }
 .footer-preview .footer-columns > div > div { min-height: 1lh; }
+.footer-preview:not([data-stelle="rand"]) .footer-columns { grid-template-columns: repeat(var(--footer-preview-columns), minmax(0, 1fr)); }
+.footer-preview-aligned { display: grid; grid-template-columns: fit-content(calc(50% - 0.25em)) minmax(0, 1fr); column-gap: 0.5em; }
+.footer-preview-aligned > div { grid-column: 1 / -1; }
+.footer-preview-value-row { display: grid; grid-template-columns: subgrid; align-items: start; min-width: 0; }
+/* In der Randspalte steht die Beschriftung über dem Wert, wie im PDF */
+.footer-preview[data-stelle="rand"] :is(.footer-preview-aligned, .footer-preview-value-row) { display: block; }
+.footer-preview[data-stelle="rand"] .footer-preview-value-row > span { display: block; }
 /* Randspalte (Elegant, Atelier): alles untereinander, so schmal wie auf dem Blatt */
 .footer-preview[data-stelle="rand"] .footer-columns { max-width: 224px; gap: 12px; }
 /* Eigene Layouts in den Einstellungen; ab sieben Einträgen scrollt die Liste */

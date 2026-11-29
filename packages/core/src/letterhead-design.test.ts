@@ -93,6 +93,12 @@ describe("Schrift und Briefpapier in der Gestaltung", () => {
     expect(letterheadDesignInputSchema.safeParse({ footerAlign: "mitte" }).success).toBe(false);
   });
 
+  it("deutet den Trenner für Werte erst nach dem Einschalten", () => {
+    expect(designWithDefaults({ footerColumns: ["Hinweis: | Büro", "{ustid}"] }).footerAlignValues).toBe(false);
+    const input = letterheadDesignInputSchema.parse({ footerAlignValues: true });
+    expect(designWithDefaults(input).footerAlignValues).toBe(true);
+  });
+
   it("kennt nur erste Seite oder alle Seiten", () => {
     expect(letterheadDesignInputSchema.safeParse({ backgroundPages: "alle" }).success).toBe(true);
     expect(letterheadDesignInputSchema.safeParse({ backgroundPages: "letzte" }).success).toBe(false);

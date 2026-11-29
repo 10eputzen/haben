@@ -70,7 +70,7 @@ export function SevdeskExportImport({ initial }: { initial: Run | null }) {
         Ohne API: Export hochladen
       </h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Ohne API-Token übernimmt Haben den Export <strong>Buchungsdaten & Belegbilder</strong> aus sevDesk (Steuern → Mein Steuerberater), je Geschäftsjahr eine
+        Ohne API-Token übernimmt Haben den Export <strong>Buchungsdaten & Belegbilder</strong> aus sevDesk (Steuern › Mein Steuerberater), je Geschäftsjahr eine
         ZIP-Datei. Daraus werden Belege mit ihren Belegbildern im Archiv, dazu der Buchungsstapel. Positionen, Zahlungen und offene Posten enthält der Export
         nicht.
       </p>

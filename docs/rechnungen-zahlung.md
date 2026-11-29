@@ -11,6 +11,8 @@ description: >-
 
 Fällig ist eine Rechnung am Rechnungsdatum plus Zahlungsziel. Fällt dieser Tag auf einen Samstag, Sonntag oder gesetzlichen Feiertag im Bundesland aus deinen Firmendaten, gilt der nächste Werktag (§ 193 BGB). Haben kennt nur Feiertage, die im ganzen Bundesland gelten; Feiertage einzelner Gemeinden (Fronleichnam in Teilen Sachsens und Thüringens, Mariä Himmelfahrt in Bayern, Augsburger Friedensfest) zählen nicht. Ohne Bundesland zählen nur die bundesweiten Feiertage. Bei Zahlungsziel 0 ist die Rechnung am Rechnungsdatum fällig, auch an einem Wochenende. Die Berechnung steht in `packages/core/src/holidays.ts`.
 
+Unter der Summe steht „Bitte überweisen Sie den Betrag bis zum … unter Angabe der Rechnungsnummer.“ Einen eigenen Satz, etwa in der Du-Form, trägst du in den [Firmendaten](einrichtung.md#firmendaten) als **Zahlungssatz auf Rechnungen** ein, mit `{faellig}` für die Fälligkeit und den übrigen [Platzhaltern](rechnungen.md#platzhalter-in-einleitung-und-hinweis). Er gilt für Rechnungen auf Deutsch ab der nächsten Vorschau, dem nächsten Entwurfs-PDF und dem nächsten Festschreiben; festgeschriebene PDFs bleiben, wie sie sind. [Skonto](#skonto) folgt dahinter. [Lastschrift](#lastschrift), [Bereits bezahlt](#bereits-bezahlt), [Storno und Korrektur](rechnungen.md#storno-und-rechnungskorrektur) und Rechnungen ohne Zahlbetrag haben eigene Sätze. Die E-Rechnung nennt die Zahlungsbedingungen weiter mit eigenem Text (BT-20).
+
 ## Skonto
 
 Skonto ist ein Abzug, den der Kunde machen darf, wenn er früh zahlt, etwa 2 % bei Zahlung innerhalb von 10 Tagen. Im Rechnungseditor stehen unter dem Zahlungsziel bis zu drei **Skontostufen**, je mit **Skonto in %** (bis zu zwei Nachkommastellen) und **Frist in Tagen**. Neben jeder Stufe zeigt der Editor das Datum, den Skontobetrag und den Zahlbetrag. Mit **+ Skontostufe hinzufügen** kommt eine weitere Stufe dazu, das Kreuz entfernt eine; ohne Stufe hat die Rechnung kein Skonto.
@@ -95,7 +97,7 @@ Der Knopf rechts schlägt die nächste Stufe vor:
 | 1. Mahnung | Mahnung |
 | Letzte Mahnung | Letzte Mahnung, mit Hinweis auf gerichtliche Schritte |
 
-Läuft die Frist der letzten Mahnung noch, ist der Knopf hell. Mahnen kannst du trotzdem.
+Läuft die Frist der letzten Mahnung noch, steht unter „Zuletzt“ „Frist läuft bis …“. Mahnen kannst du trotzdem.
 
 Bei einer aus sevDesk übernommenen Rechnung zählt die Mahnstufe aus sevDesk mit ([Mahnungen aus sevDesk](sevdesk.md#mahnungen)).
 

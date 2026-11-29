@@ -9,7 +9,9 @@ export { searchUmsatzsteuer, type VatReturnHit, type ZmSubmissionHit } from "./s
 export { computeVatFigures, preflight, type PreflightIssue, type RevenueSource, type VatFigures } from "./vat-figures.ts";
 export {
   abgegebeneZeitraeume,
+  aeltesterOffenerZeitraum,
   ersterBuchungsmonat,
+  ersterBuchungszeitraum,
   frequencyOverview,
   loadFrequencies,
   periodProblem,

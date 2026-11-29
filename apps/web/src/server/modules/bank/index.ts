@@ -37,6 +37,14 @@ export {
   updateAccount,
 } from "./accounts.ts";
 export { importStatement, type ImportResult, storeStatement, UnbekannteCsvError } from "./statement-import.ts";
+export {
+  abgeschlosseneAmazonReports,
+  amazonReportAbgeschlossen,
+  type AmazonVersuch,
+  offeneAmazonVersuche,
+  protokolliereAmazonVersuch,
+  uebernommeneAmazonSettlements,
+} from "./amazon-protokoll.ts";
 export { countOpenTransactions, listTransactions } from "./transaction-list.ts";
 export { transactionDetail } from "./transaction-detail.ts";
 export { openItems } from "./offene-posten.ts";
@@ -95,7 +103,7 @@ export {
   reverseDocumentCashEntry,
   type ImportedCashEntry,
 } from "./cash.ts";
-export { createLoan, DarlehenError, listLoans, loanSchema } from "./darlehen.ts";
+export { createLoan, DarlehenError, darlehenZahlungen, listLoans, loanSchema } from "./darlehen.ts";
 export {
   searchBank,
   type BankTransactionHit,
@@ -147,6 +155,7 @@ export { eventKey, storeBatch, type BatchResult, type StoreBatchInput } from "./
 export {
   addExternalSource,
   boundAccountIds,
+  dateiGesperrteKonten,
   externalSources,
   externalSourceSchema,
   importExternalBatch,

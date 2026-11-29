@@ -120,6 +120,15 @@ export const company = pgTable(
     strasse: text("strasse").notNull().default(""),
     plz: text("plz").notNull().default(""),
     ort: text("ort").notNull().default(""),
+    /**
+     * Abweichende Postanschrift für die Belege (#923), etwa c/o bei einem Dienstleister oder ein Postfach. Der Zusatz steht
+     * zwischen Name und Straße, in der E-Rechnung BT-36. Ohne Straße gilt die Anschrift oben; ELSTER, Lohn und
+     * Bescheinigungen nehmen immer die.
+     */
+    postanschriftAdresszusatz: text("postanschrift_adresszusatz").notNull().default(""),
+    postanschriftStrasse: text("postanschrift_strasse").notNull().default(""),
+    postanschriftPlz: text("postanschrift_plz").notNull().default(""),
+    postanschriftOrt: text("postanschrift_ort").notNull().default(""),
     email: text("email").notNull().default(""),
     steuernummer: text("steuernummer").notNull().default(""),
     ustId: text("ust_id").notNull().default(""),
@@ -145,6 +154,12 @@ export const company = pgTable(
     geschaeftsfuehrer: text("geschaeftsfuehrer").notNull().default(""),
     aufsichtsratVorsitz: text("aufsichtsrat_vorsitz").notNull().default(""),
     paymentTermDays: smallint("payment_term_days").notNull().default(14),
+    /**
+     * Eigener Satz unter der Summe (#1211), mit den Belegplatzhaltern (packages/core/src/beleg-platzhalter.ts): Zahlungssatz
+     * der Rechnung und Schlusssatz des Angebots, nur auf Belegen in Deutsch; leer = Vorgabe (SATZ_VORGABE)
+     */
+    zahlungssatz: text("zahlungssatz").notNull().default(""),
+    schlusssatzAngebot: text("schlusssatz_angebot").notNull().default(""),
     /** Vorgabe für das Skonto neuer Rechnungen, je Stufe Frist in Tagen und Satz in Basispunkten; leer = kein Skonto */
     skonto: jsonb("skonto").$type<SkontoStufe[]>().notNull().default([]),
     defaultFormat: invoiceFormatEnum("default_format").notNull().default("zugferd"),
@@ -244,6 +259,11 @@ export const company = pgTable(
     check("company_single_row", sql`${t.id} = 1`),
     check("company_rechtsform", sql`${t.rechtsform} in ('einzelunternehmen', 'gmbh', 'ug')`),
     check("company_nav_color", sql`${t.navColor} ~ '^#[0-9A-F]{6}$'`),
+    // Abweichende Postanschrift (#923) ganz oder gar nicht, auch an Zod vorbei (Instanzwechsel, künftige Schreibwege)
+    check(
+      "company_postanschrift_ganz",
+      sql`(${t.postanschriftStrasse} = '') = (${t.postanschriftPlz} = '') and (${t.postanschriftPlz} = '') = (${t.postanschriftOrt} = '')`,
+    ),
     check("company_extraction_max_parallel", sql`${t.extractionMaxParallel} between 1 and 20`),
     check("company_mindestbestand", sql`${t.mindestbestand} >= 0`),
     check(
@@ -1134,6 +1154,20 @@ export const auditChain = pgTable(
     hash: bytea("hash").notNull(),
   },
   (t) => [check("audit_chain_single_row", sql`${t.id} = 1`)],
+);
+
+/**
+ * Ab welchem Eintrag im Audit-Log die Hashes von PDF und XML gelten (#2038): der Kopf der Kette, bevor die Migration die
+ * Hashes des Bestands nachträgt. Ein früherer Eintrag mit omitted_sha256 kann nur angehängt sein und zählt im Abgleich
+ * nicht. Eine Zeile, nur anhängen.
+ */
+export const auditHashSince = pgTable(
+  "audit_hash_since",
+  {
+    id: smallint("id").primaryKey().default(1),
+    seq: bigint("seq", { mode: "number" }).notNull(),
+  },
+  (t) => [check("audit_hash_since_single_row", sql`${t.id} = 1`)],
 );
 
 /**
@@ -2569,6 +2603,60 @@ export const bankImports = pgTable("bank_imports", {
   csvMapping: jsonb("csv_mapping").$type<BankCsvMapping>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Zugang zur Selling Partner API von Amazon (Geld › Verbindungen, #1947), genau eine Zeile: Client-ID, Client-Secret
+ * und Refresh-Token einer selbst autorisierten privaten App, zusammen verschlüsselt
+ */
+export const amazonSpConnections = pgTable(
+  "amazon_sp_connections",
+  {
+    /** Es gibt genau einen Zugang; der feste Wert hält es dabei */
+    id: text("id").primaryKey().default("amazon"),
+    /** Letzte Zeichen der Client-ID für die Anzeige */
+    keyHint: text("key_hint").notNull().default(""),
+    /** Client-ID, Client-Secret und Refresh-Token als JSON: AES-256-GCM */
+    ciphertext: bytea("ciphertext").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("amazon_sp_connections_id", sql`${t.id} = 'amazon'`)],
+);
+
+/** Ergebnis eines Settlement Reports im Protokoll; abgeschlossen sind nur uebernommen und fremdwaehrung */
+export const AMAZON_REPORT_ERGEBNISSE = ["uebernommen", "fremdwaehrung", "kein_konto", "mehrdeutig", "fehler"] as const;
+export type AmazonReportErgebnis = (typeof AMAZON_REPORT_ERGEBNISSE)[number];
+
+/**
+ * Protokoll der Amazon-Abrechnungen (#1947): eine Zeile je übernommener Abrechnung (Datei oder Abruf) und je Versuch
+ * des Abrufs ohne Übernahme. Nur anhängen. Eine Report-ID ist höchstens einmal abgeschlossen (Teilindex).
+ */
+export const amazonSettlementReports = pgTable(
+  "amazon_settlement_reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Report-ID bei Amazon; leer beim Dateiimport */
+    reportId: text("report_id"),
+    settlementId: text("settlement_id"),
+    marketplace: text("marketplace"),
+    currency: text("currency"),
+    periodFrom: date("period_from", { mode: "string" }),
+    periodTo: date("period_to", { mode: "string" }),
+    ergebnis: text("ergebnis", { enum: AMAZON_REPORT_ERGEBNISSE }).notNull(),
+    /** Grund bei fehler, kein_konto und mehrdeutig */
+    meldung: text("meldung"),
+    bankAccountId: uuid("bank_account_id").references(() => bankAccounts.id, { onDelete: "restrict" }),
+    bankImportId: uuid("bank_import_id").references(() => bankImports.id, { onDelete: "restrict" }),
+    quelle: text("quelle", { enum: ["api", "datei"] }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("amazon_settlement_reports_abgeschlossen").on(t.reportId).where(sql`${t.ergebnis} in ('uebernommen', 'fremdwaehrung')`),
+    check("amazon_settlement_reports_ergebnis", sql`${t.ergebnis} in ('uebernommen', 'fremdwaehrung', 'kein_konto', 'mehrdeutig', 'fehler')`),
+    check("amazon_settlement_reports_quelle", sql`${t.quelle} in ('api', 'datei')`),
+    check("amazon_settlement_reports_api", sql`(${t.quelle} = 'api') = (${t.reportId} is not null)`),
+    check("amazon_settlement_reports_import", sql`(${t.ergebnis} = 'uebernommen') = (${t.bankImportId} is not null and ${t.bankAccountId} is not null)`),
+  ],
+);
 
 export type BankConnectionAccount = {
   /** Kennung des Kontos bei Enable Banking, gilt für die Dauer der Zustimmung; bei FinTS die IBAN */
@@ -4352,7 +4440,7 @@ export const backupStatus = pgTable(
     bytes: bigint("bytes", { mode: "number" }),
     /** Zusammenfassung oder Fehlermeldung */
     message: text("message").notNull().default(""),
-    /** Ziel der Sicherung (RESTIC_REPOSITORY ohne Zugangsdaten), für Einstellungen → Export und die Verfahrensdokumentation; null bei älteren Images */
+    /** Ziel der Sicherung (RESTIC_REPOSITORY ohne Zugangsdaten), für Einstellungen → Prüfung und Betrieb und die Verfahrensdokumentation; null bei älteren Images */
     target: text("target"),
   },
   (t) => [check("backup_status_kind", sql`${t.kind} in ('backup', 'restore_check')`), index("backup_status_kind_at").on(t.kind, t.at)],

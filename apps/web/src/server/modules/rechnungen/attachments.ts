@@ -11,7 +11,7 @@ import { lockDraft } from "./invoice-drafts.ts";
  */
 
 export type InvoiceAttachment = Attachment;
-export { attachmentFileProblem, attachmentFilename, removeFiles, unusedFiles } from "./attachment-store.ts";
+export { attachmentFileIssue, attachmentFileProblem, attachmentFilename, removeFiles, unusedFiles } from "./attachment-store.ts";
 
 const store = attachmentStore({
   table: schema.invoiceAttachments,

@@ -2,12 +2,14 @@ import { formatEuro } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { elsterNotice } from "../lib/elster.ts";
+import { formatDate } from "../lib/format.ts";
 import { useAction } from "../lib/use-action.ts";
 import { type getAnnualReturns, submitKapgReturn } from "../server/functions/annual.ts";
 import { ElsterSubmit } from "./ElsterSubmit.tsx";
 import { teileHinweise } from "../lib/hinweise.ts";
 import { Icon } from "./Icon.tsx";
 import { Status } from "./Status.tsx";
+import { ScrollTable } from "./ScrollTable.tsx";
 
 /*
  * GmbH und UG auf der Seite Jahreserklärung: Körperschaftsteuer- und Gewerbesteuererklärung mit den Werten aus der
@@ -144,13 +146,13 @@ export function KstSection({ data }: { data: Data }) {
           Körperschaftsteuererklärung{" "}
           {k.sent && (
             <Status tone="ok" inline>
-              Übermittelt
+              Übermittelt am {formatDate(k.sent.createdAt)}
             </Status>
           )}
         </h2>
         <Hinweise issues={geteilt(data).nurA} />
         {w && (
-          <table className="report-table">
+          <ScrollTable className="report-table">
             <tbody>
               <Zeile label="Einkünfte aus Gewerbebetrieb (Anlage GK, Zeile 300)" value={ganzeEuro(w.einkuenfte)} />
               {w.verlustabzug.sockel + w.verlustabzug.quote > 0 && (
@@ -160,13 +162,13 @@ export function KstSection({ data }: { data: Data }) {
               <Zeile label="Körperschaftsteuer 15 %" value={ganzeEuro(w.kst)} total />
               {w.verlust && <Zeile label={`Verbleibender Verlustvortrag zum 31.12.${data.year}`} value={ganzeEuro(w.verlust.ende)} />}
             </tbody>
-          </table>
+          </ScrollTable>
         )}
         <p className="small muted" style={{ margin: 0 }}>
           Mit Anlage GK, ZVE, WA, KSt 1 F und, wenn es Verluste gibt, Anlage Verluste; in vollen Euro. Den Solidaritätszuschlag setzt das Finanzamt fest.
         </p>
       </div>
-      <Senden form="kst" data={data} blocked={blocked} sent={k.sent} />
+      <Senden form="kst" data={data} blocked={blocked} sent={k.sent !== null} />
     </section>
   );
 }
@@ -182,27 +184,27 @@ export function GewstSection({ data }: { data: Data }) {
           Gewerbesteuererklärung{" "}
           {g.sent && (
             <Status tone="ok" inline>
-              Übermittelt
+              Übermittelt am {formatDate(g.sent.createdAt)}
             </Status>
           )}
         </h2>
         <Hinweise issues={geteilt(data).nurB} />
         {w && (
-          <table className="report-table">
+          <ScrollTable className="report-table">
             <tbody>
               <Zeile label="Gewinn aus Gewerbebetrieb (Zeile 39)" value={formatEuro(w.gewinn)} />
               <Zeile label="Gewerbeertrag (berechnet)" value={formatEuro(w.gewerbeertrag)} />
               <Zeile label="Steuermessbetrag (berechnet)" value={formatEuro(w.messbetrag)} />
               <Zeile label="Gewerbesteuer (berechnet)" value={formatEuro(w.gewst)} total />
             </tbody>
-          </table>
+          </ScrollTable>
         )}
         <p className="small muted" style={{ margin: 0 }}>
           Gesendet werden Gewinn, Hinzurechnungen nach § 8 Nr. 1 GewStG in voller Höhe und der Gewerbeverlust des Vorjahres; Messbetrag und Steuer setzen
           Finanzamt und Gemeinde fest.
         </p>
       </div>
-      <Senden form="gewst" data={data} blocked={blocked} sent={g.sent} />
+      <Senden form="gewst" data={data} blocked={blocked} sent={g.sent !== null} />
     </section>
   );
 }

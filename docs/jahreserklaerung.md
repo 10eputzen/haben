@@ -11,9 +11,9 @@ Unter **Jahreserklärung** berechnet Haben für ein abgeschlossenes Jahr die **U
 
 Die Seite zeigt je Erklärung Hinweise, die Summen und einen eigenen Bereich zum Übermitteln. Bei der Umsatzsteuererklärung sind das die Umsatzsteuer, das Vorauszahlungssoll und die Abschlusszahlung bzw. Erstattung, bei der Anlage EÜR die Summe der Betriebseinnahmen und -ausgaben und der Gewinn. Die einzelnen Zeilen mit Kennzahl bzw. Feldkennung stehen eingeklappt hinter **Zeilen anzeigen**. Ohne Jahr in der Adresse öffnet sie das Vorjahr.
 
-Neben dem Titel steht der Stand der Abgabe: „Übermittelt“ mit dem Datum der Sendung, „Außerhalb abgegeben“ mit dem Tag aus dem Vermerk oder „Noch nicht übermittelt“, bei der Umsatzsteuererklärung eines Kleinunternehmers ab 2024 „Keine Erklärung nötig“. Bei der Einkommensteuererklärung steht ohne Übermittlung und ohne Vermerk „Nicht aus Haben übermittelt“; senden lässt sie sich trotzdem über den Kasten **Einkommensteuererklärung übermitteln**.
+Neben dem Titel steht der Stand der Abgabe: „Übermittelt“ mit dem Datum der Sendung, „Außerhalb abgegeben“ mit dem Tag aus dem Vermerk oder „Noch nicht übermittelt“, bei der Umsatzsteuererklärung eines Kleinunternehmers ab 2024 „Keine Erklärung nötig“. Bei der Einkommensteuererklärung steht ohne Übermittlung und ohne Vermerk „Nicht aus Haben übermittelt“; senden lässt sie sich trotzdem über den Kasten **Einkommensteuererklärung übermitteln**. Bei der Körperschaft- und der Gewerbesteuererklärung steht neben dem Titel nur „Übermittelt“ mit Datum, sonst nichts.
 
-Oben auf der Seite stehen die Erklärungen in der Reihenfolge, in der sie anstehen: Umsatzsteuer, Anlage EÜR, Einkommensteuer. Zu jeder gehört eine kurze Angabe, woher sie ihre Zahlen hat, der Stand als Pille und der Betrag, sofern ein Vermerk ihn festhält. Die Namen verlinken auf ihren Abschnitt.
+Oben auf der Seite stehen die Erklärungen in der Reihenfolge, in der sie anstehen: Umsatzsteuer, Anlage EÜR, Einkommensteuer, bei einer GmbH oder UG Umsatzsteuer, Körperschaftsteuer, Gewerbesteuer. Zu jeder gehört eine kurze Angabe, woher sie ihre Zahlen hat, der Stand als Pille und der Betrag, sofern ein Vermerk ihn festhält. Die Namen verlinken auf ihren Abschnitt.
 
 Darunter steht **Nächster Schritt:** mit der ersten Erklärung, die weder übermittelt noch als abgegeben vermerkt ist:
 
@@ -22,7 +22,7 @@ Darunter steht **Nächster Schritt:** mit der ersten Erklärung, die weder über
 - Die Umsatzsteuererklärung nennt er nicht für Jahre ab 2024, in denen du am 31.12. Kleinunternehmer bist; du gibst sie dann nicht mehr ab (§ 18 Abs. 3 UStG, wie in den [Fristen](fristen.md)).
 - Sind alle geschuldeten Erklärungen übermittelt oder vermerkt, steht dort, dass alle abgegeben sind; sonst, dass Haben keinen Schritt kennt.
 
-Eine Zeile mit Links zu **Belege von ELSTER** und **Verlauf** schließt den Kasten ab. Bei einer GmbH oder UG gibt es stattdessen eine Sprungleiste zu Umsatz-, Körperschaft- und Gewerbesteuer, den Angaben und dem Verlauf.
+Eine Zeile mit Links zu **Belege von ELSTER** und **Verlauf** schließt den Kasten ab, bei einer GmbH oder UG zu den **Angaben** und zum **Verlauf**.
 
 Bei einer GmbH oder UG zeigt die Seite die Umsatzsteuererklärung, die [Körperschaftsteuererklärung und die Gewerbesteuererklärung](#körperschaft--und-gewerbesteuererklärung-gmbh-und-ug); Anlage EÜR und Einkommensteuer gibt es für eine Kapitalgesellschaft nicht, und der Server lehnt ihre Übermittlung ab. Bilanz, GuV und E-Bilanz stehen unter [Jahresabschluss](gmbh-abschluss.md#e-bilanz-gmbh-und-ug).
 
@@ -40,11 +40,11 @@ Fristen: [Fristen und Erinnerungen](fristen.md#welche-fristen).
 
 ## Ohne Hersteller-ID: in Mein ELSTER eintragen
 
-Ohne eigene Hersteller-ID steht neben dem Senden-Kasten **In Mein ELSTER eintragen**. „Werte für Mein ELSTER kopieren“ legt die Feldkennungen und Werte der Erklärung in die Zwischenablage, genau die aus dem XML, das Haben senden würde. Die Erweiterung **Haben für Mein ELSTER** trägt sie dann Seite für Seite in das Formular ein; prüfen und absenden machst du dort. Einrichten und Ablauf: [Mein ELSTER mit Erweiterung](elster-mit-erweiterung.md). Einen XML-Import wie bei der Voranmeldung bietet Mein ELSTER für die Jahreserklärungen nicht; alle Wege: [Abgabe an ELSTER](elster-abgabe.md).
+Ohne eigene Hersteller-ID steht je Erklärung **In Mein ELSTER eintragen** zuerst, darunter zugeklappt **Schon anders abgegeben?**, zuletzt das Senden über ERiC. „Werte für Mein ELSTER kopieren“ legt die Feldkennungen und Werte der Erklärung in die Zwischenablage, genau die aus dem XML, das Haben senden würde. Die Erweiterung **Haben für Mein ELSTER** trägt sie dann Seite für Seite in das Formular ein; prüfen und absenden machst du dort. Einrichten und Ablauf: [Mein ELSTER mit Erweiterung](elster-mit-erweiterung.md). Einen XML-Import wie bei der Voranmeldung bietet Mein ELSTER für die Jahreserklärungen nicht; alle Wege: [Abgabe an ELSTER](elster-abgabe.md).
 
 ## Abgabe außerhalb von Haben vermerken
 
-Gibst du die Umsatzsteuererklärung, die Anlage EÜR oder die Einkommensteuererklärung außerhalb von Haben ab, etwa mit WISO, über Accountable oder im ELSTER-Portal, hältst du das je Erklärung in der Karte **Außerhalb von Haben abgegeben** mit **Abgabe vermerken** fest. Der Dialog fragt nach dem Tag der Abgabe laut Übermittlungsprotokoll, dem Transferticket, dem Betrag und einer kurzen Begründung; das Protokoll kannst du als PDF anhängen. Vorgeschlagen ist der aus den Buchungen gerechnete Betrag. Weicht der Betrag laut Protokoll davon ab, nennt Haben die Differenz, und der Vermerk geht erst durch, wenn du die Abweichung ausdrücklich bestätigst. Gespeichert wird der Betrag laut Protokoll.
+Gibst du die Umsatzsteuererklärung, die Anlage EÜR oder die Einkommensteuererklärung außerhalb von Haben ab, etwa mit WISO, über Accountable oder im ELSTER-Portal, hältst du das je Erklärung unter **Schon anders abgegeben?** in der Karte **Außerhalb von Haben abgegeben** mit **Abgabe vermerken** fest. Der Dialog fragt nach dem Tag der Abgabe laut Übermittlungsprotokoll, dem Transferticket, dem Betrag und einer kurzen Begründung; das Protokoll kannst du als PDF anhängen. Vorgeschlagen ist der aus den Buchungen gerechnete Betrag. Weicht der Betrag laut Protokoll davon ab, nennt Haben die Differenz, und der Vermerk geht erst durch, wenn du die Abweichung ausdrücklich bestätigst. Gespeichert wird der Betrag laut Protokoll.
 
 Bei der Einkommensteuererklärung fragt der Dialog nach keinem Betrag: Das Übermittlungsprotokoll nennt keinen Steuerbetrag, und eine Schätzung von Haben gehört nicht in den Vermerk. Ist die Zeile „Einkommensteuer laut Steuerprogramm“ nicht eingetragen, sagt die Seite statt eines Vergleichs, dass das Ergebnis erst mit dem Steuerbescheid feststeht.
 
@@ -290,6 +290,7 @@ Gut zu wissen:
 - Die meisten Meldungen liegen ab Ende Februar des Folgejahres vor; die Belege lassen sich beliebig oft abrufen, eine Bestätigung wie beim Postfach gibt es nicht.
 - Mit dem eigenen Zertifikat, das mit deiner Steuer-ID registriert ist, holst du deine eigenen Belege. Für die Belege des Ehegatten braucht dein Zertifikat eine Berechtigung, siehe unten. Alternativ ruft der Ehegatte mit dem eigenen Zertifikat ab.
 - Der Testabruf trägt den Testmerker der Datenabholung (`370000001`). Ohne ERiC liefert er zwei erfundene Beispielbelege.
+- Mit ERiC, aber ohne eigene Hersteller-ID nimmt ERiC keinen Abruf an, auch keinen zum Test. Statt Personenauswahl, PIN-Feld, Haken „Nur testweise abrufen“, Berechtigung für den Ehegatten und Knopf steht dann ein Satz mit Link auf [Hersteller-ID beantragen](einrichtung-elster.md#hersteller-id-beantragen).
 - Haben übernimmt die Werte noch nicht von selbst in die Erklärung. Die Belege dienen zum Abgleich mit den Angaben oben; das Finanzamt hat sie ohnehin und gleicht selbst ab.
 
 ### Berechtigung für den Ehegatten

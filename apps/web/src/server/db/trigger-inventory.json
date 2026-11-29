@@ -64,6 +64,41 @@
       "function": "public.haben_allocation_vat_return()"
     },
     {
+      "table": "public.amazon_settlement_reports",
+      "name": "amazon_settlement_reports_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_settlement_reports_append_only BEFORE DELETE OR UPDATE ON public.amazon_settlement_reports FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.amazon_settlement_reports",
+      "name": "amazon_settlement_reports_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_settlement_reports_audit AFTER INSERT ON public.amazon_settlement_reports FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.amazon_settlement_reports",
+      "name": "amazon_settlement_reports_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_settlement_reports_no_truncate BEFORE TRUNCATE ON public.amazon_settlement_reports FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
+      "table": "public.amazon_sp_connections",
+      "name": "amazon_sp_connections_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_sp_connections_audit AFTER INSERT OR DELETE OR UPDATE ON public.amazon_sp_connections FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.amazon_sp_connections",
+      "name": "amazon_sp_connections_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER amazon_sp_connections_no_truncate BEFORE TRUNCATE ON public.amazon_sp_connections FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.annual_submission_figures",
       "name": "annual_submission_figures_append_only",
       "enabled": "O",
@@ -279,6 +314,27 @@
       "enabled": "O",
       "definition": "CREATE TRIGGER audit_chain_no_truncate BEFORE TRUNCATE ON public.audit_chain FOR EACH STATEMENT EXECUTE FUNCTION public.haben_append_only()",
       "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.audit_hash_since",
+      "name": "audit_hash_since_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER audit_hash_since_append_only BEFORE DELETE OR UPDATE ON public.audit_hash_since FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.audit_hash_since",
+      "name": "audit_hash_since_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER audit_hash_since_audit AFTER INSERT ON public.audit_hash_since FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.audit_hash_since",
+      "name": "audit_hash_since_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER audit_hash_since_no_truncate BEFORE TRUNCATE ON public.audit_hash_since FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
     },
     {
       "table": "public.audit_log",
@@ -3419,16 +3475,16 @@
       "config": [],
       "language": "plpgsql",
       "securityDefiner": false,
-      "sourceHash": "75a7971a80052089062f7b6c6b22b2484f34302f0fcb792e711753b7a5000356",
-      "definitionHash": "a5306a56eff616d7e09392e4e999212b4ba887bfff1ad763b3589fe41e514c31"
+      "sourceHash": "070a88c7dbba5e4ac4bc79cec0aa7365127949b14d1ad336a49b72c6bad4e298",
+      "definitionHash": "b4e2adbd0cf2f06f2e2c1c4d3e17be0d64abc416a3dbb6da956c4ca4c0adadf8"
     },
     {
       "name": "public.haben_audit()",
       "config": [],
       "language": "plpgsql",
       "securityDefiner": false,
-      "sourceHash": "b5ffdf40a6416a8cb22143de6df8aa69b4dd13d42039ce95ec59d01038c9bd20",
-      "definitionHash": "78acdbe6c38396d351a38da411c8ae403cf3c976b413938a8ab1030a7271cf6f"
+      "sourceHash": "2756c0dfa9d15b31215553870289f5a35b88c5200e4d9819ea2dfc6e22596fe5",
+      "definitionHash": "100a9d1b915df82ee045a4dddddd1fc99ba575da4ffced6200ba3d4568736cd8"
     },
     {
       "name": "public.haben_audit_chain()",
@@ -3479,12 +3535,20 @@
       "definitionHash": "da60f9d481a52dafebc1143a24dd5618bb5d6b4226417d7b81f8811833be7845"
     },
     {
+      "name": "public.haben_audit_omitted_sha256(rec anyelement)",
+      "config": ["bytea_output=hex"],
+      "language": "plpgsql",
+      "securityDefiner": false,
+      "sourceHash": "7dc2cb109f1cd4e6e12306907b72b530d35fa1ea64f5f61150e705d00caa1e68",
+      "definitionHash": "007747efa69ad9b602e8ad6b1b94f8cdf37ccf49be59c402dfe4cdb00a7c2baa"
+    },
+    {
       "name": "public.haben_audited_append_only_tables()",
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "be684a372b436eb0488ce88d7c1feb0a0eed0043a3ffe55acbf4aa4f18329e8a",
-      "definitionHash": "8841be6b63f2b3d5a56f6e30d6a71aa52cfafdbb749a20106a6b75a26e34533b"
+      "sourceHash": "04ff60348bd2ce739253e0c979a0a9cbfa96e02f7be4df1b47b9a775eec14c73",
+      "definitionHash": "71ae678324c7af3020c9eab232aebd4c167709b61640eb7d1f93e3581f5f48e8"
     },
     {
       "name": "public.haben_bank_duplicate(umsatz_id uuid)",

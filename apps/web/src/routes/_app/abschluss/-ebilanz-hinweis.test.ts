@@ -72,7 +72,8 @@ describe("Jahresabschluss: Hinweis bei fehlendem ERiC", () => {
 
   it("zeigt ihn mit ERiC nicht", () => {
     const daten = gmbh(2025, "gmbh", null);
-    const html = seite(mit(daten, { elster: { ...daten.elster, mode: "eric" } }));
+    // Mit eigener Hersteller-ID: ohne sie steht statt des Kastens nur ein Satz (#2114)
+    const html = seite(mit(daten, { elster: { ...daten.elster, mode: "eric", herstellerIdConfigured: true } }));
     expect(html).toContain(SENDEKASTEN);
     expect(html).not.toContain(HINWEIS);
   });

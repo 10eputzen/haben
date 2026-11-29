@@ -100,7 +100,7 @@ export function MailCard({ data }: { data: Data }) {
         </label>
         <span id="pruefwert-mail-hint" className="field-hint">
           Damit liegt der Stand des Audit-Logs auch außerhalb des Servers. Mit einem aufbewahrten Prüfwert lässt sich später zeigen, dass bis dahin nichts
-          nachträglich verändert wurde (Einstellungen → Export).
+          nachträglich verändert wurde (Einstellungen › Prüfung und Betrieb).
         </span>
       </div>
       <TemplateEditor templates={templates} onChange={setTemplates} />

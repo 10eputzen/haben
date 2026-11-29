@@ -4,6 +4,7 @@ import { formatDate } from "../lib/format.ts";
 import type { HinterlegungStand } from "../server/modules/jahreserklaerung/index.ts";
 import { Icon } from "./Icon.tsx";
 import { Field } from "./Field.tsx";
+import { EinklappAbschnitt } from "./firma/EinklappAbschnitt.tsx";
 
 /** Eine Angabe unter der Bilanz: „Keine“ vorgewählt, sonst Freitext, den Haben unverändert unter die Bilanz setzt */
 function Angabe({ name, legend, hint }: { name: string; legend: string; hint: string }) {
@@ -34,28 +35,17 @@ function Angabe({ name, legend, hint }: { name: string; legend: string; hint: st
 
 /**
  * Bilanz zur Hinterlegung beim Unternehmensregister (§ 326 Abs. 2 HGB) auf der Abschluss-Seite. Das Formular lädt das PDF
- * direkt von /api/hinterlegung/<jahr>; gespeichert wird nichts.
+ * direkt von /api/hinterlegung/<jahr>; gespeichert wird nichts. Frist und Formular stehen offen, was hinterlegt wird und was
+ * es kostet, steht zugeklappt (#2115). Die Überschrift trägt eine feste ID: Der Ablauf oben verlinkt sie.
  */
 export function Hinterlegung({ year, stand, closed }: { year: number; stand: HinterlegungStand; closed: boolean }) {
-  const id = useId();
+  const [erklaerung, setErklaerung] = useState(false);
   const blocked = stand.maengel.length > 0;
   return (
-    <section className="card" aria-labelledby={`${id}-heading`}>
-      <h2 id={`${id}-heading`} style={{ margin: 0 }}>
+    <section className="card" aria-labelledby="hinterlegung-heading">
+      <h2 id="hinterlegung-heading" style={{ margin: 0 }}>
         Hinterlegung beim Unternehmensregister {year}
       </h2>
-      <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
-        Als Kleinstkapitalgesellschaft hinterlegt die Gesellschaft nur die Bilanz, statt den Jahresabschluss offenzulegen (§ 326 Abs. 2 HGB). Haben erstellt sie
-        als PDF mit Firma, Sitz und Registernummer, den Vorjahreszahlen, den Vermerken zu Restlaufzeiten und Gesellschaftern und den Angaben unter der Bilanz,
-        die den Anhang ersetzen. Das PDF lädst du auf der Publikations-Plattform (publikations-plattform.de) als Hinterlegungsauftrag an das
-        Unternehmensregister hoch und teilst dort mit, dass die Gesellschaft eine Kleinstkapitalgesellschaft ist (§ 326 Abs. 2 Satz 2 HGB). Das Register
-        berechnet eine Gebühr und für ein PDF ein Entgelt für die Umwandlung.
-      </p>
-      <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
-        Das Entgelt für die Umwandlung beträgt 1,75 Cent je sichtbarem Zeichen zuzüglich Umsatzsteuer. Ohne dieses Entgelt nimmt das Register nur XML oder XBRL
-        nach den Vorgaben des Bundesanzeiger Verlags und die Eingabe im Webformular der Plattform an; wer es sparen will, tippt die Bilanz dort ab. XML oder
-        XBRL erzeugt Haben nicht, weil der Verlag Schema und Vorgaben nur nach einer Freischaltung und ohne Recht zur Weitergabe herausgibt.
-      </p>
       <p style={{ margin: 0, maxWidth: 760 }}>
         {stand.fristAbgelaufen ? (
           <strong>Die Frist ist am {formatDate(stand.frist)} abgelaufen; hinterlege so bald wie möglich, sonst droht ein Ordnungsgeld (§ 335 HGB).</strong>
@@ -72,6 +62,22 @@ export function Hinterlegung({ year, stand, closed }: { year: number; stand: Hin
           </span>
         </div>
       )}
+      <div className="stack">
+        <EinklappAbschnitt id="hinterlegung-erklaerung" titel="Was hinterlegt wird und was es kostet" offen={erklaerung} onOffen={setErklaerung}>
+          <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
+            Als Kleinstkapitalgesellschaft hinterlegt die Gesellschaft nur die Bilanz, statt den Jahresabschluss offenzulegen (§ 326 Abs. 2 HGB). Haben erstellt
+            sie als PDF mit Firma, Sitz und Registernummer, den Vorjahreszahlen, den Vermerken zu Restlaufzeiten und Gesellschaftern und den Angaben unter der
+            Bilanz, die den Anhang ersetzen. Das PDF lädst du auf der Publikations-Plattform (publikations-plattform.de) als Hinterlegungsauftrag an das
+            Unternehmensregister hoch und teilst dort mit, dass die Gesellschaft eine Kleinstkapitalgesellschaft ist (§ 326 Abs. 2 Satz 2 HGB). Das Register
+            berechnet eine Gebühr und für ein PDF ein Entgelt für die Umwandlung.
+          </p>
+          <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
+            Das Entgelt für die Umwandlung beträgt 1,75 Cent je sichtbarem Zeichen zuzüglich Umsatzsteuer. Ohne dieses Entgelt nimmt das Register nur XML oder
+            XBRL nach den Vorgaben des Bundesanzeiger Verlags und die Eingabe im Webformular der Plattform an; wer es sparen will, tippt die Bilanz dort ab. XML
+            oder XBRL erzeugt Haben nicht, weil der Verlag Schema und Vorgaben nur nach einer Freischaltung und ohne Recht zur Weitergabe herausgibt.
+          </p>
+        </EinklappAbschnitt>
+      </div>
       {!stand.vorjahr && (
         <p className="small" style={{ margin: 0, maxWidth: 760 }}>
           Ohne Vorjahresspalte: Zum 1.1.{year} gibt es in Haben keine Salden. Im ersten Geschäftsjahr ist das richtig; sonst gehören die Vorjahreszahlen dazu (§

@@ -192,10 +192,13 @@ function ManualEntryForm({ data }: { data: Data }) {
           </tfoot>
         </table>
 
-        <div className="actions">
-          <button type="button" className="btn" onClick={addRow} disabled={rows.length >= MANUAL_MAX_LINES}>
-            Zeile hinzufügen
+        {/* Anfügen einer Zeile steht unter der Tabelle, nicht neben „Buchen“ (DESIGN.md, Knöpfe: btn-dashed) */}
+        <div>
+          <button type="button" className="btn btn-dashed" onClick={addRow} disabled={rows.length >= MANUAL_MAX_LINES}>
+            + Zeile
           </button>
+        </div>
+        <div className="actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             Buchen
           </button>

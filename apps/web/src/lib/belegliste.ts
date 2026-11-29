@@ -1,0 +1,101 @@
+import { inCentRange, kategorieMitKonto, parseEuroSearchRange, type Kontenrahmen } from "@haben/core";
+import { z } from "zod";
+
+/*
+ * Filter, Suche und Sortierung der Belegliste. Der Server wendet sie an und schickt höchstens die Grenze an Zeilen (#2118);
+ * die Seite sucht mit denselben Funktionen im Browser, solange alle Treffer geladen sind.
+ */
+
+/** Filter der Belegliste in der Adresse; ohne Angabe „Alle“. „Gebucht“ zählt auch stornierte Belege, die im Code „gebucht“ bleiben. */
+export type BelegFilter = "pruefen" | "gebucht";
+export const BELEG_FILTER = ["pruefen", "gebucht"] as const satisfies readonly BelegFilter[];
+
+/** Spaltenköpfe, nach denen die Liste sortiert (#1112) */
+export const BELEG_SPALTEN = ["datum", "lieferant", "kategorie", "brutto", "status"] as const;
+export type BelegSpalte = (typeof BELEG_SPALTEN)[number];
+export const RICHTUNGEN = ["auf", "ab"] as const;
+
+/** So lang darf die Suche sein, wie das Suchfeld sie annimmt */
+export const BELEG_SUCHE_HOECHSTENS = 200;
+
+/** Was die Adresse der Belegliste wählt, für die Server-Funktion; eine längere Suche (etwa von Hand in der Adresse) wird gekürzt, statt die Seite scheitern zu lassen */
+export const beleglisteSchema = z.object({
+  status: z.enum(BELEG_FILTER).optional(),
+  suche: z
+    .string()
+    .transform((suche) => suche.slice(0, BELEG_SUCHE_HOECHSTENS))
+    .optional(),
+  sort: z.enum(BELEG_SPALTEN).optional(),
+  dir: z.enum(RICHTUNGEN).optional(),
+});
+export type BelegAuswahl = z.output<typeof beleglisteSchema>;
+
+export type ExtractionStatus = "keine" | "wartet" | "laeuft" | "fertig" | "fehler";
+type Zustand = { status: "neu" | "gebucht"; extractionStatus: ExtractionStatus; cancelled?: boolean };
+
+/** Das Wort des Status; die Belegliste sortiert nach demselben Text, den die Zelle zeigt */
+export function documentStatusText({ status, extractionStatus, cancelled = false }: Zustand): string {
+  if (status === "gebucht") return cancelled ? "Storniert" : "Gebucht";
+  if (extractionStatus === "laeuft") return "Wird ausgelesen";
+  if (extractionStatus === "wartet") return "Wartet auf Auslesung";
+  return extractionStatus === "fehler" ? "Prüfen" : "Zu prüfen";
+}
+
+/** „Zu prüfen“ sind alle Belege mit Status „neu“, wie die Zahl im Seitenkopf */
+export function filterBelege<T extends { status: "neu" | "gebucht" }>(documents: T[], filter: BelegFilter | undefined): T[] {
+  if (!filter) return documents;
+  return documents.filter((doc) => doc.status === (filter === "pruefen" ? "neu" : "gebucht"));
+}
+
+/** Suchfeld über der Liste: Lieferant, Belegnummer, Dateiname oder Betrag (auch als Spanne) */
+export function sucheBelege<T extends { supplierName: string; invoiceNumber: string | null; filename: string; gross: number }>(
+  documents: T[],
+  query: string,
+): T[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return documents;
+  const range = parseEuroSearchRange(query);
+  return documents.filter(
+    (doc) =>
+      [doc.supplierName, doc.invoiceNumber, doc.filename].some((v) => v?.toLowerCase().includes(needle)) || (range !== null && inCentRange(range, doc.gross)),
+  );
+}
+
+/**
+ * Was das Suchfeld der Belegliste in die Adresse schreibt, damit der Server sucht; null: nichts. Sind alle Treffer ohne
+ * Suche geladen, sucht die Seite selbst; was schon in der Adresse steht, geht nicht noch einmal hin.
+ */
+export function belegSucheSenden(entwurf: string | null, ziel: string, imBrowser: boolean): string | null {
+  return imBrowser || entwurf === null || entwurf === ziel ? null : entwurf;
+}
+
+/* Texte der Spalten Lieferant und Kategorie; die Sortierung nimmt dieselben, damit die Liste so sortiert ist, wie sie aussieht */
+export const lieferantText = (doc: { supplierName: string; filename: string }) => doc.supplierName || doc.filename;
+export const kategorieText = (doc: { category: string | null; splitCount: number }, kontenrahmen: Kontenrahmen) =>
+  doc.category ? kategorieMitKonto(kontenrahmen, doc.category) : doc.splitCount > 0 ? `Aufgeteilt auf ${doc.splitCount} Zeilen` : "–";
+
+const statusText = (doc: Zustand & { cancelledOn: string | null }) => documentStatusText({ ...doc, cancelled: doc.cancelledOn !== null });
+
+type Sortierbar = Parameters<typeof lieferantText>[0] &
+  Parameters<typeof kategorieText>[0] &
+  Parameters<typeof statusText>[0] & { gross: number; documentDate: string | null };
+
+/** Nach der gewählten Spalte; ohne Wahl bleibt die Reihenfolge der Eingabe: zuletzt hochgeladen zuerst (#1735) */
+export function sortiere<T extends Sortierbar>(rows: T[], sort: BelegSpalte | undefined, dir: "auf" | "ab", kontenrahmen: Kontenrahmen): T[] {
+  if (!sort) return rows;
+  const richtung = dir === "auf" ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    switch (sort) {
+      case "lieferant":
+        return richtung * lieferantText(a).localeCompare(lieferantText(b), "de");
+      case "kategorie":
+        return richtung * kategorieText(a, kontenrahmen).localeCompare(kategorieText(b, kontenrahmen), "de");
+      case "brutto":
+        return richtung * (a.gross - b.gross);
+      case "status":
+        return richtung * statusText(a).localeCompare(statusText(b), "de");
+      default:
+        return richtung * (a.documentDate ?? "").localeCompare(b.documentDate ?? "");
+    }
+  });
+}

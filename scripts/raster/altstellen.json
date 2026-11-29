@@ -68,8 +68,7 @@
     "padding: 10px 0": 1,
     "padding: 10px 8px": 1,
     "padding: 2px 0 !important": 1,
-    "padding: 6px 0": 1,
-    "padding: 6px 12px": 1
+    "padding: 6px 0": 1
   },
   "apps/web/src/styles/kontakte.css": {
     "row-gap: 2px": 1

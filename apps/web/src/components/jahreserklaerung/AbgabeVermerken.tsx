@@ -37,6 +37,8 @@ export function AbgabeVermerken({
   today,
   berechnet,
   vermerkt,
+  abweichung,
+  onAbweichung: setAbweichung,
 }: {
   art: "ust" | "euer" | "est";
   year: number;
@@ -44,6 +46,12 @@ export function AbgabeVermerken({
   /** Betrag aus den Buchungen; dient als Vorschlag und zum Vergleich, bei der Einkommensteuer ungenutzt */
   berechnet: number;
   vermerkt: JahresvermerkStand | null;
+  /**
+   * Hinweis aus dem Vergleich mit dem gerechneten Betrag; der Vermerk gilt auch bei Abweichung. Die Seite hält ihn, weil die
+   * Karte mit dem Vermerk an eine andere Stelle rückt und dabei neu entsteht (#2114)
+   */
+  abweichung: string | null;
+  onAbweichung: (hinweis: string | null) => void;
 }) {
   const router = useRouter();
   const vermerken = useServerFn(fileAnnualElsewhere);
@@ -56,8 +64,6 @@ export function AbgabeVermerken({
   const [file, setFile] = useState<File | null>(null);
   // Pflicht-Haken, sobald der eingegebene Betrag vom gerechneten Wert abweicht
   const [bestaetigt, setBestaetigt] = useState(false);
-  // Hinweis aus dem Vergleich mit dem gerechneten Betrag; der Vermerk gilt auch bei Abweichung
-  const [abweichung, setAbweichung] = useState<string | null>(null);
   // Das Übermittlungsprotokoll der Einkommensteuer nennt keinen Steuerbetrag: kein Feld, kein Vergleich (#1073)
   const mitBetrag = art !== "est";
   const cents = parseEuro(betrag);
@@ -131,7 +137,7 @@ export function AbgabeVermerken({
                 <input
                   {...control}
                   inputMode="decimal"
-                  className="mono"
+                  className="amount"
                   value={betrag}
                   onChange={(event) => {
                     setBetrag(event.target.value);

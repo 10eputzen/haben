@@ -7,7 +7,7 @@ description: >-
 
 # Verfahrensdokumentation
 
-Die GoBD verlangen für jedes DV-System eine Verfahrensdokumentation, aus der Inhalt, Aufbau, Ablauf und Ergebnisse des Verfahrens für einen sachverständigen Dritten nachvollziehbar sind ([BMF-Schreiben vom 28.11.2019](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Aussenpruefung/2019-11-28-GoBD-1.pdf), Rz. 151 bis 155). Haben erzeugt sie unter **Einstellungen › Export › Verfahrensdokumentation** bei jedem Aufruf aus dem Stand der Instanz.
+Die GoBD verlangen für jedes DV-System eine Verfahrensdokumentation, aus der Inhalt, Aufbau, Ablauf und Ergebnisse des Verfahrens für einen sachverständigen Dritten nachvollziehbar sind ([BMF-Schreiben vom 28.11.2019](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Aussenpruefung/2019-11-28-GoBD-1.pdf), Rz. 151 bis 155). Haben erzeugt sie unter **Einstellungen › Prüfung und Betrieb › Verfahrensdokumentation** bei jedem Aufruf aus dem Stand der Instanz.
 
 > [!IMPORTANT]
 > Das Dokument ist eine Vorlage, keine Rechtsberatung. Lass es von deiner Steuerberatung gegenlesen und ergänze, was der Betrieb außerhalb von Haben tut.

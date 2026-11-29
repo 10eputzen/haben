@@ -119,8 +119,14 @@ describe("Befehlspalette-Ergebnisse (#617)", () => {
     ["bmf", "waehrung"],
     ["datev", "export"],
     ["ablage", "export"],
-    ["backup", "export"],
+    ["steuerberatung", "export"],
     ["instanz", "export"],
+    ["backup", "betrieb"],
+    ["kette prüfen", "betrieb"],
+    ["version", "betrieb"],
+    ["datenbankzugriff", "betrieb"],
+    ["verfahrensdokumentation", "betrieb"],
+    ["archiv durchsuchen", "bereiche"],
     ["zertifikat", "elster"],
     ["handelsregister", "firma"],
     ["privatanteile", "firma"],
@@ -135,7 +141,9 @@ describe("Befehlspalette-Ergebnisse (#617)", () => {
       elster: "Zertifikat und ERiC",
       waehrung: "USt-Umrechnungskurse des BMF",
       ki: "MCP, API-Tokens, Belegauslesung",
-      export: "Jahresarchiv, DATEV, Ablage, Backup, Prüfung, Version",
+      export: "Jahresarchiv, DATEV, Ablage",
+      betrieb: "Backup, Prüfung, Version",
+      bereiche: "Menüpunkte ausblenden",
     };
     const bereiche = seiten.filter((s) => s.settingsArea);
     for (const [bereich, text] of Object.entries(alt))

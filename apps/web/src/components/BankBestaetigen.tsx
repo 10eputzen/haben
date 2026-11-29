@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { BESTAETIGEN_HOECHSTENS, ersteMarkierbare, umschalten } from "../lib/bestaetigen-grenze.ts";
+import { BESTAETIGEN_HOECHSTENS, ersteMarkierbare, markierenText, umschalten } from "../lib/bestaetigen-grenze.ts";
 import { useAction } from "../lib/use-action.ts";
 import { confirmProposalsFn } from "../server/functions/bank-bestaetigen.ts";
 import { isDialogOpen } from "./ConfirmDialog.tsx";
@@ -71,11 +71,7 @@ export function BestaetigenLeiste({ b }: { b: Bestaetigen }) {
       <div className="tx-confirm-bar">
         <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
           <input type="checkbox" className="row-check" checked={alle} onChange={(e) => b.setAlle(e.target.checked)} disabled={b.busy} />
-          <span>
-            {b.markierbar.length > grenze
-              ? `Die ersten ${grenze} von ${b.markierbar.length} Vorschlägen markieren`
-              : `Alle ${b.markierbar.length} Vorschläge markieren`}
-          </span>
+          <span>{markierenText(b.markierbar.length)}</span>
         </label>
         <button type="button" className="btn btn-primary btn-sm" disabled={b.busy || b.marked.size === 0} onClick={() => void b.confirm([...b.marked])}>
           {b.marked.size === 0 ? "Markierte bestätigen" : `${b.marked.size} bestätigen`}

@@ -15,6 +15,7 @@ import { checkSetupCode } from "./setup-code.ts";
 import { confirmSsoSession, requireGrantedProof, revokeRejectedIdentity } from "./sso-callback.ts";
 import { modeStartupProblem } from "./sso-mode.ts";
 import { enforceMode, LOCAL_AUTH_PATHS, ssoOnly } from "./sso-policy.ts";
+import { PASSWORT_MIN } from "../lib/passwort.ts";
 
 const forbidden = (message: string) => new APIError("FORBIDDEN", { message });
 
@@ -38,7 +39,7 @@ function createAuth() {
     secret: env().BETTER_AUTH_SECRET,
     database: drizzleAdapter(authDatabaseProxy, { provider: "pg", schema }),
     // Standardmodus: Passwort für die Ersteinrichtung und als Rückfallebene, Anmeldung per Passkey. SSO-Modus: nichts Lokales.
-    emailAndPassword: { enabled: !sso, minPasswordLength: 12 },
+    emailAndPassword: { enabled: !sso, minPasswordLength: PASSWORT_MIN },
     disabledPaths: sso ? LOCAL_AUTH_PATHS : [],
     rateLimit: { enabled: true, window: 60, max: 20 },
     // Haben läuft hinter Caddy; die Client-Adresse kommt aus X-Forwarded-For.

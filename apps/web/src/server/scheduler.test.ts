@@ -13,7 +13,11 @@ const jobs = vi.hoisted(() => ({
   runDueFristenMails: vi.fn(),
 }));
 
-vi.mock("./modules/auswertungen/index.ts", () => ({ runDueFileCheck: jobs.runDueFileCheck, runDuePruefwertMail: jobs.runDuePruefwertMail }));
+vi.mock("./modules/auswertungen/index.ts", () => ({
+  kleinunternehmerStand: vi.fn(),
+  runDueFileCheck: jobs.runDueFileCheck,
+  runDuePruefwertMail: jobs.runDuePruefwertMail,
+}));
 vi.mock("./modules/bank/index.ts", () => ({
   runDueBankSyncs: jobs.runDueBankSyncs,
   runDueFintsSyncs: jobs.runDueFintsSyncs,
@@ -37,6 +41,7 @@ vi.mock("./modules/stores/index.ts", () => ({ runDueStoreSyncs: vi.fn(async () =
 vi.mock("./modules/ablage/index.ts", () => ({ runDueArchiveDeliveries: vi.fn(async () => null) }));
 vi.mock("./modules/etsy/index.ts", () => ({ runDueEtsySyncs: vi.fn(async () => ({ added: 0, errors: [] })) }));
 vi.mock("./modules/umsatzsteuer/index.ts", () => ({ runDueUstIdPruefung: jobs.runDueUstIdPruefung }));
+vi.mock("./modules/zahlungsdienstleister/index.ts", () => ({ runDuePspSyncs: vi.fn(async () => ({ added: 0, messages: [], errors: [] })) }));
 
 /** Eine Vollprüfung, die erst endet, wenn der Test es sagt; so lange wie bei einem großen Bestand auf einem NAS */
 function langeVollpruefung() {
@@ -208,5 +213,14 @@ describe("Scheduler", () => {
     } finally {
       log.mockRestore();
     }
+  });
+
+  it("rechnet wartende Belege und Entwürfe jede Stunde nach den gespeicherten Kursen um, auch ohne neuen Abruf (#2093)", async () => {
+    // Ändert sich die Regel für den Monat des Kurses mit einem Update, stellt der nächste Lauf ungebuchte Belege um
+    const belege = await import("./modules/belege/index.ts");
+    const rechnungen = await import("./modules/rechnungen/index.ts");
+    await scheduler.runScheduledJobs();
+    expect(belege.applyPublishedRates).toHaveBeenCalledWith("system:kurse");
+    expect(rechnungen.applyPublishedRatesToDrafts).toHaveBeenCalledWith("system:kurse");
   });
 });

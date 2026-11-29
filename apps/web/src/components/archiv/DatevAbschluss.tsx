@@ -4,6 +4,7 @@ import { useId } from "react";
 import type { getDatevBookings } from "../../server/functions/archive.ts";
 import { BilanzGuv } from "../BilanzGuv.tsx";
 import { Icon } from "../Icon.tsx";
+import { ScrollTable } from "../ScrollTable.tsx";
 
 type Data = NonNullable<Awaited<ReturnType<typeof getDatevBookings>>["abschluss"]>;
 
@@ -31,7 +32,7 @@ function Steuern({ year, steuern }: { year: number; steuern: KapgSteuern }) {
       <h2 id={id} style={{ marginTop: 0 }}>
         Körperschaft- und Gewerbesteuer {year}
       </h2>
-      <table className="report-table">
+      <ScrollTable className="report-table">
         <tbody>
           {rows.map(([label, betrag, strong]) => (
             <tr key={label}>
@@ -44,7 +45,7 @@ function Steuern({ year, steuern }: { year: number; steuern: KapgSteuern }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </ScrollTable>
       <p className="small muted" style={{ marginBottom: 0 }}>
         Mit Hebesatz und Verlustvorträgen aus{" "}
         <Link to="/abschluss/$jahr" params={{ jahr: String(year) }}>

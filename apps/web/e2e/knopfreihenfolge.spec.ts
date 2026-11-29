@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { firstLink, SESSION, YEAR } from "./daten.ts";
 import { gehe, neuenKontaktOeffnen } from "./einrichtung.ts";
+import { vermerkeAufklappen } from "./elster-senden.ts";
 
 /**
  * Reihenfolge der Knöpfe (#394, DESIGN.md, Reihenfolge der Knöpfe): In einer Knopfzeile mit genau einer
@@ -56,13 +57,26 @@ test("Neuer Kontakt: Abbrechen links, Kontakt anlegen rechts, Tab in derselben F
   await expect(anlegen).toBeFocused();
 });
 
+test("Passkey-Angebot nach der Ersteinrichtung: „Später“ als Link vor „Passkey hinzufügen“ (#2105)", async ({ page }) => {
+  // Angemeldet zeigt /setup den Schritt nach dem Konto
+  await gehe(page, "/setup");
+  await expect(page.getByRole("heading", { level: 1, name: "Passkey einrichten" })).toBeVisible();
+  const spaeter = page.getByRole("link", { name: "Später" });
+  await expect(spaeter).toHaveAttribute("href", "/einrichtung");
+  await expect(page.locator(".actions > .btn")).toHaveText(["Später", "Passkey hinzufügen"]);
+  await spaeter.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Passkey hinzufügen" })).toBeFocused();
+  expect(await abweichungen(page)).toEqual([]);
+});
+
 test("Kontaktdialog im Rechnungsentwurf: Hauptaktion zuletzt", async ({ page }) => {
   await gehe(page, "/rechnungen/neu");
   await neuenKontaktOeffnen(page);
   const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await expect(dialog).toBeVisible();
   const abbrechen = dialog.getByRole("button", { name: "Abbrechen" });
-  const anlegen = dialog.getByRole("button", { name: "Kontakt anlegen" });
+  const anlegen = dialog.getByRole("button", { name: "Kunden anlegen" });
   expect((await anlegen.boundingBox())?.x ?? 0).toBeGreaterThan((await abbrechen.boundingBox())?.x ?? 0);
   await abbrechen.focus();
   await page.keyboard.press("Tab");
@@ -118,6 +132,8 @@ test("Formulare, die erst nach einem Klick aufgehen: Hauptaktion zuletzt", async
     [`/jahreserklaerung/${YEAR - 1}`, "Abgabe vermerken", null],
   ] as const) {
     await gehe(page, url);
+    // Auf der Jahreserklärung steht der Vermerk unter „Schon anders abgegeben?“ zugeklappt (#2114)
+    if (url.startsWith("/jahreserklaerung/")) await vermerkeAufklappen(page, YEAR - 1);
     await page.getByRole("button", { name: knopf, exact: true }).first().click();
     await expect(formular ? page.getByRole("form", { name: formular }) : page.getByRole("dialog")).toBeVisible();
     befunde.push(...(await abweichungen(page)).map((b) => `${url}: ${b}`));
@@ -145,6 +161,7 @@ test("Knopfzeilen auf den Seiten mit Formularen und Rückfragen", async ({ page 
     "/bank/verbindungen",
     "/einstellungen?bereich=seiten",
     "/einstellungen?bereich=export",
+    "/einstellungen?bereich=betrieb",
   ]) {
     await gehe(page, url);
     befunde.push(...(await abweichungen(page)).map((b) => `${url}: ${b}`));
@@ -154,6 +171,7 @@ test("Knopfzeilen auf den Seiten mit Formularen und Rückfragen", async ({ page 
 
 test("Abgabe vermerken: Knopfzeile im Dialog rechtsbündig wie im Kontaktdialog", async ({ page }) => {
   await gehe(page, `/jahreserklaerung/${YEAR - 1}`);
+  await vermerkeAufklappen(page, YEAR - 1);
   await page.getByRole("button", { name: "Abgabe vermerken", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();

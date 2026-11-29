@@ -87,7 +87,7 @@ test("Fehlt der Kunde, legt man ihn im Formular an und er ist gleich gewählt", 
   const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await dialog.getByLabel("Name oder Firma").fill("Schreinerei Huber");
   await dialog.getByLabel("Ort").fill("München");
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
   // Das Formular hinter dem Dialog ist unberührt und hat den neuen Kunden
   await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).toHaveValue(/Schreinerei Huber/);
@@ -101,7 +101,8 @@ test("E-Rechnung im PDF: Nummer, Datum, Betrag und Kunde kommen aus der Datei", 
   // Eine eigene Rechnung hat ein ZUGFeRD-PDF; hochgeladen als „fremde“ ist sie die Vorlage für die Vorbelegung
   await rechnungFestschreiben(page, INVOICES[0]!);
   const nummer = ((await page.getByRole("heading", { level: 1 }).textContent()) ?? "").replace(/^Rechnung\s+/, "").trim();
-  const href = await page.getByRole("link", { name: "PDF herunterladen" }).getAttribute("href");
+  // Herunterladen steht im Seitenkopf, die PDF-Vorschau bietet nur „PDF öffnen“ (#2113)
+  const href = await page.locator(".page-head").getByRole("link", { name: "PDF herunterladen" }).getAttribute("href");
   const antwort = await page.request.get(href ?? "");
   expect(antwort.ok()).toBe(true);
   const pdf = await antwort.body();
