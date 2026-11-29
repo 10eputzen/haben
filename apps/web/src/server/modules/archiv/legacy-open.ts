@@ -2,7 +2,6 @@ import { LEGACY_SOURCE } from "../../../lib/altbestand.ts";
 import { legacyTakeoverCutoff, TakeoverError } from "../auswertungen/index.ts";
 import {
   addDays,
-  isLegacyVatPayment,
   legacyOpenAt,
   openingDocumentPosting,
   openingInvoicePosting,
@@ -15,6 +14,7 @@ import { and, eq, getTableColumns, inArray, isNotNull, ne, or, sql } from "drizz
 import { withActor } from "../../db/actor.ts";
 import { ohneJit } from "../../db/ohne-jit.ts";
 import { loadSevdeskAccountCategories, sevdeskExpenseCategory, sevdeskPositionAccountsOf } from "./sevdesk-kategorie.ts";
+import { accountKindsLookup, vatPaymentBlocker } from "./legacy-open-ust.ts";
 import { openBooks, post, stapelOpeningCovering } from "../buchhaltung/index.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { createTakenOverInvoice, rebuildInvoiceLines } from "../rechnungen/index.ts";
@@ -59,12 +59,16 @@ export interface OpenLegacyItem {
   blocker: string | null;
 }
 
-function blockerFor(voucher: LegacyVoucher, state: LegacyOpenAt, cutoff: string, hasPdf: boolean, fileState: LegacyFileState | null = null): string | null {
-  // Zahllast an das Finanzamt (#269): als Beleg zählte die Zahlung in der EÜR als Ausgabe ihrer Kategorie. Im Bankabgleich
-  // als „Umsatzsteuer an das Finanzamt“ zugeordnet, bucht sie auf die Vorauszahlungen (SKR03 1780, SKR04 3820) und steht in
-  // der EÜR unter der gezahlten Umsatzsteuer, wie die Zahllast für Dezember nach dem Jahreswechsel.
-  if (isLegacyVatPayment({ ...voucher, categories: voucher.categories.map((c) => c.name) }))
-    return "Umsatzsteuer an das Finanzamt – kein Beleg in Haben; die Zahlung im Bankabgleich als „Umsatzsteuer an das Finanzamt“ zuordnen";
+function blockerFor(
+  voucher: LegacyVoucher,
+  state: LegacyOpenAt,
+  cutoff: string,
+  hasPdf: boolean,
+  fileState: LegacyFileState | null = null,
+  accountKinds: Parameters<typeof vatPaymentBlocker>[1] = null,
+): string | null {
+  const vat = vatPaymentBlocker(voucher, accountKinds);
+  if (vat) return vat;
   if (voucher.currency !== "EUR") return "Fremdwährung";
   if (voucher.date > cutoff) return "nach dem Stichtag ausgestellt – gehört in die Bücher von Haben; dort als Rechnung bzw. Beleg erfassen";
   if (state.issue) return `Stand am Stichtag unklar (${state.issue}) – in ${sourceLabel(voucher.source)} prüfen und von Hand erfassen`;
@@ -206,6 +210,7 @@ async function itemsAt(cutoff: string): Promise<OpenLegacyItem[]> {
     );
   const withFile = new Set(files.map((f) => f.voucherId));
   const fileStates = await latestFileStates(candidates.map((c) => c.voucher.id));
+  const accountKindsOf = await accountKindsLookup(candidates.map((c) => c.voucher));
   const journalCovered = new Set(
     (
       await db.execute<{ id: string }>(sql`select i.voucher_id as id from external_imports i
@@ -227,7 +232,7 @@ async function itemsAt(cutoff: string): Promise<OpenLegacyItem[]> {
     paidAfter: v.date <= cutoff ? state.paidAfter : 0,
     takenOver,
     blocker:
-      blockerFor(v, state, cutoff, withFile.has(v.id), fileStates.get(v.id) ?? null) ??
+      blockerFor(v, state, cutoff, withFile.has(v.id), fileStates.get(v.id) ?? null, accountKindsOf(v)) ??
       (!takenOver && journalCovered.has(v.id)
         ? "Quelljournal bereits übernommen: Forderungen und Verbindlichkeiten vor einer weiteren Eröffnungsbuchung abgleichen."
         : v.source === "import" && !v.dueDate

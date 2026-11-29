@@ -175,10 +175,14 @@ Ist sevDesk schon gekündigt oder klärt auch ein neuer Abruf das Konto nicht, l
 | Abschluss- und Prüfungskosten (4957 / 6827), Werkzeuge und Kleingeräte (4985 / 6845), Roh-, Hilfs- und Betriebsstoffe (3000 / 5100), Garagenmiete (4550 / 6550) | die Kategorie mit derselben Zeile der Anlage EÜR: Buchführung und Steuerberatung, Sonstiger Betriebsbedarf, Wareneinkauf (Handelsware), Kfz: sonstige Kosten |
 | Zinsaufwendungen (2110 / 7310, 2120 / 7320), Löhne für Minijobs (4195 / 6035), Pauschale Steuer für Minijobber (4194 / 6036), Ausgangsfrachten (4730 / 6740), Sonstige Abgaben (4390 / 6430) | Sonstiger Aufwand unter dem Namen des DATEV-Kontos; Haben hat dafür keine Kategorie |
 | Anlagekonto Pkw (0320 / 0520), Sonstige Transportmittel (0380 / 0560), Büroeinrichtung (0420 / 0650), Sonstige Betriebs- und Geschäftsausstattung (0490 / 0690) | Name des Kontos, keine Ausgabenkategorie: Anlagen übernimmst du in [Schritt 4](#schritt-4-anlagen-übernehmen) |
-| Verbindlichkeiten gegenüber Gesellschaftern, Gezeichnetes Kapital, Darlehen (aufgenommen wie gewährt), Körperschaft-, Gewerbesteuer und Soli, Privatentnahmen, -einlagen und -steuern, Geldtransit | Name des DATEV-Kontos; bei GmbH und UG [eingeordnet](lexoffice.md#einordnung-bei-gmbh-und-ug) wie in Lexoffice |
-| Spenden (1840 / 2250), Sonderausgaben (1820, 1830 / 2200, 2230), Außergewöhnliche Belastungen (1850 / 2280), Umsatzsteuer-Vorauszahlungen (1780 / 3820), Sondervorauszahlung (1781 / 3830), Umsatzsteuer Vorjahr und frühere Jahre (1790, 1791 / 3841, 3845) | Name des DATEV-Kontos |
+| Verbindlichkeiten gegenüber Gesellschaftern, Gezeichnetes Kapital, Darlehen (aufgenommen wie gewährt), Körperschaft-, Gewerbesteuer und Soli, Privatentnahmen, -einlagen und -steuern, Geldtransit | Name des DATEV-Kontos; im Abgleich je nach Rechtsform [weder Einnahme noch Ausgabe](#weder-einnahme-noch-ausgabe) |
+| Spenden (1840 / 2250), Sonderausgaben (1820, 1830 / 2200, 2230), Außergewöhnliche Belastungen (1850 / 2280), Umsatzsteuer-Vorauszahlungen (1780 / 3820), Sondervorauszahlung (1781 / 3830), Umsatzsteuer Vorjahr und frühere Jahre (1790, 1791 / 3841, 3845) | Name des DATEV-Kontos; im Abgleich [weder Einnahme noch Ausgabe](#weder-einnahme-noch-ausgabe) |
 | Erlöskonto | Erlöse |
 | anderes Konto, auch ein freies wie 2309 / 6969, keine Nummer, Widerspruch, keine Antwort | „Sonstiges“, in der Belegansicht mit dem Konto |
+
+#### Weder Einnahme noch Ausgabe
+
+sevDesk kennzeichnet Privates nicht. Der Abgleich lässt deshalb Belege ohne Umsatzsteuer weg, deren Positionen alle auf Privat- ([§ 4 Abs. 1](https://www.gesetze-im-internet.de/estg/__4.html), [§ 12 EStG](https://www.gesetze-im-internet.de/estg/__12.html)), Geldtransit-, Darlehens- oder Umsatzsteuerkonten wie SKR03 1780 bzw. SKR04 3820 stehen, bei GmbH und UG auch die [dort neutralen](lexoffice.md#einordnung-bei-gmbh-und-ug); sie stehen unter **Weder Einnahme noch Ausgabe**. In der [EÜR](auswertungen.md#was-zählt) zählt die Umsatzsteuer erst mit der Zahlung im Bankabgleich.
 
 Ein übernommener offener Ausgabebeleg bekommt die Kategorie der Position mit dem größten Nettobetrag, wenn sie eine Ausgabenkategorie ist, sonst „Sonstiges“. Die Archivkopie bleibt unverändert; Bestand aus einem früheren Abruf bekommt seine Kategorien mit **Erneut abrufen**.
 
@@ -350,7 +354,7 @@ Ein neuer Abruf überspringt übernommene Vorlagen, auch wenn du sie in Haben ge
 ### Grenzen des aktuellen Imports
 
 - **Keine Buchungen und keine Bankumsätze.** Lade den DATEV-Export aus sevDesk hoch (Schritt 5).
-- **Kategorien nur aus Buchungskonten mit Nummer.** Eigene Konten ohne Nummer und Konten aus Buchhaltungsversion 2.0 (`accountDatev`) bleiben „Sonstiges“; ändere übernommene Belege bei Bedarf in Haben. Bei GmbH und UG zählen solche Positionen im Abgleich als Einnahme bzw. Ausgabe; ziehe Gesellschafter, Kapital, Darlehen und Steuern vom Einkommen darunter beim Vergleich mit sevDesk selbst ab.
+- **Kategorien nur aus Buchungskonten mit Nummer.** Eigene Konten ohne Nummer und Konten aus Buchhaltungsversion 2.0 (`accountDatev`) bleiben „Sonstiges“; ändere übernommene Belege bei Bedarf in Haben. Sie zählen im Abgleich als Einnahme bzw. Ausgabe; ziehe darunter Privates, Darlehen, Umsatzsteuer an das Finanzamt und bei GmbH und UG Gesellschafter, Kapital und Steuern vom Einkommen selbst ab.
 - Entwürfe von Rechnungen, Gutschriften und Belegen bleiben ausgeschlossen.
 
 ## Schritt 4: Anlagen übernehmen

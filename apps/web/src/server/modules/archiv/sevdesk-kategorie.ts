@@ -1,4 +1,4 @@
-import type { ExpenseCategory } from "@haben/core";
+import { legacyAccountKindOf, type ExpenseCategory, type LegacyAccountKind } from "@haben/core";
 import { sevAccountCategory, type SevAccountCategory, type SevAccountNumbers } from "@haben/import";
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "../../db/index.ts";
@@ -42,12 +42,37 @@ export function sevdeskPositionAccountsOf(raw: unknown): (string | null)[] | nul
 
 export type SevdeskAccountCategories = Map<string, SevAccountCategory | null>;
 
-/** Kategorie je Konto aus allen gespeicherten Antworten; ein Konto ohne Antwort fehlt in der Map */
-export async function loadSevdeskAccountCategories(): Promise<SevdeskAccountCategories> {
+/** Alle gespeicherten Antworten des Kontostamms je Konto */
+async function accountAnswers() {
   const rows = await db.execute<{ id: string; answers: SevAccountNumbers[] }>(sql`
     select accounting_type_id as id, jsonb_agg(jsonb_build_object('skr03', raw->>'skr03', 'skr04', raw->>'skr04')) as answers
     from sevdesk_accounting_types group by accounting_type_id`);
-  return new Map([...rows].map((r) => [r.id, sevAccountCategory(r.answers)]));
+  return [...rows];
+}
+
+/** Kategorie je Konto aus allen gespeicherten Antworten; ein Konto ohne Antwort fehlt in der Map */
+export async function loadSevdeskAccountCategories(): Promise<SevdeskAccountCategories> {
+  return new Map((await accountAnswers()).map((r) => [r.id, sevAccountCategory(r.answers)]));
+}
+
+export type SevdeskAccountKinds = Map<string, LegacyAccountKind | null>;
+
+/**
+ * Kontoart je Konto (Privates, Darlehen, Umsatzsteuer an das Finanzamt, …) aus allen gespeicherten Antworten: Daran erkennt
+ * der Abgleich im Einzelunternehmen, was weder Einnahme noch Ausgabe ist, denn sevDesk setzt das Kennzeichen `privat` nie.
+ */
+export async function loadSevdeskAccountKinds(): Promise<SevdeskAccountKinds> {
+  return new Map((await accountAnswers()).map((r) => [r.id, legacyAccountKindOf(r.answers)]));
+}
+
+/** Kontoart je Position eines Belegs; null bei anderen Quellen und wenn die Positionen nicht zu den Kategorien passen */
+export function sevdeskAccountKinds(
+  categories: readonly unknown[],
+  accounts: (string | null)[] | null,
+  kinds: SevdeskAccountKinds,
+): (LegacyAccountKind | null)[] | null {
+  if (!accounts || accounts.length !== categories.length) return null;
+  return accounts.map((account) => (account ? (kinds.get(account) ?? null) : null));
 }
 
 export const unknownAccountName = (account: string) => `Sonstiges (Buchungskonto ${account} nicht erkannt)`;

@@ -2,7 +2,7 @@ import { datevBookingCounts } from "./datev-abgleich.ts";
 import type { Versteuerung } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { loadCompany } from "../stammdaten/index.ts";
-import { loadSevdeskAccountCategories, sevdeskCategories } from "./sevdesk-kategorie.ts";
+import { loadSevdeskAccountCategories, loadSevdeskAccountKinds, sevdeskAccountKinds, sevdeskCategories } from "./sevdesk-kategorie.ts";
 import { db, schema } from "../../db/index.ts";
 import type { LegacySource } from "../../db/schema.ts";
 import { fastbillPartlyCanceledByYear } from "./fastbill-abgleich.ts";
@@ -26,11 +26,17 @@ async function reconciliationData() {
   // Die geschätzten Kosten wachsen mit dem Quadrat der Belege; mit JIT dauerte schon das Kompilieren Sekunden (ohne-jit.ts)
   const voucherRows = await reconciliationVoucherRows();
   // Archiviert, aber weder Einnahme noch Ausgabe: im Einzelunternehmen Privates und Geldtransit, in GmbH und UG
-  // Gesellschafter, Kapital, Darlehen und Steuern vom Einkommen; sie stehen je Jahr getrennt (neutral)
-  const known = await loadSevdeskAccountCategories();
+  // Gesellschafter, Kapital, Darlehen und Steuern vom Einkommen; aus sevDesk nach der Kontoart je Position auch die
+  // Umsatzsteuer an das Finanzamt. Sie stehen je Jahr getrennt (neutral)
+  const [known, kinds] = await Promise.all([loadSevdeskAccountCategories(), loadSevdeskAccountKinds()]);
   const classified = voucherRows.map((v) => {
     const categories = sevdeskCategories(v.categories, v.positionAccounts, known);
-    return { ...v, categories, neutral: neutralKindOf({ ...v, categories }, company.rechtsform) ?? (v.bbNeutral ? ("geldtransit" as const) : null) };
+    const accountKinds = sevdeskAccountKinds(v.categories, v.positionAccounts, kinds);
+    return {
+      ...v,
+      categories,
+      neutral: neutralKindOf({ ...v, categories, accountKinds }, company.rechtsform) ?? (v.bbNeutral ? ("geldtransit" as const) : null),
+    };
   });
   // BuchhaltungsButler-Belege nur als Archiv (Suche, PDF): Einnahme, Ausgabe oder neutral ließe sich aus den Konten nur
   // schätzen. Summen und Steuer kommen für diese Jahre aus dem DATEV-Buchungsstapel desselben Exports. Ebenso die Belege aus

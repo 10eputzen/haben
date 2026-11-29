@@ -1,4 +1,5 @@
 import { OTHER_TAX_PURPOSE, TAX_OFFICE, VAT_PURPOSE } from "./matching.ts";
+import type { LegacyAccountKind } from "./legacy-kontoart.ts";
 import type { Cents } from "./money.ts";
 import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
 
@@ -7,19 +8,21 @@ import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
  * Unternehmens sind. Berechnet zur Laufzeit aus den gespeicherten Kategorien, denn die archivierten Daten sind gesperrt.
  *
  * Einzelunternehmen: wie beim Abruf entschieden (Kennzeichen `privat` einer Buchung ohne Beleg): Privatentnahmen und
- * -einlagen, private Steuern, Geldtransit. Eine GmbH oder UG hat keine Privatsphäre: Geld zwischen ihr und dem
+ * -einlagen, private Steuern, Geldtransit. sevDesk setzt das Kennzeichen nie; dort zählt die Kontoart je Position aus dem
+ * Kontostamm (legacy-kontoart.ts), auch Darlehen und die Umsatzsteuer an das Finanzamt. Eine GmbH oder UG hat keine Privatsphäre: Geld zwischen ihr und dem
  * Gesellschafter läuft über das Verrechnungskonto, Stammkapital und Darlehen sind Kapital- bzw. Finanzierungsvorgänge,
  * und Körperschaft- und Gewerbesteuer samt Nebenleistungen (Zinsen, Säumniszuschläge) mindern das Einkommen nicht
  * (§ 10 Nr. 2 KStG: Steuern vom Einkommen; § 4 Abs. 5b EStG: Gewerbesteuer ist keine Betriebsausgabe). Lexware Office kennt dafür kein Merkmal, nur den Namen der Kategorie.
  */
 
-export type LegacyNeutralKind = "privat" | "gesellschafter" | "kapital" | "ertragsteuern" | "geldtransit";
+export type LegacyNeutralKind = "privat" | "gesellschafter" | "kapital" | "ertragsteuern" | "umsatzsteuer" | "geldtransit";
 
 export const LEGACY_NEUTRAL_LABELS: Record<LegacyNeutralKind, string> = {
   privat: "Privat und Geldtransit",
   gesellschafter: "Gesellschafter (Verrechnungskonto, Einlagen, Entnahmen, Ausschüttungen)",
   kapital: "Stammkapital und Darlehen",
   ertragsteuern: "Körperschaft- und Gewerbesteuer",
+  umsatzsteuer: "Umsatzsteuer an das Finanzamt (Vorauszahlungen, Erstattungen)",
   geldtransit: "Geldtransit",
 };
 
@@ -56,6 +59,42 @@ export interface LegacyNeutralInput {
   categories: readonly string[];
   /** Umsatzsteuer des Belegs */
   tax: Cents;
+  /** Kontoart je Position aus dem Kontostamm (sevDesk), in der Reihenfolge der Kategorien; fehlt bei Lexoffice */
+  accountKinds?: readonly (LegacyAccountKind | null)[] | null;
+}
+
+/** Art je Kontoart: Im Einzelunternehmen sind Kapital, Gesellschafter und Steuern der GmbH keine Ausnahme */
+const ACCOUNT_KIND: Record<"einzelunternehmen" | "kapg", Record<LegacyAccountKind, LegacyNeutralKind | null>> = {
+  einzelunternehmen: {
+    privat: "privat",
+    geldtransit: "geldtransit",
+    darlehen: "kapital",
+    umsatzsteuer: "umsatzsteuer",
+    sondervorauszahlung: "umsatzsteuer",
+    kapital: null,
+    gesellschafter: null,
+    // Gewerbesteuer ist Betriebsausgabe, nur außerhalb der EÜR hinzugerechnet (§ 4 Abs. 5b EStG)
+    ertragsteuern: null,
+  },
+  kapg: {
+    privat: "gesellschafter",
+    geldtransit: "geldtransit",
+    darlehen: "kapital",
+    umsatzsteuer: "umsatzsteuer",
+    sondervorauszahlung: "umsatzsteuer",
+    kapital: "kapital",
+    gesellschafter: "gesellschafter",
+    ertragsteuern: "ertragsteuern",
+  },
+};
+
+/** Art aus den Kontoarten aller Positionen; null, wenn eine Position keine Ausnahme ist oder der Beleg Umsatzsteuer trägt */
+function accountNeutralKind(voucher: LegacyNeutralInput, rechtsform: Rechtsform): LegacyNeutralKind | null {
+  const accountKinds = voucher.accountKinds;
+  if (!accountKinds || accountKinds.length === 0 || voucher.tax !== 0) return null;
+  const map = ACCOUNT_KIND[isKapitalgesellschaft(rechtsform) ? "kapg" : "einzelunternehmen"];
+  const kinds = accountKinds.map((k) => (k ? map[k] : null));
+  return kinds.some((k) => k === null) ? null : kinds[0]!;
 }
 
 /**
@@ -63,8 +102,11 @@ export interface LegacyNeutralInput {
  * Beleg nur dann als neutral, wenn jede seiner Kategorien es ist; die Art kommt aus der ersten. Ein Beleg mit Umsatzsteuer
  * ist Leistungsaustausch (etwa private Kfz-Nutzung, § 3 Abs. 9a UStG) und bleibt Einnahme bzw. Ausgabe, auch mit
  * „privat“ oder „Gesellschafter“ im Namen; Verrechnung, Kapital und Steuern vom Einkommen tragen keine Umsatzsteuer.
+ * Mit Kontoart (sevDesk) entscheidet sie zuerst; ergibt sie nichts, gilt bei GmbH und UG weiter der Name.
  */
 export function legacyNeutralKind(voucher: LegacyNeutralInput, rechtsform: Rechtsform): LegacyNeutralKind | null {
+  const byAccount = accountNeutralKind(voucher, rechtsform);
+  if (byAccount) return byAccount;
   if (!isKapitalgesellschaft(rechtsform)) return voucher.privat ? "privat" : null;
   if (voucher.tax !== 0) return null;
   const kinds = voucher.categories.map(kapgKind);
@@ -112,6 +154,8 @@ export interface LegacyVatPaymentInput {
   categories: readonly string[];
   /** Umsatzsteuer des Belegs */
   tax: Cents;
+  /** Kontoart je Position aus dem Kontostamm (sevDesk); fehlt bei Lexoffice */
+  accountKinds?: readonly (LegacyAccountKind | null)[] | null;
 }
 
 /**
@@ -120,9 +164,13 @@ export interface LegacyVatPaymentInput {
  * bucht auf das Konto der Vorauszahlungen. Erkennbar an der Belegnummer, die Lexware Office selbst vergibt, oder am
  * Finanzamt als Kontakt mit Umsatzsteuer in Kategorie bzw. Nummer, wie Haben die Lastschrift im Bankabgleich erkennt
  * (TAX_OFFICE, VAT_PURPOSE). Eine Zahllast trägt selbst keine Vorsteuer; andere Steuern desselben Finanzamts bleiben außen vor.
+ * Aus sevDesk am Buchungskonto: jede Position auf den Umsatzsteuer-Vorauszahlungen oder der Sondervorauszahlung (SKR03
+ * 1780, 1781; SKR04 3820, 3830).
  */
 export function isLegacyVatPayment(voucher: LegacyVatPaymentInput): boolean {
   if (voucher.tax !== 0) return false;
+  const kinds = voucher.accountKinds;
+  if (kinds && kinds.length > 0 && kinds.every((k) => k === "umsatzsteuer" || k === "sondervorauszahlung")) return true;
   const text = [voucher.number, ...voucher.categories].join(" ");
   if (OTHER_TAX_PURPOSE.test(text) || SIDE_PAYMENT.test(text)) return false;
   return LEXWARE_VAT_NUMBER.test(voucher.number) || (TAX_OFFICE.test(voucher.contactName) && VAT_PURPOSE.test(text));

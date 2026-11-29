@@ -5,7 +5,8 @@ import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 /*
  * #472: Belege aus sevDesk bekommen ihre Kategorie je Position aus dem Kontostamm des Buchungskontos
  * (sevdesk_accounting_types), zur Laufzeit; die Archivkopie bleibt unverändert. Bei GmbH und UG ordnet der Abgleich damit
- * Gesellschafter, Kapital, Darlehen und Steuern vom Einkommen ein; die Übernahme offener Belege nimmt die Kategorie mit.
+ * Gesellschafter, Kapital, Darlehen und Steuern vom Einkommen ein, im Einzelunternehmen Privates und Darlehen, bei beiden die
+ * Umsatzsteuer an das Finanzamt; die Übernahme offener Belege nimmt die Kategorie mit.
  * Kennungen, Nummern und Beträge erfunden.
  */
 
@@ -20,6 +21,10 @@ const KONTEN: Record<string, [string | null, string | null]> = {
   tanken: ["4530", "6530"],
   widerspruch: ["4930", "6530"],
   ohneNummer: [null, null],
+  ust: ["1780", "3820"],
+  svz: ["1781", "3830"],
+  entnahme: ["1800", "2100"],
+  privatsteuern: ["1810", "2150"],
 };
 
 describe.skipIf(!testDatabaseUrl)("Kategorien aus dem Buchungskonto von sevDesk (Postgres)", () => {
@@ -58,6 +63,10 @@ describe.skipIf(!testDatabaseUrl)("Kategorien aus dem Buchungskonto von sevDesk 
     open?: boolean;
     file?: boolean;
     nets?: number[];
+    direction?: "einnahme" | "ausgabe";
+    contactName?: string;
+    /** Tag der Zahlung, sonst das Belegdatum */
+    paidOn?: string;
   }) {
     const tax = values.tax ?? 0;
     const each = values.net / values.accounts.length;
@@ -73,13 +82,20 @@ describe.skipIf(!testDatabaseUrl)("Kategorien aus dem Buchungskonto von sevDesk 
     const date = values.date ?? "2025-03-10";
     const payment = values.open
       ? { status: "open", openAmount: values.net + tax, paidDate: null, items: [] }
-      : { status: "balanced", openAmount: 0, paidDate: date, items: [{ type: "partPaymentFinancialTransaction", date, amount: values.net + tax }] };
+      : {
+          status: "balanced",
+          openAmount: 0,
+          paidDate: values.paidOn ?? date,
+          items: [{ type: "partPaymentFinancialTransaction", date: values.paidOn ?? date, amount: values.net + tax }],
+          // Einnahmen mit belegter Einzelzahlung, sonst sperrt die Zahlungshistorie den Ist-Abgleich
+          ...(values.direction === "einnahme" ? { history: "sevdesk" } : {}),
+        };
     const [row] =
       await sql`insert into lexoffice_vouchers (lexoffice_id, source, import_id, type, direction, number, date, due_date, status, contact_name, net, tax, gross,
         taxes, categories, payment, raw)
-      values (${`voucher/${values.number}`}, 'sevdesk', ${importId}, 'purchaseinvoice', 'ausgabe', ${values.number}, ${date}, ${date}, ${values.open ? "open" : "paid"},
-        'Lieferant', ${values.net}, ${tax}, ${values.net + tax}, ${JSON.stringify([{ rate, net: values.net, tax }])}::jsonb, ${JSON.stringify(categories)}::jsonb,
-        ${JSON.stringify(payment)}::jsonb, ${JSON.stringify({ id: values.number, creditDebit: "C", positions })}::jsonb)
+      values (${`voucher/${values.number}`}, 'sevdesk', ${importId}, 'purchaseinvoice', ${values.direction ?? "ausgabe"}, ${values.number}, ${date}, ${date}, ${values.open ? "open" : "paid"},
+        ${values.contactName ?? "Lieferant"}, ${values.net}, ${tax}, ${values.net + tax}, ${JSON.stringify([{ rate, net: values.net, tax }])}::jsonb, ${JSON.stringify(categories)}::jsonb,
+        ${JSON.stringify(payment)}::jsonb, ${JSON.stringify({ id: values.number, creditDebit: values.direction === "einnahme" ? "D" : "C", positions })}::jsonb)
       returning id`;
     if (values.file) {
       const file = pdf(values.number);
@@ -117,7 +133,14 @@ describe.skipIf(!testDatabaseUrl)("Kategorien aus dem Buchungskonto von sevDesk 
     await voucher({ number: "B-6", accounts: ["fehlt"], net: 1_000 });
     await voucher({ number: "B-7", accounts: ["ohneNummer"], net: 2_000 });
     await voucher({ number: "B-8", accounts: ["widerspruch"], net: 3_000 });
+    // Umsatzsteuer an das Finanzamt: Zahllast und Erstattung, ohne eigene Vorsteuer
+    await voucher({ number: "B-9", accounts: ["ust"], net: 30_000, date: "2025-04-10", contactName: "Finanzamt Bremen-Mitte" });
+    await voucher({ number: "B-10", accounts: ["ust"], net: 12_000, date: "2025-04-15", direction: "einnahme", contactName: "Finanzamt Bremen-Mitte" });
   }
+
+  /** In keinem Monat Umsätze oder Ausgaben zu anderen Sätzen: Zahllast und Erstattung zählen dort nicht */
+  const ohneAndereSaetze = (vat: { otherBase: number; otherPurchases: number }[]) =>
+    expect(vat.map((m) => [m.otherBase, m.otherPurchases]).filter(([a, b]) => a !== 0 || b !== 0)).toEqual([]);
 
   const neutralOf = (neutral: { kind: string; count: number; abfluss: number }[]) => neutral.map((n) => [n.kind, n.count, n.abfluss]);
 
@@ -131,12 +154,16 @@ describe.skipIf(!testDatabaseUrl)("Kategorien aus dem Buchungskonto von sevDesk 
       const { years } = await lexoffice.reconciliation();
       const year = years.find((y) => y.year === 2025)!;
       expect(year.ausgaben).toEqual({ count: 5, net: 56_000, tax: 1_900, gross: 57_900 });
+      expect(year.einnahmen.count).toBe(0);
       expect(neutralOf(year.neutral)).toEqual([
         ["gesellschafter", 1, 200_000],
         ["kapital", 1, 300_000],
         ["ertragsteuern", 1, 500_000],
+        ["umsatzsteuer", 2, 30_000],
       ]);
+      expect(year.neutral.find((n) => n.kind === "umsatzsteuer")?.zufluss).toBe(12_000);
       expect(year.vat.find((m) => m.month === "2025-03")).toMatchObject({ kz66: 1_900 });
+      ohneAndereSaetze(year.vat);
 
       const period = await lexoffice.legacyVouchersForPeriod({ period: "2025", direction: "alle", search: "", withPayments: true, limit: 50 });
       expect(period.vouchers.map((v) => v.number)).toEqual(["B-1", "B-5", "B-6", "B-7", "B-8"]);
@@ -148,12 +175,66 @@ describe.skipIf(!testDatabaseUrl)("Kategorien aus dem Buchungskonto von sevDesk 
     },
   );
 
-  it("Einzelunternehmen, SKR04, Ist: alles bleibt Ausgabe, wie vor #472", async () => {
-    await setup("einzelunternehmen", "SKR04", "ist");
-    const { years } = await lexoffice.reconciliation();
-    const year = years.find((y) => y.year === 2025)!;
-    expect(year.ausgaben.count).toBe(8);
-    expect(year.neutral).toEqual([]);
+  it.each([
+    ["SKR03", "ist"],
+    ["SKR04", "soll"],
+  ] as const)(
+    "Einzelunternehmen, %s, %s: Privates, Darlehen und Umsatzsteuer an das Finanzamt zählen im Abgleich und je Zeitraum neutral",
+    async (kontenrahmen, versteuerung) => {
+      await setup("einzelunternehmen", kontenrahmen, versteuerung);
+      await voucher({ number: "B-11", accounts: ["entnahme"], net: 150_000 });
+      await voucher({ number: "B-12", accounts: ["privatsteuern"], net: 80_000 });
+      // Gemischt mit einer Betriebsausgabe: bleibt Ausgabe
+      await voucher({ number: "B-13", accounts: ["entnahme", "buero"], net: 6_000 });
+      const { years } = await lexoffice.reconciliation();
+      const year = years.find((y) => y.year === 2025)!;
+      // Bürobedarf, Gemischtes und nicht Erkanntes; Körperschaftsteuer und Gesellschafter kennt ein Einzelunternehmen nicht als Ausnahme
+      expect(year.ausgaben).toEqual({ count: 8, net: 762_000, tax: 1_900, gross: 763_900 });
+      expect(year.einnahmen.count).toBe(0);
+      expect(neutralOf(year.neutral)).toEqual([
+        ["privat", 2, 230_000],
+        ["kapital", 1, 300_000],
+        ["umsatzsteuer", 2, 30_000],
+      ]);
+      expect(year.neutral.find((n) => n.kind === "umsatzsteuer")?.zufluss).toBe(12_000);
+      expect(year.vat.find((m) => m.month === "2025-03")).toMatchObject({ kz66: 1_900 });
+      ohneAndereSaetze(year.vat);
+
+      const period = await lexoffice.legacyVouchersForPeriod({ period: "2025", direction: "alle", search: "", withPayments: true, limit: 50 });
+      expect(period.vouchers.map((v) => v.number).sort()).toEqual(["B-1", "B-13", "B-2", "B-4", "B-5", "B-6", "B-7", "B-8"]);
+      expect(neutralOf(period.neutral)).toEqual(neutralOf(year.neutral));
+    },
+  );
+
+  it("Einzelunternehmen: eine offene Zahllast aus sevDesk wird nicht übernommen, sondern im Bankabgleich zugeordnet", async () => {
+    await setup("einzelunternehmen", "SKR03", "ist");
+    await voucher({ number: "B-14", accounts: ["ust"], net: 25_000, date: "2025-12-10", open: true, file: true, contactName: "Finanzamt Bremen-Mitte" });
+    const items = await legacy.openLegacyItems("2025-12-31");
+    expect(items.find((i) => i.number === "B-14")?.blocker).toMatch(/^Umsatzsteuer an das Finanzamt.*als „Umsatzsteuer an das Finanzamt“ zuordnen$/);
+  });
+
+  it("Einzelunternehmen: eine offene Sondervorauszahlung verweist auf ihren eigenen Zweck im Bankabgleich", async () => {
+    await setup("einzelunternehmen", "SKR04", "soll");
+    await voucher({ number: "B-15", accounts: ["svz"], net: 40_000, date: "2025-12-10", open: true, file: true, contactName: "Finanzamt Bremen-Mitte" });
+    const items = await legacy.openLegacyItems("2025-12-31");
+    expect(items.find((i) => i.number === "B-15")?.blocker).toMatch(/als „Sondervorauszahlung \(Dauerfristverlängerung\)“ zuordnen$/);
+  });
+
+  it("Ist: eine im Folgejahr gezahlte Erstattung zählt neutral nur im Jahr ihres Belegs, wie im Abgleich", async () => {
+    await setup("einzelunternehmen", "SKR03", "ist");
+    await voucher({
+      number: "B-16",
+      accounts: ["ust"],
+      net: 7_000,
+      date: "2025-12-20",
+      paidOn: "2026-01-08",
+      direction: "einnahme",
+      contactName: "Finanzamt Bremen-Mitte",
+    });
+    const vorjahr = await lexoffice.legacyVouchersForPeriod({ period: "2025", direction: "alle", search: "", withPayments: true, limit: 50 });
+    const folgejahr = await lexoffice.legacyVouchersForPeriod({ period: "2026", direction: "alle", search: "", withPayments: true, limit: 50 });
+    expect(vorjahr.neutral.find((n) => n.kind === "umsatzsteuer")?.zufluss).toBe(19_000);
+    expect(folgejahr.neutral).toEqual([]);
   });
 
   it("zeigt in der Belegansicht die Kategorie je Position, nicht Erkanntes als Sonstiges mit dem Konto", async () => {

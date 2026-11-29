@@ -59,6 +59,7 @@ export * from "./freie-buchung.ts";
 export * from "./legacy-vat.ts";
 export * from "./legacy-takeover.ts";
 export * from "./legacy-einordnung.ts";
+export * from "./legacy-kontoart.ts";
 export * from "./treatment.ts";
 export * from "./vat-territories.ts";
 export * from "./gesamtumsatz.ts";

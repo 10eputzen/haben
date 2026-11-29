@@ -2,11 +2,19 @@ import { accountingTypeKinds, type AccountingTypeKinds, taxTypeOf } from "../aus
 import { effectivePayment, paymentHistoryIssue, unclearFrom } from "../auswertungen/index.ts";
 import { accountingTypeIssue } from "./sevdesk-kontoart.ts";
 import { effectiveAmount, effectiveContactName, effectiveDirection, effectiveTaxes, effectiveType } from "../auswertungen/index.ts";
-import { LEGACY_PAYMENT_TYPES, legacyNeutralKind, legacyNeutralSums, type LegacyNeutralKind, type LegacyNeutralSum, type Rechtsform } from "@haben/core";
+import {
+  LEGACY_PAYMENT_TYPES,
+  legacyNeutralKind,
+  legacyNeutralSums,
+  type LegacyAccountKind,
+  type LegacyNeutralKind,
+  type LegacyNeutralSum,
+  type Rechtsform,
+} from "@haben/core";
 import { eq, sql } from "drizzle-orm";
 import { loadCompany } from "../stammdaten/index.ts";
 import { ohneJit } from "../../db/ohne-jit.ts";
-import { loadSevdeskAccountCategories, sevdeskCategories, sevdeskPositionAccounts } from "./sevdesk-kategorie.ts";
+import { loadSevdeskAccountCategories, loadSevdeskAccountKinds, sevdeskAccountKinds, sevdeskCategories, sevdeskPositionAccounts } from "./sevdesk-kategorie.ts";
 import { schema } from "../../db/index.ts";
 import type { LegacyCategoryRow, LegacyPayment, LegacySource, LegacyTaxRow } from "../../db/schema.ts";
 import { latestFileStateSql } from "./dateistand.ts";
@@ -23,9 +31,33 @@ export function legacyPayments(v: { source: LegacySource; gross: number; status:
     .map((p) => ({ date: p.date, amount: Math.sign(v.gross) * Math.abs(p.amount) }));
 }
 
-/** Weder Einnahme noch Ausgabe? Zur Laufzeit aus Kategorien und Rechtsform (legacyNeutralKind); die Rohdaten sind gesperrt */
-export function neutralKindOf(v: { privat: boolean; categories: LegacyCategoryRow[]; tax: number }, rechtsform: Rechtsform): LegacyNeutralKind | null {
-  return legacyNeutralKind({ privat: v.privat, categories: v.categories.map((c) => c.name), tax: Number(v.tax) }, rechtsform);
+/**
+ * Weder Einnahme noch Ausgabe? Zur Laufzeit aus Kategorien, Kontoart je Position (sevDesk) und Rechtsform
+ * (legacyNeutralKind); die Rohdaten sind gesperrt
+ */
+export function neutralKindOf(
+  v: { privat: boolean; categories: LegacyCategoryRow[]; tax: number; accountKinds?: (LegacyAccountKind | null)[] | null },
+  rechtsform: Rechtsform,
+): LegacyNeutralKind | null {
+  return legacyNeutralKind({ privat: v.privat, categories: v.categories.map((c) => c.name), tax: Number(v.tax), accountKinds: v.accountKinds }, rechtsform);
+}
+
+/** Art je Beleg, wenn er weder Einnahme noch Ausgabe ist, nach Rechtsform, Kategorie und Kontoart je Position (sevDesk) */
+async function withNeutralKind<T extends { privat: boolean; categories: LegacyCategoryRow[]; tax: number; position_accounts: (string | null)[] | null }>(
+  rows: T[],
+): Promise<(T & { neutral: LegacyNeutralKind | null })[]> {
+  const [{ rechtsform }, known, kinds] = await Promise.all([loadCompany(), loadSevdeskAccountCategories(), loadSevdeskAccountKinds()]);
+  return rows.map((r) => ({
+    ...r,
+    neutral: neutralKindOf(
+      {
+        ...r,
+        categories: sevdeskCategories(r.categories, r.position_accounts, known),
+        accountKinds: sevdeskAccountKinds(r.categories, r.position_accounts, kinds),
+      },
+      rechtsform,
+    ),
+  }));
 }
 
 export interface LegacyVoucherForVat {
@@ -137,13 +169,11 @@ export async function legacyVouchersForPeriod(filter: {
     order by v.date, v.number, v.id`),
   );
   // Was weder Einnahme noch Ausgabe ist, geht nicht in die Umsatzsteuer ein, wie im Abgleich; es steht summiert daneben
-  const { rechtsform } = await loadCompany();
-  const known = await loadSevdeskAccountCategories();
-  const classified = [...rows].map((r) => ({
-    ...r,
-    neutral: neutralKindOf({ ...r, categories: sevdeskCategories(r.categories, r.position_accounts, known) }, rechtsform),
-  }));
-  const neutral = legacyNeutralSums(classified.flatMap((r) => (r.neutral ? [{ kind: r.neutral, direction: r.direction, gross: Number(r.gross) }] : [])));
+  const classified = await withNeutralKind([...rows]);
+  // Neutrales nach Belegdatum wie im Abgleich je Jahr, auch wenn eine Zahlung im Zeitraum den Beleg mitgebracht hat
+  const neutral = legacyNeutralSums(
+    classified.flatMap((r) => (r.neutral && r.date.startsWith(filter.period) ? [{ kind: r.neutral, direction: r.direction, gross: Number(r.gross) }] : [])),
+  );
   const all = classified
     .filter((r) => !r.neutral)
     .map((r) => ({
