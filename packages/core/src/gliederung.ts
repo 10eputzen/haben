@@ -38,12 +38,13 @@ export interface PriceBundle {
 }
 
 /**
- * Pakete der E-Rechnung: Eine Position nach EN 16931 hat einen Steuersatz, einen Einzelpreis und einen Betrag (BT-151,
- * BT-146, BT-131) und ist entweder berechnet oder gutgeschrieben; Positionen ohne Preis stehen dort deshalb gebündelt
- * als Pauschale. Ein Paket sind die Positionen, die bundled nennt, mit demselben Steuersatz und derselben Richtung
- * (Einzelpreis negativ = Gutschrift, etwa in einer Rechnungskorrektur) in einem Block: Er endet mit der Position mit
- * Zwischensumme, eine Überschrift beginnt einen neuen, damit jedes Paket unter genau einer steht. Geordnet nach ihrer
- * ersten Position. Steht eine Position allein in ihrem Paket, nennt die E-Rechnung ihren Betrag.
+ * Pakete der E-Rechnung: Eine Position nach EN 16931 hat eine Steuerkategorie mit Satz, einen Einzelpreis und einen
+ * Betrag (BT-151 und BT-152, BT-146, BT-131; Regeln BR-CO-04, BR-26, BR-24) und ist entweder berechnet oder
+ * gutgeschrieben; Positionen ohne Preis stehen dort deshalb gebündelt als Pauschale. Ein Paket sind die Positionen, die
+ * bundled nennt, mit demselben Steuersatz und derselben Richtung (Einzelpreis negativ = Gutschrift, etwa in einer
+ * Rechnungskorrektur) in einem Block: Er endet mit der Position mit Zwischensumme, eine Überschrift beginnt einen neuen,
+ * damit jedes Paket unter genau einer steht. Geordnet nach ihrer ersten Position. Steht eine Position allein in ihrem
+ * Paket, nennt die E-Rechnung ihren Betrag.
  */
 export function priceBundles<L extends LineLayout & { taxRate: number; unitPrice: number }>(lines: readonly L[], bundled: (line: L) => boolean): PriceBundle[] {
   // Je Block: Steuersatz und Richtung → Indizes, in der Reihenfolge der ersten Position
