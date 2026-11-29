@@ -35,7 +35,7 @@ Einleitung, Texte zu Positionen und Hinweis unterstützen [fett, kursiv und unte
 
 **Vorschau** im Kopf zeigt das Angebot, von rechts über das Formular oder neben ihm angeheftet ([wie bei der Rechnung](rechnungen.md#vorschau)). Der Entwurf lässt sich beliebig speichern, ändern und löschen. **Kopieren** speichert, was noch nicht gespeichert ist, und legt daraus einen neuen Entwurf an, mit denselben Angaben wie beim Kopieren eines festgeschriebenen Angebots (unten); so lässt sich ein Entwurf als Vorlage für ähnliche Angebote aufheben, dann erst kopieren und in der Kopie ändern. **Entwurf als PDF** lädt ihn als PDF aus der Vorlage des festgeschriebenen Angebots, mit „ENTWURF“ über jeder Seite und statt der Nummer, ohne eine Nummer zu vergeben ([wie bei der Rechnung](rechnungen.md#entwurf-als-pdf)).
 
-Überschriften, Zwischensummen und ausgeblendete Preise setzt du wie in der [Rechnung](rechnungen.md#überschriften-zwischensummen-und-paketpreise) über das Menü `⋯` der Position. Ein Angebot hat kein XML, ein ausgeblendeter Preis steht dort also nirgends. Zwischensummen zählen wie die Angebotssumme ohne optionale und alternative Positionen. Nach der Auswahl des Kunden (Auftragsbestätigung, Lieferschein, Rechnung) tritt eine gewählte Alternative mit Überschrift und Zwischensumme an die Stelle ihrer Hauptposition. Fällt eine andere Position weg, geht ihre Überschrift an die nächste Position ihres Abschnitts und ihre Zwischensumme an die vorige ihres Blocks; bleibt dort keine, fallen sie mit weg.
+Überschriften, Zwischensummen und ausgeblendete Preise setzt du wie in der [Rechnung](rechnungen.md#überschriften-zwischensummen-und-paketpreise) über das Menü `⋯` der Position. Ein Angebot hat kein XML, ein ausgeblendeter Preis steht dort also nirgends. Zwischensummen zählen wie die Angebotssumme ohne optionale und alternative Positionen.
 
 ### Optionale und alternative Positionen
 
@@ -47,6 +47,8 @@ Wie in Lexware Office bietest du in einem Angebot Wahlmöglichkeiten an:
 Beide zählen nicht zur Angebotssumme, auch nicht für Gesamtrabatt und Zahlungsplan. Im PDF stehen sie mit Preis und dem Hinweis „Optional, nicht in der Angebotssumme“ bzw. „Alternative zu Pos. 1, nicht in der Angebotssumme“. Mindestens eine Position muss zur Summe zählen, und eine Alternative braucht ihre Hauptposition direkt darüber.
 
 Auf dem festgeschriebenen Angebot hältst du unter **Auswahl des Kunden** fest, was er nimmt: optionale Positionen per Haken, je Hauptposition eine Variante. Die Auswahl gilt mit **Angenommen**, **Rechnung erstellen**, den Abschlägen und **Auswahl speichern**. Rechnung, Abschläge, Zahlungsplan, Auftragsbestätigung und Lieferschein übernehmen nur die gewählten Positionen, als normale Positionen; ohne Auswahl die Hauptpositionen. Sobald eine Rechnung zum Angebot festgeschrieben ist, ist die Auswahl fest (auch in der Datenbank); nach dem Storno dieser Rechnung lässt sie sich wieder ändern.
+
+Nach der Auswahl des Kunden (Auftragsbestätigung, Lieferschein, Rechnung) tritt eine gewählte Alternative mit Überschrift und Zwischensumme an die Stelle ihrer Hauptposition. Fällt eine andere Position weg, geht ihre Überschrift an die nächste Position ihres Abschnitts und ihre Zwischensumme an die vorige ihres Blocks; bleibt dort keine, fallen sie mit weg.
 
 ### Zahlungsplan
 
