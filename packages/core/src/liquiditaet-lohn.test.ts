@@ -34,6 +34,17 @@ describe("kuenftigerZahltag", () => {
     expect(kuenftigerZahltag(laeufe, 2027, 5, "BY")).toBe("2027-05-31");
   });
 
+  it("folgt der Mehrheit der letzten drei Läufe, auch wenn der letzte abweicht", () => {
+    // Lohn am Monatsende, der Dezember vor Weihnachten schon am 18.; der 30.10.2026 ist der letzte Werktag im Oktober,
+    // der 31.01.2027 ein Sonntag
+    const laeufe = [
+      { jahr: 2026, monat: 12, zahltag: "2026-12-18" },
+      { jahr: 2026, monat: 11, zahltag: "2026-11-30" },
+      { jahr: 2026, monat: 10, zahltag: "2026-10-30" },
+    ];
+    expect(kuenftigerZahltag(laeufe, 2027, 1, "BY")).toBe("2027-01-29");
+  });
+
   it("hält den Abstand zum Folgemonat über den Jahreswechsel", () => {
     const letzter = { jahr: 2026, monat: 10, zahltag: "2026-11-10" };
     expect(kuenftigerZahltag([letzter], 2026, 11, "BY")).toBe("2026-12-10");
