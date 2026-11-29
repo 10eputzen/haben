@@ -309,4 +309,15 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     await sql`update company set bundesland = 'NW'`;
     expect(kurz(await laden()).map((p) => p[0])).toContain("2027-01-06");
   });
+
+  it("Einzelunternehmen, SKR03: Eine stornierte Abrechnung schaltet automatisch nicht ein", async () => {
+    await neu("einzelunternehmen", "SKR03", "ist");
+    await lohn.saveEmployee(ACTOR, null, MINIJOB);
+    await lohn.abrechnen(ACTOR, { year: 2026, month: 11, zahltag: "2026-11-30" });
+    const [p] = await sql<{ id: string }[]>`select id from payslips`;
+    await lohn.festschreiben(ACTOR, { id: p!.id }, HEUTE);
+    expect((await laden()).schalter.automatisch).toBe(true);
+    await lohn.stornieren(ACTOR, { id: p!.id, grund: "Test" }, HEUTE);
+    expect(await laden()).toEqual({ posten: [], hinweise: [], schalter: { einstellung: null, automatisch: false, mitarbeiter: true } });
+  });
 });
