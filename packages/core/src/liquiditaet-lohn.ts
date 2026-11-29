@@ -110,7 +110,11 @@ function moeglicheTage(zahltag: string, bundesland: Bundesland | null): Set<numb
 function festerTag(letzte: readonly LohnLauf[], bundesland: Bundesland | null): number {
   const moeglich = letzte.map((l) => moeglicheTage(l.zahltag, bundesland));
   const passend = (tag: number) => moeglich.filter((m) => m.has(tag)).length;
-  const kandidaten = [...moeglich[0]!].sort((a, b) => passend(b) - passend(a) || Number(b === 31) - Number(a === 31) || a - b);
+  const imLetzten = (tag: number) => Number(moeglich[0]!.has(tag));
+  // Alle Tage, die einer der Läufe gemeint haben kann: Weicht der letzte ab (etwa vor Weihnachten), gilt die Mehrheit
+  const kandidaten = [...new Set(moeglich.flatMap((m) => [...m]))].sort(
+    (a, b) => passend(b) - passend(a) || Number(b === 31) - Number(a === 31) || imLetzten(b) - imLetzten(a) || a - b,
+  );
   return kandidaten[0]!;
 }
 

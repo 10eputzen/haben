@@ -45,6 +45,15 @@ describe("kuenftigerZahltag", () => {
     expect(kuenftigerZahltag(laeufe, 2027, 1, "BY")).toBe("2027-01-29");
   });
 
+  it("nimmt bei drei verschiedenen Tagen den des letzten Laufs", () => {
+    const laeufe = [
+      { jahr: 2026, monat: 12, zahltag: "2026-12-22" },
+      { jahr: 2026, monat: 11, zahltag: "2026-11-25" },
+      { jahr: 2026, monat: 10, zahltag: "2026-10-15" },
+    ];
+    expect(kuenftigerZahltag(laeufe, 2027, 1, "BY")).toBe("2027-01-22");
+  });
+
   it("hält den Abstand zum Folgemonat über den Jahreswechsel", () => {
     const letzter = { jahr: 2026, monat: 10, zahltag: "2026-11-10" };
     expect(kuenftigerZahltag([letzter], 2026, 11, "BY")).toBe("2026-12-10");
