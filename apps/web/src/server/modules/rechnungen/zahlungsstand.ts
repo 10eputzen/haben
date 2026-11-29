@@ -1,6 +1,9 @@
+import { recordedTaxShares, type TaxShare } from "@haben/core";
 import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { invoicePaymentGroups } from "./advance-payment-group.ts";
+import { invoiceTotalsById } from "./invoice-taxes.ts";
+import { mixNachVerrechnungen } from "./verrechnung-steuermix.ts";
 
 /*
  * Zahlungsstand von Rechnungen und Belegen aus den Nebenbüchern der Bank (Zuordnungen, Ausbuchungen, Kassenbuch,
@@ -65,6 +68,37 @@ export async function invoiceWrittenOff(ids: string[], q: Db | Tx = db): Promise
     .where(inArray(schema.writeOffs.invoiceId, ids))
     .groupBy(schema.writeOffs.invoiceId);
   return new Map(rows.filter((r) => Number(r.sum) !== 0).map((r) => [r.id!, Number(r.sum)]));
+}
+
+/**
+ * Ausgebuchtes Entgelt einer Rechnung, gesamt und je Steuersatz: Skonto und Forderungsausfall, Gegenzeilen abgezogen.
+ * Ohne Kursdifferenz, die nur den Euro-Betrag einer bezahlten Fremdwährungsforderung ausgleicht und kein Entgelt mindert.
+ * Die Anteile je Satz wie in Voranmeldung und EÜR (recordedTaxShares): gespeichert, sonst nach dem Mix der Rechnung
+ * nach ihren Verrechnungen. Mit `bis` nur, was bis einschließlich dieses Tages gebucht ist, Aufhebungen eingeschlossen.
+ */
+export async function invoiceEntgeltWrittenOff(id: string, q: Db | Tx = db, bis?: string): Promise<{ amount: number; shares: TaxShare[] }> {
+  const rows = await q
+    .select({ amount: schema.writeOffs.amount, taxShares: schema.writeOffs.taxShares, taxSharesInvoiceId: schema.writeOffs.taxSharesInvoiceId })
+    .from(schema.writeOffs)
+    .where(
+      and(
+        eq(schema.writeOffs.invoiceId, id),
+        inArray(schema.writeOffs.kind, ["skonto", "forderungsausfall"]),
+        bis ? lte(schema.writeOffs.date, bis) : undefined,
+      ),
+    );
+  if (rows.length === 0) return { amount: 0, shares: [] };
+  const totals = (await invoiceTotalsById([id], q)).get(id)!;
+  // Nach Verrechnungen gilt der Rest-Mix, wie in Voranmeldung, EÜR und Bankabgleich (mixNachVerrechnungen)
+  const mixe = (await mixNachVerrechnungen(new Map([[id, totals]]), q)).get(id) ?? [totals];
+  const jeSatz = new Map<number, TaxShare>();
+  for (const row of rows) {
+    for (const share of recordedTaxShares(totals, row.amount, row.taxSharesInvoiceId === id ? row.taxShares : null, mixe)) {
+      const bisher = jeSatz.get(share.rate) ?? { rate: share.rate, base: 0, tax: 0 };
+      jeSatz.set(share.rate, { rate: share.rate, base: bisher.base + share.base, tax: bisher.tax + share.tax });
+    }
+  }
+  return { amount: rows.reduce((sum, row) => sum + row.amount, 0), shares: [...jeSatz.values()] };
 }
 
 /** Als Forderungsausfall ausgebuchte Beträge je Rechnung (Gegenzeilen abgezogen) */
