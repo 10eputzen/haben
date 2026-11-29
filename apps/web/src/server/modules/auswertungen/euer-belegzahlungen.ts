@@ -1,14 +1,18 @@
-import { documentEuerEffects, type DocumentEuerEffect, type EuerPayment } from "@haben/core";
+import { ACCOUNTS, documentEuerEffects, journalDocumentEuerEffects, type DocumentEuerEffect, type EuerPayment } from "@haben/core";
 import { inArray, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { auswertungsKontierung, positionenJeBeleg } from "../belege/index.ts";
 import { loadOwnAccountNumbers } from "../eigene-konten/index.ts";
 import { documentsMitEntnahme } from "../umsatzsteuer/index.ts";
 import { documentTotalsById } from "./euer-belege.ts";
+import { buchungenJe, offenerPosten } from "./euer-journal-buchungen.ts";
 
 /**
  * Teilabzüge und Belege mit Entnahmezeile über alle bisherigen Zahlungen fortschreiben, auch über den Jahreswechsel. Gelesen werden ausschließlich
  * vorhandene Zuordnungen, Verrechnungen und Kursdifferenzen; Skonto ist keine EÜR-Zahlung. Es wird nichts gespeichert.
+ *
+ * Belege mit Entnahmezeile lesen ihren Zahlungsanteil direkt aus den gebuchten Journalzeilen (#2041), Belege ohne sie
+ * rechnen unverändert über `documentEuerEffects` (Akzeptanzkriterium 3).
  */
 export async function belegZahlungsWirkungen(q: Db | Tx, ids: string[]): Promise<Map<string, DocumentEuerEffect>> {
   const result = new Map<string, DocumentEuerEffect>();
@@ -26,6 +30,11 @@ export async function belegZahlungsWirkungen(q: Db | Tx, ids: string[]): Promise
   // Mit Kontonummer der eigenen Sachkonten: Die EÜR rundet Bewirtung je Journalzeile wie die Buchung (#1975)
   const eigene = await loadOwnAccountNumbers(q);
   const positionen = await positionenJeBeleg(partial, q);
+  const gebucht = await buchungenJe(
+    q,
+    "document",
+    partial.filter((id) => mitEntnahme.has(id)),
+  );
   // Wie das bestehende Journalmodell (#864): Gegenzeilen wirken an a.date, sonst gilt der Bankbuchungstag.
   // § 11 Abs. 2 EStG betrifft das Abflussjahr; spätere Aufhebungen dürfen frühere Zahlungsanteile nicht neu runden.
   // Quelle: https://www.gesetze-im-internet.de/estg/__11.html
@@ -55,7 +64,26 @@ export async function belegZahlungsWirkungen(q: Db | Tx, ids: string[]): Promise
       ...(selbstGeschuldet.has(doc.id) ? { selbstGeschuldet: selbstGeschuldet.get(doc.id)! } : {}),
     };
     const events = [...history].filter((h) => h.document_id === doc.id).map((h) => ({ id: h.id, paid: h.paid, reversesId: h.reverses_id }));
-    for (const [id, effect] of documentEuerEffects(payment, events)) result.set(id, effect);
+    const nebenbuch = documentEuerEffects(payment, events);
+    if (!mitEntnahme.has(doc.id)) {
+      for (const [id, effect] of nebenbuch) result.set(id, effect);
+      continue;
+    }
+    // Gebuchte Zeilen ohne offenen Posten, das Zwischenkonto als Vorsteuer (wie euer-journal-wirkung)
+    const buchungenDesBelegs = gebucht.get(doc.id) ?? [];
+    const kontenrahmen = buchungenDesBelegs[0]?.kontenrahmen ?? "SKR03";
+    const a = ACCOUNTS[kontenrahmen];
+    const alle = buchungenDesBelegs.flatMap((b) => b.zeilen);
+    const zeilen = alle
+      .filter((z) => !offenerPosten(kontenrahmen, z))
+      .map((z) => (z.account === a.vorsteuerNochNichtAbziehbar ? { ...z, account: a.vorsteuer[1900] } : z));
+    const gesamt = alle.filter((z) => offenerPosten(kontenrahmen, z)).reduce((sum, z) => sum + z.debit - z.credit, 0);
+    // Geparkte Vorsteuer zählt nur, soweit ein Ausgleich sie vom Zwischenkonto umbucht (vorsteuerAnteile / paidTaxShares)
+    const geparkt = alle.some((z) => z.account === a.vorsteuerNochNichtAbziehbar)
+      ? new Map([...nebenbuch].map(([id, effect]) => [id, effect.vorsteuer]))
+      : undefined;
+    for (const [id, effect] of journalDocumentEuerEffects(kontenrahmen, zeilen, gesamt, category === "anlage" ? "anlage" : "sonst", events, geparkt))
+      result.set(id, effect);
   }
   return result;
 }

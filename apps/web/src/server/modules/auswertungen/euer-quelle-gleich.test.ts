@@ -375,16 +375,16 @@ const ERWARTET: Record<string, ReturnType<typeof kurz>> = {
     ausgaben: [
       ["ausgabe:software", 312],
       ["ausgabe:edv", 3333],
-      ["ausgabe:telefon", 1000],
+      ["ausgabe:telefon", 1001],
       ["ausgabe:buero", 622],
       ["ausgabe:bewirtung", 3111, "Abziehbarer Teil (70 %)"],
       ["vorsteuer", 811],
       ["gezahlteUst", 0],
     ],
-    gewinn: -9189,
+    gewinn: -9190,
     bewirtung: 1333,
     gewerbesteuer: 0,
-    monate: { einnahmen: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ausgaben: [0, 0, 7388, 0, 990, 0, 0, 0, 0, 0, 0, 0] },
+    monate: { einnahmen: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ausgaben: [0, 0, 7389, 0, 990, 0, 0, 0, 0, 0, 0, 0] },
   },
   "Anlagen gemischt: AfA gebucht, danach eine weitere Anlage übernommen (SKR03)|2026": {
     einnahmen: [
@@ -453,16 +453,16 @@ const ERWARTET: Record<string, ReturnType<typeof kurz>> = {
     ausgaben: [
       ["ausgabe:software", 312],
       ["ausgabe:edv", 3333],
-      ["ausgabe:telefon", 1000],
+      ["ausgabe:telefon", 1001],
       ["ausgabe:buero", 622],
       ["ausgabe:bewirtung", 3111, "Abziehbarer Teil (70 %)"],
       ["vorsteuer", 811],
       ["gezahlteUst", 0],
     ],
-    gewinn: -9189,
+    gewinn: -9190,
     bewirtung: 1333,
     gewerbesteuer: 0,
-    monate: { einnahmen: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ausgaben: [0, 0, 7388, 0, 990, 0, 0, 0, 0, 0, 0, 0] },
+    monate: { einnahmen: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ausgaben: [0, 0, 7389, 0, 990, 0, 0, 0, 0, 0, 0, 0] },
   },
   "Anlagen gemischt: AfA gebucht, danach eine weitere Anlage übernommen (SKR04)|2026": {
     einnahmen: [

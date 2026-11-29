@@ -4,7 +4,8 @@ import { belegPrivat, betrieblicherAnteil, betrieblichNetto, betrieblichSteuer, 
 import { distribute } from "./rabatt.ts";
 import { PRIVATENTNAHME } from "./kontenplan.ts";
 import { roundHalfAwayFromZero, type BasisPoints, type Cents } from "./money.ts";
-import { inputTaxCode, paidTaxShares, type ExpenseCategory, type TaxShare } from "./posting.ts";
+import { euerAusZeilen, leereEuerAusJournal, zahlungsAnteil, type EuerAusJournal, type EuerHerkunft, type EuerJournalZeile } from "./journal-euer.ts";
+import { inputTaxCode, paidTaxShares, type ExpenseCategory, type Kontenrahmen, type TaxShare } from "./posting.ts";
 import { abziehbareSteuer, gespeicherterAnteil } from "./vorsteuerabzug.ts";
 
 type DocumentPayment = Extract<EuerPayment, { kind: "document" }>;
@@ -202,6 +203,48 @@ export function documentEuerEffects(p: DocumentPayment, events: readonly Documen
     paid += event.paid;
     const original = event.reversesId ? result.get(event.reversesId) : undefined;
     const effect = original ? addDocumentEffects(documentTarget(p, 0), original, -1) : addDocumentEffects(documentTarget(p, paid), recorded, -1);
+    result.set(event.id, effect);
+    recorded = addDocumentEffects(recorded, effect);
+  }
+  return result;
+}
+
+const LEERE_WIRKUNG: DocumentEuerEffect = { expenses: [], vorsteuer: 0, bewirtungNichtAbziehbar: 0, privateUst: 0 };
+
+function effectAusJournal(euer: EuerAusJournal): DocumentEuerEffect {
+  return {
+    expenses: Object.entries(euer.zeilen)
+      .filter(([key, betrag]) => key.startsWith("ausgabe:") && (betrag ?? 0) !== 0)
+      .map(([key, betrag]) => ({ category: key.slice("ausgabe:".length) as ExpenseCategory, amount: betrag! })),
+    vorsteuer: euer.zeilen.vorsteuer ?? 0,
+    bewirtungNichtAbziehbar: euer.bewirtungNichtAbziehbar,
+    privateUst: euer.zeilen.vereinnahmteUst ?? 0,
+  };
+}
+
+/**
+ * Wirkungen aus der Zahlungshistorie, gerundet aus den gebuchten Journalzeilen (#2041): wie `documentEuerEffects`
+ * kumuliert über den bisherigen Stand, wobei eine Rücknahme (`reversesId`) exakt die Wirkung ihres Ursprungs umkehrt
+ * (§ 11 Abs. 2 EStG). Mit `geparkteVorsteuer` bleibt die Vorsteuer der kumulierte Satzanteil aus dem Ausgleich.
+ */
+export function journalDocumentEuerEffects(
+  kontenrahmen: Kontenrahmen,
+  zeilen: readonly EuerJournalZeile[],
+  gesamt: Cents,
+  herkunft: EuerHerkunft,
+  events: readonly DocumentEuerEvent[],
+  geparkteVorsteuer?: ReadonlyMap<string, Cents>,
+): Map<string, DocumentEuerEffect> {
+  const result = new Map<string, DocumentEuerEffect>();
+  const ziel = (ausgeglichen: Cents) =>
+    effectAusJournal(euerAusZeilen(kontenrahmen, zahlungsAnteil(kontenrahmen, zeilen, gesamt, -ausgeglichen), herkunft, leereEuerAusJournal()));
+  let paid = 0;
+  let recorded = LEERE_WIRKUNG;
+  for (const event of events) {
+    paid += event.paid;
+    const original = event.reversesId ? result.get(event.reversesId) : undefined;
+    const basis = original ? addDocumentEffects(LEERE_WIRKUNG, original, -1) : addDocumentEffects(ziel(paid), recorded, -1);
+    const effect = geparkteVorsteuer ? { ...basis, vorsteuer: geparkteVorsteuer.get(event.id) ?? 0 } : basis;
     result.set(event.id, effect);
     recorded = addDocumentEffects(recorded, effect);
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { allocateSplitTax, type DocumentSplitLine } from "./document-split.ts";
 import { PRIVATENTNAHME } from "./kontenplan.ts";
 import { belegPrivat, betrieblichSteuer } from "./beleg-anteile.ts";
-import { computeEuer, type EuerPayment, type EuerResult } from "./euer.ts";
+import { computeEuer, journalDocumentEuerEffects, type EuerPayment, type EuerResult } from "./euer.ts";
 import { paidTaxShares } from "./posting.ts";
 
 /*
@@ -199,5 +199,45 @@ describe("EÜR mit Entnahmezeile (#1975)", () => {
       t.taxes.map((r) => ({ taxRate: r.rate, net: r.base, tax: r.tax })),
     );
     expect(amount(computeEuer(2026, [payment({ totals: t, paid: 1_100, splits })]), "vorsteuer")).toBe(70);
+  });
+
+  it.each([
+    { kr: "SKR03" as const, telefon: "4920", vorsteuer: "1576", entnahme: "1800" },
+    { kr: "SKR04" as const, telefon: "6805", vorsteuer: "1406", entnahme: "2100" },
+  ])("$kr: Aufhebung der ersten von zwei Teilzahlungen dreht exakt die erste Wirkung um (#2041)", ({ kr, telefon, vorsteuer, entnahme }) => {
+    const zeilen = [
+      { account: telefon, debit: 3_501, credit: 0, taxCode: "VSt19" },
+      { account: vorsteuer, debit: 665, credit: 0, taxCode: null },
+      { account: entnahme, debit: 1_785, credit: 0, taxCode: null },
+    ];
+    const events = [
+      { id: "p1", paid: 2_975, reversesId: null },
+      { id: "p2", paid: 2_975, reversesId: null },
+      { id: "r1", paid: -2_975, reversesId: "p1" },
+      { id: "p3", paid: 2_976, reversesId: null },
+    ];
+    const effects = journalDocumentEuerEffects(kr, zeilen, -5_951, "sonst", events);
+    const aufwand = (id: string) => effects.get(id)?.expenses.find((e) => e.category === "telefon")?.amount ?? 0;
+    const vst = (id: string) => effects.get(id)?.vorsteuer ?? 0;
+
+    // Rate 1 trägt den Rundungsrest (+1 Cent -> 1.751), Rate 2 ergänzt auf 3.500
+    expect({ telefon: aufwand("p1"), vorsteuer: vst("p1") }).toEqual({ telefon: 1_751, vorsteuer: 332 });
+    expect({ telefon: aufwand("p2"), vorsteuer: vst("p2") }).toEqual({ telefon: 1_749, vorsteuer: 333 });
+    // Aufhebung von Rate 1 muss exakt -Rate 1 sein (-1.751 / -332), nicht -Rate 2 (-1.749 / -333)
+    expect({ telefon: aufwand("r1"), vorsteuer: vst("r1") }).toEqual({ telefon: -1_751, vorsteuer: -332 });
+    // Nach der Restzahlung ergibt die Summe über alle Ereignisse exakt die gebuchten Beträge (3.501 / 665)
+    expect(events.reduce((s, e) => s + aufwand(e.id), 0)).toBe(3_501);
+    expect(events.reduce((s, e) => s + vst(e.id), 0)).toBe(665);
+
+    // Mit geparkter Vorsteuer übernimmt die EÜR den übergebenen Satzanteil unverändert je Ereignis
+    const geparkt = new Map([
+      ["p1", 332],
+      ["p2", 333],
+      ["r1", -332],
+      ["p3", 332],
+    ]);
+    const mitGeparkt = journalDocumentEuerEffects(kr, zeilen, -5_951, "sonst", events, geparkt);
+    expect(mitGeparkt.get("r1")?.vorsteuer).toBe(-332);
+    expect(mitGeparkt.get("r1")?.expenses.find((e) => e.category === "telefon")?.amount).toBe(-1_751);
   });
 });
