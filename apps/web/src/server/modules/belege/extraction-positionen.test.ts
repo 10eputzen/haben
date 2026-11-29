@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { today } from "../../today.ts";
 
 /*
  * Erkannte Belegzeilen werden Positionen (#1975): Die KI-Auslesung ist gemockt, geprüft wird der Weg durch
@@ -101,5 +102,33 @@ describe.skipIf(!testDatabaseUrl)("Belegzeilen werden Positionen (Postgres, #197
     const zeilen = (await positionen.positionenJeBeleg([id])).get(id) ?? [];
     expect(zeilen).toHaveLength(1);
     expect(zeilen[0]).toMatchObject({ net: 12_000, tax: 2_280, description: "" });
+  });
+
+  it("§ 13b: die Zeilen tragen den Satz, den der Beleg schuldet (19 %)", async () => {
+    await firma();
+    const ki = {
+      ...antwort(),
+      lieferant: "Serverwerk Wien GmbH",
+      lieferantUstId: "ATU66123456",
+      reverseCharge: "eu" as const,
+      betraege: [{ steuersatz: "0" as const, netto: "120.00", steuer: "0.00" }],
+      brutto: "120.00",
+      positionen: [
+        { beschreibung: "Server A", steuersatz: "0" as const, netto: "50.00" },
+        { beschreibung: "Server B", steuersatz: "0" as const, netto: "40.00" },
+        { beschreibung: "Montage", steuersatz: "0" as const, netto: "30.00" },
+      ],
+    };
+    vi.mocked(extraction.extractDocument).mockResolvedValueOnce({ extraction: ki, fields: extraction.toFields(ki) });
+    const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([...JPEG, 3]), filename: "reverse.jpg" });
+
+    const geladen = (await documents.getDocument(id))!;
+    // Der Beleg weist 0 % aus, gebucht wird mit 19 %. Die Zeilen ziehen mit, sonst passten sie nicht zu den Beträgen
+    expect(geladen.positionen.map((p) => [p.taxRate, p.net, p.tax])).toEqual([
+      [1900, 5000, 950],
+      [1900, 4000, 760],
+      [1900, 3000, 570],
+    ]);
+    expect(documents.bookingIssues(geladen.document, geladen.amounts, today(), geladen.positionen)).toEqual([]);
   });
 });

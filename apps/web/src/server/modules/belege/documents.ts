@@ -29,6 +29,7 @@ import { openBooks, periodReported, post } from "../buchhaltung/index.ts";
 import { freigabeAmAusfuehrung } from "../umsatzsteuer/index.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { fileInUse } from "../../db/file-in-use.ts";
+import { positionenAusRechnungszeilen } from "./e-rechnung-zeilen.ts";
 import { describeExtractionError, extractDocument, extractionAvailable, type ExtractedFields } from "./extraction.ts";
 import { isPaused, type RequestGate } from "./extraction-limits.ts";
 import { enqueue, isRunning, kick, requeueInterrupted, SYSTEM_ACTOR } from "./extraction-queue.ts";
@@ -192,6 +193,8 @@ function fieldsFromEInvoice(invoice: IncomingInvoice): ExtractedFields {
     return [{ taxRate: t.rate as 1900 | 700 | 0, net: t.base, tax: t.tax }];
   });
   if (invoice.currency !== "EUR") warnings.push(`Währung ${invoice.currency}: bitte den Umrechnungskurs eintragen`);
+  // Rechnungszeilen (BG-25) als Positionen (#1975), wenn sie zu den Beträgen je Satz passen; sonst eine je Steuersatz
+  const positionen = positionenAusRechnungszeilen(invoice.lines, amounts, warnings);
   return {
     supplierName: invoice.seller.name,
     supplierUstId: invoice.seller.ustId ?? "",
@@ -204,6 +207,7 @@ function fieldsFromEInvoice(invoice: IncomingInvoice): ExtractedFields {
     currency: invoice.currency,
     category: "sonstiges",
     amounts,
+    ...(positionen ? { positionen } : {}),
     warnings,
   };
 }
@@ -256,8 +260,10 @@ async function applyFields(
     // einer eigenen Ausgangsrechnung: Dort schuldet der Kunde die Steuer (§ 13b Abs. 5 UStG)
     const reverseCharge = doc.reverseCharge ?? (hint ? null : (fields.reverseCharge ?? null));
     // Der Beleg weist bei § 13b 0 % aus; gebucht wird mit dem Satz, den der Leistungsempfänger schuldet (§ 12 Abs. 1
-    // UStG, 19 %; einen ermäßigten Satz stellt der Nutzer von Hand ein)
-    const rows = reverseCharge ? fields.amounts.map((a) => (a.taxRate === 0 ? { ...a, taxRate: 1900 as const } : a)) : fields.amounts;
+    // UStG, 19 %; einen ermäßigten Satz stellt der Nutzer von Hand ein). Die Zeilen ziehen mit, sonst passten sie nicht
+    // zu den Beträgen und das Buchen scheiterte an satzIssues
+    const mitSatz = <T extends { taxRate: 1900 | 700 | 0 }>(row: T): T => (reverseCharge && row.taxRate === 0 ? ({ ...row, taxRate: 1900 } as T) : row);
+    const rows = fields.amounts.map(mitSatz);
     const extracted = amountsByRate(rows).map((a) => ({ ...a, originalNet: a.net, originalTax: a.tax }));
     const amounts = euroAmounts({ currency: fields.currency, exchangeRate: rate.exchangeRate, reverseCharge, amounts: extracted });
     await tx.delete(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id));
@@ -268,7 +274,7 @@ async function applyFields(
     // abgespalten (#1975); frühere Positionen passten zu den alten Beträgen
     const fremd = fields.currency !== "EUR";
     // Erkannte Belegzeilen gehen vor: Sie ergeben eine Position je Zeile statt einer je Steuersatz (#1975)
-    const zeilen = fields.positionen ?? [];
+    const zeilen = (fields.positionen ?? []).map(mitSatz);
     if (zeilen.length > 0) {
       await schreibePositionenAusZeilen(tx, id, zeilen, { category, ownAccountId: null, privateShare, fremd }, amounts);
     } else {
