@@ -230,6 +230,23 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     expect(await offen(teil.id)).toBe(-3_570);
   }, 60_000);
 
+  it("liest die Anteile einer Ausbuchung nach einer Verrechnung wie die Voranmeldung (#2121)", async () => {
+    // Der 19-%-Teil ist korrigiert und verrechnet; der Forderungsausfall über 53,50 € trifft nur noch 7 %: 50,00 € netto,
+    // 3,50 € Steuer. Nach dem Mix der ganzen Rechnung gerechnet läge ein Teil davon zu 19 %, wo nichts mehr steht.
+    const rechnung = (await invoices.finalizeInvoice(actor, (await zweiSaetze(10_000, 10_000)).id, kleinunternehmerStand)).id;
+    const k1 = (await invoices.finalizeInvoice(actor, (await zweiSaetze(-10_000, 0, rechnung)).id, kleinunternehmerStand)).id;
+    await invoices.settleInvoices(actor, { invoiceId: rechnung, counterInvoiceId: k1, amount: 11_900, date: "2026-11-05", note: "Gutschrift" });
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10", amount: 5_350 });
+
+    const zuViel = await zweiSaetze(0, -6_000, rechnung);
+    await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/je Steuersatz/);
+    await invoices.deleteDraft(actor, zuViel.id);
+
+    // −50,00 € zu 7 % lässt dort genau 50,00 € netto und 3,50 € Steuer stehen
+    const genau = await invoices.finalizeInvoice(actor, (await zweiSaetze(0, -5_000, rechnung)).id, kleinunternehmerStand);
+    expect(genau).toMatchObject({ status: "final" });
+  }, 60_000);
+
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
     // Die Kursdifferenz mindert weder Entgelt noch Umsatzsteuer; der Kunde hat die 119,00 USD bezahlt und bekommt sie zurück
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
