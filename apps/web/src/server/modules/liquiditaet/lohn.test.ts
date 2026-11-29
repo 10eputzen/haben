@@ -320,4 +320,32 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
     await lohn.stornieren(ACTOR, { id: p!.id, grund: "Test" }, HEUTE);
     expect(await laden()).toEqual({ posten: [], hinweise: [], schalter: { einstellung: null, automatisch: false, mitarbeiter: true } });
   });
+
+  it("GmbH, SKR04: Eine Sonderzahlung im selben Monat des Vorjahres nennt ein Hinweis, nur für Monate im Zeitraum", async () => {
+    await neu("gmbh", "SKR04", "soll");
+    await stammdaten.setLiquiditaetLohn(ACTOR, true);
+    await lohn.saveEmployee(ACTOR, null, GGF);
+    await lohn.abrechnen(ACTOR, { year: 2026, month: 11, zahltag: "2026-11-30" });
+    await lohn.abrechnen(ACTOR, { year: 2026, month: 12, zahltag: "2026-12-30" });
+    const [dez] = await sql<{ id: string }[]>`select id from payslips where month = 12`;
+    await lohn.entwurfNeuBerechnen(ACTOR, { id: dez!.id, entgelt: 9000_00 });
+    // Abrechnungen des Vorjahres (für 2025 rechnet Haben nicht): November und Dezember mit, Oktober ohne Sonderzahlung, Juni
+    // mit einer außerhalb des Zeitraums
+    for (const [monat, brutto] of [
+      [10, 6000_00],
+      [11, 9000_00],
+      [12, 9000_00],
+      [6, 9000_00],
+    ] as const) {
+      await sql`insert into payslips (run_id, employee_id, year, month, zahltag, mitarbeiter, bestandteile, brutto, steuer_brutto, sv_brutto,
+          pauschal_brutto, lohnsteuer, soli, kirchensteuer, sv_arbeitnehmer, sv_arbeitgeber, pauschsteuer, sv, netto, auszahlung, steuertage,
+          sv_tage, stufe, gegenpruefen, hinweise)
+        select run_id, employee_id, 2025, ${monat}, ${`2025-${String(monat).padStart(2, "0")}-28`}, mitarbeiter, bestandteile, ${brutto}, steuer_brutto,
+          sv_brutto, pauschal_brutto, lohnsteuer, soli, kirchensteuer, sv_arbeitnehmer, sv_arbeitgeber, pauschsteuer, sv, netto, auszahlung,
+          steuertage, sv_tage, stufe, gegenpruefen, hinweise
+        from payslips where month = 11 and year = 2026`;
+    }
+    // Dezember 2026 hat seine Sonderzahlung schon in der Abrechnung
+    expect((await laden()).hinweise).toEqual(["Im November des Vorjahres gab es eine Sonderzahlung; sie ist hier nicht eingerechnet."]);
+  });
 });

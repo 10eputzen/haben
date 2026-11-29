@@ -107,5 +107,10 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
       else luecken.push({ jahr, monat, grund: "unbekannt" });
     }
   }
+  // Eine Sonderzahlung (mehr als das Monatsgehalt) im selben Monat des Vorjahres kommt womöglich wieder; abgerechnet zählt sie schon
+  const sonder = (jahr: number, monat: number) => abrechnungen.some((a) => a.jahr === jahr && a.monat === monat && a.brutto > a.monatsgehalt);
+  for (const { jahr, monat } of monate(heute, bis)) {
+    if (sonder(jahr - 1, monat) && !sonder(jahr, monat)) luecken.push({ jahr, monat, grund: "sonderzahlung" });
+  }
   return { saldo, laeufe, anteile, luecken };
 }

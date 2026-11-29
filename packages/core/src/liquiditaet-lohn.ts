@@ -3,6 +3,7 @@ import type { LiquiditaetsPosten, Sicherheit } from "./liquiditaet.ts";
 import { nachBankdatenBeginn } from "./liquiditaet-steuern.ts";
 import { monatsname } from "./lohnabrechnung/index.ts";
 import type { Cents } from "./money.ts";
+import { MONTHS } from "./period.ts";
 import { addMonthsAnchored } from "./recurring.ts";
 import type { Bundesland } from "./steuernummer.ts";
 
@@ -50,12 +51,22 @@ export interface LohnAnteil {
   zahltag?: string;
 }
 
-/** Monat, für den es keinen Betrag gibt: Eintritt oder Austritt im Monat oder weder Rechnung noch frühere Abrechnung */
+/**
+ * Was in einem Monat fehlt: der Lohn eines Eintritts oder Austritts im Monat, einer, der sich weder rechnen noch fortschreiben
+ * lässt, oder eine Sonderzahlung wie im selben Monat des Vorjahres
+ */
 export interface LohnLuecke {
   jahr: number;
   monat: number;
-  grund: "teilmonat" | "unbekannt";
+  grund: "teilmonat" | "unbekannt" | "sonderzahlung";
 }
+
+const LUECKE: Record<LohnLuecke["grund"], (l: LohnLuecke) => string> = {
+  teilmonat: (l) => `Eintritt oder Austritt im ${monatsname(l.jahr, l.monat)}: Den Lohn dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.`,
+  unbekannt: (l) =>
+    `Für ${monatsname(l.jahr, l.monat)} lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt.`,
+  sonderzahlung: (l) => `Im ${MONTHS[l.monat - 1]} des Vorjahres gab es eine Sonderzahlung; sie ist hier nicht eingerechnet.`,
+};
 
 export interface LohnVorschauEingabe {
   heute: string;
@@ -172,12 +183,7 @@ export function lohnPosten(e: LohnVorschauEingabe): { posten: LiquiditaetsPosten
   const hinweise = e.luecken.flatMap((l) => {
     const zahltag = zahltagIm(l.jahr, l.monat);
     if (zahltag === null || zahltag < e.heute || zahltag > e.bis) return [];
-    const monat = monatsname(l.jahr, l.monat);
-    return [
-      l.grund === "teilmonat"
-        ? `Eintritt oder Austritt im ${monat}: Den Lohn dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.`
-        : `Für ${monat} lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt.`,
-    ];
+    return [LUECKE[l.grund](l)];
   });
   return { posten, hinweise: [...new Set(hinweise)] };
 }

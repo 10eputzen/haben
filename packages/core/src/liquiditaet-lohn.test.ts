@@ -188,12 +188,15 @@ describe("lohnPosten", () => {
           { jahr: 2026, monat: 12, grund: "teilmonat" },
           { jahr: 2027, monat: 1, grund: "unbekannt" },
           { jahr: 2027, monat: 3, grund: "teilmonat" },
+          { jahr: 2026, monat: 12, grund: "sonderzahlung" },
+          { jahr: 2027, monat: 3, grund: "sonderzahlung" },
         ],
       }),
     );
     expect(r.hinweise).toEqual([
       "Eintritt oder Austritt im Dezember 2026: Den Lohn dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.",
       "Für Januar 2027 lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt.",
+      "Im Dezember des Vorjahres gab es eine Sonderzahlung; sie ist hier nicht eingerechnet.",
     ]);
   });
 });
