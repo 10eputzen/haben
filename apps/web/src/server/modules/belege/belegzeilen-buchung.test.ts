@@ -252,6 +252,41 @@ describe.skipIf(!testDatabaseUrl)("Belegzeilen buchen wie die Summe je Steuersat
     const ohne = await hochladen(usd);
     expect(await buchen(mit)).toEqual(await buchen(ohne));
   }, 30_000);
+  it("Fremdwährung mit Zeilen und Privatanteil, der Kurs kommt erst später: die Entnahme bleibt", async () => {
+    await firma("SKR03", "soll", { edv: 25 });
+    const usd = {
+      ...basis,
+      supplierName: "DigitalOcean LLC",
+      supplierUstId: "",
+      category: "edv" as const,
+      currency: "USD",
+      amounts: [{ taxRate: 0 as const, net: 10_000, tax: 0 }],
+    };
+    // Ausgelesen vor dem Kurs des Monats: alle Euro-Beträge 0, die Entnahme trägt nur das Netto laut Beleg
+    const mit = await hochladen({
+      ...usd,
+      positionen: [
+        { description: "Droplet", taxRate: 0, net: 6_000 },
+        { description: "Backup", taxRate: 0, net: 4_000 },
+      ],
+    });
+    const ohne = await hochladen(usd);
+    expect((await documents.getDocument(mit))!.positionen.map((p) => [p.category, p.net, p.originalNet])).toEqual([
+      ["edv", 0, 4_500],
+      ["edv", 0, 3_000],
+      ["privatentnahme", 0, 2_500],
+    ]);
+    await sql`insert into exchange_rates (currency, month, rate, source) values ('USD', '2026-09', 1.0812, 'bmf')`;
+    const { applyPublishedRates } = await import("./kurs.ts");
+    expect(await applyPublishedRates(actor)).toBe(2);
+    // 92,49 €, davon 25 % privat wie ohne Zeilen
+    expect((await documents.getDocument(mit))!.positionen.map((p) => [p.category, p.net])).toEqual([
+      ["edv", 4_162],
+      ["edv", 2_775],
+      ["privatentnahme", 2_312],
+    ]);
+    expect(await buchen(mit)).toEqual(await buchen(ohne));
+  }, 30_000);
 
   it("Storno und Neu erfassen: die Gegenbuchung hebt jedes Konto auf, der neue Entwurf trägt dieselben Zeilen", async () => {
     await firma("SKR04", "soll", { telefon: 40 });
