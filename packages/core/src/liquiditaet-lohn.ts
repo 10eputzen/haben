@@ -127,9 +127,9 @@ function termineDanach(lauf: LohnLauf, bundesland: Bundesland | null): Termin[] 
 /**
  * Termin aus den letzten drei Läufen (`letzte`, der jüngste zuerst): derselbe Abstand zum Monat wie im letzten Lauf und
  * der Tag, zu dem die meisten passen, auch über ein Wochenende oder einen Feiertag verschoben (ein Monatsende zählt als
- * 31.). War der letzte Lauf über das Monatsende vorgezogen, kann er auch einen Tag im Monat danach meinen, mit einem Monat
- * mehr Abstand; dafür zählen die Läufe mit demselben Abstand und Tag. Bei Gleichstand das Monatsende, sonst ein Tag des
- * letzten Laufs.
+ * 31.). Ein Lauf, der über das Monatsende vorgezogen war, kann auch einen Tag im Monat danach meinen, mit einem Monat
+ * mehr Abstand: Er passt zu den Terminen mit demselben Abstand und Tag, beim letzten Lauf auch als eigener Termin. Bei
+ * Gleichstand das Monatsende, sonst ein Tag des letzten Laufs.
  */
 function festerTermin(letzte: readonly LohnLauf[], bundesland: Bundesland | null): Termin {
   const letzter = letzte[0]!;
@@ -140,7 +140,7 @@ function festerTermin(letzte: readonly LohnLauf[], bundesland: Bundesland | null
     ...[...new Set(moeglich.flatMap((m) => [...m]))].map((tag) => ({ versatz, tag })),
     ...termineDanach(letzter, bundesland).filter((t) => t.versatz > versatz),
   ];
-  const passend = (t: Termin) => (t.versatz === versatz ? moeglich.filter((m) => m.has(t.tag)) : danach.filter((d) => d.has(schluessel(t)))).length;
+  const passend = (t: Termin) => letzte.filter((_, i) => danach[i]!.has(schluessel(t)) || (t.versatz === versatz && moeglich[i]!.has(t.tag))).length;
   // Ein Termin im Folgemonat setzt einen Lauf am letzten Werktag voraus; bei Gleichstand gewinnt dann schon das Monatsende
   const imLetzten = (t: Termin) => Number(moeglich[0]!.has(t.tag));
   kandidaten.sort(
