@@ -54,6 +54,20 @@ describe("kuenftigerZahltag", () => {
     expect(kuenftigerZahltag(laeufe, 2027, 1, "BY")).toBe("2027-01-22");
   });
 
+  it("liest einen Lauf, der über das Monatsende vorgezogen war, als Zahltag im Folgemonat", () => {
+    // Lohn zum 1. des Folgemonats (§ 614 Satz 2 BGB): der 01.11.2026 ist ein Sonntag und Allerheiligen, der Oktober ging
+    // deshalb am Freitag, dem 30.10.; der 01.12.2026 ist ein Dienstag, der 01.01. Neujahr, der 04.01.2027 ein Montag
+    const laeufe = [
+      { jahr: 2026, monat: 10, zahltag: "2026-10-30" },
+      { jahr: 2026, monat: 9, zahltag: "2026-10-01" },
+      { jahr: 2026, monat: 8, zahltag: "2026-09-01" },
+    ];
+    expect(kuenftigerZahltag(laeufe, 2026, 11, "BY")).toBe("2026-12-01");
+    // Nach dem Dezember, der wegen Neujahr am 31.12. ging, bleibt der 1. des Folgemonats
+    const nachDezember = [{ jahr: 2026, monat: 12, zahltag: "2026-12-31" }, { jahr: 2026, monat: 11, zahltag: "2026-12-01" }, laeufe[0]!];
+    expect(kuenftigerZahltag(nachDezember, 2027, 1, "BY")).toBe("2027-02-01");
+  });
+
   it("hält den Abstand zum Folgemonat über den Jahreswechsel", () => {
     const letzter = { jahr: 2026, monat: 10, zahltag: "2026-11-10" };
     expect(kuenftigerZahltag([letzter], 2026, 11, "BY")).toBe("2026-12-10");
@@ -227,6 +241,24 @@ describe("lohnPosten", () => {
       { jahr: 2026, monat: 11, zahltag: "2026-11-30" },
     ];
     expect(gerechnet("2026-11-29", "2027-02-27", gewechselt, 2026, 12)).toEqual(["2026-12-31"]);
+  });
+
+  it("verliert den Lohn eines Monats nicht, wenn der letzte Lauf über das Monatsende vorgezogen war", () => {
+    // Lohn zum 1. des Folgemonats, der Oktober am 30.10.2026 (der 01.11. ist ein Sonntag): Der November kommt am 01.12.
+    const { posten } = lohnPosten({
+      ...basis(),
+      heute: "2026-11-05",
+      bis: "2026-12-31",
+      saldo: 0,
+      laeufe: [
+        { jahr: 2026, monat: 10, zahltag: "2026-10-30" },
+        { jahr: 2026, monat: 9, zahltag: "2026-10-01" },
+        { jahr: 2026, monat: 8, zahltag: "2026-09-01" },
+      ],
+      anteile: [anteil(2026, 11, 2000_00, "gerechnet")],
+      luecken: [],
+    });
+    expect(posten.map((p) => [p.datum, p.betrag, p.text])).toEqual([["2026-12-01", 2000_00, "Löhne November 2026"]]);
   });
 
   it("lässt Zahltage nach dem Horizont weg", () => {
