@@ -67,6 +67,20 @@ export async function invoiceWrittenOff(ids: string[], q: Db | Tx = db): Promise
   return new Map(rows.filter((r) => Number(r.sum) !== 0).map((r) => [r.id!, Number(r.sum)]));
 }
 
+/**
+ * Ausgebuchtes Entgelt je Rechnung: Skonto und Forderungsausfall, Gegenzeilen abgezogen. Ohne Kursdifferenz, die nur den
+ * Euro-Betrag einer bezahlten Fremdwährungsforderung ausgleicht und kein Entgelt mindert.
+ */
+export async function invoiceEntgeltWrittenOff(ids: string[], q: Db | Tx = db): Promise<Map<string, number>> {
+  if (ids.length === 0) return new Map();
+  const rows = await q
+    .select({ id: schema.writeOffs.invoiceId, sum: sql<string>`sum(${schema.writeOffs.amount})` })
+    .from(schema.writeOffs)
+    .where(and(inArray(schema.writeOffs.invoiceId, ids), inArray(schema.writeOffs.kind, ["skonto", "forderungsausfall"])))
+    .groupBy(schema.writeOffs.invoiceId);
+  return new Map(rows.map((r) => [r.id!, Number(r.sum)]));
+}
+
 /** Als Forderungsausfall ausgebuchte Beträge je Rechnung (Gegenzeilen abgezogen) */
 export async function invoiceLosses(ids: string[], q: Db | Tx = db, bis?: string): Promise<Map<string, number>> {
   if (ids.length === 0) return new Map();
