@@ -42,6 +42,8 @@ const firmaZusatzSchema = z.object({
   archiveSearch: z.boolean(),
   // Fehlt in Dateien von vor #1381
   mindestbestand: inCents(z.number().int().min(0).max(MINDESTBESTAND_MAX)).nullable().optional(),
+  // Fehlt in Dateien vor Version 9
+  liquiditaetLohn: z.boolean().nullable().optional(),
 });
 
 /** Was zu den Firmendaten gehört, aber eigene Formulare hat: persönliche Angaben, Zahlungspläne, Kundennummern, Zeichen */
@@ -63,6 +65,7 @@ export async function firmaErgaenzen(tx: Tx, company: unknown): Promise<void> {
       navLogo: firma.navLogo,
       archiveSearch: firma.archiveSearch,
       mindestbestand: firma.mindestbestand ?? null,
+      liquiditaetLohn: firma.liquiditaetLohn ?? null,
       updatedAt: new Date(),
     })
     .where(eq(schema.company.id, 1));

@@ -2479,6 +2479,13 @@
       "when": 1795889202380,
       "tag": "0353_siegel_angebote_anlagen",
       "breakpoints": true
+    },
+    {
+      "idx": 354,
+      "version": "7",
+      "when": 1795938241100,
+      "tag": "0354_liquiditaet_lohn",
+      "breakpoints": true
     }
   ]
 }
