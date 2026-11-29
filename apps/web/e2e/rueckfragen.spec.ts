@@ -269,18 +269,26 @@ test("Ausbuchung aufheben fragt mit Art und Betrag nach", async () => {
     .click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
-  const karte = page.getByRole("region", { name: "Ausbuchen" });
+  // Selten gebraucht: zugeklappt, der offene Betrag steht in der Überschrift (#2113)
+  const abschnitt = page.getByRole("region", { name: "Rest ausbuchen" });
+  await expect(abschnitt).toContainText("Offen: 595,00");
+  const betrag = abschnitt.getByLabel("Betrag");
+  await expect(betrag).toBeHidden();
+  await abschnitt.getByRole("heading", { name: "Rest ausbuchen" }).click();
   // Nicht lesbarer Betrag: Meldung am Feld, Fokus dort, nichts ausgebucht (#1270)
-  const betrag = karte.getByLabel("Betrag");
   await betrag.fill("12€50");
-  await karte.getByRole("button", { name: "Ausbuchen" }).click();
-  await expect(karte.getByText("Trag einen Betrag über 0 bis zum offenen Rest ein, etwa 595,00.")).toBeVisible();
+  await abschnitt.getByRole("button", { name: "Ausbuchen" }).click();
+  await expect(abschnitt.getByText("Trag einen Betrag über 0 bis zum offenen Rest ein, etwa 595,00.")).toBeVisible();
   await expect(betrag).toBeFocused();
-  await expect(karte.getByRole("button", { name: "Aufheben", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Ausbuchungen" })).toHaveCount(0);
   await betrag.fill("595,00");
-  await karte.getByRole("button", { name: "Ausbuchen" }).click();
+  await abschnitt.getByRole("button", { name: "Ausbuchen" }).click();
+  // Ganz ausgebucht: Das Formular entfällt, die Ausbuchung steht mit „Aufheben“ in ihrer Karte
+  const karte = page.getByRole("region", { name: "Ausbuchungen" });
   const aufheben = karte.getByRole("button", { name: "Aufheben", exact: true });
   await expect(aufheben).toBeVisible();
+  await expect(karte.getByRole("status")).toHaveText("Ausgebucht.");
+  await expect(abschnitt).toHaveCount(0);
 
   await aufheben.click();
   await faktenZeigen(page, "Art", "Betrag");
@@ -292,6 +300,12 @@ test("Ausbuchung aufheben fragt mit Art und Betrag nach", async () => {
   await aufheben.click();
   await bestaetigen(page, "Ausbuchung aufheben");
   await expect(karte.getByText("aufgehoben")).toBeVisible();
+  // Wieder offen: das Formular steht wieder da, zugeklappt und ohne die Meldung vom Ausbuchen
+  await expect(abschnitt).toContainText("Offen: 595,00");
+  await expect(betrag).toBeHidden();
+  await abschnitt.getByRole("heading", { name: "Rest ausbuchen" }).click();
+  await expect(betrag).toBeVisible();
+  await expect(page.getByText("Ausgebucht.")).toHaveCount(0);
 });
 
 test("Bankabgleich: ein fremdes Konto ausschließen fragt nach, blendet es aus und lässt sich wieder aufnehmen (#462)", async () => {

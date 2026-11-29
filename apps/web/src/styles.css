@@ -900,11 +900,11 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
    Der Beleg bleibt nur neben dem Formular stehen; darüber deckte er beim Scrollen das Formular zu */
 @media (min-width: 1201px) {
   .editor-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .editor-grid > .doc-preview, .editor-grid > .doc-image { position: sticky; top: calc(var(--below-head) + 16px); }
+  .editor-grid > .pdf-vorschau, .editor-grid > .doc-image { position: sticky; top: calc(var(--below-head) + 16px); }
 }
 @media (min-width: 1033px) {
   :where([data-nav="collapsed"]) .editor-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  :where([data-nav="collapsed"]) .editor-grid > :is(.doc-preview, .doc-image) { position: sticky; top: calc(var(--below-head) + 16px); }
+  :where([data-nav="collapsed"]) .editor-grid > :is(.pdf-vorschau, .doc-image) { position: sticky; top: calc(var(--below-head) + 16px); }
 }
 /* Vorschau der Belegeditoren (#357): angeheftet als zweite Spalte, sonst hat das Formular die volle Breite. Die
    Mindestbreiten sind FORM_MIN_WIDTH und PREVIEW_MIN_WIDTH aus lib/vorschau.ts; darunter bietet der Editor kein Anheften an */
@@ -986,7 +986,9 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 @media (min-width: 1201px) {
   .main:has(> .doc-editor) { box-sizing: border-box; min-height: 100dvh; }
   .doc-editor { flex: 1 1 0; min-height: 520px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  .doc-editor > .doc-preview, .doc-editor > .doc-image { position: static; height: 100%; max-height: none; min-height: 0; }
+  .doc-editor > .pdf-vorschau, .doc-editor > .doc-image { position: static; height: 100%; max-height: none; min-height: 0; }
+  .doc-editor > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
+  .doc-editor > .pdf-ersatz { align-self: start; }
   .doc-editor > .stack { min-height: 0; overflow-y: auto; padding-right: 4px; }
   /* Kompakter, damit mehr ohne Scrollen passt; die 44 px für Touch bleiben auf schmalen Bildschirmen */
   .doc-editor > .stack { gap: 12px; }
@@ -1004,7 +1006,9 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 @media (min-width: 1033px) {
   [data-nav="collapsed"] .main:has(> .doc-editor) { box-sizing: border-box; min-height: 100dvh; }
   :where([data-nav="collapsed"]) .doc-editor { flex: 1 1 0; min-height: 520px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  :where([data-nav="collapsed"]) .doc-editor > :is(.doc-preview, .doc-image) { position: static; height: 100%; max-height: none; min-height: 0; }
+  :where([data-nav="collapsed"]) .doc-editor > :is(.pdf-vorschau, .doc-image) { position: static; height: 100%; max-height: none; min-height: 0; }
+  :where([data-nav="collapsed"]) .doc-editor > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
+  :where([data-nav="collapsed"]) .doc-editor > .pdf-ersatz { align-self: start; }
   :where([data-nav="collapsed"]) .doc-editor > .stack { min-height: 0; overflow-y: auto; padding-right: 4px; }
   :where([data-nav="collapsed"]) .doc-editor > .stack { gap: 12px; }
   :where([data-nav="collapsed"]) .doc-editor .card { padding: 12px 16px; gap: 8px; }
@@ -1292,11 +1296,14 @@ fieldset.card > legend + * { clear: both; }
   .kpi-grid .kpi-value { font-size: 16px !important; }
 }
 
-/* Handy-Browser zeigen PDFs nicht eingebettet: dort ein Knopf statt der Vorschau */
-.pdf-open { display: none; }
+/* Gespeichertes PDF mit „PDF öffnen“ darunter (PdfVorschau, #2113): Der Rahmen lässt dem Knopf Platz im Fenster. Handy-Browser
+   zeigen PDFs nicht eingebettet: dort nur der Knopf */
+.pdf-vorschau { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pdf-vorschau > :is(.pdf-frame, .doc-preview) { height: calc(var(--viewer-height) - var(--control-h) - 8px); }
+.pdf-open { align-self: flex-start; }
 @media (max-width: 720px) {
-  .pdf-frame, iframe.doc-preview { display: none; }
-  .pdf-open { display: inline-flex; justify-content: center; width: 100%; }
+  .pdf-frame, .doc-preview:is(iframe, .pdf-vorschau > div) { display: none; }
+  .pdf-open { justify-content: center; align-self: stretch; }
 }
 
 @media (max-width: 640px) {

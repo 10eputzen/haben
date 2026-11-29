@@ -1,3 +1,4 @@
+import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import type { getDocumentDetail } from "../../../server/functions/documents.ts";
 
 export type Detail = Awaited<ReturnType<typeof getDocumentDetail>>;
@@ -5,14 +6,7 @@ export type Detail = Awaited<ReturnType<typeof getDocumentDetail>>;
 export function Preview({ doc }: { doc: Detail["document"] }) {
   const src = `/api/beleg/${doc.id}`;
   if (doc.mimeType === "application/pdf") {
-    return (
-      <>
-        <iframe className="doc-preview" src={`${src}#view=Fit`} title={`Beleg ${doc.filename}`} />
-        <a className="btn pdf-open" href={src} target="_blank" rel="noreferrer">
-          PDF öffnen
-        </a>
-      </>
-    );
+    return <PdfVorschau src={src} title={`Beleg ${doc.filename}`} rahmen="doc-preview" />;
   }
   if (doc.mimeType.startsWith("image/") && doc.mimeType !== "image/heic") {
     return <img className="doc-image" src={src} alt={`Beleg ${doc.filename}`} />;
