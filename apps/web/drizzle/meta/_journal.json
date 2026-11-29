@@ -2486,6 +2486,20 @@
       "when": 1795947158659,
       "tag": "0354_firma_postanschrift",
       "breakpoints": true
+    },
+    {
+      "idx": 355,
+      "version": "7",
+      "when": 1795955148017,
+      "tag": "0355_audit_hash_stichtag",
+      "breakpoints": true
+    },
+    {
+      "idx": 356,
+      "version": "7",
+      "when": 1795955196222,
+      "tag": "0356_hash_weggelassene_spalten",
+      "breakpoints": true
     }
   ]
 }
