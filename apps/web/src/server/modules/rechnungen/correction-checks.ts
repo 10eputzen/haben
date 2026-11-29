@@ -37,8 +37,8 @@ export async function originalProblem(original: Invoice, q: Db | Tx = db, of?: I
  * Ist ein Teil als Skonto oder Forderungsausfall ausgebucht, mindern sie höchstens bis auf diesen Teil (#2121): Die
  * Ausbuchung hat Entgelt und Umsatzsteuer dafür schon gemindert (§ 17 Abs. 1 und Abs. 2 Nr. 1 UStG), eine Korrektur
  * minderte dasselbe Entgelt ein zweites Mal und stünde als Guthaben offen, für das kein Geld geflossen ist. Verglichen
- * wird je Steuersatz in Euro, Netto und Steuer, mit den Anteilen der Ausbuchung: Mindert eine Korrektur nur einen Satz,
- * reicht ein Rest über alle Sätze nicht. Eine Kursdifferenz mindert kein Entgelt und zählt nicht.
+ * wird je Steuersatz, den die Korrektur mindert, in Euro, Netto und Steuer, mit den Anteilen der Ausbuchung, und dazu
+ * brutto über alle Sätze mit dem ausgebuchten Betrag. Eine Kursdifferenz mindert kein Entgelt und zählt nicht.
  */
 export async function reductionProblem(invoice: Invoice, original: Invoice, q: Db | Tx = db): Promise<string | null> {
   if (invoice.kind !== "korrektur") return null;
@@ -52,7 +52,9 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
     const anteil = ausgebucht.shares.find((a) => a.rate === rate) ?? { base: 0, tax: 0 };
     return stand.base < anteil.base || stand.tax < anteil.tax;
   });
-  if (ausgebucht.amount > 0 && unterAusgebucht) {
+  // Zusätzlich über alle Sätze, brutto: Bei einer Schlussrechnung kann ein unberührter Satz negativ stehen
+  const brutto = [...rest.jeSatz.values()].reduce((sum, stand) => sum + stand.base + stand.tax, 0);
+  if (ausgebucht.amount > 0 && (unterAusgebucht || brutto < ausgebucht.amount)) {
     return `${formatEuro(ausgebucht.amount)} sind als Skonto oder Forderungsausfall ausgebucht; die Korrekturen dürfen die Rechnung je Steuersatz höchstens bis auf den ausgebuchten Teil mindern. Hebe sonst zuerst die Ausbuchung auf, ein Skonto zu einer Zahlung im Bankabgleich mit deren Zuordnung, zu einer Bareinnahme mit deren Storno im Kassenbuch`;
   }
   return rest.netto === 0 ? aufgehobenProblem(original, q) : null;
