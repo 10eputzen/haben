@@ -96,7 +96,7 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
           }, "Entwurf neu berechnet.");
         }}
       >
-        <Field label="Entgelt dieses Monats (leer: Monatsgehalt)">
+        <Field label="Entgelt dieses Monats" describedBy={`entgelt-hinweis-${p.id}`}>
           {(control) => (
             <input {...control} inputMode="decimal" value={entgelt} onChange={(e) => setEntgelt(e.target.value)} placeholder={formatEuro(p.brutto)} />
           )}
@@ -108,6 +108,10 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
           Entwurf löschen
         </button>
       </form>
+      {/* Unter der Zeile statt am Feld: Feld und Knöpfe stehen unten bündig (DESIGN.md, Felder) */}
+      <p id={`entgelt-hinweis-${p.id}`} className="field-hint" style={{ margin: 0 }}>
+        Leer lassen für das Monatsgehalt
+      </p>
       {p.gegenpruefen && (
         <label className="checkbox">
           <input type="checkbox" checked={geprueft} onChange={(e) => setGeprueft(e.target.checked)} />

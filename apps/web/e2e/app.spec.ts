@@ -70,7 +70,7 @@ test("Einrichtung: Konto, Firmendaten und Rechnungsnummer", async () => {
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
   await expect(nav.getByRole("link", { name: "Pauschalen" })).toBeVisible();
   await firma.getByLabel("Rechtsform").selectOption("gmbh");
-  await expect(firma.getByLabel("Einkunftsart (für die Anlage EÜR)")).toHaveCount(0);
+  await expect(firma.getByLabel("Einkunftsart", { exact: true })).toHaveCount(0);
   await expect(firma.getByLabel("Privatanteil Telefon in %")).toHaveCount(0);
   await firma.getByRole("button", { name: "Speichern" }).click();
   await expect(nav.getByRole("link", { name: "Pauschalen" })).toHaveCount(0);
@@ -78,7 +78,7 @@ test("Einrichtung: Konto, Firmendaten und Rechnungsnummer", async () => {
   await expect(page.getByRole("button", { name: "Vom Gesellschafter" })).toBeVisible();
   await go("/einstellungen");
   await firma.getByLabel("Rechtsform").selectOption("einzelunternehmen");
-  await expect(firma.getByLabel("Einkunftsart (für die Anlage EÜR)")).toBeVisible();
+  await expect(firma.getByLabel("Einkunftsart", { exact: true })).toBeVisible();
   await firma.getByRole("button", { name: "Speichern" }).click();
   await expect(nav.getByRole("link", { name: "Pauschalen" })).toBeVisible();
 

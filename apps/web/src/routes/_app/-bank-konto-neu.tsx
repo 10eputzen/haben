@@ -62,7 +62,7 @@ export function NeuesKontoForm({
           </p>
         )}
         <Field label="Name">{(control) => <input {...control} name="name" required placeholder="N26 Business" />}</Field>
-        <Field label="IBAN">{(control) => <input {...control} name="iban" required />}</Field>
+        <Field label="IBAN">{(control) => <input {...control} name="iban" required className="mono" spellCheck={false} autoCapitalize="off" />}</Field>
         <p className="small muted" style={{ margin: 0 }}>
           PayPal, Stripe, Amazon und andere Zahlungsdienstleister:{" "}
           <button type="button" className="link-button" onClick={onZahlungsdienstleister}>

@@ -154,6 +154,8 @@ export function BankverbindungenCard({ bankverbindungen }: { bankverbindungen: R
                   {...control}
                   value={eingabe.iban}
                   className="mono"
+                  spellCheck={false}
+                  autoCapitalize="off"
                   placeholder="DE00 0000 0000 0000 0000 00"
                   onChange={(e) => setze("iban")(e.target.value.toUpperCase())}
                 />
@@ -169,7 +171,15 @@ export function BankverbindungenCard({ bankverbindungen }: { bankverbindungen: R
             </Field>
             <Field label="BIC">
               {(control) => (
-                <input {...control} value={eingabe.bic} className="mono" maxLength={11} onChange={(e) => setze("bic")(e.target.value.toUpperCase())} />
+                <input
+                  {...control}
+                  value={eingabe.bic}
+                  className="mono"
+                  spellCheck={false}
+                  autoCapitalize="off"
+                  maxLength={11}
+                  onChange={(e) => setze("bic")(e.target.value.toUpperCase())}
+                />
               )}
             </Field>
           </div>

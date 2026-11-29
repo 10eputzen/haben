@@ -82,7 +82,7 @@ export function KapgSteuern({ year, data, closed }: { year: number; data: KapgSt
           <Field label={<>Gewerbeverlust zum 31.12.{year - 1}</>} error={error("vortragGewst")}>
             {(control) => <input {...control} inputMode="decimal" value={vortragGewst} onChange={(e) => setVortragGewst(e.target.value)} placeholder="0,00" />}
           </Field>
-          <Field label="Verlustrücktrag in die Vorjahre (nur bei Verlust; leer = Verzicht)" error={error("ruecktrag")}>
+          <Field label="Verlustrücktrag in die Vorjahre" hint="Nur bei Verlust; leer heißt Verzicht auf den Rücktrag." error={error("ruecktrag")}>
             {(control) => <input {...control} inputMode="decimal" value={ruecktrag} onChange={(e) => setRuecktrag(e.target.value)} placeholder="0,00" />}
           </Field>
           {data.angaben && !data.gespeichert && (

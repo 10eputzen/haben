@@ -83,7 +83,16 @@ export function DauerbelegAllgemein({
           )}
         </Field>
         <Field label="USt-IdNr. des Lieferanten (optional)">
-          {(control) => <input {...control} value={v.supplierUstId} onChange={(e) => set({ supplierUstId: e.target.value })} maxLength={20} />}
+          {(control) => (
+            <input
+              {...control}
+              value={v.supplierUstId}
+              onChange={(e) => set({ supplierUstId: e.target.value })}
+              maxLength={20}
+              spellCheck={false}
+              autoCapitalize="off"
+            />
+          )}
         </Field>
       </div>
       <div className="form-row cols-2">
