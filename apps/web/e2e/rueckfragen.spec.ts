@@ -89,9 +89,9 @@ test("Einrichtung als GmbH, eine Rechnung im Vorjahr und zwei im laufenden", asy
   const firma = page.getByRole("form", { name: "Firmendaten" });
   await firma.getByLabel("Name", { exact: true }).fill("Nordlicht Software GmbH");
   await firma.getByLabel("E-Mail", { exact: true }).fill("rechnung@nordlicht.example");
-  await firma.getByLabel("Straße und Hausnummer").fill("Hafenallee 3");
-  await firma.getByLabel("PLZ").fill("28217");
-  await firma.getByLabel("Ort").fill("Bremen");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Straße und Hausnummer").fill("Hafenallee 3");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("PLZ").fill("28217");
+  await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Ort").fill("Bremen");
   await firma.getByLabel("Bundesland").selectOption("HB");
   await firma.getByLabel(/^Steuernummer/).fill("60/145/12345");
   await firma.getByLabel("IBAN").fill("DE89370400440532013000");

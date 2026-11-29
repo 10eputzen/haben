@@ -183,7 +183,7 @@ export const nameInTextRule: OwnInvoiceRule = ({ lines }, company) => {
 
 function nameSignal(line: TextLine, company: OwnCompany): OwnInvoiceSignal[] {
   const region = regionOf(line);
-  const withPlz = company.plz.length >= 4 && line.text.includes(company.plz);
+  const withPlz = [company.plz, company.postanschriftPlz ?? ""].some((plz) => plz.length >= 4 && line.text.includes(plz));
   if (region === "footer") return [signal("name-im-text", "own", 0.45, "Dein Firmenname steht in der Fußzeile.")];
   if (withPlz && line.top < ADDRESS_FIELD.to) return [signal("name-im-text", "own", 0.5, "Dein Firmenname steht mit deiner Anschrift in der Absenderzeile.")];
   if (region === "header") return [signal("name-im-text", "own", 0.4, "Dein Firmenname steht im Briefkopf.")];

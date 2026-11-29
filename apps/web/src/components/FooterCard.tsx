@@ -6,7 +6,6 @@ import {
   DEFAULT_FOOTER_COLUMNS,
   FOOTER_PLACEHOLDERS,
   footerIssues,
-  footerValues,
   isKapitalgesellschaft,
   LEGAL_PLACEHOLDERS,
   legalAsColumn,
@@ -19,6 +18,7 @@ import {
   MIN_FOOTER_COLUMNS,
   type FooterAlign,
   type FooterPlaceholder,
+  type FooterValues,
   type FormattedTextRun,
   type LegalInfoSource,
   type LegalPosition,
@@ -40,19 +40,18 @@ const COUNT_OPTIONS = Array.from({ length: MAX_FOOTER_COLUMNS - MIN_FOOTER_COLUM
   return { value: count, label: count, name: `${count} Spalten` };
 });
 
-type FooterSeller = Parameters<typeof footerValues>[0] & LegalInfoSource;
-
-/** Automatische Fußzeile und Registerangaben je Angabe, wie Haben sie setzt (getFooterPreview) */
+/**
+ * Automatische Fußzeile, Registerangaben je Angabe und Werte der Platzhalter, wie Haben sie setzt (getFooterPreview),
+ * mit der abweichenden Postanschrift (#923)
+ */
 export interface FooterPreview {
   automatic: string[][];
   legal: string[];
+  values: FooterValues;
 }
 
 /** Werte der Platzhalter wie auf dem Blatt: IBAN in Vierergruppen (formatIban in packages/einvoice) */
-function previewValues(seller: FooterSeller, info: ReturnType<typeof legalInfo>) {
-  const filled = footerValues({ ...seller, ...(info ? { legalInfo: info } : {}) });
-  return { ...filled, iban: filled.iban.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ") };
-}
+const previewValues = (values: FooterValues): FooterValues => ({ ...values, iban: values.iban.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ") });
 
 /** Die Vorschau zeigt die Rechnung; ihr Layout bestimmt die Stelle. Ein eigenes Layout setzt sie selbst, gezeigt wie gewählt */
 const previewStelle = (design: LetterheadDesign, stellen: readonly PflichtangabenStelle[], position: LegalPosition): PflichtangabenStelle =>
@@ -73,7 +72,7 @@ export function FooterCard({
   hints,
 }: {
   design: LetterheadDesign;
-  seller: FooterSeller;
+  seller: LegalInfoSource;
   hidden: boolean;
   preview: FooterPreview;
   hints?: LayoutHints | undefined;
@@ -89,7 +88,7 @@ export function FooterCard({
   const withPosition = { ...design, legalPosition: position };
   const issues = own ? [...footerIssues(shown), ...legalFooterIssues(shown, { kapitalgesellschaft, legalAsColumn: legalAsColumn(withPosition) })] : [];
   const inFooter = own && legalInFooter(shown);
-  const values = previewValues(seller, info);
+  const values = previewValues(preview.values);
   const noBank = own && !shown.some((text) => text.includes("{iban}"));
   const stellen = legalStellen(withPosition);
 

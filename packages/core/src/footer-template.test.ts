@@ -21,6 +21,18 @@ describe("Eigene Fußzeile", () => {
     expect(fillFooterColumn("Telefon {telefon}\nBIC {bic}\n{email}", values)).toEqual(["rechnung@example.com"]);
   });
 
+  it("setzt den Adresszusatz der Firma ein; ohne ihn fällt seine Zeile weg (#923)", () => {
+    const [vorgabe] = DEFAULT_FOOTER_COLUMNS;
+    expect(fillFooterColumn(vorgabe!, footerValues({ ...seller, adresszusatz: "c/o Musterbüro#12" }))).toEqual([
+      "Testfirma",
+      "c/o Musterbüro#12",
+      "Musterstraße 1",
+      "93047 Regensburg",
+      "rechnung@example.com",
+    ]);
+    expect(fillFooterColumn(vorgabe!, values)).toEqual(["Testfirma", "Musterstraße 1", "93047 Regensburg", "rechnung@example.com"]);
+  });
+
   it("der Kontoinhaber ist ohne eigene Angabe die Firma", () => {
     expect(values.kontoinhaber).toBe("Testfirma");
   });

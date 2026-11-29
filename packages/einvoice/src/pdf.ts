@@ -3,7 +3,7 @@ import { mitArbeitskostenHinweis } from "./arbeitskosten-hinweis.ts";
 import { join } from "node:path";
 import type { RenderJob } from "./render-protocol.ts";
 import { compileWith, getCompiler, PACKAGE_DIR } from "./typst-compiler.ts";
-import { accountHolder, collectedByDirectDebit, countryName, formatIban, paidInvoicePayment, paymentSentence, referenceMeta } from "./format.ts";
+import { accountHolder, collectedByDirectDebit, formatIban, paidInvoicePayment, paymentSentence, referenceMeta } from "./format.ts";
 import { texts, TEXTS, type Texts } from "./i18n.ts";
 import { layoutTemplate, templateInputs } from "./vorlage-eingaben.ts";
 
@@ -27,28 +27,14 @@ import {
   type Discount,
   type LegalInfo,
 } from "@haben/core";
-import type { Address, Buyer, InvoiceDocument, InvoiceDocumentLine, Letterhead, Logo } from "./types.ts";
+import type { InvoiceDocument, InvoiceDocumentLine, Letterhead, Logo } from "./types.ts";
+import { addressLines, recipientLines, senderLine } from "./anschrift.ts";
 
 const TEMPLATE = join(PACKAGE_DIR, "templates", "rechnung.typ");
 const DUNNING_TEMPLATE = join(PACKAGE_DIR, "templates", "mahnung.typ");
 const STEUERBESCHEINIGUNG_TEMPLATE = join(PACKAGE_DIR, "templates", "steuerbescheinigung.typ");
 const HINTERLEGUNG_TEMPLATE = join(PACKAGE_DIR, "templates", "hinterlegung.typ");
 const USTID_BESTAETIGUNG_TEMPLATE = join(PACKAGE_DIR, "templates", "ustid-bestaetigung.typ");
-export function addressLines(address: Address, t: Texts = TEXTS.de): string[] {
-  // Der Adresszusatz (Abteilung, c/o) steht vor der Straße (#914)
-  const lines = [...(address.adresszusatz ? [address.adresszusatz] : []), address.strasse, `${address.plz} ${address.ort}`];
-  if (address.land.toUpperCase() !== "DE") lines.push(countryName(address.land, t.countryLocale).toUpperCase());
-  return lines;
-}
-
-/**
- * Empfängerblock aller Belege, eine Zeile je Eintrag: Name des Käufers, bei einem Ansprechpartner „z. Hd. …“ (#424),
- * dann die Anschrift. Die Zeile kommt als Eintrag im Feld `recipient` bei jeder Vorlage an, auch bei eigenen.
- */
-export function recipientLines(buyer: Buyer, t: Texts = TEXTS.de): string[] {
-  return [buyer.name, ...(buyer.ansprechpartner ? [t.attention(buyer.ansprechpartner.name)] : []), ...addressLines(buyer, t)];
-}
-
 /** Spaltenköpfe und Seitenzahl für das Template; bei Bruttopreisen steht in der letzten Spalte der Bruttobetrag */
 export function templateLabels(t: Texts, gross = false) {
   return {
@@ -126,7 +112,7 @@ export function documentPdfData(
   return {
     author: seller.name,
     labels: templateLabels(t, gross),
-    senderLine: [seller.name, seller.strasse, `${seller.plz} ${seller.ort}`].join(" · "),
+    senderLine: senderLine(seller),
     recipient: recipientLines(buyer, t),
     ...itemNumberColumn(doc.lines, doc.options),
     lines: doc.lines.map((line) => ({

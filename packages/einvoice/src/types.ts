@@ -27,7 +27,7 @@ export interface Address {
   ort: string;
   /** ISO 3166-1 alpha-2, z. B. "DE" */
   land: string;
-  /** Adresszusatz (Abteilung, c/o, Gebäude), beim Käufer BT-51 bzw. in der Lieferanschrift BT-76; leer = keiner (#914) */
+  /** Adresszusatz (Abteilung, c/o, Gebäude): beim Käufer BT-51 bzw. in der Lieferanschrift BT-76 (#914), beim Verkäufer BT-36 (#923); leer = keiner */
   adresszusatz?: string;
 }
 

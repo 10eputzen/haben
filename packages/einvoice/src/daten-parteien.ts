@@ -57,6 +57,8 @@ export function sellerParty(doc: InvoiceDocument, outOfScope: boolean): Invoice[
       ...(sellerIds.length > 0 ? { "cac:PartyIdentification": sellerIds } : {}),
       "cac:PostalAddress": {
         "cbc:StreetName": seller.strasse,
+        // Adresszusatz der Firma (c/o), BT-36 „Seller address line 2“ (#923)
+        ...(seller.adresszusatz ? { "cbc:AdditionalStreetName": seller.adresszusatz } : {}),
         "cbc:CityName": seller.ort,
         "cbc:PostalZone": seller.plz,
         "cac:Country": { "cbc:IdentificationCode": seller.land.toUpperCase() },

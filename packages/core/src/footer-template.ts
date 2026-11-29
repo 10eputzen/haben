@@ -3,7 +3,21 @@ import { type FormattedTextRun, parseTextFormatting } from "./text-format.ts";
 
 /** Eigene Fußzeile der Belege (#113): Spalten als Text mit Platzhaltern und Auszeichnungen, gleich für PDF und Vorschau */
 
-const CONTACT_PLACEHOLDERS = ["firma", "strasse", "plz", "ort", "email", "telefon", "bank", "kontoinhaber", "iban", "bic", "steuernummer", "ustid"] as const;
+const CONTACT_PLACEHOLDERS = [
+  "firma",
+  "adresszusatz",
+  "strasse",
+  "plz",
+  "ort",
+  "email",
+  "telefon",
+  "bank",
+  "kontoinhaber",
+  "iban",
+  "bic",
+  "steuernummer",
+  "ustid",
+] as const;
 
 /** Pflichtangaben einer GmbH oder UG nach § 35a Abs. 1 GmbHG, je Angabe ein Platzhalter (#1651); Regeln in footer-legal.ts */
 export const LEGAL_PLACEHOLDERS = ["rechtsform", "sitz", "registergericht", "registernummer", "geschaeftsfuehrung", "aufsichtsratsvorsitz"] as const;
@@ -20,13 +34,15 @@ export const MAX_FOOTER_LINES = 5;
 export const MAX_FOOTER_TEXT = 400;
 
 export const DEFAULT_FOOTER_COLUMNS: readonly string[] = [
-  "{firma}\n{strasse}\n{plz} {ort}\n{email}",
+  "{firma}\n{adresszusatz}\n{strasse}\n{plz} {ort}\n{email}",
   "{bank}\nIBAN {iban}\nBIC {bic}",
   "Steuernummer {steuernummer}\nUSt-IdNr. {ustid}",
 ];
 
 interface FooterSeller {
   name: string;
+  /** Adresszusatz der Firma (c/o), leer = keiner; ohne ihn fällt die Zeile weg (#923) */
+  adresszusatz?: string;
   strasse: string;
   plz: string;
   ort: string;
@@ -58,6 +74,7 @@ export function legalFooterValues(info: LegalInfo | undefined): Record<LegalPlac
 export function footerValues(seller: FooterSeller): FooterValues {
   return {
     firma: seller.name,
+    adresszusatz: seller.adresszusatz ?? "",
     strasse: seller.strasse,
     plz: seller.plz,
     ort: seller.ort,

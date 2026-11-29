@@ -35,6 +35,18 @@ export const companySchema = z
       .trim()
       .regex(/^(\d{5})?$/, "PLZ hat fünf Ziffern"),
     ort: z.string().trim().max(100),
+    /**
+     * Abweichende Postanschrift (#923), etwa c/o bei einem Dienstleister oder ein Postfach (UStAE 14.5 Abs. 2): steht auf den
+     * Belegen statt der Anschrift oben; ELSTER, Lohn und Bescheinigungen nehmen immer die. Fehlt = unverändert.
+     */
+    postanschriftAdresszusatz: z.string().trim().max(100).optional(),
+    postanschriftStrasse: z.string().trim().max(200).optional(),
+    postanschriftPlz: z
+      .string()
+      .trim()
+      .regex(/^(\d{5})?$/, "PLZ hat fünf Ziffern")
+      .optional(),
+    postanschriftOrt: z.string().trim().max(100).optional(),
     email: z.union([z.literal(""), z.string().trim().pipe(z.email("Keine gültige E-Mail-Adresse").max(320))]),
     steuernummer: z.string().trim().max(20),
     ustId: z.union([
@@ -121,6 +133,11 @@ export const companySchema = z
   .refine((c) => privatZulaessig(c.rechtsform) || Object.values(c.privateShares).every((share) => !share), {
     message: "Privatanteile gibt es nur im Einzelunternehmen",
     path: ["privateShares"],
+  })
+  // Eine halbe Postanschrift stünde auf jeder Rechnung falsch: ganz oder gar nicht (CHECK company_postanschrift_ganz)
+  .refine((c) => new Set([c.postanschriftStrasse, c.postanschriftPlz, c.postanschriftOrt].map(Boolean)).size === 1, {
+    message: "Abweichende Postanschrift: Straße, PLZ und Ort angeben oder alle drei leer lassen",
+    path: ["postanschriftStrasse"],
   })
   .superRefine((c, ctx) => {
     const problem = c.skonto ? skontoProblem(c.skonto, c.paymentTermDays) : null;

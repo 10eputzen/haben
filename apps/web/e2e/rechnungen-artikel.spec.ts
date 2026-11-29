@@ -561,9 +561,9 @@ test("Absenderzeile: in der Vorschau von Rechnung und Angebot ganz zu sehen, lan
   const firmendaten = async (name: string, strasse: string, plz: string, ort: string) => {
     await go("/einstellungen");
     await firma.getByLabel("Name", { exact: true }).fill(name);
-    await firma.getByLabel("Straße und Hausnummer").fill(strasse);
-    await firma.getByLabel("PLZ").fill(plz);
-    await firma.getByLabel("Ort").fill(ort);
+    await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Straße und Hausnummer").fill(strasse);
+    await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("PLZ").fill(plz);
+    await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Ort").fill(ort);
     await firma.getByRole("button", { name: "Speichern" }).click();
     await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
     await page.waitForLoadState("networkidle");
