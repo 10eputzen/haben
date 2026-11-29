@@ -153,6 +153,7 @@ async function history(year: number) {
       form: schema.annualSubmissions.form,
       kind: schema.annualSubmissions.kind,
       ok: schema.annualSubmissions.ok,
+      createdAt: schema.annualSubmissions.createdAt,
     })
     .from(schema.annualSubmissions)
     .where(eq(schema.annualSubmissions.year, year))
@@ -164,7 +165,11 @@ export async function kapgErklaerungen(year: number, today: string) {
   const g = await grundlagen(year, today);
   if (!g) return null;
   const sent = await history(year);
-  const istGesendet = (form: KapgForm) => sent.some((h) => h.form === form && h.kind === "send" && h.ok);
+  // Wann die Erklärung übermittelt wurde, wie bei der Umsatzsteuer, sonst null
+  const gesendet = (form: KapgForm) => {
+    const sendung = sent.find((h) => h.form === form && h.kind === "send" && h.ok);
+    return sendung ? { createdAt: sendung.createdAt } : null;
+  };
   const { angaben, gespeichert } = await kapgErklaerungAngaben(year);
   const bereit: Bereit | null = g.steuern && g.steuerAngaben ? { ...g, steuern: g.steuern, steuerAngaben: g.steuerAngaben } : null;
   const s = bereit?.steuern;
@@ -174,12 +179,12 @@ export async function kapgErklaerungen(year: number, today: string) {
     closed: g.closed,
     kst: {
       issues: issuesFor("kst", year, g),
-      sent: istGesendet("kst"),
+      sent: gesendet("kst"),
       werte: bereit ? kstBerechnung(kstInput(year, bereit, true, "")) : null,
     },
     gewst: {
       issues: issuesFor("gewst", year, g),
-      sent: istGesendet("gewst"),
+      sent: gesendet("gewst"),
       werte: s ? { gewinn: s.einkommen, gewerbeertrag: s.gewerbeertrag, messbetrag: s.messbetrag, gewst: s.gewst } : null,
     },
   };

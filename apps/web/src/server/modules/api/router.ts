@@ -115,7 +115,7 @@ const apiActor = (access: Pick<McpAccess, "tokenId" | "clientName">) => `api:${a
 /** Ab hier ist das Token gültig: Rate, Recht, Body, Handler */
 async function authorized(route: ApiRoute, access: McpAccess, params: Record<string, string>, request: Request, url: URL): Promise<ApiResult> {
   if (!hasScope(access.scopes, route.scope)) {
-    return fail("forbidden", `Diesem Token fehlt das Recht „${route.scope}“. In Haben unter Einstellungen → KI-Assistenten und API ein Token damit anlegen.`);
+    return fail("forbidden", `Diesem Token fehlt das Recht „${route.scope}“. In Haben unter Einstellungen › KI-Assistenten und API ein Token damit anlegen.`);
   }
   const body = await readBody(route, request);
   if ("failure" in body) return body.failure;
@@ -149,7 +149,7 @@ async function dispatch(request: Request): Promise<ApiResult> {
   if (!access) {
     return fail(
       "unauthorized",
-      "Kein gültiges API-Token. In Haben unter Einstellungen → KI-Assistenten und API anlegen und als Authorization: Bearer … senden.",
+      "Kein gültiges API-Token. In Haben unter Einstellungen › KI-Assistenten und API anlegen und als Authorization: Bearer … senden.",
       {
         headers: { "WWW-Authenticate": 'Bearer realm="haben"' },
       },

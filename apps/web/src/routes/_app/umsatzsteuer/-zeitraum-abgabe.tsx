@@ -7,7 +7,8 @@ import { ElsterSubmit } from "../../../components/ElsterSubmit.tsx";
 import { MeinElsterWerte } from "../../../components/MeinElsterWerte.tsx";
 import { AbgabeVermerken } from "../../../components/umsatzsteuer/AbgabeVermerken.tsx";
 import { UstvaZahlung } from "../../../components/umsatzsteuer/UstvaZahlung.tsx";
-import { ablaufSchritt, ergebnisSatz, VoranmeldungAblauf } from "../../../components/umsatzsteuer/VoranmeldungAblauf.tsx";
+import { Ablauf } from "../../../components/Ablauf.tsx";
+import { ablaufSchritt, ergebnisSatz, VORANMELDUNG_SCHRITTE } from "../../../components/umsatzsteuer/voranmeldung-ablauf.ts";
 import { elsterNotice, zahllastFakt, type ElsterKind } from "../../../lib/elster.ts";
 import { errorMessage } from "../../../lib/format.ts";
 import type { Notice } from "../../../lib/use-action.ts";
@@ -114,7 +115,9 @@ export function ZeitraumAblauf({
     ausgeglichen: !data.posten.some((p) => p.offen > 0),
   });
   return (
-    <VoranmeldungAblauf
+    <Ablauf
+      label="Ablauf der Voranmeldung"
+      schritte={VORANMELDUNG_SCHRITTE}
       schritt={schritt}
       satz={locked || data.current?.berichtigt || !anmeldbar(data) || !werteGueltig ? null : ergebnisSatz(shown.kz83, data.dueDate, data.today)}
     />

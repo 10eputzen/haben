@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BESTAETIGEN_HOECHSTENS, ersteMarkierbare, umschalten } from "./bestaetigen-grenze.ts";
+import { BESTAETIGEN_HOECHSTENS, ersteMarkierbare, markierenText, umschalten } from "./bestaetigen-grenze.ts";
 
 describe("Grenze der Sammelbestätigung (#1440)", () => {
   it("Alle markieren setzt bei mehr Vorschlägen als erlaubt genau die ersten 200", () => {
@@ -30,5 +30,16 @@ describe("Grenze der Sammelbestätigung (#1440)", () => {
     const weniger = umschalten(voll, "u0");
     expect(weniger.voll).toBe(false);
     expect(weniger.markiert.size).toBe(BESTAETIGEN_HOECHSTENS - 1);
+  });
+});
+
+describe("Text zum Markieren aller Vorschläge (#2108)", () => {
+  it("steht bei einem Vorschlag in der Einzahl", () => {
+    expect(markierenText(1)).toBe("Den Vorschlag markieren");
+  });
+
+  it("nennt mehrere mit Zahl und über der Grenze die ersten", () => {
+    expect(markierenText(3)).toBe("Alle 3 Vorschläge markieren");
+    expect(markierenText(250)).toBe(`Die ersten ${BESTAETIGEN_HOECHSTENS} von 250 Vorschlägen markieren`);
   });
 });

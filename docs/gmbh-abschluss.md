@@ -52,6 +52,16 @@ Unter **Buchhaltung › Jahresabschluss** zeigt Haben für eine GmbH oder UG Bil
 
 Unterjährig zeigt die [BWA](bwa.md#bwa-für-gmbh-und-ug) dieselben Erfolgskonten als Kurzfristige Erfolgsrechnung nach DATEV-Form 01, mit Zinsen, neutralen Posten und Steuern vom Einkommen und Ertrag in eigenen Zeilen.
 
+Oben auf der Seite steht der Ablauf in fünf Schritten, darunter der nächste Schritt mit Link zu seinem Abschnitt:
+
+1. **Offene Punkte klären:** was unter **Offene Punkte** den Abschluss sperrt.
+2. **Steuern:** Hebesatz und Verlustvorträge speichern, dann die [Steuerrückstellungen](#körperschaft--und-gewerbesteuer-gmbh-und-ug) buchen. Fehlen die Angaben nach dem Abschluss, ist dieser Schritt wieder dran; „Abschließen“ bleibt erledigt.
+3. **Abschließen**, sobald die Steuerberatung den Abschluss freigegeben hat.
+4. **E-Bilanz senden** ([unten](#e-bilanz-gmbh-und-ug)). Der Satz nennt schon hier die Frist der Hinterlegung: Gibt die Steuerberatung die E-Bilanz ab, bleibt der Ablauf bei diesem Schritt stehen.
+5. **Hinterlegen** beim Unternehmensregister ([unten](#hinterlegung-beim-unternehmensregister-gmbh-und-ug)). Ob hinterlegt ist, weiß Haben nicht: Der Schritt bekommt keinen Haken, der Satz nennt die Frist.
+
+Nach dem Abschluss verlinkt der Satz auch die [Ausschüttung](#gewinnausschüttung-gmbh-und-ug). Sie folgt dem Feststellungsbeschluss und ist kein eigener Schritt.
+
 Die Salden sind die der [Saldenliste](buchhaltung.md#die-seite-konten) zum 31.12., mit Vortrag. Das Jahresergebnis steht im Eigenkapital. Ein Konto des Umlaufvermögens mit Haben-Saldo (überzogene Bank, Umsatzsteuer-Zahllast) steht unter den Verbindlichkeiten, eine Verbindlichkeit mit Soll-Saldo (der Gesellschafter schuldet der GmbH) im Umlaufvermögen.
 
 **Zuordnung der Konten:** Jedes Konto gehört nach seinem Kontenbereich zu einem Posten (`packages/core/src/hgb.ts`). Die Bereiche sind aus dem DATEV-Kontenrahmen 2026 erzeugt (SKR03 Art.-Nr. 11174, SKR04 Art.-Nr. 11175): je Konto der Bilanz- bzw. GuV-Posten, den DATEV in der linken Spalte nennt, verdichtet auf die Ebene der Kleinstkapitalgesellschaft. Nennt DATEV zwei Posten („Sonstige Verbindlichkeiten oder Sonstige Vermögensgegenstände“), gilt der zweite bei umgekehrtem Saldo: Die überzogene Bank steht unter den Verbindlichkeiten, „Umsatzsteuer nicht fällig“ mit Haben-Saldo unter den Steuerrückstellungen, mit Soll-Saldo unter den sonstigen Vermögensgegenständen, das Gesellschafter-Verrechnungskonto je nach Saldo unter den Verbindlichkeiten oder Forderungen. Anlagevermögen gibt es nur in Klasse 0; gleichnamige Posten in Klasse 1 sind Umlaufvermögen. Erhaltene Anzahlungen, die DATEV offen von den Vorräten absetzt (SKR03 1722, SKR04 1190), stehen mit negativem Betrag im Umlaufvermögen; abgeführte Gewinne (Gewinngemeinschaft, Gewinnabführungsvertrag, stille Beteiligung) sind sonstige Aufwendungen. Jedes Konto, das Haben selbst bebucht, hat einen Posten. Keinen Posten haben Sonderposten und die Konten der Ergebnisverwendung (Einstellungen in Rücklagen, Ertrag aus Kapitalherabsetzung, Ausschüttung), die nach dem Jahresergebnis stehen; solche Konten und nicht ausgeglichene Vortragskonten (9000) nennt die Seite unter **Offene Punkte**, statt sie still wegzulassen.
@@ -84,7 +94,7 @@ Fehler im abgeschlossenen Jahr korrigiert ihr im laufenden Jahr, wie es das Hand
 
 Eine Kleinstkapitalgesellschaft (§ 267a HGB) muss ihren Jahresabschluss nicht offenlegen, sondern kann nur die Bilanz beim Unternehmensregister hinterlegen (§ 326 Abs. 2 HGB). Dritte sehen sie dann nur auf Antrag und gegen Gebühr. Die Frist endet ein Jahr nach dem Bilanzstichtag, für 2025 also am 31.12.2026 (§ 325 Abs. 1a HGB); wer sie versäumt, riskiert ein Ordnungsgeld (§ 335 HGB).
 
-Auf der Seite **Jahresabschluss** eines vergangenen Jahres erstellt Haben dafür unter **Hinterlegung beim Unternehmensregister** die Bilanz als PDF. Die Seite nennt die Frist und weist darauf hin, solange das Jahr nicht abgeschlossen ist: Hinterlegt wird erst, wenn die Steuerberatung den Abschluss freigegeben hat, die Gesellschafter ihn festgestellt haben und das Jahr in Haben abgeschlossen ist. Danach ändert keine Buchung mehr die Zahlen.
+Auf der Seite **Jahresabschluss** eines vergangenen Jahres erstellt Haben dafür unter **Hinterlegung beim Unternehmensregister** die Bilanz als PDF. Die Seite nennt die Frist und weist darauf hin, solange das Jahr nicht abgeschlossen ist: Hinterlegt wird erst, wenn die Steuerberatung den Abschluss freigegeben hat, die Gesellschafter ihn festgestellt haben und das Jahr in Haben abgeschlossen ist. Danach ändert keine Buchung mehr die Zahlen. Was auf dem Blatt steht und was das Register dafür berechnet, steht zugeklappt unter **Was hinterlegt wird und was es kostet**.
 
 **Was auf dem Blatt steht** (`packages/core/src/hinterlegung.ts`):
 

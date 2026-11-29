@@ -241,7 +241,7 @@ function VerrechnenFormular({ daten, v, action, abbrechen }: { daten: Daten; v: 
       </Field>
       <Field label="Betrag" hint={v.moeglich > 0 ? `höchstens ${formatEuro(v.moeglich)}` : undefined} error={v.pruefung.error("betrag")}>
         {(control) => (
-          <input {...control} className="mono" inputMode="decimal" value={v.betrag} onChange={(e) => v.setBetrag(e.target.value)} placeholder="0,00" />
+          <input {...control} className="amount" inputMode="decimal" value={v.betrag} onChange={(e) => v.setBetrag(e.target.value)} placeholder="0,00" />
         )}
       </Field>
       <Field label="Tag der Aufrechnung" hint="verrechnet wird an diesem Tag, nicht rückwirkend" error={v.pruefung.error("datum")}>

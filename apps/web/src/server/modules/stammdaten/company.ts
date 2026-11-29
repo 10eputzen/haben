@@ -341,6 +341,12 @@ export async function setMindestbestand(actor: string, mindestbestand: Cents | n
   await withActor(actor, (tx) => tx.update(schema.company).set({ mindestbestand, updatedAt: new Date() }).where(eq(schema.company.id, 1)));
 }
 
+/** Lohn in der Liquiditätsvorschau (#1381): null = automatisch, true bzw. false ausdrücklich */
+export async function setLiquiditaetLohn(actor: string, liquiditaetLohn: boolean | null): Promise<void> {
+  await loadCompany();
+  await withActor(actor, (tx) => tx.update(schema.company).set({ liquiditaetLohn, updatedAt: new Date() }).where(eq(schema.company.id, 1)));
+}
+
 export type Einrichtung = typeof schema.einrichtung.$inferSelect;
 
 /** Fragen zur Einrichtung und Bereiche (#266); null ohne Zeile, also vor dem ersten Speichern und bei Instanzen von vor dem Update */

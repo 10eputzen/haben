@@ -152,7 +152,7 @@ export function PaymentPlanFields({
                       <span className="plan-share">
                         <input
                           {...control}
-                          className="mono"
+                          className="amount"
                           inputMode="decimal"
                           value={row.value}
                           aria-label={`Anteil Zahlung ${n} in ${row.kind === "prozent" ? "Prozent" : "Euro"}`}

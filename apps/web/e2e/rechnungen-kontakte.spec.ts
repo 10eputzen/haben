@@ -342,9 +342,9 @@ test("DATEV-Personenkonten: die Steuerberatung liest auf ihrer Startseite, warum
   await stb.goto(await link.inputValue());
   await stb.getByLabel("Name").fill("Kanzlei Personenkonten");
   await stb.getByLabel("E-Mail").fill("personenkonten@example.com");
-  await stb.getByLabel("Passwort (mindestens 12 Zeichen)").fill("kanzlei-passwort-e2e");
+  await stb.getByLabel("Passwort").fill("kanzlei-passwort-e2e");
   await stb.getByRole("button", { name: "Zugang anlegen" }).click();
-  await stb.getByRole("button", { name: "Später" }).click();
+  await stb.getByRole("link", { name: "Später" }).click();
   await stb.waitForURL(/\/steuerberatung$/);
 
   // Debitor 10002 ist noch nicht festgeschrieben: Der Export lehnt ab, und die Steuerberatung liest den Grund
@@ -593,7 +593,7 @@ test("Kunden im Rechnungsentwurf anlegen, ohne die Eingaben zu verlieren (#330)"
   const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await neuenKontaktOeffnen(page);
   await expect(dialog).toBeVisible();
-  await randImDialog(dialog, [dialog.getByLabel("Name oder Firma"), dialog.getByRole("button", { name: "Kontakt anlegen" })]);
+  await randImDialog(dialog, [dialog.getByLabel("Name oder Firma"), dialog.getByRole("button", { name: "Kunden anlegen" })]);
   await expect(dialog.getByLabel("Kunde", { exact: true })).toBeChecked();
   await expect(dialog.getByLabel("Lieferant", { exact: true })).not.toBeChecked();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
@@ -603,7 +603,7 @@ test("Kunden im Rechnungsentwurf anlegen, ohne die Eingaben zu verlieren (#330)"
   await neuenKontaktOeffnen(page);
   await dialog.getByLabel("Name oder Firma").fill("Dialogkunde GmbH");
   await dialog.getByLabel("Ort").fill("Bremen");
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).toHaveValue("Dialogkunde GmbH · Bremen");
   await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Workshop Barrierefreiheit");
@@ -639,7 +639,7 @@ test("Rechnungsentwurf: Kunden im Dialog anlegen speichert den Entwurf nicht mit
     await dialog.getByLabel("Name oder Firma").fill("Dialogkunde Süd GmbH");
     await dialog.getByLabel("Ort").fill("Passau");
     const aufrufe = serverAufrufe(page);
-    await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+    await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
     await expect(dialog).toBeHidden();
     await aufrufe.fertig();
     // Der neue Kunde steht im Feld, die Änderung bleibt ungespeichert
@@ -677,7 +677,7 @@ test("Kontakt: Schnellanlage und Bearbeiten speichern auch zugeklappte Weitere A
   await dialog.getByLabel("Stufe 1: Frist in Tagen").fill("10");
   await dialog.getByText("Weitere Angaben").click();
   await expect(dialog.locator("details.weitere-angaben")).toHaveJSProperty("open", false);
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
 
   await go("/kontakte");
@@ -858,7 +858,7 @@ test("Wiederkehrende Rechnung: Kunde suchen, ohne Kunde nicht speicherbar, neuen
   await expect(dialog.getByLabel("Name oder Firma")).toHaveValue("Vorlagenkunde GmbH");
   await expect(dialog.getByLabel("Kunde", { exact: true })).toBeChecked();
   await dialog.getByLabel("Ort").fill("Bremen");
-  await dialog.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
   await expect(kunde).toHaveValue("Vorlagenkunde GmbH · Bremen");
   await expect(page.getByLabel("Bezeichnung")).toHaveValue("Wartungsvertrag Test");
@@ -1059,6 +1059,11 @@ test("Connector per OAuth (#96): registrieren, im Browser zustimmen, lesen und i
   await go("/einstellungen?bereich=ki");
   await zugang.click();
   await expect(zugang).toBeChecked();
+
+  // Lehnt Haben die Anfrage ab (unbekannter Client), führt die Karte trotzdem weiter (DESIGN.md, Seiten ohne Navigation)
+  await go("/oauth/autorisieren?response_type=code&client_id=unbekannt");
+  await expect(page.getByRole("alert")).toContainText("Dieser Client ist in Haben nicht registriert.");
+  await expect(page.locator(".auth-card .actions").getByRole("link", { name: "Zur Übersicht" })).toBeVisible();
 
   const metadaten = (await (await page.request.get("/.well-known/oauth-authorization-server")).json()) as Record<string, string>;
   const ressource = (await (await page.request.get("/.well-known/oauth-protected-resource")).json()) as { resource: string };

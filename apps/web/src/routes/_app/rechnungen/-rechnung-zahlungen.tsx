@@ -198,7 +198,7 @@ function RestAusbuchen({ invoiceId, open, today, action }: { invoiceId: string; 
             {(control) => <input {...control} type="date" value={date} onChange={(e) => setDate(e.target.value)} required />}
           </Field>
           <Field label="Betrag" error={pruefung.error("betrag")}>
-            {(control) => <input {...control} className="mono" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />}
+            {(control) => <input {...control} className="amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />}
           </Field>
         </div>
         <NoticeBanner notice={action.notice} />

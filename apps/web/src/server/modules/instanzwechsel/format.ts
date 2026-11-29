@@ -20,4 +20,6 @@ export const SETTINGS_EXPORT_FORMAT = "haben-einstellungen";
 // neuen Instanz also keine (companySchema in stammdaten/company.ts).
 // 10: Zahlungssatz und Schlusssatz in den Firmendaten (#1211). Eine ältere Datei hat keine; die Firma behält ihre, in einer
 // neuen Instanz also die Vorgabe (companySchema in stammdaten/company.ts).
-export const SETTINGS_EXPORT_VERSION = 10;
+// 11: Schalter „Lohn in der Liquiditätsvorschau“ in den Firmendaten (#1381). Eine ältere Datei hat keinen; die Firma bekommt
+// „automatisch“ (firmaErgaenzen in stammdaten/uebernahme.ts).
+export const SETTINGS_EXPORT_VERSION = 11;

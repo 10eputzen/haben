@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { hashPassword } from "better-auth/crypto";
 import postgres from "postgres";
 import { APP_RUNNING_LOCK } from "./app-lock.ts";
+import { PASSWORT_MIN } from "../../lib/passwort.ts";
 
 export interface LocalOwnerRequest {
   userId: string;
@@ -13,7 +14,7 @@ export interface LocalOwnerRequest {
 
 /** Offline-Betreiberfunktion: erhält die Konto-ID, SSO-Zuordnungen und sämtliche Buchhaltungsdaten. */
 export async function prepareLocalOwner(client: postgres.Sql, request: LocalOwnerRequest) {
-  if (request.password !== undefined && request.password.length < 12) throw new Error("Das Passwort muss mindestens 12 Zeichen haben.");
+  if (request.password !== undefined && request.password.length < PASSWORT_MIN) throw new Error(`Das Passwort muss mindestens ${PASSWORT_MIN} Zeichen haben.`);
   const passwordHash = request.password === undefined ? null : await hashPassword(request.password);
   return client.begin(async (tx) => {
     const [lock] = await tx`select pg_try_advisory_xact_lock(${APP_RUNNING_LOCK}) as free`;

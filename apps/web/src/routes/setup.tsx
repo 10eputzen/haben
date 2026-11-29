@@ -1,8 +1,11 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { AuthKarte } from "../components/AuthKarte.tsx";
+import { KontoFelder, kontoFehler, LEERES_KONTO, PasskeyAngebot } from "../components/KontoFelder.tsx";
 import { SsoSignIn } from "../components/SsoSignIn.tsx";
 import { authClient } from "../lib/auth-client.ts";
 import { errorMessage } from "../lib/format.ts";
+import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { Field } from "../components/Field.tsx";
 
@@ -26,18 +29,28 @@ function SetupPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [setupCode, setSetupCode] = useState("");
+  const [konto, setKonto] = useState(LEERES_KONTO);
+  const {
+    form,
+    error: fieldError,
+    check,
+  } = useSubmitCheck({
+    setupCode: setupCode.trim() === "" ? "Gib den Einrichtungscode ein." : null,
+    ...kontoFehler(konto),
+  });
 
   async function createAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    if (!check()) return;
     setBusy(true);
     setError(null);
     try {
       const { error } = await authClient.signUp.email({
-        name: String(form.get("name")),
-        email: String(form.get("email")),
-        password: String(form.get("password")),
-        fetchOptions: { headers: { "x-haben-setup-code": String(form.get("setupCode")) } },
+        name: konto.name.trim(),
+        email: konto.email.trim(),
+        password: konto.password,
+        fetchOptions: { headers: { "x-haben-setup-code": setupCode.trim() } },
       });
       if (error) setError(error.message ?? "Konto konnte nicht angelegt werden.");
       else await router.invalidate();
@@ -63,67 +76,69 @@ function SetupPage() {
     }
   }
 
+  const fehler = error && (
+    <p className="field-error" role="alert">
+      {error}
+    </p>
+  );
+
+  if (state.oidc.only) {
+    return (
+      <AuthKarte titel="Haben einrichten">
+        <p className="muted">
+          Haben nutzt ausschließlich {state.oidc.name}. Die erste Anmeldung eines Mitglieds der Inhaber-Gruppe richtet Haben ein; danach entstehen Zugänge
+          automatisch bei der ersten Anmeldung. Ein Einrichtungscode, Passwort oder Passkey wird nicht gebraucht.
+        </p>
+        <SsoSignIn name={state.oidc.name} label={`Mit ${state.oidc.name} einrichten`} />
+        {fehler}
+      </AuthKarte>
+    );
+  }
+  if (state.user) {
+    return (
+      <AuthKarte titel="Passkey einrichten">
+        <PasskeyAngebot spaeter="/einrichtung" onAdd={addPasskey} busy={busy} />
+        {fehler}
+      </AuthKarte>
+    );
+  }
   return (
-    <main className="auth-page">
-      <div className="card auth-card">
-        <div className="brand" style={{ color: "var(--ink)", padding: 0 }}>
-          <span className="brand-mark">H</span>Haben
-        </div>
-        {state.oidc.only ? (
-          <>
-            <h1 style={{ fontSize: 24 }}>Haben einrichten</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              Haben nutzt ausschließlich {state.oidc.name}. Die erste Anmeldung eines Mitglieds der Inhaber-Gruppe richtet Haben ein; danach entstehen Zugänge
-              automatisch bei der ersten Anmeldung. Ein Einrichtungscode, Passwort oder Passkey wird nicht gebraucht.
-            </p>
-            <SsoSignIn name={state.oidc.name} label={`Mit ${state.oidc.name} einrichten`} />
-          </>
-        ) : state.user ? (
-          <>
-            <h1 style={{ fontSize: 24 }}>Passkey einrichten</h1>
-            <p className="muted">
-              Mit einem Passkey meldest du dich künftig mit Fingerabdruck, Gesicht oder PIN deines Geräts an, ohne Passwort. Das Passwort bleibt als
-              Rückfallebene.
-            </p>
-            <button type="button" className="btn btn-primary" onClick={addPasskey} disabled={busy}>
-              Passkey hinzufügen
-            </button>
-            <button type="button" className="btn" onClick={() => router.navigate({ to: "/einrichtung" })}>
-              Später
-            </button>
-          </>
-        ) : (
-          <form className="stack" onSubmit={createAccount}>
-            <h1 style={{ fontSize: 24 }}>Haben einrichten</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              Haben hat genau ein Konto. Nach dem Anlegen richtest du einen Passkey ein: Anmelden mit Fingerabdruck, Gesicht oder PIN deines Geräts.
-            </p>
-            <Field label="Einrichtungscode" describedBy="setup-code-hint">
-              {(control) => <input {...control} name="setupCode" required autoComplete="off" spellCheck={false} />}
-            </Field>
-            <p id="setup-code-hint" className="field-hint">
+    <AuthKarte titel="Haben einrichten">
+      <form ref={form} className="stack" onSubmit={createAccount} noValidate>
+        <p className="muted">
+          Haben hat genau ein Konto. Nach dem Anlegen richtest du einen Passkey ein: Anmelden mit Fingerabdruck, Gesicht oder PIN deines Geräts.
+        </p>
+        <Field
+          label="Einrichtungscode"
+          error={fieldError("setupCode")}
+          hint={
+            <>
               Den Code hat, wer Haben installiert hat. Er steht beim Start im Log des Servers.{" "}
               <a href={CODE_DOCS} target="_blank" rel="noreferrer">
                 So findest du ihn
               </a>
               .
-            </p>
-            <Field label="Name">{(control) => <input {...control} name="name" required autoComplete="name" />}</Field>
-            <Field label="E-Mail">{(control) => <input {...control} name="email" type="email" required autoComplete="email" />}</Field>
-            <Field label="Passwort (mindestens 12 Zeichen)">
-              {(control) => <input {...control} name="password" type="password" required minLength={12} autoComplete="new-password" />}
-            </Field>
-            <button type="submit" className="btn btn-primary" disabled={busy}>
-              Konto anlegen
-            </button>
-          </form>
-        )}
-        {error && (
-          <p className="field-error" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-    </main>
+            </>
+          }
+        >
+          {(control) => (
+            <input
+              {...control}
+              name="setupCode"
+              value={setupCode}
+              onChange={(e) => setSetupCode(e.target.value)}
+              required
+              autoComplete="off"
+              spellCheck={false}
+            />
+          )}
+        </Field>
+        <KontoFelder konto={konto} onChange={setKonto} error={fieldError} />
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          Konto anlegen
+        </button>
+      </form>
+      {fehler}
+    </AuthKarte>
   );
 }
