@@ -222,7 +222,13 @@ describe.skipIf(!testDatabaseUrl)("Erklärungen der GmbH (Postgres)", () => {
         await abschluss.closeYear(actor, 2025, today);
         expect((await send()).ok).toBe(true);
         await expect(send()).rejects.toThrow("schon übermittelt");
-        expect((await erklaerung.kapgErklaerungen(2025, today))?.kst.sent).toBe(true);
+        // Der Stand nennt den Zeitpunkt der erfolgreichen Sendung; eine abgelehnte Sendung zählt nicht als übermittelt (#2115)
+        await sql`insert into annual_submissions (form, year, kind, ok, code, message, figures, request_xml, response_xml, server_response_xml, created_at)
+          values ('gewst', 2025, 'send', false, 610301202, 'abgelehnt', '{}', '', '', '', '2026-01-05T09:00:00Z')`;
+        const [gesendet] = await sql`select to_json(created_at) #>> '{}' as zeit from annual_submissions where form = 'kst' and kind = 'send' and ok`;
+        const nachSendung = await erklaerung.kapgErklaerungen(2025, today);
+        expect(nachSendung?.kst.sent).toEqual({ createdAt: new Date(gesendet!.zeit) });
+        expect(nachSendung?.gewst.sent).toBeNull();
 
         // 2026 übernimmt Anteilseigner und Verträge aus 2025, kennt das Formular aber noch nicht
         const folge = await erklaerung.kapgErklaerungen(2026, "2027-02-10");

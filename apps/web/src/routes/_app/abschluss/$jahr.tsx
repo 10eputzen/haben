@@ -2,6 +2,7 @@ import { currentYear } from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { AbschlussAblauf } from "../../../components/abschluss/AbschlussAblauf.tsx";
 import { BilanzGuv } from "../../../components/BilanzGuv.tsx";
 import { Ebilanz } from "../../../components/Ebilanz.tsx";
 import { EricHinweis } from "../../../components/EricHinweis.tsx";
@@ -87,6 +88,7 @@ function Report({ data }: { data: Kapitalgesellschaft }) {
 
   return (
     <div className="stack" style={{ gap: 24 }}>
+      <AbschlussAblauf data={data} />
       <div className="banner banner-info" role="note">
         <Icon name="info" />
         <span>

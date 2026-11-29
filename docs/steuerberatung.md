@@ -35,7 +35,7 @@ Einladungen gibt es im Standardmodus. Im SSO-Modus entsteht der Zugang ohne Einl
 
 1. Unter **Einstellungen › Sicherheit › Zugänge** eine Bezeichnung eintragen, etwa den Namen der Kanzlei, und **Einladungslink erzeugen**.
 2. Den Link kopieren und der Steuerberatung auf einem sicheren Weg schicken. Haben zeigt ihn nur dieses eine Mal; gespeichert ist nur ein Hash.
-3. Die Steuerberatung öffnet den Link, trägt Name, E-Mail und ein Passwort mit mindestens 12 Zeichen ein und legt den Zugang an. Danach kann sie einen Passkey hinzufügen und meldet sich künftig damit an.
+3. Die Steuerberatung öffnet den Link, trägt Name, E-Mail und ein Passwort mit mindestens 12 Zeichen ein und legt den Zugang an. Danach kann sie einen Passkey hinzufügen und meldet sich künftig damit an. Ist im Browser noch jemand angemeldet, etwa du beim Ausprobieren des Links, bietet die Seite erst **Abmelden** an.
 
 Ein Link gilt **einmal** und **72 Stunden**. Ist er abgelaufen oder verloren, erzeugst du einen neuen; einen offenen Link ziehst du mit **Zurückziehen** zurück. Wer den Link hat, kann damit den Zugang anlegen. Ohne Einladung legt niemand ein Konto an: Der Einrichtungscode gilt nur für das erste Konto, und Haben lehnt jede Registrierung ohne gültige Einladung ab.
 

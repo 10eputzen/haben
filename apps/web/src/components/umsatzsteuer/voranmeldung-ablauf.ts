@@ -1,8 +1,8 @@
 import { formatEuro } from "@haben/core";
 import { formatDate } from "../../lib/format.ts";
-import { Icon } from "../Icon.tsx";
 
-const SCHRITTE = ["Zahlen prüfen", "Abgeben", "Zahlen"] as const;
+/** Die Schritte der Voranmeldung für `Ablauf` (#1253) */
+export const VORANMELDUNG_SCHRITTE = ["Zahlen prüfen", "Abgeben", "Zahlen"] as const;
 
 type Schritt = 1 | 2 | 3;
 
@@ -38,28 +38,4 @@ export function ablaufSchritt({
 }): Schritt | null {
   if (locked) return ausgeglichen ? null : 3;
   return gespeichert && !geaendert ? 2 : 1;
-}
-
-/** Leiste „Zahlen prüfen · Abgeben · Zahlen“ mit dem Ergebnis darunter (#1253); erledigte Schritte tragen Haken und Wort, nicht nur Farbe */
-export function VoranmeldungAblauf({ schritt, satz }: { schritt: Schritt | null; satz: string | null }) {
-  return (
-    <section className="card ablauf" aria-label="Ablauf der Voranmeldung">
-      <ol className="ablauf-schritte">
-        {SCHRITTE.map((name, index) => {
-          const nummer = index + 1;
-          const erledigt = schritt === null || nummer < schritt;
-          return (
-            <li key={name} aria-current={nummer === schritt ? "step" : undefined} className={erledigt ? "ablauf-erledigt" : undefined}>
-              <span className="ablauf-marke" aria-hidden="true">
-                {erledigt ? <Icon name="check" size={12} /> : nummer}
-              </span>
-              {name}
-              {erledigt && <span className="visually-hidden"> (erledigt)</span>}
-            </li>
-          );
-        })}
-      </ol>
-      {satz && <p className="ablauf-satz">{satz}</p>}
-    </section>
-  );
 }

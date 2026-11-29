@@ -6,7 +6,8 @@ import { HANDY } from "./kopfzeile.ts";
 /*
  * Liquiditätsvorschau (#1381) mit den Daten aus app.spec.ts (offene Rechnungen, Dauerbeleg Miete): über den Link der Auswertungen
  * öffnen, Horizont umschalten, einen Zeitraum aufklappen und von einem Posten zu seiner Quelle springen, Überfälliges mit Status
- * und eigentlichem Termin, überfällige Forderungen ausblenden; Mindestbestand einstellen mit Hinweis, Linie und Aufgabe in der Übersicht.
+ * und eigentlichem Termin, überfällige Forderungen ausblenden; Mindestbestand einstellen mit Hinweis, Linie und Aufgabe in der Übersicht;
+ * Lohn in der Vorschau einschalten, vom Posten in den Monat der Abrechnung springen.
  */
 
 test.use({ storageState: SESSION });
@@ -83,7 +84,7 @@ test.describe("Mindestbestand", () => {
     const feld = page.getByRole("textbox", { name: "Mindestbestand" });
     if ((await feld.inputValue()) !== "") {
       await feld.fill("");
-      await page.getByRole("button", { name: "Speichern", exact: true }).click();
+      await page.getByRole("region", { name: "Mindestbestand" }).getByRole("button", { name: "Speichern", exact: true }).click();
       await expect(page.getByText("Mindestbestand entfernt.")).toBeVisible();
     }
     await page.close();
@@ -158,5 +159,58 @@ test.describe("Mindestbestand", () => {
     await page.getByLabel("Horizont").selectOption("12m");
     await expect(hinweis).toBeVisible();
     await expect(karte.getByText("bleibt im gewählten Horizont darüber")).toHaveCount(0);
+  });
+});
+
+/*
+ * Lohn (#1381): app.spec.ts rechnet für Jonas den laufenden Monat nur als Entwurf ab, mit Zahltag am Monatsende. Automatisch
+ * zählt Lohn erst mit einer festgeschriebenen Abrechnung; der Schalter auf „An“ nimmt den Entwurf auf.
+ */
+test.describe("Lohn in der Vorschau", () => {
+  test.describe.configure({ mode: "serial" });
+  const automatisch = async (page: import("@playwright/test").Page) => {
+    const karte = page.getByRole("region", { name: "Lohn in der Vorschau" });
+    if ((await karte.getByLabel("Lohn in der Vorschau").inputValue()) === "auto") return;
+    await karte.getByLabel("Lohn in der Vorschau").selectOption("auto");
+    await karte.getByRole("button", { name: "Speichern" }).click();
+    await expect(karte.getByRole("status")).toHaveText("Gespeichert. Die Vorschau rechnet ohne Löhne.");
+  };
+  test.afterAll(async ({ browser }) => {
+    const page = await browser.newPage({ storageState: SESSION });
+    await page.goto("/auswertungen/liquiditaet", { waitUntil: "networkidle" });
+    await automatisch(page);
+    await page.close();
+  });
+
+  test("Entwurf zählt erst mit „An“, mit Link in den Monat der Abrechnung; zurück auf Automatisch", async ({ page }) => {
+    const heute = new Date();
+    const monat = `${heute.toLocaleString("de-DE", { month: "long" })} ${heute.getFullYear()}`;
+    await page.goto("/auswertungen/liquiditaet?horizont=12m");
+    const karte = page.getByRole("region", { name: "Lohn in der Vorschau" });
+    const wahl = karte.getByLabel("Lohn in der Vorschau");
+    await expect(wahl).toHaveValue("auto");
+    await expect(wahl.locator("option:checked")).toHaveText("Automatisch (jetzt aus)");
+    const erster = page.getByRole("table", { name: "Liquiditätsvorschau 12 Monate" }).locator("a[aria-expanded]").first();
+    await erster.click();
+    const lohnLink = page.getByRole("link", { name: `Löhne ${monat}` });
+    const lohn = page.locator(".liq-posten").locator(lohnLink);
+    await expect(page.locator(".liq-posten")).toBeVisible();
+    await expect(lohn).toHaveCount(0);
+
+    await wahl.selectOption("an");
+    await karte.getByRole("button", { name: "Speichern" }).click();
+    await expect(karte.getByRole("status")).toHaveText("Gespeichert. Die Vorschau rechnet mit den Löhnen.");
+    if ((await erster.getAttribute("aria-expanded")) !== "true") await erster.click();
+    const zeile = page.locator(".liq-posten tr").filter({ has: lohnLink });
+    await expect(zeile).toContainText("erwartet");
+    await expect(zeile).toContainText("501,28");
+    expect(await axeVerstoesse(page)).toEqual([]);
+    await lohn.click();
+    await expect(page).toHaveURL(new RegExp(`/lohn\\?jahr=${heute.getFullYear()}&monat=${heute.getMonth() + 1}$`));
+    await expect(page.getByRole("link", { name: "Jonas Aushilfe", exact: true })).toBeVisible();
+
+    await page.goto("/auswertungen/liquiditaet?horizont=12m");
+    await automatisch(page);
+    await expect(page.locator(".liq-posten a[href^='/lohn']")).toHaveCount(0);
   });
 });

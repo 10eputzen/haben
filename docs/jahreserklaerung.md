@@ -11,9 +11,9 @@ Unter **Jahreserklärung** berechnet Haben für ein abgeschlossenes Jahr die **U
 
 Die Seite zeigt je Erklärung Hinweise, die Summen und einen eigenen Bereich zum Übermitteln. Bei der Umsatzsteuererklärung sind das die Umsatzsteuer, das Vorauszahlungssoll und die Abschlusszahlung bzw. Erstattung, bei der Anlage EÜR die Summe der Betriebseinnahmen und -ausgaben und der Gewinn. Die einzelnen Zeilen mit Kennzahl bzw. Feldkennung stehen eingeklappt hinter **Zeilen anzeigen**. Ohne Jahr in der Adresse öffnet sie das Vorjahr.
 
-Neben dem Titel steht der Stand der Abgabe: „Übermittelt“ mit dem Datum der Sendung, „Außerhalb abgegeben“ mit dem Tag aus dem Vermerk oder „Noch nicht übermittelt“, bei der Umsatzsteuererklärung eines Kleinunternehmers ab 2024 „Keine Erklärung nötig“. Bei der Einkommensteuererklärung steht ohne Übermittlung und ohne Vermerk „Nicht aus Haben übermittelt“; senden lässt sie sich trotzdem über den Kasten **Einkommensteuererklärung übermitteln**.
+Neben dem Titel steht der Stand der Abgabe: „Übermittelt“ mit dem Datum der Sendung, „Außerhalb abgegeben“ mit dem Tag aus dem Vermerk oder „Noch nicht übermittelt“, bei der Umsatzsteuererklärung eines Kleinunternehmers ab 2024 „Keine Erklärung nötig“. Bei der Einkommensteuererklärung steht ohne Übermittlung und ohne Vermerk „Nicht aus Haben übermittelt“; senden lässt sie sich trotzdem über den Kasten **Einkommensteuererklärung übermitteln**. Bei der Körperschaft- und der Gewerbesteuererklärung steht neben dem Titel nur „Übermittelt“ mit Datum, sonst nichts.
 
-Oben auf der Seite stehen die Erklärungen in der Reihenfolge, in der sie anstehen: Umsatzsteuer, Anlage EÜR, Einkommensteuer. Zu jeder gehört eine kurze Angabe, woher sie ihre Zahlen hat, der Stand als Pille und der Betrag, sofern ein Vermerk ihn festhält. Die Namen verlinken auf ihren Abschnitt.
+Oben auf der Seite stehen die Erklärungen in der Reihenfolge, in der sie anstehen: Umsatzsteuer, Anlage EÜR, Einkommensteuer, bei einer GmbH oder UG Umsatzsteuer, Körperschaftsteuer, Gewerbesteuer. Zu jeder gehört eine kurze Angabe, woher sie ihre Zahlen hat, der Stand als Pille und der Betrag, sofern ein Vermerk ihn festhält. Die Namen verlinken auf ihren Abschnitt.
 
 Darunter steht **Nächster Schritt:** mit der ersten Erklärung, die weder übermittelt noch als abgegeben vermerkt ist:
 
@@ -22,7 +22,7 @@ Darunter steht **Nächster Schritt:** mit der ersten Erklärung, die weder über
 - Die Umsatzsteuererklärung nennt er nicht für Jahre ab 2024, in denen du am 31.12. Kleinunternehmer bist; du gibst sie dann nicht mehr ab (§ 18 Abs. 3 UStG, wie in den [Fristen](fristen.md)).
 - Sind alle geschuldeten Erklärungen übermittelt oder vermerkt, steht dort, dass alle abgegeben sind; sonst, dass Haben keinen Schritt kennt.
 
-Eine Zeile mit Links zu **Belege von ELSTER** und **Verlauf** schließt den Kasten ab. Bei einer GmbH oder UG gibt es stattdessen eine Sprungleiste zu Umsatz-, Körperschaft- und Gewerbesteuer, den Angaben und dem Verlauf.
+Eine Zeile mit Links zu **Belege von ELSTER** und **Verlauf** schließt den Kasten ab, bei einer GmbH oder UG zu den **Angaben** und zum **Verlauf**.
 
 Bei einer GmbH oder UG zeigt die Seite die Umsatzsteuererklärung, die [Körperschaftsteuererklärung und die Gewerbesteuererklärung](#körperschaft--und-gewerbesteuererklärung-gmbh-und-ug); Anlage EÜR und Einkommensteuer gibt es für eine Kapitalgesellschaft nicht, und der Server lehnt ihre Übermittlung ab. Bilanz, GuV und E-Bilanz stehen unter [Jahresabschluss](gmbh-abschluss.md#e-bilanz-gmbh-und-ug).
 

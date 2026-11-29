@@ -30,6 +30,7 @@ export const LIQUIDITAET_QUELLEN = {
   sondervorauszahlung: "Sondervorauszahlung",
   vorauszahlung: "Vorauszahlung",
   darlehen: "Darlehen",
+  lohn: "Lohn",
 } as const;
 export type LiquiditaetsQuelle = keyof typeof LIQUIDITAET_QUELLEN;
 

@@ -26,6 +26,34 @@ test.afterAll(() => {
   expect(pageErrors).toEqual([]);
 });
 
+test("Ersteinrichtung leer abgeschickt: Fehler an jedem Feld statt der Blase des Browsers, Fokus auf dem ersten (#2105)", async () => {
+  await gehe(page, "/");
+  // Die Grenze steht vorher als Hinweis am Passwort, nicht im Feldnamen
+  await expect(page.getByLabel("Passwort", { exact: true })).toHaveAccessibleDescription("Mindestens 12 Zeichen");
+  await page.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(page.getByLabel("Einrichtungscode")).toBeFocused();
+  for (const [feld, fehler] of [
+    ["Einrichtungscode", /Gib den Einrichtungscode ein\.$/],
+    ["Name", /^Gib deinen Namen ein\.$/],
+    ["E-Mail", /^Gib deine E-Mail-Adresse ein\.$/],
+    ["Passwort", /^Mindestens 12 Zeichen Gib ein Passwort ein\.$/],
+  ] as const) {
+    await expect(page.getByLabel(feld, { exact: true }), feld).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByLabel(feld, { exact: true }), feld).toHaveAccessibleDescription(fehler);
+  }
+  // Ein zu kurzes Passwort und eine Adresse ohne @ meldet die Seite selbst; was stimmt, verliert den Fehler
+  await page.getByLabel("Einrichtungscode").fill("irgendein-code");
+  await page.getByLabel("Name").fill(USER.name);
+  await page.getByLabel("E-Mail").fill("max.mustermann");
+  await page.getByLabel("Passwort").fill("zu-kurz");
+  await expect(page.getByLabel("Name")).not.toHaveAttribute("aria-invalid");
+  await page.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(page.getByLabel("E-Mail")).toBeFocused();
+  await expect(page.getByLabel("E-Mail")).toHaveAccessibleDescription(/gültige E-Mail-Adresse/);
+  await expect(page.getByLabel("Passwort")).toHaveAccessibleDescription(/Das Passwort braucht mindestens 12 Zeichen\.$/);
+  await expect(page).toHaveURL(/\/setup$/);
+});
+
 test("Ersteinrichtung fragt Rechtsform und Bereiche, „weiß ich nicht“ erinnert auf der Übersicht", async () => {
   await gehe(page, "/");
   // Der Hinweis am Code sagt, wer ihn hat, und führt zur Anleitung
@@ -38,7 +66,7 @@ test("Ersteinrichtung fragt Rechtsform und Bereiche, „weiß ich nicht“ erinn
   await page.getByLabel(/Passwort/).fill(USER.password);
   await page.getByRole("button", { name: "Konto anlegen" }).click();
   await expect(page.getByText(/Mit einem Passkey meldest du dich künftig mit Fingerabdruck, Gesicht oder PIN deines Geräts an/)).toBeVisible();
-  await page.getByRole("button", { name: "Später" }).click();
+  await page.getByRole("link", { name: "Später" }).click();
   await page.waitForURL("**/einrichtung");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Haben einrichten");
   await expect(page.getByText(/bei „Weiß ich nicht“ bleibt die bisherige Angabe, die Übersicht fragt später nach\.$/)).toBeVisible();

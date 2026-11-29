@@ -299,9 +299,9 @@ test("DATEV-Personenkonten: die Steuerberatung liest auf ihrer Startseite, warum
   await stb.goto(await link.inputValue());
   await stb.getByLabel("Name").fill("Kanzlei Personenkonten");
   await stb.getByLabel("E-Mail").fill("personenkonten@example.com");
-  await stb.getByLabel("Passwort (mindestens 12 Zeichen)").fill("kanzlei-passwort-e2e");
+  await stb.getByLabel("Passwort").fill("kanzlei-passwort-e2e");
   await stb.getByRole("button", { name: "Zugang anlegen" }).click();
-  await stb.getByRole("button", { name: "Später" }).click();
+  await stb.getByRole("link", { name: "Später" }).click();
   await stb.waitForURL(/\/steuerberatung$/);
 
   // Debitor 10002 ist noch nicht festgeschrieben: Der Export lehnt ab, und die Steuerberatung liest den Grund
@@ -1016,6 +1016,11 @@ test("Connector per OAuth (#96): registrieren, im Browser zustimmen, lesen und i
   await go("/einstellungen?bereich=ki");
   await zugang.click();
   await expect(zugang).toBeChecked();
+
+  // Lehnt Haben die Anfrage ab (unbekannter Client), führt die Karte trotzdem weiter (DESIGN.md, Seiten ohne Navigation)
+  await go("/oauth/autorisieren?response_type=code&client_id=unbekannt");
+  await expect(page.getByRole("alert")).toContainText("Dieser Client ist in Haben nicht registriert.");
+  await expect(page.locator(".auth-card .actions").getByRole("link", { name: "Zur Übersicht" })).toBeVisible();
 
   const metadaten = (await (await page.request.get("/.well-known/oauth-authorization-server")).json()) as Record<string, string>;
   const ressource = (await (await page.request.get("/.well-known/oauth-protected-resource")).json()) as { resource: string };

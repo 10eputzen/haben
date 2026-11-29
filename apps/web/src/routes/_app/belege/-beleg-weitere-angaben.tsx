@@ -96,8 +96,9 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
             </>
           )}
           Beträge unten in {currencyCode || "der Fremdwährung"}, wie auf dem Beleg. Haben rechnet sie mit dem Kurs in Euro um und bucht nur Euro. Lässt du den
-          Kurs leer, nimmt Haben den Umsatzsteuer-Umrechnungskurs des BMF für den Monat der Leistung, ohne Leistungszeitraum, bei einer Leistung nach dem
-          Belegdatum und beim innergemeinschaftlichen Erwerb für den Monat des Belegdatums (§ 16 Abs. 6 UStG), sobald er veröffentlicht ist
+          Kurs leer, nimmt Haben den Umsatzsteuer-Umrechnungskurs des BMF für den Monat der Leistung, ohne Leistungszeitraum oder bei einer Leistung nach dem
+          Belegdatum für den Monat des Belegdatums, beim innergemeinschaftlichen Erwerb für den Monat, in dem die Erwerbsteuer entsteht (§ 16 Abs. 6 UStG),
+          sobald er veröffentlicht ist
           {data.tageskurs ? "; mit gestattetem Tageskurs trägst du Kurs und Kursdatum ein" : ""}. Bei § 13b und beim innergemeinschaftlichen Erwerb wird die
           Steuer aus dem umgerechneten Netto berechnet.
         </span>

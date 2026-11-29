@@ -85,6 +85,16 @@ function QuelleLink({ posten, rolle }: { posten: LiquiditaetsPosten; rolle: stri
       );
     case "sondervorauszahlung":
       return ziel("/umsatzsteuer") ? <Link to="/umsatzsteuer">{text}</Link> : text;
+    case "lohn": {
+      // Der Monat der Abrechnungen („2026-11“); ohne Monat das, was aus früheren Zeiträumen offen ist
+      if (!ziel("/lohn")) return text;
+      if (!id) return <Link to="/lohn">{text}</Link>;
+      return (
+        <Link to="/lohn" search={{ jahr: Number(id.slice(0, 4)), monat: Number(id.slice(5, 7)) }}>
+          {text}
+        </Link>
+      );
+    }
     case "darlehen":
       // Die Rate kennt Haben nur aus dem Bankabgleich; die Seite der Darlehen zeigt Bestand und Konto
       return ziel("/darlehen") ? <Link to="/darlehen">{text}</Link> : text;

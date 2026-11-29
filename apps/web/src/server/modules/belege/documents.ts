@@ -620,16 +620,18 @@ export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
   const vorsteuerAnteil = abziehbarerAnteil(company, doc.vorsteuerAnteil);
   const wirksameBetraege = amounts.map((a) => ({ ...a, vorsteuerAnteil: abziehbarerAnteil(company, a.vorsteuerAnteil ?? vorsteuerAnteil) }));
   const vorsteuerAbzug = wirksameBetraege.some((a) => a.vorsteuerAnteil > 0);
-  await pruefeBuchungsreife(tx, doc, amounts, positionen, company, wirksameBetraege);
+  // Bei § 13b und Erwerb über die Bank der Tag, an dem die Steuer entsteht (#2137, #2139), wenn sich an ihm buchen lässt;
+  // vor der Prüfung, die die Anlage an diesem Tag prüft; ohne Belegdatum lehnt die Prüfung ab
+  const wunschtag = doc.documentDate ? belegBuchungstag(doc) : null;
+  const tag = wunschtag && wunschtag !== doc.documentDate && (await datumGesperrt(tx, company, wunschtag)) ? doc.documentDate : wunschtag;
+  await pruefeBuchungsreife(tx, doc, amounts, positionen, company, wirksameBetraege, tag);
+  const buchungstag = tag!;
 
   // Je Satz die Beträge vom Beleg übernehmen, nicht nachrechnen: die Steuer steht auf der Rechnung.
   const totals = belegSummen(doc, amounts);
   const asset = belegKategorie(positionen) === "anlage" ? doc.asset : null;
   const lines = belegZeilen(doc, wirksameBetraege, positionen, company, vorsteuerAnteil, await loadOwnAccountNumbers(tx));
   const now = new Date();
-  // Bei § 13b über die Bank der Tag, an dem die Steuer entsteht (#2137), wenn sich an ihm buchen lässt
-  const wunschtag = belegBuchungstag(doc);
-  const buchungstag = wunschtag !== doc.documentDate && (await datumGesperrt(tx, company, wunschtag)) ? doc.documentDate! : wunschtag;
   const entryId = await post(tx, company, {
     date: buchungstag,
     description: `Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
@@ -663,10 +665,11 @@ export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
       kind: asset.kind,
       method: asset.method,
       account: assetAccount(asset.kind, asset.method, company.kontenrahmen),
-      acquisitionDate: doc.documentDate!,
+      // Mit der Buchung, damit Anlagenkonto und Anlagenverzeichnis im selben Jahr stehen (Erwerb mit später Rechnung, #2139)
+      acquisitionDate: buchungstag,
       // Nicht abziehbare Vorsteuer gehört zu den Anschaffungskosten (§ 9b Abs. 1 EStG).
       cost: totals.net + wirksameBetraege.reduce((sum, a) => sum + a.tax - abziehbareSteuer(a.tax, a.vorsteuerAnteil), 0),
-      ...documentAssetMethod(asset, doc.documentDate!),
+      ...documentAssetMethod(asset, buchungstag),
       documentId: id,
     });
   }

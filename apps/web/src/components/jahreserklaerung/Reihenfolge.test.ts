@@ -111,6 +111,44 @@ describe("Reihenfolge", () => {
   });
 });
 
+describe("Reihenfolge der GmbH (#2115)", () => {
+  const kapgOffen = { sent: null, issues: [] };
+  const kapgGesendet = { sent: { createdAt: "2026-05-04T10:00:00Z" }, issues: [] };
+  const kapgFehler = { sent: null, issues: [{ tone: "fehler", text: "Hebesatz und Verlustvorträge fehlen; sie stehen beim Jahresabschluss." }] };
+  const gmbh = (ust: object, kst: object, gewst: object) => ({ ust, kapg: { kst, gewst } }) as unknown as Data;
+  const html = (data: Data) => renderToStaticMarkup(createElement(Reihenfolge, { data }));
+
+  it("nummeriert Umsatz-, Körperschaft- und Gewerbesteuer, ohne EÜR und Einkommensteuer", () => {
+    const markup = html(gmbh(gesendet, kapgOffen, kapgOffen));
+    const ust = markup.indexOf('href="#ust"');
+    const kst = markup.indexOf('href="#kst"');
+    const gewst = markup.indexOf('href="#gewst"');
+    expect(ust).toBeGreaterThan(-1);
+    expect(kst).toBeGreaterThan(ust);
+    expect(gewst).toBeGreaterThan(kst);
+    expect(markup).not.toContain('href="#euer"');
+    expect(markup).not.toContain('href="#est"');
+    expect(markup).toContain("Übermittelt am 01.03.2026");
+    expect(markup.match(/Noch nicht übermittelt/g)).toHaveLength(2);
+    expect(markup).toContain('Nächster Schritt:</strong> <a href="#kst">Körperschaftsteuer prüfen und übermitteln</a>');
+  });
+
+  it("verlangt bei einem Fehler zuerst die Hinweise und meldet am Ende alle drei abgegeben", () => {
+    expect(html(gmbh(gesendet, kapgGesendet, kapgFehler))).toContain('<a href="#gewst">Hinweise zur Gewerbesteuer klären</a>');
+    const fertig = html(gmbh(gesendet, kapgGesendet, kapgGesendet));
+    expect(fertig).toContain("Übermittelt am 04.05.2026");
+    expect(fertig).toContain("Alle drei Erklärungen sind abgegeben.");
+    expect(fertig).not.toContain("Nächster Schritt");
+  });
+
+  it("führt zu den Angaben und zum Verlauf, nicht zu den Belegen von ELSTER", () => {
+    const markup = html(gmbh(offen, kapgOffen, kapgOffen));
+    expect(markup).toContain('href="#kapg-angaben"');
+    expect(markup).toContain('href="#verlauf"');
+    expect(markup).not.toContain('href="#vast"');
+  });
+});
+
 // Dieselbe Pille steht neben dem Titel der Umsatzsteuererklärung, auch bei GmbH und UG; sie bekommt den ganzen Teil der Daten
 describe("SentPill", () => {
   const html = (teil: object) => renderToStaticMarkup(createElement(SentPill, { teil } as never));

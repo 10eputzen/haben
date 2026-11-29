@@ -400,7 +400,7 @@ Vor dem Buchen müssen Lieferant, Belegdatum und Kategorie (oder eine stimmige [
 - **Wann:** beim Öffnen, also auch nach dem Auslesen einer E-Rechnung oder mit der KI, und kurz nach jeder Eingabe in Lieferant oder Rechnungsnummer, schon vor dem Speichern.
 - **Keine Dublette:** ein Beleg ohne Rechnungsnummer, die Belege desselben [Dauerbelegs](#dauerbelege) (sie tragen jeden Monat die Vertrags- oder Kundennummer), eine Gutschrift zu einer Rechnung mit derselben Nummer und ein stornierter Beleg, auch am stornierten Beleg selbst.
 
-Beim Buchen legt Haben einen Buchungssatz mit dem Belegdatum an, bei § 13b über die Bank mit dem Tag, an dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)), schreibt ihn fest und sperrt den Beleg. Ab dann lehnen Datenbank-Trigger jede Änderung am Beleg, an seinen Beträgen und an seiner Aufteilung ab.
+Beim Buchen legt Haben einen Buchungssatz mit dem Belegdatum an, bei § 13b und innergemeinschaftlichem Erwerb über die Bank mit dem Tag, an dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)), schreibt ihn fest und sperrt den Beleg. Ab dann lehnen Datenbank-Trigger jede Änderung am Beleg, an seinen Beträgen und an seiner Aufteilung ab.
 
 Beispiel: Softwarelizenz über 100,00 € netto zu 19 %, über das Geschäftskonto bezahlt:
 
@@ -512,7 +512,7 @@ Im [Bankabgleich](bank.md#zuordnen) geht es genauso: Nach dem vollständigen Zuo
 
 ## Vorsteuer in der Voranmeldung
 
-Die Vorsteuer eines gebuchten Belegs zählt im Monat seines **Belegdatums**, auch bei Ist-Versteuerung; Ausnahmen (Leistungsdatum nach dem Belegdatum, Gutschrift „erstattet bereits Bezahltes“) und Herleitung stehen unter [Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66); § 13b über die Bank zählt im Monat, in dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)). Ungebuchte Belege zählen nicht, die [Vorprüfung](umsatzsteuer.md#vorprüfung) weist darauf hin. Ein Storno zählt mit umgekehrtem Vorzeichen am Datum seiner Gegenbuchung (siehe [Stornieren und neu erfassen](#stornieren-und-neu-erfassen)).
+Die Vorsteuer eines gebuchten Belegs zählt im Monat seines **Belegdatums**, auch bei Ist-Versteuerung; Ausnahmen (Leistungsdatum nach dem Belegdatum, Gutschrift „erstattet bereits Bezahltes“) und Herleitung stehen unter [Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66); § 13b und innergemeinschaftlicher Erwerb über die Bank zählen im Monat, in dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)). Ungebuchte Belege zählen nicht, die [Vorprüfung](umsatzsteuer.md#vorprüfung) weist darauf hin. Ein Storno zählt mit umgekehrtem Vorzeichen am Datum seiner Gegenbuchung (siehe [Stornieren und neu erfassen](#stornieren-und-neu-erfassen)).
 
 ## Stornieren und neu erfassen
 
@@ -587,8 +587,8 @@ Für die Auswertungen zählt die Verrechnung wie eine Zahlung, und zwar am Tag d
 
 ## Grenzen
 
-- Fremdwährung: Die Zahlung kennt Haben für den Kurs nicht. Wird vor der Leistung gezahlt, nennt § 16 Abs. 6 UStG den Monat der Zahlung; Haben nimmt den Monat der Leistung oder, wenn sie nach dem Belegdatum liegt, den Belegmonat. Liegt die Leistung nach dem Belegdatum und wird erst danach gezahlt, nimmt Haben ebenfalls den Belegmonat statt des Leistungsmonats. Beim innergemeinschaftlichen Erwerb gilt immer der Belegmonat. Siehe [Fremdwährung](belege-ausland.md#fremdwährung).
-- § 13b im Monat, in dem die Steuer entsteht, nur bei Belegen über die Bank; bar oder privat bezahlte Belege zählen nach Belegdatum, auch wenn die Steuer früher entstanden ist ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)).
+- Fremdwährung: Die Zahlung kennt Haben für den Kurs nicht. Wird vor der Leistung gezahlt, nennt § 16 Abs. 6 UStG den Monat der Zahlung; Haben nimmt den Monat der Leistung oder, wenn sie nach dem Belegdatum liegt, den Belegmonat. Liegt die Leistung nach dem Belegdatum und wird erst danach gezahlt, nimmt Haben ebenfalls den Belegmonat statt des Leistungsmonats. Beim innergemeinschaftlichen Erwerb nennt § 16 Abs. 6 UStG keinen eigenen Monat; Haben nimmt den Monat, in dem die Erwerbsteuer entsteht. Siehe [Fremdwährung](belege-ausland.md#fremdwährung).
+- § 13b und innergemeinschaftlicher Erwerb im Monat der Entstehung nur bei Belegen über die Bank; bar oder privat bezahlte Belege zählen nach Belegdatum, auch wenn die Steuer früher entstanden ist ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)).
 - Nur die Steuersätze 19 %, 7 % und 0 %, je Satz eine Zeile.
 - Aufteilung auf mehrere Kategorien nur auf die festen Kategorien, nicht auf frei gewählte Sachkonten, und nur in Euro mit deutscher Umsatzsteuer oder § 13b (EU und Drittland): nicht mit innergemeinschaftlichem Erwerb, Privatanteil, Fremdwährung oder Anlagegut. Die Steuerbehandlung gilt für den ganzen Beleg, nicht je Zeile.
 - § 13b nur für sonstige Leistungen ausländischer Unternehmer (Kz 46/47 und 84/85), nicht für Bauleistungen, Gebäudereinigung, Gold oder Mobilfunkgeräte, und nicht bei Anlagegütern. Waren aus dem EU-Ausland sind ein [innergemeinschaftlicher Erwerb](belege-ausland.md#innergemeinschaftlicher-erwerb--1a-ustg); einen Beleg der Kategorie „Wareneinkauf (Handelsware)“ mit § 13b bucht Haben nicht.

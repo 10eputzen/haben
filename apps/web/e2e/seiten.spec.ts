@@ -162,6 +162,28 @@ test("Unbekannter Datensatz oder kaputte Adresse: 404 mit deutscher Seite im Lay
     expect(response?.status(), path).toBe(404);
     await expect(page.getByRole("heading", { level: 1, name: "Seite nicht gefunden" }), path).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Hauptnavigation" }), path).toBeVisible();
+    // Im Layout ohne die Karte der Anmeldung
+    await expect(page.locator(".auth-card"), path).toHaveCount(0);
+  }
+  await page.getByRole("link", { name: "Zur Übersicht" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("Unbekannte Adresse außerhalb des Layouts: 404 in der Karte der Anmeldung, mit Weg zur Übersicht (#2105)", async ({ page }) => {
+  for (const viewport of [
+    { width: 1280, height: 900 },
+    { width: 375, height: 812 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const response = await page.goto("/gibt-es-nicht");
+    expect(response?.status()).toBe(404);
+    const karte = page.locator(".auth-card");
+    await expect(karte.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Hauptnavigation" })).toHaveCount(0);
+    // Die Karte steht mit Abstand zum Fenster, nicht oben links an der Kante
+    const box = await karte.boundingBox();
+    expect(box?.x, `${viewport.width} px`).toBeGreaterThanOrEqual(16);
+    expect(box?.y, `${viewport.width} px`).toBeGreaterThanOrEqual(16);
   }
   await page.getByRole("link", { name: "Zur Übersicht" }).click();
   await expect(page).toHaveURL(/\/$/);

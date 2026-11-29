@@ -57,6 +57,19 @@ test("Neuer Kontakt: Abbrechen links, Kontakt anlegen rechts, Tab in derselben F
   await expect(anlegen).toBeFocused();
 });
 
+test("Passkey-Angebot nach der Ersteinrichtung: „Später“ als Link vor „Passkey hinzufügen“ (#2105)", async ({ page }) => {
+  // Angemeldet zeigt /setup den Schritt nach dem Konto
+  await gehe(page, "/setup");
+  await expect(page.getByRole("heading", { level: 1, name: "Passkey einrichten" })).toBeVisible();
+  const spaeter = page.getByRole("link", { name: "Später" });
+  await expect(spaeter).toHaveAttribute("href", "/einrichtung");
+  await expect(page.locator(".actions > .btn")).toHaveText(["Später", "Passkey hinzufügen"]);
+  await spaeter.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Passkey hinzufügen" })).toBeFocused();
+  expect(await abweichungen(page)).toEqual([]);
+});
+
 test("Kontaktdialog im Rechnungsentwurf: Hauptaktion zuletzt", async ({ page }) => {
   await gehe(page, "/rechnungen/neu");
   await neuenKontaktOeffnen(page);

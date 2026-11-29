@@ -1,5 +1,6 @@
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { AuthKarte } from "../../components/AuthKarte.tsx";
 import { errorMessage } from "../../lib/format.ts";
 import { decideOAuthConsent, getOAuthAvailable, getOAuthConsent } from "../../server/functions/oauth.ts";
 import { getAuthState } from "../../server/functions/setup.ts";
@@ -80,50 +81,52 @@ function ZustimmungsSeite() {
   }
 
   return (
-    <main className="auth-page">
-      <div className="card auth-card stack">
-        <div className="brand" style={{ color: "var(--ink)", padding: 0 }}>
-          <span className="brand-mark">H</span>Haben
-        </div>
-        <h1 style={{ fontSize: 24 }}>KI-Assistent verbinden</h1>
-        {ansicht && (
-          <>
-            {/* Den Namen wählt der Client bei der Registrierung selbst; er belegt nicht, wer dahintersteht */}
-            <p style={{ margin: 0 }}>
-              Ein KI-Assistent möchte deine Buchhaltung in Haben lesen. Er nennt sich „{ansicht.clientName}“. Nach der Zustimmung geht es zurück zu{" "}
-              <strong>{ansicht.redirectHost}</strong>.
-            </p>
-            <p style={{ margin: 0 }}>
-              <strong>Nur zulassen, wenn du diese Verbindung gerade selbst eingerichtet hast.</strong>
-            </p>
-            <ul className="muted small" style={{ margin: 0, paddingLeft: 18 }}>
-              <li>Nur lesen: Buchen, Festschreiben und Senden an ELSTER bleiben bei dir in Haben.</li>
-              <li>Jeder Aufruf steht unter Einstellungen → KI-Assistenten und API; dort kannst du die Verbindung jederzeit widerrufen.</li>
-            </ul>
-            {!ansicht.fresh && <p style={{ margin: 0 }}>Zum Zulassen melde dich bitte erneut an; danach kommst du hierher zurück.</p>}
-            <div className="actions">
-              <button type="button" className="btn" onClick={() => void entscheiden(false)} disabled={busy}>
-                Ablehnen
-              </button>
-              {ansicht.fresh ? (
-                <button type="button" className="btn btn-primary" onClick={() => void entscheiden(true)} disabled={busy}>
-                  Zulassen
-                </button>
-              ) : (
-                <button type="button" className="btn btn-primary" onClick={() => void erneutAnmelden()} disabled={busy}>
-                  Erneut anmelden
-                </button>
-              )}
-            </div>
-          </>
-        )}
-        {!ansicht && !error && <p className="muted">Anfrage wird geprüft …</p>}
-        {error && (
-          <p className="field-error" role="alert">
-            {error}
+    <AuthKarte titel="KI-Assistent verbinden">
+      {ansicht && (
+        <>
+          {/* Den Namen wählt der Client bei der Registrierung selbst; er belegt nicht, wer dahintersteht */}
+          <p>
+            Ein KI-Assistent möchte deine Buchhaltung in Haben lesen. Er nennt sich „{ansicht.clientName}“. Nach der Zustimmung geht es zurück zu{" "}
+            <strong>{ansicht.redirectHost}</strong>.
           </p>
-        )}
-      </div>
-    </main>
+          <p>
+            <strong>Nur zulassen, wenn du diese Verbindung gerade selbst eingerichtet hast.</strong>
+          </p>
+          <ul className="muted small">
+            <li>Nur lesen: Buchen, Festschreiben und Senden an ELSTER bleiben bei dir in Haben.</li>
+            <li>Jeder Aufruf steht unter Einstellungen → KI-Assistenten und API; dort kannst du die Verbindung jederzeit widerrufen.</li>
+          </ul>
+          {!ansicht.fresh && <p>Zum Zulassen melde dich bitte erneut an; danach kommst du hierher zurück.</p>}
+          <div className="actions">
+            <button type="button" className="btn" onClick={() => void entscheiden(false)} disabled={busy}>
+              Ablehnen
+            </button>
+            {ansicht.fresh ? (
+              <button type="button" className="btn btn-primary" onClick={() => void entscheiden(true)} disabled={busy}>
+                Zulassen
+              </button>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={() => void erneutAnmelden()} disabled={busy}>
+                Erneut anmelden
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {!ansicht && !error && <p className="muted">Anfrage wird geprüft …</p>}
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+      {/* Ohne Anfrage gibt es weder Ablehnen noch Zulassen, nur den Weg zurück */}
+      {!ansicht && error && (
+        <div className="actions">
+          <Link to="/" className="btn">
+            Zur Übersicht
+          </Link>
+        </div>
+      )}
+    </AuthKarte>
   );
 }

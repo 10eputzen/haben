@@ -22,6 +22,8 @@ export interface Kontext {
   bankdatenAb: string | null;
   /** Mindestbestand aus den Firmendaten (#1381); null = keine Warnung */
   mindestbestand: Cents | null;
+  /** Lohn in der Vorschau aus den Firmendaten (#1381); null = automatisch */
+  liquiditaetLohn: boolean | null;
 }
 
 export async function ladeKontext(heute: string, horizont: Horizont): Promise<Kontext> {
@@ -42,5 +44,6 @@ export async function ladeKontext(heute: string, horizont: Horizont): Promise<Ko
     ohneVorsteuerabzug: company.ohneVorsteuerabzug,
     bankdatenAb,
     mindestbestand: company.mindestbestand,
+    liquiditaetLohn: company.liquiditaetLohn,
   };
 }
