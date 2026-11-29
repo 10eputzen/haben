@@ -21,6 +21,7 @@ import {
 } from "./einrichtung.ts";
 import { LAPTOP } from "./kopfzeile.ts";
 import { abzugEinspielen } from "./abzug.ts";
+import { ericSenden, vermerkKarte } from "./elster-senden.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -347,8 +348,37 @@ test("Cache-Header: Seiten und Server-Funktionen nie in geteilte Caches, Dateien
   expect((await page.request.get(skript.pathname)).headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
 });
 
-test("Änderungsprotokoll: Kette prüfen, Prüfwert vergleichen", async () => {
+// Prüfwert-Mails vor #2116 verlinken ?bereich=export; von dort führt ein Link in den neuen Bereich
+test("Export führt zu Prüfung und Betrieb, wo Änderungsprotokoll und Backup stehen (#2116)", async () => {
   await go("/einstellungen?bereich=export");
+  await expect(page.getByRole("region", { name: "Änderungsprotokoll prüfen" })).toHaveCount(0);
+  await page.getByRole("main").getByRole("link", { name: "Prüfung und Betrieb", exact: true }).click();
+  await expect(page).toHaveURL(/\/einstellungen\?bereich=betrieb$/);
+  await expect(page.getByRole("region", { name: "Änderungsprotokoll prüfen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Backup", exact: true })).toBeVisible();
+});
+
+// Bei geringer Höhe rollt die Liste der Bereiche am Desktop; per Link geöffnet, steht der aktive Eintrag trotzdem im Bild
+test("Die Liste der Bereiche rollt zum per Link geöffneten Bereich (#2116)", async () => {
+  const vorher = page.viewportSize();
+  try {
+    await page.setViewportSize({ width: 1440, height: 600 });
+    await go("/einstellungen?bereich=betrieb");
+    const liste = page.getByRole("navigation", { name: "Bereiche der Einstellungen" });
+    expect(await liste.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await expect(liste.getByRole("link", { name: /^Prüfung und Betrieb/ })).toHaveAttribute("aria-current", "page");
+    await expect(liste.getByRole("link", { name: /^Prüfung und Betrieb/ })).toBeInViewport({ ratio: 1 });
+    // Ein Eintrag, der schon zu sehen ist, verschiebt die Liste nicht
+    await liste.getByRole("link", { name: /^Export/ }).click();
+    await expect(page).toHaveURL(/bereich=export$/);
+    await expect(liste.getByRole("link", { name: /^Prüfung und Betrieb/ })).toBeInViewport({ ratio: 1 });
+  } finally {
+    if (vorher) await page.setViewportSize(vorher);
+  }
+});
+
+test("Änderungsprotokoll: Kette prüfen, Prüfwert vergleichen", async () => {
+  await go("/einstellungen?bereich=betrieb");
   const card = page.getByRole("region", { name: "Änderungsprotokoll prüfen" });
   const pruefwert = (await card.locator("code").textContent())!;
   expect(pruefwert).toMatch(/^Nr\. \d+ · [0-9a-f]{64}$/);
@@ -364,12 +394,14 @@ test("Änderungsprotokoll: Kette prüfen, Prüfwert vergleichen", async () => {
 });
 
 test("Version: installierte Version ohne Fehlermeldung, Update-Anleitung verlinkt (#1239)", async () => {
-  await go("/einstellungen?bereich=export");
+  await go("/einstellungen?bereich=betrieb");
   const card = page.getByRole("region", { name: "Version", exact: true });
   await expect(card).toBeVisible();
   await expect(card).toContainText(/Installiert: v\d+\.\d+\.\d+/);
   await expect(card.getByRole("alert")).toHaveCount(0);
-  await expect(card.getByRole("link", { name: "Versionshinweise" })).toHaveAttribute(
+  // Die Karte enthält seit #2116 auch die eingesetzten Versionen mit „Versionshinweise (vX.Y.Z)“ je Zeile
+  const installiert = card.locator("p", { hasText: "Installiert:" });
+  await expect(installiert.getByRole("link", { name: "Versionshinweise" })).toHaveAttribute(
     "href",
     /^https:\/\/github\.com\/Speicherstadt\/haben\/releases\/tag\/v\d+\.\d+\.\d+/,
   );
@@ -381,7 +413,7 @@ test("Version: installierte Version ohne Fehlermeldung, Update-Anleitung verlink
 });
 
 test("Eingesetzte Versionen: Verlauf und Versionshinweise anzeigen (#841)", async () => {
-  await go("/einstellungen?bereich=export");
+  await go("/einstellungen?bereich=betrieb");
   const card = page.getByRole("region", { name: "Eingesetzte Versionen" });
   await expect(card).toBeVisible();
   const rows = card.locator("tbody tr");
@@ -393,8 +425,8 @@ test("Eingesetzte Versionen: Verlauf und Versionshinweise anzeigen (#841)", asyn
   );
 });
 
-test("Datenbankzugriff: tatsächliche Verbindungsrollen in den Einstellungen anzeigen (#619)", async () => {
-  await go("/einstellungen?bereich=export");
+test("Datenbankzugriff: tatsächliche Verbindungsrollen anzeigen, weitergehende Rechte als Warnhinweis (#619, #2116)", async () => {
+  await go("/einstellungen?bereich=betrieb");
   const card = page.getByRole("region", { name: "Datenbankzugriff", exact: true });
   await expect(card).toBeVisible();
   const sql = postgres(appDatabaseUrlFuer("belege-steuern"), { max: 1 });
@@ -402,11 +434,19 @@ test("Datenbankzugriff: tatsächliche Verbindungsrollen in den Einstellungen anz
     const [connection] = await sql<{ role: string; login_role: string }[]>`select current_user as role, session_user as login_role`;
     await expect(card.locator("dt")).toHaveText(["Aktuelle Rolle", "Anmelderolle"]);
     await expect(card.locator("dd")).toHaveText([connection!.role, connection!.login_role]);
-    await expect(card).toContainText(/Appbetrieb mit eingeschränkten Rechten|Verbindung mit weitergehenden Rechten/);
-    await expect(card.getByRole("link", { name: "Getrennte Datenbankrollen einrichten" })).toHaveAttribute(
-      "href",
-      "https://haben.app/installation-konfiguration.html#getrennte-datenbankrollen",
-    );
+    // Mit E2E_APP_DATABASE_URL (so in der CI) meldet sich der Server mit eingeschränkten Rechten an, sonst als Eigentümer
+    const hinweis = card.getByRole("status");
+    if (process.env.E2E_APP_DATABASE_URL) {
+      await expect(card).toContainText("Appbetrieb mit eingeschränkten Rechten");
+      await expect(hinweis).toHaveCount(0);
+    } else {
+      await expect(hinweis).toContainText("Verbindung mit weitergehenden Rechten");
+      await expect(hinweis.locator('[data-icon="alert"]')).toHaveCount(1);
+      await expect(hinweis.getByRole("link", { name: "Anleitung" })).toHaveAttribute(
+        "href",
+        "https://haben.app/installation-konfiguration.html#getrennte-datenbankrollen",
+      );
+    }
     await expect(card.locator("input, textarea, select, button")).toHaveCount(0);
   } finally {
     await sql.end();
@@ -420,7 +460,7 @@ test("Änderungsprotokoll: Kontenkollisionen getrennt von Manipulation melden (#
     await sql`insert into own_accounts (kontenrahmen, account, name, parent_category, archived_at, created_by)
       values ('SKR03', '4920', 'Eigene Software 03', 'software', null, 'test-user'),
         ('SKR04', '6805', 'Eigene Software 04', 'software', now(), 'test-user')`;
-    await go("/einstellungen?bereich=export");
+    await go("/einstellungen?bereich=betrieb");
     const card = page.getByRole("region", { name: "Änderungsprotokoll prüfen" });
     await card.getByRole("button", { name: "Kette prüfen" }).click();
     await expect(card.getByRole("status")).toContainText("2 Kontenkollisionen");
@@ -443,7 +483,7 @@ test("Änderungsprotokoll: Dateien prüfen meldet eine fehlende Belegdatei (#857
   try {
     // Ein Beleg, dessen Datei im Speicher fehlt, etwa weil jemand sie im Dateisystem gelöscht hat
     await sql`insert into documents (sha256, filename, mime_type, size) values (${sha256}, 'verschwunden.pdf', 'application/pdf', 1)`;
-    await go("/einstellungen?bereich=export");
+    await go("/einstellungen?bereich=betrieb");
     await card.getByRole("button", { name: "Dateien prüfen" }).click();
     await expect(card.getByRole("alert")).toContainText("Kette, Siegel und Sperren sind unverändert, aber 1 Datei fehlt oder ist verändert");
     await expect(card.getByRole("listitem").filter({ hasText: "verschwunden.pdf" })).toHaveText("Beleg verschwunden.pdf: fehlt");
@@ -452,7 +492,7 @@ test("Änderungsprotokoll: Dateien prüfen meldet eine fehlende Belegdatei (#857
     await sql.end();
   }
   // „Kette prüfen“ liest die Dateien nicht erneut, sondern zeigt den gespeicherten Lauf
-  await go("/einstellungen?bereich=export");
+  await go("/einstellungen?bereich=betrieb");
   await card.getByRole("button", { name: "Kette prüfen" }).click();
   await expect(card.getByRole("alert")).toContainText("1 Datei fehlt oder ist verändert");
   await card.getByRole("button", { name: "Dateien prüfen" }).click();
@@ -969,7 +1009,7 @@ test("Abgabe vermerken bei niedrigem Fenster: Tab hält jedes Feld über der Kno
   ] as const) {
     await page.setViewportSize({ width: breite, height: hoehe });
     await go(`/jahreserklaerung/${jahr}`);
-    const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${jahr}`, exact: true });
+    const karte = await vermerkKarte(page, "euer", jahr);
     await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: `Anlage EÜR ${jahr} als abgegeben vermerken` });
     // Das Datumsfeld hat drei Tab-Stopps (Tag, Monat, Jahr); der Lauf beginnt beim Ticket
@@ -1027,10 +1067,7 @@ test("Formular-Dialog bei niedrigem Fenster: Beim Öffnen bleibt das erste Feld 
     await expect(dialog).toBeHidden();
   };
   await go(`/jahreserklaerung/${jahr}`);
-  await page
-    .getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${jahr}`, exact: true })
-    .getByRole("button", { name: "Abgabe vermerken", exact: true })
-    .click();
+  await (await vermerkKarte(page, "euer", jahr)).getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
   await pruefen(page.getByRole("dialog", { name: `Anlage EÜR ${jahr} als abgegeben vermerken` }), "Tag der Abgabe");
   await go("/dauerbelege/neu");
   await neuenLieferantenOeffnen(page);
@@ -1041,7 +1078,7 @@ test("Formular-Dialog bei niedrigem Fenster: Beim Öffnen bleibt das erste Feld 
 test("Jahreserklärung: Abgabetag im Erklärungsjahr meldet das Feld, nicht erst der Server (Review #975)", async () => {
   const jahr = YEAR - 1;
   await go(`/jahreserklaerung/${jahr}`);
-  const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${jahr}`, exact: true });
+  const karte = await vermerkKarte(page, "euer", jahr);
   await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: `Anlage EÜR ${jahr} als abgegeben vermerken` });
   // Alles stimmt bis auf den Tag: Er liegt im Erklärungsjahr, der Server nimmt erst ab dem 1. Januar des Folgejahres an (vermerk.ts)
@@ -1060,9 +1097,31 @@ test("Jahreserklärung: im laufenden Jahr gibt es keinen Abgabetag, die Karte sa
   // Das Kalenderjahr, nicht YEAR: das rechnet in den ersten Wochen des Jahres im Vorjahr (daten.ts)
   const jahr = currentYear();
   await go(`/jahreserklaerung/${jahr}`);
-  const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${jahr}`, exact: true });
+  const karte = await vermerkKarte(page, "euer", jahr);
   await expect(karte).toContainText(`Vermerken geht erst nach Ablauf des Jahres ${jahr}`);
   await expect(karte.getByRole("button", { name: "Abgabe vermerken", exact: true })).toHaveCount(0);
+});
+
+test("Jahreserklärung ohne eingerichtetes Senden: je Erklärung höchstens eine offene Karte, Senden über ERiC zugeklappt (#2114)", async () => {
+  const jahr = YEAR - 1;
+  await go(`/jahreserklaerung/${jahr}`);
+  for (const art of ["ust", "euer", "est"]) {
+    const spalte = page.locator(`#${art} .sticky-panel`);
+    await expect(spalte).toBeVisible();
+    await expect(spalte.locator(".card").filter({ visible: true }), art).toHaveCount(1);
+    // Was ohne Hersteller-ID geht, steht zuerst; vermerkt steht dort die Karte des Vermerks
+    await expect(spalte.locator(":scope > *").first(), art).toContainText(/In Mein ELSTER eintragen|Außerhalb von Haben abgegeben/);
+  }
+  // In den Spalten der Erklärungen; „Belege von ELSTER“ darunter hat sein eigenes PIN-Feld
+  const spalten = page.locator(".sticky-panel");
+  await expect(spalten.getByLabel("Zertifikats-PIN").filter({ visible: true })).toHaveCount(0);
+  await expect(spalten.getByRole("button", { name: "Nur prüfen" }).filter({ visible: true })).toHaveCount(0);
+  // Aufgeklappt steht das simulierte Senden wie bisher da
+  const ust = page.locator("#ust");
+  await expect(ust.getByRole("link", { name: "ERiC einrichten" })).toHaveAttribute("href", "/einstellungen?bereich=elster");
+  const senden = await ericSenden(ust, "Umsatzsteuererklärung übermitteln");
+  await expect(senden.getByLabel("Zertifikats-PIN")).toBeVisible();
+  await expect(senden.getByRole("button", { name: "Nur prüfen" })).toBeVisible();
 });
 
 test("Jahreserklärung: Abgabe außerhalb von Haben vermerken, mit Protokoll und ohne zweiten Vermerk", async () => {
@@ -1070,9 +1129,8 @@ test("Jahreserklärung: Abgabe außerhalb von Haben vermerken, mit Protokoll und
   await go(`/jahreserklaerung/${jahr}`);
   const ust = page.getByRole("region", { name: "Umsatzsteuererklärung", exact: true });
   // Die Karte traegt Formular und Jahr im Namen, weil sie auf der Seite zweimal vorkommt (USt und EÜR)
-  const karte = ust.getByRole("region", { name: `Abgabe außerhalb von Haben: Umsatzsteuererklärung ${jahr}`, exact: true });
-  const uebermitteln = ust.getByRole("form", { name: "Umsatzsteuererklärung übermitteln", exact: true });
-  await expect(uebermitteln).toBeVisible();
+  const karte = await vermerkKarte(page, "ust", jahr);
+  const uebermitteln = await ericSenden(ust, "Umsatzsteuererklärung übermitteln");
   await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
 
   const dialog = page.getByRole("dialog", { name: `Umsatzsteuererklärung ${jahr} als abgegeben vermerken` });
@@ -1106,6 +1164,7 @@ test("Jahreserklärung: Abgabe außerhalb von Haben vermerken, mit Protokoll und
   await expect(karte.getByRole("button", { name: "Abgabe vermerken" })).toHaveCount(0);
   // Neben der Vermerk-Karte steht kein ausgegrauter Kasten zum Übermitteln mehr (#1080)
   await expect(uebermitteln).toHaveCount(0);
+  await expect(ust.getByRole("heading", { name: "Über ERiC senden" })).toHaveCount(0);
   // Begründung und Protokoll stehen zugeklappt darunter: verdeckt heißt nicht sichtbar, also erst zugeklappt
   // prüfen, dann aufklappen und Begründung wie Protokollverweis sichtbar nachsehen
   const begruendung = karte.getByText("Umsatzsteuererklärung extern mit WISO abgegeben.");
@@ -1124,11 +1183,28 @@ test("Jahreserklärung: Abgabe außerhalb von Haben vermerken, mit Protokoll und
   await expect(page.getByRole("region", { name: "Umsatzsteuererklärung", exact: true }).getByText(`Außerhalb abgegeben am 02.01.${jahr + 1}`)).toBeVisible();
 });
 
+test("Jahreserklärung: Nach dem Vermerk mit abweichendem Betrag steht der Hinweis auf die Abweichung da (#2114)", async () => {
+  const jahr = YEAR - 2;
+  await go(`/jahreserklaerung/${jahr}`);
+  const karte = await vermerkKarte(page, "ust", jahr);
+  await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: `Umsatzsteuererklärung ${jahr} als abgegeben vermerken` });
+  await dialog.getByLabel("Tag der Abgabe", { exact: true }).fill(`${jahr + 1}-03-02`);
+  await dialog.getByLabel("Transferticket", { exact: true }).fill("et9f3k2m7q2y");
+  // Ein Betrag, den Haben nicht gerechnet hat: Der Dialog verlangt die Bestätigung, der Server meldet die Abweichung
+  await dialog.getByLabel("Betrag", { exact: true }).fill("987.654,32");
+  await dialog.getByLabel("Abweichung geprüft und bewusst übernommen").check();
+  await dialog.getByLabel("Begründung", { exact: true }).fill("Umsatzsteuererklärung extern mit WISO abgegeben.");
+  await dialog.getByRole("button", { name: "Vermerken", exact: true }).click();
+  await expect(karte).toContainText("Ein zweiter Vermerk ist nicht möglich.");
+  await expect(karte.getByRole("status").filter({ hasText: "weicht vom gerechneten Wert" })).toBeVisible();
+});
+
 test("Jahreserklärung: Einkommensteuererklärung außerhalb von Haben vermerken, ohne Betrag (#1073)", async () => {
   const jahr = YEAR - 1;
   await go(`/jahreserklaerung/${jahr}`);
   const est = page.getByRole("region", { name: `Einkommensteuererklärung ${jahr}`, exact: true });
-  const karte = est.getByRole("region", { name: `Abgabe außerhalb von Haben: Einkommensteuererklärung ${jahr}`, exact: true });
+  const karte = await vermerkKarte(page, "est", jahr);
   await karte.getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
 
   // Das Übermittlungsprotokoll der Einkommensteuer nennt keinen Steuerbetrag: kein Feld dafür, auch keine Schätzung
@@ -1150,7 +1226,7 @@ test("Jahreserklärung: Speichern sperrt die Einkommensteuer-Maske wieder (#1098
   const form = page.getByRole("form", { name: "Angaben zur Einkommensteuer" });
 
   // Vermerkt ist die Maske zu. Ohne Vermerk gäbe es nichts zu sperren, deshalb legt der Test ihn hier an.
-  const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Einkommensteuererklärung ${jahr}` });
+  const karte = await vermerkKarte(page, "est", jahr);
   const vermerken = karte.getByRole("button", { name: "Abgabe vermerken" });
   if (await vermerken.isVisible().catch(() => false)) {
     await vermerken.click();
@@ -1217,7 +1293,7 @@ test("Zeilenwerte aus dem Übermittlungsprotokoll ersetzen Habens Rechnung (#997
 
   // Der Durchlauf hat die Anlage EÜR weiter oben schon vermerkt; ohne Vermerk gäbe es keine Erklärung, zu
   // der Zeilen gehören können. Falls nicht, hier anlegen.
-  const karte = page.getByRole("region", { name: `Abgabe außerhalb von Haben: Anlage EÜR ${YEAR - 1}` });
+  const karte = await vermerkKarte(page, "euer", YEAR - 1);
   const vermerken = karte.getByRole("button", { name: "Abgabe vermerken" });
   if (await vermerken.isVisible().catch(() => false)) {
     await vermerken.click();

@@ -115,7 +115,8 @@ test("Einladung, lesen ja, ändern nein, sperren", async ({ page: owner, browser
   await expect(stb.getByRole("button", { name: /buchen|Speichern|Löschen|Stornieren/ })).toHaveCount(0);
   const rechnung = await firstLink(stb, "/rechnungen", /^\/rechnungen\/[0-9a-f-]{36}$/);
   await stb.goto(rechnung!);
-  await expect(stb.getByRole("link", { name: "PDF herunterladen" })).toBeVisible();
+  // Herunterladen steht im Seitenkopf, die PDF-Vorschau bietet nur „PDF öffnen“ (#2113)
+  await expect(stb.locator(".page-head").getByRole("link", { name: "PDF herunterladen" })).toBeVisible();
   await expect(stb.getByRole("button", { name: /Stornieren|senden/ })).toHaveCount(0);
   await expect(stb.getByRole("link", { name: "Neue Rechnung" })).toHaveCount(0);
   expect((await stb.request.get(`/api/export/${YEAR}`)).status()).toBe(200);

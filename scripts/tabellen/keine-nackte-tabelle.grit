@@ -1,0 +1,24 @@
+language js(typescript, jsx);
+
+// Breite Tabellen (.report-table, .data-table) scrollen am Handy seitlich. Mit der Tastatur erreicht man die rechten Spalten nur,
+// wenn der scrollende Rahmen den Fokus annimmt (WCAG 2.1.1): `ScrollTable` statt <table> oder die Tabelle in einer `ScrollBox`
+// (apps/web/src/components/ScrollTable.tsx), eine .data-table nur in der ScrollBox, nie ein eigenes <div className="table-scroll">. Tabellen mit `stack-table` werden am
+// Handy zu Karten und scrollen nicht. Bewusst anders: `// biome-ignore lint/plugin: Grund` davor. Dass `ScrollBox` die Tabelle
+// umschließt, sieht das Muster nur im selben Quelltext; berechnete Klassen sieht es, solange der Klassenname als Text darin steht.
+or {
+    or { `<table $props>$children</table>`, `<table $props />` } as $tabelle where {
+        $props <: r"(?s).*className=.*\b(?:report-table|data-table)\b.*",
+        $props <: not r"(?s).*\bstack-table\b.*",
+        $tabelle <: not within `<ScrollBox $bprops>$bchildren</ScrollBox>`,
+        register_diagnostic(span=$tabelle, message="Breite Tabelle ohne ScrollTable oder ScrollBox: am Handy erreicht die Tastatur ihre rechten Spalten nicht (components/ScrollTable.tsx, DESIGN.md, Barrierefreiheit). Bewusst anders: // biome-ignore lint/plugin: Grund.", severity="error")
+    },
+    // .data-table scrollt nie selbst (styles/archiv.css): als ScrollTable verbreiterte sie am Handy die Seite
+    or { `<ScrollTable $props>$children</ScrollTable>`, `<ScrollTable $props />` } as $tabelle where {
+        $props <: r"(?s).*className=.*\bdata-table\b.*",
+        register_diagnostic(span=$tabelle, message="ScrollTable mit data-table: diese Tabelle scrollt nicht selbst und gehört in eine ScrollBox (components/ScrollTable.tsx, DESIGN.md, Barrierefreiheit).", severity="error")
+    },
+    or { `<$tag $props>$children</$tag>`, `<$tag $props />` } as $rahmen where {
+        $props <: r"(?s).*className=\{?[\"'`](?:[^\"'`]* )?table-scroll(?:[ \"'`][^\"'`]*)?[\"'`]\}?.*",
+        register_diagnostic(span=$rahmen, message="Eigener Rahmen mit Klasse table-scroll: nimmt keinen Fokus an; dafür gibt es ScrollBox (components/ScrollTable.tsx, DESIGN.md, Barrierefreiheit).", severity="error")
+    }
+}

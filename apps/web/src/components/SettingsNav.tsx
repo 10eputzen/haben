@@ -1,5 +1,5 @@
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
-import type { MouseEvent } from "react";
+import { type MouseEvent, useEffect, useRef } from "react";
 import type { SettingsArea } from "../lib/settings-areas.ts";
 import { Icon } from "./Icon.tsx";
 
@@ -46,10 +46,31 @@ export function SettingsHead({ area, uebersicht }: { area: Area; uebersicht: boo
   );
 }
 
+/** Rollt die Liste so, dass der Eintrag samt Innenabstand der Liste im sichtbaren Teil steht; ein sichtbarer bleibt stehen */
+function zeigen(nav: HTMLElement, eintrag: HTMLElement | null | undefined) {
+  if (!eintrag || nav.scrollHeight <= nav.clientHeight) return;
+  const rand = Number.parseFloat(getComputedStyle(nav).paddingTop) || 0;
+  const rahmen = nav.getBoundingClientRect();
+  const { top, bottom } = eintrag.getBoundingClientRect();
+  const oben = Math.max(rahmen.top, 0) + rand;
+  const unten = Math.min(rahmen.bottom, window.innerHeight) - rand;
+  const weg = bottom > unten ? bottom - unten : top < oben ? top - oben : 0;
+  const ruhig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (weg !== 0) nav.scrollBy({ top: weg, behavior: ruhig ? "instant" : "smooth" });
+}
+
 /** Bereiche: am Desktop links neben dem Inhalt, am Handy als eigene Seite unter /einstellungen */
 export function SettingsNav({ areas, current, uebersicht }: { areas: Area[]; current: SettingsArea; uebersicht: boolean }) {
+  const liste = useRef<HTMLElement>(null);
+  // Am Desktop rollt die Liste bei geringer Höhe; per Link geöffnet, rückt der aktive Bereich ins Bild. Wie
+  // scrollIntoView mit „nearest“, aber nur die Liste: scrollIntoView rollte wegen scroll-padding an html auch die Seite.
+  // Am Handy ist die Liste im Bereich ausgeblendet, ohne Bereich ist keiner aktiv (#2116)
+  useEffect(() => {
+    const nav = liste.current;
+    if (nav && !uebersicht) zeigen(nav, nav.querySelector<HTMLElement>(`[href$="?bereich=${current}"]`));
+  }, [current, uebersicht]);
   return (
-    <nav className="settings-nav" aria-label="Bereiche der Einstellungen">
+    <nav ref={liste} className="settings-nav" aria-label="Bereiche der Einstellungen">
       {areas.map((a) => (
         <Link
           key={a.id}

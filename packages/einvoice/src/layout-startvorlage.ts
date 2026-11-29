@@ -5,28 +5,26 @@ import { PACKAGE_DIR } from "./typst-compiler.ts";
 
 /*
  * Startvorlage für eigene Layouts: die eingebaute Vorlage als eine Datei. Ein eigenes Layout liest nichts außerhalb seines
- * Ordners, darum steht entwurf.typ (Vermerk und Platzhalter des GiroCodes) mit darin statt als Import.
+ * Ordners, darum stehen die Hilfen für Entwurf und Fußzeile mit darin statt als Imports.
  */
 
-const IMPORT = /^#import "entwurf\.typ": entwurf-vermerk, girocode-feld\n/m;
+const HELPERS = /^#import "(entwurf|footer-format)\.typ": [^\n]+\n/gm;
 
 const BASIS = /^#import "layout-basis\.typ": \*\n/m;
 
 const lesen = (datei: string) => readFileSync(join(PACKAGE_DIR, "templates", datei), "utf8");
 
-function mitEntwurf(vorlage: string): string {
-  if (!IMPORT.test(vorlage)) throw new Error("Die eingebaute Vorlage importiert entwurf.typ nicht mehr wie erwartet.");
-  return vorlage.replace(IMPORT, `// Aus entwurf.typ: Vermerk eines Entwurfs und Platzhalter des GiroCodes\n${lesen("entwurf.typ").trim()}\n`);
+function inlineHelpers(vorlage: string): string {
+  return vorlage.replace(HELPERS, (_import, name: string) => `// Aus ${name}.typ\n${lesen(`${name}.typ`).trim()}\n`);
 }
 
 /**
  * Eine Vorlage aus templates/ als eine einzige Datei: Imports von layout-basis.typ (Unterbau der eingebauten Layouts) und
- * entwurf.typ stehen darin. So taugt jedes eingebaute Layout als Grundlage für ein eigenes.
+ * seine Hilfen stehen darin. So taugt jedes eingebaute Layout als Grundlage für ein eigenes.
  */
 export function vorlageAlsDatei(datei: string): string {
   const vorlage = lesen(datei);
-  if (!BASIS.test(vorlage)) return mitEntwurf(vorlage);
-  return vorlage.replace(BASIS, `// Aus layout-basis.typ: gemeinsamer Unterbau der eingebauten Layouts\n${mitEntwurf(lesen("layout-basis.typ")).trim()}\n`);
+  return inlineHelpers(vorlage.replace(BASIS, () => `// Aus layout-basis.typ: gemeinsamer Unterbau der eingebauten Layouts\n${lesen("layout-basis.typ")}`));
 }
 
 /** Klar in der Fassung „Klassisch“ (rechnung.typ, mahnung.typ) als Startvorlage; bleibt für die Beispiele der Prüfung und für bestehende Links */

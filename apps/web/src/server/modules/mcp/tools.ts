@@ -32,7 +32,7 @@ import {
 } from "../archiv/index.ts";
 import { abgleichIssues, euerForYear, openPositions, umsatzImMonat, vatAbgleich } from "../auswertungen/index.ts";
 import { countOpenTransactions, listAccounts, listTransactions } from "../bank/index.ts";
-import { listDocuments } from "../belege/index.ts";
+import { countDocuments, listDocuments } from "../belege/index.ts";
 import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { accountName, pendingDepreciation } from "../buchhaltung/index.ts";
 import { loadActiveCertificate } from "../elster/index.ts";
@@ -196,14 +196,14 @@ export const MCP_TOOLS: McpTool[] = [
       const period = await filingPeriod(today);
       const monat = today.slice(0, 7);
       const vormonat = previousMonthKey(today);
-      const [company, returns, computed, invoices, accounts, documents, afa, appeals, certificate, fristen, kleinunternehmer, umsatz, umsatzVormonat] =
+      const [company, returns, computed, invoices, accounts, belegeZuPruefen, afa, appeals, certificate, fristen, kleinunternehmer, umsatz, umsatzVormonat] =
         await Promise.all([
           loadCompany(),
           returnsForPeriod(period),
           computedValues(period),
           invoiceSummary(today),
           listAccounts(),
-          listDocuments(),
+          countDocuments({ status: "neu" }),
           pendingDepreciation(today),
           openAppealDeadlines(today),
           loadActiveCertificate(),
@@ -236,7 +236,7 @@ export const MCP_TOOLS: McpTool[] = [
           umsatzNettoMonat: { monat, betrag: euro(umsatz) },
           umsatzNettoVormonat: { monat: vormonat, betrag: euro(umsatzVormonat) },
         },
-        belegeZuPruefen: documents.filter((d) => d.status === "neu").length,
+        belegeZuPruefen,
         bankumsaetzeOhneZuordnung: accounts.map((a) => ({ konto: a.name, anzahl: a.openCount })),
         afaNochNichtGebucht: afa.map((a) => ({ jahr: a.year, anlagen: a.count })),
         einspruchsfristen: appeals.map((a) => ({
@@ -388,12 +388,14 @@ export const MCP_TOOLS: McpTool[] = [
     scope: "haben:lesen",
     input: { status: z.enum(["zu_pruefen", "gebucht", "alle"]).default("zu_pruefen"), limit: limitSchema, offset: offsetSchema },
     run: async ({ status, limit, offset }) => {
-      const rows = (await listDocuments()).filter((d) => status === "alle" || (status === "gebucht" ? d.status === "gebucht" : d.status === "neu"));
-      const { eintraege, ...blatt } = seite(rows, limit, offset);
+      const filter = status === "alle" ? {} : { status: status === "gebucht" ? ("gebucht" as const) : ("neu" as const) };
+      const [rows, total] = await Promise.all([listDocuments(filter, { limit, offset }), countDocuments(filter)]);
       return {
-        anzahl: rows.length,
-        ...blatt,
-        belege: eintraege.map((d) => ({
+        anzahl: total,
+        total,
+        limit,
+        offset,
+        belege: rows.map((d) => ({
           status: d.status === "neu" ? "zu prüfen" : d.cancelledOn ? "storniert" : "gebucht",
           storniertAm: d.cancelledOn,
           lieferant: d.supplierName,

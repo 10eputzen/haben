@@ -2479,6 +2479,41 @@
       "when": 1795889202380,
       "tag": "0353_siegel_angebote_anlagen",
       "breakpoints": true
+    },
+    {
+      "idx": 354,
+      "version": "7",
+      "when": 1795947158659,
+      "tag": "0354_firma_postanschrift",
+      "breakpoints": true
+    },
+    {
+      "idx": 355,
+      "version": "7",
+      "when": 1795955148017,
+      "tag": "0355_audit_hash_stichtag",
+      "breakpoints": true
+    },
+    {
+      "idx": 356,
+      "version": "7",
+      "when": 1795955196222,
+      "tag": "0356_hash_weggelassene_spalten",
+      "breakpoints": true
+    },
+    {
+      "idx": 357,
+      "version": "7",
+      "when": 1795958482246,
+      "tag": "0357_satz_unter_summe",
+      "breakpoints": true
+    },
+    {
+      "idx": 358,
+      "version": "7",
+      "when": 1795965831261,
+      "tag": "0358_jsonb_typ_im_hash",
+      "breakpoints": true
     }
   ]
 }

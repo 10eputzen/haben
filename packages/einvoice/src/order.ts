@@ -1,6 +1,7 @@
 import { parseTextFormatting } from "@haben/core";
 import { texts, type Language } from "./i18n.ts";
-import { footerData, itemNumberColumn, recipientLines, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, templateLabels } from "./pdf.ts";
+import { recipientLines, senderLine } from "./anschrift.ts";
+import { footerData, itemNumberColumn, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, templateLabels } from "./pdf.ts";
 import { quoteDetails, quotePdfData, type QuoteDocument } from "./quote.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
 import type { Buyer, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
@@ -67,7 +68,7 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
     title: t.deliveryNote,
     labels: templateLabels(t),
     reference: null,
-    senderLine: [seller.name, seller.strasse, `${seller.plz} ${seller.ort}`].join(" · "),
+    senderLine: senderLine(seller),
     recipient: recipientLines(buyer, t),
     meta,
     noPrices: true,

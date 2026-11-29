@@ -6,6 +6,7 @@ import {
   type Kontenrahmen,
   type PostingLine,
   type Rechtsform,
+  buchungstagBeleg,
   vorsteuerWartetAufAusfuehrung,
 } from "@haben/core";
 import type { schema } from "../../db/index.ts";
@@ -33,6 +34,19 @@ export function belegSummen(doc: Pick<Document, "reverseCharge">, amounts: Amoun
     ...totalsOf(amounts, doc.reverseCharge),
     taxes: [...amounts].sort((a, b) => b.taxRate - a.taxRate).map((a) => ({ rate: a.taxRate, base: a.net, tax: a.tax, vorsteuerAnteil: a.vorsteuerAnteil })),
   };
+}
+
+/**
+ * Wunschtag der Buchung: der Tag, an dem die Steuer entsteht (buchungstagBeleg, bei § 13b nach der Leistung, #2137), nur
+ * bei Belegen über die Bank. Bar und privat ist der Beleg mit der Buchung bezahlt; mit ihr wanderte die Zahlung, und
+ * Kassenbuch und EÜR (Abfluss, § 11 Abs. 2 EStG) liefen vom Journal weg. Eine Gutschrift berichtigt im Zeitraum der
+ * Änderung (§ 17 Abs. 1 UStG), also beim Belegdatum. Lässt sich am Wunschtag nicht buchen (datumGesperrt), nimmt der
+ * Aufrufer das Belegdatum.
+ */
+export function belegBuchungstag(doc: Document): string {
+  const belegdatum = doc.documentDate!;
+  if (doc.payment !== "bank" || doc.gross < 0) return belegdatum;
+  return buchungstagBeleg({ belegdatum, leistungVon: doc.serviceFrom, leistungBis: doc.serviceTo, reverseCharge: doc.reverseCharge });
 }
 
 /**

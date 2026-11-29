@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { de } from "zod/locales";
+import { MAX_DOCUMENT_SIZE, type FileProblem } from "../../grenzen.ts";
 import type { ErrorCode } from "./schemas.ts";
 
 /*
@@ -37,6 +38,12 @@ export interface ApiRequest {
 }
 
 export type Handler = (request: ApiRequest) => Promise<ApiResult>;
+
+/** Grenze des Bodys bei einem Datei-Upload: die größte Datei wie unter Belege und Platz für die übrigen Felder des Formulars */
+export const UPLOAD_LIMIT = MAX_DOCUMENT_SIZE + 1024 * 1024;
+
+/** Größte Datei in MB, für Beschreibungen */
+export const MAX_DOCUMENT_MB = MAX_DOCUMENT_SIZE / 1024 / 1024;
 
 export const ok = (body: unknown, status = 200, headers: Record<string, string> = {}): ApiResult => ({ status, body, headers });
 
@@ -88,4 +95,11 @@ export function toResponse(result: ApiResult): Response {
     ...result.headers,
   };
   return new Response(result.body === undefined ? null : JSON.stringify(result.body), { status: result.status, headers });
+}
+
+/** Einwand gegen eine hochgeladene Datei (Beleg oder Anhang) als Antwort: zu groß 413, falsches Format 415, leer 400 am Feld */
+export function fileProblemFailure(problem: FileProblem, field: string): ApiResult {
+  if (problem.kind === "zu_gross") return fail("payload_too_large", problem.message);
+  if (problem.kind === "format") return fail("unsupported_media_type", problem.message);
+  return fail("validation_failed", problem.message, { issues: [{ path: field, message: problem.message }] });
 }

@@ -28,12 +28,14 @@ export function ScrollTable(props: TableHTMLAttributes<HTMLTableElement>) {
 
 /**
  * Waagrecht scrollender Rahmen um eine Tabelle (.table-scroll) mit demselben Fokusverhalten wie
- * ScrollTable; nötig, wenn in der Tabelle sonst nichts fokussierbar ist (etwa nur Hinweise statt Knöpfe).
+ * ScrollTable, dazu als benannter Bereich; nötig für Tabellen, die nicht selbst scrollen (.data-table im Archiv). Die
+ * Tabelle darin scrollt nie selbst (styles.css), sonst bliebe der Rahmen ohne Überlauf und ohne Fokus.
  */
 export function ScrollBox({ label, ...props }: HTMLAttributes<HTMLDivElement> & { label: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const scrolls = useScrolls(ref);
   return (
+    // biome-ignore lint/plugin: das ist der Rahmen, den die Regel verlangt
     <div
       ref={ref}
       className="table-scroll"

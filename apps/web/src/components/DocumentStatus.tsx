@@ -1,16 +1,6 @@
+import { documentStatusText, type ExtractionStatus } from "../lib/belegliste.ts";
 import { formatDayMonth } from "../lib/format.ts";
 import { Status } from "./Status.tsx";
-
-type ExtractionStatus = "keine" | "wartet" | "laeuft" | "fertig" | "fehler";
-type Zustand = { status: "neu" | "gebucht"; extractionStatus: ExtractionStatus; cancelled?: boolean };
-
-/** Das Wort des Status; die Belegliste sortiert nach demselben Text, den die Zelle zeigt */
-export function documentStatusText({ status, extractionStatus, cancelled = false }: Zustand): string {
-  if (status === "gebucht") return cancelled ? "Storniert" : "Gebucht";
-  if (extractionStatus === "laeuft") return "Wird ausgelesen";
-  if (extractionStatus === "wartet") return "Wartet auf Auslesung";
-  return extractionStatus === "fehler" ? "Prüfen" : "Zu prüfen";
-}
 
 export function DocumentStatus({
   status,

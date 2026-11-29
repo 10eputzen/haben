@@ -1,8 +1,5 @@
-import { inCentRange, parseEuroSearchRange } from "@haben/core";
 import { Link } from "@tanstack/react-router";
-
-/** Filter der Belegliste in der Adresse; ohne Angabe „Alle“. „Gebucht“ zählt auch stornierte Belege, die im Code „gebucht“ bleiben. */
-export type BelegFilter = "pruefen" | "gebucht";
+import type { BelegFilter } from "../lib/belegliste.ts";
 
 const FILTER: { filter: BelegFilter | undefined; label: string }[] = [
   { filter: undefined, label: "Alle" },
@@ -12,26 +9,6 @@ const FILTER: { filter: BelegFilter | undefined; label: string }[] = [
 
 /** Name des Filters wie auf dem Chip */
 export const filterName = (filter: BelegFilter) => FILTER.find((f) => f.filter === filter)?.label ?? "";
-
-/** „Zu prüfen“ sind alle Belege mit Status „neu“, wie die Zahl im Seitenkopf */
-export function filterBelege<T extends { status: "neu" | "gebucht" }>(documents: T[], filter: BelegFilter | undefined): T[] {
-  if (!filter) return documents;
-  return documents.filter((doc) => doc.status === (filter === "pruefen" ? "neu" : "gebucht"));
-}
-
-/** Suchfeld über der Liste: Lieferant, Belegnummer, Dateiname oder Betrag (auch als Spanne) */
-export function sucheBelege<T extends { supplierName: string; invoiceNumber: string | null; filename: string; gross: number }>(
-  documents: T[],
-  query: string,
-): T[] {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return documents;
-  const range = parseEuroSearchRange(query);
-  return documents.filter(
-    (doc) =>
-      [doc.supplierName, doc.invoiceNumber, doc.filename].some((v) => v?.toLowerCase().includes(needle)) || (range !== null && inCentRange(range, doc.gross)),
-  );
-}
 
 /** Chips wie in der Bank und bei den Kontakten; Suche und Sortierung bleiben beim Wechsel in der Adresse */
 export function BelegFilterChips({ openCount }: { openCount: number }) {

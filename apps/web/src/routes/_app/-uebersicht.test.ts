@@ -50,6 +50,7 @@ function fixture() {
     companyName: "Musterfirma",
     mode: "simuliert",
     ustIdUngueltig: [] as { contactId: string; kontakt: string; nummer: string; meldung: string }[],
+    fristenUeberfaellig: [] as { id: string; titel: string; datum: string; link: string }[],
     invoices: {
       openTotal: 0,
       openCount: 0,

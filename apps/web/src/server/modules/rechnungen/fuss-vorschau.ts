@@ -1,12 +1,14 @@
+import { footerValues, type FooterValues } from "@haben/core";
 import { footerColumns, legalLines } from "@haben/einvoice";
 import { loadCompany } from "../stammdaten/index.ts";
 import { sellerFrom } from "./invoice-document.ts";
 
 /**
- * Für die Vorschau der Karte „Fußzeile“ (#1651): die automatische Fußzeile und die Pflichtangaben der Gesellschaft je
- * Angabe, so wie Haben sie aus den Firmendaten setzt; die eigenen Spalten füllt die Karte selbst
+ * Für die Vorschau der Karte „Fußzeile“ (#1651): die automatische Fußzeile, die Pflichtangaben der Gesellschaft je
+ * Angabe und die Werte der Platzhalter für die eigenen Spalten, alles aus dem Verkäufer der Belege, also mit der
+ * Abweichende Postanschrift (#923)
  */
-export async function footerPreview(): Promise<{ automatic: string[][]; legal: string[] }> {
+export async function footerPreview(): Promise<{ automatic: string[][]; legal: string[]; values: FooterValues }> {
   const seller = sellerFrom(await loadCompany());
-  return { automatic: footerColumns(seller), legal: legalLines(seller.legalInfo) };
+  return { automatic: footerColumns(seller), legal: legalLines(seller.legalInfo), values: footerValues(seller) };
 }

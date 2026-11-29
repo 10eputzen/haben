@@ -18,31 +18,31 @@ import {
   inCents,
   inProzent,
 } from "@haben/core";
-import { readEInvoice, type IncomingInvoice } from "@haben/einvoice";
+import { readEInvoice } from "@haben/einvoice";
 import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { documentOwnAccountProblems, loadOwnAccountNumbers } from "../eigene-konten/index.ts";
-import { contactRoleProblem, loadCompany, resolveExchangeRate } from "../stammdaten/index.ts";
+import { contactRoleProblem, loadCompany } from "../stammdaten/index.ts";
 import { addDocumentCashEntry, lockCash } from "../bank/index.ts";
 import { isReadOnly, withActor } from "../../db/actor.ts";
-import { openBooks, periodReported, post } from "../buchhaltung/index.ts";
+import { datumGesperrt, openBooks, periodReported, post } from "../buchhaltung/index.ts";
 import { freigabeAmAusfuehrung } from "../umsatzsteuer/index.ts";
-import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { fileInUse } from "../../db/file-in-use.ts";
-import { positionenAusRechnungszeilen } from "./e-rechnung-zeilen.ts";
+import { amountsByRate, fieldsFromEInvoice } from "./e-rechnung-felder.ts";
 import { describeExtractionError, extractDocument, extractionAvailable, type ExtractedFields } from "./extraction.ts";
 import { isPaused, type RequestGate } from "./extraction-limits.ts";
 import { enqueue, isRunning, kick, requeueInterrupted, SYSTEM_ACTOR } from "./extraction-queue.ts";
 import { loadFile, removeFile, sniff, storeFile } from "../../storage.ts";
 import { findDocumentByReference, type DocumentReference } from "./external-reference.ts";
-import { MAX_DOCUMENT_SIZE } from "../../grenzen.ts";
+import { MAX_DOCUMENT_SIZE, type FileProblem } from "../../grenzen.ts";
 import { detectOwnInvoiceFor, ownInvoiceHint, ownInvoiceRecord, partiesOfEInvoice, partiesOfExtraction } from "./own-invoice.ts";
 import { pdfTextLines } from "./pdf-text.ts";
 import { supplierCategory, supplierPayment } from "./vorschlaege.ts";
 import { splitInputSchema } from "./splits.ts";
 import { euroAmounts } from "./belegbetraege.ts";
-import { belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
-import { betraegeDerEingabe, positionenDerEingabe, positionenZumKurs } from "./beleg-eingabe.ts";
+import { belegBuchungstag, belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
+import { betraegeDerEingabe, positionenDerEingabe } from "./beleg-eingabe.ts";
 import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
 import {
   belegKategorie,
@@ -53,9 +53,10 @@ import {
   schreibePositionenAusZeilen,
   sperreEigeneKonten,
 } from "./positionen.ts";
-import { belegAufteilungSql, belegKategorieSql, belegKontoSql } from "../../db/beleg-kategorie.ts";
+import { resolveRate } from "./kurs.ts";
 
 export { bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
+export { applyPublishedRates } from "./kurs.ts";
 
 export type Document = typeof schema.documents.$inferSelect;
 export type DocumentAmount = typeof schema.documentAmounts.$inferSelect;
@@ -173,55 +174,6 @@ export { euroAmounts } from "./belegbetraege.ts";
 
 export type DocumentInput = z.input<typeof documentInputSchema>;
 
-/** Kurs eines Fremdwährungsbelegs: Monat laut Belegdatum (siehe resolveExchangeRate) */
-function resolveRate(
-  q: Db | Tx,
-  input: { currency: string; documentDate: string | null; exchangeRate: string | null; exchangeRateDate: string | null },
-  previous: Pick<Document, "exchangeRate" | "exchangeRateSource"> | null,
-  tageskurs: boolean,
-) {
-  return resolveExchangeRate(q, { ...input, date: input.documentDate }, previous, tageskurs);
-}
-
-function fieldsFromEInvoice(invoice: IncomingInvoice): ExtractedFields {
-  const warnings: string[] = [];
-  const amounts = invoice.taxes.flatMap((t) => {
-    if (t.rate !== 1900 && t.rate !== 700 && t.rate !== 0) {
-      warnings.push(`Steuersatz ${t.rate / 100} % wird nicht unterstützt`);
-      return [];
-    }
-    return [{ taxRate: t.rate as 1900 | 700 | 0, net: t.base, tax: t.tax }];
-  });
-  if (invoice.currency !== "EUR") warnings.push(`Währung ${invoice.currency}: bitte den Umrechnungskurs eintragen`);
-  // Rechnungszeilen (BG-25) als Positionen (#1975), wenn sie zu den Beträgen je Satz passen; sonst eine je Steuersatz
-  const positionen = positionenAusRechnungszeilen(invoice.lines, amounts, warnings);
-  return {
-    supplierName: invoice.seller.name,
-    supplierUstId: invoice.seller.ustId ?? "",
-    invoiceNumber: invoice.number,
-    documentDate: invoice.issueDate,
-    dueDate: invoice.dueDate ?? null,
-    // BT-73/BT-74 der E-Rechnung: der Leistungszeitraum ist die beste Vorbelegung, die ein Beleg mitbringt (#693)
-    serviceFrom: invoice.serviceFrom ?? null,
-    serviceTo: invoice.serviceTo ?? null,
-    currency: invoice.currency,
-    category: "sonstiges",
-    amounts,
-    ...(positionen ? { positionen } : {}),
-    warnings,
-  };
-}
-
-/** Ein Betrag je Steuersatz (eindeutiger Index): z. B. 0 % „Z“ und „E“ einer E-Rechnung zusammen */
-function amountsByRate(amounts: ExtractedFields["amounts"]): ExtractedFields["amounts"] {
-  const byRate = new Map<number, ExtractedFields["amounts"][number]>();
-  for (const a of amounts) {
-    const seen = byRate.get(a.taxRate);
-    byRate.set(a.taxRate, seen ? { ...seen, net: seen.net + a.net, tax: seen.tax + a.tax } : { ...a });
-  }
-  return [...byRate.values()];
-}
-
 /** Übernimmt ausgelesene Felder, solange der Beleg noch nicht gebucht ist. */
 async function applyFields(
   actor: string,
@@ -238,17 +190,7 @@ async function applyFields(
   const lieferant = { supplierName: fields.supplierName, supplierUstId: fields.supplierUstId, supplierContactId: null };
   const category = hint ? null : ((await supplierCategory(lieferant))?.category ?? (categoryKnown ? fields.category : null));
   const payment = hint ? null : ((await supplierPayment(lieferant))?.payment ?? null);
-  // Fremdwährung: die ausgelesenen Beträge sind die Originalbeträge; Euro mit dem USt-Kurs des Monats, sobald es ihn gibt
   const company = await loadCompany();
-  const rate = await resolveRate(
-    db,
-    { currency: fields.currency, documentDate: fields.documentDate, exchangeRate: null, exchangeRateDate: null },
-    null,
-    company.tageskurs,
-  );
-  // Mit dem Kurs des Monats ist der Hinweis auf den fehlenden Kurs erledigt
-  const rateWarnings = rate.exchangeRate ? fields.warnings.filter((w) => !w.startsWith(`Währung ${fields.currency}`)) : fields.warnings;
-  const warnings = hint ? [hint, ...rateWarnings] : rateWarnings;
   // Privatanteil aus den Vorgaben der Firmendaten, z. B. Telefon 20 %
   const { privateShares } = company;
   const privateShare = category ? (privateShares[category] ?? 0) : 0;
@@ -259,6 +201,18 @@ async function applyFields(
     // Ist am Beleg noch nichts gewählt, gilt der Vorschlag aus dem Beleg (Reverse-Charge-Hinweis, #1054), nicht aber bei
     // einer eigenen Ausgangsrechnung: Dort schuldet der Kunde die Steuer (§ 13b Abs. 5 UStG)
     const reverseCharge = doc.reverseCharge ?? (hint ? null : (fields.reverseCharge ?? null));
+    // Fremdwährung: die ausgelesenen Beträge sind die Originalbeträge; Euro mit dem USt-Kurs des Monats, sobald es ihn
+    // gibt, nach Leistungszeitraum und Steuerbehandlung (kursdatumBeleg)
+    const { serviceFrom = null, serviceTo = null } = fields;
+    const rate = await resolveRate(
+      tx,
+      { currency: fields.currency, documentDate: fields.documentDate, serviceFrom, serviceTo, reverseCharge, exchangeRate: null, exchangeRateDate: null },
+      null,
+      company.tageskurs,
+    );
+    // Mit dem Kurs des Monats ist der Hinweis auf den fehlenden Kurs erledigt
+    const rateWarnings = rate.exchangeRate ? fields.warnings.filter((w) => !w.startsWith(`Währung ${fields.currency}`)) : fields.warnings;
+    const warnings = hint ? [hint, ...rateWarnings] : rateWarnings;
     // Der Beleg weist bei § 13b 0 % aus; gebucht wird mit dem Satz, den der Leistungsempfänger schuldet (§ 12 Abs. 1
     // UStG, 19 %; einen ermäßigten Satz stellt der Nutzer von Hand ein). Die Zeilen ziehen mit, sonst passten sie nicht
     // zu den Beträgen und das Buchen scheiterte an satzIssues
@@ -403,11 +357,6 @@ export interface UploadResult {
   id: string;
   /** Kein neuer Beleg: dieselbe Datei oder dieselbe externe Referenz gab es schon, id ist dieser Beleg */
   duplicate: boolean;
-}
-
-export interface FileProblem {
-  kind: "leer" | "zu_gross" | "format";
-  message: string;
 }
 
 /** Was gegen die Datei als Beleg spricht, oder null; dieselben Regeln für Upload, E-Mail und REST-API */
@@ -634,56 +583,6 @@ export async function getDocument(id: string) {
   return { document: doc, amounts, positionen: await loadPositionen(id) };
 }
 
-/**
- * Belege in Fremdwährung ohne Kurs, deren USt-Umrechnungskurs inzwischen veröffentlicht ist: Kurs übernehmen und in Euro
- * umrechnen. Nach dem Abruf der Kurse; gibt die Zahl der umgerechneten Belege zurück.
- */
-export async function applyPublishedRates(actor: string): Promise<number> {
-  const open = await db
-    .select()
-    .from(schema.documents)
-    .where(
-      and(
-        sql`${schema.documents.currency} <> 'EUR'`,
-        // Ohne Kurs oder mit übernommenem USt-Kurs: Ändert sich der Kurs in der Tabelle (der amtliche ersetzt einen vorab
-        // von Hand eingetragenen), folgen ungebuchte Belege; ein eigener Kurs am Beleg bleibt
-        sql`(${schema.documents.exchangeRate} is null or ${schema.documents.exchangeRateSource} = 'ust')`,
-        sql`${schema.documents.lockedAt} is null`,
-        sql`${schema.documents.documentDate} is not null`,
-      ),
-    );
-  let count = 0;
-  for (const candidate of open) {
-    const applied = await withActor(actor, async (tx) => {
-      const [doc] = await tx.select().from(schema.documents).where(eq(schema.documents.id, candidate.id)).for("update");
-      if (!doc || doc.lockedAt || doc.currency === "EUR" || (doc.exchangeRate && doc.exchangeRateSource !== "ust")) return false;
-      const rate = await resolveRate(tx, { ...doc, exchangeRate: null, exchangeRateDate: null }, null, false);
-      if (!rate.exchangeRate || (doc.exchangeRate && parseExchangeRate(doc.exchangeRate) === rate.exchangeRate)) return false;
-      const rows = await tx.select().from(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, doc.id));
-      let amounts;
-      try {
-        amounts = euroAmounts({ currency: doc.currency, exchangeRate: rate.exchangeRate, reverseCharge: doc.reverseCharge, amounts: rows });
-      } catch {
-        // Umgerechnet zu groß: bleibt ohne Kurs, der Beleg zeigt es beim Speichern
-        return false;
-      }
-      // Die Positionen folgen dem neuen Euro-Netto je Satz (#1975); ihre Konten vor dem ersten Eintrag ins Audit-Log sperren
-      const positionen = positionenZumKurs(await loadPositionen(doc.id, tx), amounts);
-      await sperreEigeneKonten(tx, positionen);
-      await tx.delete(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, doc.id));
-      if (amounts.length > 0) await tx.insert(schema.documentAmounts).values(amounts.map((a) => ({ documentId: doc.id, ...a })));
-      await schreibePositionen(tx, doc.id, positionen);
-      await tx
-        .update(schema.documents)
-        .set({ ...rate, ...totalsOf(amounts, doc.reverseCharge), updatedAt: new Date() })
-        .where(eq(schema.documents.id, doc.id));
-      return true;
-    });
-    if (applied) count++;
-  }
-  return count;
-}
-
 /** Bucht den Beleg (Aufwand + Vorsteuer an Verbindlichkeiten bzw. Privateinlage) und sperrt ihn. */
 export async function bookDocument(actor: string, id: string): Promise<void> {
   await withActor(actor, (tx) => bookDocumentIn(tx, id));
@@ -709,8 +608,11 @@ export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
   const asset = belegKategorie(positionen) === "anlage" ? doc.asset : null;
   const lines = belegZeilen(doc, wirksameBetraege, positionen, company, vorsteuerAnteil, await loadOwnAccountNumbers(tx));
   const now = new Date();
+  // Bei § 13b über die Bank der Tag, an dem die Steuer entsteht (#2137), wenn sich an ihm buchen lässt
+  const wunschtag = belegBuchungstag(doc);
+  const buchungstag = wunschtag !== doc.documentDate && (await datumGesperrt(tx, company, wunschtag)) ? doc.documentDate! : wunschtag;
   const entryId = await post(tx, company, {
-    date: doc.documentDate!,
+    date: buchungstag,
     description: `Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
     sourceType: "document",
     sourceId: id,
@@ -759,43 +661,6 @@ export async function deleteDocument(actor: string, id: string): Promise<void> {
     return { sha256: doc.sha256, shared: await fileInUse(tx, doc.sha256) };
   });
   if (!shared) await removeFile(sha256);
-}
-
-export async function listDocuments() {
-  return (
-    db
-      .select({
-        id: schema.documents.id,
-        filename: schema.documents.filename,
-        mimeType: schema.documents.mimeType,
-        status: schema.documents.status,
-        extractedBy: schema.documents.extractedBy,
-        extractionStatus: schema.documents.extractionStatus,
-        supplierName: schema.documents.supplierName,
-        invoiceNumber: schema.documents.invoiceNumber,
-        documentDate: schema.documents.documentDate,
-        /** Die eine Kategorie der Positionen (#1975), beim Altbestand die am Beleg; null bei mehreren */
-        category: belegKategorieSql(schema.documents.id, schema.documents.category),
-        /** Eigenes Sachkonto (#270): Nummer und Name statt des Kontos der Kategorie; null ohne eigenes Konto */
-        ownAccount: belegKontoSql(schema.documents.id, schema.documents.ownAccountId),
-        /** Zahl der Positionen bei mehreren Kategorien (#271); 0 = eine Kategorie gilt für den ganzen Beleg */
-        splitCount: belegAufteilungSql(schema.documents.id),
-        gross: schema.documents.gross,
-        currency: schema.documents.currency,
-        externalSource: schema.documents.externalSource,
-        externalId: schema.documents.externalId,
-        lockedAt: schema.documents.lockedAt,
-        uploadedAt: schema.documents.uploadedAt,
-        /** Aus einem Dauerbeleg angelegt */
-        recurringDocumentId: schema.documents.recurringDocumentId,
-        /** Storniert am (#237); der Beleg bleibt gebucht */
-        cancelledOn: schema.documentCancellations.date,
-      })
-      .from(schema.documents)
-      .leftJoin(schema.documentCancellations, eq(schema.documentCancellations.documentId, schema.documents.id))
-      // Nur nach dem Hochladen, der neueste oben: Ändert sich der Status (ausgelesen, gebucht), bleibt die Zeile, wo sie ist (#1735)
-      .orderBy(desc(schema.documents.uploadedAt), desc(schema.documents.id))
-  );
 }
 
 /** Vorsteuer aus gebuchten Belegen eines Monats oder Quartals (nach Belegdatum), für Kz 66; ohne die vorgetragene aus einer Eröffnung */

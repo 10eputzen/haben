@@ -77,7 +77,7 @@ function FileCheckResult({ files }: { files: IntegrityReport["files"] }) {
   );
 }
 
-/** Hash-Kette des Audit-Logs und Siegel festgeschriebener Datensätze prüfen (Einstellungen → Export) */
+/** Hash-Kette des Audit-Logs und Siegel festgeschriebener Datensätze prüfen (Einstellungen → Prüfung und Betrieb) */
 export function IntegrityCard({ head }: { head: Head }) {
   const check = useServerFn(runIntegrityCheck);
   const checkFiles = useServerFn(runFileAndIntegrityCheck);

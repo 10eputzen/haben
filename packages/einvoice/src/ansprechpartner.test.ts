@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { dunningPdfData } from "./dunning.ts";
 import { confirmationPdfData, deliveryNotePdfData } from "./order.ts";
-import { pdfData, recipientLines } from "./pdf.ts";
+import { recipientLines } from "./anschrift.ts";
+import { pdfData } from "./pdf.ts";
 import { quotePdfData } from "./quote.ts";
 import { mixedRateLines, sampleBuyer, sampleDocument, sampleSeller } from "./samples.ts";
 import type { Buyer } from "./types.ts";

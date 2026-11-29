@@ -4,7 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { SESSION, USER } from "./daten.ts";
 
 /*
- * Verfahrensdokumentation aus der Instanz (#860) unter Einstellungen › Export, mit den Daten und der Sitzung aus
+ * Verfahrensdokumentation aus der Instanz (#860) unter Einstellungen › Prüfung und Betrieb, mit den Daten und der Sitzung aus
  * app.spec.ts (Projekt „mit-daten“): Angaben zum Betrieb ergänzen, Markdown herunterladen, Druckansicht, dunkler Modus
  * und Handy. Was im Dokument steht, prüft der Postgres-Test neben dem Modul (modules/verfahrensdoku).
  */
@@ -24,7 +24,7 @@ const ANGABEN: [string, string][] = [
 ];
 
 async function oeffnen(page: Page) {
-  await page.goto("/einstellungen?bereich=export");
+  await page.goto("/einstellungen?bereich=betrieb");
   await page.waitForLoadState("networkidle");
   await page.getByRole("link", { name: "Verfahrensdokumentation öffnen" }).click();
   await expect(page).toHaveURL(/\/einstellungen\/verfahrensdokumentation$/);

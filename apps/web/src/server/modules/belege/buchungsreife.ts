@@ -4,11 +4,9 @@ import {
   elektroAvailable,
   VOLLER_ABZUG,
   assetIssues,
-  formatRateMonth,
   maxDegressiveRate,
   normalizeUstId,
   privatZulaessig,
-  rateMonth,
   satzIssues,
   taxOf,
   usesUsefulLife,
@@ -25,6 +23,7 @@ import { documentOwnAccountProblems } from "../eigene-konten/index.ts";
 import type { Company } from "../stammdaten/index.ts";
 import { today } from "../../today.ts";
 import { totalsOf } from "./belegbuchung.ts";
+import { kursHinweis } from "./kurs.ts";
 import { DocumentError, type Document, type DocumentAmount, type DocumentInput } from "./documents.ts";
 import { belegKategorie, einzigePosition, istEntnahme, privatteil, type Belegposition } from "./positionen.ts";
 import { splitBookingIssues, splitLines } from "./splits.ts";
@@ -52,15 +51,6 @@ export function erstattetBezahltesProblem(
   // Vorsteuerminderung nie vom Zwischenkonto herunter
   if (payment !== "bank") return "„Erstattet bereits Bezahltes“ gibt es nur an Belegen, die über die Bank bezahlt sind";
   return null;
-}
-
-/** Fehlender Kurs: noch nicht veröffentlicht (laufender oder späterer Monat) oder nicht vorhanden */
-function missingRateIssue(doc: Document, todayDate: string): string {
-  if (!doc.documentDate) return `Umrechnungskurs für ${doc.currency} fehlt`;
-  const month = rateMonth(doc.documentDate);
-  return month >= rateMonth(todayDate)
-    ? `Kurs für ${formatRateMonth(month)} noch nicht veröffentlicht; Haben übernimmt ihn nach Monatsende, oder trag einen Kurs von Hand ein`
-    : `Umrechnungskurs für ${doc.currency} ${formatRateMonth(month)} fehlt`;
 }
 
 /**
@@ -147,7 +137,8 @@ export function bookingIssueList(
   if (!doc.documentDate) add("Belegdatum fehlt");
   add(...kontierungIssues(doc, amounts, positionen, rechtsform));
   const foreign = doc.currency !== "EUR";
-  if (foreign && !doc.exchangeRate) issues.push({ text: missingRateIssue(doc, todayDate), feld: "exchangeRate" });
+  const kurs = foreign ? kursHinweis(doc, todayDate) : null;
+  if (kurs) issues.push({ text: kurs, feld: "exchangeRate" });
   if (foreign && amounts.some((a) => a.originalNet === null || a.originalTax === null)) add(`Beträge in ${doc.currency} fehlen`);
   // Bei Fremdwährung zählen die Beträge laut Beleg; ohne Kurs stehen die Euro-Beträge noch auf 0
   const values = foreign ? amounts.map((a) => ({ net: a.originalNet ?? 0, tax: a.originalTax ?? 0 })) : amounts;

@@ -16,6 +16,7 @@ const KONTEN = {
 
 describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () => {
   let documents: typeof import("./documents.ts");
+  let belegliste: typeof import("./belegliste.ts");
   let eingabe: typeof import("./beleg-eingabe.ts");
   let duplizieren: typeof import("./duplizieren.ts");
   let stammdaten: typeof import("../stammdaten/index.ts");
@@ -27,6 +28,7 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
   beforeAll(async () => {
     sql = await setupTestDb();
     documents = await import("./documents.ts");
+    belegliste = await import("./belegliste.ts");
     eingabe = await import("./beleg-eingabe.ts");
     duplizieren = await import("./duplizieren.ts");
     stammdaten = await import("../stammdaten/index.ts");
@@ -142,7 +144,7 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
       splits: [],
     });
     // Liste und REST-API nennen die eine Kategorie; als „aufgeteilt“ gilt der Beleg nicht
-    const [zeile] = (await documents.listDocuments()).filter((d) => d.id === id);
+    const [zeile] = (await belegliste.listDocuments()).filter((d) => d.id === id);
     expect(zeile).toMatchObject({ category: "telefon", splitCount: 0, ownAccount: null });
   });
 
@@ -252,7 +254,7 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
     const geladen = (await documents.getDocument(id))!;
     expect(documents.bookingIssues(geladen.document, geladen.amounts, "2026-09-20", geladen.positionen)).toContain("Kategorie fehlt");
     expect(eingabe.formularansicht(geladen.document, geladen.positionen)).toMatchObject({ document: { category: null }, splits: [] });
-    const [zeile] = (await documents.listDocuments()).filter((d) => d.id === id);
+    const [zeile] = (await belegliste.listDocuments()).filter((d) => d.id === id);
     expect(zeile).toMatchObject({ category: null, splitCount: 0 });
   });
 

@@ -2,21 +2,19 @@ import {
   abgabefrist,
   dauerfristActive,
   dueDate,
-  filingPeriodOfMonth,
   frequencyAt,
   isKapitalgesellschaft,
-  lastMonthOfPeriod,
   kapestFrist,
   lstaFrist,
   lstaLabel,
   lstbFrist,
+  parsePeriodKey,
   periodKey,
   periodLabel,
-  previousPeriod,
+  zaehlendeZeitraeume,
   vorauszahlungstermine,
   zmFrist,
   type Bundesland,
-  type VatPeriod,
 } from "@haben/core";
 import { type kleinunternehmerHistory, lastDayOfMonth, type loadCompany } from "../stammdaten/index.ts";
 import { kapestAnmeldungen } from "../ausschuettung/index.ts";
@@ -54,19 +52,16 @@ export type Frequencies = Awaited<ReturnType<typeof loadFrequencies>>;
 export type Dauerfrist = Awaited<ReturnType<typeof loadDauerfrist>>;
 
 /**
- * Umsatzsteuer-Voranmeldungen: jeder Monat ab der ersten Buchung, bis zum letzten mit Fälligkeit im Fenster; nicht in
- * Monaten als Kleinunternehmer. Maßgeblich ist der Stand im Monat, nicht der heutige: Wer zum Jahreswechsel umstellt,
- * schuldet die Voranmeldung für Dezember noch.
+ * Umsatzsteuer-Voranmeldungen: jeder Zeitraum, der zählt (`zaehlendeZeitraeume`: ab dem ersten Buchungsmonat, nicht
+ * befreit, nicht als Kleinunternehmer), bis zum letzten mit Fälligkeit im Fenster. Dieselbe Regel nehmen /umsatzsteuer
+ * und die Voranmeldung (#2103).
  */
 export function ustvaFristen(c: Kontext, sentReturns: { year: number; month: number }[], frequencies: Frequencies, dauerfrist: Dauerfrist): Frist[] {
   const fristen: Frist[] = [];
   const sent = new Set(sentReturns.map((r) => periodKey(r)));
-  // Je Monat der Zeitraum, zu dem er gehört (Monat, Quartal oder befreit); ein Zeitraum zählt mit seinem letzten Monat
-  const periods: VatPeriod[] = [];
-  for (let p = previousPeriod({ year: Number(c.bis.slice(0, 4)), month: Number(c.bis.slice(5, 7)) }); periodKey(p) >= c.start; p = previousPeriod(p)) {
-    const period = filingPeriodOfMonth(p, frequencyAt(frequencies, p));
-    if (period && lastMonthOfPeriod(period).month === p.month && !c.kleinunternehmerAm(lastDayOfMonth(p.year, p.month))) periods.unshift(period);
-  }
+  const periods = zaehlendeZeitraeume(frequencies, parsePeriodKey(c.start)!, parsePeriodKey(c.bis.slice(0, 7))!, (m) =>
+    c.kleinunternehmerAm(lastDayOfMonth(m.year, m.month)),
+  );
   for (const period of periods) {
     // Mit Dauerfristverlängerung einen Monat später (§ 46 UStDV)
     const datum = dueDate(period, c.bundesland, dauerfristActive(dauerfrist, period.year));

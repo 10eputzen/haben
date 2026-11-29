@@ -1,6 +1,6 @@
 import { lockFileUse } from "./db/file-in-use.ts";
 import type { Tx } from "./db/index.ts";
-import { MAX_DOCUMENT_SIZE } from "./grenzen.ts";
+import { MAX_DOCUMENT_SIZE, type FileProblem } from "./grenzen.ts";
 import { sha256Of, sniff, storeFile } from "./storage.ts";
 
 /*
@@ -11,12 +11,17 @@ import { sha256Of, sniff, storeFile } from "./storage.ts";
 
 export type AttachmentFile = { bytes: Uint8Array; filename: string };
 
+/** Was gegen die Datei als Anhang spricht, mit der Art, damit die REST-API den passenden Status wählt; sonst null */
+export function attachmentFileIssue(file: AttachmentFile): FileProblem | null {
+  if (file.bytes.byteLength === 0) return { kind: "leer", message: `${file.filename}: Die Datei ist leer.` };
+  if (file.bytes.byteLength > MAX_DOCUMENT_SIZE) return { kind: "zu_gross", message: `${file.filename}: größer als 20 MB.` };
+  if (sniff(file.bytes)?.kind !== "pdf") return { kind: "format", message: `${file.filename}: Als Anhang sind nur PDF-Dateien erlaubt.` };
+  return null;
+}
+
 /** Was gegen die Datei als Anhang spricht, oder null; Typ am Inhalt erkannt, Grenze wie bei Belegen */
 export function attachmentFileProblem(file: AttachmentFile): string | null {
-  if (file.bytes.byteLength === 0) return `${file.filename}: Die Datei ist leer.`;
-  if (file.bytes.byteLength > MAX_DOCUMENT_SIZE) return `${file.filename}: größer als 20 MB.`;
-  if (sniff(file.bytes)?.kind !== "pdf") return `${file.filename}: Als Anhang sind nur PDF-Dateien erlaubt.`;
-  return null;
+  return attachmentFileIssue(file)?.message ?? null;
 }
 
 /** Dateiname ohne Pfad und Steuerzeichen, wie er in der E-Mail und im Archiv erscheint */
