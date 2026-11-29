@@ -222,7 +222,7 @@ export const API_ROUTES: ApiRoute[] = [
     tag: "Belege",
     summary: "Belege auflisten",
     description:
-      "Zu prüfende Belege zuerst, dann nach Belegdatum absteigend. Mit externalSource und externalId sehen, ob ein Dokument schon da und gebucht ist.",
+      "Zuletzt hochgeladene Belege zuerst, wie die Liste in Haben ohne gewählte Spalte. Mit externalSource und externalId sehen, ob ein Dokument schon da und gebucht ist.",
     query: documentQuerySchema,
     responses: { 200: { schema: "DocumentList", description: "Eine Seite Belege" } },
     handler: listDocumentsHandler,

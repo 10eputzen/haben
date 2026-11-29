@@ -226,22 +226,29 @@ for (const theme of THEMES.filter((t) => t !== "wald")) {
 /** Seiten mit mehrzeiligen Feldern, Auswahlen und Eingaben; in dunklen Themes malt der Browser Felder ohne eigene Farbe grau */
 const FIELD_PAGES = ["/rechnungen/neu", "/dauerbelege/neu", "/anlagen/neu", "/finanzamt", "/einstellungen", "/einstellungen?bereich=email"];
 
-/** Sichtbare Felder, deren Hintergrund nicht die Theme-Fläche ist */
+/** Sichtbare Felder, deren Hintergrund nicht ihre Theme-Fläche ist: offen `--surface`, gesperrt `--ground` */
 function fieldsOffSurface(p: Page) {
   return p.evaluate(() => {
-    const probe = document.createElement("div");
-    probe.style.backgroundColor = "var(--surface)";
-    document.body.append(probe);
-    const surface = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return [...document.querySelectorAll<HTMLElement>("main input, main select, main textarea")]
-      .filter((el) => !["checkbox", "radio", "hidden", "file", "range", "color"].includes((el as HTMLInputElement).type))
-      .filter((el) => el.getClientRects().length > 0 && !el.closest(".search-box"))
-      .filter((el) => getComputedStyle(el).backgroundColor !== surface)
-      .map(
-        (el) =>
-          `${el.tagName.toLowerCase()} ${el.getAttribute("aria-label") ?? el.getAttribute("name") ?? (el as HTMLInputElement).labels?.[0]?.textContent?.trim().slice(0, 40) ?? el.id}: ${getComputedStyle(el).backgroundColor}`,
-      );
+    const farbe = (token: string) => {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = `var(${token})`;
+      document.body.append(probe);
+      const wert = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return wert;
+    };
+    const [surface, ground] = [farbe("--surface"), farbe("--ground")];
+    return (
+      [...document.querySelectorAll<HTMLElement>("main input, main select, main textarea")]
+        .filter((el) => !["checkbox", "radio", "hidden", "file", "range", "color"].includes((el as HTMLInputElement).type))
+        .filter((el) => el.getClientRects().length > 0 && !el.closest(".search-box"))
+        // Gesperrte Felder liegen auf dem Grund der Seite, offene auf der Fläche der Karte (DESIGN.md › Felder, #2117)
+        .filter((el) => getComputedStyle(el).backgroundColor !== (el.matches(":disabled") ? ground : surface))
+        .map(
+          (el) =>
+            `${el.tagName.toLowerCase()} ${el.getAttribute("aria-label") ?? el.getAttribute("name") ?? (el as HTMLInputElement).labels?.[0]?.textContent?.trim().slice(0, 40) ?? el.id}: ${getComputedStyle(el).backgroundColor}`,
+        )
+    );
   });
 }
 
