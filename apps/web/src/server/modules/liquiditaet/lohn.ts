@@ -15,7 +15,8 @@ export interface LohnSchalter {
 /*
  * Lohn (#1381): Automatisch zählt er, sobald eine nicht stornierte Abrechnung in Haben festgeschrieben ist; wer extern abrechnet und den
  * Lohn als Beleg bucht, hätte ihn sonst doppelt. Die Einstellung in den Firmendaten übersteuert das. Posten und Hinweise
- * rechnet `lohnPosten` (liquiditaet-lohn.ts) aus den Daten des Moduls `lohn`. Lohn trägt keine Umsatzsteuer.
+ * rechnet `lohnPosten` (liquiditaet-lohn.ts) aus den Daten des Moduls `lohn`. Lohn trägt keine Umsatzsteuer: Beschäftigte sind
+ * nicht selbständig tätig (§ 2 Abs. 2 Nr. 1 UStG, https://www.gesetze-im-internet.de/ustg_1980/__2.html).
  */
 export async function lohnPostenLaden(k: Kontext): Promise<{ posten: LiquiditaetsPosten[]; hinweise: string[]; schalter: LohnSchalter }> {
   const stand = await lohnStand();
