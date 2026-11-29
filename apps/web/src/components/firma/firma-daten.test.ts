@@ -40,6 +40,9 @@ function frueher({ form, company, rechtsform, skonto, fees, privatanteile }: Ein
     kontenrahmen: text("kontenrahmen") === "SKR04" ? "SKR04" : "SKR03",
     paymentTermDays: Number(text("paymentTermDays") || 14),
     skonto,
+    // Nach der Teilung dazugekommen: eigener Satz unter der Summe (#1211)
+    zahlungssatz: text("zahlungssatz"),
+    schlusssatzAngebot: text("schlusssatzAngebot"),
     defaultFormat: text("defaultFormat") || "zugferd",
     kleinunternehmer: form.get("kleinunternehmer") === "on",
     foundedOn: text("foundedOn") || null,
@@ -83,6 +86,8 @@ const felder = {
   "dunning-baseRate": "2,27",
   "dunning-deadlineDays": "14",
   paymentTermDays: "",
+  zahlungssatz: "Bitte zahle bis {faellig}.",
+  schlusssatzAngebot: "Gilt bis {gueltig}.",
   kontenrahmen: "SKR04",
   versteuerung: "soll",
   einkunftsart: "gewerbe",

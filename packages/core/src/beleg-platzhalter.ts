@@ -18,3 +18,21 @@ export const BELEG_PLATZHALTER = {
   iban: "IBAN des gewählten Zahlungskontos, sonst aus den Firmendaten, in Vierergruppen",
   bic: "BIC des gewählten Zahlungskontos, sonst aus den Firmendaten",
 } as const;
+
+/**
+ * Satz unter der Summe (#1211): Zahlungssatz der Rechnung und Schlusssatz des Angebots, mit denselben Platzhaltern. Ein
+ * eigener steht in den Firmendaten; leer gilt diese Vorgabe, auf Belegen in Englisch immer der Satz aus i18n.ts.
+ */
+export const SATZ_VORGABE = {
+  rechnung: "Bitte überweisen Sie den Betrag bis zum {faellig} unter Angabe der Rechnungsnummer.",
+  angebot: "Dieses Angebot gilt bis zum {gueltig}. Wir freuen uns auf Ihren Auftrag.",
+} as const;
+
+/** Längster eigener Satz; er steht als ein Absatz ohne Seitenumbruch unter der Summe, auf Rechnungen mit GiroCode daneben (layout-basis.typ) */
+export const MAX_SATZ = 300;
+
+/** Was gespeichert wird: in einer Zeile ohne doppelte Leerzeichen, die Vorgabe selbst als leer, damit eine spätere ankommt */
+export function eigenerSatz(text: string, art: keyof typeof SATZ_VORGABE): string {
+  const satz = text.replace(/\s+/g, " ").trim();
+  return satz === SATZ_VORGABE[art] ? "" : satz;
+}

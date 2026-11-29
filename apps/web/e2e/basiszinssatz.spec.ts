@@ -4,7 +4,7 @@ import { SESSION } from "./daten.ts";
 import { HANDY, kopfUnterkante } from "./kopfzeile.ts";
 
 /*
- * Einstellungen → Firma: Knopf „Bei der Bundesbank abrufen“, Prüfung von Basiszinssatz und Privatanteilen, Grenze der Gebühren (docs/einrichtung.md), abweichende Postanschrift (#923). Die echte Bundesbank fragt hier
+ * Einstellungen → Firma: Knopf „Bei der Bundesbank abrufen“, Prüfung von Basiszinssatz und Privatanteilen, Grenze der Gebühren (docs/einrichtung.md), abweichende Postanschrift (#923), Zahlungssatz (#1211). Die echte Bundesbank fragt hier
  * niemand ab: Der Aufruf der Server-Funktion wird im Browser abgefangen und mit einem festen Ergebnis beantwortet, im Format,
  * das TanStack Start selbst schickt (seroval-JSON, Kopfzeile x-tss-serialized). Abruf und CSV prüfen die Vitest-Tests.
  */
@@ -360,4 +360,36 @@ test("Abweichende Postanschrift: zugeklappt, nur ganz, mit den Firmendaten gespe
   await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
   await page.reload();
   await expect(zu.locator("summary")).toContainText("keine");
+});
+
+test("Zahlungssatz: vorbelegt mit der Vorgabe, eigener Satz in der Vorschau der Rechnung, leer wieder die Vorgabe (#1211)", async ({ page }) => {
+  const formular = page.getByRole("form", { name: "Firmendaten" });
+  const feld = formular.getByLabel("Zahlungssatz auf Rechnungen");
+  const vorgabe = "Bitte überweisen Sie den Betrag bis zum {faellig} unter Angabe der Rechnungsnummer.";
+  const speichern = async (wert: string) => {
+    await page.goto("/einstellungen?bereich=firma");
+    await page.waitForLoadState("networkidle");
+    await feld.fill(wert);
+    await formular.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
+    await page.reload();
+  };
+  await page.goto("/einstellungen?bereich=firma");
+  await page.waitForLoadState("networkidle");
+  await expect(feld).toHaveValue(vorgabe);
+  await expect(formular.getByLabel("Schlusssatz auf Angeboten")).toHaveValue("Dieses Angebot gilt bis zum {gueltig}. Wir freuen uns auf Ihren Auftrag.");
+  try {
+    await speichern("Bitte zahle {betrag} bis zum {faellig}.");
+    await expect(feld).toHaveValue("Bitte zahle {betrag} bis zum {faellig}.");
+    // Ohne Betrag stünde „Es ist keine Zahlung erforderlich.“: eine Position, gespeichert wird der Entwurf nicht
+    await page.goto("/rechnungen/neu");
+    await page.getByLabel("Beschreibung Position 1").fill("Wartung");
+    await page.getByLabel("Menge Position 1").fill("1");
+    await page.getByLabel(/Einzelpreis Position 1/).fill("100");
+    await expect(page.getByLabel("Vorschau der Rechnung")).toContainText(/Bitte zahle .+ bis zum \d{2}\.\d{2}\.\d{4}\./);
+  } finally {
+    // Die anderen Specs lesen die Firma mit der Vorgabe, auch wenn oben etwas fehlschlägt
+    await speichern("");
+  }
+  await expect(feld).toHaveValue(vorgabe);
 });

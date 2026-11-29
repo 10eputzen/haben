@@ -31,6 +31,8 @@ export interface QuoteDocument extends Letterhead {
   /** Einleitung über den Positionen (Kopftext) */
   intro?: string;
   note?: string;
+  /** Eigener Schlusssatz aus den Firmendaten (#1211), Platzhalter eingesetzt; statt „Dieses Angebot gilt bis …“ */
+  closingText?: string;
   taxTreatment?: TaxTreatment;
   exemptionReason?: string;
   /** Fehlt = Nettopreise */
@@ -100,7 +102,7 @@ export function quotePdfData(doc: QuoteDocument) {
       ...quoteDetails(doc, t),
     ],
     totals: { rows: totalRows, gross: { label: grossLabel(t.quoteTotal), value: t.money(doc.totals.gross) }, included },
-    payment: t.quoteValid(t.date(doc.validUntil)),
+    payment: doc.closingText ?? t.quoteValid(t.date(doc.validUntil)),
   };
 }
 

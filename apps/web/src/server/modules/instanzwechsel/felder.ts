@@ -70,6 +70,8 @@ export const FELDER = {
       "taetigkeit",
       "paymentTermDays",
       "skonto",
+      "zahlungssatz",
+      "schlusssatzAngebot",
       "defaultFormat",
       "paymentPlanTemplates",
       "invoiceNumberFormat",

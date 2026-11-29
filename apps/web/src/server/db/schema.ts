@@ -154,6 +154,12 @@ export const company = pgTable(
     geschaeftsfuehrer: text("geschaeftsfuehrer").notNull().default(""),
     aufsichtsratVorsitz: text("aufsichtsrat_vorsitz").notNull().default(""),
     paymentTermDays: smallint("payment_term_days").notNull().default(14),
+    /**
+     * Eigener Satz unter der Summe (#1211), mit den Belegplatzhaltern (packages/core/src/beleg-platzhalter.ts): Zahlungssatz
+     * der Rechnung und Schlusssatz des Angebots, nur auf Belegen in Deutsch; leer = Vorgabe (SATZ_VORGABE)
+     */
+    zahlungssatz: text("zahlungssatz").notNull().default(""),
+    schlusssatzAngebot: text("schlusssatz_angebot").notNull().default(""),
     /** Vorgabe für das Skonto neuer Rechnungen, je Stufe Frist in Tagen und Satz in Basispunkten; leer = kein Skonto */
     skonto: jsonb("skonto").$type<SkontoStufe[]>().notNull().default([]),
     defaultFormat: invoiceFormatEnum("default_format").notNull().default("zugferd"),

@@ -18,4 +18,6 @@ export const SETTINGS_EXPORT_FORMAT = "haben-einstellungen";
 // keinen (firmaErgaenzen in stammdaten/uebernahme.ts).
 // 9: Abweichende Postanschrift in den Firmendaten (#923). Eine ältere Datei hat keine; die Firma behält ihre, in einer
 // neuen Instanz also keine (companySchema in stammdaten/company.ts).
-export const SETTINGS_EXPORT_VERSION = 9;
+// 10: Zahlungssatz und Schlusssatz in den Firmendaten (#1211). Eine ältere Datei hat keine; die Firma behält ihre, in einer
+// neuen Instanz also die Vorgabe (companySchema in stammdaten/company.ts).
+export const SETTINGS_EXPORT_VERSION = 10;
