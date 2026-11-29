@@ -1478,3 +1478,22 @@ test("BWA der GmbH nach DATEV-Form 01: Forderungsverlust neutral, Zeile bis zum 
   await expect(page.getByLabel("Zeitraum")).toHaveValue("frei");
   await expect(page.getByRole("table").filter({ hasText: "Forderungsausfall Kunde Ostwind" })).toBeVisible();
 });
+
+test("Abgeschlossenes Jahr ohne Steuerrückstellung: Hebesatz und Verlustvorträge lassen sich nachtragen (#2119)", async () => {
+  // Das Vorjahr ist leer und abgeschlossen, ohne Angaben; die Erklärung schickt deshalb zum Jahresabschluss
+  const year = currentYear() - 1;
+  const fehlen = page.getByText("Hebesatz und Verlustvorträge fehlen; sie stehen beim Jahresabschluss.");
+  await go(`/jahreserklaerung/${year}`);
+  await expect(fehlen.first()).toBeVisible();
+
+  await go(`/abschluss/${year}`);
+  const steuern = page.getByRole("form", { name: "Angaben zur Körperschaft- und Gewerbesteuer" });
+  await steuern.getByLabel("Hebesatz der Gemeinde (%)").fill("400");
+  await steuern.getByRole("button", { name: "Angaben speichern" }).click();
+  await expect(page.getByText("Angaben gespeichert.")).toBeVisible();
+  // Ohne Rückstellung gibt es keine Sperre: Die Angaben bleiben änderbar
+  await expect(steuern.getByRole("button", { name: "Angaben speichern" })).toBeEnabled();
+
+  await go(`/jahreserklaerung/${year}`);
+  await expect(fehlen).toHaveCount(0);
+});
