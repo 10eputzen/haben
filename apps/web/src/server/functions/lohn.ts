@@ -12,9 +12,11 @@ import {
   festschreibenSchema,
   getEmployee,
   listEmployees,
+  lohnVermerkeSchema,
   monatsuebersicht,
   nachbuchen,
   saveEmployee,
+  saveLohnVermerke,
   stornieren,
   stornoSchema,
 } from "../modules/lohn/index.ts";
@@ -56,6 +58,15 @@ export const saveMitarbeiterFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid().nullable(), data: employeeSchema }))
   .handler(async ({ data, context }) => ({ id: await saveEmployee(context.user.id, data.id, data.data) }));
+
+/** Zeiträume „kein Lohn in Haben“ eines Mitarbeiters (#2100) */
+export const saveLohnVermerkeFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid(), vermerke: lohnVermerkeSchema }))
+  .handler(async ({ data, context }) => {
+    await saveLohnVermerke(context.user.id, data.id, data.vermerke);
+    return { ok: true };
+  });
 
 export const abrechnenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
