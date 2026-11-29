@@ -188,7 +188,8 @@ export async function fristenOeffnen(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
   const bereich = page.locator('section[aria-labelledby="ust-fristen"] > details');
   if (await bereich.evaluate((el) => (el as HTMLDetailsElement).open)) return;
-  await bereich.locator("summary").click();
+  // Nur die eigene Zeile: Die Dauerfristverlängerung darin hat ohne ERiC ihr eigenes „Über ERiC senden“ (#2114)
+  await bereich.locator(":scope > summary").click();
   await expect(bereich).toHaveJSProperty("open", true);
 }
 

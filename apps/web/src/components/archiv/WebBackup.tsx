@@ -5,6 +5,7 @@ import { errorMessage } from "../../lib/format.ts";
 import { getImportStatus, uploadLexwareBackup } from "../../server/functions/archive.ts";
 import { FilePicker } from "../FilePicker.tsx";
 import { Field } from "../Field.tsx";
+import { KonsolenWarnung } from "./KonsolenWarnung.tsx";
 
 const SCRIPT_URL = "/lexware-sicherung.js";
 
@@ -93,6 +94,7 @@ export function WebBackup() {
         </li>
         <li>Wenn die Konsole „Fertig“ meldet, alle heruntergeladenen Teile hier hochladen.</li>
       </ol>
+      <KonsolenWarnung />
       <div className="actions">
         <button type="button" className="btn" onClick={() => void copyScript()}>
           {copied ? "Kopiert" : "Skript kopieren"}

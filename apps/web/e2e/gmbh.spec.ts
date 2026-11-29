@@ -8,6 +8,7 @@ import { FORM01 } from "@haben/core";
 import { bestaetigen, fragenUeberspringen, faktenZeigen, kundeWaehlen, ueberSchnellsuche } from "./einrichtung.ts";
 import { currentDay, currentYear, vorschauAnheften } from "./daten.ts";
 import { anzahlungsbilanzPruefen } from "./anzahlung-bilanz.ts";
+import { ericSenden } from "./elster-senden.ts";
 import { amHandy, perTastaturBisSpalte } from "./handy-tabelle.ts";
 
 /**
@@ -313,7 +314,7 @@ test("Jahresabschluss: Bilanz und GuV der Kleinst-GmbH, Vorjahr abschließen", a
   // E-Bilanz des abgeschlossenen Jahres: prüfen (ERiC simuliert), im Verlauf
   const ebilanz = page.getByRole("region", { name: `E-Bilanz ${year - 1}` });
   await expect(ebilanz).toContainText("HGB-Taxonomie 6.9");
-  await page.getByRole("form", { name: "E-Bilanz übermitteln" }).getByRole("button", { name: "Nur prüfen" }).click();
+  await (await ericSenden(page, "E-Bilanz übermitteln")).getByRole("button", { name: "Nur prüfen" }).click();
   await expect(page.getByText("ERiC hat die Daten geprüft, keine Fehler.")).toBeVisible();
   await expect(page.getByRole("group", { name: "Verlauf der E-Bilanz" })).toContainText("Prüfung");
   expect(await axe(), `/abschluss/${year - 1}`).toEqual([]);
@@ -940,7 +941,7 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
   await expect(page.getByText(/Der Zeitraum endet erst am/)).toBeVisible();
   const liste = page.getByRole("table", { name: "Ausfüllliste für Mein ELSTER" });
   await expect(liste.getByRole("row", { name: /laufendes Jahr \(Kz 42\)/ })).toContainText(bmf!.lohnsteuer.replace(".", ""));
-  await page.getByRole("button", { name: "Nur prüfen" }).click();
+  await (await ericSenden(page, "Anmeldung an das Finanzamt")).getByRole("button", { name: "Nur prüfen" }).click();
   await expect(page.getByText("ERiC hat die Daten geprüft, keine Fehler.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Verlauf" })).toContainText("Prüfung OK");
   expect(await axe(), "/lohn/anmeldung").toEqual([]);

@@ -6,7 +6,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { today } from "../../today.ts";
-import { boundAccountIds, keineExterneQuelle, openConflicts, providerKontoAnlegen } from "../bank/index.ts";
+import { dateiGesperrteKonten, keineExterneQuelle, openConflicts, providerKontoAnlegen } from "../bank/index.ts";
 import { type PspAdapter, STANDARD_SCHRITTE } from "./adapter.ts";
 import { ANBIETER, adapterFuer } from "./anbieter.ts";
 import { configHinweise, gleicheConfig } from "./config-hinweise.ts";
@@ -351,7 +351,7 @@ export async function verbindungenUebersicht() {
       .where(eq(schema.bankAccounts.purpose, "zahlungsdienstleister"))
       .orderBy(asc(schema.bankAccounts.createdAt)),
     openConflicts(),
-    boundAccountIds(),
+    dateiGesperrteKonten(),
   ]);
   const kontoName = new Map(konten.map((k) => [k.id, k.name]));
   return {
@@ -361,7 +361,7 @@ export async function verbindungenUebersicht() {
     konten: konten.filter((k) => ANBIETER.some((a) => a.provider === k.provider)),
     /** Alle Konten der Art Zahlungsdienstleister, auch ohne Adapter: Einrichtung mit Datei (#2008) */
     alleKonten: konten,
-    /** Konten mit einer Quelle (Abruf in Haben, auch Etsy, oder externe Quelle): keine Datei hinein (#1988) */
+    /** Konten mit einer Quelle (Abruf in Haben, auch Etsy, oder externe Quelle): keine Datei hinein (#1988); Amazon-Konten schon (#1947) */
     abgerufeneKonten: abgerufen,
     verbindungen: rows.map((row) => ({
       id: row.id,

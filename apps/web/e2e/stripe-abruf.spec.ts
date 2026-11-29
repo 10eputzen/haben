@@ -130,7 +130,9 @@ test("„Konto verbinden › Zahlungsdienstleister hinzufügen“: jeder Anbiete
   await expect(dialog.getByRole("radio", { name: "Etsy Payments" })).toHaveAccessibleDescription(
     "Abruf über Etsy unter Verbindungen oder Monatsabrechnung (CSV) als Datei · noch kein Konto",
   );
-  await expect(dialog.getByRole("radio", { name: "Amazon" })).toHaveAccessibleDescription("Settlement Report (Flatfile V2) als Datei · noch kein Konto");
+  await expect(dialog.getByRole("radio", { name: "Amazon" })).toHaveAccessibleDescription(
+    "Settlement Report (Flatfile V2) als Datei oder Abruf über die SP-API · noch kein Konto",
+  );
   await expect(dialog.getByRole("radio", { name: "SumUp" })).toHaveAccessibleDescription("nur Konto, Umsätze per Hand · noch kein Konto");
   expect(await axeVerstoesse(page), "Dialog „Zahlungsdienstleister hinzufügen“").toEqual([]);
   await dialog.getByRole("button", { name: "Weiter" }).click();
@@ -375,9 +377,12 @@ test("Amazon mit Datei: Konto mit Marktplatz, Anleitung, Import, Ergebnis und zu
   await dialog.getByRole("button", { name: "Weiter" }).click();
   await page.waitForURL(/\/bank\/verbinden\/amazon$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Amazon verbinden");
-  // Nur ein Weg: kein Schritt „Weg“
+  // Amazon fragt nach dem Weg (#1947): „Mit Exportdatei“ ist vorgewählt, darunter Konto, Datei und Ergebnis
   const schritte = page.getByRole("list", { name: "Schritte" }).getByRole("listitem");
-  await expect(schritte).toHaveText(["1 · Konto", "2 · Datei", "3 · Ergebnis"]);
+  await expect(schritte).toHaveText(["1 · Weg", "2 · Konto", "3 · Datei", "4 · Ergebnis"]);
+  const weg = page.getByRole("form", { name: "Weg" });
+  await expect(weg.getByRole("radio", { name: "Mit Exportdatei" })).toBeChecked();
+  await weg.getByRole("button", { name: "Weiter" }).click();
   const konto = page.getByRole("form", { name: "Konto" });
   // Ohne Marktplatz geht es nicht weiter
   await konto.getByRole("button", { name: "Weiter" }).click();
@@ -400,7 +405,7 @@ test("Amazon mit Datei: Konto mit Marktplatz, Anleitung, Import, Ergebnis und zu
   const ergebnis = page.getByRole("region", { name: "Ergebnis" });
   await expect(ergebnis.getByText("Konto „Amazon.de“ angelegt.")).toBeVisible({ timeout: 30_000 });
   await expect(ergebnis.getByText(/settlement\.txt: \d+ neue Umsätze für Amazon\.de/)).toBeVisible();
-  await expect(schritte.nth(2)).toHaveAttribute("aria-current", "step");
+  await expect(schritte.nth(3)).toHaveAttribute("aria-current", "step");
   expect(await axeVerstoesse(page), "Einrichtung mit Datei, Ergebnis").toEqual([]);
   await ergebnis.getByRole("link", { name: "Zum Konto" }).click();
   await expect(page.getByRole("navigation", { name: "Konten" }).getByRole("link", { name: /^Amazon\.de/ })).toHaveAttribute("aria-current", "page");

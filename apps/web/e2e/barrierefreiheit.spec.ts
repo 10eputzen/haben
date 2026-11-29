@@ -87,6 +87,7 @@ const PAGES = [
   "/einstellungen?bereich=bank",
   "/einstellungen?bereich=ki",
   "/einstellungen?bereich=export",
+  "/einstellungen?bereich=betrieb",
   "/einstellungen/verfahrensdokumentation",
   "/einstellungen?bereich=konten",
   "/einstellungen?bereich=seiten",
@@ -114,6 +115,7 @@ const THEME_PAGES = [
   "/archiv",
   "/einstellungen?bereich=elster",
   "/einstellungen?bereich=export",
+  "/einstellungen?bereich=betrieb",
 ];
 
 /** Anmelden nur mit der Tastatur: Tab, Enter und Tippen */
@@ -378,6 +380,7 @@ const FOCUS_PAGES = [
   "/fristen",
   "/einstellungen",
   "/einstellungen?bereich=export",
+  "/einstellungen?bereich=betrieb",
 ];
 
 for (const group of chunks(FOCUS_PAGES, GROUP)) {

@@ -11,6 +11,7 @@ import { getVatPeriod } from "../../../server/functions/vat.ts";
 import type { Notice } from "../../../lib/use-action.ts";
 import { usePruefungBeimSpeichern } from "./-zeitraum-pruefung.ts";
 import { Field } from "../../../components/Field.tsx";
+import type { Aufklappen } from "../../../components/firma/EinklappAbschnitt.tsx";
 import type { PageData } from "./-zeitraum-quellen.tsx";
 import { type FieldKey, KennzahlenTabelle } from "./-zeitraum-kennzahlen.tsx";
 import { AbgabeSpalte, anmeldbar, useVoranmeldungAktionen, ZeitraumAblauf } from "./-zeitraum-abgabe.tsx";
@@ -99,6 +100,8 @@ function VatPeriodPage() {
   // „Schon anders abgegeben?“: Ohne ERiC oder ohne eigene Hersteller-ID (`herstellerIdConfigured` false) ist Mein ELSTER der Hauptweg und der Vermerk der nächste Schritt, dann steht er offen.
   // Wie die Fristen hier, weil der Editor beim Speichern neu entsteht und die Wahl sonst verwürfe
   const [vermerk, setVermerk] = useState<boolean | null>(null);
+  // Ohne ERiC „Über ERiC senden“ (#2114): aus demselben Grund hier, sonst klappte er nach jedem „Nur prüfen“ wieder zu
+  const [ericSenden, setEricSenden] = useState(false);
   // Zeiträume nach dem eingestellten Voranmeldungszeitraum, dazu der angezeigte, falls er nicht dazugehört
   const options = [...data.periods];
   if (!options.some((option) => periodKey(option) === key)) options.push(data.period);
@@ -148,7 +151,10 @@ function VatPeriodPage() {
         data={data}
         notice={notice}
         setNotice={setNotice}
-        vermerk={{ offen: vermerk ?? !data.herstellerIdConfigured, onOffen: setVermerk }}
+        abschnitte={{
+          vermerk: { offen: vermerk ?? !data.herstellerIdConfigured, onOffen: setVermerk },
+          ericSenden: { offen: ericSenden, onOffen: setEricSenden },
+        }}
       />
       {/* Außerhalb des Editors: der baut sich nach jedem Speichern der Anmeldung neu auf und verwürfe sonst die Auswahl hier */}
       <FristenAbschnitt frequency={data.frequency} dauerfrist={data.dauerfrist} setup={data} offen={fristenOffen} onOffen={setFristen} />
@@ -160,12 +166,13 @@ function VatReturnEditor({
   data,
   notice,
   setNotice,
-  vermerk,
+  abschnitte,
 }: {
   data: PageData;
   notice: Notice;
   setNotice: (notice: Notice) => void;
-  vermerk: { offen: boolean; onOffen: (offen: boolean) => void };
+  /** „Schon anders abgegeben?“ und ohne ERiC „Über ERiC senden“ (#2114) */
+  abschnitte: { vermerk: Aufklappen; ericSenden: Aufklappen };
 }) {
   const current = data.current;
   const locked = current?.status === "sent";
@@ -319,7 +326,7 @@ function VatReturnEditor({
           stale={stale}
           onSubmit={onSubmit}
           setNotice={setNotice}
-          vermerk={vermerk}
+          {...abschnitte}
         />
       </div>
     </>

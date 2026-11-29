@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { isNewerVersion, releaseNotesUrl } from "../lib/release-notes.ts";
 import { getLatestVersion } from "../server/functions/integrity.ts";
+import type { AppVersionEntry } from "../server/modules/betrieb/index.ts";
+import { VersionsHistory } from "./VersionsHistory.tsx";
 
 const DOCS = "https://haben.app/";
 
@@ -21,10 +23,11 @@ const UPDATE_GUIDES = [
 ] as const;
 
 /**
- * Zeigt in Einstellungen › Export die installierte und die neueste stabile Version. Die neueste lädt die Karte erst
- * nach dem Rendern vom Server; ohne Antwort (abgeschaltet, kein Internet) bleibt nur die installierte Version stehen.
+ * Zeigt in Einstellungen › Prüfung und Betrieb die installierte und die neueste stabile Version, darunter die eingesetzten
+ * Versionen. Die neueste lädt die Karte erst nach dem Rendern vom Server; ohne Antwort (abgeschaltet, kein Internet)
+ * bleibt nur die installierte Version stehen.
  */
-export function LatestVersionCard() {
+export function LatestVersionCard({ versions }: { versions: AppVersionEntry[] }) {
   const [latest, setLatest] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
@@ -69,6 +72,7 @@ export function LatestVersionCard() {
           ))}
         </ul>
       </details>
+      <VersionsHistory versions={versions} />
     </section>
   );
 }

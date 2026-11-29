@@ -14,7 +14,7 @@ function toIsoTimestamp(value: Date | string): string {
 }
 
 /**
- * Alle eingesetzten Haben- und PostgreSQL-Versionen in absteigender Reihenfolge für Einstellungen › Export.
+ * Alle eingesetzten Haben- und PostgreSQL-Versionen in absteigender Reihenfolge für Einstellungen › Prüfung und Betrieb.
  */
 export async function listAppVersions(): Promise<AppVersionEntry[]> {
   const rows = await db

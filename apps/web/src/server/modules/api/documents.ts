@@ -5,6 +5,7 @@ import {
   bookingIssues,
   documentCancellation,
   documentFileProblem,
+  countDocuments,
   getDocument,
   listDocuments,
   uploadDocument,
@@ -92,11 +93,9 @@ async function respondWith(id: string, request: ApiRequest, status = 200, header
 export async function listDocumentsHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(documentQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { status, externalSource, externalId, limit, offset } = query.data;
-  const rows = (await listDocuments()).filter(
-    (row) => (!status || row.status === status) && (!externalSource || row.externalSource === externalSource) && (!externalId || row.externalId === externalId),
-  );
-  return ok({ data: rows.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: rows.length, limit, offset });
+  const { limit, offset, ...filter } = query.data;
+  const [rows, total] = await Promise.all([listDocuments(filter, { limit, offset }), countDocuments(filter)]);
+  return ok({ data: rows.map((row) => summaryOut(row, request.baseUrl)), total, limit, offset });
 }
 
 export async function getDocumentHandler(request: ApiRequest): Promise<ApiResult> {
