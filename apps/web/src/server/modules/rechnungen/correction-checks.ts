@@ -45,8 +45,11 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
   const rest = await gesamtstand(invoice, q);
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
   const ausgebucht = await invoiceEntgeltWrittenOff(original.id, q);
-  const unterAusgebucht = ausgebucht.shares.some((anteil) => {
-    const stand = rest.jeSatz.get(anteil.rate) ?? { base: 0, tax: 0 };
+  // Alle Sätze aus Gesamtstand und Ausbuchung: Ein Satz ohne Anteil darf ebenfalls nicht unter 0 fallen
+  const saetze = new Set([...rest.jeSatz.keys(), ...ausgebucht.shares.map((anteil) => anteil.rate)]);
+  const unterAusgebucht = [...saetze].some((rate) => {
+    const stand = rest.jeSatz.get(rate) ?? { base: 0, tax: 0 };
+    const anteil = ausgebucht.shares.find((a) => a.rate === rate) ?? { base: 0, tax: 0 };
     return stand.base < anteil.base || stand.tax < anteil.tax;
   });
   if (ausgebucht.amount > 0 && unterAusgebucht) {
