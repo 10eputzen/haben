@@ -12,3 +12,8 @@ export function fristText(waiting: boolean, dueDate: string): string {
 export function fremdeStufe(source: string, level: number | string): string {
   return `Stufe ${level} in ${source === "sevdesk" ? "sevDesk" : source}`;
 }
+
+/** Tage überfällig, „1 Tag“ in der Einzahl (#2185) */
+export function tageText(days: number): string {
+  return `${days} ${days === 1 ? "Tag" : "Tage"}`;
+}

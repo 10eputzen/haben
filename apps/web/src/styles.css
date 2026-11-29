@@ -829,6 +829,8 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .table-scroll { overflow-x: auto; max-width: 100%; }
 .plan-cols { grid-template-columns: 60px repeat(5, minmax(100px, 1fr)) 80px; }
 .dunning-cols { grid-template-columns: 100px minmax(0, 1.4fr) 110px 120px minmax(0, 1.4fr) 170px; }
+/* Am Laptop sagt der Kopf der Spalte „Überfällig“ */
+.dunning-cols .overdue-word { display: none; }
 .recurring-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) 120px 110px 120px; }
 .recurring-history-cols { grid-template-columns: 110px minmax(0, 1fr) 120px; }
 .asset-cols { grid-template-columns: minmax(0, 2fr) 110px repeat(5, minmax(0, 1fr)); }
@@ -897,10 +899,19 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
   .table-row.head.contact-cols { display: none; }
   .asset-cols { grid-template-columns: minmax(0, 1fr) 110px; }
   .recurring-cols { grid-template-columns: minmax(0, 1fr) 110px; }
-  /* Kunde und Betrag oben, darunter Zuletzt samt „Frist läuft bis …“ und der Knopf: Der Knopf sagt das nicht mehr (#2108) */
-  .dunning-cols { grid-template-columns: minmax(0, 1fr) auto; }
-  .dunning-cols:not(.head) { row-gap: 4px; padding-top: 8px; padding-bottom: 8px; }
-  .dunning-cols > :nth-child(1), .dunning-cols > :nth-child(3), .table-row.head.dunning-cols > :nth-child(5) { display: none; }
+  /* Oben die Nummer als Link über beide Spalten (neben dem Knopf bräche sie bei 320 px um), darunter der Kunde mit dem
+     Betrag rechts und „34 Tage überfällig“; unten Zuletzt samt „Frist läuft bis …“ (der Knopf sagt das nicht mehr, #2108)
+     und der Knopf (#2185). Umgestellt über Flächen statt im Markup, so folgen Tab und Screenreader weiter der
+     Spaltenfolge. Ohne Kopf sagt „überfällig“, was die Tage zählen; das Fälligkeitsdatum entfällt */
+  .dunning-cols { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nummer nummer" "kunde offen" "tage tage" "zuletzt knopf"; row-gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+  .dunning-cols > :nth-child(1) { grid-area: nummer; }
+  .dunning-cols > :nth-child(2) { grid-area: kunde; align-self: first baseline; }
+  .dunning-cols > :nth-child(3) { grid-area: tage; }
+  .dunning-cols > :nth-child(4) { grid-area: offen; align-self: first baseline; }
+  .dunning-cols > :nth-child(5) { grid-area: zuletzt; }
+  .dunning-cols > :nth-child(6) { grid-area: knopf; }
+  .dunning-cols .overdue-word { display: inline; }
+  .dunning-cols > :nth-child(3) > .muted, .table-row.head.dunning-cols { display: none; }
   .recurring-cols > :nth-child(2), .recurring-cols > :nth-child(3), .recurring-cols > :nth-child(5) { display: none; }
   .asset-cols > :nth-child(n + 2):not(:nth-child(5)) { display: none; }
 }
