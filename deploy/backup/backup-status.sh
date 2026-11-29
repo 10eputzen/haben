@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Von backup.sh und restore-check.sh eingebunden: trägt das Ergebnis eines Laufs in die Tabelle backup_status
-# der App ein (Einstellungen → Export, Hinweis in der Übersicht). Fehlt die Tabelle (App älter als das Image)
+# der App ein (Einstellungen → Prüfung und Betrieb, Hinweis in der Übersicht). Fehlt die Tabelle (App älter als das Image)
 # oder scheitert das Eintragen, bleibt es bei einer Meldung im Log; der Lauf selbst scheitert daran nicht.
 # Ziel und Meldung stehen dort ohne Zugangsdaten (restic-ziel.sh).
 . "${BASH_SOURCE[0]%/*}/restic-ziel.sh"

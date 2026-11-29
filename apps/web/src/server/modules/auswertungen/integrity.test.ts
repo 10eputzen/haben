@@ -578,6 +578,7 @@ describe.skipIf(!testDatabaseUrl)("Prüfwert per E-Mail (Postgres)", () => {
     const [row] = await sql`select encode(row_hash, 'hex') as hash from audit_log where seq = ${first!.seq}`;
     expect(sent[0]!.text).toContain(`Nr. ${first!.seq} · ${row!.hash}`);
     expect(sent[0]!.text).toContain("unverändert");
+    expect(sent[0]!.text).toContain("unter Einstellungen → Prüfung und Betrieb → Änderungsprotokoll prüfen einfügen");
 
     // Innerhalb einer Woche nicht noch einmal
     expect(await pruefwertMail.runDuePruefwertMail(at(5))).toBeNull();
@@ -606,6 +607,8 @@ describe.skipIf(!testDatabaseUrl)("Prüfwert per E-Mail (Postgres)", () => {
     expect(sent).toHaveLength(3);
     expect(sent[2]!.subject).toMatch(/^Haben: Änderungsprotokoll mit Befunden/);
     expect(sent[2]!.text).toContain("hat jetzt einen anderen Hash");
+    // Seit #2116 steht die Prüfung in einem eigenen Bereich; ältere Mails mit ?bereich=export führen per Link dorthin
+    expect(sent[2]!.text).toContain("/einstellungen?bereich=betrieb");
 
     // Abgeschaltet: keine Mail
     await sql`update mail_settings set pruefwert_mail = false`;

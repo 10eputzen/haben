@@ -196,7 +196,7 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
       action: "Ansehen",
       tone: "warn",
       to: "/einstellungen",
-      bereich: "export",
+      bereich: "betrieb",
     });
   }
   if (backup.overdue) {
@@ -206,7 +206,7 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
       action: "Ansehen",
       tone: "warn",
       to: "/einstellungen",
-      bereich: "export",
+      bereich: "betrieb",
     });
   } else if (backup.state === "keins") {
     todos.push({
@@ -215,7 +215,7 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
       action: "Ansehen",
       tone: "neutral",
       to: "/einstellungen",
-      bereich: "export",
+      bereich: "betrieb",
     });
   }
   return todos;

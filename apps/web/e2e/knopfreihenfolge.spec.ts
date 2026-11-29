@@ -148,6 +148,7 @@ test("Knopfzeilen auf den Seiten mit Formularen und Rückfragen", async ({ page 
     "/bank/verbindungen",
     "/einstellungen?bereich=seiten",
     "/einstellungen?bereich=export",
+    "/einstellungen?bereich=betrieb",
   ]) {
     await gehe(page, url);
     befunde.push(...(await abweichungen(page)).map((b) => `${url}: ${b}`));

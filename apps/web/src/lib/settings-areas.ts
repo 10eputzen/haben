@@ -4,7 +4,7 @@
 export const SETTINGS_AREAS = [
   { id: "firma", label: "Firma", hint: "Anschrift, Steuern, Bank, Mahnwesen", keywords: "Handelsregister Privatanteile Tageskurs Basiszinssatz" },
   { id: "persoenlich", label: "Persönliche Angaben", hint: "Steuer-ID, Veranlagung, Ehegatte" },
-  { id: "bereiche", label: "Bereiche", hint: "Menüpunkte ein- und ausblenden" },
+  { id: "bereiche", label: "Bereiche", hint: "Menüpunkte, Einrichtung, Suche", keywords: "ausblenden einblenden Schnellsuche Archiv durchsuchen Umzugsarchiv" },
   { id: "rechnungen", label: "Rechnungen", hint: "Nummern, Zahlungspläne, Anhänge" },
   { id: "gestaltung", label: "Beleggestaltung", hint: "Logo, Briefpapier, Farbe, Fußzeile" },
   { id: "elster", label: "ELSTER", hint: "Zertifikat und Übermittlung", keywords: "ERiC" },
@@ -20,7 +20,18 @@ export const SETTINGS_AREAS = [
     keywords: "Assistenten MCP API-Tokens Belege auslesen Grenzen Tokens Rate Limit Warteschlange",
   },
   { id: "seiten", label: "Eigene Seiten", hint: "Eigene Werkzeuge im Menü" },
-  { id: "export", label: "Export", hint: "Jahresarchiv, Steuerberatung", keywords: "DATEV Ablage Backup Prüfung Version Instanz" },
+  {
+    id: "export",
+    label: "Export",
+    hint: "Jahresarchiv, Einstellungen, Ablage",
+    keywords: "DATEV Buchungsstapel Steuerberatung Dokumentenarchiv Umzug Instanz",
+  },
+  {
+    id: "betrieb",
+    label: "Prüfung und Betrieb",
+    hint: "Prüfwert, Backup, Version, Datenbank",
+    keywords: "Änderungsprotokoll Kette prüfen Hash-Kette Siegel Prüfung Update Datenbankzugriff Datenbankrollen Verfahrensdokumentation GoBD",
+  },
 ] as const;
 
 /** Im SSO-Modus ersetzt „Zugänge“ den Bereich Sicherheit: Passkeys, Passwort und Einladungen gibt es dort nicht */

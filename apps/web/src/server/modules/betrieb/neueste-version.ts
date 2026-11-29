@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /*
- * Neueste stabile Version für Einstellungen › Export › Version.
+ * Neueste stabile Version für Einstellungen › Prüfung und Betrieb › Version.
  *
  * Quelle: GitHub REST, „Get the latest release“ (GET /repos/{owner}/{repo}/releases/latest). Die Antwort ist das neueste
  * Release, das weder Entwurf noch Pre-release ist; Release Candidates (`vX.Y.Z-rc.N`) legt .github/workflows/release.yml
