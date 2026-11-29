@@ -104,13 +104,16 @@ const WEG_LABEL: Record<PspWeg, string> = {
 /** Amazon ruft ohne Adapter über die SP-API ab (#1947); der Name sagt es deutlicher als „API“ */
 export const wegLabel = (weg: PspWeg, provider: string) => (weg === "api" && provider === "amazon" ? "Über die SP-API" : WEG_LABEL[weg]);
 
-/** Was ein Weg tut, unter seinem Namen (Schritt „Weg“) */
+/**
+ * Was ein Weg tut, unter seinem Namen im Schritt „Weg“. Der Name der Exportdatei steht in Anführungszeichen, weil er oft
+ * selbst eine Klammer trägt („Aktivitäten (CSV)“)
+ */
 export function wegHinweis(weg: PspWeg, provider: string, name: string): string {
   if (weg === "api" && provider === "amazon")
     return "Haben holt die Abrechnungen über die Selling Partner API. Den Zugang trägst du nach dem Konto unter Geld › Verbindungen in Amazon-Abrechnungen ein.";
   if (weg === "api") return `Haben holt neue Umsätze selbst, täglich oder stündlich. Du brauchst einen Zugang mit Leserecht bei ${name}.`;
   if (weg === "datei")
-    return `Du lädst den Export (${dateiWeg(provider)?.datei}) bei ${name} herunter und importierst ihn. Gut für Zeiträume vor dem ersten Abruf.`;
+    return `Du lädst den Export „${dateiWeg(provider)?.datei}“ bei ${name} herunter und importierst ihn. Gut für Zeiträume vor dem ersten Abruf.`;
   if (weg === "bereich") return `Haben ruft ${name} über die Verbindung unter Geld › Verbindungen ab und legt das Konto dabei selbst an.`;
   return "Ein Konto mit eigenem Verrechnungskonto; die Umsätze erfasst du per Hand.";
 }

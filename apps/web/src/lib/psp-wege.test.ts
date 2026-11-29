@@ -42,3 +42,10 @@ describe("Wege eines Zahlungsdienstleisters (#2008)", () => {
     }
   });
 });
+
+describe("Hinweis zum Weg mit Exportdatei (#2108)", () => {
+  it("nennt die Datei ohne doppelte Klammer", () => {
+    expect(wegHinweis("datei", "paypal", "PayPal")).toContain("den Export „Aktivitäten (CSV)“ bei PayPal");
+    for (const provider of Object.keys(DATEI_WEGE)) expect(wegHinweis("datei", provider, provider)).not.toMatch(/\(\S*\(|\)\)/);
+  });
+});

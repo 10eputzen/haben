@@ -13,6 +13,7 @@ import {
   ServiceHint,
   serviceHintIds,
   serviceHintState,
+  vorFestschreibenText,
 } from "./InvoiceEditorHinweise.tsx";
 
 describe("Hinweise im Rechnungseditor (#1253)", () => {
@@ -142,5 +143,20 @@ describe("Ein Feld leer, das andere gefüllt (#1253)", () => {
       expect(SERVICE_HINT_TEXT[state].bis).toMatch(/Beide leer: /);
       expect(SERVICE_HINT_TEXT[state].von).toMatch(/Beide leer: /);
     }
+  });
+});
+
+describe("Hinweis vor dem Festschreiben (#2108)", () => {
+  it("nennt „Firmendaten:“ einmal vor allem, was dort fehlt", () => {
+    expect(vorFestschreibenText(["Firmenname fehlt", "Anschrift unvollständig"], [])).toBe(
+      "Vor dem Festschreiben: Firmendaten: Firmenname fehlt, Anschrift unvollständig.",
+    );
+  });
+
+  it("trennt die übrigen Punkte mit Semikolon von den Firmendaten", () => {
+    expect(vorFestschreibenText(["IBAN fehlt"], ["Kundennummer fehlt", "Kunde fehlt"])).toBe(
+      "Vor dem Festschreiben: Firmendaten: IBAN fehlt; Kundennummer fehlt; Kunde fehlt.",
+    );
+    expect(vorFestschreibenText([], ["Kunde fehlt"])).toBe("Vor dem Festschreiben: Kunde fehlt.");
   });
 });
