@@ -1,9 +1,10 @@
 import { cancellationProblem, formatEuro } from "@haben/core";
-import { and, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { deductedElsewhere } from "./advance-deductions.ts";
 import { listInvoices, type Invoice } from "./invoices.ts";
+import { korrekturAusGesamtstand } from "./korrektur-gesamtstand.ts";
 import { invoiceEntgeltWrittenOff } from "./zahlungsstand.ts";
 
 /* Was gegen Storno oder Korrektur einer Rechnung spricht; geprüft beim Anlegen und beim Festschreiben */
@@ -40,7 +41,7 @@ export async function originalProblem(original: Invoice, q: Db | Tx = db, of?: I
  */
 export async function reductionProblem(invoice: Invoice, original: Invoice, q: Db | Tx = db): Promise<string | null> {
   if (invoice.kind !== "korrektur") return null;
-  const rest = await gesamtstand(invoice, original, q);
+  const rest = await gesamtstand(invoice, q);
   if (rest.netto < 0) return "Die Korrekturen mindern die Rechnung unter 0";
   const ausgebucht = (await invoiceEntgeltWrittenOff([original.id], q)).get(original.id) ?? 0;
   if (ausgebucht > 0 && rest.brutto < ausgebucht) {
@@ -71,27 +72,15 @@ async function aufgehobenProblem(original: Invoice, q: Db | Tx): Promise<string 
 }
 
 /**
- * Gesamtstand von Rechnung, festgeschriebenen Korrekturen und dieser Korrektur aus den Steuerzeilen: Netto in der Währung
- * der Rechnung, Brutto in Euro
+ * Gesamtstand von Rechnung, festgeschriebenen Korrekturen und dieser Korrektur: Netto in der Währung der Rechnung,
+ * Brutto in Euro. Die Korrektur zählt mit den Steuerzeilen, die das Festschreiben jetzt rechnet, nicht mit den beim
+ * Speichern gerechneten: Ist seither eine andere Korrektur festgeschrieben, weichen diese um Rundungscent ab (#2079).
  */
-async function gesamtstand(invoice: Invoice, original: Invoice, q: Db | Tx): Promise<{ netto: number; brutto: number }> {
-  const korrekturen = q
-    .select({ id: schema.invoices.id })
-    .from(schema.invoices)
-    .where(
-      and(
-        eq(schema.invoices.correctsId, original.id),
-        eq(schema.invoices.kind, "korrektur"),
-        eq(schema.invoices.status, "final"),
-        ne(schema.invoices.id, invoice.id),
-      ),
-    );
-  const [row] = await q
-    .select({
-      netto: sql<number>`coalesce(sum(coalesce(${schema.invoiceTaxes.originalBase}, ${schema.invoiceTaxes.base})), 0)::bigint`,
-      brutto: sql<number>`coalesce(sum(${schema.invoiceTaxes.base} + ${schema.invoiceTaxes.tax}), 0)::bigint`,
-    })
-    .from(schema.invoiceTaxes)
-    .where(or(inArray(schema.invoiceTaxes.invoiceId, [original.id, invoice.id]), inArray(schema.invoiceTaxes.invoiceId, korrekturen)));
-  return { netto: Number(row!.netto), brutto: Number(row!.brutto) };
+async function gesamtstand(invoice: Invoice, q: Db | Tx): Promise<{ netto: number; brutto: number }> {
+  const { basis, taxes } = await korrekturAusGesamtstand(q, invoice);
+  const summe = <T>(rows: T[], wert: (row: T) => number) => rows.reduce((s, row) => s + wert(row), 0);
+  return {
+    netto: summe(basis.document, (t) => t.base) + summe(taxes, (t) => t.originalBase ?? t.base),
+    brutto: summe(basis.euro, (t) => t.base + t.tax) + summe(taxes, (t) => t.base + t.tax),
+  };
 }
