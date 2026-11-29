@@ -368,6 +368,8 @@ test("Mahnung als Entwurf prüfen, bevor sie erstellt wird (#342)", async () => 
   await go("/rechnungen/mahnwesen");
   const offen = await page.getByText("noch nicht gemahnt").count();
   expect(offen).toBeGreaterThan(0);
+  // Knopf einer Zeile: klein und neutral, btn-primary bleibt der Hauptaktion (DESIGN.md, Reihenfolge der Knöpfe, #2108)
+  await expect(page.getByRole("link", { name: "Zahlungserinnerung", exact: true }).first()).toHaveClass("btn btn-sm");
   await page.getByRole("link", { name: "Zahlungserinnerung", exact: true }).first().click();
   await page.waitForURL(/mahnwesen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");

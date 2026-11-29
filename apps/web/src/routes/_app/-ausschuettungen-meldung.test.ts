@@ -69,3 +69,12 @@ describe("Ausschüttung: Fehler beim Stornieren je nach Einrichtung (#2114)", ()
     expect(sichtbar(karte({ mode: "simuliert", herstellerIdConfigured: false, certificate: null }))).toContain(FEHLER);
   });
 });
+
+describe("Ausschüttung: Sendekarte ohne eigene Karte in der Karte des Beschlusses (#2108)", () => {
+  it("mit ERiC und Zertifikat, auch ohne Zertifikat: kein Rahmen um das Formular (DESIGN.md, Karte in Karte gibt es nicht)", () => {
+    for (const certificate of [ZERTIFIKAT, null]) {
+      // Die eine Karte ist die des Beschlusses selbst
+      expect(karte({ mode: "eric", herstellerIdConfigured: true, certificate }).match(/class="card"/g)).toHaveLength(1);
+    }
+  });
+});

@@ -137,7 +137,7 @@ export function AbgabeVermerken({
                 <input
                   {...control}
                   inputMode="decimal"
-                  className="mono"
+                  className="amount"
                   value={betrag}
                   onChange={(event) => {
                     setBetrag(event.target.value);

@@ -210,7 +210,7 @@ function Knoepfe({ z }: { z: Zuordnung }) {
         {(control) => (
           <input
             {...control}
-            className="mono"
+            className="amount"
             inputMode="decimal"
             value={wahl.amount}
             onChange={(e) => wahl.setAmount(e.target.value)}
