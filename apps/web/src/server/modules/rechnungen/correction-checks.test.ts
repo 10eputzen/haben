@@ -200,7 +200,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     expect(await offen(korrektur.id)).toBe(-3_335);
   }, 60_000);
 
-  it("prüft beim Deckel auch die Steuer: dasselbe Netto mit 1 Cent weniger Steuer reicht nicht (#2121)", async () => {
+  it("prüft beim Deckel brutto je Satz: dasselbe Netto mit 1 Cent weniger Steuer reicht nicht (#2121)", async () => {
     // 133,61 € netto, 159,00 € brutto. Der Forderungsausfall über 15,00 € trägt 12,60 € netto und 2,40 € Steuer.
     // −121,01 € lässt 12,60 € netto stehen, darauf nur 2,39 € Steuer (#2079); −121,00 € lässt 12,61 € und 2,40 € stehen.
     const rechnung = await fest("rechnung", 13_361);
@@ -224,6 +224,22 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
 
     const genau = await fest("korrektur", -6_680, rechnung);
     expect(await offen(genau)).toBe(-7_950);
+  }, 60_000);
+
+  it("lässt nach Teilzahlung und Forderungsausfall genau die Zahlung zurückgeben (#2121)", async () => {
+    // 1,02 € gezahlt (0,86 € netto, 0,16 € Steuer), der Rest 157,98 € ausgebucht: 132,75 € netto, 25,23 € Steuer. −0,85 €
+    // netto lassen 132,76 € und darauf 25,22 € stehen, zusammen 157,98 €; die Korrektur gibt genau die 1,02 € zurück.
+    // −0,86 € ließen nur 157,97 € stehen. Verglichen wird brutto je Satz: Netto und Steuer einzeln verlangten 2 Cent mehr.
+    const rechnung = await fest("rechnung", 13_361);
+    await zahle(rechnung, 102);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10" });
+
+    const zuViel = await entwurf("korrektur", -86, rechnung);
+    await expect(invoices.finalizeInvoice(actor, zuViel.id, kleinunternehmerStand)).rejects.toThrow(/ausgebucht/);
+    await invoices.deleteDraft(actor, zuViel.id);
+
+    const genau = await fest("korrektur", -85, rechnung);
+    expect(await offen(genau)).toBe(-102);
   }, 60_000);
 
   /** Rechnung oder Korrektur mit je einer Position zu 19 % und 7 %, Netto in Cent */
