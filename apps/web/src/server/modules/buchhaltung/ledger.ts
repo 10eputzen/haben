@@ -13,7 +13,7 @@ import {
 import { and, asc, eq, gt, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { loadCompany, type Company } from "../stammdaten/index.ts";
-import { db, schema, type Tx } from "../../db/index.ts";
+import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadOwnAccountParents, refreshOwnAccountNames } from "../eigene-konten/index.ts";
 import { accountName, herkunftVerweise } from "./journal.ts";
 import { UserError } from "../../errors.ts";
@@ -142,12 +142,12 @@ const OPENING_SOURCE = "eroeffnung" as const;
  * Einzelunternehmen mit EÜR beginnt jedes Jahr bei null wie bisher. Vorgetragen wird im Kontenrahmen der Firmendaten;
  * Vorjahre in einem anderen Kontenrahmen bleiben außen vor, ihre Kontonummern bedeuten etwas anderes.
  */
-async function openingBalances(start: string): Promise<{ kontenrahmen: Kontenrahmen; balances: Map<string, Cents> }> {
-  const company = await loadCompany();
+async function openingBalances(start: string, q: Db | Tx = db): Promise<{ kontenrahmen: Kontenrahmen; balances: Map<string, Cents> }> {
+  const company = await loadCompany(q);
   if (!isKapitalgesellschaft(company.rechtsform)) return { kontenrahmen: company.kontenrahmen, balances: new Map() };
   const e = schema.journalEntries;
   const l = schema.journalLines;
-  const rows = await db
+  const rows = await q
     .select({ account: l.account, saldo: sql<string>`sum(${l.debit} - ${l.credit})` })
     .from(l)
     .innerJoin(e, eq(l.entryId, e.id))
@@ -168,10 +168,10 @@ async function openingBalances(start: string): Promise<{ kontenrahmen: Kontenrah
  * Mit `aufgeloest` liegt ein eigenes Sachkonto (#270) auf dem Konto seiner Elternkategorie, zusammen mit dessen Buchungen: für
  * E-Bilanz, HGB und Körperschaftsteuer, die nach Kontonummer rechnen. Ohne steht es mit eigener Nummer und eigenem Namen darin.
  */
-export async function saldenliste(range: LedgerRange, optionen: { aufgeloest?: boolean } = {}): Promise<SaldenZeile[]> {
-  const rows = await saldenlisteRoh(range);
+export async function saldenliste(range: LedgerRange, optionen: { aufgeloest?: boolean } = {}, q: Db | Tx = db): Promise<SaldenZeile[]> {
+  const rows = await saldenlisteRoh(range, q);
   if (!optionen.aufgeloest) return rows;
-  const eigene = { SKR03: await loadOwnAccountParents("SKR03"), SKR04: await loadOwnAccountParents("SKR04") };
+  const eigene = { SKR03: await loadOwnAccountParents("SKR03", q), SKR04: await loadOwnAccountParents("SKR04", q) };
   if (eigene.SKR03.size === 0 && eigene.SKR04.size === 0) return rows;
   const summen = new Map<string, SaldenZeile>();
   for (const r of rows) {
@@ -187,11 +187,11 @@ export async function saldenliste(range: LedgerRange, optionen: { aufgeloest?: b
   return [...summen.values()].sort((a, b) => a.account.localeCompare(b.account)).filter((r) => r.eroeffnung !== 0 || r.soll !== 0 || r.haben !== 0);
 }
 
-async function saldenlisteRoh({ from, to }: LedgerRange): Promise<SaldenZeile[]> {
-  await refreshOwnAccountNames();
+async function saldenlisteRoh({ from, to }: LedgerRange, q: Db | Tx): Promise<SaldenZeile[]> {
+  await refreshOwnAccountNames(q);
   const e = schema.journalEntries;
   const l = schema.journalLines;
-  const rows = await db
+  const rows = await q
     .select({
       kontenrahmen: e.kontenrahmen,
       account: l.account,
@@ -207,7 +207,7 @@ async function saldenlisteRoh({ from, to }: LedgerRange): Promise<SaldenZeile[]>
     .where(and(gte(e.date, yearStart(from)), lt(e.date, to)))
     .groupBy(e.kontenrahmen, l.account)
     .orderBy(asc(l.account));
-  const vortrag = await openingBalances(yearStart(from));
+  const vortrag = await openingBalances(yearStart(from), q);
   // Konten, die nur einen Vortrag haben und im Jahr nicht bebucht sind, stehen trotzdem in der Liste
   const booked = new Set(rows.filter((r) => r.kontenrahmen === vortrag.kontenrahmen).map((r) => r.account));
   const carriedOnly = [...vortrag.balances.keys()]

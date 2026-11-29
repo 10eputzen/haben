@@ -49,7 +49,12 @@ async function openWork(year: number, q: Db | Tx, land: Bundesland | null): Prom
   return issues;
 }
 
-/** Unvollständige Eröffnung und Bilanzzuordnung; auch für den Abschluss aus einem DATEV-Stapel im Archiv */
+/**
+ * § 242 Abs. 1–3 HGB verlangt Eröffnungsbilanz, Bilanz und GuV; § 246 Abs. 1 HGB deren Vollständigkeit:
+ * https://www.gesetze-im-internet.de/hgb/__242.html und https://www.gesetze-im-internet.de/hgb/__246.html
+ * Haben leitet daraus diese Kontrollen vor seiner Jahressperre ab: offene Vorträge, fehlende Postenzuordnung und
+ * ungleiche Bilanzsummen weisen auf einen unvollständigen Abschluss hin. Auch für den DATEV-Abschluss im Archiv.
+ */
 export function reportIssues(report: Abschluss, kontenrahmen: Parameters<typeof accountName>[0]): AbschlussHinweis[] {
   const konto = (account: string) => `${account}${accountName(kontenrahmen, account) ? ` ${accountName(kontenrahmen, account)}` : ""}`;
   return [
@@ -72,8 +77,8 @@ async function closingStatus(year: number, q: Db | Tx): Promise<JahresabschlussS
   return { closedAt: closing.closedAt, entries: closing.entries, intact: now?.entries === closing.entries && now?.digest === closing.digest };
 }
 
-async function ledgerReport(year: number, kontenrahmen: Parameters<typeof accountName>[0]) {
-  const rows = (await saldenliste(ledgerRange(year), { aufgeloest: true })).filter((r) => r.kontenrahmen === kontenrahmen);
+async function ledgerReport(year: number, kontenrahmen: Parameters<typeof accountName>[0], q: Db | Tx = db) {
+  const rows = (await saldenliste(ledgerRange(year), { aufgeloest: true }, q)).filter((r) => r.kontenrahmen === kontenrahmen);
   const report = abschluss(
     kontenrahmen,
     rows.map((r) => ({ account: r.account, saldo: r.saldo })),
@@ -116,7 +121,7 @@ export async function closeYear(actor: string, year: number, today: string): Pro
     if (`${year}-12-31` >= today) throw new AbschlussError(`Das Jahr ${year} ist noch nicht vorbei.`);
     if (await closingStatus(year, tx)) throw new AbschlussError(`Das Jahr ${year} ist bereits abgeschlossen.`);
     const blocking = (await openWork(year, tx, company.bundesland)).filter((i) => i.tone === "fehler");
-    const { report } = await ledgerReport(year, company.kontenrahmen);
+    const { report } = await ledgerReport(year, company.kontenrahmen, tx);
     blocking.push(...reportIssues(report, company.kontenrahmen));
     if (blocking.length > 0) throw new AbschlussError(`Noch nicht bereit: ${blocking.map((i) => i.text).join(" ")}`);
     await tx.insert(schema.yearClosings).values({ year });
