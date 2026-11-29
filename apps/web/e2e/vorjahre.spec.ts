@@ -215,6 +215,34 @@ test("Der Stichtag 31.12. steht in der Adresse und bleibt beim Jahreswechsel", a
   await expect(page.getByRole("group", { name: "Stand der offenen Posten" })).toHaveCount(0);
 });
 
+test("Überfällige Fristen: gleich auf Fristen, Übersicht und Voranmeldung, ab dem ersten Buchungsmonat (#2103)", async () => {
+  // Nichts aus den Vorjahren ist abgegeben: Voranmeldungen ab dem ersten Buchungsmonat und die Erklärungen sind überfällig
+  await page.goto("/fristen");
+  await page.waitForLoadState("networkidle");
+  const ueberfaellig = page.getByRole("region", { name: /^Überfällig/ });
+  const zeilen = ueberfaellig.locator("tbody tr");
+  expect(await zeilen.count()).toBeGreaterThan(1);
+  await expect(ueberfaellig.locator(".status-label")).toHaveText(Array(await zeilen.count()).fill("Überfällig"));
+  await expect(zeilen.first()).toContainText(/seit \d+ Tagen/);
+  const aelteste = (await zeilen.first().getByRole("link").textContent())!;
+  const voranmeldung = zeilen.getByRole("link", { name: /^Umsatzsteuer-Voranmeldung/ }).first();
+  const zeitraum = (await voranmeldung.getAttribute("href"))!;
+
+  // Übersicht: ein Eintrag zu den Fristen, der die älteste nennt, nicht nur die Voranmeldung des letzten Zeitraums
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const aufgabe = page.locator('section[aria-labelledby="todo-heading"] a[href="/fristen"]');
+  await expect(aufgabe).toHaveCount(1);
+  await expect(aufgabe).toContainText(aelteste);
+  await expect(aufgabe).toContainText(/Fristen überfällig|Überfällig seit/);
+
+  // /umsatzsteuer öffnet den ältesten offenen Zeitraum der Fristen, und der sagt „Überfällig“
+  await page.goto("/umsatzsteuer");
+  await page.waitForLoadState("networkidle");
+  expect(new URL(page.url()).pathname).toBe(zeitraum);
+  await expect(page.locator(".page-head .status-label")).toHaveText("Überfällig");
+});
+
 /*
  * Konten (#2106): Im Einzelunternehmen trägt die Saldenliste nichts aus dem Vorjahr vor. Die Kacheln heißen deshalb nach
  * dem Konto statt „Offene Forderungen“ und „Offene Verbindlichkeiten“ und verweisen auf die offenen Posten von heute.

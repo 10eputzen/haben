@@ -139,7 +139,7 @@ Eine Trefferzeile zeigt Symbolkachel, Titel und darunter Kontext. Am Desktop ste
 
 Die Kennzahlenreihe zeigt nur Zahlen, unter dem Wert klein eine Zeile Auskunft. Bei den Quoten der BWA (`BwaKennzahlen.tsx`) sagt sie, was durch was geteilt ist; mit Vergleich steht darüber der Wert im Vergleichszeitraum.
 
-Auf der Übersicht steht „Zu erledigen“ vor der Reihe: Fristen der nächsten zwei Wochen zuerst (auch überfällige), die früheste vorn, dann Warnung vor Hinweis vor Anstehendem; offen stehen die drei dringendsten, der Rest zugeklappt unter „Weitere (n)“. Die Reihe entfällt, solange keine Zahlen da sind (`ohneKennzahlen`). Fehlt „Letzte Voranmeldungen“, nimmt „Letzte Rechnungen“ die ganze Breite (`.uebersicht-listen`).
+Auf der Übersicht steht „Zu erledigen“ vor der Reihe: Fristen der nächsten zwei Wochen zuerst (auch überfällige), die früheste vorn; eine überfällige Frist der Seite Fristen steht mit ihrem Titel und führt zu ihrer Seite, mehrere sind ein Eintrag „n Fristen überfällig“ mit der ältesten und Link auf `/fristen`, dann Warnung vor Hinweis vor Anstehendem; offen stehen die drei dringendsten, der Rest zugeklappt unter „Weitere (n)“. Die Reihe entfällt, solange keine Zahlen da sind (`ohneKennzahlen`). Fehlt „Letzte Voranmeldungen“, nimmt „Letzte Rechnungen“ die ganze Breite (`.uebersicht-listen`).
 
 ### Status
 
@@ -165,7 +165,7 @@ Den Zustand eines Objekts (Rechnung, Angebot, Beleg, Umsatz, Bankverbindung, Fri
 
 **Lange Wörter:** In Tabellenspalten endet ein Wort oder eine Auskunft, die nicht hineinpasst, mit „…“ (`.status-text`), statt in die Nachbarspalte zu ragen.
 
-**Entwurf (`draft`):** Der Punkt wird ein leerer Ring: noch nicht festgeschrieben. Nach dem Festschreiben ist er voll. Das gilt für jeden Entwurf, ob Rechnung, Angebot, Voranmeldung oder Lohn. Der Ring sagt das schon, eine Auskunft „noch nicht festgeschrieben“ gibt es deshalb nicht.
+**Entwurf (`draft`):** Der Punkt wird ein leerer Ring: noch nicht festgeschrieben. Nach dem Festschreiben ist er voll. Das gilt für jeden Entwurf, ob Rechnung, Angebot, Voranmeldung oder Lohn. Der Ring sagt das schon, eine Auskunft „noch nicht festgeschrieben“ gibt es deshalb nicht. Ist die Frist einer Voranmeldung im Entwurf vorbei, heißt der Status „Überfällig“ wie ohne Entwurf, mit Ring und der Auskunft „Entwurf · seit 18 Tagen“: Das Wort nennt den Entwurf dann nicht mehr.
 
 **Stufe (`emphasis`):** Sie entscheidet, wie laut der Status ist. Weil fast alles ruhig ist, springt das Dringende heraus; deshalb ist „dringend“ selten.
 

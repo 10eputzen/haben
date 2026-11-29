@@ -4,7 +4,7 @@ import { daysUntil, formatDate, formatDateTime, formatLongDate, relativeDays } f
 import { InvoiceStatus } from "../../components/InvoiceStatus.tsx";
 import { EricHinweis } from "../../components/EricHinweis.tsx";
 import { KleinunternehmerHinweise } from "../../components/KleinunternehmerHinweise.tsx";
-import { UebersichtAufgaben, ZUERST, mindestbestandAufgaben, ordneAufgaben, type Todo } from "../../components/UebersichtAufgaben.tsx";
+import { UebersichtAufgaben, ZUERST, fristAufgaben, mindestbestandAufgaben, ordneAufgaben, type Todo } from "../../components/UebersichtAufgaben.tsx";
 import { UebersichtKennzahlen, ohneKennzahlen, type UebersichtDaten } from "../../components/UebersichtKennzahlen.tsx";
 import { getBackupStatus } from "../../server/functions/backup.ts";
 import { getInvoiceSummary } from "../../server/functions/invoices.ts";
@@ -230,6 +230,7 @@ function OverviewPage() {
   const mahnwesen = useBereichAktiv("mahnwesen");
   const todos: Todo[] = [...einrichtungsAufgaben(Route.useRouteContext().einrichtung), ...ustIdAufgaben(data.ustIdUngueltig)];
   todos.push(
+    ...fristAufgaben(data.fristenUeberfaellig, ueberfaellig),
     ...umsatzsteuerAufgaben(data, { sent, vatRequired, vorStart, ueberfaellig, taxAccount, taxShortfall }),
     ...mindestbestandAufgaben(data.mindestbestand),
     ...bankAufgaben(data),

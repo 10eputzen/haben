@@ -27,6 +27,7 @@ export {
 export {
   fristenToIcs,
   listFristen,
+  ueberfaelligeFristen,
   type Frist,
 } from "./fristen.ts";
 export {

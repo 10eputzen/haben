@@ -1,4 +1,4 @@
-import type { Bundesland } from "@haben/core";
+import { fristUeberfaellig, periodKey, type Bundesland, type VatPeriod } from "@haben/core";
 import { and, eq, inArray } from "drizzle-orm";
 import { kleinunternehmerHistory, loadCompany } from "../stammdaten/index.ts";
 import { db, schema } from "../../db/index.ts";
@@ -100,6 +100,17 @@ export async function listFristen(today: string): Promise<Frist[]> {
   }
 
   return fristen.sort((a, b) => a.datum.localeCompare(b.datum) || a.titel.localeCompare(b.titel));
+}
+
+/**
+ * Überfällige Fristen für „Zu erledigen“ auf der Übersicht (#2103), wie auf der Seite Fristen (`fristUeberfaellig`), ohne
+ * die, für die die Übersicht eine eigene Aufgabe hat: die Voranmeldung des Zeitraums `zeitraum`, Einsprüche (Bescheid
+ * prüfen) und das Zertifikat
+ */
+export async function ueberfaelligeFristen(today: string, zeitraum: VatPeriod): Promise<Frist[]> {
+  return (await listFristen(today)).filter(
+    (f) => fristUeberfaellig(f, today) && f.id !== `ustva-${periodKey(zeitraum)}` && f.art !== "einspruch" && f.art !== "zertifikat",
+  );
 }
 
 const icsText = (value: string) =>
