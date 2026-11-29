@@ -452,6 +452,9 @@ describe.skipIf(!testDatabaseUrl)("Dauerbelege (Postgres)", () => {
       ]);
       // `document_amounts` bleibt die Summe je Satz
       expect(await sql`select tax_rate, net, tax from document_amounts where document_id = ${beleg.id}`).toEqual([{ tax_rate: 1900, net: 5_000, tax: 950 }]);
+      // Zwei Positionen auf zwei Konten: der Beleg lässt sich buchen
+      await documents.bookDocument(actor, beleg.id);
+      expect((await sql`select status from documents where id = ${beleg.id}`)[0]!.status).toBe("gebucht");
     }
   });
 
@@ -475,6 +478,12 @@ describe.skipIf(!testDatabaseUrl)("Dauerbelege (Postgres)", () => {
     expect(await sql`select category, net, tax from document_splits where document_id = ${beleg!.id} order by position`).toEqual([
       { category: "telefon", net: 3_000, tax: 570 },
       { category: "privatentnahme", net: 1_000, tax: 190 },
+    ]);
+    // Gebucht steht die Entnahme brutto auf dem Privatentnahmen-Konto (SKR03 1800), der betriebliche Teil auf dem Aufwandskonto
+    await documents.bookDocument(actor, beleg!.id);
+    expect((await sql`select status from documents where id = ${beleg!.id}`)[0]!.status).toBe("gebucht");
+    expect(await sql`select count(*)::int as zeilen, coalesce(sum(debit), 0)::int as soll from journal_lines where account = '1800'`).toEqual([
+      { zeilen: 1, soll: 1_190 },
     ]);
   });
 
