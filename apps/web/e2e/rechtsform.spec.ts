@@ -17,12 +17,12 @@ test("Einzelunternehmen: Lohn ohne Gesellschafter-Geschäftsführer, Journal ohn
   await expect(art).toHaveValue("minijob");
   await expect(page.getByLabel("Statusfeststellung (§ 7a SGB IV)")).toHaveCount(0);
 
-  // Manuelle Buchungen, Eröffnung und Ausschüttung entstehen nur in GmbH und UG
+  // Eröffnung und Ausschüttung entstehen nur in GmbH und UG; die Auswahl der Herkunft bietet nur, was im Monat vorkommt (#1974)
   await page.goto("/buchungen");
   await page.waitForLoadState("networkidle");
-  const herkunft = page.getByRole("group", { name: "Herkunft" });
-  await expect(herkunft.getByRole("button", { name: /^Pauschale/ })).toBeVisible();
-  for (const name of [/^Manuell/, /^Eröffnung/, /^Ausschüttung/]) await expect(herkunft.getByRole("button", { name })).toHaveCount(0);
+  const herkunft = page.getByRole("search", { name: "Buchungen filtern" }).getByLabel("Herkunft").locator("option");
+  for (const option of await herkunft.allInnerTexts()) expect(option).not.toMatch(/· 0$/);
+  for (const text of [/^Eröffnung/, /^Ausschüttung/]) await expect(herkunft.filter({ hasText: text })).toHaveCount(0);
 });
 
 test("Einzelunternehmen: was nur ein Einzelunternehmen hat, bleibt sichtbar", async ({ page }) => {

@@ -1210,9 +1210,23 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 .chip:hover { color: var(--ink); }
 .chip:disabled { cursor: default; }
 .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
-/* Filter über Listen: Suchfeld, Auswahl, Chips nebeneinander; gilt auf allen Seiten, nicht nur den Auswertungen */
+/* Ältere Filterzeile über Listen, gilt auf allen Seiten; neue Listen nehmen `.filter-leiste` (DESIGN.md › Bekannte Abweichungen) */
 .filter-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
 .chip.active { background: var(--ink); border-color: var(--ink); color: var(--surface); font-weight: 500; }
+/* Filter über Listen (DESIGN.md, `ListenFilter.tsx`): Suchfeld, Chips, weitere Filter, Zähler rechts; 16px über der Liste */
+.filter-leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.main > .filter-leiste { margin-bottom: -8px; }
+.filter-leiste > .filter-suche { flex: 1 1 240px; max-width: 360px; }
+.filter-leiste > .filter-konto { width: 160px; }
+.filter-leiste > .chip-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.filter-leiste > .chip-row > .chip { flex: none; min-height: 32px; padding: 0 12px; }
+.filter-zaehler { margin: 0 0 0 auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 640px) {
+  .filter-leiste > .filter-suche { flex-basis: 100%; max-width: none; }
+  .filter-leiste > .field:not(.filter-suche) { flex: 1 1 0; min-width: 0; }
+  .filter-leiste > .chip-row { flex-basis: 100%; }
+  .filter-zaehler { flex-basis: 100%; text-align: right; }
+}
 .search-box { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; color: var(--muted); min-width: 200px; }
 .search-box:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .search-box input { border: 0; outline: none; font: inherit; font-size: 13px; color: var(--ink); background: transparent; width: 100%; }

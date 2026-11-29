@@ -19,7 +19,7 @@ vi.mock("@tanstack/react-router", () => ({
   }) =>
     createElement("a", { href: `${to.replace("$id", params?.id ?? "")}${search ? `?${new URLSearchParams(search)}` : ""}${hash ? `#${hash}` : ""}` }, children),
 }));
-import { BuchungLink, BuchungLinks, type Vorgang, vorgangZurHerkunft, VorgangLink } from "./Ledger.tsx";
+import { BuchungLink, BuchungLinks, herkunftOptionen, type Vorgang, vorgangZurHerkunft, VorgangLink } from "./Ledger.tsx";
 
 describe("Herkunft einer Buchung öffnet den Vorgang (Journal und Kontenblatt)", () => {
   const buchung = { sourceId: "q1", invoiceId: null, documentId: null, transactionId: null };
@@ -107,5 +107,19 @@ describe("Von Rechnung, Beleg und Bankumsatz zur Buchung (#1855)", () => {
 
   it("ohne Buchung nichts", () => {
     expect(renderToStaticMarkup(createElement(BuchungLinks, { buchungen: [] }))).toBe("");
+  });
+});
+
+describe("Herkünfte in der Auswahl über dem Journal (#1974)", () => {
+  it("nennt nur die Herkünfte des Monats, in fester Reihenfolge", () => {
+    expect(herkunftOptionen({ kasse: 3, invoice: 2, manuell: 4 }, undefined)).toEqual(["invoice", "kasse", "manuell"]);
+  });
+
+  it("behält die gewählte Herkunft, auch wenn der Monat keine Buchung damit hat", () => {
+    expect(herkunftOptionen({ invoice: 2 }, "lohn")).toEqual(["invoice", "lohn"]);
+  });
+
+  it("hat ohne Buchungen keine Herkunft", () => {
+    expect(herkunftOptionen({}, undefined)).toEqual([]);
   });
 });
