@@ -86,13 +86,13 @@ Hat die Bilanz eine Vorjahresspalte, steht der Vorjahresstichtag darunter; was d
 **Jahr abschließen:** Wenn die Steuerberatung den Abschluss freigegeben hat, schließt der Knopf **‹Jahr› abschließen** (etwa „2025 abschließen“) im Abschnitt **Jahr abschließen** das Jahr ab, nach einer Rückfrage mit Häkchen. Vorher muss das Jahr vorbei sein. Haben prüft zusätzlich:
 
 - Die AfA aller Anlagen und jeder Beleg mit Datum im Jahr sind gebucht.
-- Ab dem ersten festgeschriebenen Abrechnungsmonat einer Person liegt für jeden Monat, den **Monat abrechnen** rechnen kann, eine gültige, festgeschriebene Lohnabrechnung vor. Vorhandene Entwürfe und Stornos ohne festgeschriebenen Ersatz sperren immer, auch vor diesem Beginn.
+- Ab dem ersten festgeschriebenen Abrechnungsmonat einer Person liegt für jeden Monat, den **Monat abrechnen** rechnen kann, eine gültige, festgeschriebene Lohnabrechnung vor. Vorhandene Entwürfe sperren immer, auch vor diesem Beginn; ein Storno ohne festgeschriebenen Ersatz sperrt, solange **Monat abrechnen** den Monat rechnen kann, sonst steht es als Hinweis da (etwa nach einem nachgetragenen Austritt).
 - Alle nicht stornierten, festgeschriebenen Lohnabrechnungen des Jahres sind gebucht; ältere Haben-Abrechnungen ohne Buchung lassen sich [nachbuchen](lohn.md#buchung).
 - Die Vortragskonten sind ausgeglichen, jedes Konto mit Saldo ist der Bilanz oder GuV zugeordnet und Aktiva und Passiva stimmen überein.
 
 Teilmonate, nicht unterstützte Fälle, fehlende Jahreswerte und Monate vor der ersten Haben-Festschreibung stehen unter **Offene Punkte** als Hinweis; sie sperren nicht. Monate vor diesem Beginn gelten als extern. Haben bestätigt damit weder eine externe Abrechnung noch deren Buchung. Die Übernahme externer Lohnbuchungen ist [separat geplant](https://github.com/Speicherstadt/haben/issues/2159); Haben meldet nur selbst abgerechneten Lohn.
 
-Die Bilanzfehler sperren auch das Prüfen und Übermitteln der E-Bilanz sowie der Körperschaft- und Gewerbesteuererklärung, selbst bei bereits abgeschlossenen Jahren. Der gespeicherte Abschluss bleibt dabei unverändert; Haben öffnet das Jahr nicht erneut für Korrekturbuchungen. Die Lohnkontrollen werden bei bereits abgeschlossenen Jahren nicht erneut angewendet.
+Die Bilanzfehler sperren auch das Prüfen und Übermitteln der E-Bilanz, selbst bei bereits abgeschlossenen Jahren, und der Körperschaft- und Gewerbesteuererklärung, solange das Jahr offen ist. In einem abgeschlossenen Jahr stehen sie bei den beiden Erklärungen als Hinweis, denn korrigieren lässt sich dort nichts mehr. Der gespeicherte Abschluss bleibt dabei unverändert; Haben öffnet das Jahr nicht erneut für Korrekturbuchungen. Die Lohnkontrollen werden bei bereits abgeschlossenen Jahren nicht erneut angewendet.
 
 Sperrende Fehler stehen ebenfalls unter **Offene Punkte**. Nach dem Abschluss:
 
