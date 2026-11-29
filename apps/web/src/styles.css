@@ -1547,6 +1547,13 @@ summary { cursor: pointer; min-height: 24px; }
 /* Wie auf dem Blatt: unten bündig stehen die letzten Zeilen auf einer Linie, eine leere Zeile hält ihre Höhe (#2046) */
 .footer-preview[data-align="unten"] .footer-columns { align-items: end; }
 .footer-preview .footer-columns > div > div { min-height: 1lh; }
+.footer-preview:not([data-stelle="rand"]) .footer-columns { grid-template-columns: repeat(var(--footer-preview-columns), minmax(0, 1fr)); }
+.footer-preview-aligned { display: grid; grid-template-columns: fit-content(calc(50% - 0.25em)) minmax(0, 1fr); column-gap: 0.5em; }
+.footer-preview-aligned > div { grid-column: 1 / -1; }
+.footer-preview-value-row { display: grid; grid-template-columns: subgrid; align-items: start; min-width: 0; }
+/* In der Randspalte steht die Beschriftung über dem Wert, wie im PDF */
+.footer-preview[data-stelle="rand"] :is(.footer-preview-aligned, .footer-preview-value-row) { display: block; }
+.footer-preview[data-stelle="rand"] .footer-preview-value-row > span { display: block; }
 /* Randspalte (Elegant, Atelier): alles untereinander, so schmal wie auf dem Blatt */
 .footer-preview[data-stelle="rand"] .footer-columns { max-width: 224px; gap: 12px; }
 /* Eigene Layouts in den Einstellungen; ab sieben Einträgen scrollt die Liste */

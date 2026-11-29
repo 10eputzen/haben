@@ -15,6 +15,36 @@ const ALIGN_OPTIONS: { value: FooterAlign; label: string; name: string }[] = [
   { value: "unten", label: "Unten", name: "Unten bündig: Die letzten Zeilen stehen auf einer Linie" },
 ];
 
+export function FooterAlignValuesField({
+  checked,
+  onChange,
+  hint,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  hint: ReturnType<typeof layoutHint>;
+}) {
+  const description = ["footer-value-hint", layoutHintId("footerAlignValues", hint)].filter(Boolean).join(" ");
+  return (
+    <div className="checkbox-hinted">
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={hint?.aus && !checked}
+          onChange={(event) => onChange(event.target.checked)}
+          aria-describedby={description}
+        />
+        Werte bündig
+      </label>
+      <span id="footer-value-hint" className="field-hint">
+        Trenne Beschriftung und Wert mit einem senkrechten Strich, etwa <code>{"E-Mail: | {email}"}</code>. Als Text schreibst du ihn <code>{"\\|"}</code>.
+      </span>
+      <LayoutHintText option="footerAlignValues" hint={hint} />
+    </div>
+  );
+}
+
 /** Spalten oben oder unten bündig (#2046); aus, wenn jedes Layout den Fuß in die Randspalte setzt: Dort stehen sie untereinander */
 export function FooterAlignField({
   align,

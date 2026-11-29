@@ -61,7 +61,7 @@ const WEITERE_REFERENZEN = [
 const mitWeiterenReferenzen = <T extends { meta: object[] }>(daten: T): T => ({ ...daten, meta: [...daten.meta, ...WEITERE_REFERENZEN] });
 
 export function layoutBeispiele(): LayoutBeispiel[] {
-  const kopf = briefkopf({ footerColumns: ["*{firma}*\n{strasse}", "{steuernummer}"] });
+  const kopf = briefkopf({ footerColumns: ["*{firma}*\nStraße: | {strasse}", "Steuernummer: | {steuernummer}"], footerAlignValues: true });
   const rechnung = {
     ...sampleDocument({ intro: "Vielen *Dank* für Ihren Auftrag.", note: "Bitte _pünktlich_ zahlen." }),
     seller: gmbhSeller,

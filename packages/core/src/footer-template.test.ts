@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { customFooter, customFooterRuns, DEFAULT_FOOTER_COLUMNS, fillFooterColumn, footerIssues, footerValues, MAX_FOOTER_LINES } from "./footer-template.ts";
+import {
+  customFooter,
+  customFooterRows,
+  customFooterRuns,
+  DEFAULT_FOOTER_COLUMNS,
+  fillFooterColumn,
+  footerIssues,
+  footerValues,
+  MAX_FOOTER_LINES,
+} from "./footer-template.ts";
 
 const seller = {
   name: "Testfirma",
@@ -163,5 +172,71 @@ describe("Auszeichnung über mehrere Zeilen einer Spalte", () => {
   it("Eine Zeile ohne Wert fällt auch innerhalb der Auszeichnung weg", () => {
     const [spalte] = customFooterRuns(["*{telefon}\nHinweis*\n{steuernummer}", ""], values);
     expect(spalte![0]).toEqual([{ text: "Hinweis", bold: true, italic: false, underline: false }]);
+  });
+});
+
+describe("Ausgerichtete Werte in der eigenen Fußzeile (#2047)", () => {
+  const alignment = { alignValues: true };
+
+  it("setzt Beschriftungen und Werte ohne Trennzeichen für Vorlagen, die nur Text lesen", () => {
+    expect(customFooter(["Tel.: | 030 000000\n*E-Mail:* | _{email}_", "Steuernummer: | {steuernummer}"], values, alignment)).toEqual([
+      ["Tel.: 030 000000", "E-Mail: rechnung@example.com"],
+      ["Steuernummer: 198/113/10010"],
+    ]);
+  });
+
+  it("interpretiert das Trennzeichen erst nach Einschalten der Ausrichtung", () => {
+    const column = "Hinweis | Büro\n{steuernummer}";
+    expect(customFooter([column], values)).toEqual([["Hinweis | Büro", "198/113/10010"]]);
+    expect(customFooter([column], values, alignment)).toEqual([["Hinweis Büro", "198/113/10010"]]);
+  });
+
+  it("trennt am ersten Strich, mit oder ohne Leerzeichen und ohne Doppelpunkt", () => {
+    const text = (runs: readonly { text: string }[] | undefined) => runs?.map((run) => run.text).join("");
+    const rows = customFooterRows(["IBAN | {iban}\nTel.:|030 000000\nName: | {firma} | Zentrale"], values, alignment)[0]!;
+    expect(rows.map((row) => [text(row.label), text(row.runs)])).toEqual([
+      ["IBAN", values.iban],
+      ["Tel.:", "030 000000"],
+      ["Name:", "Testfirma | Zentrale"],
+    ]);
+  });
+
+  it("zeichnet eine URL auch ohne Leerzeichen am Trenner aus", () => {
+    const [row] = customFooterRows(["Web:|*https://example.de*"], values, alignment)[0]!;
+    expect(row!.runs).toEqual([{ text: "https://example.de", bold: true, italic: false, underline: false }]);
+  });
+
+  it("schließt eine Auszeichnung über mehrere Zeilen direkt am Trenner", () => {
+    const rows = customFooterRows(["*Kontakt\nE-Mail:|* {email}"], values, alignment)[0]!;
+    expect(rows[0]!.runs).toEqual([{ text: "Kontakt", bold: true, italic: false, underline: false }]);
+    expect(rows[1]!.label).toEqual([{ text: "E-Mail:", bold: true, italic: false, underline: false }]);
+    expect(rows[1]!.runs).toEqual([{ text: values.email, bold: false, italic: false, underline: false }]);
+  });
+
+  it("schreibt mit \\| den Strich als Text, wie \\* den Stern; Striche aus Platzhaltern bleiben Text", () => {
+    const company = { ...values, firma: "Studio | Nord" };
+    const column = "Büro \\| Werkstatt\nName: | {firma}\n{firma}\nPfad \\\\| Text";
+    expect(customFooter([column], company, alignment)).toEqual([["Büro | Werkstatt", "Name: Studio | Nord", "Studio | Nord", "Pfad \\| Text"]]);
+  });
+
+  it("lässt fehlende Werte weg, behält Leerzeilen und ergänzt die fehlende Steuernummer", () => {
+    const company = { ...values, ustid: "" };
+    const columns = ["Firma: | {firma}\nTelefon: | {telefon}\n\nE-Mail: | {email}", "USt-IdNr.: | {ustid}"];
+    expect(customFooter(columns, company, alignment)).toEqual([["Firma: Testfirma", "", "E-Mail: rechnung@example.com"], ["Steuernummer 198/113/10010"]]);
+  });
+
+  it("behält Angaben in einer Beschriftung, wenn der Wert rechts fehlt", () => {
+    expect(customFooter(["Steuer {steuernummer}: | {telefon}", "Fax {telefon}: | Termine"], values, alignment)).toEqual([["Steuer 198/113/10010:"], []]);
+  });
+
+  it("entfernt Leerraum um entfallene ausgezeichnete Werte an beiden Rändern der Zelle", () => {
+    expect(customFooter(["Kontakt: | *{telefon}* {email} __{bic}__"], values, alignment)).toEqual([["Kontakt: rechnung@example.com"]]);
+  });
+
+  it("hält den Wert bündig, wenn die Beschriftung nur aus einem leeren Platzhalter besteht", () => {
+    const rows = customFooterRows(["{bank} | {iban}\nE-Mail: | {email}", "{steuernummer}"], values, alignment)[0]!;
+    // Ein leerer Abschnitt wie bei einer leeren Zeile: Vorlagen, die jeden Abschnitt setzen, bekommen kein leeres Array
+    expect(rows[0]!.label).toEqual([{ text: "", bold: false, italic: false, underline: false }]);
+    expect(customFooter(["{bank} | {iban}", "{steuernummer}"], values, alignment)).toEqual([[values.iban], ["198/113/10010"]]);
   });
 });

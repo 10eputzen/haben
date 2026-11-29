@@ -121,8 +121,10 @@ export function footerIssues(columns: readonly string[]): string[] {
 
 const PLACEHOLDER = /\{([^{}\s]*)\}/g;
 
+const plainRun = (text: string): FormattedTextRun => ({ text, bold: false, italic: false, underline: false });
+
 /** Eine absichtlich leere Zeile (#2046): ein Abschnitt ohne Text, so kommen auch Layouts zurecht, die jeden Abschnitt setzen */
-const emptyLine = (): FormattedTextRun[] => [{ text: "", bold: false, italic: false, underline: false }];
+const emptyLine = (): FormattedTextRun[] => [plainRun("")];
 
 const isEmptyLine = (runs: readonly FormattedTextRun[]): boolean => runs.every((run) => !run.text);
 
@@ -131,9 +133,9 @@ const isEmptyLine = (runs: readonly FormattedTextRun[]): boolean => runs.every((
  * leere Zeile stehen. Ausgezeichnet wird der eingegebene Text, die Werte kommen erst danach dazu: Ein Unterstrich in einer
  * E-Mail-Adresse bleibt ein Unterstrich.
  */
-function filledRuns(line: readonly FormattedTextRun[], values: FooterValues): FormattedTextRun[] | null {
+function filledRuns(line: readonly FormattedTextRun[], values: FooterValues, omitUnfilled = true): FormattedTextRun[] | null {
   const names = line.flatMap((run) => placeholdersIn(run.text)).filter(isPlaceholder);
-  if (names.length > 0 && names.every((name) => !values[name])) return null;
+  if (omitUnfilled && names.length > 0 && names.every((name) => !values[name])) return null;
   const runs = line.map((run) => ({
     ...run,
     text: run.text.replace(PLACEHOLDER, (whole, name: string) => (isPlaceholder(name) ? values[name] : whole)),
@@ -150,10 +152,20 @@ function filledRuns(line: readonly FormattedTextRun[], values: FooterValues): Fo
 
 const plainLine = (runs: readonly FormattedTextRun[]): string => runs.map((run) => run.text).join("");
 
+export interface FooterLine {
+  runs: FormattedTextRun[];
+  label?: FormattedTextRun[];
+}
+
+/** Lesbare Zeile für Vorlagen, die nur die bisherigen Felder kennen. */
+export function flattenFooterLine({ runs, label }: FooterLine): FormattedTextRun[] {
+  return label && !isEmptyLine(label) ? [...label, plainRun(" "), ...runs] : runs;
+}
+
 /** Erst lesen, dann in Zeilen teilen: Wie in den Belegtexten gilt eine Auszeichnung auch über mehrere Zeilen. */
-function columnLines(text: string): FormattedTextRun[][] {
+function columnLines(text: string, alignValues: boolean): FormattedTextRun[][] {
   const lines: FormattedTextRun[][] = [[]];
-  for (const run of parseTextFormatting(text)) {
+  for (const run of alignValues ? parseTextFormatting(protectEscapedPipes(text), { separator: VALUE_SEPARATOR }) : parseTextFormatting(text)) {
     run.text.split("\n").forEach((piece, index) => {
       if (index > 0) lines.push([]);
       lines[lines.length - 1]!.push({ ...run, text: piece });
@@ -162,17 +174,59 @@ function columnLines(text: string): FormattedTextRun[][] {
   return lines;
 }
 
+function sliceRuns(line: readonly FormattedTextRun[], start: number, end = Infinity): FormattedTextRun[] {
+  let offset = 0;
+  return line.flatMap((run) => {
+    const text = run.text.slice(Math.max(0, start - offset), Math.max(0, end - offset));
+    offset += run.text.length;
+    return text ? [{ ...run, text }] : [];
+  });
+}
+
+/** Trennt Beschriftung und Wert, wenn die Werte bündig stehen */
+const VALUE_SEPARATOR = "|";
+/** Platzhalter für `\|` zwischen Lesen der Auszeichnung und Trennen; ein Zeichen aus dem privaten Bereich, das niemand tippt */
+const ESCAPED_PIPE = "\uE000";
+
+/** `\|` ist der Strich als Text, wie `\*` der Stern; vor dem Lesen der Auszeichnung geschützt, die einen Rückstrich davor als Pfad behielte */
+const protectEscapedPipes = (text: string): string => text.replaceAll("\\|", ESCAPED_PIPE);
+
+const restorePipes = (runs: readonly FormattedTextRun[]): FormattedTextRun[] => runs.map((run) => ({ ...run, text: run.text.replaceAll(ESCAPED_PIPE, "|") }));
+
+/** Trenner und Escape gelten nur im eingegebenen Text, bevor die Werte eingesetzt werden: Ein Strich aus den Firmendaten bleibt Text. */
+function footerLine(line: FormattedTextRun[], values: FooterValues, alignValues: boolean): FooterLine | null {
+  const filled = filledRuns(restorePipes(line), values);
+  if (!filled) return null;
+  if (!alignValues) return { runs: filled };
+
+  const text = plainLine(line);
+  const separator = text.indexOf(VALUE_SEPARATOR);
+  if (separator < 0 || !text.slice(0, separator).trim()) return { runs: filled };
+
+  const fillCell = (start: number, end?: number) => {
+    const runs = filledRuns(restorePipes(sliceRuns(line, start, end)), values, false) ?? [];
+    const text = plainLine(runs);
+    return sliceRuns(runs, text.length - text.trimStart().length, text.trimEnd().length);
+  };
+  const label = fillCell(0, separator);
+  const runs = fillCell(separator + VALUE_SEPARATOR.length);
+  // Ein Wert links kann eine Pflichtangabe sein. Bei leerer rechter Zelle bleibt er sichtbar.
+  if (runs.length === 0) return label.length > 0 ? { runs: label } : null;
+  // Fehlt nur die Beschriftung (leerer Platzhalter), bleibt der Wert bündig; ein leerer Abschnitt wie bei einer leeren Zeile
+  return { label: label.length > 0 ? label : emptyLine(), runs };
+}
+
 /** Leere Zeilen am Ende fallen weg: Zu sehen sind sie nicht, und unten bündig verschöben sie die Spalte nach oben */
-function columnRuns(text: string, values: FooterValues): FormattedTextRun[][] {
-  const lines = columnLines(text)
-    .map((line) => filledRuns(line, values))
-    .filter((runs): runs is FormattedTextRun[] => runs !== null);
-  while (lines.length > 0 && isEmptyLine(lines.at(-1)!)) lines.pop();
+function columnRows(text: string, values: FooterValues, alignValues: boolean): FooterLine[] {
+  const lines = columnLines(text, alignValues)
+    .map((line) => footerLine(line, values, alignValues))
+    .filter((line): line is FooterLine => line !== null);
+  while (lines.length > 0 && isEmptyLine(lines.at(-1)!.runs)) lines.pop();
   return lines;
 }
 
 export function fillFooterColumn(text: string, values: FooterValues): string[] {
-  return columnRuns(text, values).map(plainLine);
+  return columnRows(text, values, false).map((line) => plainLine(line.runs));
 }
 
 /**
@@ -191,19 +245,36 @@ export interface FooterTaxLabels {
   vatId: string;
 }
 
-/** Spalten mit eingesetzten Werten, je Zeile die ausgezeichneten Abschnitte; was Pflicht ist und fehlt, kommt ans Ende der letzten Spalte */
-export function customFooterRuns(
+/** Spalten mit eingesetzten Werten. Fehlende Pflichtangaben kommen ans Ende der letzten Spalte. */
+export function customFooterRows(
   columns: readonly string[],
   values: FooterValues,
-  { labels = { taxNumber: "Steuernummer", vatId: "USt-IdNr." }, needsVatId = false }: { labels?: FooterTaxLabels; needsVatId?: boolean } = {},
-): FormattedTextRun[][][] {
-  const filled = columns.map((column) => columnRuns(column, values));
+  {
+    labels = { taxNumber: "Steuernummer", vatId: "USt-IdNr." },
+    needsVatId = false,
+    alignValues = false,
+  }: {
+    labels?: FooterTaxLabels;
+    needsVatId?: boolean;
+    alignValues?: boolean;
+  } = {},
+): FooterLine[][] {
+  const filled = columns.map((column) => columnRows(column, values, alignValues));
   // Spalten ganz ohne Platzhalter dafür weist footerIssues schon beim Speichern ab
   if (!columns.some((column) => TAX_PLACEHOLDER.test(column))) return filled;
-  const line = missingTaxLine(filled.flat().map(plainLine), values, labels, needsVatId);
+  const line = missingTaxLine(
+    filled.flat().map((row) => plainLine(flattenFooterLine(row))),
+    values,
+    labels,
+    needsVatId,
+  );
   if (!line) return filled;
-  const added: FormattedTextRun[] = [{ text: line, bold: false, italic: false, underline: false }];
+  const added: FooterLine = { runs: [plainRun(line)] };
   return filled.map((column, index) => (index === filled.length - 1 ? [...column, added] : column));
+}
+
+export function customFooterRuns(...args: Parameters<typeof customFooterRows>): FormattedTextRun[][][] {
+  return customFooterRows(...args).map((column) => column.map(flattenFooterLine));
 }
 
 /** Dieselben Spalten als Text, ohne Auszeichnungen */

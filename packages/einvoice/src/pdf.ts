@@ -1,4 +1,3 @@
-import { bildFormat } from "@haben/core";
 import { mitArbeitskostenHinweis } from "./arbeitskosten-hinweis.ts";
 import { join } from "node:path";
 import type { RenderJob } from "./render-protocol.ts";
@@ -13,7 +12,9 @@ import {
   needsSellerVatId,
   type TaxTreatment,
   activeFooterColumns,
-  customFooterRuns,
+  bildFormat,
+  customFooterRows,
+  flattenFooterLine,
   legalFooterValues,
   legalInFooter,
   parseTextFormatting,
@@ -325,17 +326,17 @@ export function footerData(seller: InvoiceDocument["seller"], t: Texts = TEXTS.d
   if (letterhead.background && options?.footerHidden) return { footer: [], footerFormatted: null, legal: null };
   const columns = options ? activeFooterColumns(options) : null;
   if (!columns) return { footer: footerColumns(seller, t), footerFormatted: null, legal: legalLine(seller.legalInfo, t) };
-  const inFooter = !letterhead.legalFieldOnly && legalInFooter(columns);
+  const legal = !letterhead.legalFieldOnly && legalInFooter(columns) ? null : legalLine(seller.legalInfo, t);
   const values = { ...footerValues(seller), iban: seller.iban ? formatIban(seller.iban) : "" };
-  const runs = customFooterRuns(columns, letterhead.legalFieldOnly ? { ...values, ...legalFooterValues(undefined) } : values, {
+  const footerRows = customFooterRows(columns, letterhead.legalFieldOnly ? { ...values, ...legalFooterValues(undefined) } : values, {
     labels: { taxNumber: t.taxNumber, vatId: t.vatId },
     needsVatId: needsSellerVatId(treatment),
+    alignValues: options?.footerAlignValues ?? false,
   });
-  return {
-    footer: runs.map((column) => column.map((line) => line.map((run) => run.text).join(""))),
-    footerFormatted: runs,
-    legal: inFooter ? null : legalLine(seller.legalInfo, t),
-  };
+  const footerFormatted = footerRows.map((column) => column.map(flattenFooterLine));
+  const footer = footerFormatted.map((column) => column.map((line) => line.map((run) => run.text).join("")));
+  const aligned = footerRows.some((column) => column.some((row) => row.label));
+  return { footer, footerFormatted, ...(aligned ? { footerRows } : {}), legal };
 }
 
 /** Erkennt PNG und JPEG an den ersten Bytes (bildFormat in @haben/core); anderes lehnt Haben als Logo ab */
