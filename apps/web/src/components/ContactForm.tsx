@@ -58,6 +58,7 @@ export function ContactForm({
   saved = false,
   onUpdated,
   bankverbindungen,
+  anlegenText = "Kontakt anlegen",
 }: {
   contact: Contact | null;
   nextNumber?: string | null;
@@ -75,6 +76,8 @@ export function ContactForm({
   onUpdated?: () => void;
   /** Weitere Zahlungskonten (#1887) zur Auswahl des bevorzugten am Kontakt */
   bankverbindungen?: { liste: readonly BankverbindungOption[]; standardIban: string };
+  /** Text des Knopfs beim Anlegen; der Dialog nimmt seinen Titel auf („Kunden anlegen“) */
+  anlegenText?: string;
 }) {
   const [ustId, setUstId] = useState(contact?.ustId ?? prefill?.ustId ?? "");
   // Skonto: null = Vorgabe aus den Einstellungen; eigene Stufen, leer = ohne Skonto
@@ -135,7 +138,7 @@ export function ContactForm({
           </Link>
         )}
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {contact ? "Speichern" : "Kontakt anlegen"}
+          {contact ? "Speichern" : anlegenText}
         </button>
       </div>
     </form>

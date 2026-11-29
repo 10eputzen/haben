@@ -290,6 +290,7 @@ Gut zu wissen:
 - Die meisten Meldungen liegen ab Ende Februar des Folgejahres vor; die Belege lassen sich beliebig oft abrufen, eine Bestätigung wie beim Postfach gibt es nicht.
 - Mit dem eigenen Zertifikat, das mit deiner Steuer-ID registriert ist, holst du deine eigenen Belege. Für die Belege des Ehegatten braucht dein Zertifikat eine Berechtigung, siehe unten. Alternativ ruft der Ehegatte mit dem eigenen Zertifikat ab.
 - Der Testabruf trägt den Testmerker der Datenabholung (`370000001`). Ohne ERiC liefert er zwei erfundene Beispielbelege.
+- Mit ERiC, aber ohne eigene Hersteller-ID nimmt ERiC keinen Abruf an, auch keinen zum Test. Statt Personenauswahl, PIN-Feld, Haken „Nur testweise abrufen“, Berechtigung für den Ehegatten und Knopf steht dann ein Satz mit Link auf [Hersteller-ID beantragen](einrichtung-elster.md#hersteller-id-beantragen).
 - Haben übernimmt die Werte noch nicht von selbst in die Erklärung. Die Belege dienen zum Abgleich mit den Angaben oben; das Finanzamt hat sie ohnehin und gleicht selbst ab.
 
 ### Berechtigung für den Ehegatten

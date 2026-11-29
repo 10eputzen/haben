@@ -83,7 +83,7 @@ async function beantworten(request: Request): Promise<Response> {
   if (request.method !== "POST") return jsonError(405, "Nur POST; dieser Server hält keine Sitzungen.", { Allow: "POST" });
   const access = await authenticateMcp(request);
   if (!access)
-    return jsonError(401, "Kein gültiges API-Token. In Haben unter Einstellungen → KI-Assistenten und API anlegen.", {
+    return jsonError(401, "Kein gültiges API-Token. In Haben unter Einstellungen › KI-Assistenten und API anlegen.", {
       // RFC 9728: Connectors wie claude.ai finden darüber den OAuth-Weg; lokale Clients nehmen weiter ein API-Token
       "WWW-Authenticate": `Bearer realm="haben", resource_metadata="${protectedResourceMetadataUrl()}", scope="${OAUTH_SCOPE}"`,
     });
@@ -91,7 +91,7 @@ async function beantworten(request: Request): Promise<Response> {
   if (!MCP_TOOLS.some((tool) => hasScope(access.scopes, tool.scope)))
     return jsonError(
       403,
-      "Diesem Token fehlt das Recht „haben:lesen“ für KI-Assistenten. In Haben unter Einstellungen → KI-Assistenten und API ein Token damit anlegen.",
+      "Diesem Token fehlt das Recht „haben:lesen“ für KI-Assistenten. In Haben unter Einstellungen › KI-Assistenten und API ein Token damit anlegen.",
     );
   if (rateLimited(access.tokenId, Date.now(), await messageCount(request)))
     return jsonError(429, "Zu viele Anfragen, bitte kurz warten.", { "Retry-After": "60" });

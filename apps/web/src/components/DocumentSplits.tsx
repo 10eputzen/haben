@@ -108,7 +108,7 @@ export function DocumentSplits({
             {(control) => (
               <input
                 {...control}
-                className="mono"
+                className="amount"
                 inputMode="decimal"
                 value={row.net}
                 placeholder="0,00"

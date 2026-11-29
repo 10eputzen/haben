@@ -508,7 +508,7 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .settings-content { max-width: 820px; min-width: 0; }
 /* Kopf: am Desktop „Einstellungen“, das Zurück und der Name des Bereichs nur am Handy */
 .settings-back, .settings-title-area { display: none; }
-.settings-back { align-items: center; gap: 2px; min-height: 44px; margin: -10px 0 -6px -6px; padding-right: 8px; color: var(--link); font-size: 15px; font-weight: 500; text-decoration: none; }
+.settings-back { align-items: center; gap: 2px; min-height: 44px; margin: -10px 0 -6px -6px; padding-right: 8px; color: var(--link); font-size: 16px; font-weight: 500; text-decoration: none; }
 .settings-back:hover { color: var(--link-hover); }
 /* Safari legt beim Antippen einen dunklen Rahmen um den Link; wie bei iOS wird stattdessen die Schrift blasser */
 .settings-back { -webkit-tap-highlight-color: transparent; }
@@ -519,7 +519,7 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .settings-layout[data-uebersicht] .settings-content, .settings-layout:not([data-uebersicht]) .settings-nav { display: none; }
   .settings-nav { position: static; max-height: none; overflow: visible; gap: 0; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-  .settings-nav-link { min-height: 60px; align-content: center; padding: 10px 12px 10px 16px; border-radius: 0; font-size: 15px; line-height: 20px; }
+  .settings-nav-link { min-height: 60px; align-content: center; padding: 10px 12px 10px 16px; border-radius: 0; font-size: 16px; line-height: 20px; }
   .settings-nav-link:first-child { border-radius: 11px 11px 0 0; }
   .settings-nav-link:last-child { border-radius: 0 0 11px 11px; }
   .settings-nav-link + .settings-nav-link { border-top: 1px solid var(--line-soft); }
@@ -614,7 +614,7 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .form-section-zu { padding: 0; gap: 0; }
 .form-section-zu > details > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; align-content: center; min-height: 48px; padding: 12px 24px; cursor: pointer; list-style: none; }
 .form-section-zu > details > summary::-webkit-details-marker { display: none; }
-.form-section-zu > details > summary::before { content: "›"; content: "›" / ""; display: inline-block; width: 12px; color: var(--muted); transition: transform 0.15s; }
+.form-section-zu > details > summary::before { content: "›"; content: "›" / ""; display: inline-block; width: 12px; color: var(--muted); transition: transform var(--fade); }
 .form-section-zu > details[open] > summary::before { transform: rotate(90deg); }
 .form-section-zu > details > summary > :is(h2, h3) { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
 .form-section-kurz { font-size: 13px; color: var(--ink); }
@@ -772,7 +772,7 @@ section.elster-zu { gap: 4px; }
 .vergleich-table thead th { border-top: 0; font-size: 13px; }
 .vergleich-table .num { text-align: right; }
 .vergleich-table td.num { white-space: nowrap; }
-.kz-row input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; font-family: var(--mono); font-size: 14px; text-align: right; color: var(--ink); background-color: var(--surface); }
+.kz-row input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; font-family: var(--sans); font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); background-color: var(--surface); }
 .kz-row input[aria-invalid="true"] { border-color: var(--danger-ink); }
 @media (max-width: 640px) {
   /* Handy: Bezeichnung über die volle Breite, darunter Bemessung und Steuer nebeneinander mit Beschriftung (#376).
@@ -892,8 +892,10 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
   .table-row.head.contact-cols { display: none; }
   .asset-cols { grid-template-columns: minmax(0, 1fr) 110px; }
   .recurring-cols { grid-template-columns: minmax(0, 1fr) 110px; }
+  /* Kunde und Betrag oben, darunter Zuletzt samt „Frist läuft bis …“ und der Knopf: Der Knopf sagt das nicht mehr (#2108) */
   .dunning-cols { grid-template-columns: minmax(0, 1fr) auto; }
-  .dunning-cols > :nth-child(1), .dunning-cols > :nth-child(3), .dunning-cols > :nth-child(5) { display: none; }
+  .dunning-cols:not(.head) { row-gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+  .dunning-cols > :nth-child(1), .dunning-cols > :nth-child(3), .table-row.head.dunning-cols > :nth-child(5) { display: none; }
   .recurring-cols > :nth-child(2), .recurring-cols > :nth-child(3), .recurring-cols > :nth-child(5) { display: none; }
   .asset-cols > :nth-child(n + 2):not(:nth-child(5)) { display: none; }
 }
@@ -1345,8 +1347,8 @@ fieldset.card > legend + * { clear: both; }
 @media (min-width: 1101px) { .sticky-panel { position: sticky; top: calc(var(--below-head) + 16px); align-self: start; } }
 
 /* Knopf, der wie ein Link aussieht (z. B. „per E-Mail“ in Listen) */
-.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-ink); text-decoration: underline; cursor: pointer; }
-.link-button:hover { color: var(--accent-hover); }
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--link); text-decoration: underline; cursor: pointer; }
+.link-button:hover { color: var(--link-hover); }
 
 /* Zwischenüberschrift in Formularen (Fieldset-Legenden), gleiche Rolle überall gleich groß */
 .subhead { font-size: 14px; font-weight: 600; padding: 0; margin: 8px 0 8px; color: var(--ink); }
@@ -1520,7 +1522,7 @@ summary { cursor: pointer; min-height: 24px; }
 .color-swatch-dot { display: block; width: 14px; height: 14px; border: 2px solid #fff; border-radius: 50%; }
 .layouts-je-beleg > summary { display: flex; align-items: center; gap: 4px; min-height: 44px; cursor: pointer; list-style: none; font-size: 14px; font-weight: 500; }
 .layouts-je-beleg > summary::-webkit-details-marker { display: none; }
-.layouts-je-beleg > summary::before { content: "›"; content: "›" / ""; display: inline-block; width: 12px; color: var(--muted); transition: transform 0.15s; }
+.layouts-je-beleg > summary::before { content: "›"; content: "›" / ""; display: inline-block; width: 12px; color: var(--muted); transition: transform var(--fade); }
 .layouts-je-beleg[open] > summary::before { transform: rotate(90deg); }
 .layouts-table { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
 /* Feste Spalten: Sonst wäre die Auswahl so breit wie ihr längster Eintrag und schöbe die Seite am Handy über den Rand */

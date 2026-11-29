@@ -135,7 +135,7 @@ function AmountRow({ f, row, index }: { f: DocumentFormState; row: AmountState; 
         {(control) => (
           <input
             {...control}
-            className="mono"
+            className="amount"
             inputMode="decimal"
             value={row.net}
             placeholder="0,00"
@@ -157,7 +157,7 @@ function AmountRow({ f, row, index }: { f: DocumentFormState; row: AmountState; 
         {(control) => (
           <input
             {...control}
-            className="mono"
+            className="amount"
             inputMode="decimal"
             value={row.tax}
             placeholder="0,00"
@@ -172,7 +172,7 @@ function AmountRow({ f, row, index }: { f: DocumentFormState; row: AmountState; 
           {(control) => (
             <input
               {...control}
-              className="mono"
+              className="amount"
               inputMode="decimal"
               value={row.gross}
               placeholder="0,00"

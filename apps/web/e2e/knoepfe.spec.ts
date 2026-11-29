@@ -69,3 +69,15 @@ test("Mahnungseditor am Handy: Vorschau und Entwurf als PDF teilen sich die erst
   expect(Math.abs(vorschau!.y - pdf!.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(vorschau!.width - pdf!.width)).toBeLessThanOrEqual(2);
 });
+
+test("Mahnliste am Handy: dass die Frist der letzten Mahnung noch läuft, bleibt zu sehen (#2108)", async ({ page }) => {
+  const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+  await page.setViewportSize({ width: 375, height: 812 });
+  // Aufbau wie in routes/_app/rechnungen/mahnwesen/index.tsx: Seit der Knopf der Zeile immer `btn btn-sm` ist, sagt das nur noch der Text
+  await page.setContent(
+    `<html data-theme="wald"><style>${css}</style><body><div class="table"><div class="table-row head dunning-cols"><div>Rechnung</div><div>Kunde</div><div>Überfällig</div><div class="num">Offen</div><div>Zuletzt</div><div></div></div><div class="table-row dunning-cols"><div class="mono small"><a href="#">RE-2026-0001</a></div><div>Muster GmbH</div><div class="small">30 Tage</div><div class="num">1.190,00 €</div><div class="small"><a href="#">Zahlungserinnerung</a> vom 20.11.2026<div class="muted">Frist läuft bis 04.12.2026</div></div><div style="text-align: right"><a class="btn btn-sm" href="#">Mahnung</a></div></div></div></body></html>`,
+  );
+  await expect(page.getByText("Frist läuft bis 04.12.2026")).toBeVisible();
+  // Der Kopf der Tabelle bleibt am Handy einzeilig
+  await expect(page.locator(".table-row.head").getByText("Zuletzt")).toBeHidden();
+});

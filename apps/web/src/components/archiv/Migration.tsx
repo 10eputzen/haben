@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArchiveUpload } from "./ArchiveUpload.tsx";
+import { auftragsarchivText } from "./auftragsarchiv-text.ts";
 import { YearCheck } from "./MigrationJahre.tsx";
 import { MigrationCards } from "./MigrationKarten.tsx";
 import { OpenItems } from "./OpenItems.tsx";
@@ -34,7 +35,7 @@ export function Migration({ data }: { data: MigrationData }) {
       )}
       {data.orderArchive.count > 0 && (
         <p className="banner banner-info" role="status">
-          {data.orderArchive.count} Auftragsdokumente archiviert; {data.orderArchive.withoutPdf} ohne PDF.{" "}
+          {auftragsarchivText(data.orderArchive.count, data.orderArchive.withoutPdf)}{" "}
           <Link to="/archiv" search={{ ansicht: "auftraege" }}>
             Auftragsdokumente ansehen
           </Link>
