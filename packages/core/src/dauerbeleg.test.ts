@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   dauerbelegFaellig,
   dauerbelegPeriode,
+  dauerbelegPositionen,
   dauerbelegProbleme,
   dauerbelegSummen,
   faelligeTermine,
@@ -18,6 +19,41 @@ const monatlich = (nextDate: string, anchorDay = Number(nextDate.slice(8, 10)), 
   recurrence: "P1M" as const,
   anchorDay,
   endDate,
+});
+
+describe("Dauerbelege: Positionen (#1975)", () => {
+  it("Zeilen mit eigener Kategorie sind die Positionen, die der Beleg bekommt", () => {
+    expect(
+      dauerbelegPositionen({
+        category: "telefon",
+        privateShare: 0,
+        amounts: [
+          { taxRate: 1900, net: 4_000, tax: 760, category: "telefon", description: "Telefon" },
+          { taxRate: 1900, net: 1_000, tax: 190, category: "privatentnahme", description: "25 % privat" },
+        ],
+      }),
+    ).toEqual([
+      { category: "telefon", description: "Telefon", taxRate: 1900, net: 4_000, tax: 760 },
+      { category: "privatentnahme", description: "25 % privat", taxRate: 1900, net: 1_000, tax: 190 },
+    ]);
+  });
+
+  it("ohne eigene Kategorie: eine Position je Satz, der Privatanteil der Vorlage daneben als Entnahme", () => {
+    expect(dauerbelegPositionen({ category: "telefon", privateShare: 25, amounts: [{ taxRate: 1900, net: 4_000, tax: 760 }] })).toEqual([
+      { category: "telefon", description: "", taxRate: 1900, net: 3_000, tax: 570 },
+      { category: "privatentnahme", description: "", taxRate: 1900, net: 1_000, tax: 190 },
+    ]);
+  });
+
+  it("eine Entnahmezeile braucht eine betriebliche Position, eine unbekannte Kategorie wird abgewiesen", () => {
+    const vorlage = { nextDate: "2026-12-01", endDate: null, category: "telefon", taxShown: true, kleinbetrag: false };
+    expect(dauerbelegProbleme({ ...vorlage, amounts: [{ taxRate: 1900, net: 1_000, tax: 190, category: "privatentnahme" }] })).toContain(
+      "Eine Entnahmezeile braucht mindestens eine betriebliche Position.",
+    );
+    expect(dauerbelegProbleme({ ...vorlage, amounts: [{ taxRate: 1900, net: 1_000, tax: 190, category: "anlage" }] })).toContain(
+      "Eine Position der Vorlage hat eine Kategorie, die es als Dauerbeleg nicht gibt.",
+    );
+  });
 });
 
 describe("Dauerbelege: Termine", () => {
@@ -144,7 +180,17 @@ describe("Dauerbelege: Prüfung der Vorlage", () => {
           { taxRate: 1900, net: 2, tax: 0 },
         ],
       }),
-    ).toContain("Jeder Steuersatz nur einmal.");
+    ).toContain("Jeder Steuersatz nur einmal je Kategorie.");
+    // Eine Entnahmezeile steht neben der betrieblichen Zeile mit demselben Satz (#1975)
+    expect(
+      dauerbelegProbleme({
+        ...vorlage,
+        amounts: [
+          { taxRate: 1900, net: 4_000, tax: 760, category: "telefon" },
+          { taxRate: 1900, net: 1_000, tax: 190, category: "privatentnahme" },
+        ],
+      }),
+    ).toEqual([]);
   });
 
   it("Summen", () => {

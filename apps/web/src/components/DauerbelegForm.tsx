@@ -1,4 +1,4 @@
-import { amountError, dauerbelegSummen, KLEINBETRAG_GRENZE, KLEINBETRAG_HINWEIS, parseEuro, type Recurrence, type Rechtsform, type Prozent } from "@haben/core";
+import { amountError, dauerbelegSummen, KLEINBETRAG_GRENZE, KLEINBETRAG_HINWEIS, parseEuro, type Recurrence, type Rechtsform } from "@haben/core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { savedAsChoice, type ContactChoice } from "./ContactCombobox.tsx";
 import { NewContactDialog } from "./NewContactDialog.tsx";
@@ -32,8 +32,8 @@ export interface DauerbelegValues {
   reference: string;
   category: string;
   payment: "bank" | "privat" | "kasse";
-  privateShare: Prozent;
-  amounts: { taxRate: Rate; net: number; tax: number }[];
+  /** Positionen der Vorlage (#1975): Kategorie und Beschreibung trägt die Zeile, soweit sie eine eigene hat */
+  amounts: { taxRate: Rate; net: number; tax: number; category?: string | null; description?: string }[];
   taxShown: boolean;
   /** Kleinbetragsrechnung: Endbetrag mit Steuersatz bis 250 € je Termin (§ 33 UStDV, #1101) */
   kleinbetrag: boolean;
@@ -106,8 +106,14 @@ export function DauerbelegForm({
       supplierName: v.supplierName.trim(),
       supplierUstId: v.supplierUstId.trim(),
       reference: v.reference.trim(),
-      privateShare: initial.privateShare,
-      amounts: parsed.map(({ valid: _valid, ...a }) => a),
+      // Neue Vorlagen tragen ihre Kategorie an jeder Zeile und damit Positionen (#1975). Eine Vorlage aus der Zeit davor
+      // bleibt ohne eigene Kategorie je Zeile: Ihr Privatanteil in Prozent gilt weiter, und das Formular würde ihn sonst
+      // stillschweigend verlieren.
+      amounts: parsed.map(({ valid: _valid, ...a }, i) => ({
+        ...a,
+        category: amounts[i]!.category ?? (isNew ? v.category : undefined),
+        description: amounts[i]!.description ?? "",
+      })),
       taxShown: nachweis === "ausweis",
       kleinbetrag: nachweis === "kleinbetrag",
       endDate: v.endDate || null,
@@ -181,13 +187,7 @@ function useAenderungenMelden(stand: unknown, hasFile: boolean, onDirtyChange?: 
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 }
 
-function dauerbelegState({
-  amounts: _amounts,
-  taxShown: _taxShown,
-  kleinbetrag: _kleinbetrag,
-  privateShare: _privateShare,
-  ...values
-}: DauerbelegValues): DauerbelegState {
+function dauerbelegState({ amounts: _amounts, taxShown: _taxShown, kleinbetrag: _kleinbetrag, ...values }: DauerbelegValues): DauerbelegState {
   return { ...values, endDate: values.endDate ?? "", dueDays: String(values.dueDays) };
 }
 

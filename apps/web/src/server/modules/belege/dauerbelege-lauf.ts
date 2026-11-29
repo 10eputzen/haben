@@ -4,7 +4,7 @@
  * sperren, Beleg anlegen, nächsten Termin weiterrücken. Je Vorlage und Periode entsteht höchstens ein Beleg (eindeutiger
  * Index documents_recurring_period), auch nach einem Neustart oder bei zwei gleichzeitigen Läufen.
  */
-import { dauerbelegFaellig, dauerbelegPeriode, dauerbelegSummen, documentOpen, folgeTermin } from "@haben/core";
+import { dauerbelegFaellig, dauerbelegPeriode, dauerbelegPositionen, dauerbelegSummen, documentOpen, folgeTermin, PRIVATENTNAHME } from "@haben/core";
 import { and, eq, lte } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -13,7 +13,7 @@ import { reportInternalError, userMessage } from "../../errors.ts";
 import { allocateIn } from "../bank/index.ts";
 import { DauerbelegError, type Dauerbeleg } from "./dauerbelege.ts";
 import { bookDocumentIn } from "./documents.ts";
-import { schreibePositionenAusBeleg } from "./positionen.ts";
+import { schreibePositionen } from "./positionen.ts";
 
 /** Wer die Belege eines Laufs im Audit-Log angelegt hat */
 export const DAUERBELEG_ACTOR = "system:dauerbelege";
@@ -72,9 +72,20 @@ async function insertBeleg(tx: Tx, vorlage: Dauerbeleg, termin: string): Promise
     .returning({ id: schema.documents.id });
   if (!created) return false;
   const rows = vorlage.amounts.filter((a) => a.net !== 0 || a.tax !== 0);
-  if (rows.length > 0) await tx.insert(schema.documentAmounts).values(rows.map((a) => ({ documentId: created.id, ...a })));
-  // Kategorie und Privatanteil der Vorlage als Positionen (#1975), gerundet wie bisher gebucht
-  await schreibePositionenAusBeleg(tx, created.id, { category: vorlage.category, ownAccountId: null, privateShare: vorlage.privateShare, fremd: false }, rows);
+  // `document_amounts` trägt die Summe je Satz (eindeutiger Index); die Positionen teilen sie auf (#1975)
+  const jeSatz = new Map<number, { taxRate: number; net: number; tax: number }>();
+  for (const a of rows) {
+    const seen = jeSatz.get(a.taxRate);
+    jeSatz.set(a.taxRate, seen ? { ...seen, net: seen.net + a.net, tax: seen.tax + a.tax } : { taxRate: a.taxRate, net: a.net, tax: a.tax });
+  }
+  if (jeSatz.size > 0) await tx.insert(schema.documentAmounts).values([...jeSatz.values()].map((a) => ({ documentId: created.id, ...a })));
+  // Die Vorlage trägt ihre Positionen selbst (#1975); Vorlagen der Zeit davor teilt sie wie bisher auf, mit Prozentwert
+  const positionen = dauerbelegPositionen({ ...vorlage, amounts: rows }).filter((p) => p.category !== PRIVATENTNAHME || p.net !== 0 || p.tax !== 0);
+  await schreibePositionen(
+    tx,
+    created.id,
+    positionen.map((p) => ({ ...p, ownAccountId: null, originalNet: null })),
+  );
   return true;
 }
 

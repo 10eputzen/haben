@@ -3,8 +3,9 @@
  * im Intervall Eingangsbelege an. Termine wie bei wiederkehrenden Rechnungen (recurring.ts): Ankertag, der 31. wird in
  * kürzeren Monaten zum Monatsende und springt danach zurück, verpasste Termine werden nachgeholt.
  */
-import { EXPENSE_CATEGORIES, hatEigenschaft } from "./kontenplan.ts";
-import { taxIncluded, type BasisPoints, type Cents } from "./money.ts";
+import { positionenAusSaetzen } from "./beleg-positionen.ts";
+import { EXPENSE_CATEGORIES, hatEigenschaft, PRIVATENTNAHME, type ExpenseCategory } from "./kontenplan.ts";
+import { taxIncluded, type BasisPoints, type Cents, type Prozent } from "./money.ts";
 import { type Recurrence, recurrenceParts } from "./recurrence.ts";
 import { recurrenceDueDates, nextRecurrenceDate } from "./recurring.ts";
 
@@ -27,10 +28,55 @@ export interface DauerbelegTermine {
   endDate: string | null;
 }
 
+/**
+ * Eine Zeile der Vorlage (#1975). Trägt sie ihre Kategorie selbst, ist sie eine Position des erzeugten Belegs. Fehlt
+ * die Kategorie, gilt die Kategorie der Vorlage und ein Privatanteil in Prozent (`privateShare`) daneben: so liegen
+ * Vorlagen aus der Zeit vor den Positionen.
+ */
 export interface DauerbelegBetrag {
   taxRate: BasisPoints;
   net: Cents;
   tax: Cents;
+  /** Kategorie der Position; fehlt bei Zeilen ohne eigene Kategorie (Altbestand) */
+  category?: ExpenseCategory | null;
+  /** Freie Beschreibung der Position, wie am Beleg (#1975) */
+  description?: string;
+}
+
+/** Eine Position der Vorlage, wie der erzeugte Beleg sie als Zeile bekommt (#1975) */
+export interface DauerbelegPosition {
+  category: ExpenseCategory | null;
+  description: string;
+  taxRate: BasisPoints;
+  net: Cents;
+  tax: Cents;
+}
+
+/**
+ * Die Positionen einer Vorlage (#1975). Trägt jede Zeile ihre Kategorie, sind es genau diese Positionen, samt
+ * Entnahmezeile. Zeilen ohne eigene Kategorie stammen aus der Zeit davor: Dann gilt die Kategorie der Vorlage und ihr
+ * Privatanteil wird je Satz zu einer Position `privatentnahme`, gerundet wie bisher gebucht (positionenAusSaetzen).
+ * Nur dieser Altbestand liest den Prozentsatz der Vorlage noch.
+ */
+export function dauerbelegPositionen(vorlage: { category: string; privateShare: Prozent; amounts: DauerbelegBetrag[] }): DauerbelegPosition[] {
+  if (vorlage.amounts.every((a) => a.category === undefined)) {
+    const saetze = [...vorlage.amounts].sort((a, b) => b.taxRate - a.taxRate);
+    const kategorie = Object.hasOwn(EXPENSE_CATEGORIES, vorlage.category) ? (vorlage.category as ExpenseCategory) : null;
+    return positionenAusSaetzen(kategorie, vorlage.privateShare, saetze).map(({ category, taxRate, net, tax }) => ({
+      category,
+      description: "",
+      taxRate,
+      net,
+      tax,
+    }));
+  }
+  return vorlage.amounts.map((a) => ({
+    category: a.category === undefined ? (vorlage.category as ExpenseCategory) : a.category,
+    description: a.description ?? "",
+    taxRate: a.taxRate,
+    net: a.net,
+    tax: a.tax,
+  }));
 }
 
 /**
@@ -103,7 +149,22 @@ export function dauerbelegProbleme(vorlage: {
   }
   if (vorlage.amounts.length === 0 || vorlage.amounts.every((a) => a.net === 0 && a.tax === 0)) probleme.push("Beträge fehlen.");
   if (vorlage.amounts.some((a) => a.net < 0 || a.tax < 0)) probleme.push("Dauerbelege sind Ausgaben; Gutschriften erfasst du als einzelnen Beleg.");
-  if (new Set(vorlage.amounts.map((a) => a.taxRate)).size !== vorlage.amounts.length) probleme.push("Jeder Steuersatz nur einmal.");
+  // Ein Satz steht je Kategorie einmal: neben der betrieblichen Zeile darf eine Entnahmezeile denselben Satz tragen (#1975)
+  const jeKategorie = vorlage.amounts.map((a) => `${a.category ?? "vorlage"}|${a.taxRate}`);
+  if (new Set(jeKategorie).size !== jeKategorie.length) probleme.push("Jeder Steuersatz nur einmal je Kategorie.");
+  // Eine Zeile mit eigener Kategorie ist eine Position; sie muss als Dauerbeleg zulässig sein
+  if (
+    vorlage.amounts.some(
+      (a) =>
+        a.category !== undefined &&
+        a.category !== null &&
+        a.category !== PRIVATENTNAHME &&
+        (!Object.hasOwn(EXPENSE_CATEGORIES, a.category) || !hatEigenschaft(a.category, "dauerbeleg")),
+    )
+  )
+    probleme.push("Eine Position der Vorlage hat eine Kategorie, die es als Dauerbeleg nicht gibt.");
+  if (vorlage.amounts.some((a) => a.category === PRIVATENTNAHME) && !vorlage.amounts.some((a) => a.category !== undefined && a.category !== PRIVATENTNAHME))
+    probleme.push("Eine Entnahmezeile braucht mindestens eine betriebliche Position.");
   if (vorlage.kleinbetrag) {
     probleme.push(...kleinbetragProbleme(vorlage));
     return probleme;

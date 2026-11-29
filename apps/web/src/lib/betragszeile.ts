@@ -14,6 +14,10 @@ export interface Betragszeile {
   taxTouched: boolean;
   /** Zuletzt eingegeben: Netto oder Brutto. Ein anderer Satz rechnet vom zuletzt eingegebenen Betrag aus neu */
   basis: "net" | "gross";
+  /** Nur am Dauerbeleg: Kategorie der Position, wenn die Zeile eine eigene trägt (#1975) */
+  category?: string | null;
+  /** Nur am Dauerbeleg: Beschreibung der Position (#1975) */
+  description?: string;
 }
 
 /**
@@ -100,10 +104,21 @@ export function betragszeileGespeichert(key: number, taxRate: BetragsSatz, net: 
  * Zeile eines gespeicherten Dauerbelegs (#1059). Ohne Steuerausweis ist die gespeicherte Steuer 0 keine Eingabe: Haben rechnet
  * sie für den Fall vor, dass der Haken gesetzt wird. Mit Steuerausweis wie am Beleg (`betragszeileGespeichert`).
  */
-export function betragszeileAusVorlage(key: number, a: { taxRate: BetragsSatz; net: Cents; tax: Cents }, steuerAusgewiesen: boolean): Betragszeile {
+export function betragszeileAusVorlage(
+  key: number,
+  a: { taxRate: BetragsSatz; net: Cents; tax: Cents; category?: string | null; description?: string },
+  steuerAusgewiesen: boolean,
+): Betragszeile {
   const leer = a.net === 0 && a.tax === 0;
-  if (!steuerAusgewiesen) return betragszeileAus(key, a.taxRate, a.net, taxOf(a.net, a.taxRate), leer, false);
-  return betragszeileGespeichert(key, a.taxRate, a.net, a.tax, leer);
+  const zeile = !steuerAusgewiesen
+    ? betragszeileAus(key, a.taxRate, a.net, taxOf(a.net, a.taxRate), leer, false)
+    : betragszeileGespeichert(key, a.taxRate, a.net, a.tax, leer);
+  // Kategorie und Beschreibung gehören zur Position und müssen ein Speichern überstehen (#1975)
+  return {
+    ...zeile,
+    ...(a.category === undefined ? {} : { category: a.category }),
+    ...(a.description === undefined ? {} : { description: a.description }),
+  };
 }
 
 /**
