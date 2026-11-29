@@ -1,0 +1,199 @@
+import { describe, expect, it } from "vitest";
+import { kuenftigerZahltag, lohnPosten, offenVonNeu, type LohnAnteil, type LohnVorschauEingabe } from "./liquiditaet-lohn.ts";
+
+describe("kuenftigerZahltag", () => {
+  it("hält den Tag des letzten Laufs und nimmt vor einem Wochenende den Werktag davor", () => {
+    const letzter = { jahr: 2026, monat: 10, zahltag: "2026-10-15" };
+    // 15.11.2026 ist ein Sonntag
+    expect(kuenftigerZahltag(letzter, 2026, 11, "BY")).toBe("2026-11-13");
+    expect(kuenftigerZahltag(letzter, 2026, 12, "BY")).toBe("2026-12-15");
+  });
+
+  it("bleibt nach einem Zahltag am letzten Werktag am Monatsende, auch im Februar", () => {
+    const letzter = { jahr: 2026, monat: 11, zahltag: "2026-11-30" };
+    expect(kuenftigerZahltag(letzter, 2026, 12, "BY")).toBe("2026-12-31");
+    // 31.01.2027 ist ein Sonntag, 28.02.2027 auch
+    expect(kuenftigerZahltag(letzter, 2027, 1, "BY")).toBe("2027-01-29");
+    expect(kuenftigerZahltag(letzter, 2027, 2, "BY")).toBe("2027-02-26");
+  });
+
+  it("erkennt das Monatsende auch, wenn der letzte Zahltag vor einem Wochenende lag", () => {
+    // 28.02.2026 ist ein Samstag: Der Lohn ging am Freitag, dem 27., also am Monatsende
+    expect(kuenftigerZahltag({ jahr: 2026, monat: 2, zahltag: "2026-02-27" }, 2026, 3, "BY")).toBe("2026-03-31");
+    // Der 27.11.2026 ist ein Freitag, der 30. ein Montag: ein fester Tag, kein Monatsende; im Dezember fallen der 27. auf
+    // einen Sonntag, der 26. und 25. auf Feiertage
+    expect(kuenftigerZahltag({ jahr: 2026, monat: 11, zahltag: "2026-11-27" }, 2026, 12, "BY")).toBe("2026-12-24");
+  });
+
+  it("hält den Abstand zum Folgemonat über den Jahreswechsel", () => {
+    const letzter = { jahr: 2026, monat: 10, zahltag: "2026-11-10" };
+    expect(kuenftigerZahltag(letzter, 2026, 11, "BY")).toBe("2026-12-10");
+    // 10.01.2027 ist ein Sonntag
+    expect(kuenftigerZahltag(letzter, 2026, 12, "BY")).toBe("2027-01-08");
+  });
+
+  it("weicht einem Feiertag des Bundeslands aus", () => {
+    const letzter = { jahr: 2026, monat: 11, zahltag: "2026-11-06" };
+    // Heilige Drei Könige: Feiertag in Bayern, nicht in Nordrhein-Westfalen
+    expect(kuenftigerZahltag(letzter, 2027, 1, "BY")).toBe("2027-01-05");
+    expect(kuenftigerZahltag(letzter, 2027, 1, "NW")).toBe("2027-01-06");
+  });
+});
+
+describe("offenVonNeu", () => {
+  it("rechnet den Saldo den jüngsten Abrechnungen zu", () => {
+    expect(offenVonNeu(1000_00, [600_00, 600_00, 600_00])).toEqual({ offen: [600_00, 400_00, 0], rest: 0 });
+  });
+
+  it("lässt übrig, was keine Abrechnung deckt", () => {
+    expect(offenVonNeu(2000_00, [600_00, 600_00, 600_00])).toEqual({ offen: [600_00, 600_00, 600_00], rest: 200_00 });
+  });
+
+  it("lässt bei Überzahlung nichts offen", () => {
+    expect(offenVonNeu(-50_00, [600_00, 600_00])).toEqual({ offen: [0, 0], rest: 0 });
+  });
+});
+
+const anteil = (jahr: number, monat: number, betrag: number, herkunft: LohnAnteil["herkunft"], zahltag?: string): LohnAnteil => ({
+  jahr,
+  monat,
+  betrag,
+  herkunft,
+  ...(zahltag ? { zahltag } : {}),
+});
+
+/** Heute Sonntag, 29.11.2026; Oktober und November gebucht, Dezember gerechnet, Januar halb gerechnet, halb fortgeschrieben */
+const basis = (anders: Partial<LohnVorschauEingabe> = {}): LohnVorschauEingabe => ({
+  heute: "2026-11-29",
+  bis: "2027-02-27",
+  bundesland: "BY",
+  bankdatenAb: "2026-01-05",
+  saldo: 1300_00,
+  laeufe: [
+    { jahr: 2026, monat: 10, zahltag: "2026-10-30" },
+    { jahr: 2026, monat: 11, zahltag: "2026-11-30" },
+  ],
+  anteile: [
+    anteil(2026, 10, 500_00, "gebucht", "2026-10-30"),
+    anteil(2026, 10, 500_00, "gebucht", "2026-10-30"),
+    anteil(2026, 11, 500_00, "gebucht", "2026-11-30"),
+    anteil(2026, 11, 500_00, "gebucht", "2026-11-30"),
+    anteil(2026, 12, 500_00, "gerechnet"),
+    anteil(2026, 12, 500_00, "gerechnet"),
+    anteil(2027, 1, 500_00, "gerechnet"),
+    anteil(2027, 1, 480_00, "fortgeschrieben"),
+  ],
+  luecken: [],
+  ...anders,
+});
+
+const kurz = (r: ReturnType<typeof lohnPosten>) => r.posten.map((p) => [p.datum, p.betrag, p.sicherheit, p.text, p.quelle.id, p.ueberfaellig ?? false]);
+
+describe("lohnPosten", () => {
+  it("summiert je Zahltag ohne Namen, mit dem offenen Teil der gebuchten Monate und der schwächsten Sicherheit", () => {
+    const r = lohnPosten(basis());
+    expect(kurz(r)).toEqual([
+      // Saldo 1.300 €: November ganz, vom Oktober 300 €, überfällig erst in imHorizont
+      ["2026-10-30", 300_00, "fest", "Löhne Oktober 2026", "2026-10", false],
+      ["2026-11-30", 1000_00, "fest", "Löhne November 2026", "2026-11", false],
+      ["2026-12-31", 1000_00, "erwartet", "Löhne Dezember 2026", "2026-12", false],
+      // Jahreswechsel: 31.01.2027 ist ein Sonntag; gerechnet und fortgeschrieben zusammen sind geschätzt
+      ["2027-01-29", 980_00, "geschaetzt", "Löhne Januar 2027", "2027-01", false],
+    ]);
+    expect(r.posten.every((p) => p.richtung === "aus" && p.quelle.art === "lohn" && p.steuer === undefined)).toBe(true);
+    expect(r.hinweise).toEqual([]);
+  });
+
+  it("zeigt bei überzahltem Saldo keinen gebuchten Monat, die künftigen bleiben", () => {
+    expect(kurz(lohnPosten(basis({ saldo: -100_00 }))).map((p) => p[0])).toEqual(["2026-12-31", "2027-01-29"]);
+  });
+
+  it("stellt, was der Saldo über die Abrechnungen hinaus offen hat, als überfällig heute", () => {
+    const r = lohnPosten(basis({ saldo: 2500_00 }));
+    expect(kurz(r)).toContainEqual(["2026-11-29", 500_00, "fest", "Löhne aus früheren Zeiträumen", "", true]);
+    expect(kurz(r)[0]).toEqual(["2026-10-30", 1000_00, "fest", "Löhne Oktober 2026", "2026-10", false]);
+  });
+
+  it("zählt vergangene Zahltage und den Rest nur nach dem ersten Bankumsatz", () => {
+    expect(kurz(lohnPosten(basis({ saldo: 2500_00, bankdatenAb: null }))).map((p) => p[0])).toEqual(["2026-11-30", "2026-12-31", "2027-01-29"]);
+    expect(kurz(lohnPosten(basis({ bankdatenAb: "2026-11-01" }))).map((p) => p[0])).toEqual(["2026-11-30", "2026-12-31", "2027-01-29"]);
+  });
+
+  it("lässt ungebuchte Monate mit Zahltag vor heute weg und zeigt einen künftigen Entwurf als erwartet", () => {
+    const r = lohnPosten(
+      basis({
+        saldo: 0,
+        anteile: [
+          anteil(2026, 10, 500_00, "entwurf", "2026-10-30"),
+          anteil(2026, 10, 500_00, "festgeschrieben", "2026-10-30"),
+          anteil(2026, 11, 700_00, "entwurf", "2026-11-30"),
+        ],
+      }),
+    );
+    expect(kurz(r)).toEqual([["2026-11-30", 700_00, "erwartet", "Löhne November 2026", "2026-11", false]]);
+  });
+
+  it("zählt eine festgeschriebene Abrechnung ohne Buchung ganz, unabhängig vom Saldo", () => {
+    const r = lohnPosten(basis({ saldo: 0, anteile: [anteil(2026, 11, 650_00, "festgeschrieben", "2026-11-30")] }));
+    expect(kurz(r)).toEqual([["2026-11-30", 650_00, "fest", "Löhne November 2026", "2026-11", false]]);
+  });
+
+  it("nimmt den Zahltag des Laufs im Monat vor dem Muster und eigene Zahltage der Abrechnungen getrennt", () => {
+    const r = lohnPosten(
+      basis({
+        saldo: 0,
+        laeufe: [...basis().laeufe, { jahr: 2026, monat: 12, zahltag: "2026-12-18" }],
+        anteile: [
+          anteil(2026, 12, 500_00, "gerechnet"),
+          anteil(2026, 12, 400_00, "entwurf", "2026-12-18"),
+          anteil(2026, 12, 300_00, "festgeschrieben", "2026-12-21"),
+        ],
+      }),
+    );
+    expect(kurz(r)).toEqual([
+      ["2026-12-18", 900_00, "erwartet", "Löhne Dezember 2026", "2026-12", false],
+      ["2026-12-21", 300_00, "fest", "Löhne Dezember 2026", "2026-12", false],
+    ]);
+  });
+
+  it("nimmt für einen Monat mit Lauf dessen Zahltag, auch wenn ein späterer Lauf ein anderes Muster hat", () => {
+    const r = lohnPosten(
+      basis({
+        saldo: 0,
+        laeufe: [
+          { jahr: 2026, monat: 12, zahltag: "2026-12-18" },
+          { jahr: 2027, monat: 1, zahltag: "2027-01-29" },
+        ],
+        anteile: [anteil(2026, 12, 500_00, "gerechnet")],
+      }),
+    );
+    expect(kurz(r)).toEqual([["2026-12-18", 500_00, "erwartet", "Löhne Dezember 2026", "2026-12", false]]);
+  });
+
+  it("lässt Zahltage nach dem Horizont weg", () => {
+    expect(kurz(lohnPosten(basis({ bis: "2026-12-30" }))).map((p) => p[0])).toEqual(["2026-10-30", "2026-11-30"]);
+  });
+
+  it("kennt ohne Lauf keinen Zahltag und zeigt nichts Gerechnetes", () => {
+    expect(lohnPosten(basis({ laeufe: [], saldo: 0, anteile: [anteil(2026, 12, 500_00, "gerechnet")] })).posten).toEqual([]);
+  });
+
+  it("nennt Teilmonate und Monate ohne Betrag im Horizont, einmal je Monat", () => {
+    const r = lohnPosten(
+      basis({
+        luecken: [
+          // Oktober: Zahltag vorbei; März 2027: nach dem Horizont
+          { jahr: 2026, monat: 10, grund: "teilmonat" },
+          { jahr: 2026, monat: 12, grund: "teilmonat" },
+          { jahr: 2026, monat: 12, grund: "teilmonat" },
+          { jahr: 2027, monat: 1, grund: "unbekannt" },
+          { jahr: 2027, monat: 3, grund: "teilmonat" },
+        ],
+      }),
+    );
+    expect(r.hinweise).toEqual([
+      "Eintritt oder Austritt im Dezember 2026: Den Lohn dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.",
+      "Für Januar 2027 lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt.",
+    ]);
+  });
+});

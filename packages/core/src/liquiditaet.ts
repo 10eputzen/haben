@@ -29,6 +29,7 @@ export const LIQUIDITAET_QUELLEN = {
   umsatzsteuer: "Umsatzsteuer",
   sondervorauszahlung: "Sondervorauszahlung",
   vorauszahlung: "Vorauszahlung",
+  lohn: "Lohn",
 } as const;
 export type LiquiditaetsQuelle = keyof typeof LIQUIDITAET_QUELLEN;
 

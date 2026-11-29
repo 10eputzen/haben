@@ -1,0 +1,183 @@
+import { addDays, isNonWorkingDay } from "./holidays.ts";
+import type { LiquiditaetsPosten, Sicherheit } from "./liquiditaet.ts";
+import { nachBankdatenBeginn } from "./liquiditaet-steuern.ts";
+import { monatsname } from "./lohnabrechnung/index.ts";
+import type { Cents } from "./money.ts";
+import { addMonthsAnchored } from "./recurring.ts";
+import type { Bundesland } from "./steuernummer.ts";
+
+/*
+ * Lohnauszahlung in der Liquiditätsvorschau (#1381): je Zahltag die Summe der Auszahlungen, ohne Namen. Die Daten liefert
+ * das Modul `lohn` (Abrechnungen, Läufe, Saldo der Lohnverbindlichkeit, für Monate ohne Abrechnung die Rechnung aus den
+ * Stammdaten); hier entstehen Zahltag, offener Betrag und Posten. Lohnsteuer und Beiträge zur Sozialversicherung sind
+ * eigene Quellen mit eigenen Terminen und kommen später dazu.
+ *
+ * Was schon bezahlt ist, weiß Haben nur aus dem Saldo der Lohnverbindlichkeit (SKR03 1740, SKR04 3720): Eine Zahlung im
+ * Bankabgleich zeigt auf keine Abrechnung. Der Saldo gehört deshalb den jüngsten gebuchten Abrechnungen; was danach übrig
+ * bleibt (etwa aus der Eröffnungsbuchung), ist „aus früheren Zeiträumen“ offen.
+ */
+
+/** Lohnlauf eines Monats mit seinem Zahltag */
+export interface LohnLauf {
+  jahr: number;
+  monat: number;
+  zahltag: string;
+}
+
+/**
+ * Woher der Betrag eines Mitarbeiters in einem Monat kommt: **gebucht** ist festgeschrieben und auf der Lohnverbindlichkeit
+ * gebucht (offen ist nur, was der Saldo übrig lässt), **festgeschrieben** ohne Buchung (vor der Lohnbuchung), **entwurf**,
+ * **gerechnet** aus den Stammdaten, **fortgeschrieben** aus der letzten regulären Abrechnung
+ */
+export type LohnHerkunft = "gebucht" | "festgeschrieben" | "entwurf" | "gerechnet" | "fortgeschrieben";
+
+const SICHERHEIT: Record<LohnHerkunft, Sicherheit> = {
+  gebucht: "fest",
+  festgeschrieben: "fest",
+  entwurf: "erwartet",
+  gerechnet: "erwartet",
+  fortgeschrieben: "geschaetzt",
+};
+
+/** Auszahlung an einen Mitarbeiter in einem Monat; ohne Namen, die Vorschau zeigt nur Summen */
+export interface LohnAnteil {
+  jahr: number;
+  monat: number;
+  /** Auszahlung, positiv */
+  betrag: Cents;
+  herkunft: LohnHerkunft;
+  /** Zahltag der Abrechnung; ohne (gerechnet, fortgeschrieben) der des Laufs im Monat, sonst der künftige */
+  zahltag?: string;
+}
+
+/** Monat, für den es keinen Betrag gibt: Eintritt oder Austritt im Monat oder weder Rechnung noch frühere Abrechnung */
+export interface LohnLuecke {
+  jahr: number;
+  monat: number;
+  grund: "teilmonat" | "unbekannt";
+}
+
+export interface LohnVorschauEingabe {
+  heute: string;
+  bis: string;
+  bundesland: Bundesland | null;
+  /** Erster Bankumsatz der Konten im Bestand; vorher fehlt eine Zahlung womöglich nur, weil die Auszüge später beginnen */
+  bankdatenAb: string | null;
+  /** Saldo der Lohnverbindlichkeit (Haben − Soll); negativ = überzahlt */
+  saldo: Cents;
+  laeufe: readonly LohnLauf[];
+  anteile: readonly LohnAnteil[];
+  luecken: readonly LohnLuecke[];
+}
+
+const monatsnummer = (jahr: number, monat: number) => jahr * 12 + monat - 1;
+const monatsende = (datum: string) => addDays(addMonthsAnchored(`${datum.slice(0, 7)}-01`, 1, 1), -1);
+
+/** Nach dem Tag bis zum Monatsende nur Wochenende und Feiertage: Der Lohn geht am Monatsende */
+function letzterWerktag(datum: string, bundesland: Bundesland | null): boolean {
+  const ende = monatsende(datum);
+  for (let d = addDays(datum, 1); d <= ende; d = addDays(d, 1)) if (!isNonWorkingDay(d, bundesland)) return false;
+  return true;
+}
+
+/**
+ * Zahltag eines Monats nach dem Muster des letzten Laufs: derselbe Abstand zwischen Monat und Zahltag (der Lohn für
+ * November am 28. November oder am 10. Dezember), derselbe Tag, nach einem Zahltag am letzten Werktag des Monats wieder das
+ * Monatsende. Fällt er auf ein Wochenende oder einen Feiertag, gilt der Werktag davor, damit der Lohn rechtzeitig da ist.
+ */
+export function kuenftigerZahltag(letzter: LohnLauf, jahr: number, monat: number, bundesland: Bundesland | null): string {
+  const versatz = monatsnummer(Number(letzter.zahltag.slice(0, 4)), Number(letzter.zahltag.slice(5, 7))) - monatsnummer(letzter.jahr, letzter.monat);
+  const tag = letzterWerktag(letzter.zahltag, bundesland) ? 31 : Number(letzter.zahltag.slice(8, 10));
+  let datum = addMonthsAnchored(`${jahr}-${String(monat).padStart(2, "0")}-01`, versatz, tag);
+  while (isNonWorkingDay(datum, bundesland)) datum = addDays(datum, -1);
+  return datum;
+}
+
+/**
+ * Offener Teil je Abrechnung, die jüngste zuerst: Der Saldo deckt sie der Reihe nach, bis er aufgebraucht ist. `rest` ist,
+ * was nach allen übrig bleibt. Ein überzahlter Saldo (negativ) lässt nichts offen.
+ */
+export function offenVonNeu(saldo: Cents, betraege: readonly Cents[]): { offen: Cents[]; rest: Cents } {
+  let rest = Math.max(0, saldo);
+  const offen = betraege.map((betrag) => {
+    const teil = Math.min(rest, betrag);
+    rest -= teil;
+    return teil;
+  });
+  return { offen, rest };
+}
+
+const STAERKE: Record<Sicherheit, number> = { fest: 2, erwartet: 1, geschaetzt: 0 };
+/** Ein Sammelposten ist so sicher wie sein unsicherster Teil */
+const schwaechste = (a: Sicherheit, b: Sicherheit): Sicherheit => (STAERKE[a] <= STAERKE[b] ? a : b);
+
+const quelleId = (jahr: number, monat: number) => `${jahr}-${String(monat).padStart(2, "0")}`;
+
+/**
+ * Auszahlungen bis zum Ende des Horizonts, je Monat und Zahltag ein Posten. Ein gebuchter Monat zählt mit dem, was vom
+ * Saldo auf ihn fällt; liegt sein Zahltag vor heute, ist er überfällig, wie die Steuertermine nur nach dem ersten
+ * Bankumsatz. Ungebuchte Monate mit Zahltag vor heute fallen weg. Für die Lücken im Horizont nennt `hinweise` den Monat.
+ */
+export function lohnPosten(e: LohnVorschauEingabe): { posten: LiquiditaetsPosten[]; hinweise: string[] } {
+  const letzter = [...e.laeufe].sort((a, b) => monatsnummer(b.jahr, b.monat) - monatsnummer(a.jahr, a.monat))[0];
+  const laufZahltag = new Map(e.laeufe.map((l) => [quelleId(l.jahr, l.monat), l.zahltag]));
+  const zahltagIm = (jahr: number, monat: number) =>
+    laufZahltag.get(quelleId(jahr, monat)) ?? (letzter ? kuenftigerZahltag(letzter, jahr, monat, e.bundesland) : null);
+
+  const gebucht = e.anteile
+    .filter((a) => a.herkunft === "gebucht")
+    .sort((a, b) => (b.zahltag ?? "").localeCompare(a.zahltag ?? "") || monatsnummer(b.jahr, b.monat) - monatsnummer(a.jahr, a.monat));
+  const { offen, rest } = offenVonNeu(
+    e.saldo,
+    gebucht.map((a) => a.betrag),
+  );
+  const offenJe = new Map(gebucht.map((a, i) => [a, offen[i]!]));
+
+  const gruppen = new Map<string, LiquiditaetsPosten>();
+  for (const a of e.anteile) {
+    const betrag = offenJe.get(a) ?? a.betrag;
+    const zahltag = a.zahltag ?? zahltagIm(a.jahr, a.monat);
+    if (betrag <= 0 || zahltag === null || zahltag > e.bis) continue;
+    if (zahltag < e.heute && !(a.herkunft === "gebucht" && nachBankdatenBeginn(zahltag, e.bankdatenAb))) continue;
+    const id = quelleId(a.jahr, a.monat);
+    const schluessel = `${id}|${zahltag}`;
+    const bisher = gruppen.get(schluessel);
+    gruppen.set(
+      schluessel,
+      bisher
+        ? { ...bisher, betrag: bisher.betrag + betrag, sicherheit: schwaechste(bisher.sicherheit, SICHERHEIT[a.herkunft]) }
+        : {
+            datum: zahltag,
+            betrag,
+            richtung: "aus",
+            text: `Löhne ${monatsname(a.jahr, a.monat)}`,
+            quelle: { art: "lohn", id },
+            sicherheit: SICHERHEIT[a.herkunft],
+          },
+    );
+  }
+  const posten = [...gruppen.values()].sort((a, b) => a.datum.localeCompare(b.datum) || a.quelle.id.localeCompare(b.quelle.id));
+  if (rest > 0 && e.bankdatenAb !== null) {
+    posten.push({
+      datum: e.heute,
+      betrag: rest,
+      richtung: "aus",
+      text: "Löhne aus früheren Zeiträumen",
+      quelle: { art: "lohn", id: "" },
+      sicherheit: "fest",
+      ueberfaellig: true,
+    });
+  }
+
+  const hinweise = e.luecken.flatMap((l) => {
+    const zahltag = zahltagIm(l.jahr, l.monat);
+    if (zahltag === null || zahltag < e.heute || zahltag > e.bis) return [];
+    const monat = monatsname(l.jahr, l.monat);
+    return [
+      l.grund === "teilmonat"
+        ? `Eintritt oder Austritt im ${monat}: Den Lohn dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.`
+        : `Für ${monat} lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt.`,
+    ];
+  });
+  return { posten, hinweise: [...new Set(hinweise)] };
+}
