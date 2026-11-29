@@ -170,6 +170,26 @@ describe("lohnPosten", () => {
     expect(kurz(r)).toEqual([["2026-12-18", 500_00, "erwartet", "Löhne Dezember 2026", "2026-12", false]]);
   });
 
+  it("erkennt den festen Tag aus den letzten Läufen, wenn der letzte über ein Wochenende verschoben war", () => {
+    const gerechnet = (heute: string, bis: string, laeufe: LohnVorschauEingabe["laeufe"], jahr: number, monat: number) =>
+      kurz(lohnPosten(basis({ heute, bis, saldo: 0, laeufe, anteile: [anteil(jahr, monat, 500_00, "gerechnet")] }))).map((p) => p[0]);
+    // Lohn zum 28.: Der 28.02.2026 ist ein Samstag, gezahlt am Freitag, dem 27., dem letzten Werktag. Der Januar zeigt, dass
+    // es kein Monatsende ist; der 28.04.2026 ist ein Dienstag
+    const zum28 = [
+      { jahr: 2025, monat: 12, zahltag: "2025-12-24" },
+      { jahr: 2026, monat: 1, zahltag: "2026-01-28" },
+      { jahr: 2026, monat: 2, zahltag: "2026-02-27" },
+    ];
+    expect(gerechnet("2026-03-02", "2026-05-31", zum28, 2026, 4)).toEqual(["2026-04-28"]);
+    // Lohn zum 15.: Der 15.11.2026 ist ein Sonntag, gezahlt am Freitag, dem 13.; der 15.12.2026 ist ein Dienstag
+    const zum15 = [
+      { jahr: 2026, monat: 9, zahltag: "2026-09-15" },
+      { jahr: 2026, monat: 10, zahltag: "2026-10-15" },
+      { jahr: 2026, monat: 11, zahltag: "2026-11-13" },
+    ];
+    expect(gerechnet("2026-11-29", "2027-02-27", zum15, 2026, 12)).toEqual(["2026-12-15"]);
+  });
+
   it("lässt Zahltage nach dem Horizont weg", () => {
     expect(kurz(lohnPosten(basis({ bis: "2026-12-30" }))).map((p) => p[0])).toEqual(["2026-10-30", "2026-11-30"]);
   });
