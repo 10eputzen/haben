@@ -337,6 +337,38 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
     );
   }, 60_000);
 
+  it("prüft den Deckel auch zum Datum der Korrektur, wenn die Ausbuchung später aufgehoben wurde (#2121)", async () => {
+    // Forderungsausfall am 05.10., aufgehoben am 05.11. Eine Korrektur vom 20.10. minderte im Oktober die schon ganz
+    // ausgebuchte Umsatzsteuer ein zweites Mal; die Aufhebung gleicht das erst im November aus.
+    const rechnung = await fest("rechnung", 10_000);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-10-05" });
+    const [ausbuchung] = await sql`select id from write_offs where invoice_id = ${rechnung}`;
+    await bank.reverseWriteOff(actor, (ausbuchung as { id: string }).id, "2026-11-05");
+
+    const korrekturVom = (issueDate: string) =>
+      invoices.createDraft(
+        actor,
+        {
+          contactId,
+          issueDate,
+          serviceFrom: null,
+          serviceTo: null,
+          paymentTermDays: 14,
+          format: "zugferd",
+          note: "",
+          lines: [{ description: "Beratung", quantity: 1000, unit: "Psch.", unitPrice: -5_000, taxRate: 1900 }],
+        },
+        { kind: "korrektur", correctsId: rechnung },
+      );
+    const rueckdatiert = await korrekturVom("2026-10-20");
+    await expect(invoices.finalizeInvoice(actor, rueckdatiert.id, kleinunternehmerStand)).rejects.toThrow(/ausgebucht/);
+    await invoices.deleteDraft(actor, rueckdatiert.id);
+
+    // Nach der Aufhebung datiert, trifft die Korrektur nichts Ausgebuchtes
+    const danach = await invoices.finalizeInvoice(actor, (await korrekturVom("2026-11-10")).id, kleinunternehmerStand);
+    expect(danach).toMatchObject({ status: "final" });
+  }, 60_000);
+
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
     // Die Kursdifferenz mindert weder Entgelt noch Umsatzsteuer; der Kunde hat die 119,00 USD bezahlt und bekommt sie zurück
     const rechnung = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, usd(10_000))).id, kleinunternehmerStand);
