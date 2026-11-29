@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { day, fullPageScreenshot, USER, vorschauAnheften, YEAR } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { dkb, kundeWaehlen, type Rechnung, rechnungFestschreiben } from "./einrichtung.ts";
+import { ericSenden } from "./elster-senden.ts";
 
 /**
  * Die Bilder in README und Doku (docs/screenshot-*.png), aufgenommen mit den Daten, die app.spec.ts
@@ -257,7 +258,7 @@ test("Beleg mit ausgelesenen Feldern", async () => {
 test("Umsatzsteuer, Auswertungen und Archiv", async () => {
   // Die Voranmeldung testweise gesendet: Verlauf mit Prüfung und Testübermittlung statt „Noch nichts geprüft“
   await go("/umsatzsteuer");
-  const elster = page.getByRole("form", { name: "An ELSTER übermitteln" });
+  const elster = await ericSenden(page, "An ELSTER übermitteln");
   await elster.getByLabel("Zertifikats-PIN").fill("123456");
   await elster.getByRole("button", { name: "Prüfen und testweise senden" }).click();
   await expect(page.getByText(/Testübermittlung erfolgreich/)).toBeVisible();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abgabefrist, gewerbesteuertermine, tageBis, vorauszahlungstermine } from "./fristen.ts";
+import { abgabefrist, fristUeberfaellig, gewerbesteuertermine, tageBis, vorauszahlungstermine } from "./fristen.ts";
 import { naechsterWerktag } from "./holidays.ts";
 
 describe("Fristen", () => {
@@ -35,5 +35,17 @@ describe("Fristen", () => {
   it("zählt Tage bis zur Frist", () => {
     expect(tageBis("2026-10-10", "2026-10-03")).toBe(7);
     expect(tageBis("2026-10-01", "2026-10-03")).toBe(-2);
+  });
+});
+
+describe("fristUeberfaellig (#2103)", () => {
+  it("offen ab dem Tag nach dem Datum, am Tag selbst noch rechtzeitig (§ 18 Abs. 1 Satz 1 UStG)", () => {
+    expect(fristUeberfaellig({ status: "offen", datum: "2026-11-10" }, "2026-11-11")).toBe(true);
+    expect(fristUeberfaellig({ status: "offen", datum: "2026-11-10" }, "2026-11-10")).toBe(false);
+  });
+
+  it("Erledigtes und Hinweise werden nicht überfällig", () => {
+    expect(fristUeberfaellig({ status: "erledigt", datum: "2026-11-10" }, "2026-11-29")).toBe(false);
+    expect(fristUeberfaellig({ status: "hinweis", datum: "2026-11-10" }, "2026-11-29")).toBe(false);
   });
 });

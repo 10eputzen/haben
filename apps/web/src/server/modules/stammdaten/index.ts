@@ -180,6 +180,7 @@ export {
 export { saveTaxpayer, taxpayerSchema } from "./taxpayer.ts";
 export {
   createTextBlock,
+  deleteTextBlock,
   listTextBlocks,
   setTextBlockArchived,
   mahnstufeStandard,

@@ -16,14 +16,20 @@ import { Fremdwaehrung } from "./Fremdwaehrung.tsx";
 import { Handelsregister } from "./Handelsregister.tsx";
 import { dunningErrors, Mahnwesen } from "./Mahnwesen.tsx";
 import { RechnungenAngebote } from "./RechnungenAngebote.tsx";
-import { Anschrift, Unternehmen } from "./Stammdaten.tsx";
+import { Anschrift, Postanschrift, postanschriftAus, postanschriftFehler, Unternehmen } from "./Stammdaten.tsx";
 import { Steuern } from "./Steuern.tsx";
 
 const route = getRouteApi("/_app/einstellungen");
 
 /** Der Abschnitt, in dem das Feld mit diesem Schlüssel (siehe useSubmitCheck) steht; null, wo es keinen einklappbaren gibt */
 const abschnittVonFeld = (feld: string): FirmaAbschnitt | null =>
-  feld.startsWith("dunning-") ? "company-dunning" : feld.startsWith("privateShare-") ? "company-private" : null;
+  feld.startsWith("dunning-")
+    ? "company-dunning"
+    : feld.startsWith("privateShare-")
+      ? "company-private"
+      : feld.startsWith("postanschrift-")
+        ? "company-postanschrift"
+        : null;
 
 export function CompanyForm() {
   const { company, issues, letterIssues, locks } = route.useLoaderData();
@@ -39,11 +45,13 @@ export function CompanyForm() {
   const [fees, setFees] = useState({ "1": fee("1"), "2": fee("2"), "3": fee("3") });
   const [email, setEmail] = useState(company.email);
   const [privatanteile, setPrivatanteile] = useState(() => privatanteilTexte(company.privateShares));
+  const [postanschrift, setPostanschrift] = useState(() => postanschriftAus(company));
   const { abschnitt, aufklappen } = useOffeneAbschnitte(letterIssues.length > 0);
   const fehler = {
     email: emailFehler(email),
     ...dunningErrors(baseRate, fees),
     ...privatanteilFehler(privatanteile, gesellschaft),
+    ...postanschriftFehler(postanschrift),
   };
   const { form: checkScope, error, check } = useSubmitCheck(fehler);
 
@@ -78,6 +86,7 @@ export function CompanyForm() {
       <Unternehmen company={company} email={email} onEmail={setEmail} error={error} />
 
       <Anschrift company={company} />
+      <Postanschrift company={company} werte={postanschrift} onWerte={setPostanschrift} error={error} {...abschnitt("company-postanschrift")} />
 
       {gesellschaft && <Handelsregister company={company} letterIssues={letterIssues} {...abschnitt("company-register")} />}
 

@@ -1,0 +1,92 @@
+import type { Kontenrahmen } from "@haben/core";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { belegAufteilungSql, belegKategorieSql, belegKontoSql } from "../../db/beleg-kategorie.ts";
+import { db, schema } from "../../db/index.ts";
+import { filterBelege, sortiere, sucheBelege, type BelegAuswahl } from "../../../lib/belegliste.ts";
+
+/** Höchstens so viele Zeilen schickt die Belegliste an den Browser, wie die Umsatzliste der Bank (#2118) */
+export const BELEGLISTE_GRENZE = 500;
+
+/** Auswahl der REST-API und des KI-Assistenten; jede Angabe muss genau passen */
+export interface DocumentListFilter {
+  status?: "neu" | "gebucht";
+  externalSource?: string;
+  externalId?: string;
+}
+
+const listFilter = ({ status, externalSource, externalId }: DocumentListFilter) =>
+  and(
+    status ? eq(schema.documents.status, status) : undefined,
+    externalSource ? eq(schema.documents.externalSource, externalSource) : undefined,
+    externalId ? eq(schema.documents.externalId, externalId) : undefined,
+  );
+
+/** Belege in der Reihenfolge der Liste, auf Wunsch nur eine Seite davon (REST-API, KI-Assistent: `limit` und `offset` in SQL) */
+export async function listDocuments(filter: DocumentListFilter = {}, seite?: { limit: number; offset: number }) {
+  const query = db
+    .select({
+      id: schema.documents.id,
+      filename: schema.documents.filename,
+      mimeType: schema.documents.mimeType,
+      status: schema.documents.status,
+      extractedBy: schema.documents.extractedBy,
+      extractionStatus: schema.documents.extractionStatus,
+      supplierName: schema.documents.supplierName,
+      invoiceNumber: schema.documents.invoiceNumber,
+      documentDate: schema.documents.documentDate,
+      /** Die eine Kategorie der Positionen (#1975), beim Altbestand die am Beleg; null bei mehreren */
+      category: belegKategorieSql(schema.documents.id, schema.documents.category),
+      /** Eigenes Sachkonto (#270): Nummer und Name statt des Kontos der Kategorie; null ohne eigenes Konto */
+      ownAccount: belegKontoSql(schema.documents.id, schema.documents.ownAccountId),
+      /** Zahl der Positionen bei mehreren Kategorien (#271); 0 = eine Kategorie gilt für den ganzen Beleg */
+      splitCount: belegAufteilungSql(schema.documents.id),
+      gross: schema.documents.gross,
+      currency: schema.documents.currency,
+      externalSource: schema.documents.externalSource,
+      externalId: schema.documents.externalId,
+      lockedAt: schema.documents.lockedAt,
+      uploadedAt: schema.documents.uploadedAt,
+      /** Aus einem Dauerbeleg angelegt */
+      recurringDocumentId: schema.documents.recurringDocumentId,
+      /** Storniert am (#237); der Beleg bleibt gebucht */
+      cancelledOn: schema.documentCancellations.date,
+    })
+    .from(schema.documents)
+    .leftJoin(schema.documentCancellations, eq(schema.documentCancellations.documentId, schema.documents.id))
+    .where(listFilter(filter))
+    // Nur nach dem Hochladen, der neueste oben: Ändert sich der Status (ausgelesen, gebucht), bleibt die Zeile, wo sie ist (#1735)
+    .orderBy(desc(schema.documents.uploadedAt), desc(schema.documents.id))
+    .$dynamic();
+  return seite ? query.limit(seite.limit).offset(seite.offset) : query;
+}
+
+/** Zahl der Belege zur Auswahl, wie `listDocuments` ohne Seite sie lieferte */
+export async function countDocuments(filter: DocumentListFilter = {}): Promise<number> {
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.documents).where(listFilter(filter));
+  return row?.n ?? 0;
+}
+
+/**
+ * Die Belegliste unter Belege: Filter, Suche und Sortierung der Adresse über alle Belege, davon höchstens die Grenze
+ * (#2118). Gelesen werden weiter alle Zeilen, denn Suche und Sortierung nach Kategorie und Status nehmen die Texte, die
+ * die Liste zeigt (lib/belegliste.ts); das kostet bei 5.000 Belegen 15 bis 30 ms. Teuer war, alle an den Browser zu
+ * schicken und dort zu zeichnen.
+ */
+export async function belegliste(auswahl: BelegAuswahl, kontenrahmen: Kontenrahmen) {
+  const alle = await listDocuments();
+  const gefiltert = filterBelege(alle, auswahl.status);
+  const treffer = sortiere(sucheBelege(gefiltert, auswahl.suche ?? ""), auswahl.sort, auswahl.dir ?? "ab", kontenrahmen);
+  return {
+    documents: treffer.slice(0, BELEGLISTE_GRENZE),
+    /** Die Suche, nach der der Server gefiltert hat */
+    suche: auswahl.suche ?? "",
+    anzahl: {
+      alle: alle.length,
+      /** Ungebuchte für „… zu prüfen“ im Seitenkopf und am Chip, unabhängig von Filter und Suche */
+      offen: filterBelege(alle, "pruefen").length,
+      /** Nach dem Filter, vor der Suche: Ist das 0, sagt die Liste etwas zum Filter statt zur Suche */
+      gefiltert: gefiltert.length,
+      treffer: treffer.length,
+    },
+  };
+}

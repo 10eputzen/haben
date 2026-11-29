@@ -24,6 +24,7 @@ import { abzugEinspielen } from "./abzug.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { ustIdBestaetigungPruefen, zmBestaetigungPruefen } from "./ustid-bestaetigung.ts";
 import { abgearbeitet } from "./warten.ts";
+import { ericSenden } from "./elster-senden.ts";
 import { eingabeNachAktion, fokusNachFehlschlag, gesperrtBisNeuGeladen, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
 
 /**
@@ -203,7 +204,7 @@ test("Finanzamt: Antrag mit Quartal und Jahr als ELSTER-Datenart AnpassungVoraus
   await karte.getByLabel("Jahr").selectOption(String(jahr - 1));
   await expect(begruendung).toHaveValue(new RegExp(`die nachträgliche Vorauszahlung zur Einkommensteuer für ${jahr - 1} herabzusetzen`));
 
-  await page.getByRole("form", { name: "Über ELSTER senden" }).getByRole("button", { name: "Nur prüfen" }).click();
+  await (await ericSenden(page, "Über ELSTER senden")).getByRole("button", { name: "Nur prüfen" }).click();
   await expect(page.getByText("ERiC hat die Daten geprüft, keine Fehler.")).toBeVisible();
   const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
@@ -220,13 +221,24 @@ test("Finanzamt: Antrag mit Quartal und Jahr als ELSTER-Datenart AnpassungVoraus
   }
 });
 
-test("Umsatzsteuer öffnet ohne Abgabe in Haben den zuletzt abgelaufenen Zeitraum, nie den laufenden (#1102)", async () => {
-  // Bis hier ist in diesem Durchlauf nichts gesendet oder vermerkt und kein Zeitraum eingestellt: also der Vormonat
+test("Umsatzsteuer öffnet ohne Abgabe in Haben den ältesten Zeitraum ab dem ersten Buchungsmonat, nie den laufenden (#1102, #2103)", async () => {
+  // Bis hier ist in diesem Durchlauf nichts gesendet oder vermerkt und kein Zeitraum eingestellt (monatlich): der Monat der
+  // ersten Buchung wie bei den Fristen; liegt sie im laufenden Monat, ist keiner offen und es bleibt beim Vormonat
   const [jahr, monat] = currentDay().split("-").map(Number) as [number, number];
   const vormonat = monat === 1 ? { year: jahr - 1, month: 12 } : { year: jahr, month: monat - 1 };
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  let erster: string | null = null;
+  try {
+    const [zeile] = await sql<{ erster: string | null }[]>`select to_char(min(date), 'YYYY-MM') as erster from journal_entries`;
+    erster = zeile?.erster ?? null;
+  } finally {
+    await sql.end();
+  }
+  const ersterMonat = erster ? { year: Number(erster.slice(0, 4)), month: Number(erster.slice(5, 7)) } : null;
+  const erwartet = ersterMonat && periodKey(ersterMonat) < currentDay().slice(0, 7) ? ersterMonat : vormonat;
   await go("/umsatzsteuer");
-  await expect(page).toHaveURL(new RegExp(`/umsatzsteuer/${periodKey(vormonat)}$`));
-  await expect(page.getByRole("heading", { level: 1, name: periodLabel(vormonat) })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/umsatzsteuer/${periodKey(erwartet)}$`));
+  await expect(page.getByRole("heading", { level: 1, name: periodLabel(erwartet) })).toBeVisible();
 });
 
 test("Voranmeldung als XML für den Import in Mein ELSTER herunterladen", async () => {
@@ -274,7 +286,7 @@ test("Voranmeldung vierteljährlich: Zeitraum einstellen, Quartal prüfen und te
   // Die Voranmeldung, nicht der Antrag auf Dauerfristverlängerung daneben. Nach Prüfen und Senden lädt die Seite neu und
   // baut das Formular auf (Schlüssel aus dem Stand des Entwurfs), PIN und Auswahl sind danach leer; die Meldung kommt
   // erst mit den neuen Daten (#1824). Erst weiter, wenn der Verlauf den neuen Eintrag zeigt
-  const elster = page.getByRole("form", { name: "An ELSTER übermitteln" });
+  const elster = await ericSenden(page, "An ELSTER übermitteln");
   const history = page.getByRole("region", { name: `Verlauf 1. Quartal ${next}` });
   await elster.getByRole("button", { name: "Nur prüfen" }).click();
   await expect(page.getByText("ERiC hat die Daten geprüft, keine Fehler.")).toBeVisible();
@@ -306,7 +318,7 @@ test("Dauerfristverlängerung: Sondervorauszahlung prüfen und testweise senden,
   await amount.fill("1.234,56");
   await expect(card.getByText("Trag die Sondervorauszahlung in vollen Euro ein, etwa 4.000,00.")).toBeVisible();
   await amount.fill("1.234");
-  const submit = card.getByRole("form", { name: "Sondervorauszahlung an ELSTER" });
+  const submit = await ericSenden(card, "Sondervorauszahlung an ELSTER");
   await submit.getByRole("button", { name: "Nur prüfen" }).click();
   await expect(submit.getByText("ERiC hat die Daten geprüft, keine Fehler.")).toBeVisible();
   await submit.getByLabel("Zertifikats-PIN").fill("123456");
@@ -382,7 +394,7 @@ test("Zusammenfassende Meldung: Leistung ins EU-Ausland, Quartal prüfen und tes
   await expect(zeilen).toContainText("Sonstige Leistung");
   await expect(zeilen).toContainText("2.401 €");
 
-  const submit = page.getByRole("form", { name: "Meldung an das BZSt" });
+  const submit = await ericSenden(page, "Meldung an das BZSt");
   await submit.getByRole("button", { name: "Nur prüfen" }).click();
   await expect(submit.getByText("ERiC hat die Daten geprüft, keine Fehler.")).toBeVisible();
   await submit.getByLabel("Zertifikats-PIN").fill("123456");
@@ -746,7 +758,7 @@ test("Voranmeldung von Hand: alle angebotenen Kennzahlen eintragen, ein ungülti
     const kz66 = formular.getByLabel("Vorsteuer aus Rechnungen anderer Unternehmer", { exact: true });
     await kz66.fill("dreißig");
     // „Nur prüfen“ im ELSTER-Kasten ist nicht gesperrt, sondern prüft dieselben Felder: Meldung und Fokus am Feld, kein Aufruf
-    await page.getByRole("form", { name: "An ELSTER übermitteln" }).getByRole("button", { name: "Nur prüfen" }).click();
+    await (await ericSenden(page, "An ELSTER übermitteln")).getByRole("button", { name: "Nur prüfen" }).click();
     await expect(formular.getByText("Trag den Betrag der Kennzahl ein, etwa 1.234,56.")).toBeVisible();
     await expect(kz66).toBeFocused();
     await expect(page.getByText("ERiC hat die Daten geprüft", { exact: false })).toHaveCount(0);
@@ -819,7 +831,7 @@ test("Voranmeldung von Hand: Nach „Nur prüfen“ werden die Felder bis zum Ne
   // Der Entwurf aus den Tests davor, noch mit der Änderung aus dem Test davor: „Nur prüfen“ speichert sie zuerst, danach
   // baut sich das Formular mit dem neuen Stand neu auf
   await gesperrtBisNeuGeladen(page, {
-    aktion: page.getByRole("form", { name: "An ELSTER übermitteln" }).getByRole("button", { name: "Nur prüfen" }),
+    aktion: (await ericSenden(page, "An ELSTER übermitteln")).getByRole("button", { name: "Nur prüfen" }),
     feld: begruendung(),
     neuGeladen: page.getByText("ERiC hat die Daten geprüft, keine Fehler."),
   });

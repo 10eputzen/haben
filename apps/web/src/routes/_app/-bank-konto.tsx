@@ -17,7 +17,8 @@ import { DateiAnleitung } from "../../components/DateiAnleitung.tsx";
 import { type DateiWeg, dateiWeg } from "../../lib/psp-wege.ts";
 import { NeuesKontoForm } from "./-bank-konto-neu.tsx";
 import { type BankWeg, KontoVerbinden, type VerbindenDialog } from "./-bank-verbinden.tsx";
-import { type Data, offenerEntwurf, suchziel } from "./-bank-daten.ts";
+import type { Data } from "./-bank-daten.ts";
+import { offenerEntwurf, suchziel } from "../../lib/suchziel.ts";
 
 /** Name und Zweck eines Kontos im Dialog (#1951), etwa „Geschäftskonto“ und „Steuerkonto“ bei derselben Bank */
 export function NameUndZweckDialog({

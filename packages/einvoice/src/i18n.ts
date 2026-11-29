@@ -1,4 +1,15 @@
-import { formatEuro, formatPercent, formatQuantity, formatRate, treatmentNote, type Cents, type Millis, type TaxTreatment, type UnitLabel } from "@haben/core";
+import {
+  formatEuro,
+  formatPercent,
+  formatQuantity,
+  formatRate,
+  SATZ_VORGABE,
+  treatmentNote,
+  type Cents,
+  type Millis,
+  type TaxTreatment,
+  type UnitLabel,
+} from "@haben/core";
 import type { InvoiceKind } from "./types.ts";
 
 /** Sprache der Belege für den Kunden; XML und Buchhaltung bleiben unverändert */
@@ -92,7 +103,8 @@ export const TEXTS = {
     cancellation: "Die ursprüngliche Rechnung wird storniert.",
     correction: "Die ursprüngliche Rechnung wird um den ausgewiesenen Betrag korrigiert.",
     noPayment: "Es ist keine Zahlung erforderlich.",
-    payBy: (date: string) => `Bitte überweisen Sie den Betrag bis zum ${date} unter Angabe der Rechnungsnummer.`,
+    // Die Vorgabe steht in @haben/core, auch für das Feld in den Firmendaten (#1211)
+    payBy: (date: string) => SATZ_VORGABE.rechnung.replace("{faellig}", date),
     paidOn: (date: string, via: string) =>
       via.toLowerCase() === "bar" ? `Der Betrag wurde am ${date} bar bezahlt.` : `Der Betrag wurde am ${date} über ${via} bezahlt.`,
     /** Vorabankündigung der Lastschrift (Pre-notification, SDD Core Rulebook PT-04.02): Betrag, Tag, Mandat, Gläubiger-ID */
@@ -101,7 +113,7 @@ export const TEXTS = {
     skonto: (percent: string, date: string, amount: string, payable: string) =>
       `Bei Zahlung bis zum ${date} gewähren wir ${percent} Skonto (${amount}); Sie überweisen dann ${payable}.`,
     percent: (percent: number) => formatPercent(percent),
-    quoteValid: (date: string) => `Dieses Angebot gilt bis zum ${date}. Wir freuen uns auf Ihren Auftrag.`,
+    quoteValid: (date: string) => SATZ_VORGABE.angebot.replace("{gueltig}", date),
     girocodeText: (number: string) => `Rechnung ${number}`,
     /** Entwurfs-PDF: Vermerk über jeder Seite und statt der Nummer, Platzhalter des GiroCodes, Teil des Dateinamens */
     draft: { mark: "ENTWURF", girocode: "erscheint im endgültigen PDF", file: "Entwurf" },

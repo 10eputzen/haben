@@ -1,4 +1,5 @@
 import { liquiditaetsVorschau, type Cents, type Horizont, type Vorschau } from "@haben/core";
+import { darlehenPosten } from "./darlehen.ts";
 import { dauerbelegPosten } from "./dauerbelege.ts";
 import { kontostaende, type Kontostaende } from "./konten.ts";
 import { ladeKontext } from "./kontext.ts";
@@ -15,7 +16,7 @@ export interface LiquiditaetsBericht {
   konten: Kontostaende;
   /** Aus den Firmendaten; null = keine Warnung */
   mindestbestand: Cents | null;
-  /** Was in der Vorschau fehlt, für den Hinweiskasten der Seite, etwa der Lohn eines Teilmonats */
+  /** Was in der Vorschau fehlt, für den Hinweiskasten der Seite, etwa ein Darlehen ohne zugeordnete Rate oder der Lohn eines Teilmonats */
   hinweise: string[];
   /** Schalter „Lohn in der Liquiditätsvorschau“ für die Karte unten auf der Seite */
   lohn: LohnSchalter;
@@ -23,7 +24,7 @@ export interface LiquiditaetsBericht {
 
 /**
  * Liquiditätsvorschau für die Seite Auswertungen › Liquidität (#1381): Kontostände plus offene Posten, künftige Dauerbelege
- * und wiederkehrende Rechnungen, Vorauszahlungen, Löhne und die Umsatzsteuer der noch nicht abgegebenen Zeiträume. Rechnet nur,
+ * und wiederkehrende Rechnungen, Vorauszahlungen, Darlehensraten, Löhne und die Umsatzsteuer der noch nicht abgegebenen Zeiträume. Rechnet nur,
  * bucht nichts. `ueberfaellige: false` lässt überfällige Forderungen weg.
  */
 export async function liquiditaetsvorschau(
@@ -34,16 +35,24 @@ export async function liquiditaetsvorschau(
   const k = await ladeKontext(heute, horizont);
   // Nacheinander: jeder Adapter stellt mehrere Abfragen, gleichzeitig belegten sie den Pool
   const konten = await kontostaende(heute);
+  const darlehen = await darlehenPosten(k);
   const lohn = await lohnPostenLaden(k);
   const posten = [
     ...(await offenePostenPosten(k, { ueberfaellige })),
     ...(await dauerbelegPosten(k)),
     ...(await wiederkehrendPosten(k)),
     ...(await vorauszahlungPosten(k)),
+    ...darlehen.posten,
     ...lohn.posten,
   ];
   // Die Umsatzsteuer rechnet mit der Steuer der übrigen Posten
   const umsatzsteuer = await umsatzsteuerPostenLaden(k, posten);
   const vorschau = liquiditaetsVorschau({ heute, horizont, start: konten.bestand, posten: [...posten, ...umsatzsteuer] });
-  return { vorschau, konten, mindestbestand: k.mindestbestand, hinweise: lohn.hinweise, lohn: lohn.schalter };
+  return {
+    vorschau,
+    konten,
+    mindestbestand: k.mindestbestand,
+    hinweise: [...darlehen.hinweise, ...lohn.hinweise],
+    lohn: lohn.schalter,
+  };
 }

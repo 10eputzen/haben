@@ -62,4 +62,26 @@ describe.skipIf(!testDatabaseUrl)("Textbausteine (Postgres)", () => {
     const log = await sql`select action from audit_log where table_name = 'text_blocks' and row_id = ${kopf.id} order by id`;
     expect(log.map((r) => r.action)).toEqual(["INSERT", "UPDATE", "UPDATE"]);
   });
+
+  it("löscht einen Baustein, auch einen Standard, und protokolliert es (#1896)", async () => {
+    const standard = await blocks.createTextBlock(actor, { name: "Dank", kind: "fuss", text: "Vielen Dank für Ihren Auftrag.", standardFuer: "rechnung" });
+    const bleibt = await blocks.createTextBlock(actor, { name: "Einleitung", kind: "kopf", text: "Wir berechnen:" });
+    expect(await blocks.standardTexte("rechnung")).toEqual({ kopf: "", fuss: "Vielen Dank für Ihren Auftrag." });
+
+    await blocks.deleteTextBlock(actor, standard.id);
+    expect((await blocks.listTextBlocks({ archived: true })).map((b) => b.id)).toEqual([bleibt.id]);
+    // Ohne den Baustein füllt kein Standard mehr vor, wie nach dem Archivieren
+    expect(await blocks.standardTexte("rechnung")).toEqual({ kopf: "", fuss: "" });
+    const log = await sql`select action, actor from audit_log where table_name = 'text_blocks' and row_id = ${standard.id} order by id`;
+    expect(log.map((r) => [r.action, r.actor])).toEqual([
+      ["INSERT", actor],
+      ["DELETE", actor],
+    ]);
+
+    // Ein archivierter Baustein lässt sich ebenso löschen; ein schon gelöschter nicht noch einmal
+    await blocks.setTextBlockArchived(actor, bleibt.id, true);
+    await blocks.deleteTextBlock(actor, bleibt.id);
+    expect(await blocks.listTextBlocks({ archived: true })).toEqual([]);
+    await expect(blocks.deleteTextBlock(actor, bleibt.id)).rejects.toThrow(/Textbaustein nicht gefunden/);
+  });
 });

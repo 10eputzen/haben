@@ -37,11 +37,20 @@ describe("Einstellungen, die ein eigenes Layout nicht verwendet", () => {
     expect(ungenutzteGestaltung(source, "beleg")).toEqual(["foldMarks", "giroCode"]);
   });
 
+  it("meldet fehlende Werteausrichtung für eigene Vorlagen, die nur die bisherigen Fußzeilenfelder lesen", () => {
+    const alt = ohne(startvorlage("beleg"), "footerRows");
+    const hinweise = gestaltungsHinweise({ ...eingebaut, rechnung: { name: "Klassisch", ungenutzt: ungenutzteGestaltung(alt, "beleg") } });
+    expect(hinweise.footerAlignValues).toEqual({
+      aus: false,
+      text: "Wirkt nicht auf Rechnungen: Das Layout „Klassisch“ verwendet footerRows nicht.",
+    });
+  });
+
   it("ein Feld von mehreren genügt, ein längerer Name zählt nicht", () => {
     expect(
       ungenutzteGestaltung("d.palette.ink d.font d.logo d.look.logoWidth d.look.logoLeft d.look.foldMarks d.qr d.background d.look.backgroundPages", "mahnung"),
       // Ohne look.legalPosition wirkt auch die Stelle der Pflichtangaben nicht (#1651), ohne look.footerAlign die Ausrichtung (#2046)
-    ).toEqual(["logoMitte", "legalPosition", "footerAlign"]);
+    ).toEqual(["logoMitte", "legalPosition", "footerAlign", "footerAlignValues"]);
     // qrPlaceholder ist nicht qr, itemNumber nicht itemNumbers
     const nur = ungenutzteGestaltung("d.qrPlaceholder l.itemNumber", "beleg");
     expect(nur).toContain("giroCode");
@@ -78,6 +87,16 @@ describe("Hinweise in der Beleggestaltung", () => {
       mahnung: { name: "Schlicht Mahnung", ungenutzt: ["giroCode"] },
     });
     expect(hinweise.giroCode).toEqual({ aus: true, text: "Die Layouts „Schlicht“ und „Schlicht Mahnung“ verwenden qr nicht." });
+  });
+
+  it("Werteausrichtung ist aus, wenn alle zugeordneten Vorlagen nur die bisherigen Fußzeilenfelder lesen", () => {
+    const beleg = { name: "Klassisch", ungenutzt: ungenutzteGestaltung(ohne(startvorlage("beleg"), "footerRows"), "beleg") };
+    const mahnung = { name: "Mahnung", ungenutzt: ungenutzteGestaltung(ohne(startvorlage("mahnung"), "footerRows"), "mahnung") };
+    const hinweise = gestaltungsHinweise({ rechnung: beleg, angebot: beleg, auftragsbestaetigung: beleg, lieferschein: beleg, mahnung });
+    expect(hinweise.footerAlignValues).toEqual({
+      aus: true,
+      text: "Die Layouts „Klassisch“ und „Mahnung“ verwenden footerRows nicht.",
+    });
   });
 
   it("an, solange ein eingebautes Layout sie zeigt; der Hinweis nennt die Belegarten ohne", () => {

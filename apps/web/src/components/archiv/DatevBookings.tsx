@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { formatDate } from "../../lib/format.ts";
 import { Icon } from "../Icon.tsx";
+import { ScrollBox } from "../ScrollTable.tsx";
 import type { ArchiveSearch } from "../../routes/_app/archiv/index.tsx";
 import type { getDatevBookings } from "../../server/functions/archive.ts";
 import { DatevAbschluss } from "./DatevAbschluss.tsx";
@@ -58,7 +59,7 @@ export function DatevBookings({ year, years, data, search }: { year: number; yea
               : "Keine Buchungen für diese Auswahl."}
           </p>
         ) : (
-          <div className="table-scroll">
+          <ScrollBox label={`Buchungen des DATEV-Stapels ${year}`}>
             <table className="data-table">
               <thead>
                 <tr>
@@ -96,7 +97,7 @@ export function DatevBookings({ year, years, data, search }: { year: number; yea
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollBox>
         )}
         {pages > 1 && (
           <nav className="archive-filter" aria-label="Seiten">
@@ -127,7 +128,7 @@ export function DatevBookings({ year, years, data, search }: { year: number; yea
           <p className="small muted" style={{ margin: 0 }}>
             Summe aller Buchungen auf jedem Konto, wie im DATEV-Stapel. Wo eine Steuerautomatik greift, sind die Beträge brutto.
           </p>
-          <div className="table-scroll">
+          <ScrollBox label={`Summen je Konto ${year}`}>
             <table className="data-table">
               <thead>
                 <tr>
@@ -150,7 +151,7 @@ export function DatevBookings({ year, years, data, search }: { year: number; yea
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollBox>
         </section>
       )}
     </div>

@@ -5,15 +5,15 @@ import {
   bookingIssues,
   documentCancellation,
   documentFileProblem,
+  countDocuments,
   getDocument,
   listDocuments,
-  MAX_DOCUMENT_SIZE,
   uploadDocument,
   type DocumentReference,
 } from "../belege/index.ts";
 import { type DocumentKind, sniff } from "../../storage.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { fail, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { fail, fileProblemFailure, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { documentQuerySchema, documentUploadSchema, type documentSchema, type documentSummarySchema } from "./belege-schemas.ts";
 
 /*
@@ -93,11 +93,9 @@ async function respondWith(id: string, request: ApiRequest, status = 200, header
 export async function listDocumentsHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(documentQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { status, externalSource, externalId, limit, offset } = query.data;
-  const rows = (await listDocuments()).filter(
-    (row) => (!status || row.status === status) && (!externalSource || row.externalSource === externalSource) && (!externalId || row.externalId === externalId),
-  );
-  return ok({ data: rows.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: rows.length, limit, offset });
+  const { limit, offset, ...filter } = query.data;
+  const [rows, total] = await Promise.all([listDocuments(filter, { limit, offset }), countDocuments(filter)]);
+  return ok({ data: rows.map((row) => summaryOut(row, request.baseUrl)), total, limit, offset });
 }
 
 export async function getDocumentHandler(request: ApiRequest): Promise<ApiResult> {
@@ -153,12 +151,9 @@ export async function createDocumentHandler(request: ApiRequest): Promise<ApiRes
   const field = input.data.datei ? "datei" : "file";
   const datei = (input.data.datei ?? input.data.file)!;
   const original = datei.name || "beleg";
-  // Vor dem Einlesen, wie beim Upload in Haben
-  if (datei.size > MAX_DOCUMENT_SIZE) return fail("payload_too_large", `${original}: größer als ${MAX_DOCUMENT_SIZE / 1024 / 1024} MB.`);
   const bytes = new Uint8Array(await datei.arrayBuffer());
   const problem = documentFileProblem({ bytes, filename: original });
-  if (problem?.kind === "format") return fail("unsupported_media_type", problem.message);
-  if (problem) return fail("validation_failed", problem.message, { issues: [{ path: field, message: problem.message }] });
+  if (problem) return fileProblemFailure(problem, field);
 
   const filename = belegDateiname(input.data.dateiname ?? "", original, sniff(bytes)!.kind);
   const reference = externalSource && externalId ? { externalSource, externalId } : null;

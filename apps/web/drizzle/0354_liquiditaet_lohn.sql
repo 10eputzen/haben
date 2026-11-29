@@ -1,1 +1,0 @@
-ALTER TABLE "company" ADD COLUMN "liquiditaet_lohn" boolean;

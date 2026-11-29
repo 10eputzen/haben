@@ -17,13 +17,13 @@ export {
   documentInputSchema,
   getDocument,
   inputTaxForPeriod,
-  listDocuments,
   MAX_DOCUMENT_SIZE,
   queueExtraction,
   resumeExtractionQueue,
   updateDocument,
   uploadDocument,
 } from "./documents.ts";
+export { belegliste, countDocuments, listDocuments } from "./belegliste.ts";
 export { duplicateDocument } from "./duplizieren.ts";
 export { belegeMitGleicherNummer, type GleicheNummer } from "./gleiche-nummer.ts";
 export { searchBelege, searchDocuments, type DocumentHit, type RecurringDocumentHit } from "./search.ts";

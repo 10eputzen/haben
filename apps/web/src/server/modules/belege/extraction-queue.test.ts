@@ -38,6 +38,7 @@ function markerOf(request: RecordedRequest): number {
 
 describe.skipIf(!testDatabaseUrl)("Warteschlange der KI-Auslesung (Postgres)", () => {
   let documents: typeof import("./documents.ts");
+  let belegliste: typeof import("./belegliste.ts");
   let queue: typeof import("./extraction-queue.ts");
   let stammdaten: typeof import("../stammdaten/index.ts");
   let service: TestService;
@@ -49,6 +50,7 @@ describe.skipIf(!testDatabaseUrl)("Warteschlange der KI-Auslesung (Postgres)", (
     service = await startTestService(() => ({ body: completion(JSON.stringify(ANSWER)) }));
     Object.assign(process.env, { EXTRACTION_BASE_URL: service.baseUrl, EXTRACTION_MODEL: "qwen2.5vl:7b", EXTRACTION_TIMEOUT_SECONDS: "10" });
     documents = await import("./documents.ts");
+    belegliste = await import("./belegliste.ts");
     queue = await import("./extraction-queue.ts");
     stammdaten = await import("../stammdaten/index.ts");
   }, 30_000);
@@ -84,14 +86,14 @@ describe.skipIf(!testDatabaseUrl)("Warteschlange der KI-Auslesung (Postgres)", (
   it("hochgeladen wartet jeder Beleg, der neueste oben in der Liste; ausgelesen wird von oben nach unten", async () => {
     const ids = await uploadPaused(1, 2, 3);
     expect(service.requests).toHaveLength(0);
-    const list = await documents.listDocuments();
+    const list = await belegliste.listDocuments();
     expect(list.map((d) => [d.id, d.extractionStatus])).toEqual([...ids].reverse().map((id) => [id, "wartet"]));
     expect(await queue.queueOverview()).toEqual({ waiting: 3, running: 0, failed: 0, paused: true });
 
     await resume();
     expect(service.requests.map(markerOf)).toEqual([3, 2, 1]);
     // Ausgelesen bleibt jede Zeile, wo sie war
-    expect((await documents.listDocuments()).map((d) => d.id)).toEqual([...ids].reverse());
+    expect((await belegliste.listDocuments()).map((d) => d.id)).toEqual([...ids].reverse());
     for (const id of ids)
       expect(await statusOf(id)).toMatchObject({ extractionStatus: "fertig", extractionQueuePosition: null, supplierName: "Telekom Deutschland GmbH" });
     expect(await queue.queueOverview()).toEqual({ waiting: 0, running: 0, failed: 0, paused: false });

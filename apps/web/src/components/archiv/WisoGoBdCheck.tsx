@@ -7,6 +7,7 @@ import { checkWisoGoBd } from "../../server/functions/wiso-gobd.ts";
 import { Field } from "../Field.tsx";
 import { FilePicker } from "../FilePicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
+import { ScrollBox } from "../ScrollTable.tsx";
 
 const FIELD_NAMES: Record<keyof WisoAccountTotals, string> = {
   openingDebit: "Anfangssaldo Soll",
@@ -72,7 +73,7 @@ export function WisoGoBdCheck() {
 
 function Differences({ differences }: { differences: WisoAccountDifference[] }) {
   return (
-    <div className="table-scroll">
+    <ScrollBox label="Abweichungen je Konto">
       <table className="report-table" aria-label="Abweichungen je Konto">
         <thead>
           <tr>
@@ -95,6 +96,6 @@ function Differences({ differences }: { differences: WisoAccountDifference[] }) 
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollBox>
   );
 }

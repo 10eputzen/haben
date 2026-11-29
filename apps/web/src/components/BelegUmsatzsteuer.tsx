@@ -12,11 +12,13 @@ const LIEFERANT_KURZ =
 const ERKLAERUNG: Record<SelfAssessedTax, { kurz: string; details: string }> = {
   eu: {
     kurz: REVERSE_CHARGE_KURZ,
-    details: "Voranmeldung: Netto in Kz 46, Steuer in Kz 47, Vorsteuer in Kz 67. Nicht abziehbare Steuer wird Teil der Ausgabe.",
+    details:
+      "Voranmeldung: Netto in Kz 46, Steuer in Kz 47, Vorsteuer in Kz 67, über die Bank bezahlt im Monat der Leistung (§ 13b Abs. 1 UStG; Leistungszeitraum unter „Weitere Angaben“), sonst nach Belegdatum. Nicht abziehbare Steuer wird Teil der Ausgabe.",
   },
   drittland: {
     kurz: REVERSE_CHARGE_KURZ,
-    details: "Voranmeldung: Netto in Kz 84, Steuer in Kz 85, Vorsteuer in Kz 67. Nicht abziehbare Steuer wird Teil der Ausgabe.",
+    details:
+      "Voranmeldung: Netto in Kz 84, Steuer in Kz 85, Vorsteuer in Kz 67, im Monat der Rechnung, über die Bank bezahlt spätestens im Monat nach der Leistung (§ 13b Abs. 2 UStG; Leistungszeitraum unter „Weitere Angaben“). Nicht abziehbare Steuer wird Teil der Ausgabe.",
   },
   ig_erwerb: {
     kurz: "Ein Unternehmer aus einem anderen EU-Land liefert dir Ware ohne Umsatzsteuer, mit seiner und deiner USt-IdNr. auf der Rechnung. Die Erwerbsteuer schuldest du selbst; Haben rechnet sie aus dem Netto und zieht sie, soweit abziehbar, als Vorsteuer wieder ab. Bezahlt wird nur der Nettobetrag. Weist der Händler deutsche Umsatzsteuer aus, bleibt es ein gewöhnlicher Beleg.",

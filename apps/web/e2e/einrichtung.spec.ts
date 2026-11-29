@@ -104,6 +104,16 @@ test("Einstellungen › Bereiche schaltet sofort wieder ein", async () => {
   await expect(karte.getByRole("checkbox", { name: /Personal/ })).toBeChecked();
 });
 
+test("Einstellungen › Bereiche schaltet die Archivsuche der Schnellsuche (#2116)", async () => {
+  await gehe(page, "/einstellungen?bereich=bereiche");
+  const archiv = page.getByRole("checkbox", { name: "Archiv durchsuchen" });
+  await expect(archiv).toBeChecked();
+  await archiv.uncheck();
+  await expect(page.getByText("Archivsuche ausgeschaltet.")).toBeVisible();
+  await archiv.check();
+  await expect(page.getByText("Archivsuche eingeschaltet.")).toBeVisible();
+});
+
 test("Die fünf neuen Bereiche sind sichtbar und lassen sich ein- und ausblenden", async () => {
   await gehe(page, "/einstellungen?bereich=bereiche");
   const karte = page.getByRole("region", { name: "Bereiche im Menü" });

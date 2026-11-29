@@ -42,7 +42,7 @@ const firmaZusatzSchema = z.object({
   archiveSearch: z.boolean(),
   // Fehlt in Dateien von vor #1381
   mindestbestand: inCents(z.number().int().min(0).max(MINDESTBESTAND_MAX)).nullable().optional(),
-  // Fehlt in Dateien vor Version 9
+  // Fehlt in Dateien vor Version 11
   liquiditaetLohn: z.boolean().nullable().optional(),
 });
 

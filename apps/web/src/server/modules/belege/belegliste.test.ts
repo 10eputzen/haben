@@ -1,0 +1,92 @@
+import type postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+
+/*
+ * Belegliste, Belegseite, REST-API und KI-Assistent mit mehr Belegen als die Grenze der Liste (#2118). Die Belege kommen
+ * per SQL, das Hochladen selbst prüfen andere Tests. Je drei teilen sich die Zeit des Hochladens, damit die Reihenfolge
+ * bei Gleichstand (nach id) mitgeprüft wird.
+ */
+describe.skipIf(!testDatabaseUrl)("Belegliste mit vielen Belegen (Postgres, #2118)", () => {
+  const ANZAHL = 620;
+  let sql: postgres.Sql;
+  let liste: typeof import("./belegliste.ts");
+  let navigation: typeof import("./navigation.ts");
+  /** Alle Belege in der Reihenfolge der Liste */
+  let alle: Awaited<ReturnType<typeof liste.listDocuments>>;
+
+  beforeAll(async () => {
+    sql = await setupTestDb();
+    liste = await import("./belegliste.ts");
+    navigation = await import("./navigation.ts");
+    await leeren(sql)`truncate document_cancellations, document_splits, document_amounts, documents, company cascade`;
+    await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, versteuerung, kontenrahmen)
+      values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'BY', 'ist', 'SKR03')`;
+    // Jeder siebte ist zu prüfen; der älteste hat als einziger einen eigenen Lieferanten und den kleinsten Betrag
+    await sql`insert into documents (sha256, filename, mime_type, size, status, supplier_name, invoice_number, document_date, gross, uploaded_at)
+      select 'h' || g, 'beleg-' || g || '.pdf', 'application/pdf', 1000,
+        (case when g % 7 = 0 then 'neu' else 'gebucht' end)::document_status,
+        case when g = ${ANZAHL} then 'Ganz Alt GmbH' else 'Lieferant ' || (g % 13) end,
+        'RE-' || g, date '2026-01-01' + (g % 300), case when g = ${ANZAHL} then 1 else 1000 + g end,
+        timestamptz '2026-11-01 12:00' - ((g / 3) || ' minutes')::interval
+      from generate_series(1, ${ANZAHL}) g`;
+    alle = await liste.listDocuments();
+  }, 60_000);
+
+  afterAll(async () => {
+    await sql?.end();
+  });
+
+  it("schickt höchstens die Grenze, zuletzt hochgeladen zuerst, und nennt die Zahlen über alle Belege", async () => {
+    const { documents, anzahl } = await liste.belegliste({}, "SKR03");
+    expect(alle).toHaveLength(ANZAHL);
+    expect(documents.map((d) => d.id)).toEqual(alle.slice(0, liste.BELEGLISTE_GRENZE).map((d) => d.id));
+    expect(anzahl).toEqual({ alle: ANZAHL, offen: Math.floor(ANZAHL / 7), gefiltert: ANZAHL, treffer: ANZAHL });
+  });
+
+  it("Suche und Filter finden auch Belege jenseits der Grenze", async () => {
+    const gesucht = await liste.belegliste({ suche: "ganz alt" }, "SKR03");
+    expect(gesucht.documents.map((d) => d.supplierName)).toEqual(["Ganz Alt GmbH"]);
+    expect(gesucht.anzahl).toMatchObject({ gefiltert: ANZAHL, treffer: 1 });
+
+    const offen = await liste.belegliste({ status: "pruefen" }, "SKR03");
+    expect(offen.documents.map((d) => d.id)).toEqual(alle.filter((d) => d.status === "neu").map((d) => d.id));
+    expect(offen.anzahl).toMatchObject({ offen: Math.floor(ANZAHL / 7), gefiltert: Math.floor(ANZAHL / 7) });
+    // Der älteste zu prüfende steht in der ganzen Liste hinter der Grenze
+    expect(alle.findIndex((d) => d.id === offen.documents.at(-1)!.id)).toBeGreaterThanOrEqual(liste.BELEGLISTE_GRENZE);
+  });
+
+  it("sortiert vor der Grenze über alle Belege", async () => {
+    const { documents } = await liste.belegliste({ sort: "brutto", dir: "auf" }, "SKR03");
+    expect(documents[0]).toMatchObject({ supplierName: "Ganz Alt GmbH", gross: 1 });
+    expect(documents).toHaveLength(liste.BELEGLISTE_GRENZE);
+  });
+
+  it("die Belegseite nennt Position und Nachbarn wie die ganze Liste, auch hinter der Grenze", async () => {
+    const offen = alle.filter((d) => d.status === "neu");
+    for (const index of [0, 1, 2, 3, 250, liste.BELEGLISTE_GRENZE, ANZAHL - 2, ANZAHL - 1]) {
+      const id = alle[index]!.id;
+      const naechsterOffener = alle.slice(index + 1).find((d) => d.status === "neu") ?? offen.find((d) => d.id !== id);
+      expect(await navigation.documentNavigation(id), `Zeile ${index}`).toEqual({
+        position: index + 1,
+        total: ANZAHL,
+        previousId: alle[index - 1]?.id ?? null,
+        nextId: alle[index + 1]?.id ?? null,
+        nextOpenId: naechsterOffener?.id ?? null,
+      });
+    }
+  });
+
+  it("REST-API und KI-Assistent lesen eine Seite in SQL, mit derselben Reihenfolge und Zahl", async () => {
+    const seite = await liste.listDocuments({ status: "neu" }, { limit: 20, offset: 70 });
+    expect(seite.map((d) => d.id)).toEqual(
+      alle
+        .filter((d) => d.status === "neu")
+        .slice(70, 90)
+        .map((d) => d.id),
+    );
+    expect(await liste.countDocuments({ status: "neu" })).toBe(Math.floor(ANZAHL / 7));
+    expect(await liste.countDocuments()).toBe(ANZAHL);
+    expect(await liste.listDocuments({}, { limit: 5, offset: ANZAHL })).toEqual([]);
+  });
+});

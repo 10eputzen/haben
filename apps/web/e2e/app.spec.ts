@@ -1214,7 +1214,7 @@ test("Umsatzsteuer an das Finanzamt ohne Beleg, für den Drilldown der BWA (#163
 
 // Dieselbe Prüfsumme schreibt der Release-Workflow in die Versionshinweise (#1683)
 test("Kette prüfen zeigt die Prüfsumme der Sperren, gleich der in den Versionshinweisen", async () => {
-  await go("/einstellungen?bereich=export");
+  await go("/einstellungen?bereich=betrieb");
   const card = page.locator("section.card").filter({ has: page.getByRole("heading", { name: "Änderungsprotokoll prüfen", exact: true }) });
   await card.getByRole("button", { name: "Kette prüfen", exact: true }).click();
   await expect(card).toContainText("Kette, Siegel und Sperren sind unverändert");
@@ -1231,7 +1231,7 @@ test("Kette prüfen unterscheidet Betreiberhinweise von abgeschalteten und fehle
   try {
     await sql`create function betreiber_probe() returns trigger language plpgsql as $$ begin return NEW; end $$`;
     await sql`create trigger betreiber_probe after insert on contacts for each row execute function betreiber_probe()`;
-    await go("/einstellungen?bereich=export");
+    await go("/einstellungen?bereich=betrieb");
     const card = page.locator("section.card").filter({ has: page.getByRole("heading", { name: "Änderungsprotokoll prüfen", exact: true }) });
     await card.getByRole("button", { name: "Kette prüfen", exact: true }).click();
     await expect(card).toContainText("Zusätzlicher Trigger public.contacts.betreiber_probe");
