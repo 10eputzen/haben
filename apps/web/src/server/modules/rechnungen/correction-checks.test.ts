@@ -7,7 +7,8 @@ import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
  * Festschreiben einer Rechnungskorrektur (#2037). Eine Korrektur über den vollen, noch unbezahlten Rechnungsbetrag
  * hebt die Rechnung auf und ist ein Storno; das wird abgewiesen, bevor versiegelt wird, statt erst beim Verrechnen
  * (#877). Die Regel rechnet netto in der Währung der Rechnung und nur, solange nichts bezahlt ist; eine Schlussrechnung
- * und eine als bereits bezahlt ausgestellte Rechnung sind ausgenommen.
+ * und eine als bereits bezahlt ausgestellte Rechnung sind ausgenommen. Ist ein Teil als Skonto oder Forderungsausfall
+ * ausgebucht, mindern die Korrekturen die Rechnung brutto in Euro höchstens bis auf diesen Teil (#2121).
  */
 describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)", () => {
   let bank: typeof import("../bank/index.ts");
@@ -182,6 +183,21 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur: Festschreiben (Postgres)"
 
     const genau = await fest("korrektur", -13_025, rechnung);
     expect(await offen(genau)).toBe(-15_500);
+  }, 60_000);
+
+  it("prüft den Deckel mit der Steuer, die das Festschreiben rechnet, nicht mit der des älteren Entwurfs (#2121)", async () => {
+    // 100,00 € netto. Der Entwurf −28,03 € rechnet seine Steuer gegen 100,00 € (71,97 → 13,67: −5,33 €). Danach wird
+    // −34,03 € festgeschrieben (65,97 → 12,53: −6,47 €, brutto −40,50 €). Beim Festschreiben rechnet der Entwurf gegen
+    // 65,97 € (37,94 → 7,21: −5,32 €, brutto −33,35 €): Es bleiben 45,15 €, genau der Forderungsausfall (#2079).
+    const rechnung = await fest("rechnung", 10_000);
+    const spaeter = await entwurf("korrektur", -2_803, rechnung);
+    await fest("korrektur", -3_403, rechnung);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung, date: "2026-11-10", amount: 4_515 });
+
+    const gruende = await (await import("./invoice-finalize.ts")).finalizeIssues(spaeter.id);
+    expect(gruende.filter((g) => /ausgebucht/.test(g))).toEqual([]);
+    const korrektur = await invoices.finalizeInvoice(actor, spaeter.id, kleinunternehmerStand);
+    expect(await offen(korrektur.id)).toBe(-3_335);
   }, 60_000);
 
   it("Fremdwährung: lässt die volle Korrektur einer bezahlten Rechnung mit Kursdifferenz zu (#2121)", async () => {
