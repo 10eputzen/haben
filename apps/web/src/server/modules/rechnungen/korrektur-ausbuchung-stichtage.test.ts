@@ -111,6 +111,17 @@ describe.skipIf(!testDatabaseUrl)("Rechnungskorrektur nach Ausbuchung: Stichtage
     await pruefeInvarianten(u, r.id);
   }, 60_000);
 
+  it("Meldung bei inzwischen aufgehobener Ausbuchung: nennt den Tag und rät nicht zur Aufhebung", async () => {
+    await firma(u, { kontenrahmen: "SKR03", versteuerung: "soll" });
+    // 119,00 € vom 05.10. bis 05.11. ausgebucht; heute ist nichts mehr ausgebucht, die Korrektur vom 20.10. trifft es trotzdem
+    const r = await ausgebucht(11_900, "2026-10-05", "2026-11-05");
+    const k = await u.invoices.createDraft(actor, { ...entwurf(r.contactId!), lines: [zeile(-5_000)] }, { kind: "korrektur", correctsId: r.id });
+    const [meldung] = await u.invoices.finalizeIssues(k.id);
+    expect(meldung).toMatch(/^Am 20\.10\.2026 waren 119,00\u00a0€ als Skonto oder Forderungsausfall ausgebucht/);
+    expect(meldung).toMatch(/Datiere die Korrektur sonst auf den Tag der Aufhebung oder später/);
+    expect(meldung).not.toMatch(/Hebe sonst zuerst die Ausbuchung auf/);
+  }, 60_000);
+
   it("REST-API: eine Korrektur lässt sich dort nicht festschreiben, auch nicht unter dem Deckel", async () => {
     await firma(u, { kontenrahmen: "SKR03", versteuerung: "soll" });
     const r = await ausgebucht(5_950, "2026-10-05");
