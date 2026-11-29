@@ -1,0 +1,105 @@
+import type postgres from "postgres";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+
+/*
+ * Erkannte Belegzeilen werden Positionen (#1975): Die KI-Auslesung ist gemockt, geprüft wird der Weg durch
+ * applyFields bis in document_splits. Bis hierher deckte nur die reine Funktion ab, nicht die Anbindung.
+ */
+
+vi.mock("./extraction.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./extraction.ts")>();
+  return { ...original, extractionAvailable: vi.fn(() => true), extractDocument: vi.fn() };
+});
+
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 7, 8, 9]);
+
+describe.skipIf(!testDatabaseUrl)("Belegzeilen werden Positionen (Postgres, #1975)", () => {
+  let documents: typeof import("./documents.ts");
+  let positionen: typeof import("./positionen.ts");
+  let extraction: typeof import("./extraction.ts");
+  let sql: postgres.Sql;
+  const actor = "test-user";
+  let seq = 0;
+
+  beforeAll(async () => {
+    sql = await setupTestDb();
+    documents = await import("./documents.ts");
+    positionen = await import("./positionen.ts");
+    extraction = await import("./extraction.ts");
+  }, 30_000);
+
+  afterAll(async () => {
+    await sql?.end();
+  });
+
+  async function firma(privateShares: Record<string, number> = {}) {
+    await leeren(sql)`truncate document_cancellations, vat_returns, write_offs, allocations, cash_entries, asset_depreciations, assets,
+      journal_lines, journal_entries, document_splits, document_amounts, documents, exchange_rates, year_closings, company cascade`;
+    await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, versteuerung, kontenrahmen, kleinunternehmer, private_shares)
+      values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'BY', 'ist', 'SKR03', false, ${JSON.stringify(privateShares)}::jsonb)`;
+  }
+
+  const antwort = (privateKategorie = "edv" as const) => ({
+    lieferant: "Hetzner Online GmbH",
+    lieferantUstId: "DE812871812",
+    empfaenger: null,
+    empfaengerUstId: null,
+    rechnungsnummer: `R-${++seq}`,
+    belegdatum: "2026-09-30",
+    faelligAm: null,
+    waehrung: "EUR",
+    istGutschrift: false,
+    betraege: [{ steuersatz: "19" as const, netto: "120.00", steuer: "22.80" }],
+    brutto: "142.80",
+    kategorie: privateKategorie,
+    hinweis: null,
+    positionen: [
+      { beschreibung: "Server A", steuersatz: "19" as const, netto: "50.00" },
+      { beschreibung: "Server B", steuersatz: "19" as const, netto: "40.00" },
+      { beschreibung: "Montage", steuersatz: "19" as const, netto: "30.00" },
+    ],
+  });
+
+  it("drei erkannte Zeilen stehen als drei Positionen im Beleg", async () => {
+    await firma();
+    const ki = antwort();
+    vi.mocked(extraction.extractDocument).mockResolvedValueOnce({ extraction: ki, fields: extraction.toFields(ki) });
+    const { id } = await documents.uploadDocument(actor, { bytes: JPEG, filename: "zeilen.jpg" });
+
+    const zeilen = (await positionen.positionenJeBeleg([id])).get(id) ?? [];
+    expect(zeilen.map((z) => z.description)).toEqual(["Server A", "Server B", "Montage"]);
+    expect(zeilen.map((z) => z.net)).toEqual([5000, 4000, 3000]);
+    // Netto und Steuer zusammen wie auf dem Beleg, die Steuer je Satz nach Netto verteilt
+    expect(zeilen.reduce((summe, z) => summe + z.net, 0)).toBe(12_000);
+    expect(zeilen.reduce((summe, z) => summe + z.tax, 0)).toBe(2_280);
+  });
+
+  it("mit Privatanteil der Firmendaten entsteht die Entnahme als eigene Position", async () => {
+    await firma({ edv: 25 });
+    const ki = antwort();
+    vi.mocked(extraction.extractDocument).mockResolvedValueOnce({ extraction: ki, fields: extraction.toFields(ki) });
+    const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([...JPEG, 1]), filename: "privat.jpg" });
+
+    const zeilen = (await positionen.positionenJeBeleg([id])).get(id) ?? [];
+    const entnahmen = zeilen.filter((z) => z.category === "privatentnahme");
+    expect(entnahmen).toHaveLength(1);
+    // 25 % von 12.000 = 3.000, 25 % von 2.280 = 570
+    expect(entnahmen[0]).toMatchObject({ net: 3000, tax: 570 });
+    const betrieblich = zeilen.filter((z) => z.category !== "privatentnahme");
+    expect(betrieblich).toHaveLength(3);
+    expect(zeilen.reduce((summe, z) => summe + z.net, 0)).toBe(12_000);
+    expect(zeilen.reduce((summe, z) => summe + z.tax, 0)).toBe(2_280);
+  });
+
+  it("ohne erkannte Zeilen bleibt es bei einer Position je Steuersatz", async () => {
+    await firma();
+    const ki = { ...antwort(), positionen: null };
+    vi.mocked(extraction.extractDocument).mockResolvedValueOnce({ extraction: ki, fields: extraction.toFields(ki) });
+    const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([...JPEG, 2]), filename: "summe.jpg" });
+
+    const zeilen = (await positionen.positionenJeBeleg([id])).get(id) ?? [];
+    expect(zeilen).toHaveLength(1);
+    expect(zeilen[0]).toMatchObject({ net: 12_000, tax: 2_280, description: "" });
+  });
+});

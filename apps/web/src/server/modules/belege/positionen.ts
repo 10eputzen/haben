@@ -2,6 +2,7 @@ import {
   allocateSplitTax,
   belegAnteile,
   belegPrivat,
+  distribute,
   einzigeKontierung,
   positionenAusSaetzen,
   PRIVATENTNAHME,
@@ -186,26 +187,44 @@ export function positionenAusZeilen(
     zeilen.map((zeile) => ({ category, taxRate: zeile.taxRate, net: zeile.net })),
     [...amounts],
   );
-  const positionen: NeuePosition[] = [];
-  const entnahmen = new Map<BasisPoints, { net: Cents; tax: Cents }>();
+  const positionen: NeuePosition[] = mitSteuer.map((line, i) => ({
+    category: beleg.category,
+    ownAccountId: beleg.ownAccountId,
+    taxRate: line.taxRate,
+    net: line.net,
+    tax: line.tax,
+    originalNet: beleg.fremd ? line.net : null,
+    description: zeilen[i]!.description,
+  }));
+  // Der Privatanteil wird je Satz aus der Summe gerechnet, wie am Beleg selbst (belegAnteile), und dann nach Netto
+  // bzw. Steuer auf die Zeilen des Satzes verteilt. So bleibt bei einer Zeile je Satz genau das bisherige Ergebnis,
+  // und bei mehreren Zeilen ergibt die Summe weiter exakt die Beträge des Belegs.
+  const jeSatz = new Map<BasisPoints, number[]>();
   mitSteuer.forEach((line, i) => {
-    const quelle = zeilen[i]!;
-    const netto = belegAnteile(line.net, beleg.privateShare);
-    const steuer = belegAnteile(line.tax, beleg.privateShare);
-    positionen.push({
-      category: beleg.category,
-      ownAccountId: beleg.ownAccountId,
-      taxRate: line.taxRate,
-      net: netto.business,
-      tax: steuer.business,
-      originalNet: beleg.fremd ? netto.business : null,
-      description: quelle.description,
-    });
-    if (netto.private !== 0 || steuer.private !== 0) {
-      const bisher = entnahmen.get(line.taxRate) ?? { net: 0, tax: 0 };
-      entnahmen.set(line.taxRate, { net: bisher.net + netto.private, tax: bisher.tax + steuer.private });
-    }
+    jeSatz.set(line.taxRate, [...(jeSatz.get(line.taxRate) ?? []), i]);
   });
+  const entnahmen = new Map<BasisPoints, { net: Cents; tax: Cents }>();
+  for (const [satz, indizes] of jeSatz) {
+    const summeNet = indizes.reduce((summe, i) => summe + mitSteuer[i]!.net, 0);
+    const summeSteuer = indizes.reduce((summe, i) => summe + mitSteuer[i]!.tax, 0);
+    const privatNet = belegAnteile(summeNet, beleg.privateShare).private;
+    const privatSteuer = belegAnteile(summeSteuer, beleg.privateShare).private;
+    if (privatNet === 0 && privatSteuer === 0) continue;
+    const anteilNet = distribute(
+      privatNet,
+      indizes.map((i) => mitSteuer[i]!.net),
+    );
+    const anteilSteuer = distribute(
+      privatSteuer,
+      indizes.map((i) => mitSteuer[i]!.tax),
+    );
+    indizes.forEach((i, k) => {
+      positionen[i]!.net -= anteilNet[k]!;
+      positionen[i]!.tax -= anteilSteuer[k]!;
+      if (positionen[i]!.originalNet !== null) positionen[i]!.originalNet = positionen[i]!.net;
+    });
+    entnahmen.set(satz, { net: privatNet, tax: privatSteuer });
+  }
   for (const [taxRate, betrag] of entnahmen) {
     positionen.push({
       category: PRIVATENTNAHME,
