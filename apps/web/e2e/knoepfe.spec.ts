@@ -5,7 +5,16 @@ import { expect, test } from "@playwright/test";
  * Knopfarten aus styles.css (DESIGN.md, Knöpfe): Ein gesperrter Knopf färbt sich beim Überfahren nicht, gleich welcher Art.
  * Braucht keinen Server: die Regeln kommen direkt aus der Datei, die Schriften fehlen dabei.
  */
-const ARTEN = ["btn", "btn btn-primary", "btn btn-danger", "btn btn-destructive", "btn btn-dashed", "btn btn-ghost", "btn btn-ghost btn-icon"];
+const ARTEN = [
+  "btn",
+  "btn btn-primary",
+  "btn btn-danger",
+  "btn btn-destructive",
+  "btn btn-dashed",
+  "btn btn-ghost",
+  "btn btn-ghost btn-icon",
+  "btn btn-ghost btn-icon btn-danger",
+];
 
 for (const mode of ["light", "dark"]) {
   test(`gesperrte Knöpfe färben sich beim Überfahren nicht (Modus ${mode})`, async ({ page }) => {
@@ -25,6 +34,28 @@ for (const mode of ["light", "dark"]) {
     }
   });
 }
+
+test.describe("Symbolknöpfe auf einem Touchgerät (#2110)", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("sind 44px groß; Entfernen zeigt ein rotes Symbol ohne Rahmen", async ({ page }) => {
+    const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+    await page.setContent(
+      `<html data-theme="wald" data-mode="light"><style>${css}</style><body><div class="line-actions"><button type="button" class="btn btn-ghost btn-icon" aria-label="Als Artikel speichern">A</button><button type="button" class="btn btn-ghost btn-icon btn-danger" aria-label="Entfernen">×</button></div></body></html>`,
+    );
+    expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches), "Touch-Gerät").toBe(true);
+    for (const name of ["Als Artikel speichern", "Entfernen"]) {
+      const box = await page.getByRole("button", { name }).boundingBox();
+      expect([Math.round(box?.width ?? 0), Math.round(box?.height ?? 0)], name).toEqual([44, 44]);
+    }
+    const entfernen = page.getByRole("button", { name: "Entfernen" });
+    const stil = await entfernen.evaluate((el) => ({ rahmen: getComputedStyle(el).borderTopColor, farbe: getComputedStyle(el).color }));
+    expect(stil.rahmen).toBe("rgba(0, 0, 0, 0)");
+    // Rot heißt hier: nicht die Schrift des neutralen Symbolknopfs daneben
+    const neutral = await page.getByRole("button", { name: "Als Artikel speichern" }).evaluate((el) => getComputedStyle(el).color);
+    expect(stil.farbe).not.toBe(neutral);
+  });
+});
 
 test("Chips als Knopf haben die Schrift der Seite wie Chips als Link", async ({ page }) => {
   const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");

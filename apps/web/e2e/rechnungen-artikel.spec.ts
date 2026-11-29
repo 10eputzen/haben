@@ -62,8 +62,8 @@ test("Artikelkatalog: anlegen und im Rechnungseditor einfügen", async () => {
   await expect(page.getByLabel("Beschreibung Position 2")).toHaveCount(0);
   // Die Artikelnummer geht in die Position über (BT-155, #388)
   await expect(page.getByLabel("Artikelnummer Position 1 (optional)")).toHaveValue("B-01");
-  // Bereits im Katalog: nicht noch einmal speichern
-  await expect(page.getByRole("button", { name: "Position 1 als Artikel speichern" })).toBeDisabled();
+  // Bereits im Katalog: Der Knopf fehlt, statt gesperrt ohne sichtbaren Grund dazustehen (#2110)
+  await expect(page.getByRole("button", { name: "Position 1 als Artikel speichern" })).toHaveCount(0);
 
   // Auswahl aus der Trefferliste der Position: die Bezeichnung übernimmt Einheit und Preis
   await page.getByRole("button", { name: "Position hinzufügen" }).click();
@@ -71,13 +71,29 @@ test("Artikelkatalog: anlegen und im Rechnungseditor einfügen", async () => {
   await expect(page.getByLabel(/Einzelpreis Position 2/)).toHaveValue("110,00");
   await expect(page.getByLabel("Artikelnummer Position 2 (optional)")).toHaveValue("B-01");
 
-  // Eine neue Position als Artikel speichern; danach steht sie im Katalog
+  // Eine neue Position als Artikel speichern; danach steht sie im Katalog. Ohne Preis nennt der Knopf den Fehler am Feld (#2110)
   await page.getByRole("button", { name: "Position hinzufügen" }).click();
   await page.getByLabel("Beschreibung Position 3").fill("Wartungspauschale");
+  // Position 3 verlassen: Ihr Preis ist rot markiert, der Fokus geht trotzdem in die Position, an der gedrückt wurde
+  await page.getByRole("button", { name: "Position hinzufügen" }).click();
+  await page.getByLabel("Beschreibung Position 4").fill("Anfahrt");
+  await page.getByRole("button", { name: "Position 4 als Artikel speichern" }).click();
+  await expect(page.getByLabel(/Einzelpreis Position 4/)).toBeFocused();
+  await expect(page.getByLabel(/Einzelpreis Position 4/)).toHaveAttribute("aria-invalid", "true");
+  // Nur die Position zählt: Die übrigen Felder des Entwurfs melden noch nichts
+  await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).not.toHaveAttribute("aria-invalid", "true");
+  // Auch eine danach angefügte Position meldet noch nichts, geprüft war nur Position 4; deren Fehler bleibt stehen
+  await page.getByRole("button", { name: "Position hinzufügen" }).click();
+  await expect(page.getByLabel("Beschreibung Position 5")).toBeVisible();
+  await expect(page.getByLabel("Beschreibung Position 5")).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel(/Einzelpreis Position 5/)).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel(/Einzelpreis Position 4/)).toHaveAccessibleDescription(/Einzelpreis/);
+  await page.getByRole("button", { name: "Position 5 entfernen" }).click();
+  await page.getByRole("button", { name: "Position 4 entfernen" }).click();
   await page.getByLabel(/Einzelpreis Position 3/).fill("250,00");
   await page.getByRole("button", { name: "Position 3 als Artikel speichern" }).click();
   await expect(page.getByRole("status").filter({ hasText: "„Wartungspauschale“ ist jetzt im Artikelkatalog." })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Position 3 als Artikel speichern" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Position 3 als Artikel speichern" })).toHaveCount(0);
   await page.getByLabel("Aus dem Artikelkatalog einfügen").fill("Wartungspauschale");
   await expect(trefferliste(page).getByRole("option", { name: "Wartungspauschale" })).toContainText("250,00");
 });
@@ -157,7 +173,7 @@ test("Positionstext: Artikel mit Bezeichnung und Text, die Vorschau zeigt beides
   await artikelEinfuegen(page, "Website-Relaunch");
   await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Website-Relaunch");
   await expect(page.getByLabel("Text zu Position 1 (optional)")).toHaveValue("Konzeption, Design und Umsetzung");
-  await expect(page.getByRole("button", { name: "Position 1 als Artikel speichern" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Position 1 als Artikel speichern" })).toHaveCount(0);
 
   // Auswahl in der Bezeichnung: ebenso, dazu Preis und Einheit
   await page.getByRole("button", { name: "Position hinzufügen" }).click();
@@ -168,7 +184,7 @@ test("Positionstext: Artikel mit Bezeichnung und Text, die Vorschau zeigt beides
   // Eigener Text: in der Vorschau unter der Bezeichnung, die Position ist dann nicht mehr die aus dem Katalog
   await page.getByLabel("Text zu Position 2 (optional)").fill("Nachtrag laut Bestellung 4500123456\nAbnahme am 30.09.");
   await expect(page.locator(".sheet").getByText("Nachtrag laut Bestellung 4500123456")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Position 2 als Artikel speichern" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Position 2 als Artikel speichern" })).toBeVisible();
 });
 
 test("Positionstext: über 500 Zeichen lässt sich die Position als Artikel speichern und kommt vollständig zurück", async () => {

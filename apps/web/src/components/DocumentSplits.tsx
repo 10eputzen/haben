@@ -2,6 +2,7 @@ import { allocateSplitTax, formatDecimal, formatEuro, parseEuro, type ExpenseCat
 import { CategoryCombobox } from "./CategoryCombobox.tsx";
 import { EigenesKontoWahl, passendesKonto, type OwnAccountChoice } from "./EigenesKontoWahl.tsx";
 import { Field } from "./Field.tsx";
+import { Icon } from "./Icon.tsx";
 
 /*
  * Aufteilung eines Belegs auf mehrere Kategorien (#271): Zeilen mit Kategorie, Steuersatz und Netto. Die Vorsteuer je
@@ -134,14 +135,12 @@ export function DocumentSplits({
           </Field>
           <button
             type="button"
-            className="icon-btn"
+            className="btn btn-ghost btn-icon btn-danger"
             aria-label={`Zeile ${index + 1} der Aufteilung entfernen`}
             disabled={rows.length <= 2}
             onClick={() => onChange(rows.filter((r) => r.key !== row.key))}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
+            <Icon name="close" size={16} />
           </button>
           <EigenesKontoWahl
             accounts={ownAccounts}

@@ -156,7 +156,7 @@ export function BuchungsZeile({
         )}
         <td>
           {entfernbar && (
-            <button type="button" className="icon-btn" onClick={entfernen} aria-label={`Zeile ${index + 1} entfernen`}>
+            <button type="button" className="btn btn-ghost btn-icon btn-danger" onClick={entfernen} aria-label={`Zeile ${index + 1} entfernen`}>
               <Icon name="close" size={16} />
             </button>
           )}

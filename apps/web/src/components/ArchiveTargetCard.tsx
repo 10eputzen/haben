@@ -149,7 +149,7 @@ function ExtraFields({ fields, onChange, platzhalter }: { fields: Extra[]; onCha
           </Field>
           <button
             type="button"
-            className="icon-btn"
+            className="btn btn-ghost btn-icon btn-danger"
             aria-label={`Feld ${index + 1} entfernen`}
             onClick={() => onChange(fields.filter((f) => f.key !== field.key))}
           >

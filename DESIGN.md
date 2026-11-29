@@ -50,7 +50,7 @@ Die Knopfarten (#30, `styles.css`):
 | `btn btn-destructive` | Bestätigung von Unumkehrbarem im `ConfirmDialog` (`danger`): voll in Rot. |
 | `btn btn-dashed` | Nur zum Anfügen einer Zeile oder eines Eintrags im Formular, etwa „+ Position“, „+ Steuersatz“, „+ Kind“. |
 | `btn btn-ghost` | Nebenaktion in einer Werkzeugleiste oder als Nebenlink im Seitenkopf (Voranmeldung auf der Übersicht), etwa Blättern oder Vergrößern und Ausblenden der Vorschau: ohne Rahmen, Fläche erst beim Überfahren. Nie für die Hauptaktion. |
-| `btn-icon` | Quadratischer Knopf nur mit Symbol, mit `aria-label`; zusammen mit `btn-ghost` oder `btn-sm`. |
+| `btn-icon` | Quadratischer Knopf nur mit Symbol aus `Icon`, mit `aria-label`; zusammen mit `btn-ghost` (so groß wie `--control-h`) oder `btn-sm`. Neutral; nur wer etwas entfernt, etwa eine Zeile im Formular, trägt dazu `btn-danger`: rotes Kreuz (`close`), ohne Rahmen. |
 | `btn-sm` | Kleiner Knopf; ersetzt Inline-`minHeight`. |
 
 Knöpfe und Karten tragen einen feinen Schatten (`--shadow-xs`), randlose Knöpfe (`btn-ghost`, `btn-dashed`) keinen. Beim Überfahren färbt sich die Fläche (`--hover`), Übergänge dauern `--fade`; ein gesperrter Knopf färbt sich beim Überfahren nicht.

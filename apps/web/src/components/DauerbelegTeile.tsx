@@ -288,7 +288,12 @@ export function DauerbelegBetraege(props: {
             </Field>
           )}
           {amounts.length > 1 && (
-            <button type="button" className="icon-btn" aria-label={`Steuersatz ${a.taxRate / 100} % entfernen`} onClick={() => props.removeAmount(a.key)}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon btn-danger"
+              aria-label={`Steuersatz ${a.taxRate / 100} % entfernen`}
+              onClick={() => props.removeAmount(a.key)}
+            >
               <Icon name="close" size={16} />
             </button>
           )}
