@@ -5,7 +5,7 @@ import { SESSION, YEAR } from "./daten.ts";
 /*
  * BWA (#1380) mit den Daten aus app.spec.ts: von den Auswertungen aus öffnen, Zeitraum und Vergleich umschalten, eine Zeile
  * bis zur Rechnung aufklappen, „Warum?“ zum Vorjahr, leere Zeilen einblenden, Anteile und Kennzahlen, eine Zahlung ohne Beleg
- * bis zur Buchung im Kontenblatt (#1635).
+ * bis zur Buchung im Kontenblatt, der Hinweis auf Unvollständiges (#1635).
  */
 
 test.use({ storageState: SESSION });
@@ -137,4 +137,35 @@ test("BWA: Umsatzsteuer-Zahlung ohne Beleg führt zur markierten Buchung im Kont
   await expect(page.locator("tr[aria-current]")).toHaveCount(1);
   await expect(page.locator("tr[aria-current]")).toBeInViewport();
   await expect(page.locator("tr[aria-current]")).toBeFocused();
+});
+
+test("BWA: Hinweis auf Unvollständiges führt zur Bank (#1635)", async ({ page }) => {
+  await page.goto(`/auswertungen/bwa?jahr=${YEAR}&zeitraum=jahr&vergleich=keiner`);
+  // app.spec.ts lässt den Zahlungseingang von Rheinpixel offen. Ob das Girokonto bis zum Ende des Zeitraums reicht, hängt vom
+  // Tag des Laufs ab (Anfang Januar liegen die Daten im Dezember, e2e/daten.ts); das prüfen bwa.test.ts und vollstaendigkeit.test.ts
+  const hinweis = page
+    .getByRole("status")
+    .filter({ hasText: "1 Zahlungseingang im Zeitraum noch nicht zugeordnet; fehlt in den Erlösen, wenn es eine Einnahme ist." });
+  await expect(hinweis).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Rechnungsentw" })).toHaveCount(0);
+  // Das Einzelunternehmen rechnet nach Zahlung (Form 43): Der offene Eingang verfälscht die Zahlen und steht für sich, seine Aktion
+  // ist ein neutraler Knopf rechts (DESIGN.md, Hinweis mit Aktion)
+  await expect(hinweis).toHaveClass(/\bbanner-aktion\b/);
+  const zurBank = hinweis.getByRole("link", { name: "Zur Bank" });
+  await expect(zurBank).toHaveClass(/^btn btn-sm$/);
+  // Das Icon bleibt klein, der Text nimmt den Platz, der Knopf steht am rechten Rand und in seiner Farbe, nicht der des Hinweises
+  const lage = await hinweis.evaluate((banner) => {
+    const knopf = banner.querySelector(".btn")!;
+    const innen = banner.getBoundingClientRect().right - parseFloat(getComputedStyle(banner).paddingRight);
+    return {
+      icon: Math.round(banner.querySelector("svg")!.getBoundingClientRect().width),
+      abstandRechts: Math.round(innen - knopf.getBoundingClientRect().right),
+      knopfFarbe: getComputedStyle(knopf).color,
+      hinweisFarbe: getComputedStyle(banner).color,
+    };
+  });
+  expect(lage).toMatchObject({ icon: 18, abstandRechts: 0 });
+  expect(lage.knopfFarbe).not.toBe(lage.hinweisFarbe);
+  await zurBank.click();
+  await expect(page).toHaveURL(/\/bank\?konto=alle$/);
 });
