@@ -1,4 +1,16 @@
+import { execFileSync } from "node:child_process";
+
 /** Für Tests: PDFs mit Textschicht ohne weiteres Werkzeug (#329) */
+
+/** Ob pdftotext (poppler-utils) da ist, wie im Dev-Container und in der CI; ohne fallen die Tests damit aus */
+export const hasPdftotext = (() => {
+  try {
+    execFileSync("pdftotext", ["-v"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 /** Kleinstes PDF mit Textschicht, je Eintrag eine Seite (Helvetica, Latin-1-Text); leere Einträge sind Seiten ohne Text */
 export function textPdf(pages: string[]): Uint8Array {

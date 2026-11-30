@@ -5,8 +5,8 @@ import type { CommandPaletteResult } from "./search-query.ts";
 import { setupTestDb, testDatabaseUrl } from "../test-db.ts";
 
 /*
- * Messung der Schnellsuche mit den Mengen aus #617 (#1051): Bleibt das p95 unter 100 ms, bleibt die Suche in PostgreSQL
- * (docs/adr/suche-postgres.md). Läuft nur mit HABEN_SUCHMESSUNG=1, weil das Anlegen der Daten und die Läufe ein bis
+ * Messung der Schnellsuche mit den Mengen aus #617 (#1051), dazu die Textebene von 20.000 PDF-Belegen (#2160): Bleibt das
+ * p95 unter 100 ms, bleibt die Suche in PostgreSQL (docs/adr/suche-postgres.md, docs/adr/suche-pdf-text.md). Läuft nur mit HABEN_SUCHMESSUNG=1, weil das Anlegen der Daten und die Läufe ein bis
  * zwei Minuten dauern; die Tabelle mit den Werten steht danach in der Ausgabe.
  */
 
@@ -30,6 +30,58 @@ const WORTE = [
   "Entsorgung",
 ];
 
+/** Häufige Wörter eines Belegs für die Textebene der PDFs (#2160); dazwischen seltene wie Namen und Nummern */
+const BELEGWORTE = [
+  "Rechnung",
+  "Datum",
+  "Betrag",
+  "MwSt",
+  "GmbH",
+  "Straße",
+  "Summe",
+  "Netto",
+  "Brutto",
+  "Menge",
+  "Artikel",
+  "Preis",
+  "Kunde",
+  "Lieferung",
+  "Zahlung",
+  "Bankverbindung",
+  "IBAN",
+  "Steuernummer",
+  "Telefon",
+  "Seite",
+  "Position",
+  "Einheit",
+  "Stück",
+  "Gesamt",
+  "Rabatt",
+  "Versand",
+  "Leistung",
+  "Zeitraum",
+  "Bestellung",
+  "Auftrag",
+  "vielen",
+  "Dank",
+  "für",
+  "Ihren",
+  "Einkauf",
+  "bitte",
+  "überweisen",
+  "innerhalb",
+  "Tagen",
+  "ohne",
+  "Abzug",
+  "Umsatzsteuer",
+  "enthalten",
+  "Filiale",
+  "Berlin",
+  "Ware",
+  "bleibt",
+  "Eigentum",
+];
+
 /** Eingaben wie in #1038: seltener und häufiger Text, Text in Positionen, Ziffern, Betrag, Datum, kein Treffer */
 const EINGABEN: { eingabe: string; art: string; rolle: Rolle; gruppen: (keyof CommandPaletteResult)[] }[] = [
   { eingabe: "Bergblick 42", art: "seltener Text", rolle: "inhaber", gruppen: ["contacts"] },
@@ -39,6 +91,8 @@ const EINGABEN: { eingabe: string; art: string; rolle: Rolle; gruppen: (keyof Co
   { eingabe: "4930", art: "Ziffern", rolle: "inhaber", gruppen: ["bookings"] },
   { eingabe: "1.190,00", art: "Betrag", rolle: "inhaber", gruppen: ["invoices", "documents", "bankTransactions", "bookings"] },
   { eingabe: "14.11.2024", art: "Datum", rolle: "inhaber", gruppen: ["invoices", "documents", "bankTransactions", "bookings"] },
+  { eingabe: "Hausmeisterdienst Lindenhof", art: "seltener Text nur im PDF", rolle: "inhaber", gruppen: ["documents"] },
+  { eingabe: "Rechnung", art: "Wort in zwei von drei PDFs", rolle: "inhaber", gruppen: ["documents"] },
   { eingabe: "xyzxyz", art: "kein Treffer", rolle: "inhaber", gruppen: [] },
   { eingabe: "Objekt Nord", art: "Text in Positionen", rolle: "steuerberatung", gruppen: ["invoices", "documents"] },
 ];
@@ -72,6 +126,14 @@ async function mengenAus617(sql: postgres.Sql) {
       from generate_series(1, 20000) i`;
     await tx`insert into document_splits (document_id, position, description, tax_rate, net, tax)
       select md5('doc' || i)::uuid, p, (${WORTE}::text[])[1 + (i * p) % 10] || ' ' || md5(i::text), 1900, 100, 19 from generate_series(1, 20000) i, generate_series(1, 2) p`;
+    // Textebene jedes Belegs: rund 450 Wörter (gut 3 KB), jedes dritte selten; ein Wort aus WORTE in jedem zehnten, ein
+    // seltener Name in jedem zweihundertsten
+    await tx`insert into file_texts (document_id, source, text)
+      select md5('doc' || i)::uuid, 'pdf-textebene',
+        string_agg(case when w % 3 = 0 then substr(md5(i || '-' || w), 1, 8) else (${BELEGWORTE}::text[])[1 + (i * 7 + w * 13) % ${BELEGWORTE.length}] end, ' ' order by w)
+        || case when i % 10 = 0 then ' ' || (${WORTE}::text[])[1 + (i / 10) % 10] else '' end
+        || case when i % 200 = 0 then ' Hausmeisterdienst Lindenhof' else '' end
+      from generate_series(1, 20000) i, generate_series(1, 450) w group by i`;
     const [konto] = await tx`insert into bank_accounts (name, iban, purpose) values ('Konto', 'DE89370400440532013000', 'geschaeft') returning id`;
     const [abruf] = await tx`insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped)
       values (${konto!.id}, 'messung.csv', 'sha-messung', 'csv', 100000, 0) returning id`;
@@ -96,6 +158,7 @@ async function mengenAus617(sql: postgres.Sql) {
     "quote_lines",
     "documents",
     "document_splits",
+    "file_texts",
     "bank_transactions",
     "journal_entries",
     "journal_lines",

@@ -74,7 +74,7 @@ import {
   RECURRENCE_KEYS,
 } from "@haben/core";
 import type { DauerbelegBetrag, LstbWerte } from "@haben/core";
-import { freitexte, positionsText } from "./volltext.ts";
+import { freitexte, positionsText, textebeneVektor } from "./volltext.ts";
 
 export * from "./auth-schema.ts";
 
@@ -2622,6 +2622,37 @@ export const documentSplits = pgTable(
       "document_splits_parent_id_entnahme",
       sql`${t.parentId} is null or (${t.category} is not distinct from 'privatentnahme' and ${t.parentId} <> ${t.id})`,
     ),
+  ],
+);
+
+/**
+ * Ausgelesener Text von Dateien für die Suche (#2160, docs/adr/suche-pdf-text.md). Abgeleitet und neu erzeugbar, deshalb
+ * außerhalb jedes Siegels. Je Quelle eine Spalte mit Fremdschlüssel, genau eine gesetzt: Mit der Datei geht auch ihr
+ * Text, gefunden wird nichts Verwaistes. Heute nur Belege; Umzugsarchiv und Originale übernommener Rechnungen folgen.
+ */
+export const fileTexts = pgTable(
+  "file_texts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    documentId: uuid("document_id")
+      .unique()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    /**
+     * Herkunft des Texts, eine offene Liste (`HERKUNFT_TEXTEBENE`, später etwa die KI-Auslesung): Eine neue Herkunft
+     * braucht keine Migration bestehender Einträge
+     */
+    source: text("source").notNull(),
+    /** Leer bei einem Scan ohne Textebene; eine andere Herkunft darf ihn später füllen, Text aus der Textebene geht vor */
+    text: text("text"),
+    /** Mehr als 50 Seiten oder 1 MB Text: Der Rest fehlt in der Suche */
+    truncated: boolean("truncated").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("file_texts_text_tsv_idx").using("gin", textebeneVektor(t.text)),
+    check("file_texts_eine_quelle", sql`num_nonnulls(${t.documentId}) = 1`),
+    check("file_texts_source", sql`${t.source} <> ''`),
   ],
 );
 

@@ -23,7 +23,7 @@ export function istVolltextSuche(query: string): boolean {
   return q.length >= VOLLTEXT_AB && parseDateSearch(q) === null && !istBetragseingabe(q);
 }
 
-export type FundArt = "position" | "einleitung" | "hinweis" | "lieferschein" | "notiz";
+export type FundArt = "position" | "einleitung" | "hinweis" | "lieferschein" | "notiz" | "pdf";
 
 /** Wo eine Eingabe nur in Positionen oder Texten passt; der Text so, wie er gespeichert ist */
 export interface Fundstelle {
@@ -37,6 +37,7 @@ const FUND_ART: Record<FundArt, string> = {
   hinweis: "Hinweis",
   lieferschein: "Lieferscheinnummer",
   notiz: "Notiz",
+  pdf: "PDF",
 };
 
 /** Zeichen, die `unaccent` in PostgreSQL zu mehreren Buchstaben oder ohne Zerlegung umschreibt */
@@ -62,7 +63,10 @@ export function ausschnitt(text: string, query: string, laenge = 80): string {
   const finde = (suche: string) => verglichen.indexOf([...suche.trim()].map(vergleichbar).join(""));
   // Die Datenbank vergleicht den Text samt Auszeichnung, `fundstelleText` zeigt ihn ohne: „*Nord“ steht dort als „Nord“
   const roh = finde(query);
-  const fund = roh >= 0 ? roh : finde(query.replace(/[*_]/g, ""));
+  const ohneAuszeichnung = roh >= 0 ? roh : finde(query.replace(/[*_]/g, ""));
+  // In der Textebene der PDFs zählen die Wörter einzeln (#2160): dann um das erste
+  const erstes = query.match(/[\p{L}\p{N}]+/u)?.[0];
+  const fund = ohneAuszeichnung >= 0 || !erstes ? ohneAuszeichnung : finde(erstes);
   const at = fund < 0 ? 0 : starts.findLastIndex((start) => start <= fund);
   let von = Math.max(0, at - 20);
   // Nicht mitten im Wort beginnen, solange das Wort nicht die Fundstelle ist

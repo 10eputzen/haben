@@ -1296,6 +1296,20 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.file_texts",
+      "name": "file_texts_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER file_texts_audit AFTER INSERT OR DELETE OR UPDATE ON public.file_texts FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.file_texts",
+      "name": "file_texts_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER file_texts_no_truncate BEFORE TRUNCATE ON public.file_texts FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.fints_connections",
       "name": "fints_connections_audit",
       "enabled": "O",

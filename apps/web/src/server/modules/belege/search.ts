@@ -1,10 +1,10 @@
 import { parseDateSearch, parseEuroSearchRange } from "@haben/core";
 import { and, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 import { amountIn, inEinerVon, likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
-import { fundstelleText } from "../../../lib/volltext.ts";
+import { type Fundstelle, fundstelleText } from "../../../lib/volltext.ts";
 import { db, schema } from "../../db/index.ts";
 import { firstHits, partsFor, runSearchParts, searchPart } from "../../db/search-parts.ts";
-import { fundstelleFeld, fundstelleSql, volltextMuster } from "../../db/volltext.ts";
+import { fundstelleFeld, fundstelleSql, textebeneAnfrage, textebeneFund, textebeneTrifft, volltextMuster } from "../../db/volltext.ts";
 import { recurringDocumentsPart } from "./search-recurring.ts";
 
 export type { RecurringDocumentHit } from "./search-recurring.ts";
@@ -23,46 +23,68 @@ export interface DocumentHit {
   lockedAt: Date | null;
   uploadedAt: Date;
   extractionStatus: typeof schema.documents.$inferSelect.extractionStatus;
-  /** Wo der Treffer passt, wenn nur über Positionsbeschreibung oder Notiz, etwa „Position: Farbe für Objekt Nord“ */
+  /** Wo der Treffer passt, wenn nur über Positionsbeschreibung, Notiz oder PDF, etwa „Position: Farbe für Objekt Nord“ */
   fundstelle: string | null;
 }
 
 const d = schema.documents;
 const splits = schema.documentSplits;
+const texte = schema.fileTexts;
 
-/** Ids der Belege nach Notiz und Positionsbeschreibung (#2075), jede Abfrage über ihren Trigramm-Index (schema.ts) */
-function documentTextIds(pattern: string) {
+/**
+ * Ids der Belege nach Notiz und Positionsbeschreibung (#2075), jede Abfrage über ihren Trigramm-Index (schema.ts), und
+ * nach der Textebene des PDFs über deren `tsvector`-Index (#2160)
+ */
+function documentTextIds(query: string, pattern: string) {
+  const anfrage = textebeneAnfrage(query);
   return [
     db.select({ id: d.id }).from(d).where(unaccentIlike(d.note, pattern)),
     db.select({ id: splits.documentId }).from(splits).where(unaccentIlike(splits.description, pattern)),
+    ...(anfrage === null
+      ? []
+      : [
+          db
+            .select({ id: sql<string>`${texte.documentId}` })
+            .from(texte)
+            .where(textebeneTrifft(texte.text, anfrage)),
+        ]),
   ];
 }
 
-/** Wo ein Beleg passt: erste passende Position, sonst die Notiz */
-function documentFundstelle(pattern: string) {
-  const position = db
-    .select({ fund: sql`json_build_object('art', 'position', 'text', ${splits.description})` })
-    .from(splits)
-    .where(and(eq(splits.documentId, d.id), unaccentIlike(splits.description, pattern)))
-    .orderBy(splits.position)
-    .limit(1);
-  return fundstelleSql(pattern, position, [["notiz", d.note]]);
+/** Wo ein Beleg passt: erste passende Position, sonst die Notiz, sonst das PDF */
+function documentFundstelle(query: string) {
+  return (pattern: string) => {
+    const position = db
+      .select({ fund: sql`json_build_object('art', 'position', 'text', ${splits.description})` })
+      .from(splits)
+      .where(and(eq(splits.documentId, d.id), unaccentIlike(splits.description, pattern)))
+      .orderBy(splits.position)
+      .limit(1);
+    const fund = fundstelleSql(pattern, position, [["notiz", d.note]]);
+    const anfrage = textebeneAnfrage(query);
+    if (anfrage === null) return fund;
+    const pdf = db
+      .select({ fund: textebeneFund(texte.text, query) })
+      .from(texte)
+      .where(and(eq(texte.documentId, d.id), textebeneTrifft(texte.text, anfrage)));
+    return sql<Fundstelle | null>`coalesce(${fund}, (${pdf}))`;
+  };
 }
 
-/** Belege, die über Positionsbeschreibung oder Notiz passen, für die Belegliste */
+/** Belege, die über Positionsbeschreibung, Notiz oder die Textebene des PDFs passen, für die Belegliste */
 export async function documentIdsByText(query: string): Promise<string[]> {
   const pattern = volltextMuster(query);
   if (pattern === null) return [];
   const rows = await db
     .select({ id: d.id })
     .from(d)
-    .where(inEinerVon(d.id, documentTextIds(pattern)));
+    .where(inEinerVon(d.id, documentTextIds(query, pattern)));
   return rows.map((row) => row.id);
 }
 
 /**
  * Belege für die Befehlspalette (#617): Lieferant, Belegnummer, Dateiname und Betrag; ab drei Zeichen Text auch
- * Positionsbeschreibung und Notiz (#2075)
+ * Positionsbeschreibung und Notiz (#2075) und die Textebene des PDFs (#2160)
  */
 function documentsPart(query: string | { id: string }, limit: number) {
   const pattern = typeof query === "string" ? likePattern(query) : "";
@@ -94,7 +116,7 @@ function documentsPart(query: string | { id: string }, limit: number) {
       cancelledOn: schema.documentCancellations.date,
       lockedAt: d.lockedAt,
       uploadedAt: d.uploadedAt,
-      fundstelle: fundstelleFeld(kurz, muster, documentFundstelle),
+      fundstelle: fundstelleFeld(kurz, muster, documentFundstelle(typeof query === "string" ? query : "")),
     },
     (fields) =>
       db
@@ -104,7 +126,7 @@ function documentsPart(query: string | { id: string }, limit: number) {
         .where(
           typeof query === "string"
             ? muster !== null
-              ? inEinerVon(d.id, [db.select({ id: d.id }).from(d).where(kurz), ...documentTextIds(muster)])
+              ? inEinerVon(d.id, [db.select({ id: d.id }).from(d).where(kurz), ...documentTextIds(query, muster)])
               : kurz
             : eq(d.id, query.id),
         )

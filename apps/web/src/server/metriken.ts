@@ -23,6 +23,7 @@ export const JOBS = [
   "receipt_inbox",
   "vat_id_check",
   "deadline_mails",
+  "document_texts",
   "file_check",
   "audit_checksum_mail",
 ] as const;

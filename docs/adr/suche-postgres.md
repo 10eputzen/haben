@@ -42,6 +42,6 @@ Vorher durchsuchte die Suche keine Positionen; „Objekt Nord“ fand dort also 
 - p95 über 100 ms mit den Mengen aus #617, nachdem Index und Abfrage geprüft sind;
 - unscharfe Suche (Tippfehler, Synonyme) wird ausdrücklich gewünscht.
 
-Langer Text wie die Textebene der PDFs (#2160) wird zuerst in PostgreSQL gelöst, mit `tsvector`; die Wahl gegenüber Trigrammen hält #2160 in einer eigenen Entscheidung fest.
+Langer Text wie die Textebene der PDFs (#2160) wird zuerst in PostgreSQL gelöst, mit `tsvector`; die Wahl gegenüber Trigrammen hält #2160 in einer eigenen Entscheidung fest ([Entscheidung](suche-pdf-text.md)).
 
 Die Messung wiederholen: siehe [Tests](../entwicklung.md#tests), `HABEN_SUCHMESSUNG`.

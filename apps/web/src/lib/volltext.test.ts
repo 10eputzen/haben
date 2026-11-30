@@ -53,6 +53,13 @@ describe("Fundstelle (#2075)", () => {
     expect(fundstelleText(fund, "*Nordflügel*")).toContain("Nordflügel des Objekts");
   });
 
+  it("schneidet um das erste Wort, wenn die Wörter getrennt stehen, wie in der Textebene der PDFs (#2160)", () => {
+    const vorne = "Sehr geehrte Damen und Herren, wie besprochen erhalten Sie hiermit unser Angebot. ".repeat(2);
+    const kurz = fundstelleText({ art: "pdf", text: `${vorne}Hausmeisterdienst und Gartenpflege im Lindenhof.` }, "Lindenhof Hausmeister");
+    expect(kurz).toMatch(/^PDF: … /);
+    expect(kurz).toContain("Gartenpflege im Lindenhof.");
+  });
+
   it("zeigt den Anfang, wenn die Eingabe im Text nicht wörtlich steht", () => {
     const text = "a".repeat(100);
     expect(ausschnitt(text, "Nord")).toBe(`${"a".repeat(80)} …`);

@@ -2605,6 +2605,20 @@
       "when": 1796018799591,
       "tag": "0371_abschluss_vermerke_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 372,
+      "version": "7",
+      "when": 1796026899633,
+      "tag": "0372_textebene_pdf",
+      "breakpoints": true
+    },
+    {
+      "idx": 373,
+      "version": "7",
+      "when": 1796026901606,
+      "tag": "0373_textebene_pdf_trigger",
+      "breakpoints": true
     }
   ]
 }

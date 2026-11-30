@@ -1,19 +1,10 @@
-import { execFileSync } from "node:child_process";
 import { detectOwnInvoice } from "@haben/core";
 import { renderInvoicePdf } from "@haben/dokumente";
 import { describe, expect, it } from "vitest";
 import { ownCompanyOf } from "./own-invoice-facts.ts";
 import { invoiceDocument, ownSeller } from "./own-invoice-fixtures.ts";
 import { parseBboxLayout, pdfTextLines } from "./pdf-text.ts";
-
-const hasPdftotext = (() => {
-  try {
-    execFileSync("pdftotext", ["-v"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-})();
+import { hasPdftotext } from "./test-text-pdf.ts";
 
 const company = ownCompanyOf({ ...ownSeller, bundesland: "BW" });
 

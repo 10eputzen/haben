@@ -38,6 +38,7 @@ import { findDocumentByReference, type DocumentReference } from "./external-refe
 import { MAX_DOCUMENT_SIZE, type FileProblem } from "../../grenzen.ts";
 import { detectOwnInvoiceFor, ownInvoiceHint, ownInvoiceRecord, partiesOfEInvoice, partiesOfExtraction } from "./own-invoice.ts";
 import { pdfTextLines } from "./pdf-text.ts";
+import { textebeneNachUpload } from "./textebene.ts";
 import { supplierCategory, supplierPayment } from "./vorschlaege.ts";
 import { splitInputSchema } from "./splits.ts";
 import { euroAmounts } from "./belegbetraege.ts";
@@ -447,6 +448,12 @@ export async function uploadDocument(
   }
   if (!id) {
     return { id: (await latestWithFile(sha256))!, duplicate: true };
+  }
+  // Textebene für die Suche (#2160), neben Auslesung und Erkennung; was hier ausfällt, holt der Nachlauf nach
+  if (type.kind === "pdf") {
+    const text = textebeneNachUpload(id, file.bytes);
+    if (options.background) options.background(text);
+    else await text;
   }
   if (options.fields) return { id, duplicate: false };
 

@@ -1,16 +1,6 @@
-import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import { MAX_TEXT_CHARS, pdfPageTexts, textForModel } from "./pdf-seitentext.ts";
-import { textPdf } from "./test-text-pdf.ts";
-
-const hasPdftotext = (() => {
-  try {
-    execFileSync("pdftotext", ["-v"], { stdio: "ignore" });
-    return true;
-  } catch {
-    return false;
-  }
-})();
+import { hasPdftotext, textPdf } from "./test-text-pdf.ts";
 
 const RECHNUNG = "Netzwerk Hosting GmbH\nRechnung RE-2026/0815 vom 15.09.2026\nWebhosting Business 12 Monate 154,32 EUR\nUmsatzsteuer 19 % 29,32 EUR";
 

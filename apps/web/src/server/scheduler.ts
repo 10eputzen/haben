@@ -7,7 +7,7 @@ import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
 import { withLogComponent } from "./log-kontext.ts";
 import { type Job, recordJobRun } from "./metriken.ts";
-import { applyPublishedRates, runDueDauerbelege, runDueInboxFetch } from "./modules/belege/index.ts";
+import { applyPublishedRates, runDueDauerbelege, runDueInboxFetch, runDueTextebene } from "./modules/belege/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
 import { mindestbestandHinweis } from "./modules/liquiditaet/index.ts";
@@ -213,6 +213,17 @@ const JOBS: ScheduledJob[] = [
       const result = await runDueFristenMails(today(), new Date(), () => mindestbestandHinweis(today()));
       if (result?.sent) console.log(`Fristen-Erinnerung: ${result.sent} Frist(en) per E-Mail erinnert`);
       return true;
+    },
+  },
+  {
+    // Zuletzt: Nach einem Umzug mit vielen PDFs liest der erste Lauf bis zu zehn Minuten, die übrigen Jobs warten nicht darauf
+    task: "document_texts",
+    label: "Textebene der Belege",
+    run: async () => {
+      const result = await runDueTextebene();
+      if (result.ausgelesen > 0) console.log(`Textebene der Belege: ${result.ausgelesen} PDFs für die Suche ausgelesen`);
+      if (result.ohneWerkzeug) console.warn("Textebene der Belege: pdftotext fehlt (poppler-utils), nichts ausgelesen");
+      return !result.ohneWerkzeug;
     },
   },
 ];

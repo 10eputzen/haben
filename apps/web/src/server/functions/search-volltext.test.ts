@@ -151,6 +151,70 @@ describe.skipIf(!testDatabaseUrl)("Suche in Positionen und Texten (Postgres)", (
     expect(liste.anzahl.treffer).toBe(1);
   });
 
+  it("findet Belege über die Textebene des PDFs, Wortanfänge in beliebiger Reihenfolge, und zeigt die Stelle (#2160)", async () => {
+    const [nurPdf] = await sql`insert into documents (supplier_name, invoice_number, filename, mime_type, size, sha256, document_date, gross, currency)
+      values ('Hausverwaltung', 'HV-7', 'abrechnung.pdf', 'application/pdf', 1, 'p1', '2026-11-10', 23800, 'EUR') returning id`;
+    const [mitNotiz] = await sql`insert into documents (supplier_name, filename, mime_type, size, sha256, document_date, note)
+      values ('Tankstelle', 'tank.pdf', 'application/pdf', 1, 'p2', '2026-11-09', 'Fahrt zum Hausmeisterdienst') returning id`;
+    const [scan] = await sql`insert into documents (supplier_name, filename, mime_type, size, sha256, document_date)
+      values ('', 'scan.pdf', 'application/pdf', 1, 'p3', '2026-11-08') returning id`;
+    const vorspann = "Abrechnung der Nebenkosten für das Jahr 2025, Seite 1 von 3, Positionen laut Vertrag und Übergabeprotokoll. ";
+    await sql`insert into file_texts (document_id, source, text) values
+      (${nurPdf!.id}, 'pdf-textebene', ${`${vorspann}Hausmeisterdienst Lindenhof GmbH, Gartenpflege und Winterdienst.`}),
+      (${mitNotiz!.id}, 'pdf-textebene', 'Hausmeisterdienst Lindenhof, Quittung'),
+      (${scan!.id}, 'pdf-textebene', null)`;
+
+    const res = await search.runCommandPaletteSearch("Lindenhof Hausmeister", "steuerberatung");
+    expect(res.documents.hits.map((hit) => [hit.id, hit.fundstelle])).toEqual([
+      [nurPdf!.id, "PDF: … Hausmeisterdienst Lindenhof GmbH, Gartenpflege und Winterdienst."],
+      [mitNotiz!.id, "PDF: Hausmeisterdienst Lindenhof, Quittung"],
+    ]);
+    // Passt die Notiz, zeigt der Treffer sie und nicht das PDF
+    expect((await search.runCommandPaletteSearch("Hausmeisterdienst", "inhaber")).documents.hits.map((hit) => hit.fundstelle)).toEqual([
+      "PDF: … Übergabeprotokoll. Hausmeisterdienst Lindenhof GmbH, Gartenpflege und Winterdien …",
+      "Notiz: Fahrt zum Hausmeisterdienst",
+    ]);
+    // Ohne Akzent, Wortanfang; mitten im Wort und bei Betrag oder Datum nicht
+    expect((await search.runCommandPaletteSearch("ubergabe", "inhaber")).documents.hits.map((hit) => hit.id)).toEqual([nurPdf!.id]);
+    expect((await search.runCommandPaletteSearch("meisterdienst", "inhaber")).documents.hits.map((hit) => hit.id)).toEqual([mitNotiz!.id]);
+    expect((await search.runCommandPaletteSearch("2025", "inhaber")).documents.hits.map((hit) => hit.id)).toEqual([nurPdf!.id]);
+    expect((await search.runCommandPaletteSearch("10.11.2026", "inhaber")).documents.hits.map((hit) => [hit.id, hit.fundstelle])).toEqual([[nurPdf!.id, null]]);
+
+    const liste = await belege.belegliste({ suche: "winterdienst garten" }, "SKR03");
+    expect(liste.documents.map((doc) => doc.id)).toEqual([nurPdf!.id]);
+  });
+
+  it("zeigt die Fundstelle im PDF auch hinter ß und Auslassungspunkten, wenn ohne Umlaut gesucht wird (#2160)", async () => {
+    const [brief] = await sql`insert into documents (supplier_name, filename, mime_type, size, sha256, document_date)
+      values ('Hausverwaltung', 'brief.pdf', 'application/pdf', 1, 'p4', '2026-11-10') returning id`;
+    // Jedes ß wird für den Vergleich zu „ss“, „…“ zu „...“: Der Text ohne Akzent ist länger als der gespeicherte
+    const vorne = "Abrechnung für die Schloßstraße 12 … Grüße an Herrn Groß … ".repeat(10);
+    await sql`insert into file_texts (document_id, source, text) values (${brief!.id}, 'pdf-textebene', ${`${vorne}Übergabeprotokoll der Wohnung im Erdgeschoss.`})`;
+
+    const [treffer] = (await search.runCommandPaletteSearch("ubergabeprotokoll", "inhaber")).documents.hits;
+    expect(treffer?.fundstelle).toContain("Übergabeprotokoll der Wohnung");
+  });
+
+  it("findet Nummern mit Bindestrich oder Schrägstrich im PDF, ganz oder in Teilen (#2160)", async () => {
+    const [rechnung] = await sql`insert into documents (supplier_name, filename, mime_type, size, sha256, document_date)
+      values ('Hausverwaltung', 'rechnung.pdf', 'application/pdf', 1, 'p5', '2026-11-10') returning id`;
+    await sql`insert into file_texts (document_id, source, text) values (${rechnung!.id}, 'pdf-textebene',
+      'Rechnung RE-2026-0815 vom 10.11.2026, Kundennummer 12345-678, Ihr Auftrag 4711/2026, Wartung der Heizungsanlage.')`;
+
+    const gefunden = async (eingabe: string) => [eingabe, (await search.runCommandPaletteSearch(eingabe, "inhaber")).documents.hits.map((hit) => hit.id)];
+    const eingaben = ["RE-2026-0815", "2026-0815", "0815", "12345-678", "4711/2026", "Ihr-Auftrag", "Oʼbrien"];
+    expect(await Promise.all(eingaben.map(gefunden))).toEqual([
+      ["RE-2026-0815", [rechnung!.id]],
+      ["2026-0815", [rechnung!.id]],
+      ["0815", [rechnung!.id]],
+      ["12345-678", [rechnung!.id]],
+      ["4711/2026", [rechnung!.id]],
+      ["Ihr-Auftrag", [rechnung!.id]],
+      // unaccent macht aus ʼ ein Hochkomma; das darf die Anfrage nicht zerbrechen
+      ["Oʼbrien", []],
+    ]);
+  });
+
   it("liefert der Rechnungsliste die Treffer aus Positionen, für die Steuerberatung ohne Entwürfe", async () => {
     const fest = await entwurf("2026-11-02", [{ description: "Wartung Objekt Nord" }]);
     await invoices.finalizeInvoice(actor, fest.id, kleinunternehmerStand);
@@ -163,7 +227,7 @@ describe.skipIf(!testDatabaseUrl)("Suche in Positionen und Texten (Postgres)", (
   type Knoten = { "Node Type": string; "Relation Name"?: string; "Index Name"?: string; Filter?: string; Plans?: Knoten[] };
   const knoten = (k: Knoten): Knoten[] => [k, ...(k.Plans ?? []).flatMap(knoten)];
 
-  it("nutzt bei 10.000 Rechnungen mit Positionen und 20.000 Belegen mit Positionen die Trigramm-Indizes", async () => {
+  it("nutzt bei 10.000 Rechnungen mit Positionen und 20.000 Belegen mit Positionen und Text die Indizes", async () => {
     await sql.begin(async (tx) => {
       await tx`insert into invoices (id, status, issue_date, contact_id, buyer, seller, format, payment_term_days, due_date, intro, note)
         select md5('inv' || i)::uuid, 'draft', date '2020-01-01' + (i % 2000), null, jsonb_build_object('name', 'Kunde ' || (i % 500)), '{}'::jsonb, 'zugferd', 14,
@@ -177,8 +241,10 @@ describe.skipIf(!testDatabaseUrl)("Suche in Positionen und Texten (Postgres)", (
         from generate_series(1, 20000) i`;
       await tx`insert into document_splits (document_id, position, description, tax_rate, net, tax)
         select md5('doc' || i)::uuid, 1, 'Position ' || md5('d' || i), 1900, 100, 19 from generate_series(1, 20000) i`;
+      await tx`insert into file_texts (document_id, source, text)
+        select md5('doc' || i)::uuid, 'pdf-textebene', 'Rechnung Nr. ' || i || ' ' || repeat('Leistung ' || md5(i::text) || ' ', 20) from generate_series(1, 20000) i`;
     });
-    for (const tabelle of ["invoices", "invoice_lines", "documents", "document_splits"]) await sql.unsafe(`vacuum analyze ${tabelle}`);
+    for (const tabelle of ["invoices", "invoice_lines", "documents", "document_splits", "file_texts"]) await sql.unsafe(`vacuum analyze ${tabelle}`);
 
     const { rechnungenSearchParts } = await import("../modules/rechnungen/search.ts");
     const { belegeSearchParts } = await import("../modules/belege/search.ts");
@@ -194,12 +260,12 @@ describe.skipIf(!testDatabaseUrl)("Suche in Positionen und Texten (Postgres)", (
       const indizes = alle.map((k) => k["Index Name"]).filter(Boolean);
       // Teuer ist, jede Zeile einer großen Tabelle mit haben_unaccent zu prüfen. Ganz lesen ohne Filter (für einen Hash
       // Join über die gefundenen Ids) darf PostgreSQL, ebenso kleine Tabellen wie contacts.
-      const gross = ["invoices", "invoice_lines", "documents", "document_splits"];
+      const gross = ["invoices", "invoice_lines", "documents", "document_splits", "file_texts"];
       const seqScans = alle
         .filter((k) => k["Node Type"] === "Seq Scan" && gross.includes(k["Relation Name"] ?? "") && k.Filter?.includes("haben_unaccent"))
         .map((k) => k["Relation Name"]);
       if (name === "rechnungen") expect(indizes).toEqual(expect.arrayContaining(["invoice_lines_text_trgm_idx", "invoices_texte_trgm_idx"]));
-      else expect(indizes).toEqual(expect.arrayContaining(["document_splits_description_trgm_idx", "documents_note_trgm_idx"]));
+      else expect(indizes).toEqual(expect.arrayContaining(["document_splits_description_trgm_idx", "documents_note_trgm_idx", "file_texts_text_tsv_idx"]));
       expect({ name, seqScans }).toEqual({ name, seqScans: [] });
     }
   }, 120_000);
