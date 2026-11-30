@@ -179,9 +179,11 @@ export async function freigabeNachziehen(tx: Tx, documentId: string, books: Book
 
   // 1. Die Freigaben zum Ausführungsdatum zurücknehmen, in ihrem eigenen Monat: Sie deckten den Stand von vor diesem
   //    Ereignis. Rückwirkend gemindert wird dabei nichts — Aufhebung und neue Freigabe stehen am selben Tag. Die Freigaben
-  //    zum Rechnungsdatum (früher datiert) bleiben stehen; ihr Monat kann schon gemeldet sein.
+  //    zum Rechnungsdatum (früher datiert) bleiben stehen; ihr Monat kann schon gemeldet sein. Ebenso eine Freigabe nach
+  //    der Ausführung: Ein Ereignis nach ihr (etwa eine Aufhebung) hat sie an seinem Tag gebucht, sie gleicht dessen
+  //    Umbuchung im selben Monat aus und bleibt dort (#2202, wie bei § 13b in steuer13b-freigabe.ts)
   for (const freigabe of await offeneFreigaben(tx, doc.id)) {
-    if (freigabe.date >= am) await freigabeUmkehren(tx, books, doc.id, freigabe, freigabe.date);
+    if (freigabe.date === am) await freigabeUmkehren(tx, books, doc.id, freigabe, freigabe.date);
   }
 
   // 2. Vorkasse vor dem Rechnungsdatum: Der Ausgleich hat nichts gezogen, weil die Rechnung noch nicht vorlag

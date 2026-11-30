@@ -171,6 +171,17 @@ describe.skipIf(!testDatabaseUrl)("Vorsteuer nach Leistungsdatum: Zahlung vor de
       expect({ ...q, zw: await zw() }).toEqual({ journal: [0, 616, 0], nebenbuecher: [0, 616, 0], zw: 0 });
     });
 
+    // Zahlung nach der Leistung zuerst zugeordnet, die vor der Leistung danach (#2202): Vor der Ausführung ist die Vorsteuer
+    // nur abziehbar, soweit gezahlt (§ 15 Abs. 1 Satz 1 Nr. 1 Satz 3 UStG); die spätere Zahlung zählt dafür nicht mit
+    it(`${n} Zahlung vom Januar zuerst zugeordnet, dann die vom November: je die Hälfte im November und im Dezember`, async () => {
+      await firma({ journalAb: 2026, ...p });
+      const id = await beleg({ datum: "2026-11-02", von: "2026-12-01", bis: "2026-12-31", amounts: [{ taxRate: 1900, net: 3_240, tax: 616 }] });
+      await zahlung(id, -1_928, "2027-01-10");
+      await zahlung(id, -1_928, "2026-11-20");
+      const q = await beideQuellen(M([2026, 11], 3));
+      expect({ ...q, zw: await zw() }).toEqual({ journal: [308, 308, 0], nebenbuecher: [308, 308, 0], zw: 0 });
+    });
+
     // Vorkasse im Dezember, Rechnung im Januar: Kz 66 im Januar (UStAE 15.3 Abs. 1 Satz 2), in der EÜR bleibt die
     // gezahlte Vorsteuer Betriebsausgabe im Jahr der Zahlung (§ 11 Abs. 2 EStG)
     it(`${n} Zahlung im Dezember, Rechnung im Januar: Kz 66 im Januar, EÜR im Jahr der Zahlung`, async () => {

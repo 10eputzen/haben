@@ -87,7 +87,7 @@ export async function parkart(tx: Tx, documentId: string): Promise<"vorsteuer" |
 /**
  * Erledigter Betrag, der die Vorsteuer berichtigt: Zuordnungen, Verrechnungen und Kursdifferenzen, ohne ausgebuchtes
  * Skonto und ohne Kursdifferenzen vor `ausfuehrung` (sie ziehen nichts: Sie sind keine Zahlung, § 16 Abs. 6 UStG).
- * Mit `vor` nur Ausgleiche vor diesem Tag, an ihrem Wirktag (§ 13b, #2181: Was erst nach der Ausführung gezahlt ist, ist
+ * Mit `vor` nur Ausgleiche vor diesem Tag, an ihrem Wirktag (#2181, #2202: Was erst nach der Ausführung gezahlt ist, ist
  * keine Vorauszahlung, auch wenn es zuerst zugeordnet wurde). Vorzeichen wie in `settledOn` (Gutschrift positiv).
  */
 export async function steuerlichAusgeglichen(tx: Tx, documentId: string, ausfuehrung: string | null, vor: string | null = null): Promise<number> {
@@ -135,10 +135,11 @@ export async function ausfuehrungMitFreigabe(tx: Tx, documentId: string): Promis
  * fortgeschriebene Anteil auch dann, wenn ein Ausgleich vor dieser Umbuchung lag — der Saldo des Kontos ist die Wahrheit
  * über das, was noch offen ist.
  *
- * Die Freigabe zum Ausführungsdatum (`ausfuehrung`) zählt nicht mit: Sie steht schon ab dem Buchen im Journal, datiert
- * auf einen Tag, der noch kommen kann (#693), und eine Zahlung vor der Ausführung zöge ihren Anteil sonst ein zweites
- * Mal — bei Teilzahlungen mit negativem Vorzeichen. Alle anderen Buchungen zählen unabhängig vom Datum, auch die Freigabe
- * zum Rechnungsdatum vor einem Skonto zur Vorkasse und die Gegenbuchung einer Aufhebung nach dem Tag des Ausgleichs: Ein
+ * Buchungen ab dem Ausführungsdatum (`ausfuehrung`) zählen nicht mit, wie im Ziel (steuerlichAusgeglichen mit `vor`): die
+ * Freigabe zum Ausführungsdatum, die schon ab dem Buchen im Journal steht (#693) — eine Zahlung vor der Ausführung zöge
+ * ihren Anteil sonst ein zweites Mal —, und die Gegenbuchung einer Aufhebung nach der Ausführung, deren Zuordnung das Ziel
+ * weiter als gezahlt zählt (#2202). Alle Buchungen davor zählen unabhängig von ihrer Reihenfolge, auch die Freigabe zum
+ * Rechnungsdatum vor einem Skonto zur Vorkasse und die Gegenbuchung einer Aufhebung nach dem Tag des Ausgleichs: Ein
  * nachgereichter, älterer Auszug soll den Anteil nicht neu verteilen.
  *
  * Anders als zwischenkontoSaldo (vorsteuer-freigabe.ts) ohne die Buchung des Belegs und ohne Skonto, mit der Grundlage
@@ -157,7 +158,7 @@ async function bisherUmgebucht(tx: Tx, documentId: string, ausfuehrung: string |
          -- Beim Buchen schon freigegeben (#693): Der Ausgleich darf dieselbe Steuer nicht ein zweites Mal ziehen
          or (e.source_type = 'freigabe' and e.source_id = ${documentId}))
        -- Nur die Freigabe zum Ausführungsdatum trägt ein Datum, das noch kommen kann; alles andere zählt, auch nachgereicht
-       and not (e.source_type = 'freigabe' and ${ausfuehrung}::date is not null and e.date >= ${ausfuehrung}::date)
+       and (${ausfuehrung}::date is null or e.date < ${ausfuehrung}::date)
      group by l.tax_code`);
   return [...rows].flatMap((r) => {
     const rate = satzZumSchluessel(r.tax_code);
@@ -178,6 +179,9 @@ async function bisherUmgebucht(tx: Tx, documentId: string, ausfuehrung: string |
  * Freigabe: Eine Zahlung vor dem Rechnungsdatum wird schon zum Rechnungsdatum freigegeben, abziehbar wird die
  * ganze Steuer aber erst mit der Leistung. Eine Kursdifferenz vor der Ausführung zieht nichts.
  */
+/** Erledigter Betrag (Zahlung auf einen Beleg negativ, wie in `settledOn`), dem Betrag nach höchstens der Bruttobetrag */
+const bisZumBrutto = (gross: number, erledigt: number) => Math.sign(erledigt) * Math.min(Math.abs(gross), Math.abs(erledigt));
+
 export async function vorsteuerAnteile(
   tx: Tx,
   doc: { id: string; privateShare: Prozent },
@@ -200,7 +204,11 @@ export async function vorsteuerAnteile(
   // Trägt der Beleg Zeilen privatentnahme, steht deren Anteil schon beim Buchen nicht auf dem Zwischenkonto (#1975);
   // sonst gilt der Privatanteil in Prozent
   const privat = belegPrivat(doc.privateShare, (await entnahmeZeilen([doc.id], tx)).get(doc.id) ?? []);
-  const ziel = paidTaxShares(totals, (await steuerlichAusgeglichen(tx, doc.id, ausfuehrung)) + amount).map((s) => {
+  // Vor der Ausführung zählt nur, was vor ihr gezahlt ist, auch wenn eine spätere Zahlung zuerst zugeordnet wurde (#2202),
+  // und höchstens der Bruttobetrag: Eine falsche Zuordnung, die erst nach der Ausführung aufgehoben wird, bleibt bis dahin
+  // gezahlt (#782), die richtige kommt hinzu
+  const gezahlt = bisZumBrutto(totals.gross, (await steuerlichAusgeglichen(tx, doc.id, ausfuehrung, ausfuehrung)) + amount);
+  const ziel = paidTaxShares(totals, gezahlt).map((s) => {
     const gesamt = totals.taxes.find((t) => t.rate === s.rate);
     return {
       rate: s.rate,
