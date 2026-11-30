@@ -2,20 +2,22 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import {
   bankStand,
   type Data,
+  filterGesetzt,
   fortschrittArt,
+  fortschrittText,
   gezeigteKonten,
   leereListeText,
   naechsteSchritte,
   naechstenOffenenZiel,
   nextOpenAfter,
-  offenText,
 } from "./-bank-daten.ts";
 
 const bankRoute = getRouteApi("/_app/bank");
 
 /**
  * Fortschritt über der Umsatzliste (#1253), `sichtbar` die Umsätze der Zeilen (ohne Gebühr einer Zahlung): wie viele
- * Umsätze noch offen sind und „Nächsten offenen“; sind alle zugeordnet, der nächste Schritt.
+ * Umsätze noch offen sind (nicht im Filter „Offen“, dort stehen sie im Chip und im Zähler, #1974) und „Nächsten offenen“;
+ * sind alle zugeordnet, der nächste Schritt.
  */
 export function Fortschritt({ data, sichtbar, selectedId }: { data: Data; sichtbar: Data["transactions"]; selectedId: string | undefined }) {
   const search = bankRoute.useSearch();
@@ -44,9 +46,11 @@ export function Fortschritt({ data, sichtbar, selectedId }: { data: Data; sichtb
   }
   const naechster = nextOpenAfter(sichtbar, selectedId);
   const ziel = naechstenOffenenZiel(naechster, search.filter, search.suche);
+  const text = fortschrittText(search.filter, offen);
+  if (!text && !ziel) return null;
   return (
     <div className="tx-fortschritt" role="status">
-      <span className="small">{offenText(offen)}</span>
+      {text && <span className="small">{text}</span>}
       {ziel && (
         <Link to="/bank" search={{ ...search, ...ziel }} replace className="btn btn-sm" onClick={() => document.getElementById(`tx-${naechster}`)?.focus()}>
           Nächsten offenen
@@ -56,14 +60,24 @@ export function Fortschritt({ data, sichtbar, selectedId }: { data: Data; sichtb
   );
 }
 
-/** Text der leeren Liste */
-export function LeereListe({ data, filter }: { data: Data; filter: string }) {
+/** Text der leeren Liste; passt nach Filter oder Suche nichts, mit „Filter zurücksetzen“ (DESIGN.md › Filter über Listen) */
+export function LeereListe({ data }: { data: Data }) {
+  const search = bankRoute.useSearch();
+  const filter = search.filter ?? "offen";
   const { offen, hatUmsaetze } = bankStand(gezeigteKonten(data));
   const text = leereListeText(filter, data.transactions.length, offen, hatUmsaetze);
   return (
     text && (
       <p className="muted" style={{ margin: 0, padding: "16px 20px" }}>
         {text}
+        {hatUmsaetze && filterGesetzt(search.filter, search.suche) && (
+          <>
+            {" "}
+            <Link to="/bank" search={{ ...search, filter: undefined, suche: undefined, umsatz: undefined }}>
+              Filter zurücksetzen
+            </Link>
+          </>
+        )}
       </p>
     )
   );

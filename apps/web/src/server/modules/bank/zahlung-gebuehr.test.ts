@@ -342,7 +342,8 @@ describe.skipIf(!testDatabaseUrl)("Zahlung und Gebühr eines Zahlungsdienstleist
       const [review] = await sql`insert into bank_duplicate_reviews (transaction_id, original_transaction_id) values (${copy!.id}, ${original}) returning id`;
       await decideDuplicate(actor, { id: String(review!.id), decision: "duplicate", requestId: crypto.randomUUID() });
     }
-    expect((await bank.listAccounts()).find((a) => a.id === stripe.id)).toMatchObject({ openCount: 1 });
+    // „Alle“ zeigt Zahlung, Gebühr und beide Dubletten je in einer Zeile: Zur Referenz gibt es mehr als eine Zahlung (Zähler der Filterleiste, #1974)
+    expect((await bank.listAccounts()).find((a) => a.id === stripe.id)).toMatchObject({ openCount: 1, transactionCount: 4 });
 
     await gebuehr.allocatePaymentWithFee(actor, { transactionId: payment, target: { kind: "invoice", invoiceId: invoice.id }, amount: 5_950 });
 

@@ -8,13 +8,15 @@ import { getBankOverview } from "../../server/functions/bank.ts";
 import { isDialogOpen } from "../../components/ConfirmDialog.tsx";
 import { BestaetigenLeiste, useBestaetigen, useLeertasteMarkiert, ZeilenMarkierung } from "../../components/BankBestaetigen.tsx";
 import { BankSortierKopf } from "../../components/BankSortierKopf.tsx";
-import { type Data, gezeigteKonten, nextOpenAfter } from "./-bank-daten.ts";
+import { type Data, nextOpenAfter, UMSATZ_WOERTER } from "./-bank-daten.ts";
 import { Fortschritt, LeereListe } from "./-bank-fortschritt.tsx";
 import { AllocationPanel } from "./-bank-zuordnung.tsx";
 import { useFintsZustand } from "../../components/FintsAbruf.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import type { Kontokarte } from "../../lib/kontenkarten.ts";
-import { KontoVerbindenKopf, NameUndZweckDialog, SearchBox, useDateiImport } from "./-bank-konto.tsx";
+import { KontoVerbindenKopf, NameUndZweckDialog, useDateiImport } from "./-bank-konto.tsx";
+import { UMSATZ_SUCHE_MAX, UmsatzFilter } from "./-bank-filter.tsx";
+import { grenzeText, textInAdresse } from "../../components/ListenFilter.tsx";
 import { AmazonAbrufStatus, useAmazonAbruf } from "../../components/AmazonAbruf.tsx";
 import { amazonSpEingerichtetFn } from "../../server/functions/amazon.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
@@ -27,7 +29,8 @@ const searchSchema = z.object({
   /** Ein Konto oder „alle“ (#617) */
   konto: z.optional(z.union([z.uuid(), z.literal("alle")])),
   filter: z.optional(z.enum(["offen", "zugeordnet", "alle", "vorschlag"])),
-  suche: z.optional(z.string()),
+  /** Eine von Hand geschriebene Zahl (`?suche=2026`) gilt als Text */
+  suche: z.optional(textInAdresse(z.string())),
   umsatz: z.optional(z.uuid()),
   /** Sortierung der Umsatzliste: Spalte und Richtung (#681) */
   sort: z.optional(z.enum(["datum", "gegenpartei", "betrag", "status"])),
@@ -55,7 +58,7 @@ export const Route = createFileRoute("/_app/bank")({
         data: {
           konto: deps.konto,
           filter: deps.filter ?? "offen",
-          suche: deps.suche ?? "",
+          suche: (deps.suche ?? "").slice(0, UMSATZ_SUCHE_MAX),
           umsatz: deps.umsatz,
           sort: deps.sort ?? "datum",
           dir: deps.dir ?? "ab",
@@ -226,37 +229,17 @@ function UmsatzListe({
   // Spaltenkopf sortiert: erster Klick absteigend, derselbe Kopf nochmal dreht die Richtung (#681)
   const sortierung = search.sort ?? "datum";
   const richtung = search.dir ?? "ab";
-  const filter = search.filter ?? "offen";
   const selectedId = data.detail?.transaction.id;
-  // „Alle Konten“ zeigt die Umsätze aller Konten, etwa für „Alle anzeigen“ der Schnellsuche (#617)
-  const konto = data.allAccounts ? ("alle" as const) : (data.accountId ?? undefined);
-  const openCount = gezeigteKonten(data).reduce((sum, a) => sum + a.openCount, 0);
   const accountName = new Map(data.accounts.map((a) => [a.id, a.name]));
   return (
     <div className="grid-main">
       <section className="card" style={{ padding: "8px 0 12px" }} aria-label="Umsätze">
         <AbrufStand karte={karte} alle={data.allAccounts} hatVerbindungen={hatVerbindungen} abruf={abruf} dateiFuer={dateiFuer} />
-        <div className="tx-toolbar">
-          <div role="group" aria-label="Filter" className="tx-filter">
-            {(["alle", "offen", "zugeordnet", "vorschlag"] as const).map((f) => (
-              <Link
-                key={f}
-                to="/bank"
-                search={{ konto, filter: f, suche: search.suche, sort: search.sort, dir: search.dir }}
-                className={`chip${filter === f ? " active" : ""}`}
-                aria-current={filter === f ? "page" : undefined}
-              >
-                {f === "alle" ? "Alle" : f === "offen" ? `Offen · ${openCount}` : f === "zugeordnet" ? "Zugeordnet" : "Vorschlag"}
-              </Link>
-            ))}
-          </div>
-          {/* key: beim Kontowechsel leer neu aufsetzen, sonst trägt die Suche ins neue Konto */}
-          <SearchBox key={konto ?? ""} initial={search.suche ?? ""} />
-        </div>
+        <UmsatzFilter data={data} zeilen={zeilen.length} />
         <Fortschritt data={data} sichtbar={sichtbar} selectedId={selectedId} />
         <BestaetigenLeiste b={bestaetigen} />
         <BankSortierKopf sort={sortierung} dir={richtung} />
-        <LeereListe data={data} filter={filter} />
+        <LeereListe data={data} />
         {zeilen.map(({ umsatz: tx, gebuehr }) => (
           <div key={tx.id} className="tx-wrap">
             {bestaetigen.markierbar.length > 0 && <ZeilenMarkierung id={tx.id} b={bestaetigen} label={tx.counterpartyName || "Umsatz"} />}
@@ -289,6 +272,11 @@ function UmsatzListe({
             </Link>
           </div>
         ))}
+        {data.grenze && (
+          <p className="muted small" style={{ margin: 0, padding: "12px 20px 0" }}>
+            {grenzeText(data.transactions.length, data.grenze.treffer, UMSATZ_WOERTER)}
+          </p>
+        )}
       </section>
       {data.detail ? (
         <AllocationPanel

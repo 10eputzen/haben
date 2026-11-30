@@ -1375,7 +1375,8 @@ describe.skipIf(!testDatabaseUrl)("Bankabgleich (Postgres)", () => {
     ]);
     expect(await bank.openItems()).toEqual([]);
     const accounts = await bank.listAccounts();
-    expect(accounts[0]?.openCount).toBe(0);
+    // Zugeordnete Umsätze zählen weiter in der Zahl aller Umsätze (Zähler der Filterleiste)
+    expect(accounts[0]).toMatchObject({ openCount: 0, transactionCount: 2 });
   }, 30_000);
 
   it("Bestellnummer im Verwendungszweck: der Verkauf findet seine Rechnung, eine Gebühren-Gutschrift nicht, das Storno erbt die Nummer", async () => {

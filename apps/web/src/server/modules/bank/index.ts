@@ -45,7 +45,7 @@ export {
   protokolliereAmazonVersuch,
   uebernommeneAmazonSettlements,
 } from "./amazon-protokoll.ts";
-export { countOpenTransactions, listTransactions } from "./transaction-list.ts";
+export { countOpenTransactions, listTransactions, listenGrenze, UMSATZ_LISTENLIMIT } from "./transaction-list.ts";
 export { transactionDetail } from "./transaction-detail.ts";
 export { openItems } from "./offene-posten.ts";
 export { learnedDirectSuggestions } from "./learned-suggestions.ts";

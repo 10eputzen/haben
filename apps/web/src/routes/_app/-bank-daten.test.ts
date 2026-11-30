@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   bankStand,
   type Data,
+  filterGesetzt,
+  fortschrittText,
   type Detail,
   fortschrittArt,
   hatMarktplatzKonto,
@@ -12,6 +14,7 @@ import {
   offenText,
   type Posten,
   restAngebot,
+  umsatzZaehler,
 } from "./-bank-daten.ts";
 
 // Rechnung über 119,00 €, Korrektur über −23,80 €, der Kunde zahlt 95,20 € (#1398)
@@ -170,6 +173,51 @@ describe("Fortschritt und leere Liste (#1253)", () => {
 
   it("zeigt keinen Text, solange die Liste Umsätze hat", () => {
     expect(leereListeText("alle", 5, 0, true)).toBeNull();
+  });
+});
+
+describe("Filterleiste der Umsatzliste (#1974)", () => {
+  const konto = (id: string, transactionCount: number) => ({ id, transactionCount }) as unknown as Data["accounts"][number];
+  const accounts = [konto("giro", 10), konto("tagesgeld", 2)];
+  const ohneGrenze = { grenze: null, transactions: [] };
+
+  it("zählt die Zeilen der Liste von allen Umsätzen des gewählten Kontos", () => {
+    expect(umsatzZaehler({ allAccounts: false, accounts, accountId: "giro", ...ohneGrenze }, 10)).toBe("10 Umsätze");
+    expect(umsatzZaehler({ allAccounts: false, accounts, accountId: "giro", ...ohneGrenze }, 9)).toBe("9 von 10 Umsätzen");
+  });
+
+  it("zählt in „Alle Konten“ die Umsätze aller Konten", () => {
+    expect(umsatzZaehler({ allAccounts: true, accounts, accountId: null, ...ohneGrenze }, 3)).toBe("3 von 12 Umsätzen");
+  });
+
+  it("zählt an der Grenze der Liste Umsätze wie der Satz darunter: alle Treffer von allen Umsätzen, ohne Zahlung und Gebühr zusammenzufassen", () => {
+    const mitGebuehren = [{ id: "stripe", transactionCount: 511, transactionTotal: 1021 }] as unknown as Data["accounts"];
+    const stripe = { allAccounts: false, accounts: mitGebuehren, accountId: "stripe", transactions: Array.from({ length: 500 }) };
+    expect(umsatzZaehler({ ...stripe, grenze: { treffer: 1021 } }, 260)).toBe("1.021 Umsätze");
+    expect(umsatzZaehler({ ...stripe, grenze: { treffer: 1020 } }, 260)).toBe("1.020 von 1.021 Umsätzen");
+    // Unter der Grenze zählen die Zeilen
+    expect(umsatzZaehler({ ...stripe, ...ohneGrenze }, 260)).toBe("260 von 511 Umsätzen");
+  });
+
+  it("zählt im Filter „Vorschlag“ an der Grenze die geladenen Umsätze, wie der Satz „Angezeigt sind die ersten 500 Umsätze“", () => {
+    const mitGebuehren = [{ id: "stripe", transactionCount: 511, transactionTotal: 1021 }] as unknown as Data["accounts"];
+    const vorschlag = { allAccounts: false, accounts: mitGebuehren, accountId: "stripe", grenze: { treffer: null }, transactions: Array.from({ length: 500 }) };
+    expect(umsatzZaehler(vorschlag, 260)).toBe("500 von 1.021 Umsätzen");
+  });
+
+  it("nennt die offenen nicht noch einmal im Filter „Offen“, dort stehen sie schon im Chip und im Zähler", () => {
+    expect(fortschrittText(undefined, 9)).toBeNull();
+    expect(fortschrittText("offen", 9)).toBeNull();
+    expect(fortschrittText("alle", 9)).toBe("9 Umsätze noch offen");
+    expect(fortschrittText("zugeordnet", 1)).toBe("1 Umsatz noch offen");
+  });
+
+  it("hält „Offen“ ohne Suche für ungefiltert, wie die Seite ohne Adresse startet", () => {
+    expect(filterGesetzt(undefined, undefined)).toBe(false);
+    expect(filterGesetzt("offen", "")).toBe(false);
+    expect(filterGesetzt("offen", "Miete")).toBe(true);
+    expect(filterGesetzt("alle", undefined)).toBe(true);
+    expect(filterGesetzt("vorschlag", undefined)).toBe(true);
   });
 });
 

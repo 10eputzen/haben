@@ -63,9 +63,12 @@ test("Vorschläge markieren (Klick, Leertaste) und gemeinsam bestätigen", async
   await einrichten(page);
   await umsaetzeAnlegen();
 
-  // Fortschritt (#1253): drei Umsätze offen; „Nächsten offenen“ springt vom gewählten zum folgenden
+  // Fortschritt (#1253): drei Umsätze offen; im Filter „Offen“ steht die Zahl im Chip, nicht noch einmal über der Liste
+  // (#1974). „Nächsten offenen“ springt vom gewählten zum folgenden
+  const offenChip = (anzahl: number) => page.getByRole("group", { name: "Filter" }).getByRole("link", { name: `Offen · ${anzahl}`, exact: true });
   await gehe(page, "/bank");
-  await expect(page.getByText("3 Umsätze noch offen")).toBeVisible();
+  await expect(offenChip(3)).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText(/noch offen$/)).toHaveCount(0);
   await expect(page.locator(".tx-row.selected")).toContainText("Etwas anderes");
   await page.getByRole("link", { name: "Nächsten offenen" }).click();
   await expect(page.locator(".tx-row.selected")).toContainText("Reparatur vier");
@@ -73,7 +76,7 @@ test("Vorschläge markieren (Klick, Leertaste) und gemeinsam bestätigen", async
 
   // Suche mit nur einem Treffer im Filter „Offen“: Der Zähler gilt für alle, also führt der Knopf zurück zu allen offenen
   await gehe(page, "/bank?suche=Unbekannt");
-  await expect(page.getByText("3 Umsätze noch offen")).toBeVisible();
+  await expect(offenChip(3)).toBeVisible();
   await page.getByRole("link", { name: "Nächsten offenen" }).click();
   await expect(page).not.toHaveURL(/suche=/);
   // Das Suchfeld ist mit geleert, sonst setzte es die Suche kurz darauf wieder ein
@@ -122,7 +125,7 @@ test("Vorschläge markieren (Klick, Leertaste) und gemeinsam bestätigen", async
 
   // Ein Umsatz bleibt offen: Der gewählte ist der einzige, also gibt es keinen „nächsten“
   await gehe(page, "/bank");
-  await expect(page.getByText("1 Umsatz noch offen")).toBeVisible();
+  await expect(offenChip(1)).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Nächsten offenen" })).toHaveCount(0);
 
   // Alles zugeordnet: kein Zähler mehr, dafür der nächste Schritt

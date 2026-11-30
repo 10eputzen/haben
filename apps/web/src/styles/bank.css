@@ -40,20 +40,15 @@
 /* Hinweis zum gewählten Konto unter der Leiste, nur bei einem Status */
 .konto-hinweis { margin: 0; }
 
-/* Kopf der Liste: erste Zeile Stand des gewählten Kontos und sein Abruf, zweite Zeile Filter und Suche; am Handy
-   rollen die Filter seitlich in einer Zeile, die Suche steht darunter in voller Breite */
+/* Kopf der Liste: erste Zeile Stand des gewählten Kontos und sein Abruf, darunter die Filterleiste (`.tx-filter-zeile`) */
 .tx-stand { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; min-height: 40px; padding: 4px 12px 0 20px; }
 .tx-stand > .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tx-stand > .btn { margin-left: auto; }
 .tx-stand > .tx-stand-grund { order: 3; flex-basis: 100%; white-space: normal; }
-.tx-toolbar { flex-wrap: nowrap; justify-content: flex-start; gap: 12px; padding: 8px 20px 12px; }
-.tx-filter { display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.tx-filter > .chip { flex: none; min-height: 32px; padding: 0 12px; }
-.tx-toolbar > .search-box { flex: 1 1 160px; min-width: 160px; max-width: 280px; margin-left: auto; }
-@media (max-width: 760px) {
-  .tx-toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
-  .tx-filter { margin: 0 -20px; padding: 0 20px; }
-  .tx-toolbar > .search-box { flex: none; max-width: none; margin-left: 0; }
+/* Filter über Listen in der Karte der Umsätze (DESIGN.md › Kartenleiste der Konten); am Handy rollen die Chips bis an ihren Rand */
+.tx-filter-zeile { padding: 8px 20px 12px; }
+@media (max-width: 640px) {
+  .tx-filter-zeile .filter-leiste > .chip-row { flex-basis: calc(100% + 40px); margin: 0 -20px; padding: 0 20px; }
 }
 .nur-schmal { display: none; }
 

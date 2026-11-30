@@ -56,6 +56,15 @@ export function zaehlerText(gezeigt: number, gesamt: number, [einzahl, mehrzahl,
 }
 
 /**
+ * Satz unter einer Liste, die der Server begrenzt (Belege, Bank): „Angezeigt sind die ersten 500 von 1.234 Umsätzen.“;
+ * ohne bekannte Zahl der Treffer nur die Grenze
+ */
+export function grenzeText(gezeigt: number, treffer: number | null, [, mehrzahl, mehrzahlDativ = mehrzahl]: readonly [string, string, string?]): string {
+  const anzahl = treffer === null ? `${gezeigt} ${mehrzahl}` : `${gezeigt} von ${treffer.toLocaleString("de-DE")} ${mehrzahlDativ}`;
+  return `Angezeigt sind die ersten ${anzahl}. Suche und Filter finden auch die übrigen.`;
+}
+
+/**
  * Getippter Text, nachdem sich die Adresse geändert hat: Kam der neue Stand vom Feld selbst (`geschrieben`), bleibt
  * weiter Getipptes stehen; kam er von außen (Zurück, „Filter zurücksetzen“), gilt die Adresse, auch wenn das Feld
  * gerade noch auf die Pause wartet.

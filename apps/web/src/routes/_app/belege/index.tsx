@@ -5,7 +5,7 @@ import { ErrorBanner } from "../../../components/ErrorBanner.tsx";
 import { Status } from "../../../components/Status.tsx";
 import { DocumentUpload } from "../../../components/DocumentUpload.tsx";
 import { BelegFilterChips, BelegeLeer, belegZaehler, filterName } from "../../../components/BelegeFilter.tsx";
-import { FilterLeiste, FilterSuche, textInAdresse } from "../../../components/ListenFilter.tsx";
+import { FilterLeiste, FilterSuche, grenzeText, textInAdresse } from "../../../components/ListenFilter.tsx";
 import { BELEG_FILTER, BELEG_SPALTEN, BELEG_SUCHE_HOECHSTENS, RICHTUNGEN, sucheBelege } from "../../../lib/belegliste.ts";
 import { offenerEntwurf, suchziel } from "../../../lib/suchziel.ts";
 import { formatDateTime } from "../../../lib/format.ts";
@@ -196,7 +196,7 @@ function DocumentsPage() {
         )}
         {shown.length > 0 && documents.length < anzahl.treffer && (
           <p className="muted small" style={{ margin: "12px 0 0" }}>
-            Angezeigt sind die ersten {documents.length} von {anzahl.treffer.toLocaleString("de-DE")} Belegen. Suche und Filter finden auch die übrigen.
+            {grenzeText(documents.length, anzahl.treffer, ["Beleg", "Belege", "Belegen"])}
           </p>
         )}
       </section>

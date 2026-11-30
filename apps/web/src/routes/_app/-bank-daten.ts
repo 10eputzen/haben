@@ -1,5 +1,6 @@
 import { AUFLADUNG, type DirectBooking, type OffeneKorrektur, zahlungMitKorrektur, type ZahlungMitKorrektur } from "@haben/core";
 import { aufladungWahl, type KategorieWahl } from "../../components/KategorieFelder.tsx";
+import { zaehlerText } from "../../components/ListenFilter.tsx";
 import type { getBankOverview } from "../../server/functions/bank.ts";
 import { today as todayInGermany } from "../../server/today.ts";
 import type { AufzuhebendeZuordnung } from "../../components/ZuordnungAufheben.tsx";
@@ -162,6 +163,41 @@ export function gezeigteKonten(data: Pick<Data, "allAccounts" | "accounts" | "ac
 /** Offene Umsätze der Konten, wie am Filter „Offen“, und ob es überhaupt Umsätze gibt (ein leerer Auszug bringt keine) */
 export function bankStand(konten: readonly Pick<Data["accounts"][number], "openCount" | "hasTransactions">[]) {
   return { offen: konten.reduce((summe, konto) => summe + konto.openCount, 0), hatUmsaetze: konten.some((konto) => konto.hasTransactions) };
+}
+
+export const UMSATZ_WOERTER = ["Umsatz", "Umsätze", "Umsätzen"] as const;
+
+/**
+ * Zähler der Filterleiste (#1974): Zeilen der Liste von allen Umsätzen der gezeigten Konten. An der Grenze der Liste
+ * (`grenze` aus `listenGrenze`) zählt er wie der Satz darunter Umsätze, ohne Zahlung und Gebühr zusammenzufassen: alle
+ * Treffer oder, im Filter „Vorschlag“ ohne bekannte Zahl, die geladenen
+ */
+export function umsatzZaehler(
+  data: Pick<Data, "allAccounts" | "accounts" | "accountId" | "grenze"> & { transactions: readonly unknown[] },
+  zeilen: number,
+): string {
+  const konten = gezeigteKonten(data);
+  if (data.grenze)
+    return zaehlerText(
+      data.grenze.treffer ?? data.transactions.length,
+      konten.reduce((summe, konto) => summe + konto.transactionTotal, 0),
+      UMSATZ_WOERTER,
+    );
+  return zaehlerText(
+    zeilen,
+    konten.reduce((summe, konto) => summe + konto.transactionCount, 0),
+    UMSATZ_WOERTER,
+  );
+}
+
+/** Weicht die Liste vom Start der Seite ab (Filter „Offen“, keine Suche)? Dann bietet die leere Liste „Filter zurücksetzen“ */
+export function filterGesetzt(filter: string | undefined, suche: string | undefined): boolean {
+  return (filter ?? "offen") !== "offen" || Boolean(suche);
+}
+
+/** Zahl der offenen über der Liste (#1253), nicht im Filter „Offen“: Dort steht sie schon im Chip und im Zähler der Filterleiste */
+export function fortschrittText(filter: string | undefined, offen: number): string | null {
+  return (filter ?? "offen") === "offen" ? null : offenText(offen);
 }
 
 /** Zähler über der Umsatzliste (#1253); die Zahl ist die am Filter „Offen“ */
