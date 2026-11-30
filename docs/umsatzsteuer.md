@@ -81,7 +81,7 @@ Ein Jahr ohne eigene Einstellung übernimmt die des Vorjahres; ganz ohne Einstel
 
 ### Was die Einstellung ändert
 
-- **Seite und Auswahl:** Die Auswahl **Zeitraum** zeigt Monate oder Quartale, je nach Einstellung. Ein Quartal hat die Adresse `/umsatzsteuer/2026-Q3`.
+- **Seite und Auswahl:** Die Auswahl **Zeitraum** rechts im Kopf zeigt Monate oder Quartale, je nach Einstellung; ‹ und › daneben blättern um einen Monat bzw. ein Quartal. Ein Quartal hat die Adresse `/umsatzsteuer/2026-Q3`.
 - **Kennzahlen:** Ein Quartal umfasst die Buchungen seiner drei Monate. Die Bemessungsgrundlagen schneidet Haben einmal für das Quartal auf volle Euro ab, nicht je Monat.
 - **ELSTER:** Im Feld Zeitraum steht der Schlüssel aus dem ERiC-Schema, `01` bis `12` für die Monate, `41` bis `44` für die Quartale.
 - **Fälligkeit und Fristen:** der 10. nach Ablauf des Zeitraums (§ 18 Abs. 1 UStG), beim Quartal also der 10. April, Juli, Oktober und Januar.

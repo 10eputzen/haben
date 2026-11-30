@@ -4,7 +4,8 @@ import { z } from "zod";
 import { getAusschuettungen } from "../../server/functions/ausschuettung.ts";
 import styles from "../../styles/auswertungen.css?url";
 import { EricHinweis } from "../../components/EricHinweis.tsx";
-import { Field } from "../../components/Field.tsx";
+import { JahrAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
+import { jahrSchritt, naheJahre } from "../../lib/jahre.ts";
 import { NeueAusschuettung } from "./-ausschuettungen-neu.tsx";
 import { AusschuettungCard } from "./-ausschuettungen-teile.tsx";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
@@ -20,8 +21,8 @@ export const Route = createFileRoute("/_app/ausschuettungen")({
 function AusschuettungenPage() {
   const data = Route.useLoaderData();
   const navigate = useNavigate();
-  const thisYear = currentYear();
-  const years = [...new Set([data.year, thisYear, thisYear - 1, thisYear - 2])].sort((a, b) => b - a);
+  const zurueck = jahrSchritt(data.year, -1);
+  const vor = jahrSchritt(data.year, 1);
   return (
     <>
       <div className="page-head">
@@ -29,17 +30,15 @@ function AusschuettungenPage() {
           <div className="eyebrow">{menueGruppe("/ausschuettungen")}</div>
           <h1>Ausschüttungen {data.year}</h1>
         </div>
-        <Field label="Jahr">
-          {(control) => (
-            <select {...control} value={data.year} onChange={(e) => navigate({ to: "/ausschuettungen", search: { jahr: Number(e.target.value) } })}>
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <div className="actions">
+          <Zeitraumwahl
+            label="Jahr wählen"
+            zurueck={zurueck ? { label: zurueck.label, link: { to: "/ausschuettungen", search: { jahr: zurueck.jahr } } } : null}
+            vor={vor ? { label: vor.label, link: { to: "/ausschuettungen", search: { jahr: vor.jahr } } } : null}
+          >
+            <JahrAuswahl jahr={data.year} jahre={naheJahre(data.year)} onWahl={(jahr) => void navigate({ to: "/ausschuettungen", search: { jahr } })} />
+          </Zeitraumwahl>
+        </div>
       </div>
       {isKapitalgesellschaft(data.rechtsform) ? (
         <div className="stack" style={{ gap: 24 }}>

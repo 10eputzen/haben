@@ -1,4 +1,4 @@
-import { computeUstva, formatDecimal, formatEuro, parseEuro, parsePeriodKey, periodKey, periodLabel } from "@haben/core";
+import { computeUstva, formatDecimal, formatEuro, parseEuro, parsePeriodKey, periodKey, periodLabel, type VatPeriod } from "@haben/core";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon } from "../../../components/Icon.tsx";
@@ -10,13 +10,14 @@ import { formatLongDate } from "../../../lib/format.ts";
 import { getVatPeriod } from "../../../server/functions/vat.ts";
 import type { Notice } from "../../../lib/use-action.ts";
 import { usePruefungBeimSpeichern } from "./-zeitraum-pruefung.ts";
-import { Field } from "../../../components/Field.tsx";
 import type { Aufklappen } from "../../../components/firma/EinklappAbschnitt.tsx";
 import type { PageData } from "./-zeitraum-quellen.tsx";
 import { type FieldKey, KennzahlenTabelle } from "./-zeitraum-kennzahlen.tsx";
 import { AbgabeSpalte, anmeldbar, useVoranmeldungAktionen, ZeitraumAblauf } from "./-zeitraum-abgabe.tsx";
 import { ZeitraumHinweise } from "./-zeitraum-hinweise.tsx";
-import { useFokusUeberWechsel } from "../../../lib/use-fokus-ueber-wechsel.ts";
+import { Field } from "../../../components/Field.tsx";
+import { ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { zeitraumSchritt } from "../../../lib/jahre.ts";
 import { useFokusNachSperre } from "../../../lib/use-fokus-nach-sperre.ts";
 
 export const Route = createFileRoute("/_app/umsatzsteuer/$zeitraum")({
@@ -85,11 +86,35 @@ function describe(figures: Record<FieldKey, number>): string {
   return `${parts.slice(0, -1).join(", ")} und ${parts.at(-1)}`;
 }
 
+/**
+ * Zeitraum im Seitenkopf; die Pfeile blättern um einen Monat bzw. ein Quartal, auch über die Liste hinaus. Die Seite
+ * entsteht beim Wechsel neu, Auswahl und Pfeil behalten dabei den Fokus
+ */
+function ZeitraumImKopf({ period, periods }: { period: VatPeriod; periods: VatPeriod[] }) {
+  const navigate = useNavigate();
+  const zeitraum = { jahr: period.year, code: period.month };
+  const zurueck = zeitraumSchritt(zeitraum, -1);
+  const vor = zeitraumSchritt(zeitraum, 1);
+  const ziel = (z: { jahr: number; code: number }) => periodKey({ year: z.jahr, month: z.code });
+  return (
+    <Zeitraumwahl
+      label="Zeitraum wählen"
+      fokus="umsatzsteuer-zeitraum"
+      zurueck={zurueck ? { label: zurueck.label, link: { to: "/umsatzsteuer/$zeitraum", params: { zeitraum: ziel(zurueck.ziel) } } } : null}
+      vor={vor ? { label: vor.label, link: { to: "/umsatzsteuer/$zeitraum", params: { zeitraum: ziel(vor.ziel) } } } : null}
+    >
+      <ZeitraumAuswahl
+        label="Zeitraum"
+        wert={periodKey(period)}
+        optionen={periods.map((option) => ({ value: periodKey(option), label: periodLabel(option) }))}
+        onWahl={(key) => void navigate({ to: "/umsatzsteuer/$zeitraum", params: { zeitraum: key } })}
+      />
+    </Zeitraumwahl>
+  );
+}
+
 function VatPeriodPage() {
   const data = Route.useLoaderData();
-  const navigate = useNavigate();
-  // Die Auswahl behält beim Wechsel den Fokus, obwohl die Seite neu entsteht
-  const auswahl = useFokusUeberWechsel<HTMLSelectElement>("umsatzsteuer-zeitraum");
   const key = periodKey(data.period);
   // Meldungen überleben das Neuaufsetzen des Formulars nach dem Speichern; die Seite entsteht je Zeitraum neu
   const [notice, setNotice] = useState<Notice>(null);
@@ -121,25 +146,9 @@ function VatPeriodPage() {
             />
           </div>
         </div>
-        <Field label="Zeitraum">
-          {(control) => (
-            <select
-              {...control}
-              ref={auswahl.ref}
-              value={key}
-              onChange={(event) => {
-                auswahl.merken();
-                void navigate({ to: "/umsatzsteuer/$zeitraum", params: { zeitraum: event.target.value } });
-              }}
-            >
-              {options.map((option) => (
-                <option key={periodKey(option)} value={periodKey(option)}>
-                  {periodLabel(option)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <div className="actions">
+          <ZeitraumImKopf period={data.period} periods={options} />
+        </div>
       </div>
 
       <ZeitraumHinweise data={data} />

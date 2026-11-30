@@ -346,6 +346,63 @@ test.describe("Handy", () => {
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeFocused();
   });
+
+  test.describe("mit Touch", () => {
+    test.use({ hasTouch: true, isMobile: true });
+
+    test("Zeitraumwahl bei 320 px: Monat, Zeitraum und Jahr stehen ganz in der Auswahl, die Pfeile bleiben 44 px breit (#2112)", async ({ page }) => {
+      const jahr = currentYear();
+      // September ist der längste Monatsname, „Ganzes Jahr“ der längste Zeitraum in Konten, Kontenblatt und BWA
+      for (const path of [
+        `/buchungen?jahr=${jahr}&monat=9`,
+        `/lohn?jahr=${jahr}&monat=9`,
+        `/konten?jahr=${jahr}&zeitraum=m9`,
+        `/auswertungen/bwa?jahr=${jahr}&zeitraum=m9`,
+        `/konten?jahr=${jahr}&zeitraum=jahr`,
+        `/konten/1200?jahr=${jahr}&zeitraum=jahr`,
+        `/auswertungen/bwa?jahr=${jahr}&zeitraum=jahr`,
+      ]) {
+        await open(page, path);
+        await page.evaluate(() => document.fonts.ready);
+        const wahl = page.locator(".page-head .zeitraum-wahl");
+        // Breite des gewählten Texts gegen den Platz zwischen den Innenabständen (rechts liegt der Pfeil der Auswahl)
+        const zuKnapp = await wahl.locator("select").evaluateAll((felder) =>
+          (felder as HTMLSelectElement[]).flatMap((feld) => {
+            const stil = getComputedStyle(feld);
+            const kontext = document.createElement("canvas").getContext("2d")!;
+            kontext.font = stil.font;
+            const text = feld.options[feld.selectedIndex]!.text;
+            const breite = Math.ceil(kontext.measureText(text).width);
+            const platz = feld.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight);
+            return breite > platz ? [`${text}: ${breite} px Text, ${platz} px Platz`] : [];
+          }),
+        );
+        expect(zuKnapp, path).toEqual([]);
+        for (const pfeil of await wahl.getByRole("link").all()) expect((await pfeil.boundingBox())?.width, path).toBeGreaterThanOrEqual(44);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
+      }
+    });
+
+    test("Zeitraumwahl bei 320 px: Das Jahr weicht auch neben einem langen freien Zeitraum im Kontenblatt nicht (#2112)", async ({ page }) => {
+      const jahr = currentYear();
+      // Von–bis aus der BWA ist die längste Option; ohne Pfeile bleibt ihr Platz, das gesperrte Jahr muss trotzdem ganz stehen
+      await open(page, `/konten/1200?von=${jahr}-03-01&bis=${jahr}-05-15`);
+      await page.evaluate(() => document.fonts.ready);
+      const feld = page.locator(".page-head .zeitraum-wahl").getByRole("combobox", { name: "Jahr", exact: true });
+      await expect(feld).toBeDisabled();
+      const { breite, platz } = await feld.evaluate((element) => {
+        const auswahl = element as HTMLSelectElement;
+        const stil = getComputedStyle(auswahl);
+        const kontext = document.createElement("canvas").getContext("2d")!;
+        kontext.font = stil.font;
+        return {
+          breite: Math.ceil(kontext.measureText(auswahl.options[auswahl.selectedIndex]!.text).width),
+          platz: auswahl.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight),
+        };
+      });
+      expect(platz, `${jahr}: ${breite} px Text`).toBeGreaterThanOrEqual(breite);
+    });
+  });
 });
 
 test("Sprunglink führt zum Inhalt, Seitenwechsel per Tastatur setzt den Fokus auf den Inhalt", async ({ page }) => {

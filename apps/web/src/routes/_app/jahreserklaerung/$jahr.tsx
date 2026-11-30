@@ -13,7 +13,6 @@ import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { getAnnualReturns, saveIncomeTaxInputs } from "../../../server/functions/annual.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { ScrollTable } from "../../../components/ScrollTable.tsx";
-import { Field } from "../../../components/Field.tsx";
 import { Block } from "../../../components/jahreserklaerung/Block.tsx";
 import { ErklaerteZeilen } from "../../../components/jahreserklaerung/ErklaerteZeilen.tsx";
 import { Amount, ErsatzBlock, EstFehler, KinderBlock, VorsorgeBlock, centsText, sumOf, sumText } from "../../../components/jahreserklaerung/EstAngaben.tsx";
@@ -23,7 +22,8 @@ import { Row } from "../../../components/jahreserklaerung/Row.tsx";
 import type { Data } from "../../../components/jahreserklaerung/typen.ts";
 import { SubmitPanel } from "./-jahr-senden.tsx";
 import { EuerSection, History, Issues, sperrgrund, UstSection } from "./-jahr-teile.tsx";
-import { useFokusUeberWechsel } from "../../../lib/use-fokus-ueber-wechsel.ts";
+import { JahrAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { jahrSchritt } from "../../../lib/jahre.ts";
 
 export const Route = createFileRoute("/_app/jahreserklaerung/$jahr")({
   loader: ({ params }) => {
@@ -38,8 +38,8 @@ export const Route = createFileRoute("/_app/jahreserklaerung/$jahr")({
 function AnnualPage() {
   const data = Route.useLoaderData();
   const navigate = useNavigate();
-  // Die Auswahl behält beim Wechsel den Fokus, obwohl die Seite neu entsteht
-  const auswahl = useFokusUeberWechsel<HTMLSelectElement>("jahreserklaerung-jahr");
+  const zurueck = jahrSchritt(data.year, -1);
+  const vor = jahrSchritt(data.year, 1);
   // GmbH und UG: Körperschaftsteuer statt Einkommensteuer, Bilanz statt EÜR; hier bleibt die Umsatzsteuer
   const gesellschaft = isKapitalgesellschaft(data.rechtsform);
 
@@ -50,25 +50,20 @@ function AnnualPage() {
           <div className="eyebrow">Jahreserklärung</div>
           <h1>Steuerjahr {data.year}</h1>
         </div>
-        <Field label="Jahr">
-          {(control) => (
-            <select
-              {...control}
-              ref={auswahl.ref}
-              value={data.year}
-              onChange={(e) => {
-                auswahl.merken();
-                void navigate({ to: "/jahreserklaerung/$jahr", params: { jahr: e.target.value } });
-              }}
-            >
-              {(data.years.includes(data.year) ? data.years : [data.year, ...data.years]).map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <div className="actions">
+          <Zeitraumwahl
+            label="Jahr wählen"
+            fokus="jahreserklaerung-jahr"
+            zurueck={zurueck ? { label: zurueck.label, link: { to: "/jahreserklaerung/$jahr", params: { jahr: String(zurueck.jahr) } } } : null}
+            vor={vor ? { label: vor.label, link: { to: "/jahreserklaerung/$jahr", params: { jahr: String(vor.jahr) } } } : null}
+          >
+            <JahrAuswahl
+              jahr={data.year}
+              jahre={data.years.includes(data.year) ? data.years : [data.year, ...data.years]}
+              onWahl={(jahr) => void navigate({ to: "/jahreserklaerung/$jahr", params: { jahr: String(jahr) } })}
+            />
+          </Zeitraumwahl>
+        </div>
       </div>
 
       {data.mode === "simuliert" && <EricHinweis />}

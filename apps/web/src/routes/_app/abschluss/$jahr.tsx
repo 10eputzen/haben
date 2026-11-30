@@ -1,4 +1,3 @@
-import { currentYear } from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -16,8 +15,8 @@ import { useAction } from "../../../lib/use-action.ts";
 import { closeYearFn, getJahresabschluss } from "../../../server/functions/abschluss.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
-import { Field } from "../../../components/Field.tsx";
-import { useFokusUeberWechsel } from "../../../lib/use-fokus-ueber-wechsel.ts";
+import { JahrAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { jahrSchritt, naheJahre } from "../../../lib/jahre.ts";
 
 export const Route = createFileRoute("/_app/abschluss/$jahr")({
   loader: ({ params }) => {
@@ -35,10 +34,8 @@ type Kapitalgesellschaft = Extract<Data, { kapitalgesellschaft: true }>;
 function AbschlussPage() {
   const data = Route.useLoaderData();
   const navigate = useNavigate();
-  // Die Auswahl behält beim Wechsel den Fokus, obwohl die Seite neu entsteht
-  const auswahl = useFokusUeberWechsel<HTMLSelectElement>("abschluss-jahr");
-  const thisYear = currentYear();
-  const years = [...new Set([data.year, thisYear, thisYear - 1, thisYear - 2])].sort((a, b) => b - a);
+  const zurueck = jahrSchritt(data.year, -1);
+  const vor = jahrSchritt(data.year, 1);
   return (
     <>
       <div className="page-head">
@@ -46,25 +43,20 @@ function AbschlussPage() {
           <div className="eyebrow">Jahresabschluss</div>
           <h1>Geschäftsjahr {data.year}</h1>
         </div>
-        <Field label="Jahr">
-          {(control) => (
-            <select
-              {...control}
-              ref={auswahl.ref}
-              value={data.year}
-              onChange={(e) => {
-                auswahl.merken();
-                void navigate({ to: "/abschluss/$jahr", params: { jahr: e.target.value } });
-              }}
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <div className="actions">
+          <Zeitraumwahl
+            label="Jahr wählen"
+            fokus="abschluss-jahr"
+            zurueck={zurueck ? { label: zurueck.label, link: { to: "/abschluss/$jahr", params: { jahr: String(zurueck.jahr) } } } : null}
+            vor={vor ? { label: vor.label, link: { to: "/abschluss/$jahr", params: { jahr: String(vor.jahr) } } } : null}
+          >
+            <JahrAuswahl
+              jahr={data.year}
+              jahre={naheJahre(data.year)}
+              onWahl={(jahr) => void navigate({ to: "/abschluss/$jahr", params: { jahr: String(jahr) } })}
+            />
+          </Zeitraumwahl>
+        </div>
       </div>
       {data.kapitalgesellschaft ? (
         <Report data={data} />

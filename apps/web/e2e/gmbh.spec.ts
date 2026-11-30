@@ -1458,7 +1458,7 @@ test("BWA der GmbH nach DATEV-Form 01: Forderungsverlust neutral, Zeile bis zum 
   await go(`/auswertungen?jahr=${year}`);
   await page.getByRole("link", { name: "BWA", exact: true }).click();
   await expect(page).toHaveURL(/\/auswertungen\/bwa/);
-  await page.getByLabel("Zeitraum").selectOption("jahr");
+  await page.getByLabel("Zeitraum", { exact: true }).selectOption("jahr");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`BWA ${year}`);
   await expect(page.getByRole("heading", { name: "Kurzfristige Erfolgsrechnung" })).toBeVisible();
   await expect(page.getByText("Eigene Auswertung von Haben nach dem Aufbau der DATEV-Form 01")).toBeVisible();
@@ -1502,7 +1502,7 @@ test("BWA der GmbH nach DATEV-Form 01: Forderungsverlust neutral, Zeile bis zum 
   await link.click();
   await expect(page).toHaveURL(new RegExp(`/konten/6930\\?.*von=${year}-01-01`));
   await expect(page.getByRole("heading", { level: 1 })).toContainText("6930");
-  await expect(page.getByLabel("Zeitraum")).toHaveValue("frei");
+  await expect(page.getByLabel("Zeitraum", { exact: true })).toHaveValue("frei");
   await expect(page.getByRole("table").filter({ hasText: "Forderungsausfall Kunde Ostwind" })).toBeVisible();
 });
 

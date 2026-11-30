@@ -9,6 +9,8 @@ import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { getSaldenliste } from "../../../server/functions/ledger.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
+import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { artZuCode, codeZuArt, zeitraumSchritt } from "../../../lib/jahre.ts";
 
 const search = z.object({
   jahr: z.optional(z.int()),
@@ -38,11 +40,38 @@ function Kpi({ label, value, hint, children }: { label: string; value: number; h
   );
 }
 
+const ZEITRAUM_OPTIONEN = ZEITRAEUME.map(([value, label]) => ({ value, label }));
+
+/**
+ * Zeitraum und Jahr im Seitenkopf; die Pfeile blättern um den gewählten Zeitraum, ein Jahr, ein Quartal oder einen Monat,
+ * auch über den Jahreswechsel
+ */
+function ZeitraumImKopf({ jahr, zeitraum, jahre }: { jahr: number; zeitraum: string; jahre: number[] }) {
+  const navigate = useNavigate();
+  const jetzt = { jahr, code: artZuCode(zeitraum) };
+  const zurueck = zeitraumSchritt(jetzt, -1);
+  const vor = zeitraumSchritt(jetzt, 1);
+  return (
+    <Zeitraumwahl
+      label="Zeitraum wählen"
+      zurueck={zurueck ? { label: zurueck.label, link: { to: "/konten", search: { jahr: zurueck.ziel.jahr, zeitraum: codeZuArt(zurueck.ziel.code) } } } : null}
+      vor={vor ? { label: vor.label, link: { to: "/konten", search: { jahr: vor.ziel.jahr, zeitraum: codeZuArt(vor.ziel.code) } } } : null}
+    >
+      <ZeitraumAuswahl
+        label="Zeitraum"
+        wert={zeitraum}
+        optionen={ZEITRAUM_OPTIONEN}
+        onWahl={(z) => void navigate({ to: "/konten", search: { jahr, zeitraum: z } })}
+      />
+      <JahrAuswahl jahr={jahr} jahre={jahre} onWahl={(j) => void navigate({ to: "/konten", search: { jahr: j, zeitraum } })} />
+    </Zeitraumwahl>
+  );
+}
+
 function KontenPage() {
   const data = Route.useLoaderData();
   const inhaber = Route.useRouteContext().user.role === "inhaber";
   const deps = Route.useSearch();
-  const navigate = useNavigate();
   const year = Number(data.from.slice(0, 4));
   const zeitraum = deps.zeitraum ?? "jahr";
   const [query, setQuery] = useState("");
@@ -73,29 +102,8 @@ function KontenPage() {
           <div className="eyebrow">{menueGruppe("/konten", inhaber)}</div>
           <h1>Konten {year}</h1>
         </div>
-        <div className="actions" style={{ alignItems: "end", flexWrap: "wrap" }}>
-          <Field label="Jahr">
-            {(control) => (
-              <select {...control} value={year} onChange={(e) => navigate({ to: "/konten", search: { jahr: Number(e.target.value), zeitraum } })}>
-                {years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field label="Zeitraum">
-            {(control) => (
-              <select {...control} value={zeitraum} onChange={(e) => navigate({ to: "/konten", search: { jahr: year, zeitraum: e.target.value } })}>
-                {ZEITRAEUME.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+        <div className="actions">
+          <ZeitraumImKopf jahr={year} zeitraum={zeitraum} jahre={years} />
           <a className="btn" href={`/api/konten/${year}?zeitraum=${zeitraum}`}>
             CSV
           </a>

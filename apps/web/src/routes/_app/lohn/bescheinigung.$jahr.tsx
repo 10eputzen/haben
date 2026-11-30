@@ -11,7 +11,8 @@ import { formatDate, formatLongDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { getLstb, stornoLstbFn, submitLstbFn, vermerkeLstbFn } from "../../../server/functions/lstb.ts";
 import { Field } from "../../../components/Field.tsx";
-import { useFokusUeberWechsel } from "../../../lib/use-fokus-ueber-wechsel.ts";
+import { JahrAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { jahrSchritt, naheJahre } from "../../../lib/jahre.ts";
 
 /*
  * Personal › Lohnsteuerbescheinigung (§ 41b EStG): je Mitarbeiter und Jahr die Werte aus den festgeschriebenen
@@ -49,10 +50,8 @@ const zahl = (tausendstel: number) => (tausendstel / 1000).toLocaleString("de-DE
 function LstbPage() {
   const data = Route.useLoaderData();
   const navigate = useNavigate();
-  // Die Auswahl behält beim Wechsel den Fokus, obwohl die Seite neu entsteht
-  const auswahl = useFokusUeberWechsel<HTMLSelectElement>("lstb-jahr");
-  const dieses = Number(data.heute.slice(0, 4));
-  const jahre = [...new Set([data.year, dieses, dieses - 1])].sort((a, b) => b - a);
+  const zurueck = jahrSchritt(data.year, -1);
+  const vor = jahrSchritt(data.year, 1);
   return (
     <>
       <div className="page-head">
@@ -60,25 +59,20 @@ function LstbPage() {
           <div className="eyebrow">Personal › Lohnsteuerbescheinigung</div>
           <h1>Lohnsteuerbescheinigungen {data.year}</h1>
         </div>
-        <Field label="Jahr">
-          {(control) => (
-            <select
-              {...control}
-              ref={auswahl.ref}
-              value={data.year}
-              onChange={(e) => {
-                auswahl.merken();
-                void navigate({ to: "/lohn/bescheinigung/$jahr", params: { jahr: e.target.value } });
-              }}
-            >
-              {jahre.map((j) => (
-                <option key={j} value={j}>
-                  {j}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <div className="actions">
+          <Zeitraumwahl
+            label="Jahr wählen"
+            fokus="lstb-jahr"
+            zurueck={zurueck ? { label: zurueck.label, link: { to: "/lohn/bescheinigung/$jahr", params: { jahr: String(zurueck.jahr) } } } : null}
+            vor={vor ? { label: vor.label, link: { to: "/lohn/bescheinigung/$jahr", params: { jahr: String(vor.jahr) } } } : null}
+          >
+            <JahrAuswahl
+              jahr={data.year}
+              jahre={naheJahre(data.year, Number(data.heute.slice(0, 4)))}
+              onWahl={(jahr) => void navigate({ to: "/lohn/bescheinigung/$jahr", params: { jahr: String(jahr) } })}
+            />
+          </Zeitraumwahl>
+        </div>
       </div>
       <div className="stack" style={{ gap: 24 }}>
         {data.mode === "simuliert" && !data.ohneSchnittstelle && <EricHinweis />}

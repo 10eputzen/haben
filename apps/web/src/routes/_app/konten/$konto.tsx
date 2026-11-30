@@ -8,7 +8,8 @@ import { formatDate } from "../../../lib/format.ts";
 import { useZielzeile, zielzeile } from "../../../lib/use-zielzeile.ts";
 import { getKontenblatt } from "../../../server/functions/ledger.ts";
 import styles from "../../../styles/auswertungen.css?url";
-import { Field } from "../../../components/Field.tsx";
+import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { artZuCode, codeZuArt, naheJahre, zeitraumSchritt } from "../../../lib/jahre.ts";
 
 const datum = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/));
 
@@ -67,12 +68,45 @@ function SourceLink({
   return <>{label}</>;
 }
 
+/**
+ * Zeitraum und Jahr im Seitenkopf wie in der Saldenliste; die Pfeile blättern um den gewählten Zeitraum. Ein freier
+ * Zeitraum aus der BWA (von–bis) steht als eigene Option da, ohne Pfeile und Jahr; wer einen anderen wählt, verlässt ihn
+ */
+function ZeitraumImKopf({ konto, jahr, zeitraum, vonBis }: { konto: string; jahr: number; zeitraum: string; vonBis: { von: string; bis: string } | null }) {
+  const navigate = useNavigate();
+  const jetzt = { jahr, code: artZuCode(zeitraum) };
+  const zurueck = vonBis ? null : zeitraumSchritt(jetzt, -1);
+  const vor = vonBis ? null : zeitraumSchritt(jetzt, 1);
+  const ziel = (z: { jahr: number; code: number }) => ({ jahr: z.jahr, zeitraum: codeZuArt(z.code) });
+  const optionen = ZEITRAEUME.map(([value, label]) => ({ value, label }));
+  if (vonBis) optionen.push({ value: "frei", label: `${formatDate(vonBis.von)}–${formatDate(vonBis.bis)}` });
+  return (
+    <Zeitraumwahl
+      label="Zeitraum wählen"
+      zurueck={zurueck ? { label: zurueck.label, link: { to: "/konten/$konto", params: { konto }, search: ziel(zurueck.ziel) } } : null}
+      vor={vor ? { label: vor.label, link: { to: "/konten/$konto", params: { konto }, search: ziel(vor.ziel) } } : null}
+    >
+      <ZeitraumAuswahl
+        label="Zeitraum"
+        wert={zeitraum}
+        optionen={optionen}
+        onWahl={(z) => void navigate({ to: "/konten/$konto", params: { konto }, search: { jahr, zeitraum: z } })}
+      />
+      <JahrAuswahl
+        jahr={jahr}
+        jahre={naheJahre(jahr)}
+        disabled={vonBis !== null}
+        onWahl={(j) => void navigate({ to: "/konten/$konto", params: { konto }, search: { jahr: j, zeitraum } })}
+      />
+    </Zeitraumwahl>
+  );
+}
+
 function KontenblattPage() {
   const rolle = Route.useRouteContext().user.role;
   const data = Route.useLoaderData();
   const { konto } = Route.useParams();
   const deps = Route.useSearch();
-  const navigate = useNavigate();
   const year = Number(data.from.slice(0, 4));
   const vonBis = deps.von && deps.bis ? { von: deps.von, bis: deps.bis } : null;
   const zeitraum = vonBis ? "frei" : (deps.zeitraum ?? "jahr");
@@ -109,27 +143,8 @@ function KontenblattPage() {
             <span className="mono">{konto}</span> {data.name}
           </h1>
         </div>
-        <div className="actions" style={{ alignItems: "end" }}>
-          <Field label="Zeitraum">
-            {(control) => (
-              <select
-                {...control}
-                value={zeitraum}
-                onChange={(e) => navigate({ to: "/konten/$konto", params: { konto }, search: { jahr: year, zeitraum: e.target.value } })}
-              >
-                {ZEITRAEUME.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-                {vonBis && (
-                  <option value="frei">
-                    {formatDate(vonBis.von)}–{formatDate(vonBis.bis)}
-                  </option>
-                )}
-              </select>
-            )}
-          </Field>
+        <div className="actions">
+          <ZeitraumImKopf konto={konto} jahr={year} zeitraum={zeitraum} vonBis={vonBis} />
           <a
             className="btn"
             href={vonBis ? `/api/konten/${year}?von=${vonBis.von}&bis=${vonBis.bis}&konto=${konto}` : `/api/konten/${year}?zeitraum=${zeitraum}&konto=${konto}`}

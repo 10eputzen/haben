@@ -275,6 +275,81 @@ test("Monat im Journal am schmalen Handy (320 px): Monat und Jahr stehen ganz in
   expect(zuKnapp).toEqual([]);
 });
 
+test("Konten: Die Pfeile blättern um den gewählten Zeitraum, auch über den Jahreswechsel (#2112)", async ({ page }) => {
+  const kopf = page.locator(".page-head");
+  const wahl = kopf.getByRole("navigation", { name: "Zeitraum wählen" });
+  await gehe(page, `/konten?jahr=${YEAR}&zeitraum=m1`);
+  await wahl.getByRole("link", { name: `Vormonat Dezember ${YEAR - 1}` }).click();
+  await expect(kopf.getByRole("heading", { level: 1 })).toHaveText(`Konten ${YEAR - 1}`);
+  await expect(wahl.getByLabel("Zeitraum", { exact: true })).toHaveValue("m12");
+  await wahl.getByLabel("Zeitraum", { exact: true }).selectOption("q4");
+  await wahl.getByRole("link", { name: `Folgequartal 1. Quartal ${YEAR}` }).click();
+  await expect(wahl.getByLabel("Zeitraum", { exact: true })).toHaveValue("q1");
+  await expect(wahl.getByLabel("Jahr", { exact: true })).toHaveValue(String(YEAR));
+  await wahl.getByLabel("Zeitraum", { exact: true }).selectOption("jahr");
+  await expect(wahl.getByRole("link", { name: `Vorjahr ${YEAR - 1}` })).toHaveAttribute("href", `/konten?jahr=${YEAR - 1}&zeitraum=jahr`);
+});
+
+test("Jahreserklärung: Auswahl und Pfeil wechseln das Jahr, der Pfeil behält über den Neuaufbau der Seite den Fokus (#2112)", async ({ page }) => {
+  const kopf = page.locator(".page-head");
+  const wahl = kopf.getByRole("navigation", { name: "Jahr wählen" });
+  await gehe(page, `/jahreserklaerung/${YEAR - 1}`);
+  await wahl.getByRole("link", { name: `Vorjahr ${YEAR - 2}` }).focus();
+  await page.keyboard.press("Enter");
+  await expect(kopf.getByRole("heading", { level: 1 })).toHaveText(`Steuerjahr ${YEAR - 2}`);
+  await expect(wahl.getByRole("link", { name: `Vorjahr ${YEAR - 3}` })).toBeFocused();
+  await wahl.getByLabel("Jahr", { exact: true }).selectOption(String(YEAR - 1));
+  await expect(kopf.getByRole("heading", { level: 1 })).toHaveText(`Steuerjahr ${YEAR - 1}`);
+  await expect(page).toHaveURL(new RegExp(`/jahreserklaerung/${YEAR - 1}$`));
+
+  // Ohne Wechsel merkt sich die Seite nichts: Auswahl öffnen und schließen, Pfeil in neuem Tab, dann über das Menü
+  // weg und zurück, und der Fokus steht nicht auf Auswahl oder Pfeil
+  const menue = page.getByRole("navigation", { name: "Hauptnavigation" });
+  await wahl.getByLabel("Jahr", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  const neuerTab = page.context().waitForEvent("page");
+  await wahl.getByRole("link", { name: `Vorjahr ${YEAR - 2}` }).click({ modifiers: ["ControlOrMeta"] });
+  await (await neuerTab).close();
+  await menue.getByRole("link", { name: "Konten" }).click();
+  await expect(page).toHaveURL(/\/konten/);
+  await menue.getByRole("link", { name: "Jahreserklärung" }).click();
+  await expect(kopf.getByRole("heading", { level: 1 })).toHaveText(/^Steuerjahr/);
+  await expect(wahl.getByLabel("Jahr", { exact: true })).not.toBeFocused();
+  await expect(wahl.getByRole("link", { name: /^Vorjahr/ })).not.toBeFocused();
+});
+
+test("Archiv, Kontenblatt, Lohnsteuer-Anmeldung: Pfeile behalten die Filter und blättern um den gezeigten Zeitraum (#2112)", async ({ page }) => {
+  // Archiv: Das Jahr gilt für die Ansicht, die Filter bleiben, die Seite der Liste beginnt von vorn
+  await gehe(page, `/archiv?ansicht=buchungen&jahr=${YEAR - 1}&ohneBeleg=true&seite=1`);
+  const archiv = page.getByRole("navigation", { name: "Jahr wählen" });
+  await expect(archiv.getByRole("link", { name: `Vorjahr ${YEAR - 2}` })).toHaveAttribute("href", `/archiv?ansicht=buchungen&jahr=${YEAR - 2}&ohneBeleg=true`);
+  await expect(archiv.getByLabel("Jahr", { exact: true })).toHaveValue(String(YEAR - 1));
+
+  // Kontenblatt: Zeitraum und Jahr wie in der Saldenliste
+  await gehe(page, `/konten/1200?jahr=${YEAR}&zeitraum=q1`);
+  const blatt = page.locator(".page-head").getByRole("navigation", { name: "Zeitraum wählen" });
+  await expect(blatt.getByRole("link", { name: `Vorquartal 4. Quartal ${YEAR - 1}` })).toHaveAttribute("href", `/konten/1200?jahr=${YEAR - 1}&zeitraum=q4`);
+  await blatt.getByLabel("Jahr", { exact: true }).selectOption(String(YEAR - 1));
+  await expect(page).toHaveURL(new RegExp(`jahr=${YEAR - 1}&zeitraum=q1`));
+
+  // Lohnsteuer-Anmeldung: Das Kalenderjahr blättert um ein Jahr
+  await gehe(page, `/lohn/anmeldung/${YEAR}`);
+  await expect(page.locator(".page-head").getByRole("link", { name: `Vorjahr ${YEAR - 1}` })).toHaveAttribute("href", `/lohn/anmeldung/${YEAR - 1}`);
+});
+
+test("Kontenblatt mit freiem Zeitraum aus der BWA: ohne Pfeile, das Jahr gesperrt; ein anderer Zeitraum blättert wieder (#2112)", async ({ page }) => {
+  await gehe(page, `/konten/1200?von=${YEAR}-03-01&bis=${YEAR}-05-15`);
+  const blatt = page.locator(".page-head").getByRole("navigation", { name: "Zeitraum wählen" });
+  await expect(blatt.getByLabel("Zeitraum", { exact: true })).toHaveValue("frei");
+  await expect(blatt.getByRole("link")).toHaveCount(0);
+  await expect(blatt.getByLabel("Jahr", { exact: true })).toBeDisabled();
+
+  await blatt.getByLabel("Zeitraum", { exact: true }).selectOption("q2");
+  await expect(page).toHaveURL(new RegExp(`/konten/1200\\?jahr=${YEAR}&zeitraum=q2$`));
+  await expect(blatt.getByRole("link", { name: `Folgequartal 3. Quartal ${YEAR}` })).toBeVisible();
+  await expect(blatt.getByLabel("Jahr", { exact: true })).toBeEnabled();
+});
+
 test("Jahres- und Monatswechsel enden an den Grenzen der gültigen Jahre", async ({ page }) => {
   await page.goto("/auswertungen?jahr=2000");
   await expect(page.getByRole("link", { name: "Folgejahr 2001" })).toBeVisible();

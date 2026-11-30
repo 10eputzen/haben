@@ -1561,8 +1561,17 @@ summary { cursor: pointer; min-height: 24px; }
 /* Jahr und Zeitraum der Seite im Seitenkopf (`Zeitraumwahl`, DESIGN.md › Seitenkopf); am Handy beim Seitenkopf */
 .zeitraum-wahl { display: flex; align-items: center; gap: 4px; }
 .zeitraum-wahl-leer { flex: none; width: var(--control-h); }
-/* Schmales Handy: Monat und Jahr des Journals passen neben den Pfeilen nur mit weniger Innenabstand ganz hinein (320 px, auch mit 44px-Pfeilen) */
-@media (max-width: 400px) { .zeitraum-wahl select { padding-inline: 8px 28px; background-position: right 10px center; } }
+/* Schmales Handy: Monat bzw. Zeitraum und Jahr passen neben den Pfeilen nur mit weniger Innenabstand ganz hinein, bei 320 px
+   auch mit 44px-Pfeilen und der größeren Schrift am Touchgerät. Die Pfeile rücken dafür ohne Abstand an die Auswahl, ihre
+   Fläche hat das Symbol ohnehin in der Mitte */
+@media (max-width: 400px) {
+  .zeitraum-wahl { gap: 0; }
+  .zeitraum-wahl > .field + .field { margin-left: 4px; }
+  /* Das Jahr steht als letzte Auswahl vor dem rechten Pfeil (oder seinem leeren Platz) und weicht nie, die Pfeile bleiben
+     44px breit; fehlt Platz, wird der Zeitraum davor schmaler, „September“ passt dann noch */
+  .zeitraum-wahl > .field:nth-last-child(2), .zeitraum-wahl > .btn { flex-shrink: 0; }
+  .zeitraum-wahl select { padding-inline: 8px 20px; background-position: right 4px center; }
+}
 
 /* Schalter im Formular (`Optionsfelder`): Optionsfelder nebeneinander statt Chips */
 .optionsfelder { margin: 0; padding: 0; border: 0; min-width: 0; }

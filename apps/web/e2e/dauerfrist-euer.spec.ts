@@ -130,6 +130,23 @@ test("Zeitraum per Tastatur wechseln: Die Auswahl behält über den Neuaufbau de
   }
 });
 
+test("Zeitraum mit den Pfeilen blättern: Der Pfeil behält über den Neuaufbau der Seite den Fokus (#2112)", async () => {
+  await page.goto("/umsatzsteuer/2026-12");
+  await page.waitForLoadState("networkidle");
+  const wahl = page.locator(".page-head").getByRole("navigation", { name: "Zeitraum wählen" });
+  const titel = page.getByRole("heading", { level: 1 });
+  // Über den Rand der Auswahl hinaus: Die Pfeile blättern um einen Monat, auch in Monate ohne Voranmeldung
+  await wahl.getByRole("link", { name: "Folgemonat Januar 2027" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(titel).toHaveText("Januar 2027");
+  await expect(wahl.getByRole("link", { name: "Folgemonat Februar 2027" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(titel).toHaveText("Februar 2027");
+  await wahl.getByRole("link", { name: "Vormonat Januar 2027" }).click();
+  await expect(titel).toHaveText("Januar 2027");
+  await expect(wahl.getByLabel("Zeitraum", { exact: true })).toHaveValue("2027-01");
+});
+
 test("Fristen und Zeitraum stehen offen, wenn der Wechsel auf einen Zeitraum führt, der nicht zur Einstellung passt", async () => {
   // Ab Oktober vierteljährlich, der gesendete Dezember bleibt monatlich und passt nicht mehr dazu
   await sql`insert into vat_frequencies (year, from_month, frequency) values (2026, 10, 'vierteljaehrlich')`;

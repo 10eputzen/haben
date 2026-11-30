@@ -2,6 +2,7 @@ import {
   BESCHAEFTIGUNGSARTEN,
   formatEuro,
   LSTA_TURNUS_LABEL,
+  lstaKey,
   lstaLabel,
   monatsname,
   parseLstaKey,
@@ -9,6 +10,7 @@ import {
   type Jahresteile,
   type LstaKennzahlen,
   type LstaTurnus,
+  type LstaZeitraum,
 } from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -22,7 +24,8 @@ import { formatDate, formatDateTime, formatLongDate } from "../../../lib/format.
 import { useAction } from "../../../lib/use-action.ts";
 import { getLsta, saveLstaTurnusFn, submitLstaFn } from "../../../server/functions/lsta.ts";
 import { Field } from "../../../components/Field.tsx";
-import { useFokusUeberWechsel } from "../../../lib/use-fokus-ueber-wechsel.ts";
+import { ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { zeitraumSchritt } from "../../../lib/jahre.ts";
 
 export const Route = createFileRoute("/_app/lohn/anmeldung/$zeitraum")({
   loader: ({ params }) => {
@@ -36,12 +39,36 @@ export const Route = createFileRoute("/_app/lohn/anmeldung/$zeitraum")({
 
 type Data = Awaited<ReturnType<typeof getLsta>>;
 
+/**
+ * Zeitraum im Seitenkopf; die Pfeile blättern um einen Monat, ein Quartal oder ein Kalenderjahr, auch über die Liste
+ * hinaus. Die Seite entsteht beim Wechsel neu, Auswahl und Pfeil behalten dabei den Fokus
+ */
+function ZeitraumImKopf({ zeitraum, optionen }: { zeitraum: LstaZeitraum; optionen: { value: string; label: string }[] }) {
+  const navigate = useNavigate();
+  const jetzt = { jahr: zeitraum.year, code: zeitraum.zeitraum };
+  const zurueck = zeitraumSchritt(jetzt, -1);
+  const vor = zeitraumSchritt(jetzt, 1);
+  const ziel = (z: { jahr: number; code: number }) => lstaKey({ year: z.jahr, zeitraum: z.code });
+  return (
+    <Zeitraumwahl
+      label="Zeitraum wählen"
+      fokus="lsta-zeitraum"
+      zurueck={zurueck ? { label: zurueck.label, link: { to: "/lohn/anmeldung/$zeitraum", params: { zeitraum: ziel(zurueck.ziel) } } } : null}
+      vor={vor ? { label: vor.label, link: { to: "/lohn/anmeldung/$zeitraum", params: { zeitraum: ziel(vor.ziel) } } } : null}
+    >
+      <ZeitraumAuswahl
+        label="Zeitraum"
+        wert={lstaKey(zeitraum)}
+        optionen={optionen}
+        onWahl={(key) => void navigate({ to: "/lohn/anmeldung/$zeitraum", params: { zeitraum: key } })}
+      />
+    </Zeitraumwahl>
+  );
+}
+
 /** Lohnsteuer-Anmeldung eines Zeitraums (§ 41a EStG): Kennzahlen aus den festgeschriebenen Abrechnungen, Senden, Verlauf */
 function LstaPage() {
   const data = Route.useLoaderData();
-  const navigate = useNavigate();
-  // Die Auswahl behält beim Wechsel den Fokus, obwohl die Seite neu entsteht
-  const auswahl = useFokusUeberWechsel<HTMLSelectElement>("lsta-zeitraum");
   const options = data.zeitraeume.some((z) => z.key === data.key) ? data.zeitraeume : [...data.zeitraeume, { ...data.zeitraum, key: data.key }];
 
   return (
@@ -51,25 +78,9 @@ function LstaPage() {
           <div className="eyebrow">Personal › Lohnsteuer-Anmeldung</div>
           <h1>{data.label}</h1>
         </div>
-        <Field label="Zeitraum">
-          {(control) => (
-            <select
-              {...control}
-              ref={auswahl.ref}
-              value={data.key}
-              onChange={(event) => {
-                auswahl.merken();
-                void navigate({ to: "/lohn/anmeldung/$zeitraum", params: { zeitraum: event.target.value } });
-              }}
-            >
-              {options.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {lstaLabel(option)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <div className="actions">
+          <ZeitraumImKopf zeitraum={data.zeitraum} optionen={options.map((option) => ({ value: option.key, label: lstaLabel(option) }))} />
+        </div>
       </div>
 
       {data.mode === "simuliert" && <EricHinweis />}

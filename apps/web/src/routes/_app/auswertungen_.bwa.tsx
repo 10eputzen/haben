@@ -24,7 +24,8 @@ import { JOURNAL_SOURCE, ZEITRAEUME } from "../../components/Ledger.tsx";
 import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { siehtSeite } from "../../lib/rollen.ts";
-import { ERSTES_JAHR, LETZTES_JAHR } from "../../lib/jahre.ts";
+import { artZuCode, codeZuArt, ERSTES_JAHR, LETZTES_JAHR, naheJahre, zeitraumSchritt } from "../../lib/jahre.ts";
+import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
 import { getBwa, getBwaKonten, getBwaWarum, getBwaZeile } from "../../server/functions/bwa.ts";
 import type { BwaGruppe, BwaVorgang } from "../../server/modules/auswertungen/index.ts";
 import styles from "../../styles/auswertungen.css?url";
@@ -109,7 +110,7 @@ function BwaPage() {
           </div>
           <h1>BWA {zeitraumText(zeitraum)}</h1>
         </div>
-        <ZeitraumWahl jahr={jahr} art={art} zeitraum={zeitraum} vergleich={vergleich} neu={neu} />
+        <ZeitraumImKopf jahr={jahr} art={art} zeitraum={zeitraum} vergleich={vergleich} neu={neu} leer={suche.leer} />
       </div>
 
       {art === "frei" && (
@@ -177,56 +178,56 @@ function BwaPage() {
   );
 }
 
-function ZeitraumWahl({
+const ZEITRAUM_OPTIONEN = [...ZEITRAEUME.map(([value, label]) => ({ value, label })), { value: "frei", label: "Von–bis" }];
+
+/**
+ * Zeitraum und Jahr im Seitenkopf (`Zeitraumwahl`), die Pfeile blättern um den gewählten Zeitraum, auch über den
+ * Jahreswechsel; „Von–bis“ hat keine Pfeile, das Jahr ist dann gesperrt. Der Vergleich daneben steht wie sie ohne
+ * sichtbaren Feldnamen; seine Werte („Vorjahreszeitraum“, „Kein Vergleich“) sagen, worum es geht
+ */
+function ZeitraumImKopf({
   jahr,
   art,
   zeitraum,
   vergleich,
   neu,
+  leer,
 }: {
   jahr: number;
   art: string;
   zeitraum: Zeitraum;
   vergleich: Vergleich;
   neu: (s: Partial<Suche>) => void;
+  leer: Suche["leer"];
 }) {
-  const jahre = Array.from({ length: LETZTES_JAHR - ERSTES_JAHR + 1 }, (_, i) => LETZTES_JAHR - i).filter((j) => j <= currentYear() + 1);
+  const frei = art === "frei";
+  const jetzt = { jahr, code: artZuCode(art) };
+  const zurueck = frei ? null : zeitraumSchritt(jetzt, -1);
+  const vor = frei ? null : zeitraumSchritt(jetzt, 1);
+  // Wie `neu`: Vergleich und „Leere Zeilen“ bleiben, die aufgeklappte Zeile gehört zum alten Zeitraum
+  const ziel = (z: { jahr: number; code: number }) => ({ jahr: z.jahr, zeitraum: codeZuArt(z.code), vergleich, leer });
   return (
-    <div className="actions" style={{ alignItems: "end", flexWrap: "wrap" }}>
-      <Field label="Jahr">
-        {(control) => (
-          <select {...control} value={jahr} onChange={(e) => neu({ jahr: Number(e.target.value), zeile: undefined })} disabled={art === "frei"}>
-            {jahre.map((j) => (
-              <option key={j} value={j}>
-                {j}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <Field label="Zeitraum">
-        {(control) => (
-          <select
-            {...control}
-            value={art}
-            onChange={(e) =>
-              neu(
-                e.target.value === "frei"
-                  ? { zeitraum: "frei", von: zeitraum.von, bis: zeitraum.bis, zeile: undefined }
-                  : { zeitraum: e.target.value, von: undefined, bis: undefined, zeile: undefined },
-              )
-            }
-          >
-            {ZEITRAEUME.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-            <option value="frei">Von–bis</option>
-          </select>
-        )}
-      </Field>
-      <Field label="Vergleich">
+    <div className="actions">
+      <Zeitraumwahl
+        label="Zeitraum wählen"
+        zurueck={zurueck ? { label: zurueck.label, link: { to: "/auswertungen/bwa", search: ziel(zurueck.ziel) } } : null}
+        vor={vor ? { label: vor.label, link: { to: "/auswertungen/bwa", search: ziel(vor.ziel) } } : null}
+      >
+        <ZeitraumAuswahl
+          label="Zeitraum"
+          wert={art}
+          optionen={ZEITRAUM_OPTIONEN}
+          onWahl={(wert) =>
+            neu(
+              wert === "frei"
+                ? { zeitraum: "frei", von: zeitraum.von, bis: zeitraum.bis, zeile: undefined }
+                : { zeitraum: wert, von: undefined, bis: undefined, zeile: undefined },
+            )
+          }
+        />
+        <JahrAuswahl jahr={jahr} jahre={naheJahre(jahr)} disabled={frei} onWahl={(j) => neu({ jahr: j, zeile: undefined })} />
+      </Zeitraumwahl>
+      <Field label="Vergleich" hideLabel>
         {(control) => (
           <select {...control} value={vergleich} onChange={(e) => neu({ vergleich: e.target.value as Vergleich })}>
             {VERGLEICHE.map(([value, label]) => (

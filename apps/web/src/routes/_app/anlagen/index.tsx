@@ -1,5 +1,5 @@
 import { currentYear, ASSET_KINDS, ASSET_METHODS, formatEuro, isKapitalgesellschaft } from "@haben/core";
-import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { z } from "zod/mini";
@@ -11,9 +11,11 @@ import { bookDepreciationFn, getAssets } from "../../../server/functions/assets.
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { Status } from "../../../components/Status.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
+import { JahrAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { ERSTES_JAHR, LETZTES_JAHR, jahrSchritt } from "../../../lib/jahre.ts";
 
 export const Route = createFileRoute("/_app/anlagen/")({
-  validateSearch: z.object({ jahr: z.optional(z.int().check(z.minimum(2000), z.maximum(2100))) }),
+  validateSearch: z.object({ jahr: z.optional(z.int().check(z.minimum(ERSTES_JAHR), z.maximum(LETZTES_JAHR))) }),
   loaderDeps: ({ search }) => ({ year: search.jahr ?? currentYear() }),
   loader: ({ deps }) => getAssets({ data: deps.year }),
   head: () => ({ meta: [{ title: "Anlagen · Haben" }] }),
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/_app/anlagen/")({
 function AssetsPage() {
   const data = Route.useLoaderData();
   const router = useRouter();
+  const navigate = useNavigate();
   const book = useServerFn(bookDepreciationFn);
   const [confirming, setConfirming] = useState(false);
   const { busy, notice, setNotice, run } = useAction();
@@ -30,6 +33,8 @@ function AssetsPage() {
   // Private Kfz-Nutzung und EÜR gibt es nur im Einzelunternehmen; in GmbH und UG ist die Privatnutzung Arbeitslohn
   const person = !isKapitalgesellschaft(Route.useRouteContext().rechtsform);
 
+  const zurueck = jahrSchritt(year, -1);
+  const vor = jahrSchritt(year, 1);
   // Jahre, in denen es Anlagen gibt, und das aktuelle
   const years = [...new Set([currentYear(), year, ...assets.flatMap((a) => a.schedule.map((r) => r.year)).filter((y) => y <= currentYear() + 1)])].sort(
     (a, b) => b - a,
@@ -53,6 +58,13 @@ function AssetsPage() {
           <h1>Anlagen {year}</h1>
         </div>
         <div className="actions">
+          <Zeitraumwahl
+            label="Jahr wählen"
+            zurueck={zurueck ? { label: zurueck.label, link: { to: "/anlagen", search: { jahr: zurueck.jahr } } } : null}
+            vor={vor ? { label: vor.label, link: { to: "/anlagen", search: { jahr: vor.jahr } } } : null}
+          >
+            <JahrAuswahl jahr={year} jahre={years} onWahl={(jahr) => void navigate({ to: "/anlagen", search: { jahr } })} />
+          </Zeitraumwahl>
           <Link to="/csv-import" search={{ art: "anlagen" }} className="btn">
             CSV importieren
           </Link>
@@ -70,23 +82,6 @@ function AssetsPage() {
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Das Anlagenverzeichnis führt die Anschaffungen, die du über mehrere Jahre abschreibst.
       </p>
-
-      {years.length > 1 && (
-        <nav className="filter-row" aria-label="Jahr wählen">
-          {years.map((y) => (
-            <Link
-              key={y}
-              to="/anlagen"
-              activeProps={{}}
-              search={{ jahr: y }}
-              className={y === year ? "chip active" : "chip"}
-              aria-current={y === year ? "page" : undefined}
-            >
-              {y}
-            </Link>
-          ))}
-        </nav>
-      )}
 
       <ConfirmDialog open={confirming} title={`AfA ${year} buchen?`} confirmLabel="AfA buchen" onConfirm={bookNow} onClose={() => setConfirming(false)}>
         <p>

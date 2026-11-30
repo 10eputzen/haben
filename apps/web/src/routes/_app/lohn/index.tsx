@@ -10,6 +10,8 @@ import { useAction } from "../../../lib/use-action.ts";
 import { abrechnenFn, getLohn } from "../../../server/functions/lohn.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
+import { JahrAuswahl, MonatAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { naheJahre, zeitraumSchritt } from "../../../lib/jahre.ts";
 import { Icon } from "../../../components/Icon.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 
@@ -30,37 +32,23 @@ export const Route = createFileRoute("/_app/lohn/")({
 type Data = Awaited<ReturnType<typeof getLohn>>;
 type Zeile = Data["monat"]["zeilen"][number];
 
-const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-
+/** Monat im Seitenkopf: Monat und Jahr zur Auswahl, die Pfeile blättern nach Monaten, auch über den Jahreswechsel */
 function MonatWahl({ data }: { data: Data }) {
   const navigate = useNavigate();
-  const dieses = currentYear();
-  const jahre = [...new Set([data.monat.year, dieses, dieses - 1])].sort((a, b) => b - a);
+  const zeitraum = { jahr: data.monat.year, code: data.monat.month };
+  const zurueck = zeitraumSchritt(zeitraum, -1);
+  const vor = zeitraumSchritt(zeitraum, 1);
   const gehe = (jahr: number, monat: number) => navigate({ to: "/lohn", search: { jahr, monat } });
   return (
     <div className="actions">
-      <Field label="Monat">
-        {(control) => (
-          <select {...control} value={data.monat.month} onChange={(e) => gehe(data.monat.year, Number(e.target.value))}>
-            {MONATE.map((m, i) => (
-              <option key={m} value={i + 1}>
-                {m}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <Field label="Jahr">
-        {(control) => (
-          <select {...control} value={data.monat.year} onChange={(e) => gehe(Number(e.target.value), data.monat.month)}>
-            {jahre.map((j) => (
-              <option key={j} value={j}>
-                {j}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
+      <Zeitraumwahl
+        label="Monat wählen"
+        zurueck={zurueck ? { label: zurueck.label, link: { to: "/lohn", search: { jahr: zurueck.ziel.jahr, monat: zurueck.ziel.code } } } : null}
+        vor={vor ? { label: vor.label, link: { to: "/lohn", search: { jahr: vor.ziel.jahr, monat: vor.ziel.code } } } : null}
+      >
+        <MonatAuswahl monat={data.monat.month} onWahl={(monat) => void gehe(data.monat.year, monat)} />
+        <JahrAuswahl jahr={data.monat.year} jahre={naheJahre(data.monat.year)} onWahl={(jahr) => void gehe(jahr, data.monat.month)} />
+      </Zeitraumwahl>
     </div>
   );
 }

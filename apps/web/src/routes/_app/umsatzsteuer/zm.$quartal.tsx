@@ -1,4 +1,4 @@
-import { formatEuro, parsePeriodKey, periodKey, periodLabel, ZM_ART_LABEL, zmEuro } from "@haben/core";
+import { formatEuro, parsePeriodKey, periodKey, periodLabel, type VatPeriod, ZM_ART_LABEL, zmEuro } from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ElsterSubmit } from "../../../components/ElsterSubmit.tsx";
@@ -9,9 +9,9 @@ import { ELSTER_KIND_LABEL, elsterNotice, type ElsterKind } from "../../../lib/e
 import { formatDate, formatDateTime, formatLongDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { getZm, submitZmMeldung } from "../../../server/functions/zm.ts";
-import { Field } from "../../../components/Field.tsx";
 import { ZmBestaetigung } from "../../../components/umsatzsteuer/ZmBestaetigung.tsx";
-import { useFokusUeberWechsel } from "../../../lib/use-fokus-ueber-wechsel.ts";
+import { ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { zeitraumSchritt } from "../../../lib/jahre.ts";
 
 export const Route = createFileRoute("/_app/umsatzsteuer/zm/$quartal")({
   loader: ({ params }) => {
@@ -26,12 +26,33 @@ export const Route = createFileRoute("/_app/umsatzsteuer/zm/$quartal")({
 type Data = Awaited<ReturnType<typeof getZm>>;
 type Zeile = Data["zeilen"][number];
 
+/** Quartal im Seitenkopf; die Pfeile blättern um ein Quartal, die Seite entsteht beim Wechsel neu, Auswahl und Pfeil behalten den Fokus */
+function QuartalImKopf({ period, quartale }: { period: VatPeriod; quartale: VatPeriod[] }) {
+  const navigate = useNavigate();
+  const zeitraum = { jahr: period.year, code: period.month };
+  const zurueck = zeitraumSchritt(zeitraum, -1);
+  const vor = zeitraumSchritt(zeitraum, 1);
+  const ziel = (z: { jahr: number; code: number }) => periodKey({ year: z.jahr, month: z.code });
+  return (
+    <Zeitraumwahl
+      label="Quartal wählen"
+      fokus="zm-quartal"
+      zurueck={zurueck ? { label: zurueck.label, link: { to: "/umsatzsteuer/zm/$quartal", params: { quartal: ziel(zurueck.ziel) } } } : null}
+      vor={vor ? { label: vor.label, link: { to: "/umsatzsteuer/zm/$quartal", params: { quartal: ziel(vor.ziel) } } } : null}
+    >
+      <ZeitraumAuswahl
+        label="Quartal"
+        wert={periodKey(period)}
+        optionen={quartale.map((option) => ({ value: periodKey(option), label: periodLabel(option) }))}
+        onWahl={(quartal) => void navigate({ to: "/umsatzsteuer/zm/$quartal", params: { quartal } })}
+      />
+    </Zeitraumwahl>
+  );
+}
+
 /** Zusammenfassende Meldung eines Quartals (§ 18a UStG): Zeilen aus den Rechnungen, Vorprüfung, Übermittlung und Verlauf */
 function ZmPage() {
   const data = Route.useLoaderData();
-  const navigate = useNavigate();
-  // Die Auswahl behält beim Wechsel den Fokus, obwohl die Seite neu entsteht
-  const auswahl = useFokusUeberWechsel<HTMLSelectElement>("zm-quartal");
   const key = periodKey(data.period);
   const options = data.quartale.some((q) => periodKey(q) === key) ? data.quartale : [...data.quartale, data.period];
 
@@ -42,25 +63,9 @@ function ZmPage() {
           <div className="eyebrow">Umsatzsteuer › Zusammenfassende Meldung</div>
           <h1>{periodLabel(data.period)}</h1>
         </div>
-        <Field label="Quartal">
-          {(control) => (
-            <select
-              {...control}
-              ref={auswahl.ref}
-              value={key}
-              onChange={(event) => {
-                auswahl.merken();
-                void navigate({ to: "/umsatzsteuer/zm/$quartal", params: { quartal: event.target.value } });
-              }}
-            >
-              {options.map((option) => (
-                <option key={periodKey(option)} value={periodKey(option)}>
-                  {periodLabel(option)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
+        <div className="actions">
+          <QuartalImKopf period={data.period} quartale={options} />
+        </div>
       </div>
 
       {data.mode === "simuliert" && <EricHinweis empfaenger="Bundeszentralamt für Steuern" />}
