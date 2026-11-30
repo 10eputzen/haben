@@ -216,7 +216,7 @@ export function connectErrorText(e: unknown): string {
 async function processMessage(
   actor: string,
   source: { bytes: Buffer; tooLarge: boolean },
-  background: (work: Promise<void>) => void,
+  background: ((work: Promise<void>) => void) | undefined,
   direction: Direction = "eingang",
 ) {
   const mail = await simpleParser(source.bytes);
@@ -319,7 +319,7 @@ async function fetchFolder(
   settings: InboxSettings,
   password: string,
   actor: string,
-  background: (work: Promise<void>) => void,
+  background: ((work: Promise<void>) => void) | undefined,
   result: InboxRunResult,
   problems: string[],
   direction: Direction = "eingang",
@@ -361,7 +361,7 @@ async function fetchFolder(
 }
 
 /** Ruft das Postfach einmal ab: den Ordner für Eingangsrechnungen und, falls eingerichtet, den für Ausgangsrechnungen */
-export async function fetchInbox(actor: string, background: (work: Promise<void>) => void = () => {}): Promise<InboxRunResult> {
+export async function fetchInbox(actor: string, background?: (work: Promise<void>) => void): Promise<InboxRunResult> {
   const settings = await loadInboxSettings();
   if (!settings) throw new InboxError("Es ist kein Postfach für Belege eingerichtet.");
   const result: InboxRunResult = { messages: 0, documents: 0, duplicates: 0, skipped: 0, rejected: 0 };
