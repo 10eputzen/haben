@@ -94,7 +94,7 @@ function ZustimmungsSeite() {
           </p>
           <ul className="muted small">
             <li>Nur lesen: Buchen, Festschreiben und Senden an ELSTER bleiben bei dir in Haben.</li>
-            <li>Jeder Aufruf steht unter Einstellungen → KI-Assistenten und API; dort kannst du die Verbindung jederzeit widerrufen.</li>
+            <li>Jeder Aufruf steht unter Einstellungen › KI-Assistenten und API; dort kannst du die Verbindung jederzeit widerrufen.</li>
           </ul>
           {!ansicht.fresh && <p>Zum Zulassen melde dich bitte erneut an; danach kommst du hierher zurück.</p>}
           <div className="actions">
