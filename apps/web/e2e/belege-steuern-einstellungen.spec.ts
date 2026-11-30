@@ -582,7 +582,13 @@ test("Bank verbinden: die markierte Bank ist gewählt, auch als einziger Treffer
     await banken.getByRole("option", { name: "N26" }).click();
     await expect(weiter).toBeEnabled();
     await expect(page.getByText("Du wirst zu N26 weitergeleitet")).toBeVisible();
-    await expect(page.getByRole("group", { name: "Kontoart" })).toBeVisible();
+    const kontoart = page.getByRole("group", { name: "Kontoart" });
+    await expect(kontoart).toBeVisible();
+    // Optionsfelder als label.checkbox: die ganze Zeile ist die Klickfläche, mindestens 44px hoch (#2111)
+    for (const zeile of await kontoart.locator("label").all()) {
+      await expect(zeile).toHaveClass(/\bcheckbox\b/);
+      expect((await zeile.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
 
     // Ohne Klick: der einzige Treffer ist gewählt und bleibt es, wenn die Suche wieder alle zeigt
     await page.getByLabel("Bank suchen").fill("fyrst");

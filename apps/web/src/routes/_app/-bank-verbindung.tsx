@@ -250,11 +250,11 @@ export function ConnectForm({
       {bank && bank.psuTypes.length > 1 && (
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend>Kontoart</legend>
-          <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <label className="checkbox">
             <input type="radio" name="psuType" checked={psuType === "business"} onChange={() => setPsuType("business")} />
             Geschäftskonto
           </label>
-          <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <label className="checkbox">
             <input type="radio" name="psuType" checked={psuType === "personal"} onChange={() => setPsuType("personal")} />
             Privatkonto (auch Einzelunternehmer mit Privatzugang)
           </label>

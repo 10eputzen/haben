@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedList, newOffGrid, offGridDeclarations, removableEntries } from "./regel.ts";
+import { allowedList, newOffGrid, offGridDeclarations, offGridInlineStyles, removableEntries } from "./regel.ts";
 
 describe("offGridDeclarations", () => {
   it("findet padding, margin und gap mit px-Werten neben dem Raster, mit Zeile", () => {
@@ -26,6 +26,61 @@ describe("offGridDeclarations", () => {
 
   it("übergeht Kommentare und Klassennamen, behält die Zeilen", () => {
     expect(offGridDeclarations("/* gap: 6px\n */ .gap:hover { color: red; }\n.x { padding: 2px }")).toEqual([{ line: 3, declaration: "padding: 2px" }]);
+  });
+});
+
+describe("offGridInlineStyles", () => {
+  it("findet Zahlen und px-Werte neben dem Raster in style={…}, mit Zeile", () => {
+    const tsx = [
+      "<div style={{ gap: 6, padding: 8 }}>",
+      '  <p style={{ margin: "6px 0 0", paddingInline: -2, rowGap: 4 }} />',
+      "  <span style={{",
+      "    columnGap: 10,",
+      "    marginTop: `0 12px 3px`,",
+      "  }} />",
+      "</div>",
+    ].join("\n");
+    expect(offGridInlineStyles(tsx)).toEqual([
+      { line: 1, declaration: "gap: 6" },
+      { line: 2, declaration: 'margin: "6px 0 0"' },
+      { line: 2, declaration: "paddingInline: -2" },
+      { line: 4, declaration: "columnGap: 10" },
+      { line: 5, declaration: "marginTop: `0 12px 3px`" },
+    ]);
+  });
+
+  it("lässt Werte auf dem Raster, andere Einheiten, andere Eigenschaften und Ausdrücke durch", () => {
+    const tsx =
+      '<div style={{ padding: "0 12px", margin: -8, gap: "0.5rem", width: 6, minHeight: 28, borderRadius: 10, gap: size, padding: wide ? 6 : 8, margin: 6 + extra }} />';
+    expect(offGridInlineStyles(tsx)).toEqual([]);
+  });
+
+  it("prüft nur style={…}, auch mit Bedingung, nicht andere Objekte", () => {
+    const tsx = "const opts = { gap: 6 };\n<Field options={{ padding: 2 }} style={wide ? { gap: 6 } : undefined} />";
+    expect(offGridInlineStyles(tsx)).toEqual([{ line: 2, declaration: "gap: 6" }]);
+  });
+
+  it("übergeht Kommentare im Ausdruck", () => {
+    expect(offGridInlineStyles("<div style={{ /* gap: 6 */ padding: 4 }} />")).toEqual([]);
+  });
+
+  it("findet Werte nach und vor einem Zeilenkommentar, // in einer Zeichenkette ist keiner", () => {
+    const tsx = [
+      "<div style={{",
+      '  display: "flex",',
+      "  // Abstand wie im Kopf",
+      "  gap: 6,",
+      "  padding: 10 // innen",
+      "}} />",
+      '<p style={{ backgroundImage: "url(https://haben.app/a.png)", margin: 2 }} />',
+      "<span style={{ // gap: 6",
+      "  margin: 4 }} />",
+    ].join("\n");
+    expect(offGridInlineStyles(tsx)).toEqual([
+      { line: 4, declaration: "gap: 6" },
+      { line: 5, declaration: "padding: 10" },
+      { line: 7, declaration: "margin: 2" },
+    ]);
   });
 });
 

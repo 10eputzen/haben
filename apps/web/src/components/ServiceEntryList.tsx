@@ -122,10 +122,9 @@ export function useAbrechnenAuswahl(billing: boolean, stand: ServiceEntrySearch[
 /** Kästchen „alle wählen“ über der Liste beim Abrechnen; teilweise gewählt zeigt es den Zwischenzustand */
 export function AlleWaehlen({ gewaehlt, gesamt, onChange }: { gewaehlt: number; gesamt: number; onChange: (alle: boolean) => void }) {
   return (
-    <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
+    <label className="checkbox">
       <input
         type="checkbox"
-        className="row-check"
         ref={(el) => {
           if (el) el.indeterminate = gewaehlt > 0 && gewaehlt < gesamt;
         }}

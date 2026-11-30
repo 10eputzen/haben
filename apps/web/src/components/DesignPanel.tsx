@@ -127,25 +127,31 @@ export function DesignOptionFields({
         {logoUpload}
         <LayoutHintText option="logo" hint={hint("logo")} />
         <div className="design-logo-row">
-          <Segmented
-            label="Größe des Logos"
-            options={LOGO_SIZE_OPTIONS}
-            value={design.logoSize}
-            onChange={(logoSize) => onChange({ logoSize })}
-            disabled={hint("logoSize")?.aus}
-            describedBy={layoutHintId("logoSize", hint("logoSize"))}
-          />
-          <Segmented
-            label="Stelle des Logos"
-            options={LOGO_POSITION_OPTIONS}
-            value={design.logoPosition}
-            onChange={(logoPosition) => onChange({ logoPosition })}
-            disabled={hint("logoPosition")?.aus}
-            disabledValues={stellenAus}
-            describedBy={
-              [layoutHintId("logoPosition", hint("logoPosition")), layoutHintId("logoMitte", hint("logoMitte"))].filter(Boolean).join(" ") || undefined
-            }
-          />
+          <fieldset className="field">
+            <legend>Größe</legend>
+            <Segmented
+              label="Größe des Logos"
+              options={LOGO_SIZE_OPTIONS}
+              value={design.logoSize}
+              onChange={(logoSize) => onChange({ logoSize })}
+              disabled={hint("logoSize")?.aus}
+              describedBy={layoutHintId("logoSize", hint("logoSize"))}
+            />
+          </fieldset>
+          <fieldset className="field">
+            <legend>Stelle</legend>
+            <Segmented
+              label="Stelle des Logos"
+              options={LOGO_POSITION_OPTIONS}
+              value={design.logoPosition}
+              onChange={(logoPosition) => onChange({ logoPosition })}
+              disabled={hint("logoPosition")?.aus}
+              disabledValues={stellenAus}
+              describedBy={
+                [layoutHintId("logoPosition", hint("logoPosition")), layoutHintId("logoMitte", hint("logoMitte"))].filter(Boolean).join(" ") || undefined
+              }
+            />
+          </fieldset>
         </div>
         <LayoutHintText option="logoSize" hint={hint("logoSize")} />
         <LayoutHintText option="logoPosition" hint={hint("logoPosition")} />

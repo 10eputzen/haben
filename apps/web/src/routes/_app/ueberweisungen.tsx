@@ -211,7 +211,7 @@ function CandidateRow(props: {
           </span>
         )}
         {offer && (
-          <label className="checkbox" style={{ minHeight: 28 }}>
+          <label className="checkbox">
             <input type="checkbox" checked={props.skonto} disabled={c.problem !== null} onChange={(e) => props.onSkonto(e.target.checked)} />
             <span className="small">
               {(offer.term.percent / 100).toLocaleString("de-DE", { minimumFractionDigits: 2 })} % Skonto bis {formatDate(offer.until)} abziehen (

@@ -1,6 +1,7 @@
 /*
  * Abstände liegen auf dem 4px-Raster (DESIGN.md, Grundlagen). Geprüft werden `padding*`, `margin*`, `gap`, `row-gap`
- * und `column-gap` in CSS: jede px-Zahl im Wert muss durch 4 teilbar sein, auch negativ oder in `calc()`. Ältere
+ * und `column-gap` in CSS: jede px-Zahl im Wert muss durch 4 teilbar sein, auch negativ oder in `calc()`. In TSX
+ * dasselbe für Inline-Styles (`style={…}`, #2111): eine Zahl gilt dort als px, eine Zeichenkette wie in CSS. Ältere
  * Stellen daneben stehen in altstellen.json, je Datei die Deklaration mit ihrer Anzahl; geräumt werden sie nur, wenn
  * ein Pull Request die Stelle ohnehin anfasst, ohne Umstellung auf Variablen (#1388: viel Änderung ohne sichtbaren
  * Gewinn). Ein Fehler ist eine Deklaration, die in ihrer Datei öfter vorkommt als erlaubt.
@@ -30,6 +31,50 @@ export function offGridDeclarations(css: string): Finding[] {
       line: code.slice(0, match.index).split("\n").length,
       declaration: `${match[1]}: ${match[2].trim().replace(/\s+/g, " ")}`,
     }));
+}
+
+/*
+ * Inline-Styles in TSX: der Ausdruck in `style={…}` bis zur passenden Klammer. Geprüft werden nur Werte, die als Zahl
+ * oder Zeichenkette dastehen; was sich erst zur Laufzeit ergibt (Variable, Bedingung), sieht die Prüfung nicht.
+ */
+const STYLE_ATTRIBUTE = /\bstyle=\{/g;
+const STYLE_PROPERTY =
+  /(?<=[{,]\s*)((?:padding|margin)(?:[A-Z][A-Za-z]*)?|gap|rowGap|columnGap)\s*:\s*(-?\d*\.?\d+(?![\w.])(?!\s*[-+*/?])|"[^"\n]*"|'[^'\n]*'|`[^`]*`)/g;
+
+/** Wie stripComments, auch für Zeilenkommentare; `//` in einer Zeichenkette (etwa einer URL) bleibt stehen */
+const stripScriptComments = (code: string) =>
+  code.replace(
+    /("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+    (comment, string?: string) => string ?? comment.replace(/[^\n]/g, " "),
+  );
+
+/** Inhalt von `style={…}` mit seiner Stelle im Text */
+function styleExpressions(tsx: string): { start: number; code: string }[] {
+  return [...tsx.matchAll(STYLE_ATTRIBUTE)].map((match) => {
+    const start = match.index + match[0].length;
+    let depth = 1;
+    let end = start;
+    while (end < tsx.length && depth > 0) {
+      if (tsx[end] === "{") depth++;
+      else if (tsx[end] === "}") depth--;
+      end++;
+    }
+    return { start, code: stripScriptComments(tsx.slice(start, end - 1)) };
+  });
+}
+
+const offGridStyleValue = (value: string) => (/^-?[\d.]/.test(value) ? Math.abs(Number(value)) % GRID !== 0 : offGrid(value));
+
+/** Wie offGridDeclarations, für die Inline-Styles einer TSX-Datei; die Deklaration so, wie sie im Code steht */
+export function offGridInlineStyles(tsx: string): Finding[] {
+  return styleExpressions(tsx).flatMap(({ start, code }) =>
+    [...code.matchAll(STYLE_PROPERTY)]
+      .filter(([, , value]) => offGridStyleValue(value))
+      .map((match) => ({
+        line: tsx.slice(0, start + match.index).split("\n").length,
+        declaration: `${match[1]}: ${match[2].replace(/\s+/g, " ")}`,
+      })),
+  );
 }
 
 function count(findings: Finding[]): Record<string, number> {

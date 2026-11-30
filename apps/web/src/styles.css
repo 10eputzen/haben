@@ -1026,12 +1026,12 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
   .doc-editor > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
   .doc-editor > .pdf-ersatz { align-self: start; }
   .doc-editor > .stack { min-height: 0; overflow-y: auto; padding-right: 4px; }
-  /* Kompakter, damit mehr ohne Scrollen passt; die 44 px für Touch bleiben auf schmalen Bildschirmen */
+  /* Kompakter, damit mehr ohne Scrollen passt; die 44 px der Kontrollkästchen bleiben für Touch, auch auf dem Tablet quer
+     (unten mit pointer: fine) */
   .doc-editor > .stack { gap: 12px; }
   .doc-editor .card { padding: 12px 16px; gap: 8px; }
   .doc-editor .form-grid { gap: 8px 12px; }
   .doc-editor .field { gap: 4px; }
-  .doc-editor .checkbox { min-height: 28px; }
   .doc-editor textarea { min-height: 56px; }
   .doc-editor .doc-actions { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 12px 0 4px; background: var(--ground); border-top: 1px solid var(--line); }
   /* Das Menü ⋯ klappt nur nach oben auf, wo die Knopfzeile am unteren Rand klebt; schmal steht sie im Fluss, und nach unten
@@ -1049,11 +1049,12 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
   :where([data-nav="collapsed"]) .doc-editor .card { padding: 12px 16px; gap: 8px; }
   :where([data-nav="collapsed"]) .doc-editor .form-grid { gap: 8px 12px; }
   :where([data-nav="collapsed"]) .doc-editor .field { gap: 4px; }
-  :where([data-nav="collapsed"]) .doc-editor .checkbox { min-height: 28px; }
   :where([data-nav="collapsed"]) .doc-editor textarea { min-height: 56px; }
   :where([data-nav="collapsed"]) .doc-editor .doc-actions { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 12px 0 4px; background: var(--ground); border-top: 1px solid var(--line); }
   :where([data-nav="collapsed"]) .doc-editor .doc-actions .more-actions-menu .split-menu { top: auto; bottom: calc(100% + 4px); }
 }
+@media (min-width: 1201px) and (pointer: fine) { .doc-editor .checkbox { min-height: 28px; } }
+@media (min-width: 1033px) and (pointer: fine) { :where([data-nav="collapsed"]) .doc-editor .checkbox { min-height: 28px; } }
 /* Position: Art.-Nr. und Bezeichnung, darunter der Text, dann die Zahlen in festen Spalten unter der Kopfzeile.
    Die Spalte der Knöpfe hat eine feste Breite, damit Kopfzeile (ohne Knöpfe) und Positionen dieselben Spalten haben. */
 .line-row { --line-actions-w: calc(2 * var(--control-h) + 8px); display: grid; grid-template-columns: minmax(64px, 0.7fr) minmax(80px, 0.9fr) minmax(0, 1.2fr) minmax(76px, 0.8fr) minmax(0, 1fr) var(--line-actions-w); gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); }
@@ -1482,7 +1483,7 @@ summary { cursor: pointer; min-height: 24px; }
 .confirm-dialog[open] { display: flex; flex-direction: column; }
 .confirm-dialog::backdrop { background: rgb(0 0 0 / 0.4); }
 .confirm-dialog > h2 { flex: none; margin: 0; padding: 24px 24px 8px; font-size: 18px; }
-.confirm-dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 0 24px 24px; font-size: 14px; }
+.confirm-dialog-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; padding: 0 24px 24px; font-size: 14px; }
 /* Griff eines Blatts von unten (SheetGrip), sichtbar nur in Handybreite */
 .sheet-grip { display: none; flex: none; justify-content: center; padding: 8px 0; touch-action: none; cursor: grab; }
 .sheet-grip::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
@@ -1513,7 +1514,7 @@ summary { cursor: pointer; min-height: 24px; }
 .form-dialog[open] { display: flex; flex-direction: column; }
 .form-dialog::backdrop { background: rgb(0 0 0 / 0.4); }
 .form-dialog > h2 { flex: none; padding: 20px 24px 16px; font-size: 24px; border-bottom: 1px solid var(--line); }
-.form-dialog > form { flex: 1 1 auto; min-height: 0; max-width: none; overflow: auto; display: flex; flex-direction: column; gap: 16px; padding: 0 var(--dialog-pad); border: 0; border-radius: 0; background: none; box-shadow: none; scroll-padding-top: 16px; scroll-padding-bottom: calc(var(--dialog-footer) + 16px); }
+.form-dialog > form { flex: 1 1 auto; min-height: 0; max-width: none; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 0 var(--dialog-pad); border: 0; border-radius: 0; background: none; box-shadow: none; scroll-padding-top: 16px; scroll-padding-bottom: calc(var(--dialog-footer) + 16px); }
 .form-dialog > form.form-card { gap: 0; }
 /* Ein Fieldset, das die Felder beim Speichern sperrt (.fieldset-plain, DESIGN.md, Gesperrte Knöpfe), zählt nicht als Ebene */
 .form-dialog > form > :first-child:not(.form-section, .fieldset-plain),
@@ -1548,8 +1549,9 @@ summary { cursor: pointer; min-height: 24px; }
 .design-logo-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .layout-options { display: grid; gap: 12px; justify-items: start; margin-top: 8px; }
 .layout-options h3, .layout-options p { margin: 0; }
-.layout-options fieldset.field, .builtin-download fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
-.layout-options fieldset.field > legend, .builtin-download fieldset.field > legend { padding: 0; margin-bottom: 8px; }
+/* Gruppe mit Namen darüber: Segmented (Logo, Briefpapier, Optionen eines Layouts) und die Auswahl im Download-Dialog */
+.builtin-download fieldset.field, fieldset.field:has(> .segmented) { border: 0; padding: 0; margin: 0; min-width: 0; }
+.builtin-download fieldset.field > legend, fieldset.field:has(> .segmented) > legend { padding: 0; margin-bottom: 8px; }
 .design-logo-row .segmented .btn { padding-inline: 8px; }
 .segmented { display: inline-flex; }
 .segmented .btn { min-width: 44px; min-height: 44px; border-radius: 0; margin-left: -1px; }
@@ -1664,7 +1666,7 @@ summary { cursor: pointer; min-height: 24px; }
 .cmd-field input { width: 100%; padding-inline-start: 40px; }
 .cmd-field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .cmd-head .cmd-close { display: none; }
-.cmd-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 16px 16px; }
+.cmd-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px 16px; }
 .cmd-group + .cmd-group { margin-top: 8px; }
 .cmd-group-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px; color: var(--muted); font-size: 12px; }
 .cmd-group-head a { padding: 4px 0; }

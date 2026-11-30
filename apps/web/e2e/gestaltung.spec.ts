@@ -463,6 +463,30 @@ test("Die Knöpfe der Logo-Größe tragen ihre sichtbare Beschriftung im zugäng
   await page.context().close();
 });
 
+// Jede Segmented-Gruppe hat ihren Namen sichtbar darüber, nicht nur im aria-label (DESIGN.md, #2111)
+test("Größe, Stelle und Seiten mit Briefpapier stehen sichtbar über ihren Knöpfen", async ({ browser }) => {
+  const page = await editor(browser, BREIT);
+  await page.goto("/einstellungen?bereich=gestaltung");
+  await page.waitForLoadState("networkidle");
+  const logo = page.getByRole("region", { name: "Logo und Blatt" });
+  const brief = page.getByRole("region", { name: "Briefpapier" });
+  for (const [karte, name, knoepfe] of [
+    [logo, "Größe", "Größe des Logos"],
+    [logo, "Stelle", "Stelle des Logos"],
+    [brief, "Seiten mit Briefpapier", "Seiten mit Briefpapier"],
+  ] as const) {
+    await expect(karte.getByRole("group", { name, exact: true }).first()).toBeVisible();
+    const legende = karte.locator("fieldset.field > legend").getByText(name, { exact: true });
+    await expect(legende).toBeVisible();
+    const feld = legende.locator("..");
+    // Der Name steht über der ersten Taste der Gruppe
+    const unterkante = (await legende.boundingBox())!;
+    const taste = (await feld.getByRole("group", { name: knoepfe }).getByRole("button").first().boundingBox())!;
+    expect(unterkante.y + unterkante.height, name).toBeLessThanOrEqual(taste.y);
+  }
+  await page.context().close();
+});
+
 test("Eine gespeicherte Fußzeile steht nach dem Wechsel des Bereichs noch da", async ({ browser }) => {
   const page = await editor(browser, BREIT);
   await page.goto("/einstellungen?bereich=gestaltung");

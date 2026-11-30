@@ -133,14 +133,17 @@ export function LetterheadBackgroundCard({
         }}
       />
       <LayoutHintText option="background" hint={backgroundHint} />
-      <Segmented
-        label="Seiten mit Briefpapier"
-        options={BACKGROUND_PAGE_OPTIONS}
-        value={draft.design.backgroundPages}
-        onChange={(backgroundPages) => draft.set({ backgroundPages })}
-        disabled={pagesHint?.aus}
-        describedBy={layoutHintId("backgroundPages", pagesHint)}
-      />
+      <fieldset className="field">
+        <legend>Seiten mit Briefpapier</legend>
+        <Segmented
+          label="Seiten mit Briefpapier"
+          options={BACKGROUND_PAGE_OPTIONS}
+          value={draft.design.backgroundPages}
+          onChange={(backgroundPages) => draft.set({ backgroundPages })}
+          disabled={pagesHint?.aus}
+          describedBy={layoutHintId("backgroundPages", pagesHint)}
+        />
+      </fieldset>
       <LayoutHintText option="backgroundPages" hint={pagesHint} />
       <label className="checkbox">
         <input

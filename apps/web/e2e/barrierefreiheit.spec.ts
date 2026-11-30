@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { fristenOeffnen } from "./einrichtung.ts";
 import { ANONYMOUS, chunks, currentYear, fakeEigeneSeite, firstLink, SESSION, USER } from "./daten.ts";
 
@@ -585,6 +585,72 @@ test.describe("Kontrollkästchen mit Hinweis am Handy", () => {
       const box = await zeile.boundingBox();
       expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44);
     }
+  });
+});
+
+test.describe("Touch-Ziele und Dialoge am Handy", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  // Jedes Kontrollkästchen und Optionsfeld mit Beschriftung ist ein label.checkbox mit 44px hoher Zeile (DESIGN.md, #2111);
+  // Markierfelder in Listen (.row-check) stehen ohne Label in ihrer Spalte und zählen nicht
+  for (const [i, gruppe] of chunks(PAGES, 12).entries()) {
+    test(`Kästchen und Optionsfelder sind 44px hoch, Teil ${i + 1}`, async ({ page }) => {
+      const zuKlein: string[] = [];
+      for (const path of gruppe) {
+        await open(page, path);
+        const funde = await page.evaluate(() =>
+          [...document.querySelectorAll("label")]
+            .filter((l) => l.querySelector("input[type=checkbox], input[type=radio]") && l.getClientRects().length > 0)
+            .map((l) => ({ hoehe: l.getBoundingClientRect().height, text: (l.textContent ?? "").trim().slice(0, 40) }))
+            .filter(({ hoehe }) => hoehe < 44),
+        );
+        zuKlein.push(...funde.map(({ hoehe, text }) => `${path}: „${text}“ ${Math.round(hoehe)}px`));
+      }
+      expect(zuKlein).toEqual([]);
+    });
+  }
+
+  /** Rollt mit dem Mausrad über dem sichtbaren Teil des Elements weit nach unten, mehr als es selbst rollen kann */
+  async function rollen(page: Page, ziel: Locator) {
+    const box = (await ziel.boundingBox())!;
+    const oben = Math.max(box.y, 0);
+    const unten = Math.min(box.y + box.height, page.viewportSize()!.height);
+    await page.mouse.move(box.x + box.width / 2, (oben + unten) / 2);
+    for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 800);
+    // Chromium rollt erst in späteren Frames (navigation-rollen.spec.ts)
+    await page.evaluate(() => new Promise((fertig) => setTimeout(fertig, 500)));
+  }
+
+  /** Gegenprobe ohne Dialog: Dasselbe Rollen bewegt die Seite, sonst bewiese 0 danach nichts; dann zurück nach oben */
+  async function rollenGeht(page: Page) {
+    await rollen(page, page.locator("main"));
+    await expect.poll(() => page.evaluate(() => window.scrollY), { message: "Rollen bewegt die Seite ohne Dialog" }).toBeGreaterThan(0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  }
+
+  // Am Ende der Liste gibt der Inhalt eines Dialogs das Rollen nicht an die Seite dahinter weiter (overscroll-behavior, #2111)
+  test("Kontaktdialog: Rollen bis ans Ende bewegt die Seite dahinter nicht", async ({ page }) => {
+    await open(page, "/rechnungen/neu");
+    await rollenGeht(page);
+    await page.getByRole("combobox", { name: "Kunde", exact: true }).click();
+    await page.getByRole("listbox", { name: "Treffer" }).getByRole("option", { name: "Neuen Kontakt anlegen" }).click();
+    const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
+    await expect(dialog).toBeVisible();
+    const formular = dialog.locator("form");
+    await rollen(page, formular);
+    await expect.poll(() => formular.evaluate((f) => f.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("Schnellsuche: Rollen über der Liste bewegt die Seite dahinter nicht", async ({ page }) => {
+    await open(page, "/rechnungen/neu");
+    await rollenGeht(page);
+    await page.getByRole("button", { name: "Suche", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Befehlspalette" });
+    await expect(dialog).toBeVisible();
+    await rollen(page, dialog.locator(".cmd-list"));
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
 

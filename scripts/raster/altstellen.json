@@ -1,4 +1,125 @@
 {
+  "apps/web/src/components/AccentColorCard.tsx": {
+    "paddingBottom: 2": 1
+  },
+  "apps/web/src/components/ArchiveStatus.tsx": {
+    "gap: 2": 2
+  },
+  "apps/web/src/components/BelegeFilter.tsx": {
+    "margin: \"6px 0 0\"": 1
+  },
+  "apps/web/src/components/BelegVerrechnung.tsx": {
+    "gap: 10": 1
+  },
+  "apps/web/src/components/DauerbelegVorschlaege.tsx": {
+    "gap: 10": 1,
+    "gap: 2": 1
+  },
+  "apps/web/src/components/Ebilanz.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/components/EigeneSeitenCard.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/components/ElsterSubmit.tsx": {
+    "gap: 2": 1,
+    "padding: \"12px 14px\"": 1
+  },
+  "apps/web/src/components/EnableBankingCard.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/components/jahreserklaerung/AbgabeVermerken.tsx": {
+    "margin: \"2px 0 0\"": 1
+  },
+  "apps/web/src/components/LastschriftVorschlag.tsx": {
+    "gap: 10": 2,
+    "gap: 2": 1
+  },
+  "apps/web/src/components/LatestVersionCard.tsx": {
+    "margin: \"10px 0 0\"": 1
+  },
+  "apps/web/src/components/lohn/AbrechnungKarte.tsx": {
+    "gap: 10": 2
+  },
+  "apps/web/src/components/MailCard.tsx": {
+    "gap: 10": 1,
+    "marginTop: 10": 1
+  },
+  "apps/web/src/components/McpCard.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/components/NavMarkCard.tsx": {
+    "marginLeft: 35": 1
+  },
+  "apps/web/src/components/PasskeysCard.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/components/QuotePlan.tsx": {
+    "marginTop: 6": 1
+  },
+  "apps/web/src/components/RechnungVerrechnung.tsx": {
+    "gap: 10": 1
+  },
+  "apps/web/src/components/SendMail.tsx": {
+    "gap: 10": 1,
+    "margin: \"-6px 0 0\"": 1
+  },
+  "apps/web/src/components/ServiceBillingForm.tsx": {
+    "gap: 6": 1
+  },
+  "apps/web/src/components/SsoZugaengeCard.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/components/StorePayoutBox.tsx": {
+    "gap: 10": 1
+  },
+  "apps/web/src/components/StoreReportsCard.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/components/Verrechnung.tsx": {
+    "gap: 10": 1,
+    "gap: 2": 1
+  },
+  "apps/web/src/components/ZugaengeCard.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/routes/_app/-bank-aufteilen.tsx": {
+    "gap: 10": 1
+  },
+  "apps/web/src/routes/_app/-bank-zuordnung-teile.tsx": {
+    "gap: 10": 2,
+    "gap: 2": 2
+  },
+  "apps/web/src/routes/_app/-einstellungen-elster.tsx": {
+    "gap: 2": 2
+  },
+  "apps/web/src/routes/_app/bank.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/routes/_app/belege/index.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/routes/_app/index.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/routes/_app/jahreserklaerung/-jahr-teile.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/routes/_app/konten/$konto.tsx": {
+    "gap: \"2px 12px\"": 1
+  },
+  "apps/web/src/routes/_app/lastschriften.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/routes/_app/rechnungen/-rechnung-zahlungen.tsx": {
+    "gap: 10": 1
+  },
+  "apps/web/src/routes/_app/ueberweisungen.tsx": {
+    "gap: 2": 1
+  },
+  "apps/web/src/routes/_app/umsatzsteuer/-zeitraum-quellen.tsx": {
+    "gap: 2": 3
+  },
   "apps/web/src/styles.css": {
     "gap: 10px": 5,
     "gap: 2px": 12,
