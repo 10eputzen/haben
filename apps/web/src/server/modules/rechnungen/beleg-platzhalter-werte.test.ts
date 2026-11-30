@@ -1,4 +1,4 @@
-import type { InvoiceDocument, QuoteDocument } from "@haben/einvoice";
+import type { InvoiceDocument, QuoteDocument } from "@haben/dokumente";
 import { describe, expect, it } from "vitest";
 import { BELEG_PLATZHALTER } from "@haben/core";
 import { angebotMitPlatzhaltern, rechnungMitPlatzhaltern, rechnungsWerte } from "./beleg-platzhalter.ts";

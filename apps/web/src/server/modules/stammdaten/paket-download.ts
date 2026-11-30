@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { packageCacheRoot } from "@haben/einvoice";
+import { packageCacheRoot } from "@haben/dokumente";
 import { LayoutError, packagesIn } from "./layout-pruefung.ts";
 import { type TarFile, TarError, untarGz } from "./tar-entpacken.ts";
 

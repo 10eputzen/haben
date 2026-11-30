@@ -12,7 +12,7 @@ import {
   type DunningLevel,
   type MailTemplateKind,
 } from "@haben/core";
-import { legalLines, texts, type Language } from "@haben/einvoice";
+import { legalLines, texts, type Language } from "@haben/dokumente";
 import { and, desc, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { loadCompany, type Company } from "../stammdaten/index.ts";

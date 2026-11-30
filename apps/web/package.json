@@ -20,7 +20,7 @@
     "@better-auth/passkey": "^1.7.14",
     "@firsttris/gobd-kern": "workspace:*",
     "@haben/core": "workspace:*",
-    "@haben/einvoice": "workspace:*",
+    "@haben/dokumente": "workspace:*",
     "@haben/elster": "workspace:*",
     "@haben/import": "workspace:*",
     "@myriaddreamin/typst-ts-node-compiler": "0.7.0",

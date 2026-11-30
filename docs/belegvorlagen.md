@@ -58,10 +58,10 @@ Ein eigenes Layout soll mit jeder neuen Version von Haben weiter funktionieren. 
 
 - **Version je Layout:** Ein Layout gehört zu einer Version des Feldvertrags (heute Version 1); Haben merkt sich die Version beim Hochladen.
 - **Nur Ergänzen:** Neue Felder kommen dazu. Ein Feld fällt nicht weg, wird nicht umbenannt, wechselt nicht den Typ und bleibt da, wenn es immer da war. Ein Test vergleicht dazu mit dem eingefrorenen Stand jeder Version.
-- **Alte Layouts als Testfälle:** Unter `packages/einvoice/templates/kompatibel/` liegen Vorlagen je Version. Sie müssen mit den heutigen Daten weiter ein PDF ergeben; das fängt auch Updates von Typst ab.
+- **Alte Layouts als Testfälle:** Unter `packages/dokumente/templates/kompatibel/` liegen Vorlagen je Version. Sie müssen mit den heutigen Daten weiter ein PDF ergeben; das fängt auch Updates von Typst ab.
 - **Bruch nur mit neuer Version:** Lässt sich ein Bruch nicht vermeiden, gibt es eine neue Version, und Layouts der alten bekommen ihre Daten über einen Adapter weiter im alten Format.
 
-Für Beiträge: Jedes neue Feld bekommt im Feldvertrag (`packages/einvoice/src/layout-schema.ts`) eine Beschreibung, danach schreibt `bun scripts/feldvertrag/schreiben.ts` Skill und Feldtabellen neu (siehe [Entwicklung](entwicklung.md#konventionen)).
+Für Beiträge: Jedes neue Feld bekommt im Feldvertrag (`packages/dokumente/src/layout-schema.ts`) eine Beschreibung, danach schreibt `bun scripts/feldvertrag/schreiben.ts` Skill und Feldtabellen neu (siehe [Entwicklung](entwicklung.md#konventionen)).
 
 ## Zahlungsdaten auf Mahnungen
 

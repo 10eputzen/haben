@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { createRenderClient, packageCacheRoot, type RenderClient } from "@haben/einvoice";
+import { createRenderClient, packageCacheRoot, type RenderClient } from "@haben/dokumente";
 import { layoutRenderer, layoutWorkspace } from "./layout-renderer.ts";
 import type { LayoutPackage } from "./paket-download.ts";
 

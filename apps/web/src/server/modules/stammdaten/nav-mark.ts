@@ -2,7 +2,7 @@ import { ACCENT_PATTERN } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
-import type { Logo } from "@haben/einvoice";
+import type { Logo } from "@haben/dokumente";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "./company.ts";

@@ -1,6 +1,6 @@
 import { UserError } from "../../errors.ts";
 import { MAX_LOGO_BYTES } from "@haben/core";
-import { logoFormat, type Logo } from "@haben/einvoice";
+import { logoFormat, type Logo } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { withActor } from "../../db/actor.ts";

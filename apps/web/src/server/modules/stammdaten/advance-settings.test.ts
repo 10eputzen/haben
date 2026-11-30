@@ -6,8 +6,8 @@ import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
 const rendering = vi.hoisted(() => ({ hook: null as null | (() => Promise<void>) }));
 
-vi.mock("@haben/einvoice", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@haben/einvoice")>();
+vi.mock("@haben/dokumente", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@haben/dokumente")>();
   return {
     ...original,
     buildEInvoice: async (...args: Parameters<typeof original.buildEInvoice>) => {

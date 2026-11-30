@@ -67,7 +67,7 @@ function webServer(durchlauf?: Durchlauf) {
       // muss zu SETUP_CODE in e2e/app.spec.ts passen
       HABEN_SETUP_CODE: "e2e-einrichtungscode",
       // Vorlage und Schriften für das Rechnungs-PDF; der gebaute Server findet sie sonst nicht
-      HABEN_EINVOICE_DIR: fileURLToPath(new URL("../../packages/einvoice", import.meta.url)),
+      HABEN_EINVOICE_DIR: fileURLToPath(new URL("../../packages/dokumente", import.meta.url)),
       ERIC_HOME: "",
       ELSTER_HERSTELLER_ID: "",
       ANTHROPIC_API_KEY: "",

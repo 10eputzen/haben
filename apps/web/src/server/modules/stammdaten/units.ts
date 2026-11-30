@@ -1,5 +1,5 @@
 import { UNITS, unitLabelIssues } from "@haben/core";
-import { EINHEITENCODES } from "@haben/einvoice";
+import { EINHEITENCODES } from "@haben/dokumente";
 import { asc, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";

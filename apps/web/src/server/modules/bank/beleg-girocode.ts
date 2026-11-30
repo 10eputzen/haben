@@ -1,5 +1,5 @@
 import { sepaText, skontoOffer, type Cents } from "@haben/core";
-import { girocodeSvg } from "@haben/einvoice";
+import { girocodeSvg } from "@haben/dokumente";
 import { transferCandidates, ueberweisung } from "./sepa-transfers.ts";
 
 /** Ein GiroCode zur Wahl: über den offenen Betrag oder, solange eine Skontofrist läuft, abzüglich Skonto */

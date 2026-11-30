@@ -1,5 +1,5 @@
 import { AssetError, SteuernummerError } from "@haben/core";
-import { EInvoiceParseError } from "@haben/einvoice";
+import { EInvoiceParseError } from "@haben/dokumente";
 import { ElsterEingabeError, EricInstallError } from "@haben/elster";
 import {
   DatevParseError,

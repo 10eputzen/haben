@@ -1,11 +1,11 @@
 import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { createRenderClient, type Letterhead, type RenderJob } from "@haben/einvoice";
+import { createRenderClient, type Letterhead, type RenderJob } from "@haben/dokumente";
 import { env } from "../../env.ts";
 
 /*
  * Ein Render-Prozess für alles, was Typst außerhalb der App setzt: die Vorschau der Editoren und eigene Layouts. Er
- * bekommt nichts aus der Umgebung der App und kein Netz (render-client.ts in packages/einvoice).
+ * bekommt nichts aus der Umgebung der App und kein Netz (render-client.ts in packages/dokumente).
  */
 
 export const layoutRenderer = createRenderClient();

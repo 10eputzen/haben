@@ -29,7 +29,7 @@ function keepNativeExternal(): Plugin {
   return {
     name: "haben:keep-native-external",
     configEnvironment(_name, config) {
-      config.optimizeDeps = { ...config.optimizeDeps, exclude: [...(config.optimizeDeps?.exclude ?? []), ...NATIVE, "@haben/einvoice"] };
+      config.optimizeDeps = { ...config.optimizeDeps, exclude: [...(config.optimizeDeps?.exclude ?? []), ...NATIVE, "@haben/dokumente"] };
       config.resolve = { ...config.resolve, external: NATIVE };
     },
   };

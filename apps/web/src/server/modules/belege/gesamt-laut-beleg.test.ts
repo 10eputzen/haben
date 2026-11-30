@@ -12,7 +12,7 @@ import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
  * (siegel-altbestand.test.ts). Telefonrechnung: 100,00 € netto, 19,00 € Steuer, Gesamt 119,00 €.
  */
 
-const FIXTURES = fileURLToPath(new URL("../../../../../../packages/einvoice/test-fixtures/e-rechnung/", import.meta.url));
+const FIXTURES = fileURLToPath(new URL("../../../../../../packages/dokumente/test-fixtures/e-rechnung/", import.meta.url));
 
 const KONTEN = {
   SKR03: { telefon: "4920", vorsteuer: "1576", verbindlichkeiten: "1600" },

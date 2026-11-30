@@ -1,5 +1,5 @@
 import { LAYOUT_DOCUMENT_TYPES } from "@haben/core";
-import { gestaltungsHinweise, type LayoutJeBeleg, ungenutzteGestaltung } from "@haben/einvoice";
+import { gestaltungsHinweise, type LayoutJeBeleg, ungenutzteGestaltung } from "@haben/dokumente";
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { packagesPresent } from "./layout-pakete.ts";

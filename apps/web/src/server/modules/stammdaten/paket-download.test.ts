@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { packageCacheRoot } from "@haben/einvoice";
+import { packageCacheRoot } from "@haben/dokumente";
 import { describe, expect, it } from "vitest";
 import { universeFetcher, PACKAGE_LIMITS, resolvePackages, writePackages } from "./paket-download.ts";
 import { fakeUniverse, paketArchiv, tarEintrag } from "./test-paket.ts";

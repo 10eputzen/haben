@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { dunningAmounts } from "@haben/core";
-import { buildDeliveryNotePdf, buildDunningPdf, buildEInvoice, eingebautesLayoutAlsDatei, LAYOUT_PFLICHTFELDER, startvorlage } from "@haben/einvoice";
+import { buildDeliveryNotePdf, buildDunningPdf, buildEInvoice, eingebautesLayoutAlsDatei, LAYOUT_PFLICHTFELDER, startvorlage } from "@haben/dokumente";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { gmbhSeller, sampleBuyer, sampleDocument, sampleSeller } from "../../../../../../packages/einvoice/src/samples.ts";
+import { gmbhSeller, sampleBuyer, sampleDocument, sampleSeller } from "../../../../../../packages/dokumente/src/samples.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { fakeUniverse, paketArchiv, tarEintrag } from "./test-paket.ts";
 

@@ -1,5 +1,5 @@
 import { UserError } from "../../errors.ts";
-import { buildConfirmationPdf, buildDeliveryNotePdf, type Buyer, type OrderReferences, type Seller } from "@haben/einvoice";
+import { buildConfirmationPdf, buildDeliveryNotePdf, type Buyer, type OrderReferences, type Seller } from "@haben/dokumente";
 import type { UnitLabel } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";

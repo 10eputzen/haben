@@ -1,5 +1,5 @@
 import { circleKey, legalInfo } from "@haben/core";
-import { legalLine } from "@haben/einvoice";
+import { legalLine } from "@haben/dokumente";
 import { db, schema } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { listArticles } from "./articles.ts";

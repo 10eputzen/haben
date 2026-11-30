@@ -9,7 +9,7 @@ import {
   type LetterheadDesign,
   type LetterheadDesignInput,
 } from "@haben/core";
-import type { Letterhead } from "@haben/einvoice";
+import type { Letterhead } from "@haben/dokumente";
 import { eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";

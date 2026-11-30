@@ -1,4 +1,4 @@
-import { embedsInPdf, logoFormat, type Logo } from "@haben/einvoice";
+import { embedsInPdf, logoFormat, type Logo } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";

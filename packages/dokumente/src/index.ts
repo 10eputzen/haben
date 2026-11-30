@@ -1,5 +1,5 @@
 export * from "./types.ts";
-export { LAENDERCODES } from "./codelisten.ts";
+export { EINHEITENCODES, LAENDERCODES } from "@firsttris/erechnung/codelisten";
 export { LANGUAGES, texts, type Language } from "./i18n.ts";
 export { embedsInPdf } from "./typst-compiler.ts";
 export {
@@ -44,7 +44,7 @@ export { buildHinterlegungPdf, hinterlegungPdfData } from "./hinterlegung.ts";
 export { buildUstidBestaetigungPdf, ustidBestaetigungPdfData, type UstidBestaetigungDocument } from "./ustid-bestaetigung.ts";
 export { buildEInvoice } from "./xml.ts";
 export { validateForFormat } from "./validate.ts";
-export { extractFacturXXml } from "./zugferd.ts";
+export { extractFacturXXml } from "@firsttris/erechnung/zugferd";
 export { extractEmbeddedXml } from "./embedded.ts";
 export { girocodeSvg } from "./qr.ts";
 export {
@@ -57,4 +57,3 @@ export {
   type IncomingSeller,
   type IncomingTax,
 } from "./incoming.ts";
-export { EINHEITENCODES } from "./codelisten.ts";

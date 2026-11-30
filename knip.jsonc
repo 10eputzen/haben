@@ -30,7 +30,7 @@
     "packages/elster": {
       "entry": ["src/**/*.test.ts", "src/worker.ts", "src/*-cli.ts", "test-fixtures/**"]
     },
-    "packages/einvoice": {
+    "packages/dokumente": {
       "entry": ["src/**/*.test.ts", "src/render-worker.ts"]
     }
   }

@@ -1,4 +1,4 @@
-import type { IncomingInvoice } from "@haben/einvoice";
+import type { IncomingInvoice } from "@haben/dokumente";
 import { positionenAusRechnungszeilen } from "./e-rechnung-zeilen.ts";
 import type { ExtractedFields } from "./extraction.ts";
 

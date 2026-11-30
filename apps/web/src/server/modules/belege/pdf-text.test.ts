@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { detectOwnInvoice } from "@haben/core";
-import { renderInvoicePdf } from "@haben/einvoice";
+import { renderInvoicePdf } from "@haben/dokumente";
 import { describe, expect, it } from "vitest";
 import { ownCompanyOf } from "./own-invoice-facts.ts";
 import { invoiceDocument, ownSeller } from "./own-invoice-fixtures.ts";

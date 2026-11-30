@@ -1,5 +1,5 @@
 import { arbeitskostenAnteil, discountFromColumns, outgoingTaxDetailConflict, type PriceMode, type TaxTreatment, type UnitLabel } from "@haben/core";
-import { texts } from "@haben/einvoice";
+import { texts } from "@haben/dokumente";
 import { and, asc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";

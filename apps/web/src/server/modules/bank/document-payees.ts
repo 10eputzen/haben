@@ -20,7 +20,7 @@ const blankToNull = (value: string | null | undefined) => (value && value.trim()
 
 /**
  * Konto und Überweisungsreferenzen je Beleg: für die SEPA-Datei und für die Zuordnung im Bankabgleich. Die E-Rechnung
- * steht so, wie sie gelesen wurde, in `documents.extraction` (IncomingInvoice aus @haben/einvoice).
+ * steht so, wie sie gelesen wurde, in `documents.extraction` (IncomingInvoice aus @haben/dokumente).
  */
 export async function documentPayees(ids: string[], q: Db | Tx = db): Promise<Map<string, DocumentPayee>> {
   if (ids.length === 0) return new Map();

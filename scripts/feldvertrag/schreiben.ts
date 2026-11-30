@@ -1,9 +1,9 @@
 /**
  * Schreibt den Skill für eigene Belegvorlagen und die Feldtabellen in docs/belegvorlagen.md aus dem Feldvertrag
- * (packages/einvoice/src/layout-schema.ts). Nach jeder Änderung am Vertrag aufrufen; layout-anleitung.test.ts prüft das.
+ * (packages/dokumente/src/layout-schema.ts). Nach jeder Änderung am Vertrag aufrufen; layout-anleitung.test.ts prüft das.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { feldvertragMarkdown, layoutAnleitung } from "../../packages/einvoice/src/layout-anleitung.ts";
+import { feldvertragMarkdown, layoutAnleitung } from "../../packages/dokumente/src/layout-anleitung.ts";
 
 export const SKILL = new URL("../../.claude/skills/belegvorlage/SKILL.md", import.meta.url);
 export const DOKU = new URL("../../docs/belegvorlagen.md", import.meta.url);

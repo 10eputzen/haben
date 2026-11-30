@@ -3,11 +3,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
-/** Was die Entwurfs-Builder bekommen haben; das PDF selbst prüft packages/einvoice (entwurf.test.ts) */
+/** Was die Entwurfs-Builder bekommen haben; das PDF selbst prüft packages/dokumente (entwurf.test.ts) */
 const seen = vi.hoisted(() => ({ invoice: [] as unknown[], quote: [] as unknown[], dunning: [] as unknown[] }));
 
-vi.mock("@haben/einvoice", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@haben/einvoice")>();
+vi.mock("@haben/dokumente", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@haben/dokumente")>();
   return {
     ...original,
     renderInvoiceDraftPdf: (doc: Parameters<typeof original.renderInvoiceDraftPdf>[0]) => {

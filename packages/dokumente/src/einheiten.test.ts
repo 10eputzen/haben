@@ -1,6 +1,6 @@
 import { unitLabelIssues } from "@haben/core";
 import { describe, expect, it } from "vitest";
-import { EINHEITENCODES } from "./codelisten.ts";
+import { EINHEITENCODES } from "@firsttris/erechnung/codelisten";
 import { TEXTS } from "./i18n.ts";
 import { sampleDocument } from "./samples.ts";
 import { validateForFormat } from "./validate.ts";

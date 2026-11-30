@@ -12,7 +12,7 @@ import { today } from "../../today.ts";
 
 describe.skipIf(!testDatabaseUrl)("Rechnungszeilen der E-Rechnung als Positionen (Postgres, #1975)", () => {
   let documents: typeof import("./documents.ts");
-  let einvoice: typeof import("@haben/einvoice");
+  let dokumente: typeof import("@haben/dokumente");
   let sql: postgres.Sql;
   const actor = "test-user";
   let seq = 0;
@@ -20,7 +20,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungszeilen der E-Rechnung als Positionen
   beforeAll(async () => {
     sql = await setupTestDb();
     documents = await import("./documents.ts");
-    einvoice = await import("@haben/einvoice");
+    dokumente = await import("@haben/dokumente");
   }, 30_000);
 
   afterAll(async () => {
@@ -37,7 +37,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungszeilen der E-Rechnung als Positionen
   /** Eine ZUGFeRD-Rechnung mit diesen Zeilen zu 19 % und optional einem Gesamtrabatt (BG-20) */
   async function zugferd(zeilen: { description: string; net: number }[], discount: Discount | null = null) {
     const lines = zeilen.map((zeile) => ({ description: zeile.description, quantity: 1000, unitPrice: zeile.net, taxRate: 1900 as const }));
-    const dokument: import("@haben/einvoice").InvoiceDocument = {
+    const dokument: import("@haben/dokumente").InvoiceDocument = {
       kind: "rechnung",
       format: "zugferd",
       number: `R-${++seq}`,
@@ -60,7 +60,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungszeilen der E-Rechnung als Positionen
       ...(discount ? { discount } : {}),
       totals: computeInvoiceTotals(lines, "netto", discount),
     };
-    const { pdf } = await einvoice.buildEInvoice(dokument);
+    const { pdf } = await dokumente.buildEInvoice(dokument);
     return pdf;
   }
 

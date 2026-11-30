@@ -50,7 +50,7 @@ export interface FooterPreview {
   values: FooterValues;
 }
 
-/** Werte der Platzhalter wie auf dem Blatt: IBAN in Vierergruppen (formatIban in packages/einvoice) */
+/** Werte der Platzhalter wie auf dem Blatt: IBAN in Vierergruppen (formatIban in packages/dokumente) */
 const previewValues = (values: FooterValues): FooterValues => ({ ...values, iban: values.iban.replace(/\s+/g, "").replace(/(.{4})(?=.)/g, "$1 ") });
 
 /** Die Vorschau zeigt die Rechnung; ihr Layout bestimmt die Stelle. Ein eigenes Layout setzt sie selbst, gezeigt wie gewählt */

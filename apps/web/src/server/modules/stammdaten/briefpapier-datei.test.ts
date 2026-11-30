@@ -1,7 +1,7 @@
-import { buildEInvoice } from "@haben/einvoice";
+import { buildEInvoice } from "@haben/dokumente";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { sampleDocument } from "../../../../../../packages/einvoice/src/samples.ts";
+import { sampleDocument } from "../../../../../../packages/dokumente/src/samples.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 /** TDD-Review #420: Ein angenommenes Briefpapier darf kein PDF verhindern */

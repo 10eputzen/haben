@@ -9,7 +9,7 @@ import {
   usesCustomerNumber,
   type InvoiceTotals,
 } from "@haben/core";
-import type { Buyer, DirectDebit, InvoiceDocument, InvoiceFormat, Seller } from "@haben/einvoice";
+import type { Buyer, DirectDebit, InvoiceDocument, InvoiceFormat, Seller } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { loadBankverbindung, type Company, type Contact } from "../stammdaten/index.ts";

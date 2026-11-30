@@ -1,5 +1,5 @@
 import { formatEuro, type Cents } from "@haben/core";
-import type { IncomingLine } from "@haben/einvoice";
+import type { IncomingLine } from "@haben/dokumente";
 
 /*
  * Die Rechnungszeilen einer E-Rechnung (BG-25) als Positionen (#1975): je Zeile eine Position mit ihrer Beschreibung.

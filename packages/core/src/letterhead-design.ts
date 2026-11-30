@@ -46,7 +46,7 @@ export type LogoSize = keyof typeof LOGO_SIZES;
 export type LogoPosition = "links" | "mitte" | "rechts";
 
 /**
- * Schriften der Belege (SIL OFL 1.1, Dateien in packages/einvoice/fonts). PDF/A verlangt eingebettete Schriften, deshalb
+ * Schriften der Belege (SIL OFL 1.1, Dateien in packages/dokumente/fonts). PDF/A verlangt eingebettete Schriften, deshalb
  * eine feste Auswahl statt beliebiger Dateien. Familien wie Typst sie nennt: Es kürzt „Medium“ und „Semibold“ im Namen weg,
  * die Plex-Kürzel „Medm“ und „SmBld“ nicht. Der Browser nimmt die Familie name mit font-weight.
  */

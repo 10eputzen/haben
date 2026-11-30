@@ -9,7 +9,7 @@ import {
   treatmentIssues,
   type TaxTreatment,
 } from "@haben/core";
-import { readEInvoice, type IncomingInvoice } from "@haben/einvoice";
+import { readEInvoice, type IncomingInvoice } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";

@@ -1,7 +1,7 @@
-import { buildEInvoice, type IncomingInvoice } from "@haben/einvoice";
+import { buildEInvoice, type IncomingInvoice } from "@haben/dokumente";
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { sampleDocument } from "../../../../../../packages/einvoice/src/samples.ts";
+import { sampleDocument } from "../../../../../../packages/dokumente/src/samples.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kuerzeKorrektur } from "./test-korrektur.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";

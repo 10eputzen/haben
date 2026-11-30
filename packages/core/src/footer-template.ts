@@ -91,7 +91,7 @@ export function footerValues(seller: FooterSeller): FooterValues {
 }
 
 /**
- * Was alle Installationen setzen können, gegen die Zeichentabellen der Schriften in packages/einvoice/fonts geprüft. Für alles
+ * Was alle Installationen setzen können, gegen die Zeichentabellen der Schriften in packages/dokumente/fonts geprüft. Für alles
  * andere bräche Typst unter PDF/A ab, sobald keine Systemschrift aushilft; ☎ ginge sonst nur auf manchen Servern.
  */
 const WITHOUT_FONT = /[^\n\t -~ -ɏΆΈ-ΊΌΎ-ΡΣ-ώЀ-ѹҀ-ӿḀ-ẛẝ-ỿ‐-‧‰-⁕⁗₠-₯₱-₵₸-₺₼-₿№™←-↓−≈≠≤≥]/gu;

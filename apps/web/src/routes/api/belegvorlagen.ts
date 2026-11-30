@@ -1,5 +1,5 @@
 import { EINGEBAUTE_LAYOUTS, eingebautesLayout } from "@haben/core";
-import { eingebauteLayoutDateien, eingebautesLayoutAlsDatei, layoutAnleitung, layoutBeispiele, layoutJsonSchema, startvorlage } from "@haben/einvoice";
+import { eingebauteLayoutDateien, eingebautesLayoutAlsDatei, layoutAnleitung, layoutBeispiele, layoutJsonSchema, startvorlage } from "@haben/dokumente";
 import { createFileRoute } from "@tanstack/react-router";
 import { strToU8, zipSync } from "fflate";
 import { fileResponse } from "../../server/file-response.ts";

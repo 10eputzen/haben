@@ -1,4 +1,4 @@
-import type { OrderReferences } from "@haben/einvoice";
+import type { OrderReferences } from "@haben/dokumente";
 import { z } from "zod";
 
 /**

@@ -3,7 +3,7 @@ import { arbeitskostenHinweis } from "./arbeitskosten-hinweis.ts";
 import { unitCodeOf } from "./einheit-code.ts";
 import { isCreditNote, paidInvoicePayment, presentReferences } from "./format.ts";
 import { texts } from "./i18n.ts";
-import type { Allowance, DocumentAllowance, Invoice, InvoiceLine } from "./modell.ts";
+import type { Allowance, DocumentAllowance, Invoice, InvoiceLine } from "@firsttris/erechnung/modell";
 import { type EInvoiceLine, eInvoiceLines } from "./paketpositionen.ts";
 import type { InvoiceDocument } from "./types.ts";
 import { amount, categoryWithRate, netUnitPrice, percent, quantity, withoutInvalidXmlChars } from "./daten-werte.ts";
@@ -65,7 +65,8 @@ function documentAllowanceCharges(doc: InvoiceDocument, allowances: Allowances, 
 }
 
 /**
- * InvoiceDocument → Rechnungsmodell nach EN 16931 (modell.ts), aus dem cii.ts und ubl.ts das XML schreiben.
+ * InvoiceDocument → Rechnungsmodell nach EN 16931 (modell.ts in @firsttris/erechnung), aus dem cii.ts und ubl.ts dort das
+ * XML schreiben.
  * Storno und Korrektur werden als Gutschrift (381) mit umgekehrtem Vorzeichen abgebildet.
  */
 export function toEInvoiceData(doc: InvoiceDocument): Invoice {

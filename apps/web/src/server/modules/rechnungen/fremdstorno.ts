@@ -1,4 +1,4 @@
-import { readEInvoice, type IncomingInvoice } from "@haben/einvoice";
+import { readEInvoice, type IncomingInvoice } from "@haben/dokumente";
 import { cancellationMismatch } from "./fremdstorno-pruefung.ts";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";

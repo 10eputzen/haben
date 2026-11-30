@@ -1,6 +1,6 @@
 import { formatEuro, formatPercent, skontoPaymentTerms } from "@haben/core";
 import { accountHolder, collectedByDirectDebit, compactIban, formatDate, invoiceSkonto, paidInvoicePayment, paymentSentence, servicePeriod } from "./format.ts";
-import type { Invoice } from "./modell.ts";
+import type { Invoice } from "@firsttris/erechnung/modell";
 import type { InvoiceDocument } from "./types.ts";
 
 /* Lieferung, Zahlungsweg und Zahlungsbedingungen im Rechnungsmodell (daten.ts) */

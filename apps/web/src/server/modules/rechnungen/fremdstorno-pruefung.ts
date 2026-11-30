@@ -1,5 +1,5 @@
 import { formatEuro } from "@haben/core";
-import type { IncomingInvoice } from "@haben/einvoice";
+import type { IncomingInvoice } from "@haben/dokumente";
 
 /* Prüfung der E-Rechnung eines Stornos aus dem Fremdsystem (#1900), ohne Datenbank */
 

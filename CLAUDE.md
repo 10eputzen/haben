@@ -3,7 +3,8 @@
 Haben: self-hosted bookkeeping for freelancers (invoices with ZUGFeRD/XRechnung, receipts, bank
 reconciliation, EÜR, VAT returns to ELSTER). TanStack Start app in `apps/web`, logic without a
 database in `packages/core`, ELSTER in `packages/elster`, bank and DATEV import in `packages/import`,
-invoice PDF and XML in `packages/einvoice`.
+documents (invoice PDF with Typst, mapping to the EN 16931 model, reading incoming e-invoices) in
+`packages/dokumente`, the e-invoice format alone (CII, UBL, ZUGFeRD embedding) in `packages/erechnung`.
 
 The rules live once, in `docs/entwicklung.md` (building), `docs/mitwirken.md` (contributing) and, for the UI, `DESIGN.md` (German, also for people); the skills in `.claude/skills/`
 have the steps. This file says where to look and what must never happen. Read the sections that touch
@@ -63,7 +64,7 @@ Modules, the audit hash chain and seals: `docs/architektur.md`, tables: `docs/ar
 - Reference issues with `Umgesetzt #…` (done) or `Refs #…` (part), never `Closes`/`Fixes`: the release closes them, not the merge (`mitwirken.md`).
 - A change to the look: take the "before" screenshots before touching the UI (`pr-screenshots`).
 - A design rule changes: `DESIGN.md` changes in the same pull request.
-- New data for the document templates: describe each field in the field contract (`packages/einvoice/src/layout-schema.ts`), then `bun scripts/feldvertrag/schreiben.ts` rewrites the `belegvorlage` skill and `docs/belegvorlagen.md`. Never remove, rename or retype a field of a released contract version; custom layouts depend on it (`docs/belegvorlagen.md`).
+- New data for the document templates: describe each field in the field contract (`packages/dokumente/src/layout-schema.ts`), then `bun scripts/feldvertrag/schreiben.ts` rewrites the `belegvorlage` skill and `docs/belegvorlagen.md`. Never remove, rename or retype a field of a released contract version; custom layouts depend on it (`docs/belegvorlagen.md`).
 - Checks green before every push, skipped tests reported (`checks`); then check CI. In a review, targeted checks are enough; CI runs the full suite (`tdd-review`).
 - Before a push: is the branch's pull request still open? If merged, start again from `origin/main`.
 - The pull request description becomes the squash commit message on `main`: update it with every push that changes what the PR does or how it was checked, also after review fixes and rebases.

@@ -6,11 +6,11 @@ import { day } from "./daten.ts";
  * Erfundene Mobilfunkrechnung als JPEG, gerendert im Browser: ein A4-Blatt mit Briefkopf, Anschrift im Fenster,
  * Rechnungsangaben, Positionen und Fußzeile, wie eine Rechnung, die per Post oder als Scan kommt. Die Bilder für
  * README und Doku zeigen sie in der Belegansicht. Die Beträge passen zu den Tests: 38,57 € netto, 7,33 €
- * Umsatzsteuer, 45,90 € brutto, Rechnungsnummer MF-0815 vom day(-9). Die Schrift kommt aus packages/einvoice,
+ * Umsatzsteuer, 45,90 € brutto, Rechnungsnummer MF-0815 vom day(-9). Die Schrift kommt aus packages/dokumente,
  * damit das Bild auf jedem Rechner gleich aussieht.
  */
 
-const schrift = (datei: string) => readFileSync(new URL(`../../../packages/einvoice/fonts/${datei}`, import.meta.url)).toString("base64");
+const schrift = (datei: string) => readFileSync(new URL(`../../../packages/dokumente/fonts/${datei}`, import.meta.url)).toString("base64");
 
 let schriften: string | undefined;
 function fontFaces(): string {

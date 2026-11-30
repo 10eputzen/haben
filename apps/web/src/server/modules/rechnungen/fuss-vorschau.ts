@@ -1,5 +1,5 @@
 import { footerValues, type FooterValues } from "@haben/core";
-import { footerColumns, legalLines } from "@haben/einvoice";
+import { footerColumns, legalLines } from "@haben/dokumente";
 import { loadCompany } from "../stammdaten/index.ts";
 import { sellerFrom } from "./invoice-document.ts";
 

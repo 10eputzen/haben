@@ -46,7 +46,7 @@
         "@better-auth/passkey": "^1.7.14",
         "@firsttris/gobd-kern": "workspace:*",
         "@haben/core": "workspace:*",
-        "@haben/einvoice": "workspace:*",
+        "@haben/dokumente": "workspace:*",
         "@haben/elster": "workspace:*",
         "@haben/import": "workspace:*",
         "@myriaddreamin/typst-ts-node-compiler": "0.7.0",
@@ -90,10 +90,11 @@
         "xmllint-wasm": "^5.3.0",
       },
     },
-    "packages/einvoice": {
-      "name": "@haben/einvoice",
+    "packages/dokumente": {
+      "name": "@haben/dokumente",
       "version": "0.1.0",
       "dependencies": {
+        "@firsttris/erechnung": "workspace:*",
         "@haben/core": "workspace:*",
         "@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
         "fast-xml-parser": "^5.11.2",
@@ -117,6 +118,16 @@
       "devDependencies": {
         "@types/node": "^26.0.0",
         "fflate": "^0.8.3",
+      },
+    },
+    "packages/erechnung": {
+      "name": "@firsttris/erechnung",
+      "version": "0.1.0",
+      "dependencies": {
+        "pdf-lib": "^1.17.1",
+      },
+      "devDependencies": {
+        "@types/node": "^26.0.0",
       },
     },
     "packages/gobd-kern": {
@@ -302,6 +313,8 @@
 
     "@firsttris/checks": ["@firsttris/checks@github:firsttris/workflows#c45f6a8", { "dependencies": { "oxc-parser": "^0.156.0" }, "bin": { "checks": "checks/cli.ts" } }, "firsttris-workflows-c45f6a8", "sha512-4ANBCavyTl07BQZTRKmi1Ay6vwE0wSpr3PFu64WCjBKfOS1uenafAu8aYf+3F8QnCh+juCyMIfgN5I7GhLzNFw=="],
 
+    "@firsttris/erechnung": ["@firsttris/erechnung@workspace:packages/erechnung"],
+
     "@firsttris/gobd-kern": ["@firsttris/gobd-kern@workspace:packages/gobd-kern"],
 
     "@fontsource/ibm-plex-mono": ["@fontsource/ibm-plex-mono@5.3.0", "", {}, "sha512-eTgnZjZEGk1QtD3ZstF+Vclo2HLAni8YMy34/DxllwZvyz1lR/1RF/xTiAquOBO7MvqBx8D2Ig2WCPMVfdZu7Q=="],
@@ -310,7 +323,7 @@
 
     "@haben/core": ["@haben/core@workspace:packages/core"],
 
-    "@haben/einvoice": ["@haben/einvoice@workspace:packages/einvoice"],
+    "@haben/dokumente": ["@haben/dokumente@workspace:packages/dokumente"],
 
     "@haben/elster": ["@haben/elster@workspace:packages/elster"],
 

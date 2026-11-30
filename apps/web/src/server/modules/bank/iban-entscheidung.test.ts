@@ -31,7 +31,7 @@ const outgoing = (date: string, to: string, iban: string, purpose: string, amoun
 ];
 
 const einvoice = () =>
-  new TextEncoder().encode(readFileSync(new URL("../../../../../../packages/einvoice/test-fixtures/incoming/cii-prefixes.xml", import.meta.url), "utf8"));
+  new TextEncoder().encode(readFileSync(new URL("../../../../../../packages/dokumente/test-fixtures/incoming/cii-prefixes.xml", import.meta.url), "utf8"));
 
 describe.skipIf(!testDatabaseUrl)("Abweichende IBAN der E-Rechnung am Beleg (Postgres, #410)", () => {
   let bank: typeof import("./index.ts");
@@ -252,7 +252,7 @@ describe.skipIf(!testDatabaseUrl)("Abweichende IBAN der E-Rechnung am Beleg (Pos
   });
 
   it("keine IBAN in der E-Rechnung (BT-84 nur eine Kontonummer): kommt nicht in den Kontakt, den das Kontaktformular sonst nicht mehr speichert", async () => {
-    // BT-84 „Payment account identifier“ muss keine IBAN sein; @haben/einvoice übernimmt den Wert ungeprüft
+    // BT-84 „Payment account identifier“ muss keine IBAN sein; @haben/dokumente übernimmt den Wert ungeprüft
     const kaputt = new TextEncoder().encode(new TextDecoder().decode(einvoice()).replace("DE02 1203 0000 0000 2020 51", "0000202051"));
     const contact = await contacts.createContact(actor, contactInput(""));
     const id = await bookedEInvoice(contact.id, kaputt);

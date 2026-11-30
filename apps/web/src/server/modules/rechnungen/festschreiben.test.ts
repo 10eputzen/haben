@@ -7,8 +7,8 @@ import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 /** Wird während des Renderns von PDF und XML aufgerufen; der Test misst dort, ob die Hash-Kette gesperrt ist */
 const rendering = vi.hoisted(() => ({ hook: null as null | (() => Promise<void>) }));
 
-vi.mock("@haben/einvoice", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@haben/einvoice")>();
+vi.mock("@haben/dokumente", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@haben/dokumente")>();
   return {
     ...original,
     buildEInvoice: async (...args: Parameters<typeof original.buildEInvoice>) => {
@@ -229,7 +229,7 @@ describe.skipIf(!testDatabaseUrl)("Festschreiben: PDF und XML vor der Sperre der
   }, 30_000);
 
   it("ein eigenes Layout setzt in der Transaktion; scheitert es, bleibt der Entwurf und keine Nummer ist verbraucht (#609)", async () => {
-    const { startvorlage } = await import("@haben/einvoice");
+    const { startvorlage } = await import("@haben/dokumente");
     const layouts = await import("../stammdaten/layouts.ts");
     const created = await layouts.createLayout(actor, { name: "Bricht", art: "beleg", source: startvorlage("beleg") });
     if (!("id" in created)) throw new Error("Rückfrage statt Anlegen");

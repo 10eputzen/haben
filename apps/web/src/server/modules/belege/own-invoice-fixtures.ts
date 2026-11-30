@@ -1,5 +1,5 @@
 import { computeInvoiceTotals } from "@haben/core";
-import type { InvoiceDocument } from "@haben/einvoice";
+import type { InvoiceDocument } from "@haben/dokumente";
 
 /*
  * Rechnungen für die Tests der Erkennung eigener Ausgangsrechnungen: dieselbe Rechnung einmal von uns an einen Kunden,

@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { BEISPIEL_PNG, fehlendeAngaben, layoutBeispiele, type Letterhead, type RenderClient, ungenutztePflichtfelder } from "@haben/einvoice";
+import { BEISPIEL_PNG, fehlendeAngaben, layoutBeispiele, type Letterhead, type RenderClient, ungenutztePflichtfelder } from "@haben/dokumente";
 import { UserError } from "../../errors.ts";
 import { customLayoutJob, layoutRenderer } from "./layout-renderer.ts";
 

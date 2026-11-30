@@ -18,7 +18,7 @@ import { dirname, join, resolve } from "node:path";
 /** Native Bindungen, je mit dem Workspace-Paket, aus dem sie aufgelöst werden */
 const NATIV = [
   { paket: "koffi", von: "packages/elster" },
-  { paket: "@myriaddreamin/typst-ts-node-compiler", von: "packages/einvoice" },
+  { paket: "@myriaddreamin/typst-ts-node-compiler", von: "packages/dokumente" },
 ];
 
 /** Skripte, die Bun im Image per Pfad startet: Entrypoint, Kindprozesse und Befehle für Betreiber aus der Doku */
@@ -30,7 +30,7 @@ export const SKRIPTE = [
   "apps/web/src/server/modules/datenimport/import-cli.ts",
   "packages/elster/src/worker.ts",
   "packages/elster/src/install-cli.ts",
-  "packages/einvoice/src/render-worker.ts",
+  "packages/dokumente/src/render-worker.ts",
 ];
 
 /** Der Befehl haben (deploy/haben.sh) */
@@ -42,8 +42,8 @@ const UNVERAENDERT = [
   "apps/web/package.json",
   "apps/web/.output",
   "apps/web/drizzle",
-  "packages/einvoice/templates",
-  "packages/einvoice/fonts",
+  "packages/dokumente/templates",
+  "packages/dokumente/fonts",
 ];
 
 /** Die Schnappschüsse des Schemas (rund 100 MB) braucht nur drizzle-kit; der Migrator liest SQL und _journal.json */

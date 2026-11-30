@@ -1,5 +1,5 @@
 import { compactIban, isValidIban } from "@haben/core";
-import type { IncomingInvoice } from "@haben/einvoice";
+import type { IncomingInvoice } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import type { Extraction } from "./extraction-schema.ts";

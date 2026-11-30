@@ -1,5 +1,5 @@
 import { designWithDefaults } from "@haben/core";
-import { startvorlage } from "@haben/einvoice";
+import { startvorlage } from "@haben/dokumente";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";

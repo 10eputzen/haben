@@ -110,9 +110,9 @@ describe.skipIf(!testDatabaseUrl)("Belege mit selbst betriebenem Modell (Postgre
   });
 
   it("E-Rechnungen liest Haben weiter zuerst ohne KI", async () => {
-    const einvoice = await import("@haben/einvoice");
+    const dokumente = await import("@haben/dokumente");
     const lines = [{ description: "Mobilfunk", quantity: 1000, unit: "Monat" as const, unitPrice: 3857, taxRate: 1900 as const }];
-    const { pdf } = await einvoice.buildEInvoice({
+    const { pdf } = await dokumente.buildEInvoice({
       kind: "rechnung",
       format: "zugferd",
       number: "MF-2026-10",

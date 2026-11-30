@@ -1,5 +1,5 @@
 {
-  "name": "@haben/einvoice",
+  "name": "@haben/dokumente",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -13,6 +13,7 @@
     "zugferd": "bun scripts/zugferd-check.ts"
   },
   "dependencies": {
+    "@firsttris/erechnung": "workspace:*",
     "@haben/core": "workspace:*",
     "@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
     "fast-xml-parser": "^5.11.2",

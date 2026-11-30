@@ -1,5 +1,5 @@
 import { lstbKmId, toElsterSteuernummer, type LstbWerte } from "@haben/core";
-import { buildLstbAusdruckPdf } from "@haben/einvoice";
+import { buildLstbAusdruckPdf } from "@haben/dokumente";
 import { buildLStBStornoXml, buildLStBXml, lstbOhneSchnittstelle, type ElsterClient, type ElsterResult, type LStBAnweisung } from "@haben/elster";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";

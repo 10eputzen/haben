@@ -14,8 +14,9 @@ import { AUSNAHMEN, SCHICHTEN } from "./schichten.ts";
  * - Ein Modul importiert nur Module, die in schichten.ts vor ihm stehen. Damit hängen keine Module im Ring aneinander:
  *   Ein Ring ließ etwa documents.ts nicht als erstes Modul laden, weil eine Konstante noch nicht ausgewertet war (#1063).
  *
- * - Pakete unter packages/ importieren nichts aus apps/ (weder relativ noch als @haben/web); der GoBD-Kern kennt
- *   zusätzlich keine Pakete von Haben (@haben/… oder relativ außerhalb seines Ordners), weil auch andere Apps ihn nutzen.
+ * - Pakete unter packages/ importieren nichts aus apps/ (weder relativ noch als @haben/web); die eigenständigen Pakete
+ *   (GoBD-Kern, E-Rechnung) kennen zusätzlich keine Pakete von Haben (@haben/… oder relativ außerhalb ihres Ordners),
+ *   weil auch andere Apps sie nutzen.
  *
  * Biome kann das nicht selbst: seine Regeln vergleichen nur den Text des Imports, hier zählt der aufgelöste Pfad.
  * Tests sind ausgenommen (siehe pruefen.ts), sie dürfen in Dateien anderer Module greifen.
@@ -77,15 +78,22 @@ function packageOf(file: string): { name: string; dir: string; root: string } | 
   return null;
 }
 
-/** Pakete hängen nicht an der App; der GoBD-Kern auch nicht an anderen Paketen von Haben */
+/** Pakete, die auch andere Apps nutzen, mit ihrem Namen für die Meldung */
+const EIGENSTAENDIG = new Map([
+  ["gobd-kern", "Der GoBD-Kern"],
+  ["erechnung", "Das Paket erechnung"],
+]);
+
+/** Pakete hängen nicht an der App; die eigenständigen auch nicht an anderen Paketen von Haben */
 function checkPackageImport(pkg: { name: string; dir: string; root: string }, file: string, specifier: string): string | null {
   const path = specifier.startsWith(".") ? resolve(dirname(file), specifier) : null;
   const leaves = path !== null && !path.startsWith(`${pkg.dir}${sep}`);
   if ((leaves && path.startsWith(`${pkg.root}${sep}apps${sep}`)) || specifier === "@haben/web" || specifier.startsWith("@haben/web/")) {
     return `Ein Paket importiert nichts aus apps/ („${specifier}“). Was beide brauchen, gehört in das Paket.`;
   }
-  if (pkg.name === "gobd-kern" && (leaves || specifier.startsWith("@haben/"))) {
-    return `Der GoBD-Kern kennt keine App und keine Pakete von Haben („${specifier}“).`;
+  const eigenstaendig = EIGENSTAENDIG.get(pkg.name);
+  if (eigenstaendig && (leaves || specifier.startsWith("@haben/"))) {
+    return `${eigenstaendig} kennt keine App und keine Pakete von Haben („${specifier}“).`;
   }
   return null;
 }

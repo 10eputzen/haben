@@ -18,7 +18,7 @@ import {
   inCents,
   inProzent,
 } from "@haben/core";
-import { readEInvoice } from "@haben/einvoice";
+import { readEInvoice } from "@haben/dokumente";
 import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { documentOwnAccountProblems, loadOwnAccountNumbers } from "../eigene-konten/index.ts";

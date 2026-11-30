@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, rename, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { eingebautesLayout, LAYOUT_DOCUMENT_TYPES, type LayoutDocumentType, type LayoutRef } from "@haben/core";
-import { createRenderClient, kenntPflichtangabenFelder, LAYOUT_SCHEMA_VERSION, type Letterhead, type PdfRequest } from "@haben/einvoice";
+import { createRenderClient, kenntPflichtangabenFelder, LAYOUT_SCHEMA_VERSION, type Letterhead, type PdfRequest } from "@haben/dokumente";
 import { eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { env } from "../../env.ts";
@@ -349,7 +349,7 @@ export async function mitEingebautemLayout(
 }
 
 /**
- * Erzeugt ein PDF mit dem Layout der Belegart. build ist der Aufruf aus @haben/einvoice (etwa buildEInvoice); bei einem
+ * Erzeugt ein PDF mit dem Layout der Belegart. build ist der Aufruf aus @haben/dokumente (etwa buildEInvoice); bei einem
  * eigenen Layout ruft es ihn zweimal: Im ersten Aufruf fängt pdfFrom die fertigen Daten der Vorlage ab und bricht ab,
  * bevor eine Vorlage gesetzt oder das XML erzeugt ist (#609); der zweite bekommt das PDF aus dem Render-Prozess.
  */

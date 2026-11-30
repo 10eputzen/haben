@@ -1,4 +1,4 @@
-import { buildQuoteDraftPdf, renderInvoiceDraftPdf, type DraftPdf } from "@haben/einvoice";
+import { buildQuoteDraftPdf, renderInvoiceDraftPdf, type DraftPdf } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { directDebitFor } from "./lastschrift.ts";

@@ -8,7 +8,7 @@ import {
   type HinterlegungBilanz,
   type HinterlegungFirma,
 } from "@haben/core";
-import { buildHinterlegungPdf } from "@haben/einvoice";
+import { buildHinterlegungPdf } from "@haben/dokumente";
 import { z } from "zod";
 import { UserError } from "../../errors.ts";
 import { loadCompany, type Company } from "../stammdaten/index.ts";

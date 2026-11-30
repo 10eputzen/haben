@@ -141,9 +141,9 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/belege (Postgres)", () => {
 
     it("liest eine E-Rechnung sofort aus wie der Upload unter Belege", async () => {
       const t = await token(["belege:anlegen"]);
-      const einvoice = await import("@haben/einvoice");
+      const dokumente = await import("@haben/dokumente");
       const lines = [{ description: "Server CX22", quantity: 1000, unit: "Monat" as const, unitPrice: 3240, taxRate: 1900 as const }];
-      const { pdf } = await einvoice.buildEInvoice({
+      const { pdf } = await dokumente.buildEInvoice({
         kind: "rechnung",
         format: "zugferd",
         number: "R0018834512",

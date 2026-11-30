@@ -1,12 +1,12 @@
 import type postgres from "postgres";
-import type { DeliveryNoteDocument, QuoteDocument } from "@haben/einvoice";
+import type { DeliveryNoteDocument, QuoteDocument } from "@haben/dokumente";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
 const seen = vi.hoisted(() => ({ confirmations: [] as unknown[], deliveryNotes: [] as unknown[] }));
-vi.mock("@haben/einvoice", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@haben/einvoice")>();
+vi.mock("@haben/dokumente", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@haben/dokumente")>();
   return {
     ...original,
     buildConfirmationPdf: (...args: Parameters<typeof original.buildConfirmationPdf>) => {

@@ -1,5 +1,5 @@
 import { legalInfo, steuerbescheinigung, type SteuerbescheinigungErgebnis } from "@haben/core";
-import { buildSteuerbescheinigungPdf } from "@haben/einvoice";
+import { buildSteuerbescheinigungPdf } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import type { AusschuettungEmpfaenger } from "../../db/schema.ts";
@@ -9,7 +9,7 @@ import { AusschuettungError, dividendsOfYear, isReversed } from "./ausschuettung
 
 /*
  * Steuerbescheinigungen nach § 45a Abs. 2 EStG zu einer gebuchten Ausschüttung, je Gesellschafter (Inhalt:
- * steuerbescheinigung() in @haben/core, PDF: @haben/einvoice). Anschrift, Identifikationsnummer und Religionsgemeinschaft
+ * steuerbescheinigung() in @haben/core, PDF: @haben/dokumente). Anschrift, Identifikationsnummer und Religionsgemeinschaft
  * kommen aus den Angaben zur Körperschaftsteuererklärung des Beschlussjahres, wie die Gesellschafter der Ausschüttung selbst.
  */
 

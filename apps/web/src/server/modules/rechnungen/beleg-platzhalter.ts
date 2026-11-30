@@ -1,6 +1,6 @@
 import type { BELEG_PLATZHALTER } from "@haben/core";
 import { gruppierteIban } from "@haben/core";
-import { type InvoiceDocument, type QuoteDocument, texts } from "@haben/einvoice";
+import { type InvoiceDocument, type QuoteDocument, texts } from "@haben/dokumente";
 import type { Company } from "../stammdaten/index.ts";
 
 /*

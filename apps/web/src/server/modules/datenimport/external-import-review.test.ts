@@ -6,8 +6,8 @@ import { auditNachtragen, setupTestDb, testDatabaseUrl } from "../../test-db.ts"
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
 const renderer = vi.hoisted(() => ({ pause: null as (() => Promise<void>) | null }));
-vi.mock("@haben/einvoice", async (original) => ({
-  ...(await original<typeof import("@haben/einvoice")>()),
+vi.mock("@haben/dokumente", async (original) => ({
+  ...(await original<typeof import("@haben/dokumente")>()),
   buildEInvoice: async () => {
     await renderer.pause?.();
     return { pdf: new TextEncoder().encode("%PDF-1.4\n%%EOF"), xml: "<Invoice/>" };

@@ -1,5 +1,5 @@
 import type { InvoicePaymentMethod } from "@haben/core";
-import type { DirectDebit, InvoiceDocument } from "@haben/einvoice";
+import type { DirectDebit, InvoiceDocument } from "@haben/dokumente";
 import type { Db, Tx } from "../../db/index.ts";
 import { type Company, findMandate, type Mandate } from "../stammdaten/index.ts";
 

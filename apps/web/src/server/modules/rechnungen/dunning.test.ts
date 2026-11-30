@@ -1,12 +1,12 @@
-import { dunningPdfData, startvorlage, type DunningDocument } from "@haben/einvoice";
+import { dunningPdfData, startvorlage, type DunningDocument } from "@haben/dokumente";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
 const seen = vi.hoisted(() => ({ docs: [] as DunningDocument[] }));
-vi.mock("@haben/einvoice", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@haben/einvoice")>();
+vi.mock("@haben/dokumente", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@haben/dokumente")>();
   return {
     ...original,
     buildDunningPdf: (doc: DunningDocument) => {

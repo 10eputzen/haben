@@ -2,7 +2,7 @@ import { formatEuro, keepLayout, LINE_DESCRIPTION_MAX, priceBundles } from "@hab
 import type { ActionMenuItem } from "./MoreActionsMenu.tsx";
 
 // Gliederung einer Position (#2084): Überschrift davor, Zwischensumme danach, Preis ausgeblendet. Beträge und Steuer
-// bleiben gleich; die E-Rechnung bündelt Positionen ohne Preis zu einer Pauschale (paketpositionen.ts in packages/einvoice).
+// bleiben gleich; die E-Rechnung bündelt Positionen ohne Preis zu einer Pauschale (paketpositionen.ts in packages/dokumente).
 
 /** Gliederung im Eingabestand einer Position, in Rechnung, Angebot und wiederkehrender Rechnung gleich */
 export interface LineLayoutState {

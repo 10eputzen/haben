@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { LAYOUT_SCHEMA_VERSION } from "@haben/einvoice";
+import { LAYOUT_SCHEMA_VERSION } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { checkLayout, LayoutError, LayoutPaketFehltError } from "./layout-pruefung.ts";

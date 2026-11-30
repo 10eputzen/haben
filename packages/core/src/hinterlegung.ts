@@ -5,7 +5,7 @@ import type { Cents } from "./money.ts";
 /*
  * Bilanz einer Kleinstkapitalgesellschaft zur Hinterlegung beim Unternehmensregister (§ 326 Abs. 2 HGB): Statt den
  * Jahresabschluss offenzulegen, reicht sie nur die Bilanz zur dauerhaften Hinterlegung ein, spätestens ein Jahr nach dem
- * Abschlussstichtag (§ 325 Abs. 1a HGB). Hier stehen nur Daten; das PDF setzt @haben/einvoice daraus.
+ * Abschlussstichtag (§ 325 Abs. 1a HGB). Hier stehen nur Daten; das PDF setzt @haben/dokumente daraus.
  *
  * Was auf das Blatt gehört:
  * - Firma, Sitz, Registergericht und Registernummer (§ 264 Abs. 1a HGB),

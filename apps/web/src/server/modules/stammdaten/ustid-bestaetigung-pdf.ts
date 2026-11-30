@@ -1,5 +1,5 @@
 import { germanDay } from "@haben/core";
-import { buildUstidBestaetigungPdf } from "@haben/einvoice";
+import { buildUstidBestaetigungPdf } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadCompany } from "./company.ts";

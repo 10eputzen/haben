@@ -1,4 +1,4 @@
-import type { Seller } from "@haben/einvoice";
+import type { Seller } from "@haben/dokumente";
 import type { Db, Tx } from "../../db/index.ts";
 import { bankverbindungNachIban, bankverbindungProblem, kontaktBankverbindung } from "../stammdaten/index.ts";
 

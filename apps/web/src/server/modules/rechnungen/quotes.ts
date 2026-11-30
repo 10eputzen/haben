@@ -35,7 +35,7 @@ import {
   outgoingTaxIssues,
   treatmentIssues,
 } from "@haben/core";
-import { buildQuotePdf, texts, type QuoteDocument, type QuoteDocumentLine } from "@haben/einvoice";
+import { buildQuotePdf, texts, type QuoteDocument, type QuoteDocumentLine } from "@haben/dokumente";
 import { and, asc, desc, eq, or, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { z } from "zod";

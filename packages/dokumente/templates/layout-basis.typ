@@ -1,6 +1,6 @@
 // Gemeinsamer Unterbau der eingebauten Layouts (#113): Seite nach DIN 5008 Form B, Fuß, Anschriftfeld, Infoblock,
 // Positionen, Summen und Abschluss. Jedes Layout setzt darauf seinen Stil; die Daten kommen fertig formatiert als JSON über
-// sys.inputs.data (Feldvertrag v1, packages/einvoice/src/layout-schema.ts). Hier wird nichts berechnet.
+// sys.inputs.data (Feldvertrag v1, packages/dokumente/src/layout-schema.ts). Hier wird nichts berechnet.
 
 #import "entwurf.typ": entwurf-vermerk, girocode-feld
 #import "footer-format.typ": footer-wrap, footer-layout-col

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildEInvoice, netUnitPrice } from "./xml.ts";
-import { extractFacturXXml } from "./zugferd.ts";
+import { extractFacturXXml } from "@firsttris/erechnung/zugferd";
 import { euBuyer, grossPriceLines, mixedRateLines, publicBuyer, sampleDocument, thirdCountryBuyer, zeroRateLines } from "./samples.ts";
 
 const ascii = (bytes: Uint8Array) => Buffer.from(bytes).toString("latin1");

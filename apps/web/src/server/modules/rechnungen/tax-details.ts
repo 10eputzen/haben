@@ -1,5 +1,5 @@
 import { section4Note, type OutgoingTaxDetails, type TaxTreatment } from "@haben/core";
-import { LAENDERCODES } from "@haben/einvoice";
+import { LAENDERCODES } from "@haben/dokumente";
 import { z } from "zod";
 
 /** Keine Auswertung des bisherigen Freitexts; null bleibt eine ungeklärte Zuordnung. */

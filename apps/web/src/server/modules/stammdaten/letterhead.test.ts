@@ -1,9 +1,9 @@
 import { LAYOUT_DOCUMENT_TYPES } from "@haben/core";
-import { renderInvoicePdf } from "@haben/einvoice";
+import { renderInvoicePdf } from "@haben/dokumente";
 import { execFileSync } from "node:child_process";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { sampleDocument } from "../../../../../../packages/einvoice/src/samples.ts";
+import { sampleDocument } from "../../../../../../packages/dokumente/src/samples.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 const hasPdftoppm = (() => {

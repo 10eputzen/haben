@@ -33,7 +33,7 @@ const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x4
 describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
   let documents: typeof import("./documents.ts");
   let vorschlaege: typeof import("./vorschlaege.ts");
-  let einvoice: typeof import("@haben/einvoice");
+  let dokumente: typeof import("@haben/dokumente");
   let eingabe: typeof import("./beleg-eingabe.ts");
   let sql: postgres.Sql;
   const actor = "test-user";
@@ -47,7 +47,7 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
     sql = await setupTestDb();
     documents = await import("./documents.ts");
     vorschlaege = await import("./vorschlaege.ts");
-    einvoice = await import("@haben/einvoice");
+    dokumente = await import("@haben/dokumente");
     eingabe = await import("./beleg-eingabe.ts");
   }, 30_000);
 
@@ -212,7 +212,7 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
 
   it("liest eine ZUGFeRD-Rechnung beim Hochladen aus", async () => {
     const lines = [{ description: "Server CX22", quantity: 1000, unit: "Monat" as const, unitPrice: 3240, taxRate: 1900 as const }];
-    const sample: import("@haben/einvoice").InvoiceDocument = {
+    const sample: import("@haben/dokumente").InvoiceDocument = {
       kind: "rechnung",
       format: "zugferd",
       number: "R0018834512",
@@ -238,7 +238,7 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
       lines: lines.map((l, i) => ({ ...l, position: i + 1, net: l.unitPrice })),
       totals: computeInvoiceTotals(lines),
     };
-    const { pdf } = await einvoice.buildEInvoice(sample);
+    const { pdf } = await dokumente.buildEInvoice(sample);
     const { id, duplicate } = await documents.uploadDocument(actor, { bytes: pdf, filename: "rechnung.pdf" });
     expect(duplicate).toBe(false);
 

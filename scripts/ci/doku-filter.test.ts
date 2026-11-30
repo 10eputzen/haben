@@ -41,7 +41,7 @@ const BESTAND = {
   "README.md": "alt\n",
   LICENSE: "alt\n",
   "src/a.ts": "alt\n",
-  "packages/einvoice/src/cii.ts": "alt\n",
+  "packages/dokumente/src/cii.ts": "alt\n",
   "packages/core/src/geld.ts": "alt\n",
   "packages/import/src/bank.ts": "alt\n",
   "deploy/backup/backup.sh": "alt\n",
@@ -52,7 +52,7 @@ const BESTAND = {
 };
 
 // Baut wie GitHub einen Merge-Commit, dessen erster Elternteil die Basis ist, und führt den Filter darauf aus; gibt
-// die Ausgaben des Schritts zurück (code, einvoice, deploy)
+// die Ausgaben des Schritts zurück (code, erechnung, deploy)
 const filterFuer = (aenderung: Aenderung, umgebung: Record<string, string> = {}): Record<string, string> => {
   const cwd = mkdtempSync(join(tmpdir(), "doku-filter-"));
   ordner.push(cwd);
@@ -104,24 +104,25 @@ describe("Filter des Jobs changes in ci.yml", () => {
     expect(filterFuer({ verschieben: [["src/a.ts", "docs/a.md"]] }).code).toBe("true");
   });
 
-  // kosit und zugferd prüfen nur, was packages/einvoice erzeugt; backup und db-upgrade nur Images und Migrationen
+  // kosit und zugferd prüfen nur, was packages/dokumente mit packages/erechnung erzeugt; backup und db-upgrade nur Images und Migrationen
   it.each([
     ["Code in apps/web", { schreiben: { "src/a.ts": "neu\n" } }, "false", "false"],
     ["Code in packages/import", { schreiben: { "packages/import/src/bank.ts": "neu\n" } }, "false", "false"],
     ["Abhängigkeit nur in apps/web/package.json", { schreiben: { "apps/web/package.json": "neu\n" } }, "false", "false"],
-    ["Code in packages/einvoice", { schreiben: { "packages/einvoice/src/cii.ts": "neu\n" } }, "true", "false"],
-    ["neue Datei in packages/einvoice", { schreiben: { "packages/einvoice/templates/neu.typ": "neu\n" } }, "true", "false"],
+    ["Code in packages/dokumente", { schreiben: { "packages/dokumente/src/cii.ts": "neu\n" } }, "true", "false"],
+    ["Code in packages/erechnung", { schreiben: { "packages/erechnung/src/cii.ts": "neu\n" } }, "true", "false"],
+    ["neue Datei in packages/dokumente", { schreiben: { "packages/dokumente/templates/neu.typ": "neu\n" } }, "true", "false"],
     ["Code in packages/core", { schreiben: { "packages/core/src/geld.ts": "neu\n" } }, "true", "false"],
-    ["gelöschte Datei in packages/einvoice", { loeschen: ["packages/einvoice/src/cii.ts"] }, "true", "false"],
-    ["aus packages/einvoice verschoben", { verschieben: [["packages/einvoice/src/cii.ts", "src/cii.ts"]] }, "true", "false"],
+    ["gelöschte Datei in packages/dokumente", { loeschen: ["packages/dokumente/src/cii.ts"] }, "true", "false"],
+    ["aus packages/dokumente verschoben", { verschieben: [["packages/dokumente/src/cii.ts", "src/cii.ts"]] }, "true", "false"],
     ["neue Migration", { schreiben: { "apps/web/drizzle/0002_neu.sql": "neu\n" } }, "false", "true"],
     ["deploy/", { schreiben: { "deploy/backup/backup.sh": "neu\n" } }, "false", "true"],
     ["bun.lock", { schreiben: { "bun.lock": "neu\n" } }, "true", "true"],
     ["ci.yml", { schreiben: { ".github/workflows/ci.yml": "neu\n" } }, "true", "true"],
     ["nur Doku", { schreiben: { "docs/seite.md": "neu\n" } }, "false", "false"],
-  ] as [string, Aenderung, string, string][])("%s: einvoice=%s, deploy=%s", (_name, aenderung, einvoice, deploy) => {
+  ] as [string, Aenderung, string, string][])("%s: erechnung=%s, deploy=%s", (_name, aenderung, erechnung, deploy) => {
     const ausgabe = filterFuer(aenderung);
-    expect(ausgabe.einvoice).toBe(einvoice);
+    expect(ausgabe.erechnung).toBe(erechnung);
     expect(ausgabe.deploy).toBe(deploy);
   });
 
@@ -139,6 +140,6 @@ describe("Filter des Jobs changes in ci.yml", () => {
 
   it("prüft auf main alles, wenn der Stand vor dem Push fehlt, und lässt bild leer", () => {
     const ausgabe = filterFuer({ schreiben: { "src/a.ts": "neu\n" } }, { EREIGNIS: "push", VORHER: "0000000000000000000000000000000000000000" });
-    expect(ausgabe).toEqual({ code: "true", einvoice: "true", deploy: "true" });
+    expect(ausgabe).toEqual({ code: "true", erechnung: "true", deploy: "true" });
   });
 });

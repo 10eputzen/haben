@@ -20,11 +20,11 @@ describe("Skripte im Laufzeit-Image (laufzeit.ts)", () => {
     const containerfile = lesen("Containerfile");
     const env = (name: string) => containerfile.match(new RegExp(`${name}=(\\S+)`))?.[1];
     const worker = env("ERIC_WORKER_PATH");
-    const einvoice = env("HABEN_EINVOICE_DIR");
-    expect(worker && einvoice).toBeTruthy();
+    const dokumente = env("HABEN_EINVOICE_DIR");
+    expect(worker && dokumente).toBeTruthy();
     // Den Render-Worker sucht render-client.ts unter HABEN_EINVOICE_DIR/src
-    expect(lesen("packages/einvoice/src/render-client.ts")).toContain('join(PACKAGE_DIR, "src", "render-worker.ts")');
-    expect(SKRIPTE).toEqual(expect.arrayContaining([imRepo(worker ?? ""), imRepo(`${einvoice}/src/render-worker.ts`)]));
+    expect(lesen("packages/dokumente/src/render-client.ts")).toContain('join(PACKAGE_DIR, "src", "render-worker.ts")');
+    expect(SKRIPTE).toEqual(expect.arrayContaining([imRepo(worker ?? ""), imRepo(`${dokumente}/src/render-worker.ts`)]));
   });
 
   it("enthält jedes Skript, das die Doku im Container starten lässt", () => {

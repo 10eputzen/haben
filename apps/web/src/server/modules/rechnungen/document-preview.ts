@@ -36,7 +36,7 @@ import {
   type SheetTextPart,
   templateInputs,
   texts,
-} from "@haben/einvoice";
+} from "@haben/dokumente";
 import { z } from "zod";
 import { db } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";

@@ -3,7 +3,7 @@ import { AFRelationship, decodePDFRawStream, PDFDocument, PDFName, PDFRawStream 
 
 /*
  * ZUGFeRD/Factur-X: das CII als factur-x.xml im PDF/A-3 (Factur-X 1.07 / ZUGFeRD 2.3, Kapitel „Hybrid-PDF“). Das PDF
- * aus Typst ist schon PDF/A-3b mit XMP; dazu kommen der Anhang mit AFRelationship „Alternative“ (im Katalog unter
+ * (in Haben aus Typst) ist schon PDF/A-3b mit XMP; dazu kommen der Anhang mit AFRelationship „Alternative“ (im Katalog unter
  * /AF) und im XMP die Factur-X-Angaben samt Erweiterungsschema, das PDF/A für eigene Namensräume verlangt.
  */
 
@@ -40,7 +40,7 @@ const FX_DESCRIPTION = [
   "</rdf:Description>",
 ].join("");
 
-/** XMP des Typst-PDF um Erweiterungsschema und Factur-X-Angaben ergänzt */
+/** XMP des Rechnungs-PDF um Erweiterungsschema und Factur-X-Angaben ergänzt */
 function withFacturX(xmp: string): string {
   const bag = "<pdfaExtension:schemas><rdf:Bag>";
   if (!xmp.includes(bag) || !xmp.includes("</rdf:RDF>")) throw new Error("XMP des Rechnungs-PDF ohne PDF/A-Erweiterungsschemas");
@@ -48,8 +48,9 @@ function withFacturX(xmp: string): string {
 }
 
 /**
- * Bettet das CII in das PDF/A-3b aus Typst ein. date ist das Rechnungsdatum: wie Typst setzt es auch die Zeitstempel
- * des Anhangs, dieselbe Rechnung ergibt also dasselbe PDF.
+ * Bettet das CII in ein PDF/A-3b ein, dessen XMP schon Erweiterungsschemas hat (`<pdfaExtension:schemas><rdf:Bag>`), wie
+ * das aus Typst. date ist das Rechnungsdatum: wie Typst setzt es auch die Zeitstempel des Anhangs, dieselbe Rechnung
+ * ergibt also dasselbe PDF.
  */
 export async function embedFacturX(visual: Uint8Array, xml: string, date: string): Promise<Uint8Array> {
   // updateMetadata: false, sonst setzt pdf-lib Producer und Datum im Info-Verzeichnis anders als im XMP

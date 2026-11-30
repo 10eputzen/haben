@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code }}
-      einvoice: ${{ steps.filter.outputs.einvoice }}
+      erechnung: ${{ steps.filter.outputs.erechnung }}
       deploy: ${{ steps.filter.outputs.deploy }}
       bild: ${{ steps.filter.outputs.bild }}
     steps:
@@ -53,7 +53,7 @@ jobs:
             before="${VORHER:-}"
             if [ -z "$before" ] || [ "$before" = 0000000000000000000000000000000000000000 ] || ! git fetch -q --depth=1 origin "$before"; then
               # Ohne Vergleichsstand läuft alles
-              { echo code=true; echo einvoice=true; echo deploy=true; } >> "$GITHUB_OUTPUT"
+              { echo code=true; echo erechnung=true; echo deploy=true; } >> "$GITHUB_OUTPUT"
               exit 0
             fi
             base="$before"
@@ -71,9 +71,9 @@ jobs:
           # Ob etwas die E-Rechnung (Jobs kosit, zugferd) oder die Images und Migrationen der Nutzer (backup, db-upgrade)
           # ändern kann; dazu immer die Abhängigkeiten und dieser Workflow (Versionen der Prüfer)
           always='^(bun\.lock|package\.json|\.github/workflows/ci\.yml)$'
-          if grep -Eq "^packages/(einvoice|core)/|$always" <<< "$changed"; then einvoice=true; else einvoice=false; fi
+          if grep -Eq "^packages/(dokumente|erechnung|core)/|$always" <<< "$changed"; then erechnung=true; else erechnung=false; fi
           if grep -Eq "^deploy/|^apps/web/drizzle/|$always" <<< "$changed"; then deploy=true; else deploy=false; fi
-          echo "einvoice=$einvoice" >> "$GITHUB_OUTPUT"
+          echo "erechnung=$erechnung" >> "$GITHUB_OUTPUT"
           echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
           # container und dev-compose im Pull Request nur, wenn Image (mit scripts/container/: Inhalt und Prüfungen),
           # Compose oder Abhängigkeiten sich ändern; auf main immer (Ausgabe leer), dort fällt ein Build-Fehler aus dem
@@ -325,7 +325,7 @@ jobs:
 
   kosit:
     needs: changes
-    if: ${{ !cancelled() && !github.event.pull_request.draft && needs.changes.outputs.code != 'false' && needs.changes.outputs.einvoice != 'false' }}
+    if: ${{ !cancelled() && !github.event.pull_request.draft && needs.changes.outputs.code != 'false' && needs.changes.outputs.erechnung != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -365,7 +365,7 @@ jobs:
           [ -n "$jar" ] || { echo "::error::$KOSIT_VALIDATOR: kein *-standalone.jar"; exit 1; }
           echo "KOSIT_JAR=$jar" >> "$GITHUB_ENV"
           echo "KOSIT_CONFIG=$RUNNER_TEMP/kosit/xr/scenarios.xml" >> "$GITHUB_ENV"
-      - run: bun run --cwd packages/einvoice kosit "$RUNNER_TEMP/kosit/out"
+      - run: bun run --cwd packages/dokumente kosit "$RUNNER_TEMP/kosit/out"
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -376,7 +376,7 @@ jobs:
   # Die ZUGFeRD-PDFs: PDF/A-3 (veraPDF) und factur-x.xml nach Factur-X, mit dem Mustang-Validator
   zugferd:
     needs: changes
-    if: ${{ !cancelled() && !github.event.pull_request.draft && needs.changes.outputs.code != 'false' && needs.changes.outputs.einvoice != 'false' }}
+    if: ${{ !cancelled() && !github.event.pull_request.draft && needs.changes.outputs.code != 'false' && needs.changes.outputs.erechnung != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -399,7 +399,7 @@ jobs:
           jar="$(find "$RUNNER_TEMP/mustang" -name 'Mustang-CLI-*.jar' | head -n1)"
           [ -n "$jar" ] || { echo "::error::$MUSTANG: kein Mustang-CLI-*.jar"; exit 1; }
           echo "MUSTANG_JAR=$jar" >> "$GITHUB_ENV"
-      - run: bun run --cwd packages/einvoice zugferd "$RUNNER_TEMP/zugferd"
+      - run: bun run --cwd packages/dokumente zugferd "$RUNNER_TEMP/zugferd"
       - if: always()
         uses: actions/upload-artifact@v7
         with:

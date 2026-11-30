@@ -1,12 +1,12 @@
 import { BESCHAEFTIGUNGSARTEN, KONFESSIONEN, legalInfo, monatsgrenzen } from "@haben/core";
-import { buildLohnabrechnungPdf, type LohnabrechnungDocument } from "@haben/einvoice";
+import { buildLohnabrechnungPdf, type LohnabrechnungDocument } from "@haben/dokumente";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { loadCompany, loadLetterhead } from "../stammdaten/index.ts";
 import type { Payslip } from "./payroll.ts";
 
 /*
- * Entgeltabrechnung als PDF (Typst wie die Rechnung, @haben/einvoice) aus einer gespeicherten Abrechnung. Festgeschrieben
+ * Entgeltabrechnung als PDF (Typst wie die Rechnung, @haben/dokumente) aus einer gespeicherten Abrechnung. Festgeschrieben
  * entsteht das PDF einmal und liegt in der versiegelten Zeile; ein Entwurf wird bei jedem Abruf neu gesetzt und trägt
  * den Vermerk „Entwurf“.
  */

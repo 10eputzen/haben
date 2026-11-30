@@ -13,7 +13,7 @@ import {
   type ScheduledRow,
   type UnitLabel,
 } from "@haben/core";
-import { texts } from "@haben/einvoice";
+import { texts } from "@haben/dokumente";
 import { and, eq, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { listInvoices, type Invoice } from "./invoices.ts";

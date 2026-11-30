@@ -6,9 +6,10 @@ COPY bun.lock bunfig.toml package.json ./
 COPY apps/web/package.json apps/web/
 COPY apps/elster-helfer/package.json apps/elster-helfer/
 COPY apps/firmenportal/package.json apps/firmenportal/
-# Alle Workspace-Pakete, sonst fehlen deren Abhängigkeiten (z. B. pdf-lib in einvoice, zod in import)
+# Alle Workspace-Pakete, sonst fehlen deren Abhängigkeiten (z. B. pdf-lib in dokumente, zod in import)
 COPY packages/core/package.json packages/core/
-COPY packages/einvoice/package.json packages/einvoice/
+COPY packages/dokumente/package.json packages/dokumente/
+COPY packages/erechnung/package.json packages/erechnung/
 COPY packages/elster/package.json packages/elster/
 COPY packages/gobd-kern/package.json packages/gobd-kern/
 COPY packages/import/package.json packages/import/
@@ -39,7 +40,7 @@ RUN echo https://packages.wolfi.dev/os > /etc/apk/repositories \
 ENV NODE_ENV=production \
     PORT=3000 \
     ERIC_WORKER_PATH=/app/packages/elster/src/worker.ts \
-    HABEN_EINVOICE_DIR=/app/packages/einvoice \
+    HABEN_EINVOICE_DIR=/app/packages/dokumente \
     DOCUMENTS_DIR=/var/lib/haben/belege \
     ERIC_LOG_DIR=/var/lib/haben/eric-log \
     ERIC_DIR=/var/lib/haben/eric \

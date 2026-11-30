@@ -1,5 +1,5 @@
 import { toElsterSteuernummer, type Bundesland, type OwnCompany, type StatedParties } from "@haben/core";
-import type { IncomingInvoice } from "@haben/einvoice";
+import type { IncomingInvoice } from "@haben/dokumente";
 import type { Extraction } from "./extraction-schema.ts";
 
 /*

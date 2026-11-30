@@ -2,7 +2,7 @@ import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStre
 import { describe, expect, it } from "vitest";
 import { sampleDocument } from "./samples.ts";
 import { buildEInvoice } from "./xml.ts";
-import { embedFacturX, extractFacturXXml } from "./zugferd.ts";
+import { embedFacturX, extractFacturXXml } from "@firsttris/erechnung/zugferd";
 
 async function load(pdf: Uint8Array) {
   return PDFDocument.load(pdf, { updateMetadata: false });
