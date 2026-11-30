@@ -10,8 +10,9 @@ const bereit: AbschlussLage = {
   closed: false,
   fehler: 0,
   steuern: { gespeichert: true, rueckstellungOffen: false },
-  ebilanzGesendet: false,
+  ebilanzErledigt: false,
   hinterlegung: { frist: "2026-12-31", fristAbgelaufen: false },
+  hinterlegt: false,
 };
 
 describe("Ablauf des Jahresabschlusses (#2115)", () => {
@@ -21,7 +22,7 @@ describe("Ablauf des Jahresabschlusses (#2115)", () => {
       naechster: { text: "2 offene Punkte klären", ziel: "issues-heading" },
       ausschuettung: false,
     });
-    expect(abschlussStand({ ...bereit, fehler: 1, steuern: { gespeichert: false, rueckstellungOffen: false } }).naechster.text).toBe("Offenen Punkt klären");
+    expect(abschlussStand({ ...bereit, fehler: 1, steuern: { gespeichert: false, rueckstellungOffen: false } }).naechster?.text).toBe("Offenen Punkt klären");
   });
 
   it("offen: dann Hebesatz und Vorträge speichern und die Rückstellungen buchen", () => {
@@ -30,7 +31,7 @@ describe("Ablauf des Jahresabschlusses (#2115)", () => {
       naechster: { text: "Hebesatz und Verlustvorträge speichern", ziel: "steuern-heading" },
       ausschuettung: false,
     });
-    expect(abschlussStand({ ...bereit, steuern: { gespeichert: true, rueckstellungOffen: true } }).naechster.text).toBe("Steuerrückstellungen buchen");
+    expect(abschlussStand({ ...bereit, steuern: { gespeichert: true, rueckstellungOffen: true } }).naechster?.text).toBe("Steuerrückstellungen buchen");
   });
 
   it("offen und bereit: abschließen, wenn die Steuerberatung freigegeben hat", () => {
@@ -48,19 +49,19 @@ describe("Ablauf des Jahresabschlusses (#2115)", () => {
       naechster: { text: "E-Bilanz an das Finanzamt senden", ziel: "ebilanz-heading", frist: "hinterlegen bis 31.12.2026" },
       ausschuettung: true,
     });
-    expect(abschlussStand({ ...bereit, closed: true, hinterlegung: { frist: "2025-12-31", fristAbgelaufen: true } }).naechster.frist).toBe(
+    expect(abschlussStand({ ...bereit, closed: true, hinterlegung: { frist: "2025-12-31", fristAbgelaufen: true } }).naechster?.frist).toBe(
       "die Frist der Hinterlegung lief am 31.12.2025 ab",
     );
   });
 
   it("E-Bilanz gesendet: Hinterlegen bleibt offen, der Satz nennt nur die Frist", () => {
-    const gesendet = { ...bereit, closed: true, ebilanzGesendet: true };
+    const gesendet = { ...bereit, closed: true, ebilanzErledigt: true };
     expect(abschlussStand(gesendet)).toEqual({
       schritt: 5,
       naechster: { text: "Bilanz beim Unternehmensregister hinterlegen", ziel: "hinterlegung-heading", frist: "bis 31.12.2026" },
       ausschuettung: true,
     });
-    expect(abschlussStand({ ...gesendet, hinterlegung: { frist: "2025-12-31", fristAbgelaufen: true } }).naechster.frist).toBe(
+    expect(abschlussStand({ ...gesendet, hinterlegung: { frist: "2025-12-31", fristAbgelaufen: true } }).naechster?.frist).toBe(
       "die Frist lief am 31.12.2025 ab",
     );
   });
@@ -73,7 +74,25 @@ describe("Ablauf des Jahresabschlusses (#2115)", () => {
       naechster: { text: "Hebesatz und Verlustvorträge speichern", ziel: "steuern-heading" },
       ausschuettung: true,
     });
-    expect(abschlussStand({ ...ohne, ebilanzGesendet: true }).erledigt).toEqual([true, false, true, true, false]);
+    expect(abschlussStand({ ...ohne, ebilanzErledigt: true }).erledigt).toEqual([true, false, true, true, false]);
+    expect(abschlussStand({ ...ohne, ebilanzErledigt: true, hinterlegt: true }).erledigt).toEqual([true, false, true, true, true]);
+  });
+
+  it("E-Bilanz erledigt und hinterlegt (#2174): alle Schritte erledigt, der Satz nennt nur noch die Ausschüttung", () => {
+    expect(abschlussStand({ ...bereit, closed: true, ebilanzErledigt: true, hinterlegt: true })).toEqual({
+      schritt: null,
+      naechster: null,
+      ausschuettung: true,
+    });
+  });
+
+  it("hinterlegt, E-Bilanz noch offen (#2174): „Hinterlegen“ erledigt, der Satz nennt keine Frist der Hinterlegung mehr", () => {
+    expect(abschlussStand({ ...bereit, closed: true, hinterlegt: true })).toEqual({
+      schritt: 4,
+      erledigt: [true, true, true, false, true],
+      naechster: { text: "E-Bilanz an das Finanzamt senden", ziel: "ebilanz-heading" },
+      ausschuettung: true,
+    });
   });
 
   it("zeigt die fünf Schritte und verlinkt den nächsten auf seinen Abschnitt", () => {
@@ -95,18 +114,30 @@ const daten: AbschlussDaten = {
   status: { closedAt: "2026-03-01T10:00:00Z" },
   issues: [],
   steuern: steuern(0, 0),
-  ebilanz: { sent: { createdAt: "2026-04-01T10:00:00Z" } },
-  hinterlegung: { frist: "2026-12-31", fristAbgelaufen: false },
+  ebilanz: { sent: { createdAt: "2026-04-01T10:00:00Z" }, vermerk: null },
+  hinterlegung: { frist: "2026-12-31", fristAbgelaufen: false, hinterlegt: null },
 };
 
 describe("Stand aus den geladenen Daten (#2115)", () => {
   it("liest Abschluss, gesendete E-Bilanz und Frist", () => {
-    expect(abschlussLage(daten)).toEqual({ ...bereit, closed: true, ebilanzGesendet: true });
-    expect(abschlussLage({ ...daten, status: null, ebilanz: { sent: null }, hinterlegung: null })).toMatchObject({
+    expect(abschlussLage(daten)).toEqual({ ...bereit, closed: true, ebilanzErledigt: true });
+    expect(abschlussLage({ ...daten, status: null, ebilanz: { sent: null, vermerk: null }, hinterlegung: null })).toMatchObject({
       closed: false,
-      ebilanzGesendet: false,
+      ebilanzErledigt: false,
       hinterlegung: null,
+      hinterlegt: false,
     });
+  });
+
+  it("zählt die außerhalb übermittelte E-Bilanz wie eine gesendete und liest den Vermerk der Hinterlegung (#2174)", () => {
+    const vermerk = { datum: "2026-07-20", note: null };
+    const lage = abschlussLage({
+      ...daten,
+      ebilanz: { sent: null, vermerk },
+      hinterlegung: { frist: "2026-12-31", fristAbgelaufen: false, hinterlegt: { datum: "2026-08-01", note: null } },
+    });
+    expect(lage).toMatchObject({ ebilanzErledigt: true, hinterlegt: true });
+    expect(abschlussStand(lage).schritt).toBeNull();
   });
 
   it("zählt nur Fehler als offene Punkte, einen Hinweis nicht", () => {

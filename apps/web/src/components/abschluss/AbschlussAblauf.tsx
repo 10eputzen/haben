@@ -16,9 +16,12 @@ export interface AbschlussLage {
   fehler: number;
   /** Hebesatz und Vorträge gespeichert; eine Rückstellung, die noch zu buchen ist */
   steuern: { gespeichert: boolean; rueckstellungOffen: boolean };
-  ebilanzGesendet: boolean;
+  /** Aus Haben gesendet oder als außerhalb übermittelt vermerkt (#2174) */
+  ebilanzErledigt: boolean;
   /** Frist der Hinterlegung (JJJJ-MM-TT); null im laufenden Jahr, das sich noch nicht abschließen lässt */
   hinterlegung: { frist: string; fristAbgelaufen: boolean } | null;
+  /** Als hinterlegt vermerkt (#2174) */
+  hinterlegt: boolean;
 }
 
 /** Was die Seite lädt, soweit der Ablauf es liest (getJahresabschluss einer GmbH oder UG) */
@@ -27,8 +30,8 @@ export interface AbschlussDaten {
   status: unknown;
   issues: readonly { tone: string }[];
   steuern: { gespeichert: boolean; steuern: KapgSteuern | null } | null;
-  ebilanz: { sent: unknown } | null;
-  hinterlegung: { frist: string; fristAbgelaufen: boolean } | null;
+  ebilanz: { sent: unknown; vermerk: unknown } | null;
+  hinterlegung: { frist: string; fristAbgelaufen: boolean; hinterlegt: unknown } | null;
 }
 
 /** Der Stand aus den geladenen Daten: Nur Fehler sperren den Abschluss, ein Hinweis nicht */
@@ -38,41 +41,51 @@ export function abschlussLage(data: AbschlussDaten): AbschlussLage {
     closed: Boolean(data.status),
     fehler: data.issues.filter((i) => i.tone === "fehler").length,
     steuern: { gespeichert: Boolean(data.steuern?.gespeichert), rueckstellungOffen: rueckstellungZuBuchen(data.steuern?.steuern ?? null) },
-    ebilanzGesendet: Boolean(data.ebilanz?.sent),
-    hinterlegung: data.hinterlegung,
+    ebilanzErledigt: Boolean(data.ebilanz?.sent || data.ebilanz?.vermerk),
+    hinterlegung: data.hinterlegung && { frist: data.hinterlegung.frist, fristAbgelaufen: data.hinterlegung.fristAbgelaufen },
+    hinterlegt: Boolean(data.hinterlegung?.hinterlegt),
   };
 }
 
 export interface AbschlussStand {
-  schritt: 1 | 2 | 3 | 4 | 5;
-  /** Nur, wenn ein Schritt vor dem aktuellen nachzuholen ist */
+  /** null, wenn alle Schritte erledigt sind */
+  schritt: 1 | 2 | 3 | 4 | 5 | null;
+  /** Nur, wenn ein Schritt vor dem aktuellen nachzuholen ist oder einer danach schon erledigt */
   erledigt?: boolean[];
-  /** Was als Nächstes zu tun ist, der Anker des Abschnitts dazu und, bei E-Bilanz und Hinterlegen, die Frist der Hinterlegung */
-  naechster: { text: string; ziel: string; frist?: string };
+  /**
+   * Was als Nächstes zu tun ist, der Anker des Abschnitts dazu und, bei E-Bilanz und Hinterlegen, die Frist der Hinterlegung;
+   * null, wenn nichts mehr zu tun ist
+   */
+  naechster: { text: string; ziel: string; frist?: string } | null;
   /** Nach dem Abschluss: Link zu den Ausschüttungen im Satz, kein eigener Schritt (Tristan im Issue) */
   ausschuettung: boolean;
 }
 
 /**
  * Wo der Jahresabschluss steht (#2115): erst die offenen Punkte, die den Abschluss sperren, dann Hebesatz und Vorträge samt
- * Rückstellungen, dann abschließen, die E-Bilanz senden und hinterlegen. Ob hinterlegt ist, weiß Haben nicht; der letzte
- * Schritt bleibt deshalb offen, sobald die E-Bilanz gesendet ist; die Frist der Hinterlegung nennt der Satz schon beim Schritt
- * „E-Bilanz senden“, denn gibt die Steuerberatung sie ab, kommt Haben nicht weiter (Vermerk: #2174). Hebesatz und Vorträge lassen sich nach dem Abschluss noch
+ * Rückstellungen, dann abschließen, die E-Bilanz senden und hinterlegen. Erledigt ist die E-Bilanz mit der Sendung aus Haben
+ * oder dem Vermerk „außerhalb übermittelt“, das Hinterlegen mit dem Vermerk „hinterlegt am“ (#2174). Solange die E-Bilanz
+ * offen ist, nennt der Satz schon die Frist der Hinterlegung. Hebesatz und Vorträge lassen sich nach dem Abschluss noch
  * speichern (#2119); fehlen sie dann, ist „Steuern“ wieder der aktuelle Schritt, „Abschließen“ bleibt erledigt.
  */
 export function abschlussStand(lage: AbschlussLage): AbschlussStand {
   const angaben = { text: "Hebesatz und Verlustvorträge speichern", ziel: "steuern-heading" };
   if (lage.closed) {
     if (!lage.steuern.gespeichert) {
-      return { schritt: 2, erledigt: [true, false, true, lage.ebilanzGesendet, false], naechster: angaben, ausschuettung: true };
+      return { schritt: 2, erledigt: [true, false, true, lage.ebilanzErledigt, lage.hinterlegt], naechster: angaben, ausschuettung: true };
     }
     const h = lage.hinterlegung;
-    if (!lage.ebilanzGesendet) {
-      // Gibt die Steuerberatung die E-Bilanz ab, bleibt der Ablauf hier stehen: Die Frist der Hinterlegung steht deshalb schon dabei
+    if (!lage.ebilanzErledigt) {
+      if (lage.hinterlegt) {
+        const naechster = { text: "E-Bilanz an das Finanzamt senden", ziel: "ebilanz-heading" };
+        return { schritt: 4, erledigt: [true, true, true, false, true], naechster, ausschuettung: true };
+      }
+      // Die Frist der Hinterlegung steht schon hier, damit sie nicht untergeht, solange die E-Bilanz offen ist
       const hinterlegen = h && (h.fristAbgelaufen ? `die Frist der Hinterlegung lief am ${formatDate(h.frist)} ab` : `hinterlegen bis ${formatDate(h.frist)}`);
       const naechster = { text: "E-Bilanz an das Finanzamt senden", ziel: "ebilanz-heading", ...(hinterlegen ? { frist: hinterlegen } : {}) };
       return { schritt: 4, naechster, ausschuettung: true };
     }
+    if (lage.hinterlegt) return { schritt: null, naechster: null, ausschuettung: true };
     const frist = h && (h.fristAbgelaufen ? `die Frist lief am ${formatDate(h.frist)} ab` : `bis ${formatDate(h.frist)}`);
     return {
       schritt: 5,
@@ -107,8 +120,14 @@ export function AbschlussAblauf({ data }: { data: AbschlussDaten }) {
       erledigt={erledigt}
       satz={
         <>
-          Nächster Schritt: <a href={`#${naechster.ziel}`}>{naechster.text}</a>
-          {naechster.frist && `, ${naechster.frist}`}
+          {naechster ? (
+            <>
+              Nächster Schritt: <a href={`#${naechster.ziel}`}>{naechster.text}</a>
+              {naechster.frist && `, ${naechster.frist}`}
+            </>
+          ) : (
+            "Alle Schritte sind erledigt"
+          )}
           {ausschuettung && (
             <>
               . Nach dem Feststellungsbeschluss: <Link to="/ausschuettungen">Ausschüttung buchen</Link>

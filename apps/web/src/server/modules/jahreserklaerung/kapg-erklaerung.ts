@@ -18,6 +18,7 @@ import { jahresabschluss } from "../jahresabschluss/index.ts";
 import { PRODUKT_VERSION, uebermitteln } from "../elster/index.ts";
 import { companyIssues, loadCompany, type Company } from "../stammdaten/index.ts";
 import { kapgErklaerungAngaben, kapgSteuernJahr, KoerperschaftError, type KapgErklaerungAngaben } from "../koerperschaft/index.ts";
+import { jahresvermerke } from "./vermerk.ts";
 
 /*
  * Körperschaft- und Gewerbesteuererklärung einer GmbH oder UG über ELSTER: Werte aus der Steuerberechnung des Jahres
@@ -174,6 +175,12 @@ export async function kapgErklaerungen(year: number, today: string) {
     const sendung = sent.find((h) => h.form === form && h.kind === "send" && h.ok);
     return sendung ? { createdAt: sendung.createdAt } : null;
   };
+  // Außerhalb von Haben abgegeben (#2174), etwa von der Steuerberatung über DATEV; wie der Vermerk der Umsatzsteuer
+  const vermerke = await jahresvermerke(year);
+  const vermerkt = (form: KapgForm) => {
+    const v = vermerke.find((x) => x.form === form);
+    return v ? { id: v.id, filedOn: v.filedOn, transferTicket: v.transferTicket, note: v.note, amount: v.amount, hasPdf: v.hasPdf } : null;
+  };
   const { angaben, gespeichert } = await kapgErklaerungAngaben(year);
   const bereit: Bereit | null = g.steuern && g.steuerAngaben ? { ...g, steuern: g.steuern, steuerAngaben: g.steuerAngaben } : null;
   const s = bereit?.steuern;
@@ -184,11 +191,13 @@ export async function kapgErklaerungen(year: number, today: string) {
     kst: {
       issues: issuesFor("kst", year, g),
       sent: gesendet("kst"),
+      submitted: vermerkt("kst"),
       werte: bereit ? kstBerechnung(kstInput(year, bereit, true, "")) : null,
     },
     gewst: {
       issues: issuesFor("gewst", year, g),
       sent: gesendet("gewst"),
+      submitted: vermerkt("gewst"),
       werte: s ? { gewinn: s.einkommen, gewerbeertrag: s.gewerbeertrag, messbetrag: s.messbetrag, gewst: s.gewst } : null,
     },
   };
@@ -215,8 +224,13 @@ export function submitKapg(actor: string, form: KapgForm, year: number, client: 
       if (blocking.length > 0) throw new KoerperschaftError(blocking.map((i) => i.text).join(" "));
       if (options.kind === "send") {
         if (!g.closed) throw new KoerperschaftError(`Das Jahr ${year} ist noch nicht abgeschlossen.`);
-        if ((await history(year)).some((h) => h.form === form && h.kind === "send" && h.ok)) {
+        const bisher = await history(year);
+        if (bisher.some((h) => h.form === form && h.kind === "send" && h.ok)) {
           throw new KoerperschaftError(`Diese ${FORM_NAME[form]} ist schon übermittelt. Eine Berichtigung geht über das ELSTER-Portal.`);
+        }
+        // Eine außerhalb von Haben abgegebene Erklärung ersetzt die Übermittlung; beides wäre eine doppelte Abgabe (#2174)
+        if (bisher.some((h) => h.form === form && h.kind === "vermerk")) {
+          throw new KoerperschaftError(`Die ${FORM_NAME[form]} ist außerhalb von Haben abgegeben; eine Übermittlung aus Haben ist nicht mehr vorgesehen.`);
         }
       }
       const withSteuern: Bereit = { ...g, steuern: g.steuern!, steuerAngaben: g.steuerAngaben! };

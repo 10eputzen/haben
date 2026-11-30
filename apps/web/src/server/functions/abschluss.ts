@@ -3,13 +3,16 @@ import { z } from "zod";
 import { closeYear, jahresabschluss } from "../modules/jahresabschluss/index.ts";
 import { elsterClient, elsterMode, loadActiveCertificate } from "../modules/elster/index.ts";
 import {
+  abschlussVermerkSchema,
   bilanzVermerkeFuer,
   ebilanzOverview,
   hinterlegungStand,
+  nimmAbschlussVermerkZurueck,
   restlaufzeitenAnsicht,
   restlaufzeitenSchema,
   saveRestlaufzeiten,
   submitEbilanz,
+  vermerkeAbschluss,
 } from "../modules/jahreserklaerung/index.ts";
 import { bookSteuerrueckstellungen, kapgAngabenSchema, kapgSteuernJahr, saveKapgAngaben } from "../modules/koerperschaft/index.ts";
 import { env } from "../env.ts";
@@ -34,6 +37,7 @@ export const getJahresabschluss = createServerFn({ method: "GET" })
     const vermerke = abschluss.kapitalgesellschaft ? (await bilanzVermerkeFuer(data, abschluss.kontenrahmen)).jahr : [];
     return {
       ...abschluss,
+      today: now,
       vermerke,
       restlaufzeiten,
       ebilanz,
@@ -79,3 +83,18 @@ export const saveRestlaufzeitenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ year: yearSchema, angaben: restlaufzeitenSchema }))
   .handler(({ data, context }) => saveRestlaufzeiten(context.user.id, data.year, data.angaben));
+
+const abschlussVermerkArt = z.enum(["ebilanz", "hinterlegung"]);
+
+/** E-Bilanz außerhalb von Haben übermittelt bzw. Bilanz hinterlegt vermerken (#2174) */
+export const vermerkeAbschlussFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ year: yearSchema, art: abschlussVermerkArt, vermerk: abschlussVermerkSchema }))
+  .handler(async ({ data, context }) => {
+    await vermerkeAbschluss(context.user.id, data.year, data.art, data.vermerk, today());
+  });
+
+export const nimmAbschlussVermerkZurueckFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ year: yearSchema, art: abschlussVermerkArt }))
+  .handler(({ data, context }) => nimmAbschlussVermerkZurueck(context.user.id, data.year, data.art));

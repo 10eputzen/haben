@@ -266,6 +266,43 @@ describe.skipIf(!testDatabaseUrl)("Jahreserklärungen: Abgabe vermerken (Postgre
       expect(await jahresvermerk.jahresvermerke(2025)).toHaveLength(1);
     });
 
+  // Körperschaft- und Gewerbesteuer der GmbH gibt oft die Steuerberatung über DATEV ab (#2174): wie die Übermittlung erst nach
+  // dem Abschluss, ohne Betrag (das Protokoll nennt keinen Steuerbetrag), und nur für GmbH und UG
+  it.each([
+    ["gmbh", "SKR04", "kst"],
+    ["ug", "SKR03", "gewst"],
+  ] as const)("%s, %s: vermerkt die %s nach dem Abschluss, ohne Betrag", async (rechtsform, kontenrahmen, form) => {
+    await sql`update company set rechtsform = ${rechtsform}, kontenrahmen = ${kontenrahmen} where id = 1`;
+    const kapg = { filedOn: "2026-07-20", transferTicket: "KAP123456789", note: "Von der Steuerberatung über DATEV übermittelt." };
+    await expect(jahresvermerk.vermerkeJahresabgabe(actor, form, 2025, kapg, TODAY)).rejects.toThrow(/erst vermerken, wenn 2025 abgeschlossen ist/);
+    await sql`insert into year_closings (year) values (2025)`;
+    await expect(jahresvermerk.vermerkeJahresabgabe(actor, form, 2025, { ...kapg, amount: 100 }, TODAY)).rejects.toThrow(/nennt keinen Betrag/);
+    const row = await jahresvermerk.vermerkeJahresabgabe(actor, form, 2025, kapg, TODAY);
+    expect(row).toMatchObject({ form, year: 2025, filedOn: "2026-07-20", amount: null });
+    // Weder Zehn-Tage-Kennzeichen noch gerechnete Zahlen: beides gehört zu EÜR und Umsatzsteuer
+    const [zeile] = await sql`select figures, kind from annual_submissions`;
+    expect(zeile).toMatchObject({ kind: "vermerk", figures: {} });
+    await expect(jahresvermerk.vermerkeJahresabgabe(actor, form, 2025, { ...kapg, transferTicket: "KAP987654321" }, TODAY)).rejects.toThrow(/schon vermerkt/);
+    // Die Umsatzsteuererklärung nimmt nach dem Abschluss weiter keinen Vermerk auf
+    await expect(jahresvermerk.vermerkeJahresabgabe(actor, "ust", 2025, eingabe("UST123456789"), TODAY)).rejects.toThrow(/abgeschlossen/);
+  });
+
+  it("lehnt Körperschaft- und Gewerbesteuer im Einzelunternehmen ab", async () => {
+    await sql`insert into year_closings (year) values (2025)`;
+    for (const form of ["kst", "gewst"] as const) {
+      await expect(
+        jahresvermerk.vermerkeJahresabgabe(
+          actor,
+          form,
+          2025,
+          { filedOn: "2026-07-20", transferTicket: "KAP123456789", note: "Im ELSTER-Portal abgegeben." },
+          TODAY,
+        ),
+      ).rejects.toThrow(/nur für GmbH und UG/);
+    }
+    expect(await jahresvermerk.jahresvermerke(2025)).toHaveLength(0);
+  });
+
   it("lehnt ein schon verwendetes Transferticket ab", async () => {
     await jahresvermerk.vermerkeJahresabgabe(actor, "euer", 2025, eingabe("ABC123456789", { abweichungBestaetigt: true }), TODAY);
     await expect(jahresvermerk.vermerkeJahresabgabe(actor, "ust", 2025, eingabe("ABC123456789"), TODAY)).rejects.toThrow(/Transferticket/);

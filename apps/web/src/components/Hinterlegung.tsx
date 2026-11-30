@@ -5,6 +5,7 @@ import type { HinterlegungStand } from "../server/modules/jahreserklaerung/index
 import { Icon } from "./Icon.tsx";
 import { Field } from "./Field.tsx";
 import { EinklappAbschnitt } from "./firma/EinklappAbschnitt.tsx";
+import { AbschlussVermerk } from "./abschluss/AbschlussVermerk.tsx";
 
 /** Eine Angabe unter der Bilanz: „Keine“ vorgewählt, sonst Freitext, den Haben unverändert unter die Bilanz setzt */
 function Angabe({ name, legend, hint }: { name: string; legend: string; hint: string }) {
@@ -36,9 +37,10 @@ function Angabe({ name, legend, hint }: { name: string; legend: string; hint: st
 /**
  * Bilanz zur Hinterlegung beim Unternehmensregister (§ 326 Abs. 2 HGB) auf der Abschluss-Seite. Das Formular lädt das PDF
  * direkt von /api/hinterlegung/<jahr>; gespeichert wird nichts. Frist und Formular stehen offen, was hinterlegt wird und was
- * es kostet, steht zugeklappt (#2115). Die Überschrift trägt eine feste ID: Der Ablauf oben verlinkt sie.
+ * es kostet, steht zugeklappt (#2115). Nach dem Abschluss hält „Hinterlegung vermerken“ den Tag fest (#2174); danach steht
+ * er statt der Frist oben. Die Überschrift trägt eine feste ID: Der Ablauf oben verlinkt sie.
  */
-export function Hinterlegung({ year, stand, closed }: { year: number; stand: HinterlegungStand; closed: boolean }) {
+export function Hinterlegung({ year, today, stand, closed }: { year: number; today: string; stand: HinterlegungStand; closed: boolean }) {
   const [erklaerung, setErklaerung] = useState(false);
   const blocked = stand.maengel.length > 0;
   return (
@@ -47,11 +49,7 @@ export function Hinterlegung({ year, stand, closed }: { year: number; stand: Hin
         Hinterlegung beim Unternehmensregister {year}
       </h2>
       <p style={{ margin: 0, maxWidth: 760 }}>
-        {stand.fristAbgelaufen ? (
-          <strong>Die Frist ist am {formatDate(stand.frist)} abgelaufen; hinterlege so bald wie möglich, sonst droht ein Ordnungsgeld (§ 335 HGB).</strong>
-        ) : (
-          <>Frist: bis {formatDate(stand.frist)}, ein Jahr nach dem Bilanzstichtag (§ 325 Abs. 1a HGB).</>
-        )}
+        <FristSatz stand={stand} />
       </p>
       {!closed && (
         <div className="banner banner-info" role="note">
@@ -84,24 +82,7 @@ export function Hinterlegung({ year, stand, closed }: { year: number; stand: Hin
           265 Abs. 2 HGB), dann übernimm die Bestände mit einer Eröffnungsbuchung.
         </p>
       )}
-      {blocked && (
-        <div className="banner" role="note">
-          <span>
-            Noch nicht möglich: {stand.maengel.join(" ")}
-            {stand.maengel.some((m) => m.includes("Firmendaten")) && (
-              <>
-                {" "}
-                Sitz, Registergericht und Registernummer trägst du unter{" "}
-                <Link to="/einstellungen" search={{ bereich: "firma" }} hash="company-register">
-                  Einstellungen › Firmendaten
-                </Link>{" "}
-                ein.
-              </>
-            )}
-            {stand.maengel.some((m) => m.includes("Restlaufzeiten")) && " Die Restlaufzeiten bestätigst du oben unter „Restlaufzeiten“."}
-          </span>
-        </div>
-      )}
+      {blocked && <Maengel maengel={stand.maengel} />}
       <form
         method="get"
         action={`/api/hinterlegung/${year}`}
@@ -131,6 +112,66 @@ export function Hinterlegung({ year, stand, closed }: { year: number; stand: Hin
           </button>
         </div>
       </form>
+      {(closed || stand.hinterlegt) && <Hinterlegt year={year} today={today} hinterlegt={stand.hinterlegt} />}
+    </section>
+  );
+}
+
+/** Hinterlegt am …, sonst die Frist; abgelaufen fett mit dem Ordnungsgeld */
+function FristSatz({ stand }: { stand: HinterlegungStand }) {
+  // Nach der Frist hinterlegt ist sie versäumt, nicht erledigt (§ 335 HGB)
+  if (stand.hinterlegt && stand.hinterlegt.datum > stand.frist)
+    return (
+      <>
+        Hinterlegt am {formatDate(stand.hinterlegt.datum)}, nach der Frist bis {formatDate(stand.frist)}.
+      </>
+    );
+  if (stand.hinterlegt)
+    return (
+      <>
+        Hinterlegt am {formatDate(stand.hinterlegt.datum)}; die Frist bis {formatDate(stand.frist)} ist damit erledigt.
+      </>
+    );
+  if (stand.fristAbgelaufen)
+    return <strong>Die Frist ist am {formatDate(stand.frist)} abgelaufen; hinterlege so bald wie möglich, sonst droht ein Ordnungsgeld (§ 335 HGB).</strong>;
+  return <>Frist: bis {formatDate(stand.frist)}, ein Jahr nach dem Bilanzstichtag (§ 325 Abs. 1a HGB).</>;
+}
+
+/** Was dem PDF entgegensteht, mit dem Weg dorthin, wo es sich beheben lässt */
+function Maengel({ maengel }: { maengel: string[] }) {
+  return (
+    <div className="banner" role="note">
+      <span>
+        Noch nicht möglich: {maengel.join(" ")}
+        {maengel.some((m) => m.includes("Firmendaten")) && (
+          <>
+            {" "}
+            Sitz, Registergericht und Registernummer trägst du unter{" "}
+            <Link to="/einstellungen" search={{ bereich: "firma" }} hash="company-register">
+              Einstellungen › Firmendaten
+            </Link>{" "}
+            ein.
+          </>
+        )}
+        {maengel.some((m) => m.includes("Restlaufzeiten")) && " Die Restlaufzeiten bestätigst du oben unter „Restlaufzeiten“."}
+      </span>
+    </div>
+  );
+}
+
+/** Vermerk „Hinterlegt“ unter dem Formular (#2174): nach dem Abschluss vermerken, danach Tag und Zurücknehmen */
+function Hinterlegt({ year, today, hinterlegt }: { year: number; today: string; hinterlegt: HinterlegungStand["hinterlegt"] }) {
+  return (
+    <section className="stack" style={{ gap: 8, maxWidth: 760 }} aria-labelledby="hinterlegt-heading">
+      <h3 id="hinterlegt-heading" style={{ margin: 0 }}>
+        Hinterlegt
+      </h3>
+      {!hinterlegt && (
+        <p className="small muted" style={{ margin: 0 }}>
+          Hast du die Bilanz hochgeladen oder hat die Steuerberatung sie hinterlegt, hältst du hier den Tag fest. Der Schritt „Hinterlegen“ ist damit erledigt.
+        </p>
+      )}
+      <AbschlussVermerk art="hinterlegung" year={year} today={today} vermerk={hinterlegt} />
     </section>
   );
 }

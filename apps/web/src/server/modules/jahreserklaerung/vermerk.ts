@@ -14,26 +14,33 @@ import { AnnualError, annualOverview } from "./annual.ts";
 import { gerechneteZahlen } from "./gerechnete-zahlen.ts";
 
 /*
- * Abgabe vermerken: Eine Jahreserklärung (Umsatzsteuererklärung, Anlage EÜR oder Einkommensteuererklärung), die
- * außerhalb von Haben abgegeben wurde (WISO, Accountable, ELSTER-Portal), wird mit Tag der Abgabe, Transferticket,
+ * Abgabe vermerken: Eine Jahreserklärung (Umsatzsteuererklärung, Anlage EÜR oder Einkommensteuererklärung, bei GmbH und UG
+ * Körperschaft- und Gewerbesteuererklärung), die außerhalb von Haben abgegeben wurde (WISO, Accountable, ELSTER-Portal,
+ * Steuerberatung über DATEV), wird mit Tag der Abgabe, Transferticket,
  * Betrag und Übermittlungsprotokoll an der Erklärung festgehalten. Die Frist ist damit erledigt; der Vorgang steht im
  * Verlauf und im Jahresüberblick. Das Gegenstück für die Voranmeldung ist umsatzsteuer/vermerk.ts.
  */
 
 /**
- * Alle drei Jahreserklärungen lassen sich außerhalb von Haben abgeben (#1073). Für die Umsatzsteuererklärung und die
- * Anlage EÜR vergleicht der Vermerk den Betrag gegen den aus den Buchungen gerechneten Wert; der Vermerk der
- * Einkommensteuer trägt keinen Betrag.
+ * Alle Jahreserklärungen lassen sich außerhalb von Haben abgeben (#1073, bei GmbH und UG #2174). Für die
+ * Umsatzsteuererklärung und die Anlage EÜR vergleicht der Vermerk den Betrag gegen den aus den Buchungen gerechneten Wert;
+ * die Vermerke der Einkommen-, Körperschaft- und Gewerbesteuer tragen keinen Betrag.
  */
-export type VermerkForm = "euer" | "est" | "ust";
+export type VermerkForm = "euer" | "est" | "ust" | "kst" | "gewst";
+
+/** Erklärungen, deren Übermittlungsprotokoll keinen Steuerbetrag nennt: Er entsteht erst mit dem Bescheid (#1073) */
+const mitBetrag = (form: VermerkForm): form is "ust" | "euer" => form === "ust" || form === "euer";
+
+/** Körperschaft- und Gewerbesteuer gibt es nur für GmbH und UG; sie folgen dem Jahresabschluss */
+const KAPG_FORMS = new Set<VermerkForm>(["kst", "gewst"]);
 
 export interface JahresvermerkInput {
   /** Tag der Abgabe laut Übermittlungsprotokoll, JJJJ-MM-TT */
   filedOn: string;
   transferTicket: string;
   /**
-   * Betrag der Erklärung in Cent: Abschlusszahlung bzw. Erstattung (USt) oder Gewinn (EÜR). Bei der Einkommensteuer
-   * bleibt er leer: Das Übermittlungsprotokoll nennt keinen Steuerbetrag (#1073), und eine Schätzung gehört nicht in
+   * Betrag der Erklärung in Cent: Abschlusszahlung bzw. Erstattung (USt) oder Gewinn (EÜR). Bei Einkommen-, Körperschaft-
+   * und Gewerbesteuer bleibt er leer: Das Übermittlungsprotokoll nennt keinen Steuerbetrag (#1073), und eine Schätzung gehört nicht in
    * einen Vermerk, der die Abgabe belegt.
    */
   amount?: Cents;
@@ -55,7 +62,7 @@ export const vermerkBetrag = inCents(z.number().int().min(-1_000_000_000_00).max
 export const vermerkFelder = {
   filedOn: z.iso.date("Bitte den Tag der Abgabe angeben."),
   transferTicket: z.string().trim().min(10, "Bitte das Transferticket aus dem Übermittlungsprotokoll angeben.").max(64, "Das Transferticket ist zu lang."),
-  /** Bei der Einkommensteuer bleibt der Betrag leer (#1073) */
+  /** Bei Einkommen-, Körperschaft- und Gewerbesteuer bleibt der Betrag leer (#1073) */
   amount: vermerkBetrag.optional(),
   note: z.string().trim().min(10, "Bitte kurz begründen, warum außerhalb von Haben abgegeben wurde.").max(2000, "Die Begründung ist zu lang."),
 };
@@ -79,7 +86,13 @@ export function vermerkProblem(data: z.infer<typeof vermerkSchema>, heute: strin
   return null;
 }
 
-const FORM_LABEL: Record<VermerkForm, string> = { ust: "Umsatzsteuererklärung", euer: "Anlage EÜR", est: "Einkommensteuererklärung" };
+const FORM_LABEL: Record<VermerkForm, string> = {
+  ust: "Umsatzsteuererklärung",
+  euer: "Anlage EÜR",
+  est: "Einkommensteuererklärung",
+  kst: "Körperschaftsteuererklärung",
+  gewst: "Gewerbesteuererklärung",
+};
 
 export interface Jahresvermerk {
   id: string;
@@ -125,16 +138,8 @@ async function pruefeTicketFrei(form: VermerkForm, year: number, transferTicket:
   if (used) throw new AnnualError(`Das Transferticket ist schon bei der Erklärung ${used.year} hinterlegt.`);
 }
 
-/**
- * Vermerkt die Abgabe außerhalb von Haben. Unter derselben Sendesperre wie die Übermittlung über ERiC, damit nicht beide
- * zugleich festschreiben. Je Formular und Jahr ist nur ein Vermerk möglich; ein Transferticket gehört zu genau einer
- * Erklärung, nur Anlage EÜR und Einkommensteuererklärung desselben Jahres teilen sich eins. Ein abgeschlossenes Jahr bleibt unverändert und nimmt keinen Vermerk mehr auf.
- *
- * Der Betrag laut Protokoll bleibt maßgeblich und wird unverändert gespeichert. Weicht er vom in Haben gerechneten Wert ab,
- * verlangt der Vermerk eine ausdrückliche Bestätigung; die Abweichung bleibt an der Zeile festgehalten. Eine harte Sperre
- * ohne Ausweg brächte nur, dass eine bereits erfolgte Abgabe nicht in Haben steht.
- */
-export async function vermerkeJahresabgabe(actor: string, form: VermerkForm, year: number, input: JahresvermerkInput, heute = today()): Promise<Jahresvermerk> {
+/** Prüft die Eingaben, soweit es dafür keine Sperre braucht: Felder, Jahr, Rechtsform und ob ein Betrag dazugehört */
+async function eingabePruefen(form: VermerkForm, year: number, input: JahresvermerkInput, heute: string) {
   if (!(form in FORM_LABEL)) throw new AnnualError("Diese Jahreserklärung lässt sich nicht vermerken.");
   const parsed = vermerkSchema.safeParse(input);
   if (!parsed.success) throw new AnnualError(parsed.error.issues[0]?.message ?? "Angaben unvollständig.");
@@ -148,38 +153,65 @@ export async function vermerkeJahresabgabe(actor: string, form: VermerkForm, yea
     throw new AnnualError(`Der Tag der Abgabe liegt vor dem Ende des Jahres ${year}; so früh kann die Erklärung nicht abgegeben worden sein.`);
   // Kapitalgesellschaften bilanzieren (§ 6, § 238 HGB); eine EÜR nach § 4 Abs. 3 EStG gibt es für sie nicht
   // Einkommensteuer zahlt sie auch nicht, sondern Körperschaftsteuer (§ 1 KStG); wie checkAnnual beim Senden
-  if (form !== "ust" && isKapitalgesellschaft((await loadCompany()).rechtsform))
+  const kapg = isKapitalgesellschaft((await loadCompany()).rechtsform);
+  if ((form === "euer" || form === "est") && kapg)
     throw new AnnualError(
-      `Eine Kapitalgesellschaft gibt keine ${form === "euer" ? "Anlage EÜR" : "Einkommensteuererklärung"} ab; vermerken lässt sich nur die Umsatzsteuererklärung.`,
+      `Eine Kapitalgesellschaft gibt keine ${FORM_LABEL[form]} ab; vermerken lassen sich Umsatz-, Körperschaft- und Gewerbesteuererklärung.`,
     );
-  const transferTicket = data.transferTicket.trim();
+  if (KAPG_FORMS.has(form) && !kapg) throw new AnnualError(`Die ${FORM_LABEL[form]} gibt es nur für GmbH und UG.`);
   // Bei Umsatzsteuer und EÜR steht der Betrag in der abgegebenen Erklärung; das Übermittlungsprotokoll der
-  // Einkommensteuer nennt keinen, er entsteht erst mit dem Bescheid (#1073)
-  if (form === "est" && data.amount !== undefined)
-    throw new AnnualError("Das Übermittlungsprotokoll der Einkommensteuererklärung nennt keinen Betrag; der Vermerk bleibt ohne.");
-  if (form !== "est" && data.amount === undefined) throw new AnnualError("Der Betrag laut Übermittlungsprotokoll fehlt.");
+  // Einkommen-, Körperschaft- und Gewerbesteuer nennt keinen, er entsteht erst mit dem Bescheid (#1073)
+  if (!mitBetrag(form) && data.amount !== undefined)
+    throw new AnnualError(`Das Übermittlungsprotokoll der ${FORM_LABEL[form]} nennt keinen Betrag; der Vermerk bleibt ohne.`);
+  if (mitBetrag(form) && data.amount === undefined) throw new AnnualError("Der Betrag laut Übermittlungsprotokoll fehlt.");
+  return data;
+}
+
+/**
+ * Unter der Sendesperre: Stand des Jahres (abgeschlossen), schon vermerkt oder über Haben übermittelt, Transferticket frei.
+ */
+async function bestandPruefen(form: VermerkForm, year: number, transferTicket: string): Promise<void> {
+  const [closed] = await db.select({ year: schema.yearClosings.year }).from(schema.yearClosings).where(eq(schema.yearClosings.year, year));
+  if (KAPG_FORMS.has(form) && !closed) throw new AnnualError(`Die ${FORM_LABEL[form]} lässt sich erst vermerken, wenn ${year} abgeschlossen ist.`);
+  if (closed && !KAPG_FORMS.has(form))
+    throw new AnnualError(`Das Jahr ${year} ist abgeschlossen; eine Abgabe außerhalb von Haben lässt sich nicht mehr vermerken.`);
+  const [schonVermerkt] = await db
+    .select({ id: schema.annualSubmissions.id })
+    .from(schema.annualSubmissions)
+    .where(and(eq(schema.annualSubmissions.form, form), eq(schema.annualSubmissions.year, year), eq(schema.annualSubmissions.kind, "vermerk")));
+  if (schonVermerkt) throw new AnnualError(`Für die ${FORM_LABEL[form]} ${year} ist die Abgabe schon vermerkt.`);
+  const [gesendet] = await db
+    .select({ id: schema.annualSubmissions.id })
+    .from(schema.annualSubmissions)
+    .where(
+      and(
+        eq(schema.annualSubmissions.form, form),
+        eq(schema.annualSubmissions.year, year),
+        eq(schema.annualSubmissions.kind, "send"),
+        eq(schema.annualSubmissions.ok, true),
+      ),
+    );
+  if (gesendet) throw new AnnualError(`Die ${FORM_LABEL[form]} ${year} ist schon über Haben übermittelt; ein Vermerk ist nicht nötig.`);
+  await pruefeTicketFrei(form, year, transferTicket);
+}
+
+/**
+ * Vermerkt die Abgabe außerhalb von Haben. Unter derselben Sendesperre wie die Übermittlung über ERiC, damit nicht beide
+ * zugleich festschreiben. Je Formular und Jahr ist nur ein Vermerk möglich; ein Transferticket gehört zu genau einer
+ * Erklärung, nur Anlage EÜR und Einkommensteuererklärung desselben Jahres teilen sich eins. Ein abgeschlossenes Jahr bleibt unverändert und nimmt keinen Vermerk mehr auf.
+ * Ausnahme sind Körperschaft- und Gewerbesteuer: Sie bauen auf dem Jahresabschluss auf und lassen sich wie die Übermittlung
+ * (submitKapg) erst vermerken, wenn das Jahr abgeschlossen ist; der Vermerk ändert daran nichts.
+ *
+ * Der Betrag laut Protokoll bleibt maßgeblich und wird unverändert gespeichert. Weicht er vom in Haben gerechneten Wert ab,
+ * verlangt der Vermerk eine ausdrückliche Bestätigung; die Abweichung bleibt an der Zeile festgehalten. Eine harte Sperre
+ * ohne Ausweg brächte nur, dass eine bereits erfolgte Abgabe nicht in Haben steht.
+ */
+export async function vermerkeJahresabgabe(actor: string, form: VermerkForm, year: number, input: JahresvermerkInput, heute = today()): Promise<Jahresvermerk> {
+  const data = await eingabePruefen(form, year, input, heute);
+  const transferTicket = data.transferTicket.trim();
 
   return underSendLock(`haben.jahreserklaerung.${form}.${year}`, "send", async () => {
-    const [closed] = await db.select({ year: schema.yearClosings.year }).from(schema.yearClosings).where(eq(schema.yearClosings.year, year));
-    if (closed) throw new AnnualError(`Das Jahr ${year} ist abgeschlossen; eine Abgabe außerhalb von Haben lässt sich nicht mehr vermerken.`);
-    const [schonVermerkt] = await db
-      .select({ id: schema.annualSubmissions.id })
-      .from(schema.annualSubmissions)
-      .where(and(eq(schema.annualSubmissions.form, form), eq(schema.annualSubmissions.year, year), eq(schema.annualSubmissions.kind, "vermerk")));
-    if (schonVermerkt) throw new AnnualError(`Für die ${FORM_LABEL[form]} ${year} ist die Abgabe schon vermerkt.`);
-    const [gesendet] = await db
-      .select({ id: schema.annualSubmissions.id })
-      .from(schema.annualSubmissions)
-      .where(
-        and(
-          eq(schema.annualSubmissions.form, form),
-          eq(schema.annualSubmissions.year, year),
-          eq(schema.annualSubmissions.kind, "send"),
-          eq(schema.annualSubmissions.ok, true),
-        ),
-      );
-    if (gesendet) throw new AnnualError(`Die ${FORM_LABEL[form]} ${year} ist schon über Haben übermittelt; ein Vermerk ist nicht nötig.`);
-    await pruefeTicketFrei(form, year, transferTicket);
+    await bestandPruefen(form, year, transferTicket);
 
     // Eine erfolgte Abgabe lässt sich nicht zurücknehmen: Der Betrag laut Protokoll gilt, aber eine Abweichung muss
     // ausdrücklich bestätigt werden, statt sie stillschweigend zu übernehmen.
@@ -190,10 +222,11 @@ export async function vermerkeJahresabgabe(actor: string, form: VermerkForm, yea
 
     // Wie bei der Übermittlung: Welche Januarzahlungen die abgegebene EÜR verschiebt, bleibt fest (ZEHN_TAGE_REGEL, #583);
     // die Einkommensteuererklärung enthält deren Gewinn und hält es ebenso fest (#1073)
-    const zehnTage = form !== "ust" ? { [ZEHN_TAGE_REGEL]: await zehnTageKennzeichen(year) } : {};
+    const zehnTage = form === "euer" || form === "est" ? { [ZEHN_TAGE_REGEL]: await zehnTageKennzeichen(year) } : {};
     // Alle gerechneten Zahlen wie bei einer Übermittlung, damit die Prüfung gegen das Journal später jede Zeile vergleicht
-    // (erklaert-pruefen.ts; Vorschlag von thomas-baumeister in #1144). Die Einkommensteuer hat keine eigenen.
-    const gerechnet = form === "est" ? {} : { gerechnet: await gerechneteZahlen(form, year) };
+    // (erklaert-pruefen.ts; Vorschlag von thomas-baumeister in #1144). Einkommen-, Körperschaft- und Gewerbesteuer prüft
+    // dieser Abgleich nicht; sie haben hier keine.
+    const gerechnet = mitBetrag(form) ? { gerechnet: await gerechneteZahlen(form, year) } : {};
 
     return withActor(actor, async (tx) => {
       const [row] = await tx

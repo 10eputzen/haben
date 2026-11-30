@@ -37,11 +37,11 @@ const shift = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:0
 
 /**
  * Alle Fristen der letzten 60 Tage bis in einem Jahr, dazu alles Offene aus der Vergangenheit, ab dem ersten
- * Buchungsmonat. Erledigt ist eine Voranmeldung oder Erklärung, sobald sie echt übermittelt oder außerhalb von Haben
- * abgegeben und hier vermerkt ist.
+ * Buchungsmonat. Erledigt ist eine Voranmeldung, Erklärung oder E-Bilanz, sobald sie echt übermittelt oder außerhalb von
+ * Haben abgegeben und hier vermerkt ist.
  */
 export async function listFristen(today: string): Promise<Frist[]> {
-  const [company, certificate, appeals, start, sentReturns, sentAnnual] = await Promise.all([
+  const [company, certificate, appeals, start, sentReturns, sentAnnual, ebilanzVermerkt] = await Promise.all([
     loadCompany(),
     loadActiveCertificate(),
     openAppealDeadlines(today),
@@ -51,6 +51,8 @@ export async function listFristen(today: string): Promise<Frist[]> {
       .select({ form: schema.annualSubmissions.form, year: schema.annualSubmissions.year })
       .from(schema.annualSubmissions)
       .where(and(inArray(schema.annualSubmissions.kind, ["send", "vermerk"]), eq(schema.annualSubmissions.ok, true))),
+    // Die E-Bilanz, außerhalb von Haben übermittelt, steht als Vermerk zum Jahresabschluss da (#2174)
+    db.select({ year: schema.abschlussVermerke.year }).from(schema.abschlussVermerke).where(eq(schema.abschlussVermerke.art, "ebilanz")),
   ]);
   const bis = shift(today, 365);
   // Erledigtes der letzten 60 Tage zur Übersicht, Offenes ohne Grenze
@@ -69,7 +71,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
     ...ustvaFristen(c, sentReturns, frequencies, dauerfrist),
     ...sondervorauszahlungFristen(c, frequencies, dauerfrist),
     ...(await zmFristen(c)),
-    ...erklaerungFristen(c, sentAnnual),
+    ...erklaerungFristen(c, [...sentAnnual, ...ebilanzVermerkt.map(({ year }) => ({ form: "ebilanz", year }))]),
     ...vorauszahlungFristen(c),
     ...(await kapestFristen(c)),
     ...(await lohnFristen(c)),

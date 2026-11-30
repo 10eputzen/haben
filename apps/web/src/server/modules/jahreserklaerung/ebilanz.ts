@@ -26,6 +26,7 @@ import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { accountName, ledgerRange, listAssets, saldenliste } from "../buchhaltung/index.ts";
 import { jahresabschluss } from "../jahresabschluss/index.ts";
+import { abschlussVermerke } from "./abschluss-vermerke.ts";
 import { ebilanzDavon } from "./restlaufzeiten.ts";
 import { ericKennt, PRODUKT_VERSION, uebermitteln } from "../elster/index.ts";
 import { companyIssues, loadCompany, type Company } from "../stammdaten/index.ts";
@@ -145,8 +146,8 @@ export async function ebilanzSubmissions(year: number) {
         createdAt: schema.annualSubmissions.createdAt,
       })
       .from(schema.annualSubmissions)
-      // Ein Vermerk gilt nur für Umsatzsteuererklärung und Anlage EÜR; die E-Bilanz kennt nur Prüfung, Test und Sendung.
-      // Der Filter bleibt, damit später ergänzte Arten nicht im Verlauf der E-Bilanz auftauchen; er verengt den Typ nicht.
+      // Die E-Bilanz kennt hier nur Prüfung, Test und Sendung; ihr Vermerk steht in abschluss_vermerke (#2174). Der Filter
+      // bleibt, damit später ergänzte Arten nicht im Verlauf der E-Bilanz auftauchen; er verengt den Typ nicht.
       .where(
         and(
           eq(schema.annualSubmissions.form, "ebilanz"),
@@ -163,8 +164,8 @@ export async function ebilanzOverview(year: number, today: string) {
   const company = await loadCompany();
   if (!isKapitalgesellschaft(company.rechtsform)) return null;
   const issues = await ebilanzIssues(year, today, company);
-  const history = await ebilanzSubmissions(year);
-  return { taxonomie: ebilanzTaxonomie(year), issues, history, sent: history.find((h) => h.kind === "send" && h.ok) ?? null };
+  const [history, vermerke] = await Promise.all([ebilanzSubmissions(year), abschlussVermerke(year)]);
+  return { taxonomie: ebilanzTaxonomie(year), issues, history, sent: history.find((h) => h.kind === "send" && h.ok) ?? null, vermerk: vermerke.ebilanz };
 }
 
 /**
@@ -229,6 +230,10 @@ export function submitEbilanz(actor: string, year: number, client: ElsterClient,
         if (!abschluss.kapitalgesellschaft || !abschluss.status) throw new EbilanzSubmitError(`Das Jahr ${year} ist noch nicht abgeschlossen.`);
         if ((await ebilanzSubmissions(year)).some((h) => h.kind === "send" && h.ok)) {
           throw new EbilanzSubmitError("Diese E-Bilanz ist schon übermittelt. Eine berichtigte geht über die Steuerberatung oder das ELSTER-Portal.");
+        }
+        // Außerhalb von Haben übermittelt (#2174): eine zweite Sendung wäre eine doppelte Abgabe
+        if ((await abschlussVermerke(year)).ebilanz) {
+          throw new EbilanzSubmitError("Die E-Bilanz ist als außerhalb von Haben übermittelt vermerkt; eine Übermittlung aus Haben ist nicht vorgesehen.");
         }
       }
       const { daten } = await ebilanzDaten(year, company);

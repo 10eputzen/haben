@@ -8,7 +8,7 @@ import { FORM01 } from "@haben/core";
 import { bestaetigen, fragenUeberspringen, faktenZeigen, kundeWaehlen, ueberSchnellsuche } from "./einrichtung.ts";
 import { currentDay, currentYear, vorschauAnheften } from "./daten.ts";
 import { anzahlungsbilanzPruefen } from "./anzahlung-bilanz.ts";
-import { ericSenden } from "./elster-senden.ts";
+import { ericSenden, vermerkKarte } from "./elster-senden.ts";
 import { amHandy, perTastaturBisSpalte } from "./handy-tabelle.ts";
 
 /**
@@ -1533,4 +1533,75 @@ test("Abgeschlossenes Jahr ohne Steuerrückstellung: Hebesatz und Verlustvorträ
 
   await go(`/jahreserklaerung/${year}`);
   await expect(fehlen).toHaveCount(0);
+});
+
+test("Vermerke (#2174): E-Bilanz außerhalb übermittelt und Bilanz hinterlegt, zurücknehmbar; Körperschaftsteuer von der Steuerberatung", async () => {
+  // Das Vorjahr ist abgeschlossen, Hebesatz gespeichert (Test davor), die E-Bilanz nur geprüft
+  const year = currentYear() - 1;
+  const heute = currentDay();
+  const tag = heute.split("-").reverse().join(".");
+  // Die Frist erledigt der Vermerk auch (fristen.test.ts); hier hat das Vorjahr keine Buchung und deshalb keine Fristen
+  await go(`/abschluss/${year}`);
+  const ablauf = page.getByRole("region", { name: "Ablauf des Jahresabschlusses" });
+  await expect(ablauf.locator('[aria-current="step"]')).toHaveText("4E-Bilanz senden");
+  await expect(page.locator('[aria-label="Über ERiC senden: E-Bilanz übermitteln"]')).toHaveCount(1);
+  // Ohne eigene Hersteller-ID kann Haben nicht senden: „Schon anders übermittelt?“ steht offen
+  const ebilanzVermerk = page.getByRole("region", { name: "Außerhalb von Haben übermittelt" });
+  await ebilanzVermerk.getByRole("button", { name: "Übermittlung vermerken" }).click();
+  const dialog = page.getByRole("dialog", { name: `E-Bilanz ${year} als übermittelt vermerken` });
+  await expect(dialog.getByLabel("Tag der Übermittlung")).toHaveValue(heute);
+  await dialog.getByLabel("Tag der Übermittlung").fill(`${year}-12-31`);
+  await dialog.getByRole("button", { name: "Vermerken" }).click();
+  // Der Fehler steht am Feld, nicht als Meldung des Servers
+  await expect(dialog.getByLabel("Tag der Übermittlung")).toHaveAccessibleDescription(/Wähle einen Tag vom 01\.01\.\d{4}/);
+  await dialog.getByLabel("Tag der Übermittlung").fill(heute);
+  await dialog.getByLabel("Notiz (optional)").fill("Steuerberatung über DATEV");
+  await dialog.getByRole("button", { name: "Vermerken" }).click();
+  await expect(ebilanzVermerk).toContainText(`Übermittelt am ${tag}`);
+  await expect(ebilanzVermerk).toContainText("Steuerberatung über DATEV");
+  // Der Sendekasten fehlt; vorher stand er als „Über ERiC senden“ da (ohne ERiC zugeklappt)
+  await expect(page.locator('form[aria-label="E-Bilanz übermitteln"], [aria-label="Über ERiC senden: E-Bilanz übermitteln"]')).toHaveCount(0);
+  await expect(ablauf.locator('[aria-current="step"]')).toHaveText("5Hinterlegen");
+  await expect(ablauf.getByRole("listitem").nth(3)).toHaveText("E-Bilanz senden (erledigt)");
+
+  // Hinterlegt am: Schritt erledigt, der Tag steht statt der Frist
+  const hinterlegung = page.getByRole("region", { name: `Hinterlegung beim Unternehmensregister ${year}` });
+  await hinterlegung.getByRole("button", { name: "Hinterlegung vermerken" }).click();
+  await page
+    .getByRole("dialog", { name: `Bilanz ${year} als hinterlegt vermerken` })
+    .getByRole("button", { name: "Vermerken" })
+    .click();
+  await expect(hinterlegung).toContainText(`Hinterlegt am ${tag}; die Frist bis 31.12.${year + 1} ist damit erledigt.`);
+  await expect(ablauf.getByRole("listitem").nth(4)).toHaveText("Hinterlegen (erledigt)");
+  await expect(ablauf).toContainText("Alle Schritte sind erledigt");
+  expect(await axe(), `/abschluss/${year} mit Vermerken`).toEqual([]);
+
+  // Zurücknehmen nach Rückfrage: erst die Hinterlegung, dann die E-Bilanz; der Ablauf geht jeweils einen Schritt zurück
+  await go(`/abschluss/${year}`);
+  await hinterlegung.getByRole("button", { name: "Vermerk zurücknehmen" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Der Schritt „Hinterlegen“ ist dann wieder offen");
+  await bestaetigen(page, "Vermerk zurücknehmen");
+  await expect(hinterlegung.getByRole("button", { name: "Hinterlegung vermerken" })).toBeVisible();
+  await expect(ablauf.locator('[aria-current="step"]')).toHaveText("5Hinterlegen");
+  await ebilanzVermerk.getByRole("button", { name: "Vermerk zurücknehmen" }).click();
+  await bestaetigen(page, "Vermerk zurücknehmen");
+  await expect(ablauf.locator('[aria-current="step"]')).toHaveText("4E-Bilanz senden");
+  await expect(page.getByRole("button", { name: "Übermittlung vermerken" })).toBeVisible();
+
+  // Körperschaftsteuer, von der Steuerberatung über DATEV abgegeben: ohne Betrag, danach steht sie als abgegeben da
+  await go(`/jahreserklaerung/${year}`);
+  const kst = await vermerkKarte(page, "kst", year);
+  await expect(kst).toContainText("Hat die Steuerberatung die Körperschaftsteuererklärung");
+  await kst.getByRole("button", { name: "Abgabe vermerken" }).click();
+  const kstDialog = page.getByRole("dialog", { name: `Körperschaftsteuererklärung ${year} als abgegeben vermerken` });
+  await expect(kstDialog.getByLabel("Betrag")).toHaveCount(0);
+  await kstDialog.getByLabel("Transferticket").fill("KST123456789");
+  await kstDialog.getByLabel("Begründung").fill("Von der Steuerberatung über DATEV übermittelt.");
+  await kstDialog.getByRole("button", { name: "Vermerken" }).click();
+  await expect(page.getByRole("region", { name: `Abgabe außerhalb von Haben: Körperschaftsteuererklärung ${year}` })).toContainText(`Abgegeben am ${tag}`);
+  await expect(page.getByRole("region", { name: "Reihenfolge der Erklärungen" })).toContainText(`Außerhalb abgegeben am ${tag}`);
+  await expect(
+    page.locator('form[aria-label="Körperschaftsteuererklärung übermitteln"], [aria-label="Über ERiC senden: Körperschaftsteuererklärung übermitteln"]'),
+  ).toHaveCount(0);
+  expect(await axe(), `/jahreserklaerung/${year} mit Vermerk`).toEqual([]);
 });

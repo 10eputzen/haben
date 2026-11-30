@@ -85,7 +85,7 @@ describe.skipIf(!testDatabaseUrl)("Bilanz zur Hinterlegung beim Unternehmensregi
       ]);
       await restlaufzeiten.saveRestlaufzeiten(actor, 2026, { jahr: [{ account: k.ust, ueber1Jahr: 0 }], vorjahr: [] });
       const stand = await hinterlegung.hinterlegungStand(2026, today);
-      expect(stand).toEqual({ frist: "2027-12-31", fristAbgelaufen: false, maengel: [], vorjahr: true });
+      expect(stand).toEqual({ frist: "2027-12-31", fristAbgelaufen: false, maengel: [], vorjahr: true, hinterlegt: null });
 
       const bilanz = await hinterlegung.hinterlegungBilanzFuer(2026, KEINE, today);
       expect(bilanz.firma).toEqual({ name: "Nordlicht GmbH", sitz: "Bremen", registergericht: "Amtsgericht Bremen", registernummer: "HRB 12345 HB" });

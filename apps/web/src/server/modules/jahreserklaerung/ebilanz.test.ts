@@ -39,7 +39,7 @@ describe.skipIf(!testDatabaseUrl)("E-Bilanz (Postgres)", () => {
 
   async function setup(kontenrahmen: "SKR03" | "SKR04", versteuerung: "ist" | "soll") {
     await leeren(sql)`truncate journal_lines, journal_entries, document_amounts, documents, asset_depreciations, assets, annual_submissions,
-      elster_certificates, residual_terms, company cascade`;
+      elster_certificates, residual_terms, abschluss_vermerke, company cascade`;
     await sql.begin(async (tx) => {
       for (const table of ["year_closings", "annual_submissions"]) {
         await tx.unsafe(`alter table ${table} disable trigger ${table}_append_only`);
@@ -194,9 +194,16 @@ describe.skipIf(!testDatabaseUrl)("E-Bilanz (Postgres)", () => {
         await expect(send()).rejects.toThrow("Das Jahr 2026 ist noch nicht abgeschlossen.");
         await abschluss.closeYear(actor, 2026, today);
         expect((await ebilanz.ebilanzOverview(2026, today))?.issues).toEqual([]);
+        // Als außerhalb übermittelt vermerkt (#2174), sendet Haben nicht; nach dem Rückzug wieder
+        const vermerke = await import("./abschluss-vermerke.ts");
+        await vermerke.vermerkeAbschluss(actor, 2026, "ebilanz", { datum: today }, today);
+        expect((await ebilanz.ebilanzOverview(2026, today))?.vermerk).toMatchObject({ datum: today });
+        await expect(send()).rejects.toThrow("außerhalb von Haben übermittelt");
+        await vermerke.nimmAbschlussVermerkZurueck(actor, 2026, "ebilanz");
         expect((await send()).ok).toBe(true);
         await expect(send()).rejects.toThrow("schon übermittelt");
         expect((await ebilanz.ebilanzOverview(2026, today))?.sent).toMatchObject({ kind: "send", ok: true });
+        await expect(vermerke.vermerkeAbschluss(actor, 2026, "ebilanz", { datum: today }, today)).rejects.toThrow("schon über Haben übermittelt");
       },
       60_000,
     );

@@ -12,6 +12,8 @@ vi.mock("../../../server/functions/abschluss.ts", () => ({
   saveKapgAngabenFn: {},
   bookSteuerrueckstellungenFn: {},
   saveRestlaufzeitenFn: {},
+  vermerkeAbschlussFn: {},
+  nimmAbschlussVermerkZurueckFn: {},
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => async () => ({}) }));
 vi.mock("@tanstack/react-router", () => ({
@@ -36,11 +38,13 @@ const ebilanz = (year: number, issues: NonNullable<Kapitalgesellschaft["ebilanz"
   issues,
   history: [],
   sent: null,
+  vermerk: null,
 });
 
 /** Wie `getJahresabschluss` für eine GmbH: leere Bilanz, Steuern und Hinterlegung wie im ersten Jahr ohne Angaben */
 const gmbh = (year: number, rechtsform: "gmbh" | "ug", status: Kapitalgesellschaft["status"]): Kapitalgesellschaft => ({
   year,
+  today: `${year + 2}-03-01`,
   rechtsform,
   kapitalgesellschaft: true,
   kontenrahmen: "SKR03",
@@ -52,7 +56,7 @@ const gmbh = (year: number, rechtsform: "gmbh" | "ug", status: Kapitalgesellscha
   vermerke: [],
   restlaufzeiten: null,
   ebilanz: ebilanz(year),
-  hinterlegung: { frist: `${year + 1}-12-31`, fristAbgelaufen: false, maengel: [], vorjahr: false },
+  hinterlegung: { frist: `${year + 1}-12-31`, fristAbgelaufen: false, maengel: [], vorjahr: false, hinterlegt: null },
   steuern: { angaben: null, gespeichert: false, angehobenVon: null, steuern: null, konten: {} } as unknown as Kapitalgesellschaft["steuern"],
   elster: { mode: "simuliert", certificate: null, herstellerIdConfigured: false },
 });
@@ -82,6 +86,7 @@ describe("Jahresabschluss: Hinweis bei fehlendem ERiC", () => {
     const { elster } = gmbh(2025, "gmbh", null);
     const html = seite({
       year: 2025,
+      today: "2026-03-01",
       rechtsform: "einzelunternehmen",
       kapitalgesellschaft: false,
       vermerke: [],
@@ -116,5 +121,53 @@ describe("Jahresabschluss: Hinweis bei fehlendem ERiC", () => {
     const html = seite(mit(daten, { ebilanz: ebilanz(2025, issues), issues: [issues[0]!] }));
     expect(html).toContain("Firmendaten: Steuernummer fehlt.");
     expect(html).toContain(HINWEIS);
+  });
+});
+
+describe("Jahresabschluss: Vermerke zu E-Bilanz und Hinterlegung (#2174)", () => {
+  const vermerk = { datum: "2026-07-20", note: "Steuerberatung über DATEV", createdAt: new Date("2026-07-21T08:00:00Z") };
+
+  it("bietet nach dem Abschluss beide Vermerke an, vorher keinen", () => {
+    const offen = seite(gmbh(2025, "gmbh", null));
+    expect(offen).toContain("Schon anders übermittelt?");
+    expect(offen).toContain("Vermerken geht erst, wenn 2025 abgeschlossen ist.");
+    expect(offen).not.toContain("Hinterlegung vermerken");
+    const zu = seite(gmbh(2025, "ug", abgeschlossen));
+    expect(zu).toContain("Übermittlung vermerken");
+    expect(zu).toContain("Hinterlegung vermerken");
+  });
+
+  it("E-Bilanz außerhalb übermittelt: kein Sendekasten, Tag und Notiz, zurücknehmbar; der Ablauf steht bei „Hinterlegen“", () => {
+    const daten = gmbh(2025, "gmbh", abgeschlossen);
+    const html = seite(mit(daten, { ebilanz: { ...ebilanz(2025), vermerk }, steuern: { ...daten.steuern!, gespeichert: true } }));
+    expect(html).not.toContain(SENDEKASTEN);
+    expect(html).not.toContain("Schon anders übermittelt?");
+    expect(html).toContain("Übermittelt am 20.07.2026");
+    expect(html).toContain("Steuerberatung über DATEV");
+    expect(html).toContain("Vermerk zurücknehmen");
+    expect(html).toMatch(/<li aria-current="step">.*Hinterlegen<\/li>/);
+  });
+
+  it("hinterlegt: Tag statt Frist, Schritt „Hinterlegen“ erledigt", () => {
+    const daten = gmbh(2025, "gmbh", abgeschlossen);
+    const html = seite(
+      mit(daten, {
+        ebilanz: { ...ebilanz(2025), vermerk },
+        hinterlegung: { ...daten.hinterlegung!, hinterlegt: { ...vermerk, datum: "2026-08-03", note: null } },
+        steuern: { ...daten.steuern!, gespeichert: true },
+      }),
+    );
+    expect(html).toContain("Hinterlegt am 03.08.2026; die Frist bis 31.12.2026 ist damit erledigt.");
+    expect(html).not.toContain("Hinterlegung vermerken");
+    expect(html).toContain('Hinterlegen<span class="visually-hidden"> (erledigt)</span>');
+    expect(html).toContain("Alle Schritte sind erledigt");
+  });
+
+  it("hinterlegt nach der Frist: der Satz nennt die versäumte Frist statt „erledigt“", () => {
+    const daten = gmbh(2025, "ug", abgeschlossen);
+    const spaet = { ...vermerk, datum: "2027-01-15", note: null };
+    const html = seite(mit(daten, { hinterlegung: { ...daten.hinterlegung!, fristAbgelaufen: true, hinterlegt: spaet } }));
+    expect(html).toContain("Hinterlegt am 15.01.2027, nach der Frist bis 31.12.2026.");
+    expect(html).not.toContain("die Frist bis 31.12.2026 ist damit erledigt");
   });
 });

@@ -12,6 +12,7 @@ import { buildHinterlegungPdf } from "@haben/dokumente";
 import { z } from "zod";
 import { UserError } from "../../errors.ts";
 import { loadCompany, type Company } from "../stammdaten/index.ts";
+import { abschlussVermerke, type AbschlussVermerk } from "./abschluss-vermerke.ts";
 import { jahresBilanzen } from "./bilanzen.ts";
 import { bilanzVermerkeFuer } from "./restlaufzeiten.ts";
 
@@ -37,6 +38,8 @@ export interface HinterlegungStand {
   maengel: string[];
   /** Hat die Bilanz eine Vorjahresspalte? Ohne: erstes Geschäftsjahr in Haben */
   vorjahr: boolean;
+  /** Vermerk „Hinterlegt am“ (#2174), sonst null */
+  hinterlegt: AbschlussVermerk | null;
 }
 
 function firmaOf(company: Company): HinterlegungFirma {
@@ -55,6 +58,7 @@ export async function hinterlegungStand(year: number, today: string): Promise<Hi
     fristAbgelaufen: frist < today,
     maengel: [...hinterlegungMaengel(firmaOf(company), report, vorjahr), ...vermerke.maengel],
     vorjahr: vorjahr !== null,
+    hinterlegt: (await abschlussVermerke(year)).hinterlegung,
   };
 }
 

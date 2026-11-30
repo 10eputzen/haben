@@ -1,6 +1,20 @@
 {
   "triggers": [
     {
+      "table": "public.abschluss_vermerke",
+      "name": "abschluss_vermerke_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER abschluss_vermerke_audit AFTER INSERT OR DELETE OR UPDATE ON public.abschluss_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.abschluss_vermerke",
+      "name": "abschluss_vermerke_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER abschluss_vermerke_no_truncate BEFORE TRUNCATE ON public.abschluss_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.allocations",
       "name": "allocations_append_only",
       "enabled": "O",

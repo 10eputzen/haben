@@ -5,6 +5,7 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
+export { abschlussVermerkSchema, nimmAbschlussVermerkZurueck, vermerkeAbschluss } from "./abschluss-vermerke.ts";
 export { AnnualError, annualOverview, loadAnnualProtocol, submitAnnual } from "./annual.ts";
 export { erklaerteAbweichungen, erklaerteAbweichungsZeilen, erklaertZeile, type ErklaertAbweichung } from "./erklaert-pruefen.ts";
 export { ebilanzOverview, submitEbilanz } from "./ebilanz.ts";

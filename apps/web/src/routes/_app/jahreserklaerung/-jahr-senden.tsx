@@ -1,9 +1,8 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { ElsterSubmit } from "../../../components/ElsterSubmit.tsx";
-import { EinklappAbschnitt } from "../../../components/firma/EinklappAbschnitt.tsx";
-import { AbgabeVermerken } from "../../../components/jahreserklaerung/AbgabeVermerken.tsx";
+import { VermerkAbschnitt } from "../../../components/jahreserklaerung/AbgabeVermerken.tsx";
 import { MeinElsterWerte } from "../../../components/MeinElsterWerte.tsx";
 import { elsterNotice, jahresergebnisFakt } from "../../../lib/elster.ts";
 import { useAction } from "../../../lib/use-action.ts";
@@ -79,42 +78,8 @@ export function SubmitPanel({
     <div className="stack sticky-panel">
       {!ohneSenden && senden}
       {meinElster}
-      <Vermerk form={form} data={data} berechnet={berechnet} submitted={submitted} />
+      <VermerkAbschnitt art={form} year={data.year} today={data.today} berechnet={berechnet} vermerkt={submitted} />
       {ohneSenden && senden}
     </div>
-  );
-}
-
-/**
- * Abgabe außerhalb von Haben: vermerkt als Karte, sonst zugeklappt „Schon anders abgegeben?“ wie auf der Voranmeldung,
- * damit je Erklärung nur der eine Weg offen steht, der geht (#2114)
- */
-function Vermerk({ form, data, berechnet, submitted }: { form: Form; data: Data; berechnet: number; submitted: Data["ust"]["submitted"] }) {
-  const [offen, setOffen] = useState(false);
-  // Hier statt in der Karte: Mit dem Vermerk verlässt sie den Abschnitt, entsteht neu und verlöre den Hinweis des Servers
-  const [abweichung, setAbweichung] = useState<string | null>(null);
-  const karte = (
-    <AbgabeVermerken
-      art={form}
-      year={data.year}
-      today={data.today}
-      berechnet={berechnet}
-      vermerkt={submitted}
-      abweichung={abweichung}
-      onAbweichung={setAbweichung}
-    />
-  );
-  if (submitted) return karte;
-  return (
-    <EinklappAbschnitt
-      id={`jahr-${form}-vermerk`}
-      titel="Schon anders abgegeben?"
-      kurz="Abgabe außerhalb von Haben vermerken"
-      name={`Schon anders abgegeben: ${FORM_LABEL[form]}`}
-      offen={offen}
-      onOffen={setOffen}
-    >
-      {karte}
-    </EinklappAbschnitt>
   );
 }

@@ -254,6 +254,19 @@ describe.skipIf(!testDatabaseUrl)("Erklärungen der GmbH (Postgres)", () => {
         expect(nachSendung?.kst.sent).toEqual({ createdAt: new Date(gesendet!.zeit) });
         expect(nachSendung?.gewst.sent).toBeNull();
 
+        // Die Gewerbesteuer gab die Steuerberatung ab (#2174): vermerkt, steht im Stand, und Senden aus Haben ist danach abgelehnt
+        const { vermerkeJahresabgabe } = await import("./vermerk.ts");
+        await vermerkeJahresabgabe(
+          actor,
+          "gewst",
+          2025,
+          { filedOn: "2026-02-05", transferTicket: "GEW123456789", note: "Von der Steuerberatung übermittelt." },
+          today,
+        );
+        expect((await erklaerung.kapgErklaerungen(2025, today))?.gewst.submitted).toMatchObject({ filedOn: "2026-02-05", amount: null });
+        const gewst = () => erklaerung.submitKapg(actor, "gewst", 2025, realClient, { kind: "send", pin: "1234", herstellerId: "12345", today });
+        await expect(gewst()).rejects.toThrow("außerhalb von Haben abgegeben");
+
         // 2026 übernimmt Anteilseigner und Verträge aus 2025, kennt das Formular aber noch nicht
         const folge = await erklaerung.kapgErklaerungen(2026, "2027-02-10");
         expect(folge?.angaben.anteilseigner).toHaveLength(1);

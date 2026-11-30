@@ -48,16 +48,10 @@ type Teile = Partial<Record<Id, Stand>>;
 
 const erledigt = (teil: Stand) => Boolean(teil.sent || teil.submitted);
 
-/**
- * Die Erklärungen der Seite in ihrer Reihenfolge mit ihrem Stand. Körperschaft- und Gewerbesteuer kennen keinen Vermerk
- * einer Abgabe außerhalb von Haben, nur die Übermittlung.
- */
+/** Die Erklärungen der Seite in ihrer Reihenfolge mit ihrem Stand, übermittelt oder außerhalb abgegeben (#2174) */
 function teileVon(data: Data): { folge: readonly Id[]; teile: Teile } {
   if (!data.kapg) return { folge: FOLGE_PERSON, teile: data };
-  return {
-    folge: FOLGE_GESELLSCHAFT,
-    teile: { ust: data.ust, kst: { ...data.kapg.kst, submitted: null }, gewst: { ...data.kapg.gewst, submitted: null } },
-  };
+  return { folge: FOLGE_GESELLSCHAFT, teile: { ust: data.ust, kst: data.kapg.kst, gewst: data.kapg.gewst } };
 }
 
 /**

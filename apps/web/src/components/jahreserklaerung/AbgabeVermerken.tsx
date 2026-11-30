@@ -11,6 +11,7 @@ import { FilePicker } from "../FilePicker.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Status } from "../Status.tsx";
+import { EinklappAbschnitt } from "../firma/EinklappAbschnitt.tsx";
 
 /** Ein Vermerk, wie ihn annualOverview je Formular liefert */
 export interface JahresvermerkStand {
@@ -22,7 +23,15 @@ export interface JahresvermerkStand {
   hasPdf: boolean;
 }
 
-const LABEL = { ust: "Umsatzsteuererklärung", euer: "Anlage EÜR", est: "Einkommensteuererklärung" } as const;
+const LABEL = {
+  ust: "Umsatzsteuererklärung",
+  euer: "Anlage EÜR",
+  est: "Einkommensteuererklärung",
+  kst: "Körperschaftsteuererklärung",
+  gewst: "Gewerbesteuererklärung",
+} as const;
+
+export type VermerkArt = keyof typeof LABEL;
 
 /**
  * Abgabe außerhalb von Haben vermerken: Tag, Transferticket, Betrag, Begründung und optional das Protokoll. Ist die
@@ -39,11 +48,12 @@ export function AbgabeVermerken({
   vermerkt,
   abweichung,
   onAbweichung: setAbweichung,
+  gesperrt,
 }: {
-  art: "ust" | "euer" | "est";
+  art: VermerkArt;
   year: number;
   today: string;
-  /** Betrag aus den Buchungen; dient als Vorschlag und zum Vergleich, bei der Einkommensteuer ungenutzt */
+  /** Betrag aus den Buchungen; dient als Vorschlag und zum Vergleich, bei Einkommen-, Körperschaft- und Gewerbesteuer ungenutzt */
   berechnet: number;
   vermerkt: JahresvermerkStand | null;
   /**
@@ -52,6 +62,8 @@ export function AbgabeVermerken({
    */
   abweichung: string | null;
   onAbweichung: (hinweis: string | null) => void;
+  /** Warum sich gerade nichts vermerken lässt (Körperschaft- und Gewerbesteuer vor dem Abschluss), sonst leer */
+  gesperrt?: string | null;
 }) {
   const router = useRouter();
   const vermerken = useServerFn(fileAnnualElsewhere);
@@ -64,8 +76,9 @@ export function AbgabeVermerken({
   const [file, setFile] = useState<File | null>(null);
   // Pflicht-Haken, sobald der eingegebene Betrag vom gerechneten Wert abweicht
   const [bestaetigt, setBestaetigt] = useState(false);
-  // Das Übermittlungsprotokoll der Einkommensteuer nennt keinen Steuerbetrag: kein Feld, kein Vergleich (#1073)
-  const mitBetrag = art !== "est";
+  // Das Übermittlungsprotokoll der Einkommen-, Körperschaft- und Gewerbesteuer nennt keinen Steuerbetrag: kein Feld, kein
+  // Vergleich (#1073)
+  const mitBetrag = art === "ust" || art === "euer";
   const cents = parseEuro(betrag);
   const differenz = cents === null ? 0 : cents - berechnet;
   const weichtAb = mitBetrag && cents !== null && differenz !== 0;
@@ -98,13 +111,15 @@ export function AbgabeVermerken({
     <section className="card" aria-label={`Abgabe außerhalb von Haben: ${LABEL[art]} ${year}`}>
       <h2 style={{ margin: 0 }}>Außerhalb von Haben abgegeben</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Hast du {LABEL[art]} {year} in WISO, Accountable oder im ELSTER-Portal abgegeben, hältst du das hier mit Tag, Transferticket
-        {mitBetrag ? " und Betrag" : ""} fest. Die Frist ist damit erledigt, und der Vorgang erscheint im Verlauf.
+        {art === "kst" || art === "gewst"
+          ? `Hat die Steuerberatung die ${LABEL[art]} ${year} abgegeben, etwa über DATEV, oder du im ELSTER-Portal, hältst du das hier mit Tag und Transferticket fest.`
+          : `Hast du ${LABEL[art]} ${year} in WISO, Accountable oder im ELSTER-Portal abgegeben, hältst du das hier mit Tag, Transferticket${mitBetrag ? " und Betrag" : ""} fest.`}{" "}
+        Die Frist ist damit erledigt, und der Vorgang erscheint im Verlauf.
       </p>
       {/* Im laufenden Jahr gibt es noch keinen gültigen Abgabetag: kein Knopf, der Grund steht da (DESIGN.md, Gesperrte Knöpfe) */}
-      {today < `${year + 1}-01-01` ? (
+      {today < `${year + 1}-01-01` || gesperrt ? (
         <p className="small" style={{ margin: 0 }}>
-          Vermerken geht erst nach Ablauf des Jahres {year}.
+          {gesperrt && today >= `${year + 1}-01-01` ? gesperrt : `Vermerken geht erst nach Ablauf des Jahres ${year}.`}
         </p>
       ) : (
         <div className="actions">
@@ -198,18 +213,57 @@ export function AbgabeVermerken({
   );
 }
 
-/** Schon vermerkte Abgabe: Tag, Betrag und Ticket im Kopf, Begründung und Protokoll zum Aufklappen */
-function VermerktKarte({
+/**
+ * Abgabe außerhalb von Haben: vermerkt als Karte, sonst zugeklappt „Schon anders abgegeben?“ wie auf der Voranmeldung,
+ * damit je Erklärung nur der eine Weg offen steht, der geht (#2114)
+ */
+export function VermerkAbschnitt({
   art,
   year,
+  today,
+  berechnet,
   vermerkt,
-  abweichung,
+  gesperrt,
 }: {
-  art: "ust" | "euer" | "est";
+  art: VermerkArt;
   year: number;
-  vermerkt: JahresvermerkStand;
-  abweichung: string | null;
+  today: string;
+  berechnet: number;
+  vermerkt: JahresvermerkStand | null;
+  gesperrt?: string | null;
 }) {
+  const [offen, setOffen] = useState(false);
+  // Hier statt in der Karte: Mit dem Vermerk verlässt sie den Abschnitt, entsteht neu und verlöre den Hinweis des Servers
+  const [abweichung, setAbweichung] = useState<string | null>(null);
+  const karte = (
+    <AbgabeVermerken
+      art={art}
+      year={year}
+      today={today}
+      berechnet={berechnet}
+      vermerkt={vermerkt}
+      abweichung={abweichung}
+      onAbweichung={setAbweichung}
+      gesperrt={gesperrt}
+    />
+  );
+  if (vermerkt) return karte;
+  return (
+    <EinklappAbschnitt
+      id={`jahr-${art}-vermerk`}
+      titel="Schon anders abgegeben?"
+      kurz="Abgabe außerhalb von Haben vermerken"
+      name={`Schon anders abgegeben: ${LABEL[art]}`}
+      offen={offen}
+      onOffen={setOffen}
+    >
+      {karte}
+    </EinklappAbschnitt>
+  );
+}
+
+/** Schon vermerkte Abgabe: Tag, Betrag und Ticket im Kopf, Begründung und Protokoll zum Aufklappen */
+function VermerktKarte({ art, year, vermerkt, abweichung }: { art: VermerkArt; year: number; vermerkt: JahresvermerkStand; abweichung: string | null }) {
   // Der Kopf trägt, was man beim Nachschauen braucht; Begründung und Protokoll klappen darunter auf
   const kopf = [vermerkt.filedOn ? `Abgegeben am ${formatDate(vermerkt.filedOn)}` : "Tag der Abgabe nicht vermerkt"];
   kopf.push(vermerkt.amount === null ? "Betrag nicht vermerkt" : formatEuro(vermerkt.amount));
@@ -272,9 +326,9 @@ function VermerktKarte({
   );
 }
 
-/** Formulardaten für den Vermerk; ohne Betrag (Einkommensteuer) fehlt das Feld */
+/** Formulardaten für den Vermerk; ohne Betrag (Einkommen-, Körperschaft-, Gewerbesteuer) fehlt das Feld */
 function vermerkDaten(v: {
-  art: "ust" | "euer" | "est";
+  art: VermerkArt;
   year: number;
   filedOn: string;
   ticket: string;

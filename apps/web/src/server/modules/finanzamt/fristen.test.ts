@@ -45,8 +45,8 @@ describe.skipIf(!testDatabaseUrl)("Fristen, Kalender-Abo und Erinnerungen per E-
 
   beforeEach(async () => {
     sent.length = 0;
-    await leeren(sql)`truncate journal_lines, journal_entries, vat_return_submissions, vat_returns, annual_submissions, elster_certificates, mail_log,
-      mail_settings, vat_frequencies, vat_extensions, company cascade`;
+    await leeren(sql)`truncate journal_lines, journal_entries, vat_return_submissions, vat_returns, annual_submissions, abschluss_vermerke, elster_certificates,
+      mail_log, mail_settings, vat_frequencies, vat_extensions, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, steuernummer, bundesland) values (1, 'Testfirma', 'Musterstraße 1', '77815', 'Bühl', '35/123/45678', 'BW')`;
     await taxpayer.saveTaxpayer(actor, {
       a: { idnr: "65929970489", anrede: "Herrn", vorname: "Max", name: "Muster", geburtsdatum: "1985-04-12", religion: "11", beruf: "" },
@@ -136,17 +136,22 @@ describe.skipIf(!testDatabaseUrl)("Fristen, Kalender-Abo und Erinnerungen per E-
     expect(danach.veranlagung).toBe("einzel");
   });
 
-  it("GmbH: Voranmeldungen, Umsatz-, Körperschaft- und Gewerbesteuererklärung und E-Bilanz, keine EÜR, Einkommensteuer oder Vorauszahlungen dafür", async () => {
-    // Die Rechtsform ist ab der ersten Buchung fest; deshalb vor der Buchung umstellen
+  /** Die Rechtsform ist ab der ersten Buchung fest; deshalb die Buchung aus beforeEach nach dem Umstellen neu anlegen */
+  async function alsKapitalgesellschaft(rechtsform: "gmbh" | "ug", kontenrahmen: "SKR03" | "SKR04" = "SKR03") {
     const [entry] = await sql`select date, description, source_type, source_id from journal_entries`;
     await leeren(sql)`truncate journal_lines, journal_entries cascade`;
-    await sql`update company set rechtsform = 'gmbh'`;
+    await sql`update company set rechtsform = ${rechtsform}, kontenrahmen = ${kontenrahmen}`;
+    const [forderung, erloes] = kontenrahmen === "SKR03" ? ["1400", "8400"] : ["1200", "4400"];
     await sql.begin(async (tx) => {
       const [e] = await tx`insert into journal_entries (date, description, source_type, source_id, kontenrahmen)
-        values (${entry!.date}, ${entry!.description}, ${entry!.source_type}, ${entry!.source_id}, 'SKR03') returning id`;
-      await tx`insert into journal_lines (entry_id, account, debit, credit) values (${e!.id}, '1400', 100, 0), (${e!.id}, '8400', 0, 100)`;
+        values (${entry!.date}, ${entry!.description}, ${entry!.source_type}, ${entry!.source_id}, ${kontenrahmen}) returning id`;
+      await tx`insert into journal_lines (entry_id, account, debit, credit) values (${e!.id}, ${forderung}, 100, 0), (${e!.id}, ${erloes}, 0, 100)`;
       await tx`update journal_entries set locked_at = now() where id = ${e!.id}`;
     });
+  }
+
+  it("GmbH: Voranmeldungen, Umsatz-, Körperschaft- und Gewerbesteuererklärung und E-Bilanz, keine EÜR, Einkommensteuer oder Vorauszahlungen dafür", async () => {
+    await alsKapitalgesellschaft("gmbh");
     const list = await fristen.listFristen("2026-10-03");
     const ids = list.map((f) => f.id);
     expect(ids).toContain("ustva-2026-08");
@@ -156,6 +161,28 @@ describe.skipIf(!testDatabaseUrl)("Fristen, Kalender-Abo und Erinnerungen per E-
     expect(list.find((f) => f.id === "ebilanz-2026")).toMatchObject({ titel: "E-Bilanz 2026", link: "/abschluss/2026", status: "offen" });
     expect(ids.filter((id) => /^(euer|est|vz)-/.test(id))).toEqual([]);
   });
+
+  it.each([
+    ["gmbh", "SKR03"],
+    ["ug", "SKR04"],
+  ] as const)(
+    "%s, %s: E-Bilanz und Körperschaftsteuer außerhalb vermerkt sind erledigt, der Rückzug öffnet die E-Bilanz wieder (#2174)",
+    async (rechtsform, kontenrahmen) => {
+      await alsKapitalgesellschaft(rechtsform, kontenrahmen);
+      const heute = "2027-08-10";
+      const stand = async (id: string) => (await fristen.listFristen(heute)).find((f) => f.id === id)?.status;
+      expect(await stand("ebilanz-2026")).toBe("offen");
+      expect(await stand("kst-2026")).toBe("offen");
+      await sql`insert into abschluss_vermerke (year, art, datum) values (2026, 'ebilanz', '2027-07-20'), (2026, 'hinterlegung', '2027-07-25')`;
+      await sql`insert into annual_submissions (form, year, kind, ok, code, message, transfer_ticket, figures, filed_on, note, request_xml, response_xml, server_response_xml)
+      values ('kst', 2026, 'vermerk', true, 0, 'Außerhalb von Haben abgegeben', 'ABC123456789', '{}', '2027-07-20', 'Steuerberatung über DATEV', '', '', '')`;
+      expect(await stand("ebilanz-2026")).toBe("erledigt");
+      expect(await stand("kst-2026")).toBe("erledigt");
+      expect(await stand("gewst-2026")).toBe("offen");
+      await sql`delete from abschluss_vermerke where art = 'ebilanz'`;
+      expect(await stand("ebilanz-2026")).toBe("offen");
+    },
+  );
 
   it("überfällig für die Übersicht: wie auf der Seite Fristen, ohne die Voranmeldung des Zeitraums, Einsprüche und das Zertifikat (#2103)", async () => {
     await sql`insert into elster_certificates (filename, ciphertext, valid_until) values ('max.pfx', ${crypto.encrypt(new Uint8Array([1]))}, '2026-11-01')`;

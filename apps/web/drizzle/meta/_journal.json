@@ -2591,6 +2591,20 @@
       "when": 1796017120907,
       "tag": "0369_beleg_gesamt_laut_beleg",
       "breakpoints": true
+    },
+    {
+      "idx": 370,
+      "version": "7",
+      "when": 1796018797650,
+      "tag": "0370_abschluss_vermerke",
+      "breakpoints": true
+    },
+    {
+      "idx": 371,
+      "version": "7",
+      "when": 1796018799591,
+      "tag": "0371_abschluss_vermerke_trigger",
+      "breakpoints": true
     }
   ]
 }

@@ -141,6 +141,16 @@ describe("Reihenfolge der GmbH (#2115)", () => {
     expect(fertig).not.toContain("Nächster Schritt");
   });
 
+  it("geht nach dem Vermerk der Körperschaftsteuer zur Gewerbesteuer weiter und zählt vermerkte als abgegeben (#2174)", () => {
+    const kapgVermerkt = { sent: null, submitted: { filedOn: "2026-07-15", amount: null }, issues: [] };
+    const markup = html(gmbh(gesendet, kapgVermerkt, kapgOffen));
+    expect(markup).toContain("Außerhalb abgegeben am 15.07.2026");
+    expect(markup).toContain('Nächster Schritt:</strong> <a href="#gewst">Gewerbesteuer prüfen und übermitteln</a>');
+    const fertig = html(gmbh(gesendet, kapgVermerkt, kapgVermerkt));
+    expect(fertig).toContain("Alle drei Erklärungen sind abgegeben.");
+    expect(fertig).not.toContain("Nächster Schritt");
+  });
+
   it("führt zu den Angaben und zum Verlauf, nicht zu den Belegen von ELSTER", () => {
     const markup = html(gmbh(offen, kapgOffen, kapgOffen));
     expect(markup).toContain('href="#kapg-angaben"');

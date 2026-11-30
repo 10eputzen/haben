@@ -120,12 +120,12 @@ export const fileAnnualElsewhere = createServerFn({ method: "POST" })
     if (!(data instanceof FormData)) throw new UserError("FormData erwartet");
     const fields = z
       .object({
-        form: z.enum(["ust", "euer", "est"]),
+        form: z.enum(["ust", "euer", "est", "kst", "gewst"]),
         // FormData liefert Text; die Jahresgrenzen prüft yearSchema
         year: z.coerce.number().pipe(yearSchema),
         // Tag, Ticket, Betrag und Begründung prüfen wie das Modul; hier nur die Form des FormData-Felds davor
         ...vermerkFelder,
-        // Fehlt das Feld (Einkommensteuer, #1073), liefert FormData null; z.coerce machte daraus 0
+        // Fehlt das Feld (Einkommen-, Körperschaft-, Gewerbesteuer, #1073), liefert FormData null; z.coerce machte daraus 0
         amount: z.preprocess((wert) => wert ?? undefined, z.coerce.number().int().pipe(vermerkBetrag).optional()),
         // Der Haken kommt als "1" oder "on"; fehlt er, ist die Abweichung nicht bestätigt
         abweichungBestaetigt: z
