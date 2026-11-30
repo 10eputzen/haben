@@ -1281,8 +1281,10 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
   .tx-cols > :nth-child(1), .tx-cols > :nth-child(4) { display: none; }
 }
 
-/* Voranmeldung: Herkunft und Quellen der Kennzahlen */
+/* Optionsfelder nebeneinander in der manuellen Buchung; neue Schalter im Formular nehmen `Optionsfelder` */
 .mode-switch { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Voranmeldung: Herkunft und Quellen der Kennzahlen */
 .kz-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kz-sources-toggle { display: block; padding: 2px 0; text-align: left; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; color: var(--link); }
 .kz-sources { margin: 0 4px 12px 64px; padding: 8px 12px; border-radius: 8px; background: var(--ground); }
@@ -1324,6 +1326,10 @@ fieldset.card > legend + * { clear: both; }
   .page-head > .field { align-self: stretch; }
   /* Blättern in der Beleg-Ansicht: eine eigene Zeile, „Vorheriger“ links, die Position genau in der Mitte, „Nächster“ rechts;
      mit dem Innenabstand eines Knopfs passten die drei bei 320 px nicht in die Zeile */
+  /* Jahr und Zeitraum (`Zeitraumwahl`) in eigener Zeile wie das Blättern der Belege: Pfeile außen, Auswahl dazwischen */
+  .page-head .actions > .zeitraum-wahl { flex: 1 1 100%; }
+  .zeitraum-wahl > .field { flex: 1 1 auto; min-width: 0; }
+  .zeitraum-wahl select { width: 100%; }
   .page-head .actions > .doc-nav { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
   .doc-nav > .btn { min-width: 0; padding-inline: 8px; }
   .doc-nav > .btn:first-child { justify-self: start; }
@@ -1543,6 +1549,21 @@ summary { cursor: pointer; min-height: 24px; }
 .segmented .btn:first-child { margin-left: 0; border-radius: 8px 0 0 8px; }
 .segmented .btn:last-child { border-radius: 0 8px 8px 0; }
 .segmented .btn:hover, .segmented .btn:focus-visible { position: relative; z-index: 2; }
+/* Jahr und Zeitraum der Seite im Seitenkopf (`Zeitraumwahl`, DESIGN.md › Seitenkopf); am Handy beim Seitenkopf */
+.zeitraum-wahl { display: flex; align-items: center; gap: 4px; }
+.zeitraum-wahl-leer { flex: none; width: var(--control-h); }
+/* Schmales Handy: Monat und Jahr des Journals passen neben den Pfeilen nur mit weniger Innenabstand ganz hinein (320 px, auch mit 44px-Pfeilen) */
+@media (max-width: 400px) { .zeitraum-wahl select { padding-inline: 8px 28px; background-position: right 10px center; } }
+
+/* Schalter im Formular (`Optionsfelder`): Optionsfelder nebeneinander statt Chips */
+.optionsfelder { margin: 0; padding: 0; border: 0; min-width: 0; }
+.optionsfelder > legend { padding: 0; margin-bottom: 4px; }
+.optionsfelder-reihe { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.optionsfelder-reihe > .checkbox { color: var(--ink); }
+
+/* Segmented aus Links (`StandSchalter`): gewählt ist der mit aria-current; im Seitenkopf so hoch wie die Knöpfe daneben */
+.page-head .segmented .btn { min-height: var(--control-h); }
+.segmented .btn[aria-current="page"],
 .segmented .btn[aria-pressed="true"] { position: relative; z-index: 1; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
 .color-swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .color-swatch { width: 100%; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; cursor: pointer; }

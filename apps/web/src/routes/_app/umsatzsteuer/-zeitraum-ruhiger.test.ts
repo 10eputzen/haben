@@ -104,7 +104,7 @@ describe("Voranmeldung: Werte von Hand ändern (#1253, Punkt 30)", () => {
     expect(html).not.toContain('<input id="kz-81"');
     expect(html).toMatch(/<button type="button" class="link-button"[^>]*>Werte von Hand ändern \(nur in Ausnahmen\)<\/button>/);
     expect(html).not.toContain("Manuell überschreiben");
-    expect(html).not.toContain('class="mode-switch"');
+    expect(html).not.toContain("aria-pressed");
     // Unter der Tabelle, nicht davor
     expect(html.indexOf("Werte von Hand ändern")).toBeGreaterThan(html.indexOf('id="kz-81"'));
   });

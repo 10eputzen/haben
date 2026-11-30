@@ -1286,8 +1286,8 @@ test("Anzeige nach Rechtsform: nichts, was es nur im Einzelunternehmen gibt", as
   const jahr = currentYear();
   // Die Herabsetzung rechnet mit Einkommensteuer aus der EÜR; eine GmbH zahlt Körperschaftsteuer (§ 31 KStG)
   await go("/finanzamt");
-  await expect(page.getByRole("button", { name: "Freie Nachricht" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Vorauszahlungen herabsetzen" })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Freie Nachricht" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Vorauszahlungen herabsetzen" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /Einkommensteuer-Vorauszahlungen/ })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Betreff" })).toBeVisible();
   expect(await axe(), "/finanzamt GmbH").toEqual([]);

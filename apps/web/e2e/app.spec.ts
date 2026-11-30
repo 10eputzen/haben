@@ -75,7 +75,7 @@ test("Einrichtung: Konto, Firmendaten und Rechnungsnummer", async () => {
   await firma.getByRole("button", { name: "Speichern" }).click();
   await expect(nav.getByRole("link", { name: "Pauschalen" })).toHaveCount(0);
   await go("/kasse");
-  await expect(page.getByRole("button", { name: "Vom Gesellschafter" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Vom Gesellschafter" })).toBeVisible();
   await go("/einstellungen");
   await firma.getByLabel("Rechtsform").selectOption("einzelunternehmen");
   await expect(firma.getByLabel("Einkunftsart", { exact: true })).toBeVisible();
@@ -810,7 +810,7 @@ test("Buchungen und Konten stimmen mit den Vorgängen überein", async () => {
   await expect(page).toHaveURL(/suche=(%22)?miete/);
   const vormonat = month === 1 ? { jahr: YEAR - 1, monat: 12 } : { jahr: YEAR, monat: month - 1 };
   const vormonatName = new Date(Date.UTC(vormonat.jahr, vormonat.monat - 1, 1)).toLocaleString("de-DE", { month: "long", timeZone: "UTC" });
-  await page.getByRole("link", { name: `${vormonatName} ${vormonat.jahr}`, exact: true }).click();
+  await page.getByRole("link", { name: `Vormonat ${vormonatName} ${vormonat.jahr}`, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`monat=${vormonat.monat}(&|$)`));
   await expect(page).toHaveURL(/herkunft=invoice/);
   await expect(page).toHaveURL(/suche=(%22)?miete/);

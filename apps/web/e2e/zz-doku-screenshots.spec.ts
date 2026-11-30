@@ -178,7 +178,7 @@ test("Daten für die Bilder ergänzen", async () => {
   await homeoffice.getByLabel("Tage im Homeoffice", { exact: true }).fill("16");
   await homeoffice.getByRole("button", { name: /buchen$/ }).click();
   await expect(neu.getByRole("status")).toContainText("gebucht");
-  await neu.getByRole("button", { name: "Fahrt", exact: true }).click();
+  await neu.getByRole("radio", { name: "Fahrt", exact: true }).check();
   const fahrt = neu.getByRole("form", { name: "Fahrt mit dem Privatfahrzeug" });
   await fahrt.getByLabel("Anlass und Ziel", { exact: true }).fill("Workshop Alpenblick, München");
   await fahrt.getByLabel("Kilometer einfach", { exact: true }).fill("120");

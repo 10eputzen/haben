@@ -3,12 +3,12 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { z } from "zod/mini";
 import { herkunftOptionen, JOURNAL_SOURCE, type JournalSource } from "../../../components/Ledger.tsx";
-import { Icon } from "../../../components/Icon.tsx";
+import { JahrAuswahl, MonatAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../lib/use-action.ts";
 import { getJournal } from "../../../server/functions/journal.ts";
 import styles from "../../../styles/auswertungen.css?url";
-import { ERSTES_JAHR, LETZTES_JAHR } from "../../../lib/jahre.ts";
+import { ERSTES_JAHR, LETZTES_JAHR, naheJahre } from "../../../lib/jahre.ts";
 import { Field } from "../../../components/Field.tsx";
 import { FilterLeiste, FilterSuche, textInAdresse, useTextInAdresse, zaehlerText } from "../../../components/ListenFilter.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
@@ -65,6 +65,10 @@ function JournalPage() {
   const filter = useJournalFilter(entries);
   const prev = previousPeriod(period);
   const next = nextPeriod(period);
+  const navigate = useNavigate({ from: Route.fullPath });
+  // Die Filter bleiben beim Blättern stehen (DESIGN.md › Filter über Listen)
+  const suche = Route.useSearch();
+  const gehe = (jahr: number, monat: number) => void navigate({ search: { ...suche, jahr, monat } });
   return (
     <>
       <div className="page-head">
@@ -73,19 +77,22 @@ function JournalPage() {
           <h1>Buchungen {periodLabel(period)}</h1>
         </div>
         <div className="actions">
-          {/* Die Filter bleiben beim Blättern stehen (DESIGN.md › Filter über Listen) */}
-          {prev.year >= ERSTES_JAHR && (
-            <Link to="/buchungen" search={(s) => ({ ...s, jahr: prev.year, monat: prev.month })} className="btn">
-              <Icon name="chevron-left" size={16} />
-              {periodLabel(prev)}
-            </Link>
-          )}
-          {next.year <= LETZTES_JAHR && (
-            <Link to="/buchungen" search={(s) => ({ ...s, jahr: next.year, monat: next.month })} className="btn">
-              {periodLabel(next)}
-              <Icon name="chevron-right" size={16} />
-            </Link>
-          )}
+          <Zeitraumwahl
+            label="Monat wählen"
+            zurueck={
+              prev.year >= ERSTES_JAHR
+                ? { label: `Vormonat ${periodLabel(prev)}`, link: { to: "/buchungen", search: { ...suche, jahr: prev.year, monat: prev.month } } }
+                : null
+            }
+            vor={
+              next.year <= LETZTES_JAHR
+                ? { label: `Folgemonat ${periodLabel(next)}`, link: { to: "/buchungen", search: { ...suche, jahr: next.year, monat: next.month } } }
+                : null
+            }
+          >
+            <MonatAuswahl monat={period.month} onWahl={(monat) => gehe(period.year, monat)} />
+            <JahrAuswahl jahr={period.year} jahre={naheJahre(period.year)} onWahl={(jahr) => gehe(jahr, period.month)} />
+          </Zeitraumwahl>
           {inhaber && (
             <Link to="/buchungen/neu" className="btn btn-primary">
               Buchung erfassen

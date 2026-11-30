@@ -747,14 +747,14 @@ test("Pauschalen: Homeoffice, Fahrt, Verpflegung und Storno", async () => {
   await homeoffice.getByRole("button", { name: "72,00\u00a0€ buchen" }).click();
   await expect(neu.getByRole("status")).toHaveText("Homeoffice-Pauschale über 72,00\u00a0€ gebucht.");
 
-  await neu.getByRole("button", { name: "Fahrt", exact: true }).click();
+  await neu.getByRole("radio", { name: "Fahrt", exact: true }).check();
   const fahrt = neu.getByRole("form", { name: "Fahrt mit dem Privatfahrzeug" });
   await fahrt.getByLabel("Anlass und Ziel", { exact: true }).fill("Workshop Nordwerk, Karlsruhe");
   await fahrt.getByLabel("Kilometer einfach", { exact: true }).fill("42,5");
   await fahrt.getByRole("button", { name: "25,50\u00a0€ buchen" }).click();
   await expect(neu.getByRole("status")).toHaveText("Fahrt über 25,50\u00a0€ gebucht.");
 
-  await neu.getByRole("button", { name: "Verpflegung", exact: true }).click();
+  await neu.getByRole("radio", { name: "Verpflegung", exact: true }).check();
   const verpflegung = neu.getByRole("form", { name: "Verpflegungsmehraufwand" });
   await verpflegung.getByLabel("Anlass und Ort", { exact: true }).fill("Kundenprojekt, München");
   await verpflegung.getByRole("combobox", { name: /^Reisetag/ }).selectOption("ganztag");
@@ -793,7 +793,7 @@ test("Pauschalen: fehlende Angaben stehen nach dem Druck auf Buchen am Feld, geb
   await expect(tage).toHaveAccessibleDescription("Mindestens ein Tag.");
 
   // Mehrere Fehler: alle am Feld, der Fokus im ersten
-  await neu.getByRole("button", { name: "Fahrt", exact: true }).click();
+  await neu.getByRole("radio", { name: "Fahrt", exact: true }).check();
   const fahrt = neu.getByRole("form", { name: "Fahrt mit dem Privatfahrzeug" });
   await fahrt.getByLabel("Datum", { exact: true }).fill(`${YEAR - 1}-12-31`);
   await fahrt.getByRole("button", { name: "Buchen" }).click();
@@ -803,7 +803,7 @@ test("Pauschalen: fehlende Angaben stehen nach dem Druck auf Buchen am Feld, geb
   await expect(fahrt.getByLabel("Kilometer einfach", { exact: true })).toHaveAccessibleDescription("Trag die Kilometer ein.");
 
   // Mahlzeiten ohne Field: Fehler unter den Kästchen, Fokus aufs erste
-  await neu.getByRole("button", { name: "Verpflegung", exact: true }).click();
+  await neu.getByRole("radio", { name: "Verpflegung", exact: true }).check();
   const verpflegung = neu.getByRole("form", { name: "Verpflegungsmehraufwand" });
   await verpflegung.getByLabel("Anlass und Ort", { exact: true }).fill("Kundenprojekt, München");
   for (const mahlzeit of ["Frühstück", "Mittagessen", "Abendessen"]) await verpflegung.getByLabel(mahlzeit, { exact: true }).check();
@@ -820,12 +820,12 @@ test("Pauschalen: fehlende Angaben stehen nach dem Druck auf Buchen am Feld, geb
 test("Pauschalen: Fahrt übernimmt beim Wechsel des Jahres das Vorgabedatum des neuen Jahres", async () => {
   await go("/pauschalen");
   const neu = page.getByRole("region", { name: "Pauschale eintragen" });
-  await neu.getByRole("button", { name: "Fahrt", exact: true }).click();
+  await neu.getByRole("radio", { name: "Fahrt", exact: true }).check();
   const fahrt = neu.getByRole("form", { name: "Fahrt mit dem Privatfahrzeug" });
   await page
     .getByRole("navigation", { name: "Jahr wählen" })
-    .getByRole("link", { name: String(YEAR - 1), exact: true })
-    .click();
+    .getByLabel("Jahr", { exact: true })
+    .selectOption(String(YEAR - 1));
   await expect(page.getByRole("heading", { name: `Pauschalen ${YEAR - 1}`, level: 1 })).toBeVisible();
   await expect(fahrt.getByLabel("Datum", { exact: true })).toHaveValue(`${YEAR - 1}-12-31`);
 });
@@ -833,7 +833,7 @@ test("Pauschalen: Fahrt übernimmt beim Wechsel des Jahres das Vorgabedatum des 
 test("Pauschalen: Entfernungspauschale für Wege zur Betriebsstätte und Storno (#895)", async () => {
   await go("/pauschalen");
   const neu = page.getByRole("region", { name: "Pauschale eintragen" });
-  await neu.getByRole("button", { name: "Wege zur Betriebsstätte", exact: true }).click();
+  await neu.getByRole("radio", { name: "Wege zur Betriebsstätte", exact: true }).check();
   const wege = neu.getByRole("form", { name: "Wege zwischen Wohnung und Betriebsstätte" });
   await wege.getByLabel("Tage an der Betriebsstätte", { exact: true }).fill("15");
   // Mit Komma wie bei „Fahrt“: 12,5 km zählen als 12 volle Kilometer, nicht als 125
@@ -864,8 +864,8 @@ test("Pauschalen: Entfernungspauschale für Wege zur Betriebsstätte und Storno 
   await expect(zeile.getByText("Storniert", { exact: true })).toBeVisible();
 });
 
-test("Pauschalen: jeder Reiter ohne axe-Verstöße, hell und dunkel, am Desktop und am Handy", async () => {
-  // barrierefreiheit.spec.ts prüft /pauschalen nur mit dem ersten Reiter; die übrigen Formulare erscheinen erst per Klick
+test("Pauschalen: jede Art ohne axe-Verstöße, hell und dunkel, am Desktop und am Handy", async () => {
+  // barrierefreiheit.spec.ts prüft /pauschalen nur mit der ersten Art; die übrigen Formulare erscheinen erst nach der Wahl
   const vorher = page.viewportSize();
   for (const modus of ["hell", "dunkel"]) {
     for (const viewport of [LAPTOP, { width: 320, height: 720 }]) {
@@ -873,18 +873,18 @@ test("Pauschalen: jeder Reiter ohne axe-Verstöße, hell und dunkel, am Desktop 
       await page.evaluate((m) => localStorage.setItem("haben-modus", m), modus);
       await go("/pauschalen");
       const neu = page.getByRole("region", { name: "Pauschale eintragen" });
-      for (const [reiter, formular] of [
+      for (const [art, formular] of [
         ["Homeoffice", "Homeoffice-Pauschale"],
         ["Fahrt", "Fahrt mit dem Privatfahrzeug"],
         ["Verpflegung", "Verpflegungsmehraufwand"],
         ["Wege zur Betriebsstätte", "Wege zwischen Wohnung und Betriebsstätte"],
       ] as const) {
-        await neu.getByRole("button", { name: reiter, exact: true }).click();
+        await neu.getByRole("radio", { name: art, exact: true }).check();
         await expect(neu.getByRole("form", { name: formular })).toBeVisible();
         const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
         expect(
           violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-          `${reiter}, ${modus}, ${viewport.width} px`,
+          `${art}, ${modus}, ${viewport.width} px`,
         ).toEqual([]);
       }
     }

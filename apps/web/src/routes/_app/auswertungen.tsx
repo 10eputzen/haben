@@ -1,10 +1,10 @@
 import { currentYear, MONTHS, formatEuro, isKapitalgesellschaft, vorjahresStand } from "@haben/core";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { formatDate } from "../../lib/format.ts";
 import { getReports } from "../../server/functions/reports.ts";
 import styles from "../../styles/auswertungen.css?url";
-import { Icon } from "../../components/Icon.tsx";
+import { JahrAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
 import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { Gesamtumsatz } from "../../components/Gesamtumsatz.tsx";
 import { ERSTES_JAHR, LETZTES_JAHR } from "../../lib/jahre.ts";
@@ -34,6 +34,7 @@ function ReportsPage() {
   const gesellschaft = isKapitalgesellschaft(rechtsform);
   const year = euer.year;
   const heute = currentYear();
+  const navigate = useNavigate();
   // Der Schalter gilt nur für ein vergangenes Jahr: Im laufenden Jahr sind „heute“ und „31.12.“ dasselbe
   const stichtagMoeglich = year < heute;
   // Ein Wechsel des Jahres nimmt den Stichtag mit, damit die Ansicht durchgehend denselben Tag zeigt (#1110)
@@ -54,30 +55,13 @@ function ReportsPage() {
           <h1>Auswertungen {year}</h1>
         </div>
         <div className="actions">
-          {/* Die Pfeile tragen keine Zahl: Vor- und Folgejahr stehen oft schon in der Liste (aria-label nennt das Jahr) */}
-          <nav className="year-switch" aria-label="Jahr wählen">
-            {year > ERSTES_JAHR && (
-              <Link to="/auswertungen" search={jahrLink(year - 1)} className="chip" aria-label={`Vorjahr ${year - 1}`} title={`Vorjahr ${year - 1}`}>
-                <Icon name="chevron-left" size={16} />
-              </Link>
-            )}
-            {yearOptions.map((y) => (
-              <Link
-                key={y}
-                to="/auswertungen"
-                search={jahrLink(y)}
-                className={y === year ? "chip active" : "chip"}
-                aria-current={y === year ? "page" : undefined}
-              >
-                {y}
-              </Link>
-            ))}
-            {year < LETZTES_JAHR && (
-              <Link to="/auswertungen" search={jahrLink(year + 1)} className="chip" aria-label={`Folgejahr ${year + 1}`} title={`Folgejahr ${year + 1}`}>
-                <Icon name="chevron-right" size={16} />
-              </Link>
-            )}
-          </nav>
+          <Zeitraumwahl
+            label="Jahr wählen"
+            zurueck={year > ERSTES_JAHR ? { label: `Vorjahr ${year - 1}`, link: { to: "/auswertungen", search: jahrLink(year - 1) } } : null}
+            vor={year < LETZTES_JAHR ? { label: `Folgejahr ${year + 1}`, link: { to: "/auswertungen", search: jahrLink(year + 1) } } : null}
+          >
+            <JahrAuswahl jahr={year} jahre={yearOptions} onWahl={(y) => void navigate({ to: "/auswertungen", search: jahrLink(y) })} />
+          </Zeitraumwahl>
           {stichtagMoeglich && <StandSchalter year={year} stichtag={stichtag} />}
           <Link className="btn" to="/auswertungen/bwa" search={{ jahr: year }}>
             BWA

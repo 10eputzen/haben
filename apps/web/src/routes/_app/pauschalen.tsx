@@ -1,5 +1,5 @@
 import { currentYear, formatEuro, type PauschaleArt, isKapitalgesellschaft } from "@haben/core";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod/mini";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
@@ -8,23 +8,25 @@ import { getPauschalen } from "../../server/functions/pauschalen.ts";
 import styles from "../../styles/auswertungen.css?url";
 import { EntfernungTab, FahrtForm, HomeofficeForm, VerpflegungForm } from "./-pauschalen-formulare.tsx";
 import { Liste, OnlyEinzelunternehmen } from "./-pauschalen-liste.tsx";
+import { Optionsfelder } from "../../components/Optionsfelder.tsx";
+import { JahrAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
+import { ERSTES_JAHR, LETZTES_JAHR, naheJahre } from "../../lib/jahre.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 
 export const Route = createFileRoute("/_app/pauschalen")({
-  validateSearch: z.object({ jahr: z.optional(z.int().check(z.minimum(2000), z.maximum(2100))) }),
+  validateSearch: z.object({ jahr: z.optional(z.int().check(z.minimum(ERSTES_JAHR), z.maximum(LETZTES_JAHR))) }),
   loaderDeps: ({ search }) => ({ year: search.jahr ?? currentYear() }),
   loader: ({ deps }) => getPauschalen({ data: deps.year }),
   head: () => ({ meta: [{ title: "Pauschalen · Haben" }], links: [{ rel: "stylesheet", href: styles }] }),
   component: PauschalenPage,
 });
 
-const ARTEN: PauschaleArt[] = ["homeoffice", "fahrt", "verpflegung", "entfernung"];
-const ART_KURZ: Record<PauschaleArt, string> = {
-  homeoffice: "Homeoffice",
-  fahrt: "Fahrt",
-  verpflegung: "Verpflegung",
-  entfernung: "Wege zur Betriebsstätte",
-};
+const ARTEN: { value: PauschaleArt; label: string }[] = [
+  { value: "homeoffice", label: "Homeoffice" },
+  { value: "fahrt", label: "Fahrt" },
+  { value: "verpflegung", label: "Verpflegung" },
+  { value: "entfernung", label: "Wege zur Betriebsstätte" },
+];
 function PauschalenPage() {
   const { rechtsform } = Route.useRouteContext();
   if (isKapitalgesellschaft(rechtsform)) return <OnlyEinzelunternehmen />;
@@ -36,8 +38,7 @@ function PauschalenList() {
   const { year, totals, homeoffice } = data;
   const [art, setArt] = useState<PauschaleArt>("homeoffice");
   const [notice, setNotice] = useState<Notice>(null);
-  const thisYear = currentYear();
-  const years = [...new Set([thisYear, thisYear - 1, thisYear - 2, year])].sort((a, b) => b - a);
+  const navigate = useNavigate();
   const summe = totals.homeoffice + totals.fahrt + totals.verpflegung + totals.entfernung;
 
   return (
@@ -47,21 +48,20 @@ function PauschalenList() {
           <div className="eyebrow">{menueGruppe("/pauschalen")}</div>
           <h1>Pauschalen {year}</h1>
         </div>
+        <div className="actions">
+          <Zeitraumwahl
+            label="Jahr wählen"
+            zurueck={year > ERSTES_JAHR ? { label: `Vorjahr ${year - 1}`, link: { to: "/pauschalen", search: { jahr: year - 1 } } } : null}
+            vor={year < LETZTES_JAHR ? { label: `Folgejahr ${year + 1}`, link: { to: "/pauschalen", search: { jahr: year + 1 } } } : null}
+          >
+            <JahrAuswahl jahr={year} jahre={naheJahre(year)} onWahl={(jahr) => void navigate({ to: "/pauschalen", search: { jahr } })} />
+          </Zeitraumwahl>
+        </div>
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Ausgaben ohne Beleg: Homeoffice-Tage, Fahrten mit dem eigenen Auto, Wege zur Betriebsstätte und Verpflegung auf Geschäftsreisen mindern den Gewinn, ohne
         dass du etwas bezahlt hast, das einen Beleg hätte.
       </p>
-
-      <nav className="filter-row" aria-label="Jahr wählen">
-        <div className="chip-row">
-          {years.map((y) => (
-            <Link key={y} to="/pauschalen" search={{ jahr: y }} className={y === year ? "chip active" : "chip"} aria-current={y === year ? "page" : undefined}>
-              {y}
-            </Link>
-          ))}
-        </div>
-      </nav>
 
       <div className="grid-5" style={{ marginBottom: 16 }}>
         <div className="card">
@@ -100,22 +100,15 @@ function PauschalenList() {
             Haben bucht sie als Ausgabe an Privateinlage und trägt sie in die richtigen Zeilen der <Link to="/jahreserklaerung">Anlage EÜR</Link> ein. Halte
             fest, wann du wo warst (Kalender, Fahrtenliste); das Finanzamt kann danach fragen.
           </p>
-          <div className="mode-switch" role="group" aria-label="Art der Pauschale">
-            {ARTEN.map((a) => (
-              <button
-                key={a}
-                type="button"
-                className={`chip${art === a ? " active" : ""}`}
-                aria-pressed={art === a}
-                onClick={() => {
-                  setArt(a);
-                  setNotice(null);
-                }}
-              >
-                {ART_KURZ[a]}
-              </button>
-            ))}
-          </div>
+          <Optionsfelder
+            label="Art der Pauschale"
+            options={ARTEN}
+            value={art}
+            onChange={(a) => {
+              setArt(a);
+              setNotice(null);
+            }}
+          />
           {/* key: Ein anderes Jahr setzt die Formulare neu auf, samt Vorgabedatum und Grenzen des Jahres */}
           {art === "homeoffice" && <HomeofficeForm key={year} data={data} onNotice={setNotice} />}
           {art === "fahrt" && <FahrtForm key={year} data={data} onNotice={setNotice} />}

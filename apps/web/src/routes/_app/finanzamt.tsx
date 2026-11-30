@@ -2,6 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon } from "../../components/Icon.tsx";
 import { EricHinweis } from "../../components/EricHinweis.tsx";
+import { Optionsfelder } from "../../components/Optionsfelder.tsx";
 import { getFinanzamt } from "../../server/functions/finanzamt.ts";
 import { today } from "../../server/today.ts";
 import styles from "../../styles/auswertungen.css?url";
@@ -55,13 +56,7 @@ function FinanzamtPage() {
       <Postfach data={data} />
 
       <h2 style={{ margin: "24px 0 12px" }}>An das Finanzamt schreiben</h2>
-      <div role="group" aria-label="Art der Nachricht" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        {tabs.map((t) => (
-          <button key={t} type="button" className={`chip${tab === t ? " active" : ""}`} aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {TAB_LABEL[t]}
-          </button>
-        ))}
-      </div>
+      <Optionsfelder label="Art der Nachricht" options={tabs.map((t) => ({ value: t, label: TAB_LABEL[t] }))} value={tab} onChange={setTab} />
 
       {tab === "vorauszahlung" && basis && (
         <>
