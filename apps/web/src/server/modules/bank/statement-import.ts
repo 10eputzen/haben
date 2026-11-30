@@ -2,6 +2,7 @@
 
 import { protokolliereAmazonUebernahme } from "./amazon-protokoll.ts";
 import { BankError } from "./bank-error.ts";
+import { paypalDateiabgleich, paypalVerdachtSpeichern, paypalDateizeilen } from "./paypal-dateiabgleich.ts";
 import {
   checkBalanceContinuity,
   parseStatement,
@@ -68,13 +69,26 @@ export async function storeStatement(
     account.id,
     transactions.map((t) => t.dedupHash),
   );
-  const fresh = transactions.filter((t) => !known.has(t.dedupHash));
+  const paypal = statement.format === "paypal-csv" ? await paypalDateiabgleich(tx, account.id, transactions, "datei") : new Map();
+  const planned =
+    statement.format === "paypal-csv"
+      ? await paypalDateizeilen(tx, account.id, transactions, known, paypal)
+      : { fresh: transactions.filter((row) => !known.has(row.dedupHash)), observedIds: [], paypalMatches: new Map<string, string[]>() };
+  const { fresh } = planned;
   const fromEnableBanking = statement.format === "enablebanking";
   const scanDays = fromEnableBanking ? [...new Set(fresh.map((row) => row.bookingDate))] : [];
-  const observed = fromEnableBanking
-    ? await lockImportObservations(tx, account.id, scanDays, { hashes: transactions.filter((row) => known.has(row.dedupHash)) })
-    : [];
+  const observed =
+    fromEnableBanking || statement.format === "paypal-csv"
+      ? await lockImportObservations(tx, account.id, scanDays, {
+          ids: planned.observedIds,
+          hashes: fromEnableBanking ? transactions.filter((row) => known.has(row.dedupHash)) : [],
+        })
+      : [];
   const { importId, transactionIds } = await insertStatement(tx, account.id, statement, source, fresh, transactions.length - fresh.length);
+  for (const [hash, originals] of planned.paypalMatches) {
+    const id = transactionIds.get(hash);
+    if (id) await paypalVerdachtSpeichern(tx, id, originals);
+  }
   await recordImportObservations(tx, importId, observed);
   // Protokoll der Amazon-Abrechnungen (#1947): jede übernommene Abrechnung, aus Datei oder Abruf
   if (statement.format === "amazon-settlement") {
