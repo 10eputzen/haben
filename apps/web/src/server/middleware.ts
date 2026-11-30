@@ -4,6 +4,7 @@ import { getRequestHeaders, setResponseStatus } from "@tanstack/react-start/serv
 import { ReadOnlyError, runReadOnly } from "./db/actor.ts";
 import { clientError, reportInternalError, userClientError } from "./errors.ts";
 import { withLogComponent } from "./log-kontext.ts";
+import { NICHT_ANGEMELDET } from "../lib/anmeldestatus.ts";
 import { darf, sessionUser, type Zugriff } from "./rollen.ts";
 
 class UnauthorizedError extends Error {}
@@ -17,7 +18,7 @@ function toClientError(error: unknown): unknown {
   if (isRedirect(error) || isNotFound(error)) return error;
   if (error instanceof UnauthorizedError) {
     setResponseStatus(401);
-    return clientError("Nicht angemeldet. Bitte neu anmelden.");
+    return clientError(NICHT_ANGEMELDET);
   }
   if (error instanceof ForbiddenError || error instanceof ReadOnlyError) {
     setResponseStatus(403);

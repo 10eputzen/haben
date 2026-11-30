@@ -124,6 +124,7 @@ const gruppen: Record<(typeof MIT_DATEN)[number], { testMatch: string[]; grepInv
   "mit-daten": {
     testMatch: [
       "anmelden.spec.ts",
+      "anmeldestatus.spec.ts",
       "datumsfelder.spec.ts",
       "einstellungen-export.spec.ts",
       "firmenname.spec.ts",

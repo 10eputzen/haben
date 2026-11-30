@@ -189,6 +189,29 @@ test("SSO-Modus: Einrichtung, automatische Anlage, Zugänge, Gruppenentzug und e
     await providerLogin(page, "inhaberin@example.de", "haben-inhaber");
     await page.waitForURL(`${BASE}/einstellungen?bereich=zugaenge`);
 
+    // Nach Ablauf bleibt eine Navigation, die nur die Suche ändert, ohne Anfrage auf der Seite; der nächste Seitenwechsel
+    // startet die Anmeldung von selbst und kehrt auf die neue Seite zurück (#2250). Ein eigener Tab: Die Sperre gegen eine
+    // Schleife (einmal je Minute) gilt je Tab, und der Tab oben hat die Anmeldung eben erst gestartet
+    const tab = await page.context().newPage();
+    await tab.goto("/einstellungen?bereich=zugaenge", { waitUntil: "networkidle" });
+    await abgearbeitet(tab);
+    const anfragen: string[] = [];
+    tab.on("request", (anfrage) => {
+      const pfad = new URL(anfrage.url()).pathname;
+      if (pfad.startsWith("/_serverFn/") || pfad.startsWith("/api/auth/")) anfragen.push(pfad);
+    });
+    await ablaufen();
+    await tab.getByRole("navigation", { name: "Bereiche der Einstellungen" }).getByRole("link", { name: "Persönliche Angaben" }).click();
+    await expect(tab).toHaveURL(/bereich=persoenlich/);
+    await abgearbeitet(tab);
+    expect(anfragen).toEqual([]);
+    starts += 1;
+    await tab.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${starts}` });
+    await tab.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("link", { name: "Übersicht", exact: true }).click();
+    await providerLogin(tab, "inhaberin@example.de", "haben-inhaber");
+    await tab.waitForURL(`${BASE}/`);
+    await tab.close();
+
     expect(await sql`select id from account where provider_id <> 'oidc'`).toHaveLength(0);
     expect(await sql`select id from passkey`).toHaveLength(0);
     expect(await sql`select id from account where access_token is not null or refresh_token is not null or id_token is not null`).toHaveLength(0);

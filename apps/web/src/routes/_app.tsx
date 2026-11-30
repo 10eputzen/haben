@@ -1,4 +1,4 @@
-import { Link, Outlet, createFileRoute, redirect, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, type ParsedLocation, createFileRoute, redirect, useRouter, useRouterState } from "@tanstack/react-router";
 import { type PointerEvent, type RefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../components/Icon.tsx";
 import { NavTip, NavVarianten, symbolWechseln } from "../components/NavMenu.tsx";
@@ -16,33 +16,68 @@ import { usePageHeadHeight, useScrolled } from "../lib/use-page-head.ts";
 import { ImAppLayout, SeitenLaden } from "../components/Fehlerseiten.tsx";
 import { navigationZustand } from "../lib/app-navigation.ts";
 import { ROLLEN_LABEL, STEUERBERATUNG_START, siehtSeite } from "../lib/rollen.ts";
+import { anzeigeStand } from "../lib/anmeldestatus.ts";
+
+type AuthState = Awaited<ReturnType<typeof getAuthState>>;
+
+/** Was Layout und Seiten aus dem Anmeldestatus lesen (Route.useRouteContext) */
+function appKontext(state: AuthState, user: NonNullable<AuthState["user"]>) {
+  return {
+    user,
+    oidc: state.oidc,
+    rechtsform: state.rechtsform ?? "einzelunternehmen",
+    kontenrahmen: state.kontenrahmen ?? "SKR03",
+    eigeneSeiten: state.eigeneSeiten,
+    hatMitarbeiter: state.hatMitarbeiter,
+    ausgeblendet: state.ausgeblendet,
+    einrichtung: state.einrichtung,
+    firma: state.firma,
+    zeichen: state.zeichen,
+    firmen: state.firmen,
+    firmenportal: state.firmenportal,
+  };
+}
+
+type AppKontext = ReturnType<typeof appKontext>;
+
+/** Leitet ohne Sitzung zur Anmeldung, vor der Einrichtung zur Einrichtung, die Steuerberatung auf ihre Seiten */
+async function anmeldestatusPruefen(location: ParsedLocation): Promise<AppKontext> {
+  const state = await getAuthState();
+  if (!state.initialized) throw redirect({ to: "/setup" });
+  // Nach Ablauf der SSO-Frist von selbst neu anmelden und hierher zurück (#2048), sonst zur Anmeldeseite
+  if (!state.user && state.sitzungAbgelaufen) throw redirect({ href: `/login?anmelden=erneut&weiter=${encodeURIComponent(location.href)}` });
+  if (!state.user) throw redirect({ to: "/login" });
+  // Die Steuerberatung sieht nur ihre Seiten; die Server Functions prüfen das unabhängig davon selbst
+  if (!siehtSeite(state.user.role, location.pathname)) throw redirect({ to: STEUERBERATUNG_START });
+  return appKontext(state, state.user);
+}
+
+/** Stand der angezeigten Seite: Ändert eine Navigation nur die Suchparameter, fragt beforeLoad nicht neu am Server (#2250) */
+const angezeigterStand = anzeigeStand<AppKontext>();
 
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async ({ location }) => {
-    const state = await getAuthState();
-    if (!state.initialized) throw redirect({ to: "/setup" });
-    // Nach Ablauf der SSO-Frist von selbst neu anmelden und hierher zurück (#2048), sonst zur Anmeldeseite
-    if (!state.user && state.sitzungAbgelaufen) throw redirect({ href: `/login?anmelden=erneut&weiter=${encodeURIComponent(location.href)}` });
-    if (!state.user) throw redirect({ to: "/login" });
-    // Die Steuerberatung sieht nur ihre Seiten; die Server Functions prüfen das unabhängig davon selbst
-    if (!siehtSeite(state.user.role, location.pathname)) throw redirect({ to: STEUERBERATUNG_START });
-    return {
-      user: state.user,
-      oidc: state.oidc,
-      rechtsform: state.rechtsform ?? "einzelunternehmen",
-      kontenrahmen: state.kontenrahmen ?? "SKR03",
-      eigeneSeiten: state.eigeneSeiten,
-      hatMitarbeiter: state.hatMitarbeiter,
-      ausgeblendet: state.ausgeblendet,
-      einrichtung: state.einrichtung,
-      firma: state.firma,
-      zeichen: state.zeichen,
-      firmen: state.firmen,
-      firmenportal: state.firmenportal,
-    };
+  beforeLoad: async (optionen) => {
+    const { location } = optionen;
+    return angezeigterStand.fuer(location.pathname, layoutUngueltig(optionen)) ?? (await anmeldestatusPruefen(location));
   },
   component: AppLayout,
 });
+
+/**
+ * Ob `router.invalidate` das Layout für ungültig erklärt hat; das gilt bis zum nächsten Laden (router-core, `invalidate`).
+ * Die Matches nur so weit getypt wie gebraucht: Ihr voller Typ hängt am Routenbaum und damit an dieser Route selbst.
+ */
+function layoutUngueltig(optionen: object): boolean {
+  const { matches } = optionen as { matches: readonly { routeId: string; invalid: boolean }[] };
+  return matches.some((match) => match.routeId === "/_app" && match.invalid);
+}
+
+/** Merkt den Stand zum Pfad der angezeigten Seite und vergisst ihn, sobald das Layout verschwindet */
+function useAngezeigtenStandMerken(pfad: string) {
+  const stand = Route.useRouteContext();
+  useEffect(() => angezeigterStand.merken(pfad, stand), [pfad, stand]);
+  useEffect(() => angezeigterStand.vergessen, []);
+}
 
 function useFirmaBrand() {
   const firmaRef = useRef<HTMLSpanElement>(null);
@@ -188,6 +223,7 @@ function AppLayout() {
         matchPathname: state.matches.at(-1)?.pathname,
       }),
   });
+  useAngezeigtenStandMerken(resolvedPathname);
   const main = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const firstPath = useRef(resolvedPathname);
@@ -212,7 +248,8 @@ function AppLayout() {
     // Erst beim Abmelden laden: der Auth-Client bringt den Passkey-Code mit, den nur Anmeldung und Einstellungen brauchen
     const { authClient } = await import("../lib/auth-client.ts");
     await authClient.signOut();
-    // Vorgeladene Seiten gehören zur beendeten Sitzung
+    // Vorgeladene Seiten und der Anmeldestatus gehören zur beendeten Sitzung
+    angezeigterStand.vergessen();
     router.clearCache();
     await router.navigate({ to: "/login" });
   }
