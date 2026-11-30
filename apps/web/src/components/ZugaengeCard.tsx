@@ -1,6 +1,6 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDateTime } from "../lib/format.ts";
 import { ROLLEN_LABEL } from "../lib/rollen.ts";
 import { useAction } from "../lib/use-action.ts";
@@ -46,10 +46,11 @@ export function ZugaengeCard({ data }: { data: Data }) {
     });
   }
 
-  const act = (userId: string, action: "sperren" | "entsperren" | "entfernen", success: string) =>
+  const act: Aktion = (userId, action, success, danach) =>
     void run(async () => {
       await change({ data: { userId, action } });
       await router.invalidate();
+      danach?.();
     }, success);
 
   const open = data.invitations.filter((i) => i.status === "offen");
@@ -68,43 +69,7 @@ export function ZugaengeCard({ data }: { data: Data }) {
       </p>
 
       {data.accounts.map((account) => (
-        <div key={account.id} className="history-row">
-          <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-            <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
-              {account.name} {account.role && <Tag>{ROLLEN_LABEL[account.role]}</Tag>}{" "}
-              {account.lockedAt && (
-                <Status tone="warn" emphasis="notice" inline>
-                  Gesperrt
-                </Status>
-              )}
-            </span>
-            <span className="small muted" style={{ overflowWrap: "anywhere" }}>
-              {account.email} · {account.lastLoginAt ? `zuletzt angemeldet ${formatDateTime(account.lastLoginAt)}` : "noch nicht angemeldet"}
-            </span>
-          </div>
-          {account.role === "steuerberatung" && (
-            <div className="actions">
-              {account.lockedAt ? (
-                <button type="button" className="btn" disabled={busy} onClick={() => act(account.id, "entsperren", `${account.name} wieder freigegeben.`)}>
-                  Freigeben
-                </button>
-              ) : (
-                <button type="button" className="btn" disabled={busy} onClick={() => act(account.id, "sperren", `${account.name} gesperrt.`)}>
-                  Sperren
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-danger"
-                disabled={busy}
-                aria-label={`Zugang ${account.name} entfernen`}
-                onClick={() => setRemoving(account)}
-              >
-                Entfernen
-              </button>
-            </div>
-          )}
-        </div>
+        <ZugangZeile key={account.id} account={account} busy={busy} act={act} onRemove={() => setRemoving(account)} />
       ))}
 
       <ConfirmDialog
@@ -192,5 +157,71 @@ export function ZugaengeCard({ data }: { data: Data }) {
       )}
       <NoticeBanner notice={notice} />
     </section>
+  );
+}
+
+type Account = Data["accounts"][number];
+type Aktion = (userId: string, action: "sperren" | "entsperren" | "entfernen" | "passwortErlauben", success: string, danach?: () => void) => void;
+
+/** Ein Zugang mit Rolle, Merkmalen und letzter Anmeldung; bei der Steuerberatung mit Sperren, Entfernen und Passwort zulassen */
+function ZugangZeile({ account, busy, act, onRemove }: { account: Account; busy: boolean; act: Aktion; onRemove: () => void }) {
+  const sperre = useRef<HTMLButtonElement>(null);
+  // Nach „Passwort zulassen“ fehlt der Knopf; der Fokus geht auf „Sperren“, sobald die Knöpfe nicht mehr gesperrt sind
+  const [fokus, setFokus] = useState(false);
+  useEffect(() => {
+    if (!fokus || busy) return;
+    setFokus(false);
+    sperre.current?.focus();
+  }, [fokus, busy]);
+  return (
+    <div className="history-row">
+      <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+        <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
+          {account.name} {account.role && <Tag>{ROLLEN_LABEL[account.role]}</Tag>} {account.passwordLoginDisabledAt && <Tag>nur Passkey</Tag>}{" "}
+          {account.lockedAt && (
+            <Status tone="warn" emphasis="notice" inline>
+              Gesperrt
+            </Status>
+          )}
+        </span>
+        <span className="small muted" style={{ overflowWrap: "anywhere" }}>
+          {account.email} · {account.lastLoginAt ? `zuletzt angemeldet ${formatDateTime(account.lastLoginAt)}` : "noch nicht angemeldet"}
+        </span>
+      </div>
+      {account.role === "steuerberatung" && (
+        <div className="actions">
+          {account.passwordLoginDisabledAt && (
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              aria-label={`Passwort zulassen für ${account.name}`}
+              // Der Knopf verschwindet danach; der Fokus bleibt in der Zeile
+              onClick={() => act(account.id, "passwortErlauben", `${account.name} kann sich wieder mit Passwort anmelden.`, () => setFokus(true))}
+            >
+              Passwort zulassen
+            </button>
+          )}
+          {account.lockedAt ? (
+            <button
+              ref={sperre}
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() => act(account.id, "entsperren", `${account.name} wieder freigegeben.`)}
+            >
+              Freigeben
+            </button>
+          ) : (
+            <button ref={sperre} type="button" className="btn" disabled={busy} onClick={() => act(account.id, "sperren", `${account.name} gesperrt.`)}>
+              Sperren
+            </button>
+          )}
+          <button type="button" className="btn btn-danger" disabled={busy} aria-label={`Zugang ${account.name} entfernen`} onClick={onRemove}>
+            Entfernen
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

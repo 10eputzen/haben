@@ -2255,6 +2255,20 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.passkey",
+      "name": "passkey_minimum",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER passkey_minimum BEFORE DELETE ON public.passkey FOR EACH ROW EXECUTE FUNCTION public.haben_passkey_minimum()",
+      "function": "public.haben_passkey_minimum()"
+    },
+    {
+      "table": "public.passkey",
+      "name": "passkey_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER passkey_no_truncate BEFORE TRUNCATE ON public.passkey FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.password_changes",
       "name": "password_changes_append_only",
       "enabled": "O",
@@ -3920,6 +3934,14 @@
       "securityDefiner": false,
       "sourceHash": "aaceea3615683b020bdab2811eca8848bd9829813320ad8e4aa790f418513151",
       "definitionHash": "277763b02f9fb9ae62398deb63ae4b0f34dd44af76d2a292f0f30378e90bf2ea"
+    },
+    {
+      "name": "public.haben_passkey_minimum()",
+      "config": [],
+      "language": "plpgsql",
+      "securityDefiner": false,
+      "sourceHash": "a0c6639102e84c1259dac73a1c7e4c52fe8e26acb20676679fea48909046faae",
+      "definitionHash": "af6e5145161370a1f07c2f7f72f0a8acb6b6781d587b415740d3e35befa37aba"
     },
     {
       "name": "public.haben_pick(row_json jsonb, cols jsonb)",

@@ -338,6 +338,7 @@ describe.skipIf(!testDatabaseUrl)("SSO-Modus mit Gruppen (Postgres)", () => {
       "/passkey/verify-authentication",
       "/get-access-token",
       "/refresh-token",
+      "/password-login",
     ])("sperrt %s auch mit gültiger SSO-Sitzung", async (path) => {
       const cookie = cookieOf((await login(inhaber("inhaberin-a"))).headers);
       const response = await request(path, { email: "inhaberin-a@example.de", password: "ein-langes-passwort", provider: "oidc", providerId: "oidc" }, cookie);
@@ -345,7 +346,7 @@ describe.skipIf(!testDatabaseUrl)("SSO-Modus mit Gruppen (Postgres)", () => {
       expect(response.headers.get("set-cookie") ?? "").not.toContain("session_token=");
     });
 
-    it("sperrt Einladen, Sperren, Freigeben und Entfernen serverseitig", async () => {
+    it("sperrt Einladen, Sperren, Freigeben, Entfernen und Passwort zulassen serverseitig", async () => {
       const zugang = await import("./modules/zugang/index.ts");
       const owner = (await userOf("inhaberin-a"))!;
       const staff = (await userOf("kanzlei-1"))!;
@@ -353,6 +354,7 @@ describe.skipIf(!testDatabaseUrl)("SSO-Modus mit Gruppen (Postgres)", () => {
       await expect(zugang.lockAccount(owner.id, staff.id)).rejects.toThrow(/OIDC-Anbieter/);
       await expect(zugang.unlockAccount(owner.id, staff.id)).rejects.toThrow(/OIDC-Anbieter/);
       await expect(zugang.removeAccount(owner.id, staff.id)).rejects.toThrow(/OIDC-Anbieter/);
+      await expect(zugang.allowPasswordLogin(owner.id, staff.id)).rejects.toThrow(/OIDC-Anbieter/);
       await expect(zugang.revokeInvitation(owner.id, "00000000-0000-4000-8000-000000000000")).rejects.toThrow(/OIDC-Anbieter/);
       expect(await userOf("kanzlei-1")).toBeTruthy();
     });

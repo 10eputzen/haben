@@ -408,7 +408,7 @@ Läuft Haben auf einem Server im Internet, liegen Rechnungen, Belege und Bankdat
 
 - **Einrichtung sofort abschließen.** Bis das erste Konto angelegt ist, steht `/setup` jedem offen, der den Einrichtungscode kennt, und der steht im Log. Beschränke den Zugriff auf Port 443 bis dahin auf deine Adresse (Firewall des Anbieters, etwa die Cloud Firewall bei Hetzner, oder eine Regel im Reverse Proxy), und öffne ihn erst danach für alle.
 - **Nur 80 und 443 freigeben.** Datenbank und App veröffentlichen keine Ports; das sollte so bleiben. SSH nur mit Schlüssel, Anmeldung per Passwort abschalten, Sicherheitsupdates des Betriebssystems automatisch einspielen.
-- **Ein langes, nur hier verwendetes Passwort und Passkeys.** Die Anmeldung mit Passwort bleibt neben Passkeys immer möglich; ihre Güte entscheidet. Fehlversuche begrenzt Haben je IP-Adresse. Für den Dauerbetrieb im Internet lohnt zusätzlich ein Werkzeug wie fail2ban oder CrowdSec, das wiederholte Fehlschläge auf `/api/auth/sign-in/` am Proxy sperrt.
+- **Ein langes, nur hier verwendetes Passwort und Passkeys.** Solange die Anmeldung mit Passwort offen ist, entscheidet ihre Güte; mit mindestens zwei Passkeys lässt sie sich je Zugang abschalten ([Nur mit Passkey anmelden](einrichtung.md#konto-anlegen)). Fehlversuche begrenzt Haben je IP-Adresse. Für den Dauerbetrieb im Internet lohnt zusätzlich ein Werkzeug wie fail2ban oder CrowdSec, das wiederholte Fehlschläge auf `/api/auth/sign-in/` am Proxy sperrt.
 - **Getrennte Datenbankrollen** einrichten, falls die Installation noch mit einer einzigen Rolle läuft: Dann kann die App selbst die GoBD-Sperren nicht abschalten, auch nicht nach einer Lücke im Code. Siehe [Getrennte Datenbankrollen](installation-konfiguration.md#getrennte-datenbankrollen).
 - **Speicher begrenzen**, damit eine Überlast nur die App trifft und nicht die Datenbank auf demselben Rechner. Mit Compose etwa in einer `compose.override.yml` neben der `compose.yml`:
 
@@ -739,4 +739,15 @@ Haben bringt ein Web-App-Manifest und einen minimalen Service Worker mit. Der Se
 
 ## Passkeys und Domain
 
-Passkeys sind an den Hostnamen aus `BETTER_AUTH_URL` gebunden. Ziehst du Haben auf eine andere Domain um, funktionieren die alten Passkeys dort nicht mehr. Melde dich dann mit E-Mail und Passwort an und lege unter Einstellungen neue Passkeys an. `BETTER_AUTH_URL` muss genau die Adresse sein, die im Browser steht, inklusive `https://`.
+Passkeys sind an den Hostnamen aus `BETTER_AUTH_URL` gebunden. Ziehst du Haben auf eine andere Domain um, funktionieren die alten Passkeys dort nicht mehr. Melde dich dann mit E-Mail und Passwort an, lege unter Einstellungen neue Passkeys an und entferne die alten: Sie zählen sonst für **Nur mit Passkey anmelden** mit, obwohl sie an der neuen Domain nicht gehen. `BETTER_AUTH_URL` muss genau die Adresse sein, die im Browser steht, inklusive `https://`.
+
+Ist für den Inhaber **Nur mit Passkey anmelden** eingeschaltet und kein Passkey geht mehr, setzt du bei gestoppter App ein neues Passwort; das lässt die Anmeldung mit Passwort wieder zu und beendet alle Sitzungen:
+
+```sh
+docker compose stop app
+docker compose exec db psql -U haben -tAc "select id from \"user\" where role = 'inhaber'"
+docker compose run --rm --no-deps -T --entrypoint bun app apps/web/src/server/db/local-owner.ts --konto <Konto-ID> --uebernehmen --passwort-stdin < /geschuetzt/passwort
+docker compose start app
+```
+
+Die Datei enthält nur das neue Passwort mit mindestens 12 Zeichen. Quadlet wie unter [Zurück zum Standardmodus](installation-sso.md#zurück-zum-standardmodus). Für die Steuerberatung lässt der Inhaber das Passwort unter **Zugänge** wieder zu.

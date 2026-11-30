@@ -2633,6 +2633,20 @@
       "when": 1796043341693,
       "tag": "0375_teilleistungen_13b",
       "breakpoints": true
+    },
+    {
+      "idx": 376,
+      "version": "7",
+      "when": 1796072344783,
+      "tag": "0376_nur_passkey",
+      "breakpoints": true
+    },
+    {
+      "idx": 377,
+      "version": "7",
+      "when": 1796072354768,
+      "tag": "0377_nur_passkey_trigger",
+      "breakpoints": true
     }
   ]
 }

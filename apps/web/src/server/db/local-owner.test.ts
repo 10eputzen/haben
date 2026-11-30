@@ -78,6 +78,17 @@ describe.skipIf(!testDatabaseUrl)("Offline-Rückweg aus SSO (Postgres)", () => {
     const result = await auth().api.signInEmail({ body: { email: "sso@example.de", password }, headers: new Headers({ origin: "http://localhost:3000" }) });
     expect(result.user.id).toBe("sso");
   });
+  it("lässt mit einem übergebenen Passwort die Anmeldung mit Passwort wieder zu (#2280)", async () => {
+    await prepareLocalOwner(database, { userId: "sso", apply: true, password: "das-alte-vergessene-passwort" });
+    await database`update "user" set locked_at=null, password_login_disabled_at=now() where id='sso'`;
+    await prepareLocalOwner(database, { userId: "sso", apply: true });
+    expect((await database`select password_login_disabled_at from "user" where id='sso'`)[0]!.password_login_disabled_at).not.toBeNull();
+    await prepareLocalOwner(database, { userId: "sso", apply: true, password });
+    expect((await database`select password_login_disabled_at from "user" where id='sso'`)[0]!.password_login_disabled_at).toBeNull();
+    const { auth } = await import("../auth.ts");
+    const result = await auth().api.signInEmail({ body: { email: "sso@example.de", password }, headers: new Headers({ origin: "http://localhost:3000" }) });
+    expect(result.user.id).toBe("sso");
+  });
   it("rollt Rolle, Credential und Nachweis bei einem Datenbankfehler zurück", async () => {
     await database`create function test_recovery_failure() returns trigger language plpgsql as $$ begin raise exception 'test rollback'; end; $$`;
     await database`create trigger test_recovery_failure before insert on account for each row execute function test_recovery_failure()`;

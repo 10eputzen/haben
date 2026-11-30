@@ -25,6 +25,7 @@ export async function listAccounts() {
       email: schema.user.email,
       role: schema.user.role,
       lockedAt: schema.user.lockedAt,
+      passwordLoginDisabledAt: schema.user.passwordLoginDisabledAt,
       createdAt: schema.user.createdAt,
       lastLoginAt: lastLogin.at,
     })
@@ -57,11 +58,11 @@ export async function listSsoAccounts(issuer: string) {
 }
 
 /** Sperrt die Zeile eines Kontos der Steuerberatung für die Änderung; den Inhaber nie */
-async function lockSteuerberatung(tx: Tx, userId: string) {
+async function lockSteuerberatung(tx: Tx, userId: string, inhaber = "Den Zugang des Inhabers kann man nicht sperren oder entfernen.") {
   requireLocalManagement();
   const [row] = await tx.select({ role: schema.user.role }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
   if (!row) throw new ZugangError("Diesen Zugang gibt es nicht.");
-  if (row.role !== "steuerberatung") throw new ZugangError("Den Zugang des Inhabers kann man nicht sperren oder entfernen.");
+  if (row.role !== "steuerberatung") throw new ZugangError(inhaber);
 }
 
 /** Sperrt einen Zugang: keine neue Anmeldung, laufende Sitzungen enden sofort */
@@ -77,6 +78,17 @@ export async function unlockAccount(actor: string, userId: string): Promise<void
   await withActor(actor, async (tx) => {
     await lockSteuerberatung(tx, userId);
     await tx.update(schema.user).set({ lockedAt: null }).where(eq(schema.user.id, userId));
+  });
+}
+
+/**
+ * Notausgang für die Steuerberatung (#2280): Der Inhaber lässt die Anmeldung mit Passwort wieder zu, etwa nach einem
+ * verlorenen Gerät oder einem Umzug auf eine andere Domain. Seinen eigenen Schalter setzt nur local-owner.ts zurück.
+ */
+export async function allowPasswordLogin(actor: string, userId: string): Promise<void> {
+  await withActor(actor, async (tx) => {
+    await lockSteuerberatung(tx, userId, "Den Schalter des Inhabers setzt nur der Betreiber mit local-owner.ts zurück.");
+    await tx.update(schema.user).set({ passwordLoginDisabledAt: null }).where(eq(schema.user.id, userId));
   });
 }
 

@@ -4,6 +4,7 @@ import { openInvitation } from "../anmeldung.ts";
 import { env } from "../env.ts";
 import { exportYears } from "../modules/archiv/index.ts";
 import {
+  allowPasswordLogin,
   changesSinceLastVisit,
   createInvitation,
   EINLADUNG_GUELTIG_STUNDEN,
@@ -48,14 +49,14 @@ export const revokeInvitationFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const accountAction = z.object({ userId: z.string().min(1).max(100), action: z.enum(["sperren", "entsperren", "entfernen"]) });
+const accountAction = z.object({ userId: z.string().min(1).max(100), action: z.enum(["sperren", "entsperren", "entfernen", "passwortErlauben"]) });
 
-/** Zugang der Steuerberatung sperren, wieder freigeben oder entfernen */
+/** Zugang der Steuerberatung sperren, wieder freigeben, entfernen oder die Anmeldung mit Passwort wieder zulassen (#2280) */
 export const changeAccountFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(accountAction)
   .handler(async ({ data, context }) => {
-    const run = { sperren: lockAccount, entsperren: unlockAccount, entfernen: removeAccount }[data.action];
+    const run = { sperren: lockAccount, entsperren: unlockAccount, entfernen: removeAccount, passwortErlauben: allowPasswordLogin }[data.action];
     await run(context.user.id, data.userId);
     return { ok: true };
   });

@@ -18,6 +18,8 @@ export interface SessionUser {
   role: Rolle;
   /** Anlegen der Sitzung, also die letzte Anmeldung; für Schritte, die eine frische Anmeldung verlangen */
   signedInAt: Date;
+  /** „Nur mit Passkey anmelden“ ist für dieses Konto an (#2280); im SSO-Modus immer false */
+  nurPasskey: boolean;
 }
 
 /**
@@ -40,7 +42,8 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
   const role = effectiveRole(session.session as SessionProof | undefined, session.user as { role?: unknown; lockedAt?: unknown });
   if (!role) return null;
   const { id, name, email } = session.user;
-  return { id, name, email, role, signedInAt: new Date(session.session.createdAt) };
+  const nurPasskey = !ssoOnly() && (session.user as { passwordLoginDisabledAt?: unknown }).passwordLoginDisabledAt != null;
+  return { id, name, email, role, signedInAt: new Date(session.session.createdAt), nurPasskey };
 }
 
 /**

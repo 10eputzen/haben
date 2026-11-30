@@ -16,5 +16,5 @@ export {
   ZugangError,
   type InvitationStatus,
 } from "./einladungen.ts";
-export { listAccounts, listSsoAccounts, lockAccount, recentLogins, removeAccount, unlockAccount } from "./zugaenge.ts";
+export { allowPasswordLogin, listAccounts, listSsoAccounts, lockAccount, recentLogins, removeAccount, unlockAccount } from "./zugaenge.ts";
 export { changesSince, changesSinceLastVisit, type Aenderungen } from "./aenderungen.ts";
