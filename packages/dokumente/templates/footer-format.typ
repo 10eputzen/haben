@@ -1,20 +1,53 @@
-// In den tatsächlichen Schnitten messen. Nur Wörter, die zu breit sind, bekommen Umbruchstellen.
+// Ein Wort, das nicht in die Spalte passt, bricht zuerst nach @, Punkt, / und - um (Teile); Typst bricht sonst nicht innerhalb
+// eines Worts, es liefe in die Nachbarspalte. Nur ein Teil, der allein nicht passt, bekommt hinter jedem Zeichen eine
+// Umbruchstelle (U+200B). Wörter, die passen, bleiben unverändert, damit Kopieren und Suchen im PDF sie finden.
+#let trenner = ("@", ".", "/", "-")
+
+// Breite von Zeichen in ihren tatsächlichen Schnitten, auch wenn nur ein Teil des Worts ausgezeichnet ist
+#let schnitt-breite(zeichen, laeufe, run-style) = {
+  let stuecke = ()
+  for (z, run) in zeichen.zip(laeufe) {
+    if stuecke.len() > 0 and stuecke.at(-1).run == run { stuecke.at(-1).text += z } else { stuecke.push((run: run, text: z)) }
+  }
+  if stuecke.len() == 0 { 0pt } else { measure(stuecke.map(s => run-style(s.run, text(s.text))).join()).width }
+}
+
+// Die Zeichen eines Worts in Teile, die jeweils mit einem Trenner enden (der letzte Teil endet mit dem Wort)
+#let wortteile(zeichen) = {
+  let teile = ((),)
+  for z in zeichen {
+    teile.at(-1).push(z)
+    if z in trenner { teile.push(()) }
+  }
+  teile.filter(teil => teil.len() > 0)
+}
+
+// Je Zeichen des Worts: Umbruchstelle dahinter?
+#let wortmarken(zeichen, laeufe, breite, run-style) = {
+  let von(i) = calc.min(i, laeufe.len())
+  if zeichen.len() == 0 or schnitt-breite(zeichen, laeufe, run-style) <= breite { return zeichen.map(_ => false) }
+  let teile = wortteile(zeichen)
+  let anfang = 0
+  let marken = ()
+  for (i, teil) in teile.enumerate() {
+    let passt = schnitt-breite(teil, laeufe.slice(von(anfang), von(anfang + teil.len())), run-style) <= breite
+    // Passt ein Teil, genügt die Stelle hinter seinem Trenner; der letzte Teil endet am Wortende
+    marken += teil.enumerate().map(((j, _)) => if passt { i < teile.len() - 1 and j == teil.len() - 1 } else { true })
+    anfang += teil.len()
+  }
+  marken
+}
+
 #let footer-wrap(runs, breite, run-style) = {
   let je-zeichen = runs.map(run => run.text.clusters().map(_ => run)).flatten()
   let marken = ()
   let wortanfang = 0
   for wort in runs.map(run => run.text).join("").split(" ") {
-    let laenge = wort.clusters().len()
-    let teil = je-zeichen.slice(wortanfang, calc.min(wortanfang + laenge, je-zeichen.len()))
-    // In den tatsächlichen Schnitten messen, auch wenn nur ein Teil des Worts ausgezeichnet ist
-    let stuecke = ()
-    for (z, run) in wort.clusters().zip(teil) {
-      if stuecke.len() > 0 and stuecke.at(-1).run == run { stuecke.at(-1).text += z } else { stuecke.push((run: run, text: z)) }
-    }
-    let zu-breit = stuecke.len() > 0 and measure(stuecke.map(s => run-style(s.run, text(s.text))).join()).width > breite
-    marken += range(laenge).map(_ => zu-breit)
+    let zeichen = wort.clusters()
+    let laeufe = je-zeichen.slice(calc.min(wortanfang, je-zeichen.len()), calc.min(wortanfang + zeichen.len(), je-zeichen.len()))
+    marken += wortmarken(zeichen, laeufe, breite, run-style)
     marken.push(false)
-    wortanfang += laenge + 1
+    wortanfang += zeichen.len() + 1
   }
   let stelle = 0
   for run in runs {
@@ -24,6 +57,9 @@
     stelle += zeichen.len()
   }
 }
+
+// Ein Fußtext ohne Auszeichnungen (die Zeilen aus d.footer, die Registerangaben), mit denselben Umbruchstellen
+#let umbrechbar(inhalt, breite) = footer-wrap(((text: inhalt, bold: false, italic: false, underline: false),), breite, (run, body) => body)
 
 #let footer-layout-col(zeilen, breite, run-style) = context {
   let normal(runs) = footer-wrap(runs, breite, run-style)

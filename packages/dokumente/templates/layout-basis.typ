@@ -3,7 +3,7 @@
 // sys.inputs.data (Feldvertrag v1, packages/dokumente/src/layout-schema.ts). Hier wird nichts berechnet.
 
 #import "entwurf.typ": entwurf-vermerk, girocode-feld
-#import "footer-format.typ": footer-wrap, footer-layout-col
+#import "footer-format.typ": footer-wrap, footer-layout-col, umbrechbar
 #import "text-bloecke.typ": textbloecke
 
 #let d = json(bytes(sys.inputs.data))
@@ -41,9 +41,6 @@
 #let oben = 20mm
 #let satzbreite = 210mm - links - rechts
 
-// Nur Wörter, die nicht in die Spalte passen, bekommen Umbruchstellen; Typst bricht sonst nicht innerhalb eines Worts
-#let umbruchstellen(wort) = if wort == "" { "" } else { wort.clusters().join("\u{200B}") }
-#let umbrechbar(inhalt, breite) = inhalt.split(" ").map(wort => if measure(text(wort)).width > breite { umbruchstellen(wort) } else { wort }).join(" ")
 #let footer-col(lines, breite) = {
   set text(size: 7pt, fill: muted)
   set par(leading: 0.45em)

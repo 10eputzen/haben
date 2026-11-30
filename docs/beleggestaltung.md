@@ -65,6 +65,7 @@ Unter **Einstellungen › Beleggestaltung › Fußzeile** schaltest du von der a
 - Eine leere Zeile bleibt als Abstand stehen, auch am Anfang einer Spalte, und zählt zu den fünf Zeilen. Leere Zeilen am Ende einer Spalte entfallen.
 - Steuernummer oder USt-IdNr. muss auf der Rechnung stehen (§ 14 Abs. 4 Nr. 2 UStG). Haben speichert die Fußzeile nur, wenn `{steuernummer}` oder `{ustid}` vorkommt.
 - Hat deine Firma die genannte Nummer nicht, setzt Haben die vorhandene ans Ende der letzten Spalte. Bei Reverse Charge und innergemeinschaftlicher Lieferung steht die USt-IdNr. immer auf der Rechnung (§ 14a UStG).
+- Ein Wort, das nicht in die Spalte passt, etwa eine lange E-Mail-Adresse, bricht nach `@`, Punkt, `/` oder `-` um. In der Randspalte von Elegant und Atelier wird eine zu breite Zeile stattdessen etwas kleiner gesetzt.
 - Bricht eine Zeile um oder sind die Spalten hoch, wächst der untere Rand mit; es steht dann weniger Inhalt auf der Seite.
 - Dein Text wird nicht übersetzt: Auf englischen Belegen steht er so, wie du ihn schreibst.
 

@@ -3,7 +3,7 @@
 
 #let d = json(bytes(sys.inputs.data))
 #import "entwurf.typ": entwurf-vermerk, girocode-feld
-#import "footer-format.typ": footer-wrap, footer-layout-col
+#import "footer-format.typ": footer-wrap, footer-layout-col, umbrechbar
 #import "text-bloecke.typ": textbloecke
 // Pflichtangaben einer GmbH oder UG (§ 35a GmbHG); ohne sie bleibt der Fuß wie bisher. Hier ab Werk als Zeile unter den
 // Spalten, mit look.legalPosition „spalte“ als eigene Spalte daneben, je Angabe eine Zeile
@@ -32,13 +32,10 @@
   if run.underline { body = underline(body) }
   body
 }
-// Spaltenbreite im Fuß. Nur Wörter, die nicht hineinpassen, bekommen Umbruchstellen; Typst bricht sonst nicht innerhalb eines
-// Worts, es liefe in die Nachbarspalte. Alle anderen bleiben beim Kopieren und Suchen unverändert.
+// Spaltenbreite im Fuß; Umbruchstellen für zu breite Wörter: footer-format.typ
 #let legal-spalte = legal != none and d.at("look", default: (:)).at("legalPosition", default: "layout") == "spalte"
 #let fuss-spalten-zahl = d.footer.len() + if legal-spalte { 1 } else { 0 }
 #let foot-breite = (165mm - 6mm * calc.max(fuss-spalten-zahl - 1, 0)) / calc.max(fuss-spalten-zahl, 1)
-#let umbruchstellen(wort) = if wort == "" { "" } else { wort.clusters().join("\u{200B}") }
-#let umbrechbar(inhalt, breite) = inhalt.split(" ").map(wort => if measure(text(wort)).width > breite { umbruchstellen(wort) } else { wort }).join(" ")
 #let formatted(runs) = {
   for run in runs { run-style(run, text(run.text)) }
 }
