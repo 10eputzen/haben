@@ -1,6 +1,7 @@
 import { EXPENSE_CATEGORIES } from "@haben/core";
-import { strToU8, zipSync } from "fflate";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
+import { maxUnpackedBytes } from "../entpack-grenze.ts";
 import { categoryForCode, mapAccountableExport, taxFromGross } from "./map.ts";
 import { readAccountableExport, type AccountableExport } from "./source.ts";
 import { accountableStatements } from "./statement.ts";
@@ -252,6 +253,20 @@ describe("Accountable-Export lesen", () => {
     });
     expect(exp.warnings).toEqual([]);
   });
+
+  it("entpackt Daten.xlsx nur einmal: ein Export, dessen Daten.xlsx über einem Drittel des Budgets liegt, wird gelesen", () => {
+    const dateien = {
+      ...unzipSync(xlsx([AUSGABEN_KOPF, ...AUSGABEN])),
+      "xl/media/fuellung.bin": new Uint8Array(28 * 1024 ** 2),
+    };
+    const archiv = export_(XML, zipSync(dateien));
+    const entpackt = Object.values(dateien).reduce((summe, bytes) => summe + bytes.length, 0);
+    const budget = maxUnpackedBytes(archiv.length);
+    // Vorbedingung: dreimal entpackt wäre es zu viel, einmal nicht
+    expect(entpackt).toBeGreaterThan(budget / 3);
+    expect(entpackt).toBeLessThan(budget);
+    expect(readAccountableExport(archiv).expenses).toHaveLength(4);
+  });
 });
 
 describe("Kontobewegungen als Kontoauszug", () => {
@@ -311,7 +326,7 @@ describe("Daten.xlsx lesen", () => {
 
   it("liest geteilte und eingebettete Zeichenketten, Spalten über den Kopf", () => {
     for (const mode of ["shared", "inline"] as const) {
-      const sheet = readXlsxSheet(xlsx(rows, mode), "Ausgaben");
+      const sheet = readXlsxSheet(unzipSync(xlsx(rows, mode)), "Ausgaben");
       expect(sheet).toHaveLength(4);
       expect(sheet[0]?.["Name Des Lieferanten"]).toBe("Serverprofis Hosting GmbH");
       // führende Null bleibt: der Code ist Text, keine Zahl
@@ -321,12 +336,12 @@ describe("Daten.xlsx lesen", () => {
   });
 
   it("wählt das Sheet über seinen Namen und liefert für ein unbekanntes Sheet nichts", () => {
-    expect(readXlsxSheet(xlsx(rows), "Rechnungen")).toEqual([{ Rechnungsnummer: "2025-001" }]);
-    expect(readXlsxSheet(xlsx(rows), "Gibt es nicht")).toEqual([]);
+    expect(readXlsxSheet(unzipSync(xlsx(rows)), "Rechnungen")).toEqual([{ Rechnungsnummer: "2025-001" }]);
+    expect(readXlsxSheet(unzipSync(xlsx(rows)), "Gibt es nicht")).toEqual([]);
   });
 
   it("überspringt leere Zeilen und füllt fehlende Zellen leer", () => {
-    const sheet = readXlsxSheet(xlsx([AUSGABEN_KOPF, AUSGABEN[3]!, []]), "Ausgaben");
+    const sheet = readXlsxSheet(unzipSync(xlsx([AUSGABEN_KOPF, AUSGABEN[3]!, []])), "Ausgaben");
     expect(sheet).toHaveLength(1);
     expect(sheet[0]?.["Betrag Ohne USt."]).toBe("");
     expect(sheet[0]?.["Dokument Vorhanden"]).toBe("Nein");
