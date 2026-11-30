@@ -2,6 +2,7 @@ import {
   aufKontoAngeboten,
   directBookingLabel,
   kategorieText,
+  mitGebuehrPartnern,
   type AccountPurpose,
   type DirectSuggestion,
   type Suggestion,
@@ -15,7 +16,7 @@ import { ownAccounts } from "./accounts.ts";
 import type { AllocationInput, SplitInput } from "./allocation.ts";
 import { learnedDirectSuggestions } from "./learned-suggestions.ts";
 import { openItems } from "./offene-posten.ts";
-import { listTransactions, UMSATZ_LISTENLIMIT } from "./transaction-list.ts";
+import { gebuehrPartnerLaden, listTransactions, UMSATZ_LISTENLIMIT } from "./transaction-list.ts";
 import { nachStatusSortieren, type UmsatzSortierung } from "./umsatzliste.ts";
 
 type Umsatz = Awaited<ReturnType<typeof listTransactions>>[number];
@@ -115,12 +116,18 @@ export async function mitHinweisen(
 
 type UmsatzAuswahlFilter = Parameters<typeof listTransactions>[1] | "vorschlag";
 
-/** Umsätze eines Kontos oder, in „Alle Konten“, mehrerer, mit Hinweis und Filter wie in der Liste der Bankseite */
+/**
+ * Umsätze eines Kontos oder, in „Alle Konten“, mehrerer, mit Hinweis und Filter wie in der Liste der Bankseite. An der
+ * Grenze kommen hinten die Partner von Zahlung und Gebühr hinzu, die dahinter liegen (#2248); die Liste hat dann mehr
+ * als 500 Umsätze.
+ */
 export async function umsatzauswahl(konten: readonly Konto[], filter: UmsatzAuswahlFilter, search: string, sortierung: UmsatzSortierung) {
   const ids = konten.map((konto) => konto.id);
+  const dienstleister = konten.filter((konto) => konto.purpose === "zahlungsdienstleister").map((konto) => konto.id);
   const proposalsOnly = filter === "vorschlag";
   const sqlFilter = proposalsOnly ? "offen" : filter;
   let rows = await listTransactions(ids, sqlFilter, search, sortierung, proposalsOnly ? 0 : undefined);
+  if (!proposalsOnly) rows = mitGebuehrPartnern(rows, await gebuehrPartnerLaden(dienstleister, sqlFilter, search, sortierung, rows), new Set(dienstleister));
   const [items, own] = rows.some((row) => row.open !== 0) ? await Promise.all([openItems(), ownAccounts()]) : [[], []];
   const withHints = await mitHinweisen(rows, items, own, konten);
   if (!proposalsOnly) return sortierung.feld === "status" ? nachStatusSortieren(withHints, sortierung.richtung) : withHints;
@@ -132,5 +139,10 @@ export async function umsatzauswahl(konten: readonly Konto[], filter: UmsatzAusw
     const annotated = await mitHinweisen(rows, items, own, konten);
     matches.push(...annotated.filter((row) => row.hint === "vorschlag"));
   }
-  return matches.slice(0, UMSATZ_LISTENLIMIT);
+  // Der Partner eines Treffers zählt nur mit eigenem Vorschlag, wie jeder Umsatz dieses Filters
+  const treffer = matches.slice(0, UMSATZ_LISTENLIMIT);
+  const partner = await gebuehrPartnerLaden(dienstleister, sqlFilter, search, sortierung, treffer);
+  if (partner.length === 0) return treffer;
+  const mitVorschlag = (await mitHinweisen(partner, items, own, konten)).filter((row) => row.hint === "vorschlag");
+  return mitGebuehrPartnern(treffer, mitVorschlag, new Set(dienstleister));
 }

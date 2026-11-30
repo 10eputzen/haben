@@ -8,7 +8,7 @@ import { getBankOverview } from "../../server/functions/bank.ts";
 import { isDialogOpen } from "../../components/ConfirmDialog.tsx";
 import { BestaetigenLeiste, useBestaetigen, useLeertasteMarkiert, ZeilenMarkierung } from "../../components/BankBestaetigen.tsx";
 import { BankSortierKopf } from "../../components/BankSortierKopf.tsx";
-import { type Data, nextOpenAfter, UMSATZ_WOERTER } from "./-bank-daten.ts";
+import { type Data, nextOpenAfter, umsatzGrenzeText } from "./-bank-daten.ts";
 import { Fortschritt, LeereListe } from "./-bank-fortschritt.tsx";
 import { AllocationPanel } from "./-bank-zuordnung.tsx";
 import { useFintsZustand } from "../../components/FintsAbruf.tsx";
@@ -16,7 +16,7 @@ import { Icon } from "../../components/Icon.tsx";
 import type { Kontokarte } from "../../lib/kontenkarten.ts";
 import { KontoVerbindenKopf, NameUndZweckDialog, useDateiImport } from "./-bank-konto.tsx";
 import { UMSATZ_SUCHE_MAX, UmsatzFilter } from "./-bank-filter.tsx";
-import { grenzeText, textInAdresse } from "../../components/ListenFilter.tsx";
+import { textInAdresse } from "../../components/ListenFilter.tsx";
 import { AmazonAbrufStatus, useAmazonAbruf } from "../../components/AmazonAbruf.tsx";
 import { amazonSpEingerichtetFn } from "../../server/functions/amazon.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
@@ -274,7 +274,7 @@ function UmsatzListe({
         ))}
         {data.grenze && (
           <p className="muted small" style={{ margin: 0, padding: "12px 20px 0" }}>
-            {grenzeText(data.transactions.length, data.grenze.treffer, UMSATZ_WOERTER)}
+            {umsatzGrenzeText(data.transactions.length, data.grenze)}
           </p>
         )}
       </section>

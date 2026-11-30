@@ -14,6 +14,7 @@ import {
   offenText,
   type Posten,
   restAngebot,
+  umsatzGrenzeText,
   umsatzZaehler,
 } from "./-bank-daten.ts";
 
@@ -193,16 +194,34 @@ describe("Filterleiste der Umsatzliste (#1974)", () => {
   it("zählt an der Grenze der Liste Umsätze wie der Satz darunter: alle Treffer von allen Umsätzen, ohne Zahlung und Gebühr zusammenzufassen", () => {
     const mitGebuehren = [{ id: "stripe", transactionCount: 511, transactionTotal: 1021 }] as unknown as Data["accounts"];
     const stripe = { allAccounts: false, accounts: mitGebuehren, accountId: "stripe", transactions: Array.from({ length: 500 }) };
-    expect(umsatzZaehler({ ...stripe, grenze: { treffer: 1021 } }, 260)).toBe("1.021 Umsätze");
-    expect(umsatzZaehler({ ...stripe, grenze: { treffer: 1020 } }, 260)).toBe("1.020 von 1.021 Umsätzen");
+    expect(umsatzZaehler({ ...stripe, grenze: { treffer: 1021, partner: false } }, 260)).toBe("1.021 Umsätze");
+    expect(umsatzZaehler({ ...stripe, grenze: { treffer: 1020, partner: false } }, 260)).toBe("1.020 von 1.021 Umsätzen");
     // Unter der Grenze zählen die Zeilen
     expect(umsatzZaehler({ ...stripe, ...ohneGrenze }, 260)).toBe("260 von 511 Umsätzen");
   });
 
   it("zählt im Filter „Vorschlag“ an der Grenze die geladenen Umsätze, wie der Satz „Angezeigt sind die ersten 500 Umsätze“", () => {
     const mitGebuehren = [{ id: "stripe", transactionCount: 511, transactionTotal: 1021 }] as unknown as Data["accounts"];
-    const vorschlag = { allAccounts: false, accounts: mitGebuehren, accountId: "stripe", grenze: { treffer: null }, transactions: Array.from({ length: 500 }) };
+    const vorschlag = {
+      allAccounts: false,
+      accounts: mitGebuehren,
+      accountId: "stripe",
+      grenze: { treffer: null, partner: false },
+      transactions: Array.from({ length: 500 }),
+    };
     expect(umsatzZaehler(vorschlag, 260)).toBe("500 von 1.021 Umsätzen");
+  });
+
+  it("nennt unter der Liste die ersten Umsätze, mit nachgeladenen Partnern die gezeigten und warum es mehr als Zeilen sind (#2248)", () => {
+    expect(umsatzGrenzeText(500, { treffer: 1021, partner: false })).toBe(
+      "Angezeigt sind die ersten 500 von 1.021 Umsätzen. Suche und Filter finden auch die übrigen.",
+    );
+    expect(umsatzGrenzeText(999, { treffer: 1021, partner: true })).toBe(
+      "Angezeigt sind 999 von 1.021 Umsätzen; Zahlung und Gebühr stehen in einer Zeile. Suche und Filter finden auch die übrigen.",
+    );
+    expect(umsatzGrenzeText(1000, { treffer: null, partner: true })).toBe(
+      "Angezeigt sind 1.000 Umsätze; Zahlung und Gebühr stehen in einer Zeile. Suche und Filter finden auch die übrigen.",
+    );
   });
 
   it("nennt die offenen nicht noch einmal im Filter „Offen“, dort stehen sie schon im Chip und im Zähler", () => {
