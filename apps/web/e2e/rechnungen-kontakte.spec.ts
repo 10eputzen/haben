@@ -1171,6 +1171,11 @@ test("CSV-Import: Kontakte, Artikel und Anlagen mit Vorschau, Zuordnung und Dubl
   await go("/kontakte");
   await page.getByRole("link", { name: "CSV importieren" }).click();
   await page.waitForURL(/\/csv-import\?art=kontakte$/);
+  // Die Arten sind Reiter mit eigener Adresse, der gewählte trägt aria-current (#2112)
+  const arten = page.getByRole("navigation", { name: "Was importieren" });
+  await expect(arten).toHaveClass("tabs");
+  await expect(arten.getByRole("link", { name: "Kontakte" })).toHaveAttribute("aria-current", "page");
+  await expect(arten.locator('[aria-current="page"]')).toHaveCount(1);
   await page.getByLabel("CSV-Datei").setInputFiles([{ name: "kontakte.csv", mimeType: "text/csv", buffer: Buffer.from(kontakte, "latin1") }]);
   await page.getByRole("button", { name: "Vorschau" }).click();
   const mapping = page.getByRole("region", { name: "Spalten zuordnen" });

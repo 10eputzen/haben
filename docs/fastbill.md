@@ -7,7 +7,7 @@ description: >-
 
 # Umzug aus FastBill
 
-Haben übernimmt deinen Bestand aus FastBill, damit du das Abo kündigen kannst; der Abgleich je Jahr zeigt vorher, ob alles da ist. Der Umzug läuft auf der Seite **Archiv** unter „Umzug“: Wähle oben „Umzug aus FastBill“. Die Schritte sind dieselben wie beim [Umzug aus Lexoffice](lexoffice.md).
+Haben übernimmt deinen Bestand aus FastBill, damit du das Abo kündigen kannst; der Abgleich je Jahr zeigt vorher, ob alles da ist. Der Umzug läuft auf der Seite **Archiv** unter „Umzug“: Wähle unter **Bisherige Buchhaltung** „FastBill“. Die Schritte sind dieselben wie beim [Umzug aus Lexoffice](lexoffice.md).
 
 Für eine GmbH oder UG gilt dasselbe wie beim [Umzug aus Lexoffice](lexoffice.md#umzug-einer-gmbh-oder-ug): Die Bestände über die offenen Posten hinaus übernimmst du mit einer Eröffnungsbuchung.
 

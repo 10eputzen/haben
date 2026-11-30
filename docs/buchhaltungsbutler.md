@@ -7,7 +7,7 @@ description: >-
 
 # Umzug aus BuchhaltungsButler
 
-Der Umzug aus BuchhaltungsButler läuft über **Archiv › Umzug › Umzug aus BuchhaltungsButler**. Haben liest die Exportdateien direkt ein – ein API-Zugang ist nicht nötig. Der Altbestand wird wie bei Lexoffice und sevDesk unveränderlich archiviert und nicht als neue, zu prüfende Belege in die laufende Buchhaltung gestellt.
+Der Umzug aus BuchhaltungsButler läuft über **Archiv › Umzug › BuchhaltungsButler**. Haben liest die Exportdateien direkt ein – ein API-Zugang ist nicht nötig. Der Altbestand wird wie bei Lexoffice und sevDesk unveränderlich archiviert und nicht als neue, zu prüfende Belege in die laufende Buchhaltung gestellt.
 
 ## Exporte
 

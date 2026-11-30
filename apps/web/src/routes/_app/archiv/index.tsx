@@ -83,22 +83,23 @@ function ArchivePage() {
           <div className="eyebrow">{menueGruppe("/archiv")}</div>
           <h1>Archiv</h1>
         </div>
-        <nav className="archive-tabs" aria-label="Bereich wählen">
-          {VIEWS.map((view) => (
-            <Link
-              key={view.value}
-              to="/archiv"
-              activeProps={{}}
-              activeOptions={EXACT_SEARCH}
-              search={{ ansicht: view.value === "umzug" ? undefined : view.value, jahr: search.jahr }}
-              className={data.view === view.value ? "chip active" : "chip"}
-              aria-current={data.view === view.value ? "page" : undefined}
-            >
-              {view.label}
-            </Link>
-          ))}
-        </nav>
       </div>
+      {/* Reiter: Jede Ansicht hat eigene Spalten, Aktionen und eine eigene Adresse (DESIGN.md › Filter über Listen) */}
+      <nav className="tabs" aria-label="Bereich wählen">
+        {VIEWS.map((view) => (
+          <Link
+            key={view.value}
+            to="/archiv"
+            activeProps={{}}
+            activeOptions={EXACT_SEARCH}
+            search={{ ansicht: view.value === "umzug" ? undefined : view.value, jahr: search.jahr }}
+            className={data.view === view.value ? "tab active" : "tab"}
+            aria-current={data.view === view.value ? "page" : undefined}
+          >
+            {view.label}
+          </Link>
+        ))}
+      </nav>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Der Altbestand aus deinem früheren Programm, unveränderlich archiviert.
       </p>

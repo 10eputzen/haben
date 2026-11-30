@@ -36,7 +36,7 @@ test("sevDesk: Anlagen als Vorschlag abrufen, Art wählen und übernehmen", asyn
   const { page, pageErrors } = await durchlaufSeite(browser);
   await einrichten(page);
   await gehe(page, "/archiv");
-  await page.getByRole("button", { name: "Umzug aus sevDesk", exact: true }).click();
+  await page.getByRole("radio", { name: "sevDesk", exact: true }).check();
   await page.getByLabel("API-Token").fill("0123456789abcdef0123456789abcdef");
   await page.getByRole("button", { name: "Prüfen und speichern" }).click();
 

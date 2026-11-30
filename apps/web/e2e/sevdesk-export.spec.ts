@@ -23,7 +23,7 @@ test("sevDesk ohne API: Export prüfen, übernehmen und Beleg mit Belegbild im A
   const { page, pageErrors } = await durchlaufSeite(browser);
   await einrichten(page);
   await gehe(page, "/archiv");
-  await page.getByRole("button", { name: "Umzug aus sevDesk", exact: true }).click();
+  await page.getByRole("radio", { name: "sevDesk", exact: true }).check();
   const card = page.getByRole("region", { name: "Ohne API: Export hochladen" });
 
   // Eine fremde ZIP wird mit Grund abgelehnt
@@ -55,7 +55,7 @@ test("sevDesk ohne API: Export prüfen, übernehmen und Beleg mit Belegbild im A
 
   // Abgleich je Jahr mit den Belegen aus dem Export (#1106)
   await gehe(page, "/archiv");
-  await page.getByRole("button", { name: "Umzug aus sevDesk", exact: true }).click();
+  await page.getByRole("radio", { name: "sevDesk", exact: true }).check();
   const jahr = page.getByRole("region", { name: "Geschäftsjahr 2024" });
   await expect(jahr.getByRole("listitem").filter({ hasText: "Belege aus dem sevDesk-Export übernommen" })).toContainText("4 Belege, 4 mit Datei");
   await expect(jahr.getByRole("listitem").filter({ hasText: "Jeder Beleg hat eine Datei" })).toContainText("alle mit Datei");

@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { zipSync } from "fflate";
+import postgres from "postgres";
+import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { bestaetigen, durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
 
 /** Umzug aus BuchhaltungsButler mit Testlauf, Import und PDF im Archiv, in eigener, leerer Datenbank (Projekt „bb-import“, e2e/durchlaeufe.ts) */
@@ -112,7 +114,7 @@ test("BuchhaltungsButler: Testlauf, Import und PDF im Archiv", async ({ browser 
   const { page, pageErrors } = await durchlaufSeite(browser);
   await einrichten(page);
   await gehe(page, "/archiv");
-  await page.getByRole("button", { name: "Umzug aus BuchhaltungsButler", exact: true }).click();
+  await page.getByRole("radio", { name: "BuchhaltungsButler", exact: true }).check();
   const card = page.getByRole("region", { name: "BuchhaltungsButler-Exporte prüfen und importieren" });
   await card.getByLabel("BuchhaltungsButler-Exporte").setInputFiles(exportFiles());
   // Dateiauswahl von Haben statt des Dateifelds des Browsers (#927)
@@ -128,5 +130,25 @@ test("BuchhaltungsButler: Testlauf, Import und PDF im Archiv", async ({ browser 
   await page.getByRole("link", { name: /202300327/ }).click();
   await expect(page.getByRole("heading", { name: "202300327" })).toBeVisible();
   await expect(page.getByTitle("Datei 127.pdf")).toBeVisible();
+
+  // Eine zweite Datei am selben Beleg: Die angezeigte wählt man mit Optionsfeldern, nicht mit Chips (#2112). Die XML liegt
+  // nicht im Speicher, es geht nur um die Wahl
+  const sql = postgres(databaseUrlFuer("bb-import"), { max: 1, onnotice: () => {} });
+  try {
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e', true)`;
+      await tx`insert into lexoffice_voucher_files (voucher_id, role, filename, mime_type, sha256, size)
+        select voucher_id, 'xml', '127.xml', 'application/xml', encode(sha256('e2e-2112'::bytea), 'hex'), 10 from lexoffice_voucher_files where filename = '127.pdf'`;
+    });
+  } finally {
+    await sql.end();
+  }
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  const datei = page.getByRole("group", { name: "Angezeigte Datei" });
+  await expect(datei.getByRole("radio", { name: "127.pdf", exact: true })).toBeChecked();
+  await datei.getByRole("radio", { name: "E-Rechnung (XML)", exact: true }).check();
+  await expect(page.getByTitle("Datei 127.xml")).toBeVisible();
+  await expect(page.getByTitle("Datei 127.pdf")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });

@@ -20,6 +20,7 @@ import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { createManualEntryFn, getManualEntryForm } from "../../../server/functions/journal.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
+import { Optionsfelder } from "../../../components/Optionsfelder.tsx";
 import { buchungsdatumFehler } from "./-buchungsdatum.ts";
 import { BuchungsZeile, emptyRow, type Row, SCHLUESSEL_NAME } from "./-buchungs-zeile.tsx";
 import { buchungsFehler, buchungsMeldungen, zellenSchluessel } from "./-buchungs-pruefung.ts";
@@ -121,10 +122,9 @@ function ManualEntryForm({ data }: { data: Data }) {
         {gmbh && (
           <ArtDerBuchung
             kind={kind}
-            umbuchung={() => setKind("umbuchung")}
-            eroeffnung={() => {
-              setKind("eroeffnung");
-              setDate(`${date.slice(0, 4)}-01-01`);
+            onChange={(neu) => {
+              setKind(neu);
+              if (neu === "eroeffnung") setDate(`${date.slice(0, 4)}-01-01`);
             }}
           />
         )}
@@ -272,24 +272,22 @@ function Buchungshinweise({
   );
 }
 
+const ARTEN: { value: ManualKind; label: string }[] = [
+  { value: "umbuchung", label: "Umbuchung" },
+  { value: "eroeffnung", label: "Eröffnungsbuchung" },
+];
+
 /** Umbuchung oder Eröffnungsbuchung; die Wahl gibt es nur bei GmbH und UG */
-function ArtDerBuchung({ kind, umbuchung, eroeffnung }: { kind: ManualKind; umbuchung: () => void; eroeffnung: () => void }) {
+function ArtDerBuchung({ kind, onChange }: { kind: ManualKind; onChange: (kind: ManualKind) => void }) {
+  const hinweis = useId();
   return (
-    <fieldset className="mode-switch" style={{ border: 0, padding: 0, margin: 0 }}>
-      <legend className="visually-hidden">Art der Buchung</legend>
-      <label className="checkbox">
-        <input type="radio" name="kind" checked={kind === "umbuchung"} onChange={umbuchung} />
-        Umbuchung
-      </label>
-      <label className="checkbox">
-        <input type="radio" name="kind" checked={kind === "eroeffnung"} onChange={eroeffnung} aria-describedby="kind-eroeffnung-hint" />
-        Eröffnungsbuchung
-      </label>
-      <span id="kind-eroeffnung-hint" className="small muted" style={{ display: "block" }}>
-        Salden aus der bisherigen Buchhaltung zum 1. Januar des ersten Jahres in Haben: Bestandskonten und der Kontostand der Bank gegen 9000 Saldenvorträge.
-        Offene Rechnungen und Belege kommen einzeln über den Umzug, Anlagen über das Anlagenverzeichnis. Liegt der DATEV-Stapel der bisherigen Buchhaltung im
-        Archiv, schlägt Haben die ganze Eröffnung aus seiner Schlussbilanz vor (unter dem Formular).
-      </span>
-    </fieldset>
+    <>
+      <Optionsfelder label="Art der Buchung" options={ARTEN} value={kind} onChange={onChange} describedBy={hinweis} />
+      <p id={hinweis} className="small muted" style={{ margin: 0 }}>
+        Eröffnungsbuchung: Salden aus der bisherigen Buchhaltung zum 1. Januar des ersten Jahres in Haben, Bestandskonten und der Kontostand der Bank gegen 9000
+        Saldenvorträge. Offene Rechnungen und Belege kommen einzeln über den Umzug, Anlagen über das Anlagenverzeichnis. Liegt der DATEV-Stapel der bisherigen
+        Buchhaltung im Archiv, schlägt Haben die ganze Eröffnung aus seiner Schlussbilanz vor (unter dem Formular).
+      </p>
+    </>
   );
 }

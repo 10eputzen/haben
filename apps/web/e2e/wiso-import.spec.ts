@@ -139,7 +139,7 @@ async function dateiwechselPruefen(page: Page, card: Locator) {
 
 async function kontaktePruefen(page: Page) {
   await gehe(page, "/archiv");
-  await page.getByRole("button", { name: "Umzug aus WISO", exact: true }).click();
+  await page.getByRole("radio", { name: "WISO", exact: true }).check();
   const card = page.getByRole("region", { name: "WISO-Kontaktliste als PDF prüfen" });
   const text = [
     "Kunden / Interessenten",
@@ -174,7 +174,7 @@ test("WISO: Testlauf, Import und Beleg im Archiv", async ({ browser }) => {
   const { page, pageErrors } = await durchlaufSeite(browser);
   await einrichten(page);
   await gehe(page, "/archiv");
-  await page.getByRole("button", { name: "Umzug aus WISO", exact: true }).click();
+  await page.getByRole("radio", { name: "WISO", exact: true }).check();
   await gobdAbgleichen(page);
   const card = page.getByRole("region", { name: "WISO-Buchungen als CSV prüfen und importieren" });
   await fehlerzeilenPruefen(card);
@@ -201,7 +201,7 @@ test("WISO: Testlauf, Import und Beleg im Archiv", async ({ browser }) => {
   await expect(page.getByRole("heading", { name: /RE-2023-101/ })).toBeVisible();
 
   await gehe(page, "/archiv");
-  await page.getByRole("button", { name: "Umzug aus WISO", exact: true }).click();
+  await page.getByRole("radio", { name: "WISO", exact: true }).check();
   const assets = page.getByRole("region", { name: "WISO-Anlagenverzeichnis als PDF prüfen" });
   await assets.getByLabel("WISO-Anlagenverzeichnis").setInputFiles({ name: "Anlagen.pdf", mimeType: "application/pdf", buffer: wisoAssetPdf() });
   await assets.getByRole("button", { name: "Anlagen prüfen" }).click();

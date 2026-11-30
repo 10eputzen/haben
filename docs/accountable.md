@@ -7,7 +7,7 @@ description: >-
 
 # Umzug aus Accountable
 
-Haben übernimmt deinen Bestand aus Accountable, damit du kündigen kannst; der Abgleich je Jahr zeigt vorher, ob alles da ist. Der Umzug läuft auf der Seite „Archiv“ unter „Umzug“: Wähle oben „Umzug aus Accountable“. Die Schritte bis zum Abgleich sind dieselben wie beim [Umzug aus Lexoffice](lexoffice.md).
+Haben übernimmt deinen Bestand aus Accountable, damit du kündigen kannst; der Abgleich je Jahr zeigt vorher, ob alles da ist. Der Umzug läuft auf der Seite „Archiv“ unter „Umzug“: Wähle unter **Bisherige Buchhaltung** „Accountable“. Die Schritte bis zum Abgleich sind dieselben wie beim [Umzug aus Lexoffice](lexoffice.md).
 
 Accountable bietet keinen API-Zugang an (Stand November 2026). Es gibt deshalb keine Verbindungskarte mit Schlüssel oder Token. Du lädst die Exportdatei hoch, Haben liest daraus den DATEV-Buchungsstapel, entpackt die Belege und verknüpft beides.
 
@@ -114,7 +114,7 @@ Die GUID-Verknüpfung aus `document.xml` wertet nur der Import aus. Der Belegabg
 
 ## Schritt 2: Export hochladen und übernehmen
 
-Unter „Umzug aus Accountable“ wählst du eine oder mehrere Exportdateien und klickst „Hochladen und übernehmen“. Haben liest den Stapel, entpackt `Belege.zip`, hängt die Dateien über die GUID an und zeigt dasselbe wie bei den anderen Quellen:
+Unter **Bisherige Buchhaltung** „Accountable“ wählst du eine oder mehrere Exportdateien und klickst „Hochladen und übernehmen“. Haben liest den Stapel, entpackt `Belege.zip`, hängt die Dateien über die GUID an und zeigt dasselbe wie bei den anderen Quellen:
 
 - Belege gefunden: wie viele Buchungen mit Belegbezug im Stapel stehen
 - übernommen: wie viele schon im Archiv sind (ein zweiter Upload überspringt, was da ist)

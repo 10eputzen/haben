@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AccountingTypeDecision } from "../../../components/archiv/AccountingTypeDecision.tsx";
 import { FileStateCard, MissingFileBanner } from "../../../components/archiv/Dateistand.tsx";
 import { LEGACY_TYPES } from "../../../components/archiv/LegacyVouchers.tsx";
+import { Optionsfelder } from "../../../components/Optionsfelder.tsx";
 import { legacySource } from "../../../lib/altbestand.ts";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { getLegacyVoucher } from "../../../server/functions/archive.ts";
@@ -51,21 +52,16 @@ function LegacyVoucherPage() {
       </div>
       <div className="grid-main">
         <section className="card stack" aria-label="Datei">
-          {files.length > 1 && (
-            <div className="archive-filter" role="group" aria-label="Datei wählen">
-              {files.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={f.id === selected ? "chip active" : "chip"}
-                  aria-pressed={f.id === selected}
-                  onClick={() => setSelected(f.id)}
-                >
-                  {f.role === "xml" ? "E-Rechnung (XML)" : f.role === "vorlage" ? `${f.filename} (aus der Vorlage)` : f.filename}
-                  {f.reloadedAt && f.role !== "vorlage" ? " (nachgeladen)" : ""}
-                </button>
-              ))}
-            </div>
+          {files.length > 1 && selected && (
+            <Optionsfelder
+              label="Angezeigte Datei"
+              options={files.map((f) => ({
+                value: f.id,
+                label: `${f.role === "xml" ? "E-Rechnung (XML)" : f.role === "vorlage" ? `${f.filename} (aus der Vorlage)` : f.filename}${f.reloadedAt && f.role !== "vorlage" ? " (nachgeladen)" : ""}`,
+              }))}
+              value={selected}
+              onChange={setSelected}
+            />
           )}
           {reloadIssue && <div className={`banner ${fileState.status === "abruf_fehlgeschlagen" ? "banner-danger" : "banner-info"}`}>{reloadIssue}</div>}
           {file?.role === "vorlage" && (

@@ -19,6 +19,7 @@ import { mailInput } from "./mail-form-lesen.ts";
 import { MailGraphFields } from "./MailGraphFields.tsx";
 import { MailSmtpFields, type SmtpServer } from "./MailSmtpFields.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
+import { Optionsfelder } from "./Optionsfelder.tsx";
 import { removeMail, saveMail, sendMailTest, type getMailSettings } from "../server/functions/mail.ts";
 
 type Data = Awaited<ReturnType<typeof getMailSettings>>;
@@ -163,19 +164,21 @@ function ReminderFields({ stored, days, setDays }: { stored: Data["settings"]; d
         <input type="checkbox" name="remindersEnabled" defaultChecked={stored?.remindersEnabled ?? true} />
         Erinnerungen an Fristen per E-Mail
       </label>
-      <div className="chip-row" role="group" aria-label="Tage vorher">
-        {STUFEN.map((d) => (
-          <button
-            key={d}
-            type="button"
-            className={`chip${days.includes(d) ? " active" : ""}`}
-            aria-pressed={days.includes(d)}
-            onClick={() => setDays((list) => (list.includes(d) ? list.filter((x) => x !== d) : [...list, d]))}
-          >
-            {d === 0 ? "am Tag" : `${d} Tag${d === 1 ? "" : "e"} vorher`}
-          </button>
-        ))}
-      </div>
+      <fieldset className="field optionsfelder">
+        <legend>Tage vorher</legend>
+        <div className="optionsfelder-reihe">
+          {STUFEN.map((d) => (
+            <label key={d} className="checkbox">
+              <input
+                type="checkbox"
+                checked={days.includes(d)}
+                onChange={() => setDays((list) => (list.includes(d) ? list.filter((x) => x !== d) : [...list, d]))}
+              />
+              {d === 0 ? "am Tag" : `${d} Tag${d === 1 ? "" : "e"} vorher`}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <p className="small muted" style={{ margin: 0 }}>
         Morgens nach 7 Uhr, mehrere Fristen in einer Mail; Überfälliges einmal. Erledigte Fristen werden nicht erinnert.
       </p>
@@ -233,13 +236,12 @@ function TemplateEditor({ templates, onChange }: { templates: MailTemplates; onC
           {"{zahlbar}"} („, zahlbar bis zum …“, nur bei Rechnungen), {"{kunde}"}, {"{firma}"}; bei Angeboten {"{gueltig}"}; bei Mahnungen {"{stufe}"} und{" "}
           {"{frist}"}, {"{betrag}"} ist dort der offene Gesamtbetrag. Mahnungen gibt es nur auf Deutsch.
         </p>
-        <div className="chip-row" role="group" aria-label="Sprache der Vorlage">
-          {(Object.keys(MAIL_LANGUAGES) as MailLanguage[]).map((l) => (
-            <button key={l} type="button" className={`chip${language === l ? " active" : ""}`} aria-pressed={language === l} onClick={() => setLanguage(l)}>
-              {MAIL_LANGUAGES[l]}
-            </button>
-          ))}
-        </div>
+        <Optionsfelder
+          label="Sprache der Vorlage"
+          options={(Object.keys(MAIL_LANGUAGES) as MailLanguage[]).map((l) => ({ value: l, label: MAIL_LANGUAGES[l] }))}
+          value={language}
+          onChange={setLanguage}
+        />
         <Field label="Vorlage für">
           {(control) => (
             <select {...control} value={current} onChange={(e) => setKind(e.target.value as MailTemplateKind)}>

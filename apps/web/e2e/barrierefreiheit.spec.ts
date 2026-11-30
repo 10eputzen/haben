@@ -347,6 +347,40 @@ test.describe("Handy", () => {
     await expect(menu).toBeFocused();
   });
 
+  test("Archiv: Der gewählte Reiter steht im Bild, auch per Link geöffnet", async ({ page }) => {
+    // Die sechs Reiter brechen um; ein hinterer gewählter stünde sonst rechts außerhalb (#2112)
+    for (const ansicht of ["buchungen", "dateien", "umzug"]) {
+      await open(page, ansicht === "umzug" ? "/archiv" : `/archiv?ansicht=${ansicht}`);
+      const gewaehlt = page.getByRole("navigation", { name: "Bereich wählen" }).locator('[aria-current="page"]');
+      // Seitlich ganz im Bild; senkrecht schneidet die Leiste den Unterstrich um 1px (margin-bottom: -1px)
+      await expect(async () => {
+        const box = await gewaehlt.boundingBox();
+        expect(box, ansicht).not.toBeNull();
+        expect(box!.x, ansicht).toBeGreaterThanOrEqual(0);
+        expect(box!.x + box!.width, ansicht).toBeLessThanOrEqual(320);
+      }).toPass();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test("Reiter brechen um statt seitlich zu rollen: Archiv, CSV-Import und Rechnungen zeigen alle Reiter (#2112)", async ({ page }) => {
+    for (const path of ["/archiv?ansicht=dateien", "/csv-import?art=anlagen", "/rechnungen"]) {
+      await open(page, path);
+      const leiste = page.locator("nav.tabs");
+      const { rollt, ausserhalb } = await leiste.evaluate((nav) => ({
+        rollt: nav.scrollWidth - nav.clientWidth,
+        ausserhalb: [...nav.children]
+          .filter((reiter) => {
+            const { left, right } = reiter.getBoundingClientRect();
+            return left < 0 || right > window.innerWidth;
+          })
+          .map((reiter) => reiter.textContent),
+      }));
+      expect(rollt, `${path}: Leiste rollt seitlich`).toBeLessThanOrEqual(0);
+      expect(ausserhalb, path).toEqual([]);
+    }
+  });
+
   test.describe("mit Touch", () => {
     test.use({ hasTouch: true, isMobile: true });
 
@@ -404,6 +438,25 @@ test.describe("Handy", () => {
     });
   });
 });
+
+// Über 520 px reicht die Breite für die sechs Reiter des Archivs noch nicht überall: bis gut 760 px ohne und bis gut 1050 px mit
+// Seitenleiste. Ohne Nachrücken (#2112) muss die Leiste auch dort alle zeigen
+for (const breite of [600, 1024]) {
+  test(`Archiv bei ${breite} px: Die Reiter rollen nicht seitlich, der gewählte steht im Bild (#2112)`, async ({ page }) => {
+    await page.setViewportSize({ width: breite, height: 800 });
+    for (const ansicht of ["dateien", "buchungen"]) {
+      await open(page, `/archiv?ansicht=${ansicht}`);
+      const leiste = page.getByRole("navigation", { name: "Bereich wählen" });
+      const { rollt, gewaehlt } = await leiste.evaluate((nav) => {
+        const rahmen = nav.getBoundingClientRect();
+        const { left, right } = nav.querySelector('[aria-current="page"]')!.getBoundingClientRect();
+        return { rollt: nav.scrollWidth - nav.clientWidth, gewaehlt: left >= rahmen.left && right <= rahmen.right };
+      });
+      expect(rollt, `${ansicht}: Leiste rollt seitlich`).toBeLessThanOrEqual(0);
+      expect(gewaehlt, `${ansicht}: gewählter Reiter im Bild`).toBe(true);
+    }
+  });
+}
 
 test("Sprunglink führt zum Inhalt, Seitenwechsel per Tastatur setzt den Fokus auf den Inhalt", async ({ page }) => {
   await open(page, "/");
@@ -830,7 +883,7 @@ test("Dateiwähler: Der zugängliche Name enthält den sichtbaren Feldnamen (Lab
   }
   // Accountable hat einen eigenen Upload, den die Seite erst nach der Wahl der Quelle zeigt
   await open(page, "/archiv");
-  await page.getByRole("button", { name: "Umzug aus Accountable" }).click();
+  await page.getByRole("radio", { name: "Accountable", exact: true }).check();
   // Der Upload dieser Quelle muss da sein; der andere Dateiwähler der Seite (Archiv) stünde sonst für ihn
   await expect(page.getByLabel("Exportdatei (ZIP)")).toBeAttached();
   await pruefen("/archiv (Accountable)");

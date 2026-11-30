@@ -67,13 +67,15 @@ function CsvImportPage() {
           <h1>CSV-Import</h1>
         </div>
       </div>
-      <nav className="chip-row" aria-label="Was importieren">
+      {/* Reiter: Jede Art hat eigene Spalten, eine eigene Vorschau und eine eigene Adresse (DESIGN.md › Filter über Listen) */}
+      <nav className="tabs" aria-label="Was importieren">
         {KINDS.map((k) => (
           <Link
             key={k.kind}
             to="/csv-import"
             search={{ art: k.kind }}
-            className={k.kind === kind ? "chip active" : "chip"}
+            activeProps={{}}
+            className={k.kind === kind ? "tab active" : "tab"}
             aria-current={k.kind === kind ? "page" : undefined}
           >
             {k.label}

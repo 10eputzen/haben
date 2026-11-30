@@ -49,7 +49,7 @@ test("FastBill: wartende Belege von Ausgaben und Einnahmen per Skript nachreiche
   await abrufNachstellen();
   await gehe(page, "/archiv");
 
-  await expect(page.getByRole("button", { name: "Umzug aus FastBill", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("radio", { name: "FastBill", exact: true })).toBeChecked();
   await expect(page.getByText("Verbunden mit inhaber@example.de")).toBeVisible();
   await expect(page.getByText(/Tarif Pro, 500 Anfragen pro Stunde/)).toBeVisible();
   // Solange Ausgaben oder Einnahmen auf ihren Beleg warten, ist das Jahr nicht vollständig

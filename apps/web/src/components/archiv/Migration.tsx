@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon } from "../Icon.tsx";
+import { Optionsfelder } from "../Optionsfelder.tsx";
 import { ArchiveUpload } from "./ArchiveUpload.tsx";
 import { auftragsarchivText } from "./auftragsarchiv-text.ts";
 import { YearCheck } from "./MigrationJahre.tsx";
@@ -46,13 +47,12 @@ export function Migration({ data }: { data: MigrationData }) {
         Haben übernimmt alle Jahre aus {config.product}, damit du nach der Kündigung jede Frage des Finanzamts aus Haben beantworten kannst. Kündige erst, wenn
         der Abgleich unten für jedes Jahr aufgeht. Alles, was hier landet, ist danach unveränderlich.
       </div>
-      <div className="chip-row" role="group" aria-label="Bisherige Buchhaltung">
-        {(Object.keys(ALL_SOURCES) as Source[]).map((s) => (
-          <button key={s} type="button" className={`chip${source === s ? " active" : ""}`} aria-pressed={source === s} onClick={() => setSource(s)}>
-            Umzug aus {ALL_SOURCES[s].product}
-          </button>
-        ))}
-      </div>
+      <Optionsfelder
+        label="Bisherige Buchhaltung"
+        options={(Object.keys(ALL_SOURCES) as Source[]).map((s) => ({ value: s, label: ALL_SOURCES[s].product }))}
+        value={source}
+        onChange={setSource}
+      />
       <MigrationCards source={source} data={data} />
       <OpenItems
         items={data.openItems}

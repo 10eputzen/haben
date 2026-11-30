@@ -1,4 +1,3 @@
-.archive-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
 .step-head { display: flex; align-items: baseline; gap: 10px; }
 .step-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 13px; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 600; flex: none; }
 .step-done .step-num { background: var(--accent); color: var(--accent-fg); }

@@ -1289,9 +1289,6 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
   .tx-cols > :nth-child(1), .tx-cols > :nth-child(4) { display: none; }
 }
 
-/* Optionsfelder nebeneinander in der manuellen Buchung; neue Schalter im Formular nehmen `Optionsfelder` */
-.mode-switch { display: flex; gap: 8px; flex-wrap: wrap; }
-
 /* Voranmeldung: Herkunft und Quellen der Kennzahlen */
 .kz-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kz-sources-toggle { display: block; padding: 2px 0; text-align: left; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; color: var(--link); }
@@ -1402,14 +1399,16 @@ fieldset.card > legend + * { clear: both; }
 .subhead { font-size: 14px; font-weight: 600; padding: 0; margin: 8px 0 8px; color: var(--ink); }
 
 /* Unternavigation unter dem Seitentitel; Aktionen bleiben im Seitenkopf */
-/* Reiter unter dem Seitenkopf, z. B. Rechnungen: Alle, Wiederkehrend, Mahnwesen */
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-top: -8px; overflow-x: auto; scrollbar-width: none; }
+/* Reiter unter dem Seitenkopf, z. B. Rechnungen: Alle, Wiederkehrend, Mahnwesen. Passen nicht alle in eine Zeile, brechen sie
+   um, statt seitlich zu rollen: Alle bleiben im Bild, auch die sechs des Archivs zwischen Handy und breitem Fenster */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin-top: -8px; }
 .tab { display: inline-flex; align-items: center; min-height: 42px; padding: 0 14px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .tab:hover { color: var(--ink); }
 .tab.active { color: var(--ink); border-bottom-color: var(--accent); }
+/* Am Handy füllen die Reiter ihre Zeile */
 @media (max-width: 520px) {
   .tabs { gap: 0; }
-  .tab { flex: 1 1 0; justify-content: center; padding: 0 6px; font-size: 13px; }
+  .tab { flex: 1 1 auto; justify-content: center; padding: 0 4px; font-size: 13px; }
 }
 .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
 
