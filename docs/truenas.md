@@ -40,9 +40,13 @@ Bleiben beide Werte leer, startet Haben unverändert mit diesem Zugang.
 **Apps › haben › Workloads**: Das Log des Containers `haben-schluessel` zeigt `ENCRYPTION_KEY` und `RESTIC_PASSWORD`.
 Trag beide in deinen Passwortmanager ein, bevor du weitermachst.
 
+Sichere dort auch `BETTER_AUTH_SECRET`: In einer Shell des laufenden App-Containers liest du den Wert mit
+`cat /run/haben/auth-secret` aus.
+
 > [!IMPORTANT]
 > Ohne `ENCRYPTION_KEY` lassen sich ELSTER-Zertifikat und gespeicherte Zugangsdaten nach einer Wiederherstellung nicht mehr
-> öffnen, ohne `RESTIC_PASSWORD` ist das Backup wertlos. Beide liegen sonst nur auf dem Server selbst.
+> öffnen, ohne `RESTIC_PASSWORD` ist das Backup wertlos. `BETTER_AUTH_SECRET` erhält den Authenticator-Zugang.
+> Alle drei Werte liegen sonst nur auf dem Server selbst, siehe [Backup und Wiederherstellen](installation-backup.md#backup-und-wiederherstellen).
 
 ## Reverse Proxy
 

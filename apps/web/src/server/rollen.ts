@@ -39,7 +39,7 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
     throw error;
   }
   if (!session) return null;
-  const role = effectiveRole(session.session as SessionProof | undefined, session.user as { role?: unknown; lockedAt?: unknown });
+  const role = effectiveRole(session.session as SessionProof | undefined, session.user as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
   if (!role) return null;
   const { id, name, email } = session.user;
   const nurPasskey = !ssoOnly() && (session.user as { passwordLoginDisabledAt?: unknown }).passwordLoginDisabledAt != null;

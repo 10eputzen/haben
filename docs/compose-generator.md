@@ -16,7 +16,7 @@ Hier entstehen `.env`, bei Bedarf `compose.override.yml` und die Befehle für de
 Die generierten Startbefehle laden `compose.yml` aus dem Entwicklungsbranch `main`, auch wenn du ein festes Image-Tag wählst. Für eine Installation mit Vorlagen aus dem passenden Release verwende die [Docker-Compose-Anleitung](installation.md#docker-compose).
 
 > [!IMPORTANT]
-> **Schlüssel sichern:** Speichere `ENCRYPTION_KEY` und `RESTIC_PASSWORD` aus `.env` zusätzlich in deinem Passwortmanager; ohne beide ist das Backup wertlos, siehe [Backup und Wiederherstellen](installation-backup.md#backup-und-wiederherstellen).
+> **Schlüssel sichern:** Speichere `AUTH_SECRET`, `ENCRYPTION_KEY` und `RESTIC_PASSWORD` aus `.env` zusätzlich in deinem Passwortmanager, siehe [Backup und Wiederherstellen](installation-backup.md#backup-und-wiederherstellen).
 
 <div id="cg-app" class="cg-layout">
   <form class="cg-panel" onsubmit="return false;">

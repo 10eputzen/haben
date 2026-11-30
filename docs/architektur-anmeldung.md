@@ -19,6 +19,8 @@ Haben hat zwei strikt getrennte Betriebsarten, umgeschaltet nur über `OIDC_ONLY
 
 Im Standardmodus meldet man sich per Passkey an, das Passwort bleibt Rückfallebene, solange „Nur mit Passkey anmelden“ aus ist. Better Auth begrenzt Anfragen je Client-Adresse und Pfad: Passwort, Registrierung, Passwortwechsel und den Start der SSO-Anmeldung (`/sign-in/*`, `/sign-up/*`, `/change-password`) mit seiner Standardregel auf 3 in 10 Sekunden, alle übrigen, auch die Passkey-Anmeldung, auf 20 je Minute (`rateLimit` in `server/auth.ts`). Es liest die Client-Adresse hinter Caddy aus `X-Forwarded-For`.
 
+Die optionale [Authenticator-App](einrichtung.md#anmeldung-mit-authenticator-app) schützt nur die Passwort-Anmeldung: Better Auth fordert nach dem Passwort einen TOTP- oder Wiederherstellungscode. Die Passkey-Anmeldung bleibt ohne zusätzlichen Schritt. Der Sitzungs-Hook setzt `twoFactorVerified` nach erfolgreich geprüftem Passkey oder Code; die Anfrage kann dieses Feld nicht setzen. Bei aktivierter 2FA verweigert die zentrale Rollenprüfung jede lokale Sitzung ohne diesen Nachweis, auch eine verspätet angelegte alte Passwort-Sitzung. `user_logins` erfasst die abgeschlossene Anmeldung als Passkey, Authenticator oder Wiederherstellungscode, nicht den noch unvollständigen Passwort-Schritt.
+
 Beim Passwortwechsel speichert Haben den neuen Hash, widerruft alle Sitzungen des Kontos und legt in derselben Transaktion ein Ereignis in `password_changes` ab. Die Tabelle hält Konto-ID und Zeitpunkt fest und lässt nur neue Einträge zu. Der Audit-Trigger übernimmt das Ereignis mit dem Akteur ins Änderungsprotokoll.
 
 Geschützt wird an vier Stellen:

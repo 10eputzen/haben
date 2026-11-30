@@ -170,7 +170,7 @@ Teufel-IT, Inhaber Tristan Teufel, Seestr. 2, 77815 Bühl, Deutschland, E-Mail: 
 **Verschlüsselung.**
 
 - Die Übertragung zwischen Browser und Instanz ist mit TLS verschlüsselt.
-- Geheimnisse in der Instanz, zum Beispiel das ELSTER-Zertifikat und Zugangsdaten zu angebundenen Diensten, werden mit AES-256-GCM verschlüsselt gespeichert.
+- Geheimnisse in der Instanz, zum Beispiel das ELSTER-Zertifikat und Zugangsdaten zu angebundenen Diensten, werden mit AES-256-GCM verschlüsselt gespeichert. Für Authenticator-Schlüssel und Wiederherstellungscodes nutzt Better Auth XChaCha20-Poly1305 ([Verschlüsselungskonventionen](entwicklung.md#konventionen)).
 - Backups werden vor der Übertragung zum Backup-Speicher verschlüsselt. Jede Instanz hat ein eigenes Backup mit eigenem Passwort. Das Passwort liegt beim Auftragnehmer und wird nur mit einem Backup nach § 11 Abs. 2 an den Auftraggeber herausgegeben. Der Betreiber des Backup-Speichers kann die Inhalte nicht lesen.
 
 ### 2. Integrität

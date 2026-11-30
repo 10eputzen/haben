@@ -3,6 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState, type MouseEvent } from "react";
 import { Icon } from "../../components/Icon.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
+import { TwoFactorCard } from "../../components/TwoFactorCard.tsx";
 import { PasskeysCard } from "../../components/PasskeysCard.tsx";
 import { downloadFrom } from "../../lib/download.ts";
 import { formatDateTime } from "../../lib/format.ts";
@@ -41,7 +42,12 @@ function SteuerberatungPage() {
       )}
       <Aenderungen data={aenderungen} />
       <Exporte years={years} />
-      {!oidc.only && <PasskeysCard />}
+      {!oidc.only && (
+        <>
+          <PasskeysCard />
+          <TwoFactorCard />
+        </>
+      )}
     </>
   );
 }

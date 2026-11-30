@@ -190,6 +190,7 @@ describe("Struktur der Module", () => {
         "anmeldung.ts",
         "auth.ts",
         "auth-transaction.ts",
+        "auth-session.ts",
         "body-limit.ts",
         "change-password.ts",
         "passwort-anmeldung.ts",
@@ -221,6 +222,7 @@ describe("Struktur der Module", () => {
         "test-eric.ts",
         "test-evatr.ts",
         "today.ts",
+        "two-factor-request.ts",
       ].sort(),
     );
   });

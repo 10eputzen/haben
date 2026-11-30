@@ -32,7 +32,7 @@ Die App prüft ihre Variablen in `apps/web/src/server/env.ts` beim ersten Zugrif
 | --- | --- | --- | --- |
 | `DATABASE_URL` | ja | Echte PostgreSQL-Anmeldung der App; ohne zweite Adresse auch für Migrationen | `postgres://haben_app:…@haben-db:5432/haben` |
 | `MIGRATION_DATABASE_URL` | nein | Eigentümerverbindung nur für Migrationen und Rechtevergabe, siehe [Getrennte Datenbankrollen](#getrennte-datenbankrollen) | `postgres://haben:…@haben-db:5432/haben` |
-| `BETTER_AUTH_SECRET` | ja | Geheimnis für Sitzungen, mindestens 32 Zeichen | Ausgabe von `openssl rand -base64 32` |
+| `BETTER_AUTH_SECRET` | ja | Geheimnis für Sitzungen und Verschlüsselung der Authenticator-Schlüssel und Wiederherstellungscodes, mindestens 32 Zeichen | Ausgabe von `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | ja | Öffentliche Adresse, unter der Haben im Browser läuft. Bestimmt die Domain der Passkeys | `https://haben.example.de` |
 | `OIDC_ONLY` | nein | Betriebsart: `false` (Vorgabe) ausschließlich lokale Anmeldung, `true` ausschließlich SSO. Andere Werte verhindern den Start | `false` |
 | `OIDC_ISSUER` | bei `OIDC_ONLY=true` | Exakter Issuer des Anbieters; im Standardmodus ohne Wirkung | `https://auth.example.de` |
@@ -96,6 +96,8 @@ Die App prüft ihre Variablen in `apps/web/src/server/env.ts` beim ersten Zugrif
 | `PORT` | nein | Port des App-Servers, im Image `3000` | `3000` |
 | `HABEN_COMMIT` | nein | Commit, aus dem das Image gebaut ist; `haben status` zeigt ihn hinter der Version ([Image](installation.md#image)). Im Image aus dem Build-Argument `HABEN_COMMIT` gesetzt, ohne Angabe leer | `0123abc4567def890123abc4567def890123abcd` |
 | `HABEN_EINVOICE_DIR` | nein | Verzeichnis von `packages/dokumente` (Typst-Vorlage und Schriften für das Rechnungs-PDF). Im Image gesetzt | `/app/packages/dokumente` |
+
+**Die Schlüssel getrennt vom Server sichern und bei einer Wiederherstellung beibehalten**, siehe [Backup und Wiederherstellen](installation-backup.md#backup-und-wiederherstellen). `BETTER_AUTH_SECRET` und `HABEN_ENCRYPTION_KEY` ersetzen einander nicht.
 
 Bei Compose setzt `compose.yml` diese Variablen aus `.env` (`DATABASE_URL` und `MIGRATION_DATABASE_URL` wie eingetragen, ohne `DATABASE_URL` den bisherigen Zugang aus `DB_PASSWORD`; `BETTER_AUTH_URL` aus `DOMAIN`, `BETTER_AUTH_SECRET` aus `AUTH_SECRET`, `HABEN_ENCRYPTION_KEY` aus `ENCRYPTION_KEY`). Bei den Quadlets kommen die geheimen Werte aus Podman Secrets, der Rest aus `haben.env`; für den Datenbank-Container setzt das Quadlet `POSTGRES_USER=haben` und `POSTGRES_DB=haben`, das Passwort kommt aus dem Secret `haben-db-password`.
 

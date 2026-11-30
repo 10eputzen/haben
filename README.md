@@ -140,11 +140,10 @@ wie in [Erste Schritte](https://haben.app/einrichtung.html) beschrieben. ERiC f�
 [Konfiguration](https://haben.app/installation-konfiguration.html).
 
 > [!IMPORTANT]
-> Sichere den Verschlüsselungsschlüssel (`ENCRYPTION_KEY` bzw. das Secret `haben-encryption-key`) und das
-> Backup-Passwort (`RESTIC_PASSWORD` bzw. `haben-restic-password`) zusätzlich an einem zweiten Ort. Ohne den Schlüssel
-> sind das ELSTER-Zertifikat und alle gespeicherten Zugangsdaten (Bank, E-Mail, Zahlungsdienstleister, Shops, Umzug)
-> nach einer Wiederherstellung nicht mehr lesbar,
-> ohne das Passwort lässt sich das Backup nicht öffnen.
+> Sichere `AUTH_SECRET`, `ENCRYPTION_KEY` und `RESTIC_PASSWORD` zusätzlich an einem zweiten Ort.
+> Für Quadlets heißen die Secrets `haben-auth-secret`, `haben-encryption-key` und `haben-restic-password`.
+> Ohne diese Werte sind die verschlüsselten Daten nicht wiederherstellbar, siehe
+> [Backup und Wiederherstellen](https://haben.app/installation-backup.html#backup-und-wiederherstellen).
 
 ## FAQ
 

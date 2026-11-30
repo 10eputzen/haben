@@ -186,8 +186,9 @@ Alle Tabellen stehen in `apps/web/src/server/db/schema.ts`. Beträge sind ganze 
 | `journal_umstellung` | Ergebnis der Prüfung beim Update auf das Journal als einzige Quelle (#1116): früheres Stichjahr, „offen“, „bestanden“ oder „uebernommen“ mit den Befunden je Jahr; die letzte Zeile gilt | nur anhängen (`UPDATE`, `DELETE` und `TRUNCATE` abgelehnt), über `audit_log` mitgeschnitten |
 | `seals` | Siegel festgeschriebener Buchungen, Rechnungen, Belege, Voranmeldungen, Angebote und Lohnabrechnungen, gebuchter Anlagen sowie jeder Zeile in Kassenbuch, Zuordnungen, Pauschalen, AfA und der Stornos von Belegen und Lohnabrechnungen: SHA-256 über Datensatz und abhängige Zeilen, mit den Spalten, über die er gebildet ist | nur anhängen, Audit |
 | `user`, `session`, `account`, `verification`, `passkey` | Tabellen von Better Auth samt Passkey-Plugin; `user` trägt Rolle (`inhaber`, `steuerberatung`) und Sperre | `user`: genau ein lokaler Inhaber (`user_inhaber_single`), lokale Rolle nur durch den auditierten Offline-Rückweg änderbar, Audit; Passwörter und Sitzungen ohne Audit |
+| `two_factor` | Optionaler Authenticator für die Passwort-Anmeldung: verschlüsselter Schlüssel und Wiederherstellungscodes, Bestätigung, Fehlversuche, Sperrfrist und Hashes bereits verwendeter TOTP-Codes | Audit ohne Schlüssel und Wiederherstellungscodes; `TRUNCATE` gesperrt |
 | `invitations` | Einladungen für die Steuerberatung: SHA-256 des Tokens, Rolle, Bezeichnung, Frist, eingelöst bzw. zurückgezogen | nur einmal einlösen oder zurückziehen, nie löschen; Audit |
-| `user_logins` | Jede Anmeldung mit Konto, Rolle und Art (Passwort, Passkey, Einrichtung, SSO) | nur anhängen, Audit |
+| `user_logins` | Jede abgeschlossene Anmeldung mit Konto, Rolle und Art (Passwort, Passkey, Authenticator, Wiederherstellungscode, Einrichtung, SSO) | nur anhängen, Audit |
 | `password_changes` | Jeder Passwortwechsel mit Konto und Zeitpunkt, ohne Passwort oder Hash | nur anhängen, Audit |
 | `sso_issuers`, `sso_takeovers` | Einrichtung je Issuer und Betreiberzuordnung | nur anhängen, Audit |
 | `sso_roles` | Zuletzt bestätigte externe Rolle je Konto und Issuer | Audit |

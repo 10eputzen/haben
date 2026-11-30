@@ -69,8 +69,8 @@ docker compose up -d
 docker compose logs -f app   # bis „Listening on …“, darüber steht der Einrichtungscode
 ```
 
-`ENCRYPTION_KEY` und `RESTIC_PASSWORD` aus `.env` gehören jetzt in deinen Passwortmanager; ohne sie lassen sich
-ELSTER-Zertifikat, Zugangsdaten und Backup nach einem Verlust des Servers nicht mehr öffnen.
+`AUTH_SECRET`, `ENCRYPTION_KEY` und `RESTIC_PASSWORD` aus `.env` gehören jetzt in deinen Passwortmanager,
+siehe [Backup und Wiederherstellen](installation-backup.md#backup-und-wiederherstellen).
 
 ## nginx in Plesk
 

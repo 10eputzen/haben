@@ -73,6 +73,8 @@ export async function accountState(userId: string, q: Db | Tx = db): Promise<{ r
 
 /** Art der Anmeldung aus dem Pfad von Better Auth */
 export function loginMethod(path: string | undefined): string {
+  if (path === "/two-factor/verify-totp") return "authenticator";
+  if (path === "/two-factor/verify-backup-code") return "wiederherstellungscode";
   if (path?.startsWith("/sign-in/passkey") || path?.startsWith("/passkey/")) return "passkey";
   if (path === "/sign-in/email") return "passwort";
   if (path?.startsWith("/callback/")) return "sso";

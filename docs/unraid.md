@@ -41,9 +41,8 @@ echo "Backup-Passwort:    $(openssl rand -base64 32)"
 - Das Netzwerk `haben` brauchen die Container, um sich beim Namen zu finden; im Standardnetz `bridge` geht das nicht.
 - Die App läuft als Nutzer 1000, nicht als `nobody` (99) wie viele Unraid-Container. Ohne `chown` kann sie keine Belege
   speichern.
-- Die vier Werte am Ende brauchst du gleich in den Vorlagen. **`ENCRYPTION_KEY` und das Backup-Passwort gehören
-  zusätzlich in deinen Passwortmanager:** Ohne sie sind ELSTER-Zertifikat und gespeicherte Zugangsdaten nach einer
-  Wiederherstellung verloren und das Backup wertlos.
+- Die vier Werte am Ende brauchst du gleich in den Vorlagen. **`AUTH_SECRET`, `ENCRYPTION_KEY` und das Backup-Passwort
+  gehören zusätzlich in deinen Passwortmanager**, siehe [Backup und Wiederherstellen](installation-backup.md#backup-und-wiederherstellen).
 
 ## Container anlegen
 

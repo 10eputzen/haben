@@ -1,5 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { USER } from "./daten.ts";
+import { authenticatorPruefen } from "./authenticator.ts";
 import { axeVerstoesse, einrichten, gehe } from "./einrichtung.ts";
 
 // Der zweite Test baut auf dem neuen Passwort des ersten auf
@@ -35,7 +36,7 @@ async function mitPasskeyAnmelden(page: Page) {
   await expect(page).not.toHaveURL(/\/login/);
 }
 
-test("Passwort ändern, Passkey-Sitzung abmelden und den Passkey weiterverwenden", async ({ page, browser, baseURL }) => {
+test("Authenticator schützt die Passwort-Anmeldung, Passkeys melden ohne zweiten Schritt an", async ({ page, browser, baseURL }) => {
   await einrichten(page);
   const second = await browser.newContext({ baseURL });
   try {
@@ -88,6 +89,7 @@ test("Passwort ändern, Passkey-Sitzung abmelden und den Passkey weiterverwenden
     await expect(otherPage.getByRole("alert")).toBeVisible();
     await anmelden(otherPage, newPassword);
     await expect(otherPage).not.toHaveURL(/\/login/);
+    await authenticatorPruefen(otherPage, newPassword);
   } finally {
     await second.close();
   }
@@ -104,11 +106,13 @@ test("Nur mit Passkey anmelden: ab zwei Passkeys, meldet überall ab, Passwort a
     await expect(page).not.toHaveURL(/\/login/);
     await gehe(page, "/einstellungen?bereich=sicherheit");
     const passkeys = page.getByRole("region", { name: "Passkeys" });
-    // Der Passkey aus dem ersten Test liegt auf einem Gerät, das es nicht mehr gibt
-    while ((await passkeys.getByRole("button", { name: "Entfernen" }).count()) > 0) {
+    // Die Passkeys aus dem ersten Test liegen auf Geräten, die es nicht mehr gibt
+    let anzahl = await passkeys.getByRole("button", { name: "Entfernen" }).count();
+    while (anzahl > 0) {
       await passkeys.getByRole("button", { name: "Entfernen" }).first().click();
       await page.getByRole("dialog").getByRole("button", { name: "Entfernen" }).click();
-      await expect(passkeys.getByText("Passkey entfernt.")).toBeVisible();
+      anzahl -= 1;
+      await expect(passkeys.getByRole("button", { name: "Entfernen" })).toHaveCount(anzahl);
     }
     const nurPasskey = passkeys.getByRole("button", { name: "Nur mit Passkey anmelden" });
     await expect(nurPasskey).toBeDisabled();

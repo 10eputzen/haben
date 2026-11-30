@@ -33,10 +33,11 @@ Coolify erzeugten `SERVICE_HEX_64_POSTGRES`.
 
 ## Schlüssel sichern
 
-Unter **Environment Variables** stehen die erzeugten Werte. Zwei davon gehören zusätzlich in deinen Passwortmanager:
+Unter **Environment Variables** stehen die erzeugten Werte. Diese gehören zusätzlich in deinen Passwortmanager:
 
 | Variable in Coolify | entspricht | wofür |
 | --- | --- | --- |
+| `SERVICE_HEX_64_AUTH` | `AUTH_SECRET` | Sitzungen, Authenticator-Schlüssel und Wiederherstellungscodes |
 | `SERVICE_REALBASE64_ENCRYPTION` | `ENCRYPTION_KEY` | ELSTER-Zertifikat und gespeicherte Zugangsdaten |
 | `SERVICE_REALBASE64_RESTIC` | `RESTIC_PASSWORD` | das Backup |
 

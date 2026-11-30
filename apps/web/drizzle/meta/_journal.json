@@ -2647,6 +2647,20 @@
       "when": 1796072354768,
       "tag": "0377_nur_passkey_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 378,
+      "version": "7",
+      "when": 1796074587012,
+      "tag": "0378_authenticator",
+      "breakpoints": true
+    },
+    {
+      "idx": 379,
+      "version": "7",
+      "when": 1796074597211,
+      "tag": "0379_authenticator_trigger",
+      "breakpoints": true
     }
   ]
 }

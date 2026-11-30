@@ -31,7 +31,7 @@ unter `haben/deploy/helm/values.yaml`.
       tag: "0.10.0"                 # dieselbe Version wie beim Klonen
     app:
       secretEnv:
-        BETTER_AUTH_SECRET: …       # openssl rand -base64 32
+        BETTER_AUTH_SECRET: …       # openssl rand -base64 32, zusätzlich im Passwortmanager
         HABEN_ENCRYPTION_KEY: …     # openssl rand -base64 32, zusätzlich im Passwortmanager
     postgresql:
       password: …                   # openssl rand -hex 24
@@ -310,8 +310,8 @@ helm upgrade haben ./haben/deploy/helm -n haben -f werte.yaml
 ```
 
 Was dabei passiert, steht unter [Wiederherstellen](installation-backup.md#wiederherstellen). Auf einem neuen Cluster
-installierst du gleich mit `--set restore.enabled=true` und demselben `HABEN_ENCRYPTION_KEY`, `RESTIC_PASSWORD` und
-`RESTIC_REPOSITORY`; so läuft kein Backup des leeren Stands, bevor du wiederhergestellt hast.
+installierst du gleich mit `--set restore.enabled=true` und denselben Werten für `HABEN_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`,
+`RESTIC_PASSWORD` und `RESTIC_REPOSITORY`; so läuft kein Backup des leeren Stands, bevor du wiederhergestellt hast.
 
 ## Updates
 
