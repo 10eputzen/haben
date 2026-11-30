@@ -17,11 +17,13 @@ export const STIL = `${schriften}
   --ink: #16211c; --muted: #56625c; --ground: #f4f5f2; --surface: #ffffff; --line: #dde2de; --line-soft: #eef0ee;
   --accent: #1f6f5c; --accent-hover: #174f42; --accent-ink: #17574a; --accent-soft: #e5f1ec; --accent-fg: #fff;
   --brand: #3fa284; --info-ink: #1d4e89; --info-soft: #e6eef8; --danger-ink: #9b1c1c; --danger-soft: #fbe4e4;
+  /* Rahmen des Suchfelds wie --control-border in Haben (Wald): 3 : 1 auf --surface, stil.test.ts (WCAG 1.4.11, #2234) */
+  --control-border: #87908b;
   --firma-hover: var(--line-soft); --sans: "IBM Plex Sans", system-ui, sans-serif; --control-h: 40px; --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05); --fade: 0.15s ease;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #f4f4f5; --muted: #a1a1aa; --ground: #111113; --surface: #1a1a1d; --line: #2c2c31; --line-soft: #232327;
+    --ink: #f4f4f5; --muted: #a1a1aa; --ground: #111113; --surface: #1a1a1d; --line: #2c2c31; --line-soft: #232327; --control-border: #66666b;
     --accent: #4cc29a; --accent-hover: #6dd0ad; --accent-ink: #7fd3b5; --accent-soft: #193a2f; --accent-fg: #111113;
     --info-ink: #a3c4ee; --info-soft: #1a2536; --danger-ink: #f2a8a8; --danger-soft: #371d1e; --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
     /* Ganze Zeilen sind der einzige Inhalt der Karte: #232327 auf #1a1a1d wäre kaum zu sehen (Rückmeldung in #1006) */
@@ -66,7 +68,7 @@ p { margin: 0; line-height: 1.5; }
 .fuss form { margin-left: auto; }
 .aktionen { display: flex; justify-content: flex-end; width: 100%; }
 .suche { display: flex; gap: 8px; width: 100%; }
-.suche input { flex: 1; min-width: 0; min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.suche input { flex: 1; min-width: 0; min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
 .suche input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 @media (prefers-reduced-motion: reduce) { .firma-pfeil, .btn, .firma { transition: none; } }
 `;
