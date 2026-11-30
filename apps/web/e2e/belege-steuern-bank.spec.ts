@@ -1120,6 +1120,7 @@ test("Sammelrechnung des Dienstleisters: an der Gebührenzeile als bester Treffe
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
+  const beleg = new URL(page.url()).pathname;
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Lieferant", { exact: true }).fill("Etsy Ireland UC");
   await page.getByLabel("Rechnungsnummer").fill(`ETSY-${year}-10`);
@@ -1164,6 +1165,19 @@ test("Sammelrechnung des Dienstleisters: an der Gebührenzeile als bester Treffe
   await panel.getByRole("button", { name: `Alle offenen Gebühren aus 10.${year} diesem Beleg zuordnen` }).click();
   await page.waitForLoadState("networkidle");
   for (const zeile of await gebuehren.all()) await expect(zeile).toContainText("Zugeordnet");
+
+  // Am Beleg steht jede der sechs Zahlungen einzeln, Gutschriften mit Minus; „Bank“ öffnet ihren Umsatz (#2187)
+  await go(beleg);
+  const zahlungen = page.getByRole("region", { name: "Zahlungen" });
+  await expect(zahlungen.locator(".history-row")).toHaveCount(6);
+  const werbung = zahlungen.locator(".history-row").filter({ hasText: "93,77" });
+  await expect(werbung).toContainText(`Bank am 04.10.${year}`);
+  await expect(zahlungen.locator(".history-row").filter({ hasText: "1,50" })).toContainText("-1,50 €");
+  await werbung.getByRole("link", { name: "Bank", exact: true }).click();
+  await page.waitForURL(/\/bank\?.*umsatz=/);
+  await page.waitForLoadState("networkidle");
+  await expect(panel.getByText(/93,77/).first()).toBeVisible();
+  await expect(panel.getByText("Beleg Etsy Ireland UC").first()).toBeVisible();
 });
 
 test("Unbekannte Bank-CSV: Spalten zuordnen, importieren, der nächste Export geht ohne Rückfrage durch (#1275)", async () => {

@@ -150,7 +150,7 @@ export {
 export { mixeNachVerrechnungen, mixNachKorrekturen, mixNachVerrechnungen } from "./verrechnung-steuermix.ts";
 export { NumberFormatError, saveNumberFormats, type NumberFormats } from "./number-formats.ts";
 
-export { invoicePaymentList, type InvoicePayment } from "./invoice-payment-history.ts";
+export { documentPaymentList, invoicePaymentList, type InvoicePayment } from "./invoice-payment-history.ts";
 export {
   adoptForeignInvoice,
   adoptForeignInvoiceFile,

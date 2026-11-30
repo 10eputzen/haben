@@ -85,6 +85,7 @@ export {
   cashInvoiceCandidates,
   cashInvoiceInputSchema,
   createCashInvoiceEntry,
+  documentPaymentList,
   invoicePaymentList,
   type CashInvoiceCandidate,
   type CashInvoiceInput,

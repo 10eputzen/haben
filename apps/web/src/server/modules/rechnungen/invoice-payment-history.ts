@@ -19,7 +19,20 @@ export interface InvoicePayment {
 
 /** Zahlungen auf eine Rechnung, über die Bank und bar, ohne Gegenzeilen, mit Merker „storniert“ bzw. „aufgehoben“ */
 export async function invoicePaymentList(invoiceId: string, q: Db | Tx = db): Promise<InvoicePayment[]> {
-  const invoiceIds = await invoicePaymentGroup(invoiceId, q);
+  return paymentList("invoiceId", await invoicePaymentGroup(invoiceId, q), q);
+}
+
+/**
+ * Zahlungen auf einen Eingangsbeleg (#2187): dieselben Zeilen, aber nur, was noch gilt, und der Betrag aus Sicht des
+ * Belegs. Die Abbuchung −119,00 bezahlt einen Beleg über 119,00; die Erstattung einer Gutschrift steht mit Minus wie sie.
+ * Andere Teile einer Aufteilung hängen an ihrem eigenen Beleg und erscheinen dort.
+ */
+export async function documentPaymentList(documentId: string, q: Db | Tx = db): Promise<InvoicePayment[]> {
+  return (await paymentList("documentId", [documentId], q)).filter((p) => !p.reversed).map((p) => ({ ...p, amount: -p.amount }));
+}
+
+/** Zuordnungen und Kassenzeilen auf die Vorgänge, ohne Gegenzeilen, nach Datum; aufgehobene bzw. stornierte mit Merker */
+async function paymentList(column: "invoiceId" | "documentId", ids: string[], q: Db | Tx): Promise<InvoicePayment[]> {
   const allocations = await q
     .select({
       id: schema.allocations.id,
@@ -31,9 +44,9 @@ export async function invoicePaymentList(invoiceId: string, q: Db | Tx = db): Pr
     })
     .from(schema.allocations)
     .innerJoin(schema.bankTransactions, eq(schema.bankTransactions.id, schema.allocations.transactionId))
-    .where(inArray(schema.allocations.invoiceId, invoiceIds))
+    .where(inArray(schema.allocations[column], ids))
     .orderBy(asc(schema.allocations.createdAt));
-  const cash = await q.select().from(schema.cashEntries).where(inArray(schema.cashEntries.invoiceId, invoiceIds)).orderBy(asc(schema.cashEntries.number));
+  const cash = await q.select().from(schema.cashEntries).where(inArray(schema.cashEntries[column], ids)).orderBy(asc(schema.cashEntries.number));
   const reversed = new Set([...allocations, ...cash].flatMap((r) => (r.reversesId ? [r.reversesId] : [])));
   const payments: InvoicePayment[] = [
     ...allocations

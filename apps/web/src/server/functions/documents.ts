@@ -31,7 +31,14 @@ import {
   updateDocument,
   uploadDocument,
 } from "../modules/belege/index.ts";
-import { belegeMitGleicherNummer, documentIdsByText, extractionAvailable, extractionSettings, supplierSuggestion } from "../modules/belege/index.ts";
+import {
+  belegeMitGleicherNummer,
+  documentIdsByText,
+  extractionAvailable,
+  extractionSettings,
+  supplierSuggestion,
+  zeigtZahlungen,
+} from "../modules/belege/index.ts";
 import {
   listSettlements,
   openAmount,
@@ -44,7 +51,7 @@ import {
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { extractionLimitsSchema, listContactChoices, loadCompany, saveExtractionLimits, setExtractionPaused } from "../modules/stammdaten/index.ts";
-import { belegGirocodeFuer, documentBankAllocations, documentIbanCheck, documentSepaTransfers } from "../modules/bank/index.ts";
+import { belegGirocodeFuer, documentBankAllocations, documentIbanCheck, documentPaymentList, documentSepaTransfers } from "../modules/bank/index.ts";
 import { buchungenZu } from "../modules/buchhaltung/index.ts";
 import { db, schema } from "../db/index.ts";
 import { eq } from "drizzle-orm";
@@ -100,6 +107,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       buchungen: result.document.lockedAt ? ((await buchungenZu(["document", "freigabe"], [data])).get(data) ?? []) : [],
       // Vermerk: für diesen Beleg erzeugte SEPA-Überweisungen
       sepaTransfers: await documentSepaTransfers(data),
+      // Zahlungen über die Bank oder bar, je mit dem Weg zum Umsatz bzw. ins Kassenbuch (#2187)
+      payments: zeigtZahlungen(result.document, cancellation !== null) ? await documentPaymentList(data) : null,
       // GiroCode zum Überweisen, solange der Beleg über die Bank offen ist; bezahlen kann nur der Inhaber (#1967)
       girocode: await belegGirocodeFuer(context.user.role, data, today()),
       // IBAN der E-Rechnung gegen die des Kontakts (#410)

@@ -13,6 +13,7 @@ import { getDocumentDetail } from "../../../server/functions/documents.ts";
 import { ConfirmDialog, isDialogOpen } from "../../../components/ConfirmDialog.tsx";
 import { DocumentForm } from "./-beleg-formular.tsx";
 import { BelegGirocode } from "./-beleg-girocode.tsx";
+import { BelegZahlungen } from "./-beleg-zahlungen.tsx";
 import { type Detail, Preview } from "./-beleg-vorschau.tsx";
 
 export const Route = createFileRoute("/_app/belege/$id")({
@@ -30,7 +31,8 @@ function DocumentPage() {
   const router = useRouter();
   const navigate = useNavigate();
   const { geprueft, ...duplikat } = Route.useSearch();
-  const inhaber = Route.useRouteContext().user.role === "inhaber";
+  const rolle = Route.useRouteContext().user.role;
+  const inhaber = rolle === "inhaber";
   const { document: doc, navigation } = data;
   const running = doc.extractionStatus === "laeuft" || doc.extractionStatus === "wartet";
   // Das Formular meldet ungespeicherte Änderungen
@@ -101,6 +103,7 @@ function DocumentPage() {
           {data.girocode && <BelegGirocode code={data.girocode} contactId={doc.supplierContactId} />}
           {/* key: nach dem Auslesen oder Speichern mit den neuen Werten aufsetzen, mit Millisekunden auch in derselben Sekunde (#1824) */}
           <DocumentForm key={doc.updatedAt.toISOString()} data={data} inhaber={inhaber} onDirtyChange={setDirty} />
+          <BelegZahlungen payments={data.payments} rolle={rolle} />
           {/* Außerhalb des Formulars: Enter im Feld „Grund“ speichert nicht */}
           {inhaber && <DocumentCancellation data={data} />}
           <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber} />

@@ -12,7 +12,7 @@ import type { getInvoiceDetail } from "../../../server/functions/invoices.ts";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { EinklappAbschnitt } from "../../../components/firma/EinklappAbschnitt.tsx";
 import { Field } from "../../../components/Field.tsx";
-import { VorgangLink } from "../../../components/Ledger.tsx";
+import { KeineZahlung, ZahlungZeilen } from "../../../components/Zahlungen.tsx";
 
 const appRoute = getRouteApi("/_app");
 
@@ -25,35 +25,8 @@ export function Payments({ invoiceId, payments, open, cashable }: { invoiceId: s
   return (
     <section className="card" aria-labelledby="payments-heading">
       <h2 id="payments-heading">Zahlungen</h2>
-      {payments.length === 0 && (
-        <p className="small muted" style={{ margin: 0 }}>
-          Noch keine Zahlung. Überweisungen ordnest du im <Link to="/bank">Bankabgleich</Link> zu.
-        </p>
-      )}
-      {payments.map((p) => (
-        <div key={p.id} className="history-row">
-          <span style={{ textDecoration: p.reversed ? "line-through" : undefined }}>
-            {/* Bankzahlung: auf ihren Umsatz, dort steht ihre Buchung (#1855) */}
-            {p.transactionId ? (
-              <VorgangLink vorgang={{ to: "/bank", umsatz: p.transactionId }} rolle={rolle}>
-                Bank
-              </VorgangLink>
-            ) : p.via === "bar" ? (
-              "bar"
-            ) : (
-              "Bank"
-            )}{" "}
-            am {formatDate(p.date)}
-            {p.via === "bar" && (
-              <span className="small muted">
-                {" "}
-                · <Link to="/kasse">Kassenbuch Nr. {p.cashNumber}</Link>
-              </span>
-            )}
-          </span>
-          <span className="small muted">{p.reversed ? (p.via === "bar" ? "storniert" : "aufgehoben") : formatEuro(p.amount)}</span>
-        </div>
-      ))}
+      {payments.length === 0 && <KeineZahlung rolle={rolle} />}
+      <ZahlungZeilen zahlungen={payments} rolle={rolle} />
       {open > 0 && cashable && (
         <div className="actions">
           <Link className="btn" to="/kasse" search={{ rechnung: invoiceId }}>

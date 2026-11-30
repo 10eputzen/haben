@@ -137,4 +137,4 @@ export async function cashInvoiceCandidates(): Promise<CashInvoiceCandidate[]> {
     .sort((a, b) => a.number.localeCompare(b.number));
 }
 
-export { invoicePaymentList, type InvoicePayment } from "../rechnungen/index.ts";
+export { documentPaymentList, invoicePaymentList, type InvoicePayment } from "../rechnungen/index.ts";
