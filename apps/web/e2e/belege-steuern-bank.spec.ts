@@ -850,7 +850,7 @@ test("Abweichende IBAN der E-Rechnung: Warnung am Beleg, gesperrt unter Überwei
 
   // E-Rechnung mit IBAN DE02 1203 … (BT-84), anders als im Kontakt
   await go("/belege");
-  const xml = readFileSync(new URL("../../../packages/dokumente/test-fixtures/incoming/cii-prefixes.xml", import.meta.url));
+  const xml = readFileSync(new URL("../../../packages/erechnung/test-fixtures/lesen/cii-prefixes.xml", import.meta.url));
   await page.locator("input[type=file][multiple]").setInputFiles([{ name: "RE-2026-0815.xml", mimeType: "application/xml", buffer: xml }]);
   await expect(page.getByText("RE-2026-0815.xml: abgelegt.")).toBeVisible();
   await page
@@ -1041,7 +1041,7 @@ test("Gelernte Erlöse als Kleinunternehmer, § 19 inzwischen aufgegeben: das Fo
 test("Neuer Lieferant aus der E-Rechnung: Anschrift vorbelegt, IBAN nur als Vorschlag zum Übernehmen (#329)", async () => {
   await go("/belege");
   // Eigene Rechnungsnummer, damit die Datei keine Dublette eines anderen Tests ist
-  const xml = readFileSync(new URL("../../../packages/dokumente/test-fixtures/incoming/cii-prefixes.xml", import.meta.url), "utf8").replaceAll(
+  const xml = readFileSync(new URL("../../../packages/erechnung/test-fixtures/lesen/cii-prefixes.xml", import.meta.url), "utf8").replaceAll(
     "RE-2026/0815",
     "RE-2026/0816",
   );
@@ -1081,7 +1081,7 @@ test("IBAN aus der E-Rechnung ohne Kontakt-IBAN: gesperrt bis zur Bestätigung, 
   const kontaktUrl = page.url();
 
   await go("/belege");
-  const xml = readFileSync(new URL("../../../packages/dokumente/test-fixtures/incoming/cii-prefixes.xml", import.meta.url), "utf8").replaceAll(
+  const xml = readFileSync(new URL("../../../packages/erechnung/test-fixtures/lesen/cii-prefixes.xml", import.meta.url), "utf8").replaceAll(
     "RE-2026/0815",
     "RE-2026/0817",
   );

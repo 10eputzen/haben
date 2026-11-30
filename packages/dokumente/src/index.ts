@@ -45,15 +45,14 @@ export { buildUstidBestaetigungPdf, ustidBestaetigungPdfData, type UstidBestaeti
 export { buildEInvoice } from "./xml.ts";
 export { validateForFormat } from "./validate.ts";
 export { extractFacturXXml } from "@firsttris/erechnung/zugferd";
-export { extractEmbeddedXml } from "./embedded.ts";
 export { girocodeSvg } from "./qr.ts";
+export { extractEmbeddedXml, readEInvoice } from "@firsttris/erechnung/lesen-pdf";
 export {
   EInvoiceParseError,
   parseEInvoiceXml,
-  readEInvoice,
   type IncomingInvoice,
   type IncomingLine,
   type IncomingBuyer,
   type IncomingSeller,
   type IncomingTax,
-} from "./incoming.ts";
+} from "@firsttris/erechnung/lesen";

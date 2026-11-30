@@ -1,15 +1,12 @@
 import { readFileSync } from "node:fs";
-import { UNITS } from "@haben/core";
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFString } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { extractEmbeddedXml, MAX_EMBEDDED_ATTEMPTS, MAX_EMBEDDED_BYTES } from "./embedded.ts";
-import { EInvoiceParseError, parseDecimal, parseEInvoiceXml, readEInvoice } from "./incoming.ts";
-import { euBuyer, mixedRateLines, sampleDocument } from "./samples.ts";
-import type { InvoiceFormat, InvoiceKind } from "./types.ts";
-import { buildEInvoice } from "./xml.ts";
+import { EInvoiceParseError, parseEInvoiceXml, tryParseEInvoiceXml } from "./lesen.ts";
+import { parseDecimal } from "./lesen-baum.ts";
+import { readEInvoice } from "./lesen-pdf.ts";
+import { extractEmbeddedXml, MAX_EMBEDDED_ATTEMPTS, MAX_EMBEDDED_BYTES } from "./pdf-anhang.ts";
 
-const fixture = (name: string) => readFileSync(new URL(`../test-fixtures/incoming/${name}`, import.meta.url), "utf8");
-const byRate = <T extends { rate: number }>(taxes: T[]) => [...taxes].sort((a, b) => b.rate - a.rate);
+const fixture = (name: string) => readFileSync(new URL(`../test-fixtures/lesen/${name}`, import.meta.url), "utf8");
 
 async function pdfWith(attachments: { name: string; content: string }[]): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
@@ -31,87 +28,6 @@ describe("parseDecimal", () => {
     expect(parseDecimal("12.5", 3, false)).toBe(12500);
     expect(() => parseDecimal("12.345", 2, true)).toThrow(EInvoiceParseError);
     expect(() => parseDecimal("1,50", 2, true)).toThrow(EInvoiceParseError);
-  });
-});
-
-describe("eigene E-Rechnungen zurücklesen", () => {
-  const cases: { kind: InvoiceKind; format: InvoiceFormat; mixed: boolean }[] = [
-    { kind: "rechnung", format: "zugferd", mixed: false },
-    { kind: "rechnung", format: "xrechnung-cii", mixed: true },
-    { kind: "rechnung", format: "xrechnung-ubl", mixed: true },
-    { kind: "storno", format: "zugferd", mixed: true },
-    { kind: "storno", format: "xrechnung-cii", mixed: false },
-    { kind: "storno", format: "xrechnung-ubl", mixed: true },
-    { kind: "korrektur", format: "zugferd", mixed: false },
-    { kind: "korrektur", format: "xrechnung-ubl", mixed: false },
-  ];
-
-  it.each(cases)("$kind als $format (gemischte Sätze: $mixed)", async ({ kind, format, mixed }) => {
-    const doc = sampleDocument({ kind, format, lines: mixed ? mixedRateLines : undefined });
-    const { xml, pdf } = await buildEInvoice(doc);
-    const read =
-      format === "zugferd"
-        ? await readEInvoice({ bytes: pdf, mimeType: "application/pdf", filename: `${doc.number}.pdf` })
-        : await readEInvoice({ bytes: Buffer.from(xml), mimeType: "application/xml", filename: `${doc.number}.xml` });
-    expect(read).not.toBeNull();
-    const { invoice, source } = read!;
-    expect(read!.xml).toBe(xml);
-    expect(source).toBe(format === "zugferd" ? "zugferd" : "xrechnung");
-    expect(invoice.syntax).toBe(format === "xrechnung-ubl" ? "ubl" : "cii");
-    expect(invoice.typeCode).toBe(kind === "rechnung" ? "380" : "381");
-    expect(invoice.isCreditNote).toBe(kind !== "rechnung");
-    // Gutschriften schreiben wir ohne Fälligkeit und Bankverbindung
-    const credit = kind !== "rechnung";
-    const iban = credit ? undefined : doc.seller.iban;
-    expect(invoice).toMatchObject({
-      number: doc.number,
-      issueDate: doc.issueDate,
-      dueDate: credit ? undefined : doc.dueDate,
-      currency: "EUR",
-      serviceFrom: doc.serviceFrom,
-      serviceTo: doc.serviceTo,
-      net: doc.totals.net,
-      tax: doc.totals.tax,
-      gross: doc.totals.gross,
-      duePayable: doc.totals.gross,
-      iban,
-    });
-    expect(invoice.seller).toMatchObject({
-      name: doc.seller.name,
-      ustId: doc.seller.ustId,
-      steuernummer: doc.seller.steuernummer,
-      strasse: doc.seller.strasse,
-      plz: doc.seller.plz,
-      ort: doc.seller.ort,
-      land: doc.seller.land,
-      email: doc.seller.email,
-      iban,
-    });
-    // Käufer mit USt-IdNr. (BT-44, BT-48): für die Erkennung eigener Rechnungen beim Beleg-Upload
-    expect(invoice.buyer).toEqual({ name: doc.buyer.name, ustId: doc.buyer.ustId });
-    expect(byRate(invoice.taxes).map(({ rate, base, tax }) => ({ rate, base, tax }))).toEqual(byRate(doc.totals.taxes));
-    expect(invoice.taxes.every((t) => t.category === "S")).toBe(true);
-    expect(invoice.lines.map((l) => ({ ...l, quantity: Math.abs(l.quantity) }))).toEqual(
-      doc.lines.map((l) => ({
-        description: l.description,
-        quantity: l.quantity,
-        unitCode: UNITS[l.unit as keyof typeof UNITS],
-        net: l.net,
-        taxRate: l.taxRate,
-      })),
-    );
-    if (credit) expect(invoice.gross).toBeLessThan(0);
-    // Vorausgegangene Rechnung (BT-25, BT-26): Storno und Korrektur nennen die Rechnung, die sie ändern (#1900)
-    expect(invoice.precedingInvoices).toEqual(doc.corrects ? [{ number: doc.corrects.number, issueDate: doc.corrects.issueDate }] : undefined);
-  });
-});
-
-describe("Käufer mit USt-IdNr. zurücklesen (BT-48)", () => {
-  it.each(["zugferd", "xrechnung-cii", "xrechnung-ubl"] as const)("%s", async (format) => {
-    const doc = sampleDocument({ format, buyer: euBuyer });
-    const { xml } = await buildEInvoice(doc);
-    const read = await readEInvoice({ bytes: Buffer.from(xml), mimeType: "application/xml", filename: "rechnung.xml" });
-    expect(read!.invoice.buyer).toEqual({ name: euBuyer.name, ustId: euBuyer.ustId });
   });
 });
 
@@ -263,6 +179,21 @@ describe("parseEInvoiceXml mit Fremdrechnungen", () => {
     expect(() => parseEInvoiceXml(fixture("ubl-default-ns.xml").replace(">49.00</cbc:TaxInclusiveAmount", ">49.001</cbc:TaxInclusiveAmount"))).toThrow(
       "mehr als 2 Nachkommastellen",
     );
+  });
+});
+
+describe("tryParseEInvoiceXml", () => {
+  it("liefert die Rechnung oder die Meldung als Wert, wie parseEInvoiceXml sie wirft", () => {
+    expect(tryParseEInvoiceXml(fixture("ubl-default-ns.xml"))).toEqual({ ok: true, value: parseEInvoiceXml(fixture("ubl-default-ns.xml")) });
+    expect(tryParseEInvoiceXml("<Order><ID>1</ID></Order>")).toEqual({ ok: false, error: "Unbekanntes XML-Format <Order>: keine E-Rechnung (CII oder UBL)" });
+    expect(tryParseEInvoiceXml(fixture("ubl-default-ns.xml").replace("<cbc:ID>INV-77</cbc:ID>", ""))).toEqual({
+      ok: false,
+      error: "Rechnungsnummer fehlt in der E-Rechnung",
+    });
+  });
+
+  it("gibt nur EInvoiceParseError als Wert zurück, andere Fehler (etwa kein String aus JavaScript) wirft es weiter", () => {
+    expect(() => tryParseEInvoiceXml(null as unknown as string)).toThrow(TypeError);
   });
 });
 

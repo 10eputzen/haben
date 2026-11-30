@@ -16,7 +16,7 @@ const OTHER_IBAN = "DE75512108001245126199";
 /** E-Rechnung (CII) mit Skonto nach XRechnung BR-DE-18: 2 % in 7 Tagen, 1 % in 14 Tagen; IBAN (BT-84) DE0212… */
 const einvoice = () =>
   new TextEncoder().encode(
-    readFileSync(new URL("../../../../../../packages/dokumente/test-fixtures/incoming/cii-prefixes.xml", import.meta.url), "utf8").replace(
+    readFileSync(new URL("../../../../../../packages/erechnung/test-fixtures/lesen/cii-prefixes.xml", import.meta.url), "utf8").replace(
       "<a:SpecifiedTradePaymentTerms>",
       "<a:SpecifiedTradePaymentTerms><a:Description>#SKONTO#TAGE=7#PROZENT=2.00#\n#SKONTO#TAGE=14#PROZENT=1.00#\n</a:Description></a:SpecifiedTradePaymentTerms><a:SpecifiedTradePaymentTerms>",
     ),

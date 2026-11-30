@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { parseEInvoiceXml } from "@firsttris/erechnung/lesen";
 import { EINGEBAUTE_LAYOUTS, type InvoiceLineInput, layoutVorlagen, wertErlaubt } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { texts } from "./i18n.ts";
@@ -13,7 +14,6 @@ import { sampleBuyer, sampleDocument, sampleSeller } from "./samples.ts";
 import { compileWith, createCompiler, getCompiler, PACKAGE_DIR } from "./typst-compiler.ts";
 import { type SheetData, sheetText } from "./sheet-text.ts";
 import type { InvoiceDocument, InvoiceFormat } from "./types.ts";
-import { parseEInvoiceXml } from "./incoming.ts";
 import { buildEInvoice } from "./xml.ts";
 
 // Überschrift, Zwischensumme und ausgeblendeter Preis je Position (#2084). Einzelpreise sind keine Pflichtangabe:

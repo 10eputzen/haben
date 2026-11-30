@@ -25,7 +25,7 @@ const answer = (iban: string | null, fundstelle: string | null) => ({
 });
 
 const einvoice = () =>
-  new TextEncoder().encode(readFileSync(new URL("../../../../../../packages/dokumente/test-fixtures/incoming/cii-prefixes.xml", import.meta.url), "utf8"));
+  new TextEncoder().encode(readFileSync(new URL("../../../../../../packages/erechnung/test-fixtures/lesen/cii-prefixes.xml", import.meta.url), "utf8"));
 
 describe.skipIf(!testDatabaseUrl)("Lieferantenvorschlag und IBAN als Vorschlag (Postgres, #329)", () => {
   let documents: typeof import("./documents.ts");
@@ -100,7 +100,7 @@ describe.skipIf(!testDatabaseUrl)("Lieferantenvorschlag und IBAN als Vorschlag (
 
   it("E-Rechnung als Gutschrift: BT-84 ist das Konto des Käufers, kein IBAN-Vorschlag für den Lieferanten", async () => {
     // EN 16931 BT-84: Konto, auf das gezahlt wird; bei einer Gutschrift (381) zahlt der Verkäufer an den Käufer
-    const xml = readFileSync(new URL("../../../../../../packages/dokumente/test-fixtures/incoming/ubl-creditnote-cbc-default.xml", import.meta.url));
+    const xml = readFileSync(new URL("../../../../../../packages/erechnung/test-fixtures/lesen/ubl-creditnote-cbc-default.xml", import.meta.url));
     const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array(xml), filename: "GS-2026-12.xml" });
     const result = await suggestion.supplierSuggestion(id);
     expect(result.contact.name).toBeTruthy();

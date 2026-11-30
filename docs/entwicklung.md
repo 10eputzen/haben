@@ -353,8 +353,8 @@ Nicht geprüft werden die Seiten von esteuer.de (unvollständige Zertifikatskett
 | `packages/core` | Beträge, Zeiträume, Steuernummer, UStVA, Buchungssätze, EÜR, Zuordnungsvorschläge |
 | `packages/elster` | ERiC-Anbindung, XML für Voranmeldung und Jahreserklärungen, Worker |
 | `packages/import` | Kontoauszugs-Parser, Exporte von Zahlungsdienstleistern, Deduplizierung, DATEV, Lexoffice- und sevDesk-Client, BuchhaltungsButler-Exporte (`buchhaltungsbutler/`), Accountable-Export (`accountable/`), WISO-Buchungs-CSV und Listen aus WISO-PDFs, Anlagenverzeichnis und Kontaktliste (`wiso/`), Finanzberichte von Google Play und App Store Connect (`stores/`), Settlement Reports über die SP-API von Amazon (`amazon-sp/`), Kontoabruf über Enable Banking und FinTS (`fints/`), CSV-Import von Kontakten, Artikeln und Anlagen (`csv-import/`), Spaltenzuordnung für Kontoauszüge unbekannter Banken (`bank-zuordnung/`) |
-| `packages/dokumente` | Habens Daten → druckfertige Dokumente: Rechnungs-PDF mit Typst und Layouts, Angebot, Auftragsbestätigung, Mahnung, Lohn- und Steuerdokumente; Übersetzung ins EN-16931-Modell, Lesen eingehender E-Rechnungen |
-| `packages/erechnung` | Nur das Format: Rechnungsmodell, CII- und UBL-XML, ZUGFeRD-Einbettung, Codelisten, ohne Bezug auf Haben, mit eigenem [Release](#paket-firsttriserechnung) |
+| `packages/dokumente` | Habens Daten → druckfertige Dokumente: Rechnungs-PDF mit Typst und Layouts, Angebot, Auftragsbestätigung, Mahnung, Lohn- und Steuerdokumente; Übersetzung ins EN-16931-Modell |
+| `packages/erechnung` | Nur das Format: Rechnungsmodell, CII- und UBL-XML, ZUGFeRD-Einbettung, Lesen eingehender E-Rechnungen, Codelisten, ohne Bezug auf Haben, mit eigenem [Release](#paket-firsttriserechnung) |
 | `apps/elster-helfer` | Browser-Erweiterung „Haben für Mein ELSTER“ (TypeScript, Vite) |
 | `apps/firmenportal` | Firmenportal über den Instanzen (#504): Anmeldung per SSO, Links auf die Firmen der Person, ohne Datenbank (Bun, HTML auf dem Server); `deploy/firmenportal`: Compose-Vorlage |
 | `deploy` | Compose, Quadlets, Caddyfile, Startskript, Befehl `haben` im Image (`haben.sh`); `deploy/backup`: Backup-Image (backup.sh, restore.sh); `deploy/instanzen`: Werkzeug für mehrere Instanzen (TypeScript, läuft mit Bun ohne `bun install`, nur `node:`-Module und Bun) |
@@ -405,7 +405,7 @@ Secrets: `DOCKER_PAT` (Docker-Hub-Token mit Schreibrecht für `tristanteu/haben`
 
 ### Paket `@firsttris/erechnung`
 
-`packages/erechnung` erscheint wie der GoBD-Kern als Datei an einem GitHub-Release, damit andere Apps XRechnung und ZUGFeRD aus eigenen Daten erzeugen, ohne `@haben/core`: Version in `packages/erechnung/package.json` erhöhen und mergen, dann Actions › *E-Rechnung als Release* › Run workflow auf `main` (`.github/workflows/erechnung-release.yml`, Tests ohne Datenbank). Installiert wird es mit `bun add https://github.com/Speicherstadt/haben/releases/download/erechnung-vX.Y.Z/firsttris-erechnung-X.Y.Z.tgz`.
+`packages/erechnung` erscheint wie der GoBD-Kern als Datei an einem GitHub-Release, damit andere Apps XRechnung und ZUGFeRD aus eigenen Daten erzeugen und eingehende lesen, ohne `@haben/core`: Version in `packages/erechnung/package.json` erhöhen und mergen, dann Actions › *E-Rechnung als Release* › Run workflow auf `main` (`.github/workflows/erechnung-release.yml`, Tests ohne Datenbank). Installiert wird es mit `bun add https://github.com/Speicherstadt/haben/releases/download/erechnung-vX.Y.Z/firsttris-erechnung-X.Y.Z.tgz`.
 
 ### Release Candidates
 
