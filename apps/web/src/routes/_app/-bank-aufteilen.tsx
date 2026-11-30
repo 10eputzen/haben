@@ -165,6 +165,41 @@ function SplitTargetField({
   );
 }
 
+/** Weitere Angaben eines Teils je nach Ziel: Steuerart und Jahr, Darlehen oder Kategorie; über die ganze Breite der Zeile */
+function ZielFelder({
+  row,
+  amount,
+  optionen,
+  jahrFehler,
+  update,
+}: {
+  row: SplitRow;
+  amount: number | null;
+  optionen: { steuer: SteuerOptionen; darlehen: DarlehenOptionen; kategorie: KategorieOptionen };
+  jahrFehler: string | undefined;
+  update: (patch: Partial<SplitRow>) => void;
+}) {
+  if (row.target === "steuer")
+    return (
+      <div style={{ gridColumn: "1 / -1" }}>
+        <SteuerFelder options={optionen.steuer} value={row.steuer} onChange={(steuer) => update({ steuer })} jahrFehler={jahrFehler} />
+      </div>
+    );
+  if (row.target === "darlehen")
+    return (
+      <div style={{ gridColumn: "1 / -1" }}>
+        <DarlehenFelder options={optionen.darlehen} value={row.darlehen} onChange={(darlehen) => update({ darlehen })} />
+      </div>
+    );
+  if (row.target === "kategorie")
+    return (
+      <div style={{ gridColumn: "1 / -1" }}>
+        <KategorieFelder options={optionen.kategorie} value={row.kategorie} amount={amount} onChange={(kategorie) => update({ kategorie })} />
+      </div>
+    );
+  return null;
+}
+
 /** Splitbuchung: den offenen Teil eines Umsatzes auf mehrere Ziele verteilen, Vorzeichen wie auf dem Konto */
 export function SplitForm({
   tx,
@@ -255,15 +290,16 @@ export function SplitForm({
               />
             )}
           </Field>
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon btn-danger"
-            aria-label={`Teil ${index + 1} entfernen`}
-            disabled={rows.length <= 2}
-            onClick={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
-          >
-            <Icon name="close" size={16} />
-          </button>
+          {rows.length > 2 && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon btn-danger"
+              aria-label={`Teil ${index + 1} entfernen`}
+              onClick={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          )}
           {sources.length > 0 && (
             <div style={{ gridColumn: "1 / -1" }}>
               <ReassignmentField
@@ -276,31 +312,13 @@ export function SplitForm({
               />
             </div>
           )}
-          {row.target === "steuer" && (
-            <div style={{ gridColumn: "1 / -1" }}>
-              <SteuerFelder
-                options={steuerOptionen}
-                value={row.steuer}
-                onChange={(steuer) => update(row.key, { steuer })}
-                jahrFehler={error(`jahr-${row.key}`)}
-              />
-            </div>
-          )}
-          {row.target === "darlehen" && (
-            <div style={{ gridColumn: "1 / -1" }}>
-              <DarlehenFelder options={darlehenOptionen} value={row.darlehen} onChange={(darlehen) => update(row.key, { darlehen })} />
-            </div>
-          )}
-          {row.target === "kategorie" && (
-            <div style={{ gridColumn: "1 / -1" }}>
-              <KategorieFelder
-                options={kategorieOptionen}
-                value={row.kategorie}
-                amount={parsed[index] ?? null}
-                onChange={(kategorie) => update(row.key, { kategorie })}
-              />
-            </div>
-          )}
+          <ZielFelder
+            row={row}
+            amount={parsed[index] ?? null}
+            optionen={{ steuer: steuerOptionen, darlehen: darlehenOptionen, kategorie: kategorieOptionen }}
+            jahrFehler={error(`jahr-${row.key}`)}
+            update={(patch) => update(row.key, patch)}
+          />
         </div>
       ))}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>

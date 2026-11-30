@@ -440,6 +440,15 @@ test("Aufteilen mit zu viel verteilt: der Fehler am Betrag sagt, wie viel zu vie
   await panel.getByRole("button", { name: "Aufteilen" }).click();
   const form = panel.getByRole("form", { name: "Umsatz aufteilen" });
   const rows = form.locator(".split-row");
+  // Aufgeteilt wird in mindestens zwei Teile: „Entfernen“ fehlt an beiden und erscheint mit dem dritten (#2199)
+  const teilEntfernen = form.getByRole("button", { name: /^Teil \d+ entfernen$/ });
+  await expect(rows).toHaveCount(2);
+  await expect(teilEntfernen).toHaveCount(0);
+  await form.getByRole("button", { name: "+ Teil" }).click();
+  await expect(teilEntfernen).toHaveCount(3);
+  await form.getByRole("button", { name: "Teil 3 entfernen" }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(teilEntfernen).toHaveCount(0);
   await rows.nth(0).locator("select").first().selectOption("privat");
   await rows.nth(0).getByLabel("Betrag").fill("-40,00");
   await rows.nth(1).locator("select").first().selectOption("privat");

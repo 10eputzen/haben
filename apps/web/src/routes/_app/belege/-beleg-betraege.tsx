@@ -182,18 +182,23 @@ function AmountRow({ f, row, index }: { f: DocumentFormState; row: AmountState; 
           )}
         </Field>
       )}
-      <button
-        type="button"
-        className="btn btn-ghost btn-icon btn-danger"
-        aria-label={`Zeile ${index + 1} entfernen`}
-        disabled={rows.length === 1}
-        onClick={() => {
-          setRows((prev) => prev.filter((r) => r.key !== row.key));
-          setDirty(true);
-        }}
-      >
-        <Icon name="close" size={16} />
-      </button>
+      {rows.length > 1 ? (
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon btn-danger"
+          aria-label={`Zeile ${index + 1} entfernen`}
+          onClick={() => {
+            setRows((prev) => prev.filter((r) => r.key !== row.key));
+            setDirty(true);
+          }}
+        >
+          <Icon name="close" size={16} />
+        </button>
+      ) : (
+        // Die einzige Zeile lässt sich nicht entfernen; die leere Zelle hält die Spalte des Knopfs, sonst rückt Netto auf
+        // schmalen Fenstern neben den Satz (.amount-row > .btn-icon in styles.css)
+        <span className="btn-icon" aria-hidden="true" />
+      )}
     </div>
   );
 }

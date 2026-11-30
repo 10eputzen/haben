@@ -272,7 +272,8 @@ function LineTitle({
 
 /**
  * Als Artikel speichern und Entfernen. Steht die Position schon im Katalog, fehlt „Als Artikel speichern“; stimmt sie
- * nicht, meldet der Knopf die Fehler an ihren Feldern (DESIGN.md, Gesperrte Knöpfe)
+ * nicht, meldet der Knopf die Fehler an ihren Feldern. An der einzigen Position fehlt „Entfernen“ (DESIGN.md, Gesperrte
+ * Knöpfe)
  */
 function LineActions({ editor, line, index, p }: { editor: InvoiceEditorModel; line: LineState; index: number; p: InvoiceEditorModel["parsed"][number] }) {
   const { articles, busy, grossPrices, lines, pruefePosition, setDirty, setLines, storeAsArticle, updateLine } = editor;
@@ -298,18 +299,22 @@ function LineActions({ editor, line, index, p }: { editor: InvoiceEditorModel; l
           <Icon name="bookmark" size={16} />
         </button>
       )}
-      <button
-        type="button"
-        className="btn btn-ghost btn-icon btn-danger"
-        aria-label={`Position ${index + 1} entfernen`}
-        disabled={lines.length === 1}
-        onClick={() => {
-          setLines((prev) => prev.filter((l) => l.key !== line.key));
-          setDirty(true);
-        }}
-      >
-        <Icon name="close" size={16} />
-      </button>
+      {lines.length > 1 ? (
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon btn-danger"
+          aria-label={`Position ${index + 1} entfernen`}
+          onClick={() => {
+            setLines((prev) => prev.filter((l) => l.key !== line.key));
+            setDirty(true);
+          }}
+        >
+          <Icon name="close" size={16} />
+        </button>
+      ) : (
+        // Leerer Platz statt „Entfernen“, damit „Als Artikel speichern“ an seiner Stelle bleibt
+        <span className="btn-icon" aria-hidden="true" />
+      )}
       <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={lineLayoutActions(line, (patch) => updateLine(line.key, patch))} ghost />
     </div>
   );

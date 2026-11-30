@@ -11,7 +11,7 @@ import { lineState, parseLine, RecurringLineRow } from "./RecurringLines.tsx";
 
 const line = lineState({ description: "", detail: "", quantity: 0, unit: "Psch.", unitPrice: 9500, taxRate: 1900 });
 
-function render(nachDemSpeichern: boolean) {
+function render(nachDemSpeichern: boolean, removable = false) {
   const fehler = positionsFehler(line);
   return renderToStaticMarkup(
     createElement(() =>
@@ -23,7 +23,7 @@ function render(nachDemSpeichern: boolean) {
         amountLabel: "Netto",
         units: [],
         meldung: (feld) => (nachDemSpeichern ? (fehler[feld] ?? undefined) : undefined),
-        removable: false,
+        removable,
         arbeitskosten: false,
         update: () => undefined,
         remove: () => undefined,
@@ -54,5 +54,10 @@ describe("RecurringLineRow", () => {
     expect(html).toContain(`<span id="${id("beschreibung")}" class="field-error">Trag die Beschreibung ein.</span>`);
     expect(html).toContain(`<span id="${id("menge")}" class="field-error">Trag eine Menge über 0 ein, etwa 2 oder 1,5.</span>`);
     expect(html.indexOf(`<span id="${id("beschreibung")}"`)).toBeLessThan(html.indexOf(`<span id="${id("menge")}"`));
+  });
+
+  it("zeigt „Entfernen“ nur, wenn die Position nicht die einzige ist (#2199)", () => {
+    expect(render(false)).not.toContain("Position 1 entfernen");
+    expect(render(false, true)).toContain(`aria-label="Position 1 entfernen"`);
   });
 });

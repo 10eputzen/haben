@@ -412,6 +412,22 @@ test("Wiederkehrende Rechnung: die Vorschau zeigt die Auszeichnung statt der Zei
   await expect(vorschau).not.toContainText("*Wartung*");
 });
 
+test("Entfernen fehlt an der einzigen Position und erscheint mit der zweiten, in Rechnung und Vorlage (#2199)", async () => {
+  const entfernen = page.getByRole("button", { name: /^Position \d+ entfernen$/ });
+  for (const pfad of ["/rechnungen/neu", "/rechnungen/wiederkehrend/neu"]) {
+    await go(pfad);
+    await expect(page.getByLabel("Beschreibung Position 1")).toBeVisible();
+    // Eine Rechnung braucht eine Position: Der Knopf fehlt, statt gesperrt dazustehen (DESIGN.md, Gesperrte Knöpfe)
+    await expect(entfernen).toHaveCount(0);
+    await page.getByRole("button", { name: "Position hinzufügen" }).click();
+    await expect(page.getByRole("button", { name: "Position 1 entfernen" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Position 2 entfernen" })).toBeEnabled();
+    await page.getByRole("button", { name: "Position 2 entfernen" }).click();
+    await expect(page.getByLabel("Beschreibung Position 2")).toHaveCount(0);
+    await expect(entfernen).toHaveCount(0);
+  }
+});
+
 test("Textknöpfe: Esc auf einem Knopf schließt die Leiste und führt zurück ins Feld", async () => {
   await go("/rechnungen/neu");
   const einleitung = page.getByLabel("Einleitung über den Positionen (optional)");

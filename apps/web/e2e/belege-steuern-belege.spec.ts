@@ -980,12 +980,16 @@ test("Beleg auf mehrere Kategorien aufteilen: Zeilen hinzufügen und entfernen, 
   // Erste Zeile mit der bisherigen Kategorie und dem ganzen Netto, dazu eine leere
   await expect(split.getByLabel("Kategorie")).toHaveCount(2);
   await expect(split.getByLabel("Kategorie").first()).toHaveValue(kategorieName("wareneinkauf"));
+  // Eine Aufteilung braucht zwei Zeilen: „Entfernen“ fehlt an beiden und erscheint mit der dritten (#2199)
+  const zeileEntfernen = split.getByRole("button", { name: /^Zeile \d+ der Aufteilung entfernen$/ });
+  await expect(zeileEntfernen).toHaveCount(0);
   await split.getByRole("textbox", { name: "Netto", exact: true }).first().fill("100,00");
   await waehleKategorie(split.getByLabel("Kategorie").nth(1), "software");
   await split.getByRole("textbox", { name: "Netto", exact: true }).nth(1).fill("50,00");
   await expect(split.getByText("19 %: Zeilen 150,00 € von 170,00 € netto · noch 20,00 € zu verteilen")).toBeVisible();
   // Ohne Kategorie speichert „Speichern“ nicht, sondern sagt an der Zeile, was fehlt (DESIGN.md, Gesperrte Knöpfe)
   await split.getByRole("button", { name: "+ Zeile" }).click();
+  await expect(zeileEntfernen).toHaveCount(3);
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(split.getByLabel("Kategorie").nth(2)).toBeFocused();
   await expect(split.getByLabel("Kategorie").nth(2)).toHaveAccessibleDescription("Wähle die Kategorie.");

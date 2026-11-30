@@ -127,6 +127,7 @@ type RowProps = {
   units: readonly string[];
   /** Fehler je Feld der Position aus der Prüfung beim Speichern */
   meldung: PositionsMeldung;
+  /** Ohne weitere Position fehlt „Entfernen“, eine Vorlage braucht eine (DESIGN.md, Gesperrte Knöpfe) */
   removable: boolean;
   /** Auswahl „Material oder Arbeit“ zeigen (§ 35a EStG) */
   arbeitskosten: boolean;
@@ -230,15 +231,11 @@ export function RecurringLineRow(props: RowProps) {
       <LineNumbers {...props} />
       <LineAmount label={amountLabel}>{p.valid ? formatEuro(lineAmount(p.quantity, p.unitPrice)) : "–"}</LineAmount>
       <div className="line-actions">
-        <button
-          type="button"
-          className="btn btn-ghost btn-icon btn-danger"
-          aria-label={`Position ${index + 1} entfernen`}
-          disabled={!removable}
-          onClick={remove}
-        >
-          <Icon name="close" size={16} />
-        </button>
+        {removable && (
+          <button type="button" className="btn btn-ghost btn-icon btn-danger" aria-label={`Position ${index + 1} entfernen`} onClick={remove}>
+            <Icon name="close" size={16} />
+          </button>
+        )}
         <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={lineLayoutActions(line, update)} ghost />
       </div>
       {line.hidePrice && <LineHiddenPrice quote={false} alone={alone ?? false} />}
