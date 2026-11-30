@@ -23,7 +23,7 @@ type Satz = DocumentInput["amounts"][number]["taxRate"];
  * Beträge je Satz wie am Original, das Belegdatum heute. Lassen sich die Positionen als Kategorie mit Privatanteil
  * darstellen (formularansicht), geht das Duplikat diesen Weg und rundet wie das Original; sonst als Positionen mit der
  * Steuer je Satz des Originals. Leer bleiben Rechnungsnummer, Fälligkeit,
- * Leistungszeitraum, Notiz und „erstattet bereits Bezahltes“; der Kurs einer Fremdwährung gilt neu für den Monat des
+ * Leistungszeitraum (und mit ihm das Häkchen „Teilleistungen je Monat“, #2182), Notiz und „erstattet bereits Bezahltes“; der Kurs einer Fremdwährung gilt neu für den Monat des
  * Belegdatums (resolveExchangeRate). `vorgabe`: Vorsteueranteil nach den Firmendaten ohne Angabe am Beleg.
  */
 function duplicateFields(original: Document, amounts: DocumentAmount[], positionen: Belegposition[], vorgabe: BasisPoints, todayDate: string): DocumentInput {

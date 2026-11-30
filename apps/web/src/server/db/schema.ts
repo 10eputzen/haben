@@ -2470,6 +2470,13 @@ export const documents = pgTable(
      */
     erstattetBezahltes: boolean("erstattet_bezahltes").notNull().default(false),
     /**
+     * Teilleistungen je Monat bei § 13b Abs. 1 UStG (#2182): Die Leistung über mehrere Monate besteht aus monatlichen
+     * Teilleistungen (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 2 und 3 UStG, UStAE 13.4); Haben verteilt Netto und Steuer
+     * gleichmäßig und gibt die Steuer je Teilleistung zum Monatsende frei. Ausdrückliche Angabe; ohne sie entsteht die
+     * Steuer mit Ablauf des Monats, in dem die Leistung endet. Bestehende Belege bleiben ohne.
+     */
+    teilleistungen13b: boolean("teilleistungen_13b").notNull().default(false),
+    /**
      * § 13b (eu, drittland) oder innergemeinschaftlicher Erwerb (ig_erwerb, § 1a UStG): Die Steuer schuldest du selbst.
      * Die Beträge tragen die selbst berechnete Steuer, gezahlt wird nur netto (gross = net).
      */

@@ -1561,6 +1561,78 @@ test("Leistungszeitraum: zwei Felder am Beleg, gespeichert und wieder angezeigt 
   await expect(page.getByLabel("Leistung bis")).toHaveValue(day(-9));
 });
 
+/**
+ * Letzter Tag des zweiten Monatsabschnitts ab `von` (§ 188 Abs. 2 und 3 BGB, wie teilleistungsmonate in @haben/core):
+ * Teilleistungen je Monat gehen nur mit ganzen Abschnitten.
+ */
+function zweiMonateAb(von: string): string {
+  const [jahr, monat, tag] = von.split("-").map(Number) as [number, number, number];
+  const ziel = monat + 1; // Monatsindex ab 0: zwei Monate nach `von`
+  const letzter = new Date(Date.UTC(jahr, ziel + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(jahr, ziel, tag > letzter ? letzter : tag - 1)).toISOString().slice(0, 10);
+}
+
+test("Teilleistungen je Monat: Häkchen nur bei § 13b mit EU-Leistung über mehrere Monate, gespeichert, nach dem Buchen gesperrt (#2182)", async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  await go("/belege");
+  await page
+    .locator("input[type=file][multiple]")
+    .setInputFiles([{ name: "abo-monate.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Abo Cloud Ltd") }]);
+  await expect(page.getByText("abo-monate.jpg: abgelegt.")).toBeVisible();
+  await page
+    .getByRole("link", { name: /abo-monate\.jpg/ })
+    .first()
+    .click();
+  await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
+  const belegdatum = page.getByLabel("Belegdatum");
+  await belegdatum.waitFor({ state: "visible", timeout: 30_000 });
+
+  await page.getByLabel("Lieferant", { exact: true }).fill("Abo Cloud Ltd");
+  await belegdatum.fill(day(-9));
+  await waehleKategorie(page.getByLabel("Kategorie"), "software");
+  await page.getByLabel("Netto", { exact: true }).fill("300,00");
+  await weitereAngabenOeffnen(page);
+  // Zwei ganze Monatsabschnitte: Die Teilleistungen enden in verschiedenen Monaten
+  await page.getByLabel("Leistung von").fill(day(-80));
+  await page.getByLabel("Leistung bis").fill(zweiMonateAb(day(-80)));
+  const haekchen = page.getByRole("checkbox", { name: /^Teilleistungen je Monat/ });
+  const schuldner = page.getByRole("combobox", { name: /^Wer schuldet die Umsatzsteuer/ });
+  // Ohne § 13b, beim Drittland und mit einem Zeitraum in nur einem Monat ändert es nichts und fehlt
+  await expect(haekchen).toHaveCount(0);
+  await schuldner.selectOption("eu");
+  await expect(haekchen).toBeVisible();
+  await expect(haekchen).not.toBeChecked();
+  await expect(haekchen).toHaveAccessibleDescription(/verteilt Netto und Steuer gleichmäßig/);
+  await schuldner.selectOption("drittland");
+  await expect(haekchen).toHaveCount(0);
+  await schuldner.selectOption("eu");
+  await page.getByLabel("Leistung von").fill(day(-20));
+  await expect(haekchen).toHaveCount(0);
+  await page.getByLabel("Leistung von").fill(day(-80));
+  await haekchen.check();
+  await expect(page.locator("details.weitere-angaben > summary")).toContainText("je Monat");
+
+  const speichern = serverAufrufe(page);
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await speichern.fertig();
+  await page.reload();
+  await belegdatum.waitFor({ state: "visible", timeout: 30_000 });
+  await expect(page.locator("details.weitere-angaben > summary")).toContainText("je Monat");
+  await weitereAngabenOeffnen(page);
+  await expect(haekchen).toBeChecked();
+
+  // Gebucht: gesperrt wie die übrigen Felder; auf dem Beleg bleiben
+  await page.getByLabel("Nach dem Buchen zum nächsten offenen Beleg").uncheck();
+  await page.getByRole("button", { name: "Bestätigen und buchen" }).click();
+  await bestaetigen(page, "Buchen");
+  await expect(page.getByText(/Gebucht .*festgeschrieben/)).toBeVisible();
+  await weitereAngabenOeffnen(page);
+  await expect(haekchen).toBeChecked();
+  await expect(haekchen).toBeDisabled();
+});
+
 test("Beleg prüfen: Seltenes ist eingeklappt, zeigt Gesetztes in der Überschrift und klappt bei einem Fehler auf (#1253)", async ({ browser }) => {
   await go("/belege");
   await page

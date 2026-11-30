@@ -215,3 +215,45 @@ describe("Steuer nach § 13b wartet auf die Ausführung (#2181)", () => {
     expect(buchungstagBeleg(eu as WarteAngabe & { belegdatum: string })).toBe("2026-11-20");
   });
 });
+
+describe("Teilleistungen je Monat bei § 13b Abs. 1 (#2182)", () => {
+  /** Abo Januar bis März von einem Anbieter aus Irland, Rechnung nach dem Zeitraum, mit Häkchen „Teilleistungen je Monat“ */
+  const abo: WarteAngabe = {
+    belegdatum: "2026-04-05",
+    leistungVon: "2026-01-01",
+    leistungBis: "2026-03-31",
+    reverseCharge: "eu",
+    category: "software",
+    gross: 30_000,
+    erstattetBezahltes: false,
+    teilleistungen13b: true,
+  };
+
+  it("mit Häkchen wartet die Steuer unabhängig vom Belegdatum: nach, mitten in und vor dem Zeitraum", () => {
+    expect(steuerWartetAufAusfuehrung(abo)).toBe("13b");
+    expect(steuerWartetAufAusfuehrung({ ...abo, belegdatum: "2026-02-15" })).toBe("13b");
+    expect(steuerWartetAufAusfuehrung({ ...abo, belegdatum: "2025-12-20" })).toBe("13b");
+    // Ohne Häkchen wie bisher: Rechnung nach dem Zeitraum wartet nicht
+    expect(steuerWartetAufAusfuehrung({ ...abo, teilleistungen13b: false })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...abo, teilleistungen13b: undefined })).toBeNull();
+  });
+
+  it("nur bei EU-Leistung mit Teilleistungen in mehreren Monaten; sonst wie ohne Häkchen", () => {
+    expect(steuerWartetAufAusfuehrung({ ...abo, leistungVon: "2026-01-15", leistungBis: "2026-02-10" })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...abo, leistungVon: null })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...abo, reverseCharge: "drittland" })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...abo, reverseCharge: null })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...abo, gross: -30_000 })).toBeNull();
+  });
+
+  it("Buchungstag: Belegdatum, spätestens Ende des ersten Teilleistungsmonats", () => {
+    const angabe = { ...abo, belegdatum: "2026-04-05" };
+    expect(buchungstagBeleg(angabe)).toBe("2026-01-31");
+    expect(buchungstagBeleg({ ...angabe, belegdatum: "2026-01-20" })).toBe("2026-01-20");
+    expect(buchungstagBeleg({ ...angabe, belegdatum: "2025-12-20" })).toBe("2025-12-20");
+    // Beginn mitten im Monat: der erste Abschnitt endet am 14.02.
+    expect(buchungstagBeleg({ ...angabe, belegdatum: "2026-05-20", leistungVon: "2026-01-15", leistungBis: "2026-04-14" })).toBe("2026-02-28");
+    // Ohne Häkchen wie bisher: Ende des Monats der Leistung
+    expect(buchungstagBeleg({ ...angabe, teilleistungen13b: false })).toBe("2026-03-31");
+  });
+});

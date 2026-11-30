@@ -1,4 +1,4 @@
-import { normalizeUstId, ustIdAufbauProblem, ustIdProblem } from "@haben/core";
+import { mehrereTeilleistungsmonate, normalizeUstId, ustIdAufbauProblem, ustIdProblem } from "@haben/core";
 import type { ReactNode } from "react";
 import { formatDate } from "../lib/format.ts";
 import type { BookingIssue } from "../server/modules/belege/index.ts";
@@ -10,6 +10,8 @@ export interface WeitereAngabenWerte {
   serviceFrom: string;
   serviceTo: string;
   note: string;
+  /** Häkchen „Teilleistungen je Monat“ (#2182), nur wenn es gilt */
+  teilleistungen?: boolean;
 }
 
 /**
@@ -21,6 +23,7 @@ const WEITERE_ANGABEN_FELDER = [
   "dueDate",
   "serviceFrom",
   "serviceTo",
+  "teilleistungen13b",
   "currency",
   "exchangeRate",
   "exchangeRateDate",
@@ -42,6 +45,15 @@ export const isEuVatId = (text: string) => {
 export const leistungsendeFehler = (serviceFrom: string, serviceTo: string) =>
   serviceFrom && serviceTo && serviceFrom > serviceTo ? "Das Ende der Leistung liegt vor dem Beginn." : null;
 
+/**
+ * Das Häkchen „Teilleistungen je Monat“ (#2182) steht nur dort, wo es etwas ändert und gebucht werden kann: § 13b mit
+ * EU-Leistung, in Euro, keine Gutschrift (Brutto nicht negativ) und ein Leistungszeitraum, dessen Teilleistungen in mehr
+ * als einem Monat enden; sonst schickt das Formular „nein“. Fremdwährung und Gutschrift lehnt sonst erst die Prüfung vor
+ * dem Buchen ab, nicht am Feld.
+ */
+export const teilleistungenWaehlbar = (reverseCharge: string | null, serviceFrom: string, serviceTo: string, foreign = false, gross: number | null = null) =>
+  reverseCharge === "eu" && !foreign && !(gross !== null && gross < 0) && mehrereTeilleistungsmonate(serviceFrom, serviceTo);
+
 /** Was in „Weitere Angaben“ gesetzt ist, für die Überschrift des zugeklappten Bereichs: „EUR · fällig 30.11.2026“ */
 export function weitereAngabenKurz(werte: WeitereAngabenWerte): string {
   const leistung =
@@ -57,6 +69,7 @@ export function weitereAngabenKurz(werte: WeitereAngabenWerte): string {
     werte.ustId.trim() && `USt-IdNr. ${werte.ustId.trim()}`,
     werte.dueDate && `fällig ${formatDate(werte.dueDate)}`,
     leistung,
+    werte.teilleistungen && "Teilleistungen je Monat",
     werte.note.trim() && "Notiz",
   ]
     .filter(Boolean)

@@ -25,6 +25,12 @@ export interface Beleg13b {
   vorsteuerAnteil?: number | null;
   /** Fremdwährung: Netto in der Währung des Belegs, umgerechnet mit dem Kurs */
   fremd?: { currency: string; exchangeRate: string };
+  /** Häkchen „Teilleistungen je Monat“ (#2182) */
+  teilleistungen?: boolean;
+  /** Aufteilung auf mehrere Kategorien zu 19 % statt „software“; Netto ist dann die Summe */
+  aufteilung?: { category: "software" | "edv" | "werbung"; net: number }[];
+  /** Nur speichern, nicht buchen */
+  entwurf?: boolean;
 }
 
 export function faelle13b(sql: postgres.Sql, actor: string) {
@@ -47,7 +53,7 @@ export function faelle13b(sql: postgres.Sql, actor: string) {
     lauf++;
     const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 97, lauf % 251, Math.floor(lauf / 251)]);
     const { id } = await documents.uploadDocument(actor, { bytes, filename: `rc-vorher-${lauf}.jpg` });
-    const netto = input.netto ?? 100_000;
+    const netto = input.aufteilung ? input.aufteilung.reduce((summe, z) => summe + z.net, 0) : (input.netto ?? 100_000);
     await documents.updateDocument(actor, id, {
       supplierName: input.rc === "drittland" ? "Example Hosting Inc." : "Beispiel Cloud Ltd.",
       supplierUstId: "",
@@ -56,7 +62,9 @@ export function faelle13b(sql: postgres.Sql, actor: string) {
       dueDate: null,
       serviceFrom: input.von === undefined ? "2026-12-01" : input.von,
       serviceTo: input.bis === undefined ? "2026-12-31" : input.bis,
-      category: "software",
+      category: input.aufteilung ? null : "software",
+      splits: input.aufteilung?.map((z) => ({ ...z, taxRate: 1900 as const })) ?? [],
+      teilleistungen13b: input.teilleistungen ?? false,
       privateShare: input.privatanteil ?? 0,
       payment: input.payment ?? "bank",
       note: "",
@@ -67,7 +75,7 @@ export function faelle13b(sql: postgres.Sql, actor: string) {
       // Die Steuer nach § 13b rechnet Haben beim Speichern selbst aus Netto und Satz
       amounts: [input.fremd ? { taxRate: 1900, net: 0, tax: 0, originalNet: netto, originalTax: 0 } : { taxRate: 1900, net: netto, tax: 0 }],
     });
-    await documents.bookDocument(actor, id);
+    if (!input.entwurf) await documents.bookDocument(actor, id);
     return id;
   }
 

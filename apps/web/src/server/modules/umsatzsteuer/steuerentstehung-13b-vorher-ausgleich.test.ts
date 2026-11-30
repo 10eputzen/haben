@@ -82,6 +82,15 @@ describe.skipIf(!testDatabaseUrl)("§ 13b mit Leistung nach dem Belegmonat: Stor
     expect(await f.parkstand()).toEqual({ ust: 0, vorsteuer: 0 });
   });
 
+  it("Zahlung vom Dezember zuerst zugeordnet, dann die vom November, Leistung im Februar: je die Hälfte im November und im Dezember", async () => {
+    await f.firma();
+    const id = await f.beleg({ datum: "2026-11-20", von: "2027-02-01", bis: "2027-02-28" });
+    await f.zahlung(id, -50_000, "2026-12-05");
+    await f.zahlung(id, -50_000, "2026-11-25");
+    expect([await f.monat(2026, 11), await f.monat(2026, 12), await f.monat(2027, 2)]).toEqual([halb, halb, leer13b]);
+    expect(await f.parkstand()).toEqual({ ust: 0, vorsteuer: 0 });
+  });
+
   it("Zuordnung vom November erst im Januar aufgehoben: November bleibt, Januar netto nichts, Parkkonten leer", async () => {
     await f.firma();
     const id = await f.beleg({ datum: "2026-11-20" });

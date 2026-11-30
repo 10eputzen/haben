@@ -1,6 +1,6 @@
 import { CURRENCY_CODE, describeExchangeRate, parseExchangeRate } from "@haben/core";
 import { Field } from "../../../components/Field.tsx";
-import { WeitereAngaben, weitereAngabenKurz } from "../../../components/WeitereAngaben.tsx";
+import { teilleistungenWaehlbar, WeitereAngaben, weitereAngabenKurz } from "../../../components/WeitereAngaben.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
@@ -16,6 +16,8 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
     setServiceFrom,
     serviceTo,
     setServiceTo,
+    reverseCharge,
+    teilleistungen13b,
     note,
     setNote,
     currency,
@@ -32,9 +34,10 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
     error,
     touch,
   } = f;
+  const teilleistungen = teilleistungenWaehlbar(reverseCharge, serviceFrom, serviceTo, foreign, f.gross);
   return (
     <WeitereAngaben
-      kurz={weitereAngabenKurz({ currency, ustId: supplierUstId, dueDate, serviceFrom, serviceTo, note })}
+      kurz={weitereAngabenKurz({ currency, ustId: supplierUstId, dueDate, serviceFrom, serviceTo, note, teilleistungen: teilleistungen && teilleistungen13b })}
       offen={weitereOffen}
       onOffen={setWeitereOffen}
     >
@@ -53,6 +56,7 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
       <p className="small" id="leistung-hint" style={{ gridColumn: "1 / -1", margin: 0 }}>
         Zeitraum, auf den sich die Leistung bezieht, wenn er vom Belegdatum abweicht. Bleibt er leer, gilt das Belegdatum.
       </p>
+      {teilleistungen && <Teilleistungen f={f} />}
       <Field label="Währung" describedBy={foreign ? "currency-hint" : undefined} error={error("currency")}>
         {(control) => (
           <>
@@ -109,5 +113,38 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
         {(control) => <textarea {...control} value={note} onChange={(e) => touch(setNote)(e.target.value)} maxLength={2000} />}
       </Field>
     </WeitereAngaben>
+  );
+}
+
+/**
+ * Häkchen „Teilleistungen je Monat“ bei § 13b mit EU-Leistung über mehrere Monate (#2182): Abo, Wartung oder Miete, Monat
+ * für Monat erbracht. Gesperrt wie die übrigen Felder über das umgebende `fieldset`.
+ */
+function Teilleistungen({ f }: { f: DocumentFormState }) {
+  const { teilleistungen13b, setTeilleistungen13b, error, touch } = f;
+  const fehler = error("teilleistungen13b");
+  return (
+    <div className="checkbox-hinted" style={{ gridColumn: "1 / -1" }}>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={teilleistungen13b}
+          onChange={(e) => touch(setTeilleistungen13b)(e.target.checked)}
+          aria-describedby={fehler ? "teilleistungen-hint teilleistungen-fehler" : "teilleistungen-hint"}
+          aria-invalid={fehler ? true : undefined}
+        />
+        Teilleistungen je Monat (§ 13b Abs. 4 UStG)
+      </label>
+      <span id="teilleistungen-hint" className="field-hint">
+        Für eine Leistung mit einem Preis je Monat, etwa ein Abo oder eine Wartung, auch wenn eine Rechnung mehrere Monate zusammenfasst oder erst später kommt.
+        Haben verteilt Netto und Steuer gleichmäßig und meldet die Steuer jeweils zum Ende eines Monats. Ohne Häkchen entsteht die Steuer mit Ablauf des Monats,
+        in dem die Leistung endet.
+      </span>
+      {fehler && (
+        <span id="teilleistungen-fehler" className="field-error">
+          {fehler}
+        </span>
+      )}
+    </div>
   );
 }

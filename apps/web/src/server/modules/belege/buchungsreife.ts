@@ -9,6 +9,7 @@ import {
   privatZulaessig,
   satzIssues,
   taxOf,
+  teilleistungenProblem,
   usesUsefulLife,
   ustIdAufbauProblem,
   ustIdProblem,
@@ -161,6 +162,8 @@ export function bookingIssueList(
     // § 13b Abs. 1 und Abs. 2 Nr. 1 UStG: nur sonstige Leistungen und Werklieferungen; Waren sind innergemeinschaftlicher Erwerb (§ 1a UStG) oder Einfuhr
     if (category === "wareneinkauf") add("§ 13b gilt nicht für Wareneinkäufe");
   }
+  const teilleistungen = teilleistungenIssue(doc, foreign);
+  if (teilleistungen) issues.push({ text: teilleistungen, feld: "teilleistungen13b" });
   if (category === "anlage") {
     const net = amounts.reduce((s, a) => s + a.net, 0);
     if (!doc.asset) add("Angaben zur Anlage fehlen");
@@ -170,6 +173,20 @@ export function bookingIssueList(
     else if (doc.documentDate) add(...assetIssues(documentScheduleAsset(doc.asset, buchungstag ?? belegBuchungstag(doc), net)));
   }
   return issues;
+}
+
+/**
+ * Teilleistungen je Monat (#2182): wie das Schema (teilleistungenProblem), dazu keine Gutschrift (sie berichtigt im
+ * Zeitraum der Änderung, § 17 UStG) und keine Fremdwährung (je Teilleistung gälte der Kurs ihres Monats; Grenze,
+ * docs/belege.md).
+ */
+function teilleistungenIssue(doc: Document, foreign: boolean): string | null {
+  if (!doc.teilleistungen13b) return null;
+  const problem = teilleistungenProblem({ reverseCharge: doc.reverseCharge, von: doc.serviceFrom, bis: doc.serviceTo });
+  if (problem) return problem;
+  if (doc.gross < 0) return "Teilleistungen je Monat gibt es nicht an einer Gutschrift";
+  if (foreign) return "Teilleistungen in Fremdwährung als einzelne Belege erfassen";
+  return null;
 }
 
 /**

@@ -4188,6 +4188,7 @@
     { "table": "public.documents", "column": "supplier_name", "expression": "''::text" },
     { "table": "public.documents", "column": "supplier_ust_id", "expression": "''::text" },
     { "table": "public.documents", "column": "tax", "expression": "0" },
+    { "table": "public.documents", "column": "teilleistungen_13b", "expression": "false" },
     { "table": "public.documents", "column": "updated_at", "expression": "now()" },
     { "table": "public.documents", "column": "uploaded_at", "expression": "now()" },
     { "table": "public.documents", "column": "vorsteuer_abzug", "expression": "true" },

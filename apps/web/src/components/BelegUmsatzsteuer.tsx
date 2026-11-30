@@ -13,7 +13,7 @@ const ERKLAERUNG: Record<SelfAssessedTax, { kurz: string; details: string }> = {
   eu: {
     kurz: REVERSE_CHARGE_KURZ,
     details:
-      "Voranmeldung: Netto in Kz 46, Steuer in Kz 47, Vorsteuer in Kz 67, im Monat der Leistung (§ 13b Abs. 1 UStG; Leistungszeitraum unter „Weitere Angaben“). Nicht abziehbare Steuer wird Teil der Ausgabe.",
+      "Voranmeldung: Netto in Kz 46, Steuer in Kz 47, Vorsteuer in Kz 67, im Monat der Leistung (§ 13b Abs. 1 UStG; Leistungszeitraum unter „Weitere Angaben“), mit dem Häkchen „Teilleistungen je Monat“ in jedem Monat ein gleicher Teil. Nicht abziehbare Steuer wird Teil der Ausgabe.",
   },
   drittland: {
     kurz: REVERSE_CHARGE_KURZ,

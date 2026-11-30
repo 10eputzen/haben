@@ -46,13 +46,20 @@ export function belegSummen(doc: Pick<Document, "reverseCharge">, amounts: Amoun
 export function belegBuchungstag(doc: Document): string {
   const belegdatum = doc.documentDate!;
   if (doc.gross < 0) return belegdatum;
-  return buchungstagBeleg({ belegdatum, leistungVon: doc.serviceFrom, leistungBis: doc.serviceTo, reverseCharge: doc.reverseCharge });
+  return buchungstagBeleg({
+    belegdatum,
+    leistungVon: doc.serviceFrom,
+    leistungBis: doc.serviceTo,
+    reverseCharge: doc.reverseCharge,
+    teilleistungen13b: doc.teilleistungen13b,
+  });
 }
 
 /**
  * Die Leistung ist beim Buchen noch nicht ausgeführt (#693): Die Vorsteuer kommt auf das Zwischenkonto und wird im Monat
  * der Ausführung frei, bei Zahlung vorher mit der Zahlung (umsatzsteuer/vorsteuer-freigabe.ts). Bei § 13b Abs. 1 mit
- * Leistung nach dem Belegmonat wartet ebenso die selbst geschuldete Steuer (#2181). Nur über die Bank: bar und privat ist
+ * Leistung nach dem Belegmonat wartet ebenso die selbst geschuldete Steuer (#2181), mit Teilleistungen je Monat unabhängig
+ * vom Belegdatum (#2182). Nur über die Bank: bar und privat ist
  * der Beleg mit der Buchung bezahlt, also vorher gezahlt, da gäbe es kein Ereignis, das sie nachzieht. Welche Belege
  * überhaupt warten, sagt steuerWartetAufAusfuehrung.
  */
@@ -67,6 +74,7 @@ export function leistungNochNichtAusgefuehrt(doc: Document, positionen: readonly
       category: belegKategorie(positionen),
       gross: doc.gross,
       erstattetBezahltes: doc.erstattetBezahltes,
+      teilleistungen13b: doc.teilleistungen13b,
     }) !== null
   );
 }

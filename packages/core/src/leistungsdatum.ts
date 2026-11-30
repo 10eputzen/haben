@@ -1,4 +1,5 @@
 import type { Cents } from "./money.ts";
+import { mehrereTeilleistungsmonate, teilleistungsmonate } from "./steuer13b-teilleistungen.ts";
 
 /**
  * Leistungsdatum eines Belegs (#693, #694, #622).
@@ -16,6 +17,8 @@ export interface Leistungsangabe {
   leistungVon?: string | null;
   /** Letzter Tag des Leistungszeitraums, optional */
   leistungBis?: string | null;
+  /** Häkchen „Teilleistungen je Monat“ bei § 13b Abs. 1 (#2182); fehlt = nein */
+  teilleistungen13b?: boolean;
 }
 
 /** Tag, an dem die Leistung ausgeführt wurde; Grundlage der Vorsteuer- und Umsatzsteuerzuordnung */
@@ -69,6 +72,11 @@ function monatsende(datum: string, monate = 0): string {
  */
 export function buchungstagBeleg(angabe: Leistungsangabe & { reverseCharge?: string | null }): string {
   const { belegdatum, reverseCharge } = angabe;
+  // Teilleistungen je Monat (#2182): die erste entsteht mit Ablauf ihres Monats, die übrigen bringen Freigaben je Monat
+  if (teilleistungenJeMonat(angabe)) {
+    const erste = teilleistungsmonate(angabe.leistungVon!, angabe.leistungBis!)[0]!;
+    return erste.localeCompare(belegdatum) < 0 ? erste : belegdatum;
+  }
   // Nur wer die Steuer selbst schuldet (eu, drittland, ig_erwerb), hat einen eigenen Zeitpunkt
   if (!reverseCharge || leistungNichtAusgefuehrt(angabe)) return belegdatum;
   const spaetestens = monatsende(leistungsdatum(angabe), reverseCharge === "eu" ? 0 : 1);
@@ -76,11 +84,21 @@ export function buchungstagBeleg(angabe: Leistungsangabe & { reverseCharge?: str
   return spaetestens.localeCompare(belegdatum) < 0 ? spaetestens : belegdatum;
 }
 
+/**
+ * Gilt das Häkchen „Teilleistungen je Monat“ (#2182)? Nur bei einer EU-Leistung nach § 13b Abs. 1 mit Leistungszeitraum,
+ * dessen Teilleistungen in mehr als einem Monat enden; sonst ändert es nichts und der Beleg zählt wie ohne.
+ */
+export function teilleistungenJeMonat(angabe: Leistungsangabe & { reverseCharge?: string | null }): boolean {
+  return angabe.teilleistungen13b === true && angabe.reverseCharge === "eu" && mehrereTeilleistungsmonate(angabe.leistungVon, angabe.leistungBis);
+}
+
 /** Was am Beleg darüber entscheidet, ob seine Vorsteuer bis zur Ausführung wartet */
 export interface WarteAngabe {
   belegdatum: string | null;
   leistungVon?: string | null;
   leistungBis?: string | null;
+  /** Häkchen „Teilleistungen je Monat“ bei § 13b Abs. 1 (#2182) */
+  teilleistungen13b?: boolean;
   reverseCharge: string | null;
   category: string | null;
   gross: Cents;
@@ -104,12 +122,15 @@ export function vorsteuerWartetAufAusfuehrung(b: WarteAngabe): boolean {
  * gezahlt, insoweit mit Ablauf des Monats der Zahlung (§ 13b Abs. 4 Satz 2 UStG, UStAE 13b.12 Abs. 3); die Vorsteuer daraus
  * im selben Zeitraum (§ 15 Abs. 1 Satz 1 Nr. 4 UStG). Liegt die Leistung im Belegmonat, ändert das Warten nichts am Monat;
  * dann bleibt es beim Belegdatum. Drittland (Abs. 2: mit der Rechnung), Erwerb und Gutschrift haben ihren eigenen
- * Zeitpunkt. Die Zahlungsart prüft der Aufrufer.
+ * Zeitpunkt. Mit dem Häkchen „Teilleistungen je Monat“ (#2182) wartet die Steuer nach § 13b unabhängig vom Belegdatum: Sie
+ * entsteht je Teilleistung zum Monatsende, eine Rechnung danach ändert daran nichts (teilleistungenJeMonat). Die
+ * Zahlungsart prüft der Aufrufer.
  */
 export function steuerWartetAufAusfuehrung(b: WarteAngabe): "vorsteuer" | "13b" | null {
   if (!b.belegdatum) return null;
   if (b.erstattetBezahltes || b.gross < 0 || b.category === "einfuhrumsatzsteuer") return null;
   const angabe = { belegdatum: b.belegdatum, leistungVon: b.leistungVon, leistungBis: b.leistungBis };
+  if (teilleistungenJeMonat({ ...angabe, reverseCharge: b.reverseCharge, teilleistungen13b: b.teilleistungen13b })) return "13b";
   if (!leistungNichtAusgefuehrt(angabe)) return null;
   if (!b.reverseCharge) return "vorsteuer";
   // Monatsvergleich über die Schreibweise JJJJ-MM
