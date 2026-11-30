@@ -342,7 +342,7 @@ Die Rechnung ist wieder offen und steht unter **Lastschriften** zum erneuten Ein
 
 Tastatur: **Enter** ordnet zu, solange der Fokus nicht in einem Eingabefeld, auf einem Knopf oder Link liegt. **J** springt zum nächsten, **K** zum vorigen Umsatz.
 
-Unter **Zugeordnet** führt „Buchung vom …“ bei jeder Zuordnung auf ihre Buchung im [Journal](buchhaltung.md#die-seite-buchungen). Umgekehrt öffnet die Herkunft „Bank“ in Journal und Kontenblatt diesen Umsatz.
+Unter **Zugeordnet** führt „Buchung vom …“ bei jeder Zuordnung auf ihre Buchung im [Journal](buchhaltung.md#die-seite-buchungen). Umgekehrt öffnet die Herkunft „Bank“ in Journal und Kontenblatt diesen Umsatz. Hängt die Zuordnung an einer Rechnung oder einem Beleg, ist ihr Text ein Link dorthin, auch wenn sie aufgehoben ist.
 
 ### Teilzahlungen und mehrere Zuordnungen
 

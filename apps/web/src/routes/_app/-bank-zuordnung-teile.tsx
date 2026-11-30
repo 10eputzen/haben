@@ -2,7 +2,7 @@ import { formatEuro } from "@haben/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { vorschlagTitel } from "../../components/DirektVorschlag.ts";
 import { Icon } from "../../components/Icon.tsx";
-import { BuchungLinks } from "../../components/Ledger.tsx";
+import { BuchungLinks, VorgangLink, vorgangZumBeleg } from "../../components/Ledger.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { type Allocation, type Data, type Detail, itemLabel, zuordnungText } from "./-bank-daten.ts";
 
@@ -66,7 +66,7 @@ export function ZuordnungenListe({
       {allocations.map((a) => (
         <div key={a.id} className="history-row">
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <span style={{ textDecoration: a.reversed ? "line-through" : undefined }}>{zuordnungText(a, gesellschaft)}</span>
+            <ZuordnungName a={a} gesellschaft={gesellschaft} />
             <span className="small muted">
               {a.reversed ? "aufgehoben" : a.splitId ? `${a.amount < 0 ? "−" : "+"}${formatEuro(Math.abs(a.amount))}` : formatEuro(Math.abs(a.amount))}
               {a.splitId ? " · Teil einer Aufteilung" : ""}
@@ -86,6 +86,24 @@ export function ZuordnungenListe({
         </div>
       ))}
     </div>
+  );
+}
+
+/** Text der Zuordnung; mit Rechnung oder Beleg ein Link dorthin (#2187), aufgehoben durchgestrichen */
+function ZuordnungName({ a, gesellschaft }: { a: Allocation; gesellschaft: boolean }) {
+  const rolle = appRoute.useRouteContext().user.role;
+  const ziel = vorgangZumBeleg(a);
+  const text = zuordnungText(a, gesellschaft);
+  return (
+    <span style={{ textDecoration: a.reversed ? "line-through" : undefined }}>
+      {ziel ? (
+        <VorgangLink vorgang={ziel} rolle={rolle}>
+          {text}
+        </VorgangLink>
+      ) : (
+        text
+      )}
+    </span>
   );
 }
 

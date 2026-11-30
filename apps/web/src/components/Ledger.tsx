@@ -69,11 +69,20 @@ export function vorgangZurHerkunft(e: {
   // Freigabe der Vorsteuer zum Leistungsdatum (#693): Quelle ist der Beleg selbst (vorsteuer-freigabe.ts)
   if (e.sourceType === "document" || e.sourceType === "freigabe") return { to: "/belege/$id", id: e.sourceId };
   // Verrechnung mit einer Kundenkorrektur (#877) bzw. zweier Belege (#786): auf den Vorgang, nicht auf die Bank
-  if (e.sourceType === "verrechnung" && e.invoiceId) return { to: "/rechnungen/$id", id: e.invoiceId };
-  if (e.sourceType === "verrechnung" && e.documentId) return { to: "/belege/$id", id: e.documentId };
+  if (e.sourceType === "verrechnung") return vorgangZumBeleg(e);
   if (e.sourceType === "asset") return { to: "/anlagen/$id", id: e.sourceId };
   // Zahlung über die Bank (#1855): Quelle ist die Zuordnung, und die hängt an ihrem Umsatz
   if (e.sourceType === "allocation" && e.transactionId) return { to: "/bank", umsatz: e.transactionId };
+  return null;
+}
+
+/**
+ * Rechnung oder Beleg, an dem etwas hängt: an einer Verrechnung im Journal und an einer Zuordnung unter „Zugeordnet“ im
+ * Bankabgleich (#2187). Die Rechnung geht vor; eine Rücklastschrift ist als Zahlung auf die Rechnung gespeichert.
+ */
+export function vorgangZumBeleg(e: { invoiceId: string | null; documentId: string | null }): Vorgang | null {
+  if (e.invoiceId) return { to: "/rechnungen/$id", id: e.invoiceId };
+  if (e.documentId) return { to: "/belege/$id", id: e.documentId };
   return null;
 }
 

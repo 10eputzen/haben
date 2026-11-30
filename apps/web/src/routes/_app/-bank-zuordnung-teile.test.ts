@@ -1,0 +1,55 @@
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+// Link als <a> mit Ziel in href; die Rolle kommt aus dem Kontext der App (wie in -bank-zuordnung-teile.tsx)
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children, to, params, search }: { children: ReactNode; to: string; params?: { id: string }; search?: Record<string, string> }) =>
+    createElement("a", { href: `${to.replace("$id", params?.id ?? "")}${search ? `?${new URLSearchParams(search)}` : ""}` }, children),
+  getRouteApi: () => ({ useRouteContext: () => ({ user: { role: "inhaber" } }) }),
+}));
+import type { Allocation } from "./-bank-daten.ts";
+import { ZuordnungenListe } from "./-bank-zuordnung-teile.tsx";
+
+const zuordnung = (z: Partial<Allocation>) =>
+  ({
+    id: "a",
+    kind: "document",
+    amount: -5_950,
+    reversed: false,
+    splitId: "s1",
+    reassignsId: null,
+    date: null,
+    invoiceId: null,
+    invoiceNumber: null,
+    documentId: null,
+    documentSupplier: null,
+    documentNumber: null,
+    vatReturnLabel: null,
+    steuerLabel: null,
+    darlehenLabel: null,
+    kategorieLabel: null,
+    buchungen: [],
+    ...z,
+  }) as Allocation;
+
+const liste = (allocations: Allocation[]) =>
+  renderToStaticMarkup(createElement(ZuordnungenListe, { allocations, gesellschaft: false, busy: false, onAufheben: () => {} }));
+
+describe("„Zugeordnet“ im Bankabgleich verlinkt Rechnung oder Beleg (#2187)", () => {
+  it("Aufteilung: der Teil auf den Beleg ist ein Link dorthin, der Teil Privat bleibt Text", () => {
+    const html = liste([
+      zuordnung({ id: "a1", documentId: "b1", documentSupplier: "Werkzeug Kontor KG", documentNumber: "WK-88213" }),
+      zuordnung({ id: "a2", kind: "privat", amount: -9_050 }),
+    ]);
+    expect(html).toContain('<a href="/belege/b1">Beleg Werkzeug Kontor KG (WK-88213)</a>');
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toContain(">Privat<");
+  });
+
+  it("Rechnung, auch aufgehoben: Link auf die Rechnung, durchgestrichen", () => {
+    const html = liste([zuordnung({ kind: "invoice", splitId: null, reversed: true, invoiceId: "r1", invoiceNumber: "RE-2026-0001" })]);
+    expect(html).toContain('<a href="/rechnungen/r1">Rechnung RE-2026-0001</a>');
+    expect(html).toContain("line-through");
+  });
+});
