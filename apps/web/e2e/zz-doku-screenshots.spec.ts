@@ -3,8 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { day, fullPageScreenshot, USER, vorschauAnheften, YEAR } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { dkb, kundeWaehlen, type Rechnung, rechnungFestschreiben } from "./einrichtung.ts";
-import { ericSenden } from "./elster-senden.ts";
+import { bestaetigen, dkb, kundeWaehlen, type Rechnung, rechnungFestschreiben } from "./einrichtung.ts";
+import { ericSenden, vermerkKarte } from "./elster-senden.ts";
 
 /**
  * Die Bilder in README und Doku (docs/screenshot-*.png), aufgenommen mit den Daten, die app.spec.ts
@@ -108,6 +108,91 @@ async function shot(name: string, fullPage = false) {
   await theme("hell");
 }
 
+/**
+ * Dieselbe Ansicht am Desktop und am Handy (`<name>-mobil`): Am Handy zeigt die Startseite der Doku die schmale
+ * Aufnahme, ein verkleinertes Desktopfenster ist dort nicht zu lesen.
+ */
+async function shotBeide(name: string, mobil = `${name}-mobil`) {
+  await shot(name);
+  await page.setViewportSize(MOBIL);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot(mobil);
+  await page.setViewportSize(DESKTOP);
+}
+
+const PROTOKOLL = { name: "Uebermittlungsprotokoll.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% Übermittlungsprotokoll\n%%EOF\n") };
+
+/**
+ * Die Voranmeldung unter `href` (/umsatzsteuer/JJJJ-MM) als heute in Mein ELSTER abgegeben vermerken. Mit einem Tag vor
+ * der Frist stünde jede Zahllast seitdem als „nicht bezahlt“ in der Übersicht.
+ */
+async function voranmeldungVermerken(href: string) {
+  await go(href);
+  // Vermerken lässt sich nur ein gespeicherter Entwurf
+  const speichern = page.getByRole("button", { name: "Entwurf speichern" });
+  if (await speichern.isEnabled()) {
+    await speichern.click();
+    await expect(page.getByText("Entwurf gespeichert.")).toBeVisible();
+  }
+  const vermerk = page.getByRole("form", { name: "Außerhalb von Haben abgegeben" });
+  if (!(await vermerk.isVisible())) await page.locator('section[aria-labelledby="ust-vermerk"] > details > summary').click();
+  // Jedes Transferticket gibt es nur einmal
+  await vermerk.getByLabel("Transferticket").fill(`et${href.replace(/\D/g, "")}k9m2q8w4x1z`);
+  // Haben nimmt den Vermerk nur an, wenn Kz 83 laut Protokoll zur Voranmeldung passt; der Wert steht im Hinweis am Feld
+  const kz83 = (await vermerk.textContent())?.match(/entsprechen \(([^)]*?)\s€\)/)?.[1];
+  expect(kz83, "Kz 83 im Hinweis am Feld").toBeTruthy();
+  await vermerk.getByLabel("Kz 83 laut Protokoll").fill(kz83!);
+  await vermerk.locator("input[type=file]").setInputFiles(PROTOKOLL);
+  await vermerk.getByRole("button", { name: "Abgabe vermerken" }).click();
+  await bestaetigen(page, "Abgabe vermerken");
+  await expect(page.getByText(/Abgegeben .* \(vermerkt\)/).first()).toBeVisible();
+}
+
+const ERKLAERUNGEN = [
+  ["Anlage EÜR", "euer"],
+  ["Umsatzsteuererklärung", "ust"],
+  ["Einkommensteuererklärung", "est"],
+] as const;
+
+/** Die Jahreserklärung `titel` (etwa „Anlage EÜR 2025“) unter `href` als außerhalb von Haben abgegeben vermerken */
+async function erklaerungVermerken(href: string, titel: string) {
+  const art = ERKLAERUNGEN.find(([anfang]) => titel.startsWith(anfang))?.[1];
+  if (!art) return;
+  await go(href);
+  const jahr = Number(href.split("/").at(-1));
+  await (await vermerkKarte(page, art, jahr)).getByRole("button", { name: "Abgabe vermerken", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: `${titel} als abgegeben vermerken` });
+  await dialog.getByLabel("Transferticket", { exact: true }).fill(`et${art}${jahr}k9m2q8w4x`);
+  await dialog.getByLabel("Begründung", { exact: true }).fill("In Mein ELSTER abgegeben.");
+  await dialog.getByRole("button", { name: "Vermerken", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/**
+ * Erledigt, was auf der Seite Fristen überfällig ist, damit die Übersicht im Bild keine verpasste Frist zeigt: Die
+ * Daten aus app.spec.ts reichen bis ins Vorjahr zurück, und abgegeben hat dort niemand etwas. Erst nach dem Bild der
+ * Voranmeldung, das den Bereich zum Übermitteln zeigt.
+ */
+async function ueberfaelligeFristenErledigen() {
+  await go("/fristen");
+  const links = await page
+    .getByRole("region", { name: /^Überfällig/ })
+    .getByRole("link")
+    .evaluateAll((all) => all.map((a) => ({ href: a.getAttribute("href") ?? "", titel: a.textContent ?? "" })));
+  for (const { href, titel } of links) {
+    if (href.startsWith("/umsatzsteuer/")) await voranmeldungVermerken(href);
+    else if (href.startsWith("/jahreserklaerung/")) await erklaerungVermerken(href, titel);
+    else if (href.startsWith("/sv-meldeportal")) {
+      await go(href);
+      await page
+        .getByRole("form", { name: /^Abgabe vermerken: Beitragsnachweis/ })
+        .getByRole("button", { name: "Im Portal abgegeben" })
+        .click();
+      await page.waitForLoadState("networkidle");
+    }
+  }
+}
+
 /** Rechnungen in den Monaten davor, nur im Jahr der übrigen Daten; alle bis auf die letzte nach zwölf Tagen bezahlt */
 const FRUEHERE_RECHNUNGEN = (
   [
@@ -205,11 +290,6 @@ test("Daten für die Bilder ergänzen", async () => {
   }
 });
 
-test("Übersicht", async () => {
-  await go("/");
-  await shot("uebersicht");
-});
-
 test("Rechnung schreiben mit Vorschau", async () => {
   await go("/rechnungen/neu");
   await kundeWaehlen(page, "Alpenblick Media AG · München");
@@ -228,7 +308,7 @@ test("Rechnung schreiben mit Vorschau", async () => {
     (document.activeElement as HTMLElement | null)?.blur();
     window.scrollTo(0, 0);
   });
-  await shot("rechnung");
+  await shotBeide("rechnung");
 });
 
 test("Bankabgleich mit Vorschlag", async () => {
@@ -240,7 +320,7 @@ test("Bankabgleich mit Vorschlag", async () => {
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: "Rheinpixel GmbH" })).toBeVisible();
   await expect(page.getByText("Bester Treffer")).toBeVisible();
-  await shot("bank");
+  await shotBeide("bank");
 });
 
 test("Beleg mit ausgelesenen Feldern", async () => {
@@ -252,29 +332,30 @@ test("Beleg mit ausgelesenen Feldern", async () => {
     .getAttribute("href");
   expect(href, "die Mobilfunkrechnung in der Liste").toBeTruthy();
   await go(href!);
-  await shot("belege");
+  await shotBeide("belege");
 });
 
 test("Umsatzsteuer, Auswertungen und Archiv", async () => {
+  // Der Monat des Bezugsdatums (daten.ts), meist noch nicht fällig; /umsatzsteuer zeigt sonst den ältesten offenen Zeitraum
+  await go(`/umsatzsteuer/${day(0).slice(0, 7)}`);
   // Die Voranmeldung testweise gesendet: Verlauf mit Prüfung und Testübermittlung statt „Noch nichts geprüft“
-  await go("/umsatzsteuer");
   const elster = await ericSenden(page, "An ELSTER übermitteln");
   await elster.getByLabel("Zertifikats-PIN").fill("123456");
   await elster.getByRole("button", { name: "Prüfen und testweise senden" }).click();
   await expect(page.getByText(/Testübermittlung erfolgreich/)).toBeVisible();
   await expect(page.getByRole("region", { name: /^Verlauf / })).toContainText(/Testübermittlung\s*OK/);
   await page.evaluate(() => window.scrollTo(0, 0));
-  await shot("umsatzsteuer");
+  await shotBeide("umsatzsteuer");
   await go("/auswertungen");
-  await shot("auswertungen");
+  await shotBeide("auswertungen");
   await go("/archiv");
   // Der obere Teil für die Startseite der Doku; die ganze Seite für die übrigen Seiten
-  await shot("archiv-oben");
+  await shotBeide("archiv-oben", "archiv-mobil");
   await shot("archiv", true);
 });
 
-test("Übersicht auf dem Handy", async () => {
-  await page.setViewportSize(MOBIL);
+test("Übersicht, am Desktop und am Handy", async () => {
+  await ueberfaelligeFristenErledigen();
   await go("/");
-  await shot("mobil");
+  await shotBeide("uebersicht", "mobil");
 });
