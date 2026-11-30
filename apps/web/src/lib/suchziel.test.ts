@@ -36,6 +36,10 @@ describe("Suchfeld (#1253)", () => {
     expect(suchziel({ location: ort("miete"), resolvedLocation: undefined }, "miete")).toBe("miete");
   });
 
+  it("liest eine von Hand geschriebene Zahl wie `?suche=2026` als Text, wie die Seite sie sucht", () => {
+    expect(suchziel({ location: { pathname: "/bank", search: { suche: 2026 } }, resolvedLocation: ort("") }, "")).toBe("2026");
+  });
+
   it("schickt eine Suche aus der Adresse ohne Tippen nicht ab", () => {
     expect(offenerEntwurf(null, "miete")).toBeNull();
   });

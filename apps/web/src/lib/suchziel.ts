@@ -2,10 +2,14 @@
 
 type Ort = { pathname: string; search: { suche?: unknown } };
 
-/** Suche der Adresse, zu der der Router gerade geht, auch solange sie noch lädt; beim Verlassen der Seite die bisherige */
+/**
+ * Suche der Adresse, zu der der Router gerade geht, auch solange sie noch lädt; beim Verlassen der Seite die bisherige.
+ * `location` ist noch nicht geprüft: Eine von Hand geschriebene Zahl (`?suche=2026`) liest der Router als Zahl.
+ */
 export function suchziel({ location, resolvedLocation }: { location: Ort; resolvedLocation?: Ort }, initial: string): string {
   if (location.pathname !== resolvedLocation?.pathname) return initial;
-  return typeof location.search.suche === "string" ? location.search.suche : "";
+  const { suche } = location.search;
+  return typeof suche === "string" || typeof suche === "number" ? String(suche) : "";
 }
 
 /** Getippte, noch nicht übernommene Suche; `null`, sobald sie in der Adresse steht. Danach gilt die Adresse, auch wenn „Nächsten offenen“ sie leert */

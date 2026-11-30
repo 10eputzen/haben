@@ -1248,7 +1248,7 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
   .filter-leiste > .filter-suche { flex-basis: 100%; max-width: none; }
   .filter-leiste > .field:not(.filter-suche) { flex: 1 1 0; min-width: 0; }
   .filter-leiste > .chip-row { flex-basis: 100%; }
-  .filter-zaehler { flex-basis: 100%; text-align: right; }
+  .filter-zaehler { flex-basis: 100%; text-align: right; white-space: normal; }
 }
 .search-box { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font-size: 13px; color: var(--muted); min-width: 200px; }
 .search-box:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }

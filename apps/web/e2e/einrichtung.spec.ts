@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
+import postgres from "postgres";
 import { USER } from "./daten.ts";
+import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { durchlaufSeite, gehe, SETUP_CODE } from "./einrichtung.ts";
 
 /**
@@ -254,7 +256,7 @@ test("Leere Belegliste: Satz mit Beispiel, Weg zum Postfach, kein Filter und kei
   await expect(liste).toContainText("Stromrechnung");
   // Ob Haben ausliest, sagt die Ablagefläche darüber (ohne KI nur E-Rechnungen); die leere Liste verspricht es nicht
   await expect(liste).not.toContainText("liest die Angaben aus");
-  await expect(page.getByRole("navigation", { name: "Filter" })).toHaveCount(0);
+  await expect(page.getByRole("search", { name: "Belege filtern" })).toHaveCount(0);
   // Der Weg zum Postfach steht im Leerzustand, nicht noch einmal darüber
   await expect(page.getByText("Rechnungen per E-Mail?")).toHaveCount(0);
   // Der Hinweis steht unter dem Knopf, nicht daneben, wo er am Handy mitten im Satz umbräche
@@ -267,6 +269,26 @@ test("Leere Belegliste: Satz mit Beispiel, Weg zum Postfach, kein Filter und kei
   }
   await knopf.click();
   await expect(page).toHaveURL(/\/einstellungen\?bereich=email/);
+});
+
+test("Belegliste: hat der gewählte Chip keine Belege, setzt „Filter zurücksetzen“ ihn zurück, die Sortierung bleibt (#1974)", async () => {
+  // Ein ungebuchter Beleg, also keiner unter „Gebucht“; danach ist die Liste wieder leer wie für die Tests danach
+  const sql = postgres(databaseUrlFuer("einrichtung"), { max: 1, onnotice: () => {} });
+  await sql`insert into documents (sha256, filename, mime_type, size, supplier_name) values ('chip-leer', 'chip-leer.pdf', 'application/pdf', 1, 'Chipwerk Leer')`;
+  try {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await gehe(page, "/belege?status=gebucht&sort=lieferant&dir=auf");
+    const liste = page.getByRole("region", { name: "Belegliste" });
+    await expect(liste).toContainText("Noch kein Beleg gebucht.");
+    await expect(page.getByRole("search", { name: "Belege filtern" }).getByRole("status")).toHaveText("0 von 1 Beleg");
+    await liste.getByRole("link", { name: "Filter zurücksetzen" }).click();
+    await expect(page).not.toHaveURL(/status=/);
+    await expect(page).toHaveURL(/sort=lieferant&dir=auf/);
+    await expect(liste.locator("a.table-row.document-cols")).toHaveText([/Chipwerk Leer/]);
+  } finally {
+    await sql`delete from documents where sha256 = 'chip-leer'`;
+    await sql.end();
+  }
 });
 
 // DESIGN.md, Seitenkopf: Leert ein Filter die Liste, steht kein Knopf zum Anlegen im Leerzustand. Mit „Archivierte zeigen“

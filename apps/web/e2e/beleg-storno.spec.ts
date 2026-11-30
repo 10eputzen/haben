@@ -399,9 +399,9 @@ test("Belegliste: ohne Sortierung der zuletzt hochgeladene oben und so benannt, 
   // Ohne Sortierung nach dem Hochladen, der neueste oben, gleich ob gebucht oder nicht (docs/belege.md, „Liste und Status“, #1735)
   const hochgeladen = (await sql`select id from documents order by uploaded_at desc, id desc`).map((d) => `/belege/${d.id}`);
   await expect.poll(async () => zeilen.evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(hochgeladen);
-  // Kein Spaltenkopf trägt dann einen Pfeil, deshalb nennt ein Satz über der Liste die Reihenfolge
-  const reihenfolge = page.getByText("Zuletzt hochgeladen zuerst", { exact: true });
-  await expect(reihenfolge).toBeVisible();
+  // Kein Spaltenkopf trägt dann einen Pfeil, deshalb nennt der Zähler der Filterleiste die Reihenfolge (#1974)
+  const zaehler = page.getByRole("search", { name: "Belege filtern" }).getByRole("status");
+  await expect(zaehler).toHaveText(`${hochgeladen.length} Belege, zuletzt hochgeladen zuerst`);
   await expect(page.locator(".sort-head.aktiv")).toHaveCount(0);
 
   // Die Richtung steht im Namen des Links wie in der Bankliste (BankSortierKopf), damit Screenreader sie vorlesen.
@@ -416,9 +416,9 @@ test("Belegliste: ohne Sortierung der zuletzt hochgeladene oben und so benannt, 
   };
   await page.getByRole("link", { name: "Lieferant absteigend sortieren" }).click();
   await expect(page).toHaveURL(/sort=lieferant&dir=ab/);
-  // Mit gewählter Spalte zeigt deren Kopf die Reihenfolge, der Satz entfällt
+  // Mit gewählter Spalte zeigt deren Kopf die Reihenfolge, der Zähler nennt nur noch die Zahl
   await expect(page.locator(".sort-head.aktiv")).toHaveText(/^Lieferant ↓/);
-  await expect(reihenfolge).toHaveCount(0);
+  await expect(zaehler).toHaveText(`${hochgeladen.length} Belege`);
   // Die Adresse steht früher als die neu gezeichnete Tabelle, deshalb auf die Ordnung warten statt einmal zu lesen
   await expect.poll(async () => ordnung(await lieferanten())).toBe("ab");
   const absteigend = await lieferanten();
@@ -473,12 +473,35 @@ test("Belegliste: Filter „Zu prüfen“ und „Gebucht“ stehen in der Adress
   await expect(zeilen.filter({ hasText: "FI-1" })).toHaveCount(0);
   // Erst nach dem Hydratisieren tippen, sonst setzt React das Feld zurück
   await page.waitForLoadState("networkidle");
+  const zaehler = page.getByRole("search", { name: "Belege filtern" }).getByRole("status");
+  await expect(zaehler).toHaveText(`${gebucht} von ${offen + gebucht} Belegen`);
   await page.getByLabel("Belege durchsuchen").fill("FI-1");
   await expect(page.getByRole("region", { name: "Belegliste" })).toContainText("Kein Beleg passt zu „FI-1“ unter „Gebucht“.");
+  await expect(zaehler).toHaveText(`0 von ${offen + gebucht} Belegen`);
 
   await filter.getByRole("link", { name: "Alle", exact: true }).click();
   await expect(page).not.toHaveURL(/status=/);
   await expect(zeilen.filter({ hasText: "FI-1" })).toHaveCount(1);
+
+  // „Filter zurücksetzen“ nimmt Filter und getippte Suche weg, die Sortierung bleibt (DESIGN.md › Filter über Listen)
+  await page.goto("/belege?status=gebucht&sort=lieferant&dir=auf");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Belege durchsuchen").fill("FI-1");
+  await page.getByRole("region", { name: "Belegliste" }).getByRole("link", { name: "Filter zurücksetzen" }).click();
+  await expect(page).not.toHaveURL(/status=/);
+  await expect(page).toHaveURL(/sort=lieferant&dir=auf/);
+  await expect(page.getByLabel("Belege durchsuchen")).toHaveValue("");
+  await expect(zeilen).toHaveCount(offen + gebucht);
+  await expect(zaehler).toHaveText(`${offen + gebucht} Belege`);
+});
+
+test("Belegliste: eine von Hand geschriebene Zahl in der Adresse sucht wie getippt, statt die Fehlerseite zu zeigen (#1974)", async () => {
+  // Der Router liest `?suche=4711` als Zahl, nicht als Text; Links der App schreiben `?suche=%224711%22`
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/belege?suche=4711");
+  const liste = page.getByRole("region", { name: "Belegliste" });
+  await expect(liste.locator("a.table-row.document-cols")).toHaveText([/L-4711/]);
+  await expect(page.getByLabel("Belege durchsuchen")).toHaveValue("4711");
 });
 
 /** Die Texte einer Spalte der Belegliste, je Zeile die erste Zeile der Zelle (darunter stehen Nummer oder eigenes Konto) */
@@ -530,6 +553,9 @@ test("Belegliste: höchstens 500 Zeilen, die Suche findet auch ältere Belege, d
     await expect(zeilen).toHaveCount(500);
     await expect(liste).toContainText(`Angezeigt sind die ersten 500 von ${gesamt.toLocaleString("de-DE")} Belegen.`);
     await expect(zeilen.filter({ hasText: "Grenzwerk Uralt" })).toHaveCount(0);
+    // Der Zähler zählt alle Belege, nicht nur die geschickten Zeilen
+    const zaehler = page.getByRole("search", { name: "Belege filtern" }).getByRole("status");
+    await expect(zaehler).toHaveText(`${gesamt.toLocaleString("de-DE")} Belege, zuletzt hochgeladen zuerst`);
 
     // Nicht alle geladen: Die Suche kommt in die Adresse, der Server sucht über alle. Getipptes bleibt stehen, auch wenn
     // die Adresse zwischendurch einen Teil übernimmt
@@ -543,6 +569,7 @@ test("Belegliste: höchstens 500 Zeilen, die Suche findet auch ältere Belege, d
     await expect(zeilen).toHaveCount(1);
     await expect(zeilen.first()).toContainText("Grenzwerk Uralt");
     await expect(liste).not.toContainText("Angezeigt sind");
+    await expect(zaehler).toHaveText(`1 von ${gesamt.toLocaleString("de-DE")} Belegen, zuletzt hochgeladen zuerst`);
 
     // Eine Suche aus der Schnellsuche gilt, auch auf der Liste selbst
     await page.keyboard.press("Control+k");

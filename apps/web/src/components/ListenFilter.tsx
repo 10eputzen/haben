@@ -20,10 +20,24 @@ export function FilterLeiste({ label, zaehler, children }: { label: string; zaeh
 }
 
 /** Das Suchfeld vorn in der Leiste; der Feldname bleibt für Screenreader, zu sehen ist „Suchen: …“ als Platzhalter */
-export function FilterSuche({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (wert: string) => void }) {
+export function FilterSuche({
+  label,
+  placeholder,
+  value,
+  onChange,
+  maxLength,
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (wert: string) => void;
+  maxLength?: number;
+}) {
   return (
     <Field label={label} hideLabel className="filter-suche">
-      {(control) => <input {...control} type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />}
+      {(control) => (
+        <input {...control} type="search" value={value} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+      )}
     </Field>
   );
 }
@@ -34,10 +48,11 @@ export function FilterSuche({ label, placeholder, value, onChange }: { label: st
  */
 export const textInAdresse = (pruefung: z.ZodMiniString<string>) => z.pipe(z.pipe(z.union([z.string(), z.number()]), z.transform(String)), pruefung);
 
-/** „9 Buchungen“, gefiltert „3 von 9 Buchungen“ */
-export function zaehlerText(gezeigt: number, gesamt: number, [einzahl, mehrzahl]: readonly [string, string]): string {
-  const einheit = gesamt === 1 ? einzahl : mehrzahl;
-  return gezeigt === gesamt ? `${gesamt} ${einheit}` : `${gezeigt} von ${gesamt} ${einheit}`;
+/** „9 Buchungen“, gefiltert „3 von 9 Buchungen“; nach „von“ der Dativ, wo er anders lautet („3 von 9 Belegen“) */
+export function zaehlerText(gezeigt: number, gesamt: number, [einzahl, mehrzahl, mehrzahlDativ = mehrzahl]: readonly [string, string, string?]): string {
+  const zahl = (n: number) => n.toLocaleString("de-DE");
+  if (gezeigt === gesamt) return `${zahl(gesamt)} ${gesamt === 1 ? einzahl : mehrzahl}`;
+  return `${zahl(gezeigt)} von ${zahl(gesamt)} ${gesamt === 1 ? einzahl : mehrzahlDativ}`;
 }
 
 /**

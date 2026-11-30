@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leerSatz } from "./BelegeFilter.tsx";
+import { belegZaehler, leerSatz } from "./BelegeFilter.tsx";
 
 describe("leerSatz", () => {
   it("nennt mit Filter den Stand des Filters", () => {
@@ -15,5 +15,17 @@ describe("leerSatz", () => {
     const satz = leerSatz(undefined, true);
     expect(satz).toContain("Stromrechnung");
     expect(satz).not.toMatch(/liest Haben|liest die Angaben|Ziehe/);
+  });
+});
+
+describe("Zähler der Belegliste (#1974)", () => {
+  it("nennt ohne gewählte Spalte die Reihenfolge, weil kein Spaltenkopf einen Pfeil trägt (#2117)", () => {
+    expect(belegZaehler(6, 6, false)).toBe("6 Belege, zuletzt hochgeladen zuerst");
+    expect(belegZaehler(2, 6, false)).toBe("2 von 6 Belegen, zuletzt hochgeladen zuerst");
+  });
+
+  it("nennt mit gewählter Spalte nur die Zahl, die Reihenfolge zeigt der Kopf", () => {
+    expect(belegZaehler(1, 1, true)).toBe("1 Beleg");
+    expect(belegZaehler(2, 6, true)).toBe("2 von 6 Belegen");
   });
 });

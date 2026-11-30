@@ -69,7 +69,7 @@ export function useAuslesung(rows: readonly Row[]) {
   return { markierbar, marked, toggle, neuAuslesen, anhalten, failedIds, busy: action.busy, notice: action.notice };
 }
 
-type Auslesung = ReturnType<typeof useAuslesung>;
+export type Auslesung = ReturnType<typeof useAuslesung>;
 
 const anzahl = (n: number, eins: string, mehr: string) => (n === 1 ? `1 ${eins}` : `${n} ${mehr}`);
 
