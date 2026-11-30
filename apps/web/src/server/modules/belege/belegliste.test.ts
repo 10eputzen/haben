@@ -23,12 +23,14 @@ describe.skipIf(!testDatabaseUrl)("Belegliste mit vielen Belegen (Postgres, #211
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, versteuerung, kontenrahmen)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'BY', 'ist', 'SKR03')`;
     // Jeder siebte ist zu prüfen; der älteste hat als einziger einen eigenen Lieferanten und den kleinsten Betrag
-    await sql`insert into documents (sha256, filename, mime_type, size, status, supplier_name, invoice_number, document_date, gross, uploaded_at)
+    // Ein Beleg hinter der Grenze hat eine Notiz, die nur der Server findet (#2075)
+    await sql`insert into documents (sha256, filename, mime_type, size, status, supplier_name, invoice_number, document_date, gross, uploaded_at, note)
       select 'h' || g, 'beleg-' || g || '.pdf', 'application/pdf', 1000,
         (case when g % 7 = 0 then 'neu' else 'gebucht' end)::document_status,
         case when g = ${ANZAHL} then 'Ganz Alt GmbH' else 'Lieferant ' || (g % 13) end,
         'RE-' || g, date '2026-01-01' + (g % 300), case when g = ${ANZAHL} then 1 else 1000 + g end,
-        timestamptz '2026-11-01 12:00' - ((g / 3) || ' minutes')::interval
+        timestamptz '2026-11-01 12:00' - ((g / 3) || ' minutes')::interval,
+        case when g = ${ANZAHL - 1} then 'Fahrt zum Objekt Nordflügel' else '' end
       from generate_series(1, ${ANZAHL}) g`;
     alle = await liste.listDocuments();
   }, 60_000);
@@ -54,6 +56,19 @@ describe.skipIf(!testDatabaseUrl)("Belegliste mit vielen Belegen (Postgres, #211
     expect(offen.anzahl).toMatchObject({ offen: Math.floor(ANZAHL / 7), gefiltert: Math.floor(ANZAHL / 7) });
     // Der älteste zu prüfende steht in der ganzen Liste hinter der Grenze
     expect(alle.findIndex((d) => d.id === offen.documents.at(-1)!.id)).toBeGreaterThanOrEqual(liste.BELEGLISTE_GRENZE);
+  });
+
+  it("über der Grenze sucht der Server auch in Notizen", async () => {
+    const gesucht = await liste.belegliste({ suche: "objekt nordflugel" }, "SKR03");
+    expect(gesucht.documents.map((d) => d.invoiceNumber)).toEqual([`RE-${ANZAHL - 1}`]);
+    expect(gesucht.suche).toBe("objekt nordflugel");
+  });
+
+  it("passen alle Belege des Filters unter die Grenze, schickt er sie ohne Suche: Der Browser sucht darin (#2243)", async () => {
+    const offen = await liste.belegliste({ status: "pruefen", suche: "ganz alt" }, "SKR03");
+    expect(offen.suche).toBe("");
+    expect(offen.documents.map((d) => d.id)).toEqual(alle.filter((d) => d.status === "neu").map((d) => d.id));
+    expect(offen.anzahl).toMatchObject({ gefiltert: Math.floor(ANZAHL / 7), treffer: Math.floor(ANZAHL / 7) });
   });
 
   it("sortiert vor der Grenze über alle Belege", async () => {

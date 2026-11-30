@@ -146,9 +146,8 @@ describe.skipIf(!testDatabaseUrl)("Suche in Positionen und Texten (Postgres)", (
       [mitNotiz!.id, "Notiz: Fahrt zum Objekt Nord"],
     ]);
 
-    const liste = await belege.belegliste({ suche: "objekt nordflugel" }, "SKR03");
-    expect(liste.documents.map((doc) => doc.id)).toEqual([mitPosition!.id]);
-    expect(liste.anzahl.treffer).toBe(1);
+    // Die Belegliste fragt diese Treffer im Browser ab (getDocumentTextHits); über 500 Belegen sucht der Server damit (belegliste.test.ts)
+    expect(await belege.documentIdsByText("objekt nordflugel")).toEqual([mitPosition!.id]);
   });
 
   it("findet Belege über die Textebene des PDFs, Wortanfänge in beliebiger Reihenfolge, und zeigt die Stelle (#2160)", async () => {
@@ -180,8 +179,7 @@ describe.skipIf(!testDatabaseUrl)("Suche in Positionen und Texten (Postgres)", (
     expect((await search.runCommandPaletteSearch("2025", "inhaber")).documents.hits.map((hit) => hit.id)).toEqual([nurPdf!.id]);
     expect((await search.runCommandPaletteSearch("10.11.2026", "inhaber")).documents.hits.map((hit) => [hit.id, hit.fundstelle])).toEqual([[nurPdf!.id, null]]);
 
-    const liste = await belege.belegliste({ suche: "winterdienst garten" }, "SKR03");
-    expect(liste.documents.map((doc) => doc.id)).toEqual([nurPdf!.id]);
+    expect(await belege.documentIdsByText("winterdienst garten")).toEqual([nurPdf!.id]);
   });
 
   it("zeigt die Fundstelle im PDF auch hinter ß und Auslassungspunkten, wenn ohne Umlaut gesucht wird (#2160)", async () => {

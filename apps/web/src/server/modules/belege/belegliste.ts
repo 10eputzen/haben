@@ -72,15 +72,19 @@ export async function countDocuments(filter: DocumentListFilter = {}): Promise<n
  * (#2118). Gelesen werden weiter alle Zeilen, denn Suche und Sortierung nach Kategorie und Status nehmen die Texte, die
  * die Liste zeigt (lib/belegliste.ts); das kostet bei 5.000 Belegen 15 bis 30 ms. Teuer war, alle an den Browser zu
  * schicken und dort zu zeichnen.
+ *
+ * Passen alle Belege des Filters unter die Grenze, schickt der Server sie ohne Suche: Der Browser sucht darin, auch nach
+ * einem Link mit Suche, und eine neue Suche braucht keine Anfrage (#2243).
  */
 export async function belegliste(auswahl: BelegAuswahl, kontenrahmen: Kontenrahmen) {
-  const suche = auswahl.suche ?? "";
-  const [alle, nachText] = await Promise.all([listDocuments(), documentIdsByText(suche)]);
+  const alle = await listDocuments();
   const gefiltert = filterBelege(alle, auswahl.status);
+  const suche = gefiltert.length > BELEGLISTE_GRENZE ? (auswahl.suche ?? "") : "";
+  const nachText = await documentIdsByText(suche);
   const treffer = sortiere(sucheBelege(gefiltert, suche, new Set(nachText)), auswahl.sort, auswahl.dir ?? "ab", kontenrahmen);
   return {
     documents: treffer.slice(0, BELEGLISTE_GRENZE),
-    /** Die Suche, nach der der Server gefiltert hat */
+    /** Die Suche, nach der der Server gefiltert hat; leer, wenn er alle Belege des Filters schickt */
     suche,
     anzahl: {
       alle: alle.length,

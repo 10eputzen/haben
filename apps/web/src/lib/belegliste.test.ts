@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BELEG_SUCHE_HOECHSTENS, beleglisteSchema, belegSucheSenden, filterBelege, sortiere, sucheBelege } from "./belegliste.ts";
+import { BELEG_SUCHE_HOECHSTENS, beleglisteSchema, filterBelege, sortiere, sucheBelege } from "./belegliste.ts";
 
 const documents = [
   { id: "a", status: "neu" as const },
@@ -83,20 +83,6 @@ describe("sortiere", () => {
   it("stellt Belege ohne Datum absteigend ans Ende und sortiert Lieferanten nach deutscher Schreibweise", () => {
     expect(sortiere(rows, "datum", "ab", "SKR03").map((r) => r.id)).toEqual(["a", "c", "b"]);
     expect(sortiere(rows, "lieferant", "auf", "SKR03").map((r) => r.id)).toEqual(["b", "c", "a"]);
-  });
-});
-
-describe("belegSucheSenden", () => {
-  it("sucht im Browser, solange alle Treffer geladen sind", () => {
-    expect(belegSucheSenden("tele", "", true)).toBeNull();
-  });
-
-  it("schickt sonst Getipptes und Geleertes an die Adresse, aber nichts, was dort schon steht", () => {
-    expect(belegSucheSenden("tele", "", false)).toBe("tele");
-    expect(belegSucheSenden("", "tele", false)).toBe("");
-    expect(belegSucheSenden("tele", "tele", false)).toBeNull();
-    // Ohne Tippen gilt die Adresse, etwa aus der Schnellsuche
-    expect(belegSucheSenden(null, "tele", false)).toBeNull();
   });
 });
 
