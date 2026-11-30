@@ -21,8 +21,10 @@ const LOOK: Record<Row["status"], { text: string } & Pick<StatusProps, "tone" | 
 /**
  * Anlagenverzeichnis aus sevDesk (docs/sevdesk.md): Vorschlag zum 01.01. mit Restbuchwert, den Haben linear nachrechnet,
  * weil sevDesk keine bisherige AfA liefert. Übernommen wird nur, was angehakt ist; ohne Art aus sevDesk wählt man sie hier.
+ * Der Stichtag der offenen Posten (`cutoff`) sagt, was im Jahr des Wechsels noch in sevDesk angeschafft wurde.
  */
-export function SevdeskAssets({ bookingDate }: { bookingDate: string }) {
+export function SevdeskAssets({ cutoff }: { cutoff: { date: string; bookingDate: string } }) {
+  const { bookingDate } = cutoff;
   const load = useServerFn(getSevdeskAssets);
   const takeOver = useServerFn(takeOverSevdeskAssetList);
   const [stichtag, setStichtag] = useState(`${bookingDate.slice(0, 4)}-01-01`);
@@ -36,7 +38,7 @@ export function SevdeskAssets({ bookingDate }: { bookingDate: string }) {
     setBusy("abrufen");
     setMessage(null);
     try {
-      const next = await load({ data: { stichtag } });
+      const next = await load({ data: { stichtag, opStichtag: cutoff.date } });
       setPreview(next);
       // Vorgewählt ist, was eine Art hat; ohne Art wählt man sie selbst
       setPicked(new Map(next.rows.filter((r) => r.status === "neu" && r.kind).map((r) => [r.sevId, r.kind])));
@@ -58,7 +60,7 @@ export function SevdeskAssets({ bookingDate }: { bookingDate: string }) {
     setBusy("uebernehmen");
     setMessage(null);
     try {
-      const { created } = await takeOver({ data: { stichtag, picks: [...picked].map(([sevId, kind]) => ({ sevId, kind })) } });
+      const { created } = await takeOver({ data: { stichtag, opStichtag: cutoff.date, picks: [...picked].map(([sevId, kind]) => ({ sevId, kind })) } });
       await fetchPreview();
       setMessage({ tone: "ok", text: `${created === 1 ? "Eine Anlage" : `${created} Anlagen`} übernommen.` });
     } catch (e) {

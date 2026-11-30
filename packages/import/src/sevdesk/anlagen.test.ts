@@ -53,11 +53,11 @@ describe("Anlagen aus sevDesk, Buchhaltung 1.0", () => {
   it("Zeile für die Übernahme besteht die Prüfung der Übernahme", () => {
     for (const id of ["ID_1", "ID_6", "ID_9", "ID_12"]) {
       const anlage = byId(id);
-      const row = sevAnlageRow(anlage, anlage.kind ?? "edv", STICHTAG);
+      const row = sevAnlageRow(anlage, anlage.kind ?? "edv");
       expect(takeoverProblems(row)).toEqual([]);
       expect(sevAnlageKeys(row.note)).toEqual([{ label: "sevDesk-Anlage ID", value: id.toLowerCase() }]);
     }
-    expect(() => sevAnlageRow(byId("ID_4"), "edv", STICHTAG)).toThrow();
+    expect(() => sevAnlageRow(byId("ID_4"), "edv")).toThrow();
   });
 });
 

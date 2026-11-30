@@ -69,7 +69,8 @@ export function Migration({ data }: { data: MigrationData }) {
             data.externalImports.length,
         )}
       />
-      {assets && <SevdeskAssets bookingDate={data.cutoff.bookingDate} />}
+      {/* Ein anderer Stichtag der offenen Posten ändert die Vorschläge: neu abrufen */}
+      {assets && <SevdeskAssets key={data.cutoff.date} cutoff={data.cutoff} />}
       <section className="card stack" aria-labelledby="upload-heading">
         <div className="step-head">
           <span className="step-num">{assets ? 5 : 4}</span>

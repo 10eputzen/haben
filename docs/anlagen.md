@@ -124,6 +124,8 @@ Ab dem Stichtag schreibt Haben den Restbuchwert über die restliche Nutzungsdaue
 
 Voll abgeschriebene Anlagen, GWG aus Vorjahren und Computer mit einjähriger Nutzungsdauer musst du nicht übernehmen.
 
+Beim Wechsel unter dem Jahr steht eine Anlage, die im Wechseljahr vor dem ersten Tag in Haben angeschafft wurde, samt Vorsteuer schon in der alten Buchhaltung. Buche sie nicht als Beleg, sondern übernimm sie einzeln, linear oder als GWG, mit dem Anschaffungstag als Stichtag und den Anschaffungskosten als Restbuchwert; Haben schreibt dann ab dem Anschaffungsmonat ab. Der CSV-Import nimmt nur Anlagen vor seinem Stichtag.
+
 **Degressive und Elektro-AfA** übernimmt Haben nur zum 01.01. eines Jahres nach der Anschaffung und nur, wenn der Restbuchwert zum eigenen Plan passt (bis 1 € Rundung je Jahr). Eine abweichende Zahl heißt meist, dass die bisherige Buchhaltung anders gerechnet oder schon zur linearen AfA gewechselt hat. Dann lehnt Haben ab und nennt den rechnerischen Wert; du übernimmst die Anlage linear mit Restbuchwert und Restnutzungsdauer, was rechtlich der Wechsel nach § 7 Abs. 3 EStG ist. Hat die bisherige Buchhaltung schon gewechselt, trägst du zusätzlich **Linear ab Jahr** ein.
 
 Mehrere Anlagen übernimmst du mit **Anlagen › CSV importieren** aus einer Liste, mit denselben Regeln und einem Stichtag für die ganze Datei ([CSV-Import](csv-import.md#anlagen)).

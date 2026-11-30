@@ -12,6 +12,11 @@ import type { SevAsset } from "./types.ts";
  * AfA und keinen Sammelposten. Den Restbuchwert zum Stichtag rechnet Haben deshalb selbst: linear und monatsgenau nach
  * § 7 Abs. 1 Satz 1 und 4 EStG, mit demselben Plan, mit dem es danach weiter abschreibt. Alles, was sich daraus nicht
  * sicher ergibt, meldet der Vorschlag, statt zu raten.
+ *
+ * Beim Wechsel mitten im Jahr kommen die Anlagen zum 01.01., die offenen Posten erst zum Stichtag danach. Was dazwischen
+ * angeschafft wurde, steht samt Beleg und Vorsteuer in sevDesk. Haben übernimmt es zum Anschaffungstag mit den vollen
+ * Kosten und schreibt ab dem Anschaffungsmonat ab, wie bei einem Zugang im Jahr (§ 7 Abs. 1 Satz 4, § 6 Abs. 2 EStG).
+ * Als Beleg in Haben gebucht, zöge es die Vorsteuer ein zweites Mal.
  */
 
 export type SevAnlageStand =
@@ -36,6 +41,8 @@ export interface SevAnlage {
   kategorie: string | null;
   /** Anlagekonto laut sevDesk, nur bei dessen eigenen Anlagekonten (Pkw, Maschine) */
   sevKonto: { SKR03: string | null; SKR04: string | null } | null;
+  /** Übernahmestichtag dieser Anlage: der 01.01. oder, im Jahr des Wechsels angeschafft, der Anschaffungstag */
+  openingDate: string;
   openingBookValue: Cents | null;
   stand: SevAnlageStand;
   /** Warum erledigt oder ausgeschlossen */
@@ -78,10 +85,11 @@ function kindOf(asset: SevAsset): { kind: AssetKind | null; ausschluss: string |
 }
 
 /**
- * Bildet eine Anlage aus sevDesk auf den Vorschlag zum Übernahmestichtag ab. `openingDate` ist der erste Tag in Haben
- * und muss ein 1. Januar sein: Nur dann ist der Restbuchwert der Buchwert am Ende des Vorjahres im linearen Plan.
+ * Bildet eine Anlage aus sevDesk auf den Vorschlag zum Übernahmestichtag ab. `openingDate` muss ein 1. Januar sein: Nur
+ * dann ist der Restbuchwert der Buchwert am Ende des Vorjahres im linearen Plan. `firstDay` ist der erste Tag in Haben,
+ * der Tag nach dem Stichtag der offenen Posten; ohne ihn gilt der Wechsel zum `openingDate`.
  */
-export function mapSevAsset(asset: SevAsset, openingDate: string): SevAnlage {
+export function mapSevAsset(asset: SevAsset, openingDate: string, firstDay: string = openingDate): SevAnlage {
   if (!openingDate.endsWith("-01-01")) throw new Error("Anlagen aus sevDesk nur zum 01.01. übernehmen");
   const acquisitionDate = lexDate(asset.acquisitionDate);
   const cost = lexToCents(sevNumber(asset.purchasePrice));
@@ -100,6 +108,7 @@ export function mapSevAsset(asset: SevAsset, openingDate: string): SevAnlage {
     kind,
     kategorie: type?.name ?? null,
     sevKonto: type && (konto(type.skr03) ?? "9999") < "1000" ? { SKR03: konto(type.skr03), SKR04: konto(type.skr04) } : null,
+    openingDate,
     openingBookValue: null,
     stand: "ausgeschlossen",
     grund: null,
@@ -113,29 +122,40 @@ export function mapSevAsset(asset: SevAsset, openingDate: string): SevAnlage {
   if (!Number.isInteger(years) || years < 0) return exclude(`Nutzungsdauer „${asset.usefulLife}“ ist keine Zahl ganzer Jahre`);
   const saleDate = lexDate(asset.saleDate);
   if (saleDate && saleDate < openingDate) return { ...base, stand: "erledigt", grund: `Am ${dayOf(saleDate)} abgegangen` };
-  if (acquisitionDate >= openingDate) return exclude("Am oder nach dem Stichtag angeschafft: als Beleg mit der Kategorie Anlagegut buchen");
+  // Ab dem ersten Tag in Haben gehört die Anschaffung in dessen Bücher, auch vor einem späteren Übernahmestichtag
+  if (acquisitionDate >= firstDay) {
+    return exclude("Am oder nach dem ersten Tag in Haben angeschafft: als Beleg mit der Kategorie Anlagegut buchen");
+  }
   if (ausschluss) return exclude(ausschluss);
 
   // In 1.0 belegt: 100 bei Nutzungsdauer über 0, 500 bei Sofortabschreibung (test-fixtures/sevdesk); mehr beschreibt sevDesk nicht
-  if (years === 0) {
-    if (status !== "500") return exclude(`Status ${status} bei Nutzungsdauer 0 ist nicht belegt`);
-    if (cost > GWG_LIMIT) return exclude("Sofort abgeschrieben, aber über 800 € netto: in sevDesk prüfen");
-    return { ...base, method: "gwg", openingBookValue: 0, stand: "erledigt", grund: "Geringwertiges Wirtschaftsgut, im Anschaffungsjahr voll abgeschrieben" };
-  }
-  if (status !== "100") return exclude(`Status ${status} bei Nutzungsdauer ${years} Jahre ist nicht belegt`);
+  if (years === 0 && status !== "500") return exclude(`Status ${status} bei Nutzungsdauer 0 ist nicht belegt`);
+  if (years === 0 && cost > GWG_LIMIT) return exclude("Sofort abgeschrieben, aber über 800 € netto: in sevDesk prüfen");
+  if (years > 0 && status !== "100") return exclude(`Status ${status} bei Nutzungsdauer ${years} Jahre ist nicht belegt`);
 
-  const usefulLifeMonths = years * 12;
-  const lastYear = Number(openingDate.slice(0, 4)) - 1;
-  const plan = depreciationSchedule({ acquisitionDate, cost, method: "linear", usefulLifeMonths }, lastYear);
-  const bookValue = plan.find((r) => r.year === lastYear)?.closing ?? 0;
-  const linear = { ...base, method: "linear" as const, usefulLifeMonths, openingBookValue: bookValue };
-  if (bookValue === 0) return { ...linear, stand: "erledigt", grund: "Am Stichtag voll abgeschrieben" };
+  const method = years === 0 ? ("gwg" as const) : ("linear" as const);
+  const usefulLifeMonths = years === 0 ? null : years * 12;
   const hinweise = [...base.hinweise];
   if (years === 1) {
     hinweise.push("Nutzungsdauer 1 Jahr: Haben schreibt wie sevDesk linear über 12 Monate ab; Computer nach BMF vom 22.02.2022 übernimmst du von Hand");
   }
   if (saleDate) hinweise.push(`In sevDesk am ${dayOf(saleDate)} verkauft: Abgang nach dem Übernehmen auf der Seite der Anlage eintragen`);
-  return { ...linear, stand: "uebernehmen", grund: null, hinweise };
+
+  // Im Jahr des Wechsels vor dem ersten Tag in Haben angeschafft: zum Anschaffungstag mit den vollen Kosten, damit der
+  // Plan wie bei einem Zugang im Jahr rechnet, linear ab dem Anschaffungsmonat, ein GWG ganz im Anschaffungsjahr
+  if (acquisitionDate >= openingDate) {
+    hinweise.unshift("Im Jahr des Wechsels angeschafft: Beleg und Vorsteuer stehen in sevDesk, Haben übernimmt die Anlage ohne Beleg zum Anschaffungstag");
+    return { ...base, method, usefulLifeMonths, openingDate: acquisitionDate, openingBookValue: cost, stand: "uebernehmen", hinweise };
+  }
+  if (method === "gwg") {
+    return { ...base, method, openingBookValue: 0, stand: "erledigt", grund: "Geringwertiges Wirtschaftsgut, im Anschaffungsjahr voll abgeschrieben" };
+  }
+  const lastYear = Number(openingDate.slice(0, 4)) - 1;
+  const plan = depreciationSchedule({ acquisitionDate, cost, method, usefulLifeMonths }, lastYear);
+  const bookValue = plan.find((r) => r.year === lastYear)?.closing ?? 0;
+  const linear = { ...base, method, usefulLifeMonths, openingBookValue: bookValue };
+  if (bookValue === 0) return { ...linear, stand: "erledigt", grund: "Am Stichtag voll abgeschrieben" };
+  return { ...linear, stand: "uebernehmen", hinweise };
 }
 
 /** Hinweis, wenn sevDesk ein anderes Anlagekonto führte als Haben für die Art nimmt */
@@ -171,7 +191,7 @@ export function numberedAssetKeys(assets: readonly { name: string; acquisitionDa
 }
 
 /** Zeile für die Übernahme mit der gewählten Art; nur für Vorschläge mit Stand „uebernehmen“ */
-export function sevAnlageRow(anlage: SevAnlage, kind: AssetKind, openingDate: string): AssetRow {
+export function sevAnlageRow(anlage: SevAnlage, kind: AssetKind): AssetRow {
   if (anlage.stand !== "uebernehmen" || !anlage.acquisitionDate || !anlage.method || anlage.openingBookValue === null) {
     throw new Error(`Anlage ${anlage.nummer} ist kein Vorschlag zum Übernehmen`);
   }
@@ -183,7 +203,7 @@ export function sevAnlageRow(anlage: SevAnlage, kind: AssetKind, openingDate: st
     cost: anlage.cost,
     usefulLifeMonths: anlage.usefulLifeMonths,
     degressiveRate: null,
-    openingDate,
+    openingDate: anlage.openingDate,
     openingBookValue: anlage.openingBookValue,
     note: sevAnlageNotiz(anlage),
   };
