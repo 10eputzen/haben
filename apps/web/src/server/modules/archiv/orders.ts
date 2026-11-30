@@ -1,12 +1,13 @@
 import { lexDate, lexToCents, type SevdeskClient, type SevOrder } from "@haben/import";
-import { and, between, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, between, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { ORDER_KINDS, orderSourceName } from "../../../lib/auftraege.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
+import { textebeneAnfrage } from "../../db/volltext.ts";
 import { UserError } from "../../errors.ts";
 import { loadFile, sha256Of, storeFile } from "../../storage.ts";
 import { storeLegacyOrder } from "./legacy-store.ts";
-
-import { ORDER_KINDS, orderSourceName } from "../../../lib/auftraege.ts";
+import { archivPdfIds } from "./search.ts";
 
 export { ORDER_KINDS, ORDER_STATUSES } from "../../../lib/auftraege.ts";
 export class OrderArchiveError extends UserError {}
@@ -85,28 +86,37 @@ export async function orderArchiveOverview() {
 }
 
 export async function listOrderDocuments(filter: { year: number; search: string; kind?: keyof typeof ORDER_KINDS }) {
+  const o = schema.legacyOrderDocuments;
   const term = filter.search.trim();
+  const anfrage = textebeneAnfrage(term);
   return db
     .select({
-      id: schema.legacyOrderDocuments.id,
-      kind: schema.legacyOrderDocuments.kind,
-      number: schema.legacyOrderDocuments.number,
-      date: schema.legacyOrderDocuments.date,
-      contactName: schema.legacyOrderDocuments.contactName,
-      status: schema.legacyOrderDocuments.status,
-      currency: schema.legacyOrderDocuments.currency,
-      gross: schema.legacyOrderDocuments.gross,
+      id: o.id,
+      kind: o.kind,
+      number: o.number,
+      date: o.date,
+      contactName: o.contactName,
+      status: o.status,
+      currency: o.currency,
+      gross: o.gross,
       files: sql<number>`(select count(*)::int from legacy_order_files f where f.order_id = legacy_order_documents.id)`,
     })
-    .from(schema.legacyOrderDocuments)
+    .from(o)
     .where(
       and(
-        between(schema.legacyOrderDocuments.date, `${filter.year}-01-01`, `${filter.year}-12-31`),
-        filter.kind ? eq(schema.legacyOrderDocuments.kind, filter.kind) : undefined,
-        term ? or(ilike(schema.legacyOrderDocuments.number, `%${term}%`), ilike(schema.legacyOrderDocuments.contactName, `%${term}%`)) : undefined,
+        between(o.date, `${filter.year}-01-01`, `${filter.year}-12-31`),
+        filter.kind ? eq(o.kind, filter.kind) : undefined,
+        term
+          ? or(
+              ilike(o.number, `%${term}%`),
+              ilike(o.contactName, `%${term}%`),
+              // Ab drei Zeichen Text auch im Text der PDFs (#2160)
+              anfrage === null ? undefined : inArray(o.id, archivPdfIds("auftrag", anfrage)),
+            )
+          : undefined,
       ),
     )
-    .orderBy(desc(schema.legacyOrderDocuments.date), desc(schema.legacyOrderDocuments.number), desc(schema.legacyOrderDocuments.id));
+    .orderBy(desc(o.date), desc(o.number), desc(o.id));
 }
 
 export async function orderDocumentDetail(id: string) {

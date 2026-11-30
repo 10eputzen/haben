@@ -3,8 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { textPdf } from "./test-text-pdf.ts";
 
-/** Textebene der PDF-Belege in `file_texts` (#2160): beim Hochladen, im Nachlauf und neben anderen Herkünften */
-describe.skipIf(!testDatabaseUrl)("Textebene der PDF-Belege (Postgres)", () => {
+/** Textebene der PDFs in `file_texts` (#2160): Belege beim Hochladen, Bestand und Umzugsarchiv im Nachlauf, neben anderen Herkünften */
+describe.skipIf(!testDatabaseUrl)("Textebene der PDFs (Postgres)", () => {
   let sql: postgres.Sql;
   let textebene: typeof import("./textebene.ts");
   let belege: typeof import("./index.ts");
@@ -25,7 +25,8 @@ describe.skipIf(!testDatabaseUrl)("Textebene der PDF-Belege (Postgres)", () => {
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate file_texts, document_splits, document_amounts, documents, audit_log, audit_chain, company cascade`;
+    await leeren(sql)`truncate file_texts, document_splits, document_amounts, documents, lexoffice_voucher_files, lexoffice_vouchers,
+      legacy_order_files, legacy_order_documents, lexoffice_imports, audit_log, audit_chain, company cascade`;
     await sql`insert into company (id, name) values (1, 'Testfirma')`;
   });
 
@@ -130,11 +131,73 @@ describe.skipIf(!testDatabaseUrl)("Textebene der PDF-Belege (Postgres)", () => {
     ]);
   });
 
+  /** Archivbeleg und Auftragsdokument aus dem Umzug mit je einer Datei im Speicher */
+  async function umzug(dateien: { pdf: Uint8Array; mimeType?: string; ziel: "beleg" | "auftrag" }[]) {
+    const [imp] = await sql`insert into lexoffice_imports (source, status, progress) values ('sevdesk', 'fertig', '{}') returning id`;
+    const [beleg] =
+      await sql`insert into lexoffice_vouchers (lexoffice_id, source, import_id, type, direction, number, date, status, contact_name, net, tax, gross, taxes, categories, raw)
+      values ('sev-1', 'sevdesk', ${imp!.id}, 'invoice', 'einnahme', 'RE-2024-1', '2024-06-01', 'paid', 'Altkunde', 1000, 190, 1190, '[]', '[]', '{}') returning id`;
+    const [auftrag] = await sql`insert into legacy_order_documents (external_id, import_id, kind, number, date, status, contact_name, currency, raw)
+      values ('order/1', ${imp!.id}, 'AN', 'AN-2024-1', '2024-05-01', '200', 'Altkunde', 'EUR', '{}') returning id`;
+    const ids: string[] = [];
+    for (const [i, { pdf, mimeType = "application/pdf", ziel }] of dateien.entries()) {
+      const sha256 = await storage.storeFile(pdf);
+      const [row] =
+        ziel === "beleg"
+          ? await sql`insert into lexoffice_voucher_files (voucher_id, role, filename, mime_type, sha256, size)
+              values (${beleg!.id}, ${mimeType === "application/pdf" ? (i === 0 ? "pdf" : "anhang") : "xml"}, ${`datei-${i}`}, ${mimeType}, ${sha256}, ${pdf.byteLength}) returning id`
+          : await sql`insert into legacy_order_files (order_id, filename, mime_type, sha256, size, origin)
+              values (${auftrag!.id}, ${`datei-${i}`}, ${mimeType}, ${sha256}, ${pdf.byteLength}, 'sevdesk') returning id`;
+      ids.push(row!.id as string);
+    }
+    return ids;
+  }
+  const archivEintraege = () =>
+    sql`select lexoffice_voucher_file_id, legacy_order_file_id, text from file_texts where document_id is null order by text nulls last`;
+
+  it("liest im Nachlauf nach den Belegen die PDFs des Umzugsarchivs, das XML einer E-Rechnung nicht", async () => {
+    const belegId = await beleg(textPdf([text("Beleg")]));
+    const [archivPdf, archivAnhang, , auftragsPdf] = await umzug([
+      { pdf: textPdf([text("Archivbeleg")]), ziel: "beleg" },
+      { pdf: textPdf([text("Anhang")]), ziel: "beleg" },
+      { pdf: new TextEncoder().encode("<Invoice/>"), mimeType: "application/xml", ziel: "beleg" },
+      { pdf: textPdf([text("Angebot")]), ziel: "auftrag" },
+    ]);
+
+    // Ein Stapel von zwei: der Beleg zuerst, dann eine Datei des Archivs
+    expect(await textebene.runDueTextebene(undefined, { jeLauf: 2, dauerMs: 60_000 })).toEqual({ ausgelesen: 2, ohneDatei: 0, ohneWerkzeug: false });
+    expect((await eintraege()).map((eintrag) => eintrag.document_id)).toContain(belegId);
+    expect(await textebene.runDueTextebene()).toEqual({ ausgelesen: 2, ohneDatei: 0, ohneWerkzeug: false });
+    expect(await archivEintraege()).toEqual(
+      expect.arrayContaining([
+        { lexoffice_voucher_file_id: archivPdf, legacy_order_file_id: null, text: text("Archivbeleg") },
+        { lexoffice_voucher_file_id: archivAnhang, legacy_order_file_id: null, text: text("Anhang") },
+        { lexoffice_voucher_file_id: null, legacy_order_file_id: auftragsPdf, text: text("Angebot") },
+      ]),
+    );
+    expect(await archivEintraege()).toHaveLength(3);
+    expect(await textebene.runDueTextebene()).toEqual({ ausgelesen: 0, ohneDatei: 0, ohneWerkzeug: false });
+  });
+
+  it("Text aus der Textebene geht auch bei Archivdateien einer anderen Herkunft vor", async () => {
+    const [archivPdf] = await umzug([{ pdf: textPdf([text("Archiv")]), ziel: "beleg" }]);
+    await sql`insert into file_texts (lexoffice_voucher_file_id, source, text) values (${archivPdf!}, 'ki-auslesung', 'Text der KI')`;
+    await textebene.textebeneAuslesen(archivPdf!, new Uint8Array(), gelesen(null), "archivbeleg");
+    expect(await archivEintraege()).toEqual([{ lexoffice_voucher_file_id: archivPdf, legacy_order_file_id: null, text: "Text der KI" }]);
+    await textebene.textebeneAuslesen(archivPdf!, new Uint8Array(), gelesen(text("Textebene")), "archivbeleg");
+    expect(await archivEintraege()).toEqual([{ lexoffice_voucher_file_id: archivPdf, legacy_order_file_id: null, text: text("Textebene") }]);
+  });
+
   it("löscht den Text mit dem Beleg; genau eine Quelle ist Pflicht", async () => {
     const id = await beleg(textPdf([text("Weg")]));
     await textebene.runDueTextebene();
     await belege.deleteDocument("test-user", id);
     expect(await eintraege()).toEqual([]);
     await expect(sql`insert into file_texts (source, text) values ('pdf-textebene', 'ohne Quelle')`).rejects.toThrow(/file_texts_eine_quelle/);
+    const [archivPdf] = await umzug([{ pdf: textPdf([text("Archiv")]), ziel: "beleg" }]);
+    const zweiter = await beleg(textPdf([text("Zweiter")]));
+    await expect(
+      sql`insert into file_texts (document_id, lexoffice_voucher_file_id, source, text) values (${zweiter}, ${archivPdf!}, 'pdf-textebene', 'zwei Quellen')`,
+    ).rejects.toThrow(/file_texts_eine_quelle/);
   });
 });

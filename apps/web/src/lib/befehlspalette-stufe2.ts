@@ -261,7 +261,7 @@ function buildTaxAndArchiveSections(remote: CommandPaletteResult): PaletteSectio
         id: `archive-${a.target}-${a.id}`,
         kind: "link",
         title: a.number || a.contactName || "Archivbeleg",
-        meta: [a.contactName, formatDate(a.date), "Archiv"].filter(Boolean).join(" · "),
+        meta: [a.contactName, formatDate(a.date), a.fundstelle, "Archiv"].filter(Boolean).join(" · "),
         amount: a.gross === null ? undefined : formatEuro(a.gross),
         icon: "receipt",
         to: a.target === "auftrag" ? "/archiv/auftrag/$id" : "/archiv/beleg/$id",

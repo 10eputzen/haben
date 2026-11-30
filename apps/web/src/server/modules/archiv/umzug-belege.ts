@@ -1,21 +1,34 @@
-import { accountingTypeKinds, accountingTypeUnclear } from "../auswertungen/index.ts";
-import { ohneSevdeskExportBelegbildSql } from "./sevdesk-export-abgleich.ts";
-import { truncatedNumberMatches } from "./datev-belegnummer.ts";
-import { effectivePayment, paymentHistoryIssue, visiblePayment } from "../auswertungen/index.ts";
-import { accountingTypeDecidable, accountingTypeIssue } from "./sevdesk-kontoart.ts";
-import { effectiveAmount, effectiveContactName, effectiveDirection, effectiveTaxes, effectiveType } from "../auswertungen/index.ts";
 import { eq, sql } from "drizzle-orm";
-import { loadSevdeskAccountCategories, sevdeskCategories, sevdeskPositionAccounts } from "./sevdesk-kategorie.ts";
 import { db, schema } from "../../db/index.ts";
 import type { LegacyFileState, LegacySource } from "../../db/schema.ts";
-import { legacyDunningsFor } from "./mahnungen-archiv.ts";
+import { textebeneAnfrage } from "../../db/volltext.ts";
+import {
+  accountingTypeKinds,
+  accountingTypeUnclear,
+  effectiveAmount,
+  effectiveContactName,
+  effectiveDirection,
+  effectivePayment,
+  effectiveTaxes,
+  effectiveType,
+  paymentHistoryIssue,
+  visiblePayment,
+} from "../auswertungen/index.ts";
 import { latestFileStateSql, legacyFileStatus, legacyVoucherFileState, OPEN_FILE_STATUSES } from "./dateistand.ts";
+import { truncatedNumberMatches } from "./datev-belegnummer.ts";
+import { legacyDunningsFor } from "./mahnungen-archiv.ts";
+import { archivPdfIds } from "./search.ts";
+import { ohneSevdeskExportBelegbildSql } from "./sevdesk-export-abgleich.ts";
+import { loadSevdeskAccountCategories, sevdeskCategories, sevdeskPositionAccounts } from "./sevdesk-kategorie.ts";
+import { accountingTypeDecidable, accountingTypeIssue } from "./sevdesk-kontoart.ts";
 
 /** Buchung ohne Beleg aus der Sicherung der Web-Oberfläche: hat keine Datei und braucht keine */
 export const WITHOUT_RECEIPT = sql<boolean>`coalesce((lexoffice_vouchers.raw->>'ohneBeleg')::boolean, false)`;
 
 export async function listLegacyVouchers(filter: { year: number; direction: "alle" | "einnahme" | "ausgabe"; search: string; ohneDatei: boolean }) {
   const term = filter.search.trim() ? `%${filter.search.trim()}%` : null;
+  // Ab drei Zeichen Text auch im Text der PDFs (#2160)
+  const anfrage = textebeneAnfrage(filter.search);
   const hatDatei = sql`exists (select 1 from lexoffice_voucher_files f where f.voucher_id = v.id)`;
   const rows = await db.execute<{
     id: string;
@@ -40,7 +53,7 @@ export async function listLegacyVouchers(filter: { year: number; direction: "all
     from lexoffice_vouchers v
     where v.date between ${`${filter.year}-01-01`} and ${`${filter.year}-12-31`}
       ${filter.direction === "alle" ? sql`` : sql`and ${effectiveDirection("v")} = ${filter.direction}`}
-      ${term ? sql`and (v.number ilike ${term} or ${effectiveContactName("v")} ilike ${term} or v.remark ilike ${term})` : sql``}
+      ${term ? sql`and (v.number ilike ${term} or ${effectiveContactName("v")} ilike ${term} or v.remark ilike ${term}${anfrage === null ? sql`` : sql` or v.id in (${archivPdfIds("beleg", anfrage)})`})` : sql``}
       ${
         // Vorauswahl vor dem Limit; welcher Stand offen ist, entscheidet legacyFileStatus unten
         filter.ohneDatei

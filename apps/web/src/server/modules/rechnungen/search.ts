@@ -21,7 +21,8 @@ const fundstelleAus = (fund: Fundstelle | null, query: Lookup) => (fund && typeo
 
 /**
  * Rechnungen für die Befehlspalette (#617) mit Status wie in der Rechnungsliste und der letzten Mahnung; ab drei Zeichen
- * Text auch nach Positionen, Einleitung, Hinweis und Lieferscheinnummer (#2075)
+ * Text auch nach Positionen, Einleitung, Hinweis und Lieferscheinnummer (#2075) und dem Original-PDF übernommener
+ * Rechnungen (#2160)
  */
 function invoicesPart(query: Lookup, { includeDrafts }: { includeDrafts: boolean }, limit: number) {
   const invoices = schema.invoices;
@@ -48,12 +49,12 @@ function invoicesPart(query: Lookup, { includeDrafts }: { includeDrafts: boolean
             .select({ id: invoices.id })
             .from(invoices)
             .where(inArray(invoices.contactId, kontaktIds(pattern))),
-          ...(muster !== null ? invoiceTextIds(muster) : []),
+          ...(muster !== null && typeof query === "string" ? invoiceTextIds(muster, query) : []),
         ])
       : eq(invoices.id, query.id),
   );
   return searchPart(
-    { ...invoiceListFields, fundstelle: fundstelleFeld(kurz, muster, invoiceFundstelle) },
+    { ...invoiceListFields, fundstelle: fundstelleFeld(kurz, muster, invoiceFundstelle(typeof query === "string" ? query : "")) },
     (fields) => invoiceListQuery(fields, filter, db, typeof query === "string" ? numberRank(invoices.number, query) : undefined).limit(limit + 1),
     async (rows) => {
       // invoiceListQuery kennt nur die Spalten der Liste; die Fundstelle kommt in derselben Zeile mit

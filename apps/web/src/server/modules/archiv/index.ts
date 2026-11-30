@@ -19,7 +19,7 @@ export {
   type ArchiveKind,
 } from "./archive.ts";
 export { datevAbschluss, type DatevAbschluss, type DatevVortrag } from "./datev-abschluss.ts";
-export { searchArchive, type ArchiveHit } from "./search.ts";
+export { archivSearchParts, searchArchive, type ArchiveHit } from "./search.ts";
 export { exportFilename, exportYear, exportYears } from "./export.ts";
 export { toReadableStream } from "./export-zip.ts";
 export { openItemsOverview, openLegacyItems, takeOverAll, takeOverLegacyItem } from "./legacy-open.ts";

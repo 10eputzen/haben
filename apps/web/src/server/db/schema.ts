@@ -2628,7 +2628,7 @@ export const documentSplits = pgTable(
 /**
  * Ausgelesener Text von Dateien für die Suche (#2160, docs/adr/suche-pdf-text.md). Abgeleitet und neu erzeugbar, deshalb
  * außerhalb jedes Siegels. Je Quelle eine Spalte mit Fremdschlüssel, genau eine gesetzt: Mit der Datei geht auch ihr
- * Text, gefunden wird nichts Verwaistes. Heute nur Belege; Umzugsarchiv und Originale übernommener Rechnungen folgen.
+ * Text, gefunden wird nichts Verwaistes. Quellen sind Belege und die Dateien des Umzugsarchivs.
  */
 export const fileTexts = pgTable(
   "file_texts",
@@ -2637,6 +2637,14 @@ export const fileTexts = pgTable(
     documentId: uuid("document_id")
       .unique()
       .references(() => documents.id, { onDelete: "cascade" }),
+    /** Datei eines Belegs aus dem Umzug, auch das Original-PDF einer daraus übernommenen Rechnung */
+    lexofficeVoucherFileId: uuid("lexoffice_voucher_file_id")
+      .unique()
+      .references(() => lexofficeVoucherFiles.id, { onDelete: "cascade" }),
+    /** Datei eines Auftragsdokuments aus dem Umzug */
+    legacyOrderFileId: uuid("legacy_order_file_id")
+      .unique()
+      .references(() => legacyOrderFiles.id, { onDelete: "cascade" }),
     /**
      * Herkunft des Texts, eine offene Liste (`HERKUNFT_TEXTEBENE`, später etwa die KI-Auslesung): Eine neue Herkunft
      * braucht keine Migration bestehender Einträge
@@ -2651,7 +2659,7 @@ export const fileTexts = pgTable(
   },
   (t) => [
     index("file_texts_text_tsv_idx").using("gin", textebeneVektor(t.text)),
-    check("file_texts_eine_quelle", sql`num_nonnulls(${t.documentId}) = 1`),
+    check("file_texts_eine_quelle", sql`num_nonnulls(${t.documentId}, ${t.lexofficeVoucherFileId}, ${t.legacyOrderFileId}) = 1`),
     check("file_texts_source", sql`${t.source} <> ''`),
   ],
 );

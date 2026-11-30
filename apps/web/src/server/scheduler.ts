@@ -218,11 +218,11 @@ const JOBS: ScheduledJob[] = [
   {
     // Zuletzt: Nach einem Umzug mit vielen PDFs liest der erste Lauf bis zu zehn Minuten, die übrigen Jobs warten nicht darauf
     task: "document_texts",
-    label: "Textebene der Belege",
+    label: "Textebene der PDFs",
     run: async () => {
       const result = await runDueTextebene();
-      if (result.ausgelesen > 0) console.log(`Textebene der Belege: ${result.ausgelesen} PDFs für die Suche ausgelesen`);
-      if (result.ohneWerkzeug) console.warn("Textebene der Belege: pdftotext fehlt (poppler-utils), nichts ausgelesen");
+      if (result.ausgelesen > 0) console.log(`Textebene der PDFs: ${result.ausgelesen} PDFs für die Suche ausgelesen`);
+      if (result.ohneWerkzeug) console.warn("Textebene der PDFs: pdftotext fehlt (poppler-utils), nichts ausgelesen");
       return !result.ohneWerkzeug;
     },
   },

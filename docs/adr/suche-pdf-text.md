@@ -1,13 +1,13 @@
 ---
 title: "Entscheidung: Text im PDF mit tsvector suchen"
 description: >-
-  Entscheidung zu #2160: Die Textebene der PDF-Belege sucht Wortanfänge über einen tsvector-Index statt über Trigramme;
+  Entscheidung zu #2160: Die Textebene der PDFs sucht Wortanfänge über einen tsvector-Index statt über Trigramme;
   Vergleich mit 20.000 Belegen, Tabelle für ausgelesenen Text und Grenzen.
 ---
 
 # Entscheidung: Text im PDF mit `tsvector` suchen
 
-**Status:** umgesetzt mit dem Pull Request zu [#2160](https://github.com/Speicherstadt/haben/issues/2160).
+**Status:** umgesetzt mit den Pull Requests zu [#2160](https://github.com/Speicherstadt/haben/issues/2160): Belege in [#2241](https://github.com/Speicherstadt/haben/pull/2241), danach Umzugsarchiv und übernommene Rechnungen.
 **Bezug:** [Die Suche bleibt in PostgreSQL](suche-postgres.md), [Suchen](../suche.md#was-sie-findet), [#2075](https://github.com/Speicherstadt/haben/issues/2075) (Positionen und Texte).
 
 **Anlass:** Positionen und Freitexte durchsucht Haben mit Trigrammen und `ilike`, also auch mitten im Wort. Die Textebene eines PDFs ist viel länger, oft mehrere Kilobyte, und häufige Wörter wie „Rechnung“ oder „GmbH“ stehen in fast jedem Beleg.
@@ -17,7 +17,7 @@ description: >-
 - **Wortanfänge über `tsvector`.** Ein GIN-Index über `to_tsvector('simple', …)` des Texts ohne Akzent (`haben_unaccent`) und mit Leerzeichen statt Satzzeichen. Jedes eingegebene Wort muss als Wortanfang vorkommen, in beliebiger Reihenfolge (`'lindenhof':* & 'hausmeister':*`). `simple` ohne Stammformen lässt Namen und Nummern, wie sie stehen. Ohne die Satzzeichen zerlegt der Parser „RE-2026-0815“ in `re`, `2026` und `-0815` und „4711/2026“ oder eine E-Mail-Adresse in ein einziges Wort; so passten Nummern nicht zu den Wörtern der Eingabe. Die Ausdrücke stehen einmal in `server/db/volltext.ts` für Schema und Abfrage.
 - **Keine Trigramme:** Bei einem Wort in vielen Belegen prüft PostgreSQL jeden Treffer am Text nach (`ilike`), bei 20.000 Belegen Hunderte Millisekunden.
 - **Keine Phrase (`<->`):** Für die Reihenfolge braucht PostgreSQL die Lage der Wörter. Der Ausdrucksindex hat sie nicht, also zerlegt PostgreSQL jeden Kandidaten neu, bis zu Sekunden. Eine gespeicherte `tsvector`-Spalte hätte sie, stünde aber mit dem ganzen Text ein zweites Mal im Audit-Log.
-- **Eigene Tabelle `file_texts`** statt einer Spalte an `documents`: Der Text ist abgeleitet und neu erzeugbar, gehört also in kein Siegel. Je Quelle eine Spalte mit Fremdschlüssel und `on delete cascade`, genau eine gesetzt: Mit einem gelöschten Beleg geht sein Text, gefunden wird nichts Verwaistes. Die Herkunft (`source`) ist eine offene Liste; eine spätere wie die KI-Auslesung braucht keine Migration bestehender Einträge. Text aus der Textebene geht vor, ein Scan ohne Textebene bekommt einen Eintrag ohne Text, den eine andere Herkunft füllen darf.
+- **Eigene Tabelle `file_texts`** statt einer Spalte an `documents`: Der Text ist abgeleitet und neu erzeugbar, gehört also in kein Siegel. Je Quelle eine Spalte mit Fremdschlüssel und `on delete cascade`, genau eine gesetzt: Mit einem gelöschten Beleg geht sein Text, gefunden wird nichts Verwaistes. Eine übernommene Rechnung hat keinen eigenen Eintrag: Ihr Original-PDF ist eine Datei des Archivbelegs, aus dem sie entstand. Die Herkunft (`source`) ist eine offene Liste; eine spätere wie die KI-Auslesung braucht keine Migration bestehender Einträge. Text aus der Textebene geht vor, ein Scan ohne Textebene bekommt einen Eintrag ohne Text, den eine andere Herkunft füllen darf.
 - **Grenzen:** höchstens 50 Seiten und 1 MB Text je Datei. Ausgelesen wird nur lokal mit `pdftotext`, beim Hochladen und für den Bestand im Job `document_texts`, je Lauf höchstens 500 Belege oder zehn Minuten.
 
 **Vergleich** mit 20.000 Belegen zu je rund 450 Wörtern (gut 3 KB), jedes dritte selten wie ein Name oder eine Nummer, die Datenbank auf 2 CPUs. p95 in ms für die Ids der neuesten sechs Treffer, je Eingabe 20 Läufe; die letzte Spalte mit dem Ausdruck ohne Satzzeichen, wie er jetzt im Index steht:
