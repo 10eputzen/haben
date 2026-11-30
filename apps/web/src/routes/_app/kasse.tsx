@@ -22,6 +22,7 @@ import { CashInvoiceFields } from "../../components/CashInvoiceFields.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import type { Notice } from "../../lib/use-action.ts";
 import { kindHint, type Mode } from "./-kasse-hinweis.ts";
+import { KassenzeileText } from "./-kasse-zeile.tsx";
 import { createCashEntryFn, createCashIncomeFn, createCashInvoiceEntryFn, getCashBook, reverseCashEntryFn } from "../../server/functions/cash.ts";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Field } from "../../components/Field.tsx";
@@ -230,6 +231,7 @@ function CashForm({ data, onNotice }: { data: Data; onNotice: (n: Notice) => voi
 }
 
 function CashList({ data, onNotice }: { data: Data; onNotice: (n: Notice) => void }) {
+  const rolle = Route.useRouteContext().user.role;
   const router = useRouter();
   const reverse = useServerFn(reverseCashEntryFn);
   const [confirming, setConfirming] = useState<(typeof data.entries)[number] | null>(null);
@@ -284,17 +286,7 @@ function CashList({ data, onNotice }: { data: Data; onNotice: (n: Notice) => voi
               <div className="mono small muted">{e.number}</div>
               <div className="small muted">{formatDate(e.date)}</div>
               <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                {e.documentId ? (
-                  <Link to="/belege/$id" params={{ id: e.documentId }}>
-                    {e.text}
-                  </Link>
-                ) : e.invoiceId ? (
-                  <Link to="/rechnungen/$id" params={{ id: e.invoiceId }}>
-                    {e.text}
-                  </Link>
-                ) : (
-                  e.text
-                )}
+                <KassenzeileText zeile={e} rolle={rolle} />
                 <span className="small muted" style={{ display: "block" }}>
                   {cashEntryLabel(e.kind, data.rechtsform)}
                   {e.invoiceNumber && ` ${e.invoiceNumber}`}

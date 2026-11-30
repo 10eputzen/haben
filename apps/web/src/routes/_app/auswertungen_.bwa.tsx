@@ -20,15 +20,15 @@ import { BwaUnvollstaendig } from "../../components/BwaUnvollstaendig.tsx";
 import { BwaWarum } from "../../components/BwaWarum.tsx";
 import { Field } from "../../components/Field.tsx";
 import { Icon } from "../../components/Icon.tsx";
-import { JOURNAL_SOURCE, ZEITRAEUME } from "../../components/Ledger.tsx";
+import { ZEITRAEUME } from "../../components/Ledger.tsx";
 import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { formatDate } from "../../lib/format.ts";
-import { siehtSeite } from "../../lib/rollen.ts";
 import { artZuCode, codeZuArt, ERSTES_JAHR, LETZTES_JAHR, naheJahre, zeitraumSchritt } from "../../lib/jahre.ts";
 import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
 import { getBwa, getBwaKonten, getBwaWarum, getBwaZeile } from "../../server/functions/bwa.ts";
-import type { BwaGruppe, BwaVorgang } from "../../server/modules/auswertungen/index.ts";
+import type { BwaGruppe } from "../../server/modules/auswertungen/index.ts";
 import styles from "../../styles/auswertungen.css?url";
+import { BwaVorgangLink } from "./-bwa-vorgang.tsx";
 
 /*
  * BWA (#1380): Einnahmen-Ausgaben-BWA (Form 43) nach Zufluss und Abfluss für Einzelunternehmen, Kurzfristige
@@ -266,37 +266,6 @@ function FreierZeitraum({ zeitraum, onChange }: { zeitraum: Zeitraum; onChange: 
   );
 }
 
-/**
- * Wohin ein Vorgang führt: zur Rechnung, zum Beleg, sonst (Lohn- und Umsatzsteuerzahlungen) zur Buchung im Kontenblatt, an
- * ihrem Tag und dort markiert (#1635). Ohne Konto oder ohne Recht auf das Kontenblatt nur die Herkunft.
- */
-function VorgangLink({ v, rolle }: { v: BwaVorgang; rolle: string }) {
-  if (v.rechnungId)
-    return (
-      <Link to="/rechnungen/$id" params={{ id: v.rechnungId }}>
-        Rechnung {v.text}
-      </Link>
-    );
-  if (v.belegId)
-    return (
-      <Link to="/belege/$id" params={{ id: v.belegId }}>
-        Beleg {v.text}
-      </Link>
-    );
-  const herkunft = JOURNAL_SOURCE[v.sourceType as keyof typeof JOURNAL_SOURCE] ?? v.sourceType;
-  if (!v.konto || !siehtSeite(rolle, `/konten/${v.konto}`)) return <>{herkunft}</>;
-  return (
-    <Link
-      to="/konten/$konto"
-      params={{ konto: v.konto }}
-      search={{ jahr: Number(v.buchungsdatum.slice(0, 4)), von: v.buchungsdatum, bis: v.buchungsdatum }}
-      hash={`buchung-${v.buchungId}`}
-    >
-      {`${herkunft} · Konto\u00a0${v.konto}`}
-    </Link>
-  );
-}
-
 function ZeileDetails({ titel, jahr, gruppen, rolle, children }: { titel: string; jahr: number; gruppen: BwaGruppe[]; rolle: string; children?: ReactNode }) {
   return (
     <section className="card bwa-details" id="details" aria-labelledby="details-titel">
@@ -330,7 +299,7 @@ function ZeileDetails({ titel, jahr, gruppen, rolle, children }: { titel: string
               <tr key={`${v.sourceId}-${i}`}>
                 <td>{formatDate(v.datum)}</td>
                 <td>
-                  <VorgangLink v={v} rolle={rolle} />
+                  <BwaVorgangLink v={v} rolle={rolle} />
                 </td>
                 <td className="num">{formatEuro(v.betrag)}</td>
               </tr>
