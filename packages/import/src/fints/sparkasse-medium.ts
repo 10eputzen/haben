@@ -1,7 +1,8 @@
 import { type ClientResponse, FinTSClient, FinTSConfig } from "lib-fints";
 
 /**
- * Sparkasse KölnBonn, pushTAN 2.0 (923): Die Bank lehnte die Anmeldung ohne Medium mit
+ * Sparkassen, pushTAN 2.0 (923): Zuerst bei der Sparkasse KölnBonn (#1583), dann bei einer bayerischen
+ * Sparkasse (#1587) lehnte die Bank die Anmeldung ohne Medium mit
  * 9955 / MBV07390100255 ab und akzeptierte „Alle Geräte“. Das ist eine beobachtete Bankbesonderheit,
  * keine allgemeine Bedeutung von 9955 (DK: Ein-Schritt-TAN-Verfahren nicht zugelassen).
  * lib-fints 1.5.3 setzt sonst „default“ und übernimmt BPD aus abgelehnten Antworten nicht:
@@ -13,9 +14,12 @@ const MEDIUM = "Alle Geräte";
 const ZULAESSIGE_FEHLER = new Set([9050, 9800, 9955]);
 const ZUGANG_GESPERRT = new Set([3931, 3938]);
 
+// Alle Sparkassen laufen über die FI-Hosts banking-*.s-fints-pt-*.de, jede mit eigener BLZ.
+const SPARKASSEN_HOST = /^banking-[a-z0-9]+\.s-fints-pt-[a-z0-9]+\.de$/;
+
 function bekannteBank(config: FinTSConfig): boolean {
   const url = URL.parse(config.bankingUrl);
-  return config.bankId === "37050198" && url?.protocol === "https:" && url.hostname === "banking-rl7.s-fints-pt-rl.de";
+  return url?.protocol === "https:" && SPARKASSEN_HOST.test(url.hostname);
 }
 
 function unbekanntesMedium(client: FinTSClient, response: ClientResponse): boolean {
