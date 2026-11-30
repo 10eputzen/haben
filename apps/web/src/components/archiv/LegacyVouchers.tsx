@@ -78,7 +78,7 @@ export function LegacyVouchers({ year, years, rows, search }: { year: number; ye
           Keine Belege für diese Auswahl.
         </p>
       ) : (
-        <div className="table">
+        <div className="table archive-grid">
           <div className="table-row head legacy-cols">
             <div>Datum</div>
             <div>Nummer</div>

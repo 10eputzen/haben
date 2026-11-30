@@ -21,10 +21,32 @@
 .data-table a { color: var(--accent-ink); }
 .archive-fingerprint { overflow-wrap: anywhere; }
 .archive-proof { white-space: pre-wrap; overflow-wrap: anywhere; }
-.legacy-cols { grid-template-columns: 96px 140px minmax(0, 1fr) 110px 110px 112px; }
-/* Markierung einer Zeile unter Kontakt und Art, am Handy über die ganze Zeile: ab Kontakt wäre sie bei 320 px zu breit (LegacyVouchers.tsx) */
-.legacy-flag { grid-column: 3 / 4; margin-top: -8px; padding-bottom: 10px; }
-.archive-file-cols { grid-template-columns: 60px 170px minmax(0, 1fr) 90px 150px; }
+/*
+ * Die Raster der Archivlisten richten sich nach der Breite der Tabelle, nicht des Fensters: Ab 861 px steht die Seitenleiste
+ * daneben, die Arbeitsfläche ist dann schmaler als am Handy. Mit dem Fenster als Maß hatte „Kontakt · Art“ zwischen 761 und
+ * 1100 px keinen Platz mehr (0 px) und die letzte Spalte ragte aus der Karte.
+ */
+.archive-grid { container-type: inline-size; }
+/* Volle Liste ab 820 px Tabelle: feste Spalten 568 px, Abstände und Innenrand 84 px, bleiben für Kontakt und Art mindestens 160 px */
+.legacy-cols { grid-template-columns: 96px 140px minmax(160px, 1fr) 110px 110px 112px; }
+/* Markierung einer Zeile ab Kontakt und Art bis zum Ende (in Kontakt allein ist sie bei 160 px abgeschnitten), am Handy über die ganze Zeile: ab Kontakt wäre sie bei 320 px zu breit (LegacyVouchers.tsx) */
+.legacy-flag { grid-column: 3 / -1; margin-top: -8px; padding-bottom: 10px; }
+.archive-file-cols { grid-template-columns: 60px 170px minmax(160px, 1fr) 90px 150px; }
+/* Dazwischen ohne Nummer und Brutto, Netto und Dateien bleiben; ab 500 px Tabelle mit mindestens 120 px für Kontakt und Art */
+@container (max-width: 819px) {
+  .legacy-cols { grid-template-columns: 96px minmax(120px, 1fr) 110px 112px; }
+  .legacy-cols > :nth-child(2), .legacy-cols > :nth-child(5) { display: none; }
+  .legacy-flag { grid-column: 2 / -1; }
+}
+@container (max-width: 719px) {
+  .archive-file-cols { grid-template-columns: 50px minmax(0, 1fr) 80px; }
+  .archive-file-cols > :nth-child(2), .archive-file-cols > :nth-child(5) { display: none; }
+}
+@container (max-width: 499px) {
+  .legacy-cols { grid-template-columns: 84px minmax(0, 1fr) 100px; }
+  .legacy-cols > :nth-child(6) { display: none; }
+  .legacy-flag { grid-column: 1 / -1; }
+}
 .archive-filter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .year-block { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .year-block details { min-width: 0; }
@@ -33,11 +55,6 @@
   .checks li { grid-template-columns: 22px minmax(0, 1fr); }
   .checks li > :last-child { grid-column: 2; text-align: left; }
   .upload-row { grid-template-columns: minmax(0, 1fr); }
-  .legacy-cols { grid-template-columns: 84px minmax(0, 1fr) 100px; }
-  .legacy-cols > :nth-child(2), .legacy-cols > :nth-child(5), .legacy-cols > :nth-child(6) { display: none; }
-  .legacy-flag { grid-column: 1 / -1; }
-  .archive-file-cols { grid-template-columns: 50px minmax(0, 1fr) 80px; }
-  .archive-file-cols > :nth-child(2), .archive-file-cols > :nth-child(5) { display: none; }
 }
 
 /* Kennzahlen einer archivierten Voranmeldung (LegacyVatReports.tsx) */

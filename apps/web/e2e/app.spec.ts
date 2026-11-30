@@ -1352,10 +1352,25 @@ test("sevDesk-Gutschrift auf Buchungskonto: Ausgabe-Gutschrift, Hinweis „Buchu
     const axePage = await context.newPage();
     // 320 px ist die schmalste Breite nach WCAG 1.4.10, wie in barrierefreiheit.spec.ts
     for (const url of ["/archiv?ansicht=belege&jahr=2019", page.url()])
-      for (const width of [1440, 390, 320]) {
+      for (const width of [1440, 1000, 900, 800, 390, 320]) {
         await axePage.setViewportSize({ width, height: 900 });
         await axePage.goto(new URL(url, page.url()).toString());
         await axePage.waitForLoadState("networkidle");
+        // Das Raster richtet sich nach der Tabelle, nicht dem Fenster: Neben der Seitenleiste hatte „Kontakt · Art“ 0 px
+        // und die letzte Spalte ragte aus der Karte
+        if (url.startsWith("/archiv?") && width >= 800) {
+          // Unter 820 px Tabelle fehlt die Nummer wie am Handy, die Zeile mit der Markierung ist GS-E2E-2
+          const breiten = await axePage.locator("a.table-row", { hasText: "Buchungskonto nicht erkannt" }).evaluate((row) => {
+            const kontakt = [...row.children].find((cell) => cell.textContent?.includes("Erfundene Agentur"))!;
+            const zellen = [...row.children].filter((cell) => getComputedStyle(cell).display !== "none");
+            return {
+              kontakt: kontakt.getBoundingClientRect().width,
+              ueberstand: Math.max(...zellen.map((cell) => cell.getBoundingClientRect().right)) - row.getBoundingClientRect().right,
+            };
+          });
+          expect(breiten.kontakt, `Kontakt · Art bei ${width} px`).toBeGreaterThanOrEqual(120);
+          expect(breiten.ueberstand, `keine Spalte ragt aus der Zeile bei ${width} px`).toBeLessThanOrEqual(0.5);
+        }
         // Die Markierung steht ganz in ihrer Spalte, auch am Handy, wo Kontakt und Art schmal sind
         if (url.startsWith("/archiv?"))
           expect(
@@ -1414,6 +1429,42 @@ test("sevDesk-Gutschrift auf Buchungskonto: Ausgabe-Gutschrift, Hinweis „Buchu
         await tx`delete from lexoffice_vouchers where import_id = ${runId}`;
         await tx`delete from lexoffice_imports where id = ${runId}`;
       });
+    await sql.end();
+  }
+});
+
+// Archiv › Dateien: Das Raster richtet sich nach der Tabelle wie bei den Belegen; neben der Seitenleiste hatte „Datei“ nur
+// wenige Pixel. Die Datei wird danach an den Triggern vorbei entfernt wie die Daten der sevDesk-Tests.
+test("Archiv › Dateien: Spalte „Datei“ neben der Seitenleiste breit genug", async () => {
+  const sql = postgres(databaseUrlFuer(), { max: 1 });
+  const sha256 = "e2".repeat(32);
+  try {
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e', true)`;
+      await tx`insert into archive_files (kind, year, filename, sha256, mime_type, size)
+        values ('sonstiges', 2019, 'Erfundener-Jahresabschluss-2019.pdf', ${sha256}, 'application/pdf', 182400)`;
+    });
+    const vorher = page.viewportSize();
+    for (const width of [1440, 1000, 900, 800]) {
+      await page.setViewportSize({ width, height: 900 });
+      await go("/archiv?ansicht=dateien");
+      const breiten = await page.locator(".table-row", { hasText: "Erfundener-Jahresabschluss-2019.pdf" }).evaluate((row) => {
+        const datei = [...row.children].find((cell) => cell.textContent?.includes("Erfundener-Jahresabschluss"))!;
+        const zellen = [...row.children].filter((cell) => getComputedStyle(cell).display !== "none");
+        return {
+          datei: datei.getBoundingClientRect().width,
+          ueberstand: Math.max(...zellen.map((cell) => cell.getBoundingClientRect().right)) - row.getBoundingClientRect().right,
+        };
+      });
+      expect(breiten.datei, `Datei bei ${width} px`).toBeGreaterThanOrEqual(120);
+      expect(breiten.ueberstand, `keine Spalte ragt aus der Zeile bei ${width} px`).toBeLessThanOrEqual(0.5);
+    }
+    if (vorher) await page.setViewportSize(vorher);
+  } finally {
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`delete from archive_files where sha256 = ${sha256}`;
+    });
     await sql.end();
   }
 });

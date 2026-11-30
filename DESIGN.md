@@ -354,6 +354,8 @@ Barrierefrei und per Tastatur bedienbar: echte Knöpfe und Links, ein Label für
 
 Breite Tabellen (`.report-table`, `.data-table`) scrollen am Handy in genau einem Rahmen, der den Fokus annimmt, sobald er scrollt; dann erreichen die Pfeiltasten die letzte Spalte (WCAG 2.1.1). Das ist `ScrollTable` statt `<table>` oder eine `ScrollBox` um die Tabelle (`components/ScrollTable.tsx`), die zugleich den Bereich benennt; in der `ScrollBox` scrollt nur der Rahmen, nie die Tabelle darin. Eine `.data-table` scrollt nicht selbst und steht deshalb immer in einer `ScrollBox`. Ausgenommen sind Tabellen mit `stack-table`, die am Handy zu Karten werden. Eine breite Tabelle ohne `ScrollTable` oder `ScrollBox`, eine `.data-table` als `ScrollTable` und ein eigenes `.table-scroll` meldet `bun run lint`.
 
+Listen aus Zeilen im Raster (`.table-row` mit festen Spalten) schalten nach der Breite ihrer Tabelle um, nicht nach dem Fenster (`container-type: inline-size` und `@container`, etwa die Archivlisten in `styles/archiv.css`): Ab 861 px steht die Seitenleiste daneben, die Arbeitsfläche ist dann schmaler als bei 760 px. Die Spalte mit dem Namen hat eine Mindestbreite (`minmax(…)`); passt sie nicht, fallen Spalten stufenweise weg, bis das Raster des Handys gilt.
+
 ## Bekannte Abweichungen
 
 Der Code hält diese Regeln noch nicht überall ein. Neuer Code hält sich an die Regel.

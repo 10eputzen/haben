@@ -14,7 +14,7 @@ export function ArchiveFiles({ files, kinds }: { files: MigrationData["files"]; 
             Noch keine Dateien im Archiv.
           </p>
         ) : (
-          <div className="table">
+          <div className="table archive-grid">
             <div className="table-row head archive-file-cols">
               <div>Jahr</div>
               <div>Art</div>
