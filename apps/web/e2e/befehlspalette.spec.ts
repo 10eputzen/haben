@@ -87,6 +87,31 @@ test("findet eine Rechnung über ihre Nummer und öffnet „Alle in Rechnungen a
   await expect(dialog.getByRole("group", { name: "Zuletzt angesehen" }).getByRole("option", { name: new RegExp(nummer) })).toBeVisible();
 });
 
+// #2075: „Workshop-Unterlagen“ steht nur in einer Position der Rechnung an Alpenblick (INVOICES in einrichtung.ts)
+test("findet eine Rechnung über den Text einer Position, zeigt die Stelle und dieselben Treffer in der Liste", async ({ page }) => {
+  await page.goto("/rechnungen", { waitUntil: "networkidle" });
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Befehlspalette" });
+  // Klein geschrieben und nur der Anfang des Worts
+  await dialog.getByRole("combobox").fill("workshop-unterl");
+  const treffer = dialog
+    .getByRole("group", { name: "Rechnungen" })
+    .getByRole("option", { name: /Alpenblick Media AG/ })
+    .first();
+  await expect(treffer).toContainText("Position: Workshop-Unterlagen");
+
+  await dialog.getByRole("link", { name: "Alle anzeigen: Rechnungen" }).click();
+  await page.waitForURL(/\/rechnungen\?suche=workshop-unterl/);
+  const zeilen = page.locator("section[aria-label='Rechnungsliste'] a.table-row");
+  await expect(zeilen.first()).toContainText("Alpenblick Media AG");
+  await expect(zeilen.filter({ hasText: "Rheinpixel" })).toHaveCount(0);
+
+  // Im Suchfeld der Liste tippen sucht ebenso in den Positionen
+  await page.getByLabel("Rechnungen durchsuchen").fill("Wartung und Supp");
+  await expect(zeilen.first()).toContainText("Rheinpixel GmbH");
+  await expect(zeilen.filter({ hasText: "Alpenblick" })).toHaveCount(0);
+});
+
 test("öffnet nicht über einem anderen bereits offenen Dialog", async ({ page }) => {
   await page.goto("/rechnungen/neu", { waitUntil: "networkidle" });
   await page.getByRole("combobox", { name: "Kunde", exact: true }).click();

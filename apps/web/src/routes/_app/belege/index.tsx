@@ -22,8 +22,9 @@ import {
 import { suchziel } from "../../../lib/suchziel.ts";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
+import { useTextTreffer } from "../../../lib/use-text-treffer.ts";
 import { neuParam, useNeuAusAdresse } from "../../../lib/use-neu-aus-adresse.ts";
-import { getDocuments } from "../../../server/functions/documents.ts";
+import { getDocumentTextHits, getDocuments } from "../../../server/functions/documents.ts";
 import { auslesungAktiv } from "./-auslesung-aktiv.ts";
 import { AuslesungLeiste, BelegMarkierung, useAuslesung } from "./-belege-auslesung.tsx";
 
@@ -46,6 +47,8 @@ export const Route = createFileRoute("/_app/belege/")({
 });
 
 const richtungText = (dir: "auf" | "ab") => (dir === "ab" ? "absteigend" : "aufsteigend");
+
+const ladeTextTreffer = (suche: string) => getDocumentTextHits({ data: { suche } });
 
 /**
  * Suchfeld der Liste. Hat der Server alle Treffer ohne Suche geschickt, sucht die Seite wie bisher sofort im Browser. Sonst
@@ -82,7 +85,9 @@ function DocumentsPage() {
   // Alle Treffer des Filters sind da: Die Suche filtert sie sofort im Browser, mit derselben Funktion wie der Server
   const imBrowser = !geladeneSuche.trim() && documents.length === anzahl.treffer;
   const [query, setQuery] = useBelegSuche(suche, imBrowser);
-  const shown = imBrowser ? sucheBelege(documents, query) : documents;
+  // Positionsbeschreibung und Notiz kennt nur der Server (#2075); sucht er selbst, sind sie in seinen Treffern
+  const nachText = useTextTreffer(imBrowser ? query : "", ladeTextTreffer, documents);
+  const shown = imBrowser ? sucheBelege(documents, query, nachText) : documents;
   // Spaltenkopf sortiert: erster Klick absteigend, derselbe Kopf nochmal dreht die Richtung (#1112). Ohne gewählte Spalte
   // bleibt die Reihenfolge von listDocuments: zuletzt hochgeladen zuerst (#1735), wie die Navigation am Beleg.
   const { sort, dir = "ab" } = Route.useSearch();
@@ -168,7 +173,7 @@ function DocumentsPage() {
                 value={query}
                 maxLength={BELEG_SUCHE_HOECHSTENS}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Suchen: Lieferant, Belegnummer, Datei oder Betrag"
+                placeholder="Suchen: Lieferant, Belegnummer, Datei, Text oder Betrag"
               />
             )}
           </Field>

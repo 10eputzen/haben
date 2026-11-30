@@ -1,6 +1,13 @@
 import { inCents, previousMonthKey } from "@haben/core";
 import { notFound } from "@tanstack/react-router";
-import { correctionBasis, invoicesSentByMail, leistungsmonatHinweisFuer, listInvoiceAttachments, mailsForInvoice } from "../modules/rechnungen/index.ts";
+import {
+  correctionBasis,
+  invoiceIdsByText,
+  invoicesSentByMail,
+  leistungsmonatHinweisFuer,
+  listInvoiceAttachments,
+  mailsForInvoice,
+} from "../modules/rechnungen/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
@@ -43,7 +50,7 @@ import {
 import { db, schema } from "../db/index.ts";
 import { dunningsFor } from "../modules/rechnungen/index.ts";
 import { today } from "../today.ts";
-import { detailId } from "./schemas.ts";
+import { detailId, textSucheSchema } from "./schemas.ts";
 
 /** Ohne PDF und XML, die gehen über die Download-Routen */
 function withoutFiles<T extends { pdf: unknown; xml: unknown }>({ pdf, xml, ...rest }: T) {
@@ -58,6 +65,12 @@ export const getInvoices = createServerFn({ method: "GET" })
     const visible = context.user.role === "inhaber" ? invoices : invoices.filter((invoice) => invoice.status !== "draft");
     return visible.map((invoice) => ({ ...invoice, mailed: mailed.has(invoice.id) }));
   });
+
+/** Rechnungen, die über Positionen oder Texte zur Suche der Liste passen (#2075); für die Steuerberatung ohne Entwürfe */
+export const getInvoiceTextHits = createServerFn({ method: "GET" })
+  .middleware([readMiddleware])
+  .validator(textSucheSchema)
+  .handler(({ data, context }) => invoiceIdsByText(data.suche, { includeDrafts: context.user.role === "inhaber" }));
 
 /** Blatt der Vorschau aus dem Stand des Formulars, für Rechnung und Angebot; gespeichert wird nichts */
 export const renderDocumentPreview = createServerFn({ method: "POST" })

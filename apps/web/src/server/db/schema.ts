@@ -74,6 +74,7 @@ import {
   RECURRENCE_KEYS,
 } from "@haben/core";
 import type { DauerbelegBetrag, LstbWerte } from "@haben/core";
+import { freitexte, positionsText } from "./volltext.ts";
 
 export * from "./auth-schema.ts";
 
@@ -1696,6 +1697,8 @@ export const invoices = pgTable(
     index("invoices_buyer_order_reference_trgm_idx").using("gin", sql`haben_unaccent(${t.buyerOrderReference}) gin_trgm_ops`),
     index("invoices_seller_order_reference_trgm_idx").using("gin", sql`haben_unaccent(${t.sellerOrderReference}) gin_trgm_ops`),
     index("invoices_buyer_name_trgm_idx").using("gin", sql`haben_unaccent(${t.buyer} ->> 'name') gin_trgm_ops`),
+    // Einleitung, Hinweis und Lieferscheinnummer für die Suche (#2075), Ausdruck aus volltext.ts
+    index("invoices_texte_trgm_idx").using("gin", sql`haben_unaccent(${freitexte(t.intro, t.note, t.despatchAdviceReference)}) gin_trgm_ops`),
     index("invoices_gross_search_idx").on(t.gross),
     index("invoices_contactId_search_idx").on(t.contactId),
     index("invoices_corrects").on(t.correctsId),
@@ -1748,6 +1751,8 @@ export const invoiceLines = pgTable(
   },
   (t) => [
     index("invoice_lines_invoice").on(t.invoiceId),
+    // Positionstext für die Suche (#2075), Ausdruck aus volltext.ts
+    index("invoice_lines_text_trgm_idx").using("gin", sql`haben_unaccent(${positionsText(t)}) gin_trgm_ops`),
     check("invoice_lines_discount", sql`${t.discountPercent} is null or ${t.discountAmount} is null`),
     check("invoice_lines_discount_percent", sql`${t.discountPercent} is null or ${t.discountPercent} between 1 and 10000`),
   ],
@@ -1901,6 +1906,7 @@ export const quotes = pgTable(
     check("quotes_discount_percent", sql`${t.discountPercent} is null or ${t.discountPercent} between 1 and 10000`),
     index("quotes_number_trgm_idx").using("gin", sql`haben_unaccent(${t.number}) gin_trgm_ops`),
     index("quotes_buyer_name_trgm_idx").using("gin", sql`haben_unaccent(${t.buyer} ->> 'name') gin_trgm_ops`),
+    index("quotes_texte_trgm_idx").using("gin", sql`haben_unaccent(${freitexte(t.intro, t.note)}) gin_trgm_ops`),
     index("quotes_gross_search_idx").on(t.gross),
     index("quotes_contactId_search_idx").on(t.contactId),
     // Kreise wie bei `invoices_number_counter` (#1426)
@@ -1943,6 +1949,8 @@ export const quoteLines = pgTable(
     hidePrice: boolean("hide_price").notNull().default(false),
   },
   (t) => [
+    index("quote_lines_quote").on(t.quoteId),
+    index("quote_lines_text_trgm_idx").using("gin", sql`haben_unaccent(${positionsText(t)}) gin_trgm_ops`),
     check("quote_lines_discount", sql`${t.discountPercent} is null or ${t.discountAmount} is null`),
     check("quote_lines_discount_percent", sql`${t.discountPercent} is null or ${t.discountPercent} between 1 and 10000`),
     check("quote_lines_kind", sql`${t.kind} is null or ${t.kind} in ('optional', 'alternative')`),
@@ -2464,6 +2472,7 @@ export const documents = pgTable(
     index("documents_supplier_name_trgm_idx").using("gin", sql`haben_unaccent(${t.supplierName}) gin_trgm_ops`),
     index("documents_invoice_number_trgm_idx").using("gin", sql`haben_unaccent(${t.invoiceNumber}) gin_trgm_ops`),
     index("documents_filename_trgm_idx").using("gin", sql`haben_unaccent(${t.filename}) gin_trgm_ops`),
+    index("documents_note_trgm_idx").using("gin", sql`haben_unaccent(${t.note}) gin_trgm_ops`),
     index("documents_gross_search_idx").on(t.gross),
     index("documents_extraction_queue_idx").on(t.extractionQueuePosition).where(sql`${t.extractionQueuePosition} is not null`),
     check("documents_private_share_range", sql`${t.privateShare} between 0 and 100`),
@@ -2566,7 +2575,10 @@ export const documentSplits = pgTable(
      */
     originalNet: bigint("original_net", { mode: "number" }).$type<Cents>(),
   },
-  (t) => [uniqueIndex("document_splits_position").on(t.documentId, t.position)],
+  (t) => [
+    uniqueIndex("document_splits_position").on(t.documentId, t.position),
+    index("document_splits_description_trgm_idx").using("gin", sql`haben_unaccent(${t.description}) gin_trgm_ops`),
+  ],
 );
 
 /** Bankkonten; der Import ordnet Umsätze über die IBAN zu. */

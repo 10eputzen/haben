@@ -134,6 +134,7 @@ export function buildRemoteSections(remote: CommandPaletteResult, inhaber: boole
         inv.customer,
         formatDate(inv.issueDate),
         inv.dunning && `${DUNNING_LEVELS[inv.dunning.level as DunningLevel].label} bis ${formatDate(inv.dunning.dueDate)}`,
+        inv.fundstelle,
       ]
         .filter(Boolean)
         .join(" · "),
@@ -151,7 +152,7 @@ export function buildRemoteSections(remote: CommandPaletteResult, inhaber: boole
       id: `quote-${q.id}`,
       kind: "quote",
       title: q.number ?? "Angebotsentwurf",
-      meta: `${q.customer} · ${formatDate(q.issueDate)}`,
+      meta: [q.customer, formatDate(q.issueDate), q.fundstelle].filter(Boolean).join(" · "),
       amount: formatEuro(q.gross),
       quote: q,
       icon: "quote",
@@ -166,7 +167,9 @@ export function buildRemoteSections(remote: CommandPaletteResult, inhaber: boole
       id: `document-${doc.id}`,
       kind: "document",
       title: doc.supplierName || doc.filename,
-      meta: [doc.invoiceNumber || (doc.supplierName ? doc.filename : ""), doc.documentDate ? formatDate(doc.documentDate) : ""].filter(Boolean).join(" · "),
+      meta: [doc.invoiceNumber || (doc.supplierName ? doc.filename : ""), doc.documentDate ? formatDate(doc.documentDate) : "", doc.fundstelle]
+        .filter(Boolean)
+        .join(" · "),
       amount: doc.gross === null ? undefined : formatEuro(doc.gross),
       document: doc,
       icon: "receipt",

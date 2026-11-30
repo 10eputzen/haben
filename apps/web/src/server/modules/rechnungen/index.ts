@@ -120,6 +120,7 @@ export {
   type QuoteListStatus,
 } from "./quotes.ts";
 export { searchInvoices, searchQuotes, searchRechnungen, type InvoiceHit, type QuoteHit, type RecurringInvoiceHit } from "./search.ts";
+export { invoiceIdsByText, quoteIdsByText } from "./search-volltext.ts";
 export {
   createRecurring,
   deleteRecurring,

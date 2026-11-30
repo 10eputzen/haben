@@ -27,8 +27,8 @@ describe("filterBelege", () => {
 
 describe("sucheBelege", () => {
   const belege = [
-    { supplierName: "Nordlicht GmbH", invoiceNumber: "NL-1", filename: "a.jpg", gross: 11_900, status: "neu" as const },
-    { supplierName: "Codewerk", invoiceNumber: null, filename: "Rechnung-7.pdf", gross: 5_000, status: "gebucht" as const },
+    { id: "n", supplierName: "Nordlicht GmbH", invoiceNumber: "NL-1", filename: "a.jpg", gross: 11_900, status: "neu" as const },
+    { id: "c", supplierName: "Codewerk", invoiceNumber: null, filename: "Rechnung-7.pdf", gross: 5_000, status: "gebucht" as const },
   ];
 
   it("findet nach Lieferant, Belegnummer und Dateiname ohne auf Groß- und Kleinschreibung zu achten", () => {
@@ -47,6 +47,11 @@ describe("sucheBelege", () => {
 
   it("sucht nur unter dem gewählten Filter", () => {
     expect(sucheBelege(filterBelege(belege, "pruefen"), "Codewerk")).toEqual([]);
+  });
+
+  it("nimmt die Belege dazu, die der Server über Positionsbeschreibung oder Notiz gefunden hat", () => {
+    expect(sucheBelege(belege, "Objekt Nord", new Set(["c"]))).toEqual([belege[1]]);
+    expect(sucheBelege(filterBelege(belege, "pruefen"), "Objekt Nord", new Set(["c"]))).toEqual([]);
   });
 });
 

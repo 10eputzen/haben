@@ -5,7 +5,8 @@ import { z } from "zod/mini";
 import { Field } from "../../../components/Field.tsx";
 import { QuoteStatus } from "../../../components/QuoteStatus.tsx";
 import { formatDate } from "../../../lib/format.ts";
-import { getQuotes } from "../../../server/functions/quotes.ts";
+import { useTextTreffer } from "../../../lib/use-text-treffer.ts";
+import { getQuoteTextHits, getQuotes } from "../../../server/functions/quotes.ts";
 import { Icon } from "../../../components/Icon.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 
@@ -16,6 +17,8 @@ export const Route = createFileRoute("/_app/angebote/")({
   component: QuotesPage,
 });
 
+const ladeTextTreffer = (suche: string) => getQuoteTextHits({ data: { suche } });
+
 function QuotesPage() {
   const quotes = Route.useLoaderData();
   const { suche } = Route.useSearch();
@@ -25,9 +28,12 @@ function QuotesPage() {
   }, [suche]);
   const needle = query.trim().toLowerCase();
   const range = parseEuroSearchRange(query);
+  // Positionen, Einleitung und Hinweis durchsucht der Server (#2075)
+  const nachText = useTextTreffer(query, ladeTextTreffer, quotes);
   const shown = needle
     ? quotes.filter(
         (quote) =>
+          nachText.has(quote.id) ||
           (range !== null && inCentRange(range, quote.gross)) ||
           [quote.number, quote.customer, quote.contactName].some((v) => v?.toLowerCase().includes(needle)),
       )
@@ -58,7 +64,9 @@ function QuotesPage() {
       {quotes.length > 0 && (
         <div className="filter-row" style={{ marginBottom: 0 }}>
           <Field label="Angebote durchsuchen" hideLabel style={{ flex: "1 1 260px", maxWidth: 420 }}>
-            {(control) => <input {...control} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen: Nummer oder Kunde" />}
+            {(control) => (
+              <input {...control} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen: Nummer, Kunde oder Text" />
+            )}
           </Field>
         </div>
       )}

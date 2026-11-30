@@ -10,3 +10,6 @@ export function detailId(id: string): string {
   if (!z.uuid().safeParse(id).success) throw notFound();
   return id;
 }
+
+/** Suche einer Liste in Positionen und Texten (#2075); so lang wie das Suchfeld der Belegliste annimmt */
+export const textSucheSchema = z.object({ suche: z.string().max(200) });

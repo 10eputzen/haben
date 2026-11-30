@@ -47,17 +47,23 @@ export function filterBelege<T extends { status: "neu" | "gebucht" }>(documents:
   return documents.filter((doc) => doc.status === (filter === "pruefen" ? "neu" : "gebucht"));
 }
 
-/** Suchfeld über der Liste: Lieferant, Belegnummer, Dateiname oder Betrag (auch als Spanne) */
-export function sucheBelege<T extends { supplierName: string; invoiceNumber: string | null; filename: string; gross: number }>(
+/**
+ * Suchfeld über der Liste: Lieferant, Belegnummer, Dateiname oder Betrag (auch als Spanne); dazu die Belege aus
+ * `nachText`, die der Server über Positionsbeschreibung oder Notiz gefunden hat (#2075)
+ */
+export function sucheBelege<T extends { id: string; supplierName: string; invoiceNumber: string | null; filename: string; gross: number }>(
   documents: T[],
   query: string,
+  nachText: ReadonlySet<string> = new Set(),
 ): T[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return documents;
   const range = parseEuroSearchRange(query);
   return documents.filter(
     (doc) =>
-      [doc.supplierName, doc.invoiceNumber, doc.filename].some((v) => v?.toLowerCase().includes(needle)) || (range !== null && inCentRange(range, doc.gross)),
+      nachText.has(doc.id) ||
+      [doc.supplierName, doc.invoiceNumber, doc.filename].some((v) => v?.toLowerCase().includes(needle)) ||
+      (range !== null && inCentRange(range, doc.gross)),
   );
 }
 

@@ -27,3 +27,14 @@ export function amountIn(column: SQLWrapper, range: CentRange) {
 export function amountInEitherSign(column: SQLWrapper, range: CentRange) {
   return or(between(column, range.min, range.max), between(column, -range.max, -range.min));
 }
+
+/**
+ * `spalte in (abfrage1 union abfrage2 …)`: Jede Teilabfrage behält ihren Index. Ein OR mit Unterabfragen (etwa nach
+ * Kontakt oder Positionen) ließe PostgreSQL dagegen jede Zeile der Tabelle lesen und prüfen (#2075).
+ */
+export function inEinerVon(spalte: SQLWrapper, abfragen: readonly SQLWrapper[]) {
+  return sql`${spalte} in (${sql.join(
+    abfragen.map((abfrage) => sql`(${abfrage})`),
+    sql` union `,
+  )})`;
+}

@@ -1,5 +1,6 @@
-import { parseDateSearch, parseEuroSearchRange } from "@haben/core";
+import { parseDateSearch } from "@haben/core";
 import type { Rolle } from "../../lib/rollen.ts";
+import { istBetragseingabe } from "../../lib/volltext.ts";
 
 /** Gruppen der Schnellsuche, wie sie `CommandPaletteResult` führt */
 export const PALETTE_GROUPS = [
@@ -57,7 +58,7 @@ export function paletteGroups(rawQuery: string, role: Rolle): PaletteGroup[] {
   const erlaubt = role === "inhaber" ? PALETTE_GROUPS : role === "steuerberatung" ? STEUERBERATUNG : [];
   if (query.length < 2) return [];
   if (parseDateSearch(query) !== null) return erlaubt.filter((g) => MIT_DATUM.includes(g));
-  if (parseEuroSearchRange(query) !== null && /[,€]|EUR|\.\d{1,2}$/i.test(query)) return erlaubt.filter((g) => MIT_BETRAG.includes(g));
+  if (istBetragseingabe(query)) return erlaubt.filter((g) => MIT_BETRAG.includes(g));
   return [...erlaubt];
 }
 

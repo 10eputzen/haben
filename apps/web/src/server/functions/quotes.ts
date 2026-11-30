@@ -2,7 +2,7 @@ import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { editorContext } from "../modules/stammdaten/index.ts";
-import { abschlagFromPlan, listQuoteAttachments, mailsForQuote, quotePlanOverview, quotesSentByMail } from "../modules/rechnungen/index.ts";
+import { abschlagFromPlan, listQuoteAttachments, mailsForQuote, quoteIdsByText, quotePlanOverview, quotesSentByMail } from "../modules/rechnungen/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import {
   copyQuote,
@@ -20,7 +20,7 @@ import {
   updateQuoteDraft,
 } from "../modules/rechnungen/index.ts";
 import { today } from "../today.ts";
-import { detailId } from "./schemas.ts";
+import { detailId, textSucheSchema } from "./schemas.ts";
 
 export const getQuotes = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -28,6 +28,12 @@ export const getQuotes = createServerFn({ method: "GET" })
     const [quotes, mailed] = await Promise.all([listQuotes(today()), quotesSentByMail()]);
     return quotes.map((quote) => ({ ...quote, mailed: mailed.has(quote.id) }));
   });
+
+/** Angebote, die über Positionen oder Texte zur Suche der Liste passen (#2075) */
+export const getQuoteTextHits = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(textSucheSchema)
+  .handler(({ data }) => quoteIdsByText(data.suche));
 
 export const getNewQuote = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

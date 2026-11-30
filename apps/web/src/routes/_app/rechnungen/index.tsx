@@ -10,7 +10,8 @@ import { InvoiceStatus } from "../../../components/InvoiceStatus.tsx";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { formatDate } from "../../../lib/format.ts";
 import { VARIANT_TITLE } from "../../../lib/invoice.ts";
-import { getInvoices } from "../../../server/functions/invoices.ts";
+import { useTextTreffer } from "../../../lib/use-text-treffer.ts";
+import { getInvoiceTextHits, getInvoices } from "../../../server/functions/invoices.ts";
 import { Icon } from "../../../components/Icon.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 
@@ -20,6 +21,8 @@ export const Route = createFileRoute("/_app/rechnungen/")({
   head: () => ({ meta: [{ title: "Rechnungen · Haben" }] }),
   component: InvoicesPage,
 });
+
+const ladeTextTreffer = (suche: string) => getInvoiceTextHits({ data: { suche } });
 
 function InvoicesPage() {
   const invoices = Route.useLoaderData();
@@ -33,9 +36,12 @@ function InvoicesPage() {
   }, [suche]);
   const needle = query.trim().toLowerCase();
   const range = parseEuroSearchRange(query);
+  // Positionen, Einleitung, Hinweis und Lieferscheinnummer durchsucht der Server (#2075)
+  const nachText = useTextTreffer(query, ladeTextTreffer, invoices);
   const shown = needle
     ? invoices.filter(
         (invoice) =>
+          nachText.has(invoice.id) ||
           (range !== null && inCentRange(range, invoice.gross)) ||
           [invoice.number, invoice.customer, invoice.contactName, invoice.buyerOrderReference, invoice.sellerOrderReference].some((v) =>
             v?.toLowerCase().includes(needle),
@@ -69,7 +75,9 @@ function InvoicesPage() {
       {invoices.length > 0 && (
         <div className="filter-row" style={{ marginBottom: 0 }}>
           <Field label="Rechnungen durchsuchen" hideLabel style={{ flex: "1 1 260px", maxWidth: 420 }}>
-            {(control) => <input {...control} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen: Nummer oder Kunde" />}
+            {(control) => (
+              <input {...control} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Suchen: Nummer, Kunde oder Text" />
+            )}
           </Field>
         </div>
       )}

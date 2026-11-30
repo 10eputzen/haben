@@ -25,9 +25,9 @@ Seiten erscheinen sofort, Daten ab zwei Zeichen. Je Bereich stehen bis zu fünf 
 | --- | --- | --- |
 | Seiten | Name der Seite und ihrer Gruppe, auch die Bereiche der Einstellungen (mit Untertext und Fachwörtern wie ERiC, DATEV, MCP oder Handelsregister) und [eigene Seiten](eigene-seiten.md), ohne [ausgeblendete Bereiche](einrichtung.md#bereiche-ausblenden) | Gruppe in der Navigation mit ihrem Satz („Ausgaben: Was du ausgibst, belegst und überweist“); bei Einstellungen und eigenen Seiten nur die Gruppe, bei der Übersicht nichts |
 | Kontakte, ohne archivierte | Name, Kunden- und Lieferantennummer, E-Mail, Ort, USt-IdNr., DATEV-Debitor und -Kreditor, Ende der IBAN ab vier Ziffern, Name und E-Mail der Ansprechpartner | Rolle, Kunden- und Lieferantennummer, Ort |
-| Rechnungen | Nummer, Kunde, Bestellnummer, eigene Auftragsnummer, Betrag, Datum | Kunde, Datum, Betrag und Status mit Auskunft, etwa „seit 16 Tagen“ |
-| Angebote | Nummer, Kunde, Betrag, Datum | Kunde, Datum, Betrag und Status |
-| Belege | Lieferant, Rechnungsnummer, Dateiname, Betrag, Datum | Rechnungsnummer, Datum, Betrag und Status |
+| Rechnungen | Nummer, Kunde, Bestellnummer, eigene Auftragsnummer, Betrag, Datum; Positionen (Bezeichnung, Beschreibung, Artikelnummer), Einleitung, Hinweis, Lieferscheinnummer | Kunde, Datum, Betrag und Status mit Auskunft, etwa „seit 16 Tagen“ |
+| Angebote | Nummer, Kunde, Betrag, Datum; Positionen, Einleitung, Hinweis | Kunde, Datum, Betrag und Status |
+| Belege | Lieferant, Rechnungsnummer, Dateiname, Betrag, Datum; Notiz, Beschreibung der Positionen aus [E-Rechnung](belege.md#e-rechnungen) oder [KI-Auslesung](belege.md#ki-auslesung) | Rechnungsnummer, Datum, Betrag und Status |
 | Bankumsätze | Gegenseite, Verwendungszweck, Ende der IBAN ab vier Ziffern, Betrag (mit und ohne Vorzeichen), Datum | Datum, Konto, gekürzte IBAN, Betrag und Status, ohne „Vorschlag“ |
 | Buchungen und Konten | Buchungstext, Datum, Kontonummer und -name (SKR03/SKR04 und eigene Konten), Betrag | Datum, Konten, Betrag und „storniert“ → Herkunft bzw. Kontenblatt |
 | Wiederkehrende Vorgänge | Name, Kunde bei wiederkehrenden Rechnungen, Lieferant bei Dauerbelegen | Kunde/Lieferant, Intervall, nächster Termin und Status |
@@ -41,6 +41,8 @@ Seiten erscheinen sofort, Daten ab zwei Zeichen. Je Bereich stehen bis zu fünf 
 **Beträge** vergleicht die Suche mit dem Bruttobetrag bzw. dem gezahlten Betrag; ein Nettobetrag und der offene Rest einer teilweise bezahlten Rechnung finden nichts. Bei Buchungen zählt die Zeile mit dem Bruttobetrag, bei § 13b und innergemeinschaftlichem Erwerb die mit dem gezahlten Betrag, nicht die Netto- oder Steuerzeile. Mit Cent trifft sie genau: `1.234,56`, `1234,56`, `19.99` und `89,90 €`. Ein ganzer Euro wie `1190`, `1.190` oder `1190 €` findet alle Beträge dieses Euros, von 1.190,00 bis 1.190,99 €. Einen Betrag liest die Suche wie die Betragsfelder; `12€50` sucht deshalb nach Text. Bei Bankumsätzen, Kasse, Archivbelegen und Buchungen zählen beide Vorzeichen. In den Listen der Rechnungen, Angebote und Belege gilt dasselbe.
 
 **Daten** wie `14.11.2026` oder `2026-11-14` treffen das Datum in jeder Gruppe, die oben „Datum“ nennt.
+
+**Positionen und Texte** (nach dem Semikolon in der Tabelle) durchsucht Haben ab drei Zeichen, nicht bei einem Datum oder einem Betrag mit Cent, € oder EUR; eine Zahl wie `1190` sucht auch in Artikelnummern. Auch ein Teil eines Worts passt: „Objekt Nord“ findet „Objekt Nordflügel“. Passt nur eine solche Stelle, zeigt der Treffer in der Schnellsuche sie, etwa „Position: Wartung Objekt Nord“. Die Zeichen für [fett, kursiv und unterstrichen](rechnungen.md#fett-kursiv-unterstrichen-und-listen) zählen mit: In „Objekt \*Nord\*“ findet „Objekt Nord“ nichts, „Nord“ schon. Die Listen der Rechnungen, Angebote und Belege suchen dort genauso. Die Textebene der PDFs durchsucht Haben nicht.
 
 ## Aktionen
 

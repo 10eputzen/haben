@@ -3,6 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { belegAufteilungSql, belegKategorieSql, belegKontoSql } from "../../db/beleg-kategorie.ts";
 import { db, schema } from "../../db/index.ts";
 import { filterBelege, sortiere, sucheBelege, type BelegAuswahl } from "../../../lib/belegliste.ts";
+import { documentIdsByText } from "./search.ts";
 
 /** Höchstens so viele Zeilen schickt die Belegliste an den Browser, wie die Umsatzliste der Bank (#2118) */
 export const BELEGLISTE_GRENZE = 500;
@@ -73,13 +74,14 @@ export async function countDocuments(filter: DocumentListFilter = {}): Promise<n
  * schicken und dort zu zeichnen.
  */
 export async function belegliste(auswahl: BelegAuswahl, kontenrahmen: Kontenrahmen) {
-  const alle = await listDocuments();
+  const suche = auswahl.suche ?? "";
+  const [alle, nachText] = await Promise.all([listDocuments(), documentIdsByText(suche)]);
   const gefiltert = filterBelege(alle, auswahl.status);
-  const treffer = sortiere(sucheBelege(gefiltert, auswahl.suche ?? ""), auswahl.sort, auswahl.dir ?? "ab", kontenrahmen);
+  const treffer = sortiere(sucheBelege(gefiltert, suche, new Set(nachText)), auswahl.sort, auswahl.dir ?? "ab", kontenrahmen);
   return {
     documents: treffer.slice(0, BELEGLISTE_GRENZE),
     /** Die Suche, nach der der Server gefiltert hat */
-    suche: auswahl.suche ?? "",
+    suche,
     anzahl: {
       alle: alle.length,
       /** Ungebuchte für „… zu prüfen“ im Seitenkopf und am Chip, unabhängig von Filter und Suche */

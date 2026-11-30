@@ -31,7 +31,7 @@ import {
   updateDocument,
   uploadDocument,
 } from "../modules/belege/index.ts";
-import { belegeMitGleicherNummer, extractionAvailable, extractionSettings, supplierSuggestion } from "../modules/belege/index.ts";
+import { belegeMitGleicherNummer, documentIdsByText, extractionAvailable, extractionSettings, supplierSuggestion } from "../modules/belege/index.ts";
 import {
   listSettlements,
   openAmount,
@@ -50,7 +50,7 @@ import { db, schema } from "../db/index.ts";
 import { eq } from "drizzle-orm";
 import { UserError } from "../errors.ts";
 import { today } from "../today.ts";
-import { detailId } from "./schemas.ts";
+import { detailId, textSucheSchema } from "./schemas.ts";
 import { beleglisteSchema } from "../../lib/belegliste.ts";
 
 /** KI-Auslesung läuft nach der Antwort weiter; Fehler landen am Beleg. */
@@ -72,6 +72,12 @@ export const getDocuments = createServerFn({ method: "GET" })
       inbox: inbox?.enabled ? { username: inbox.username, folder: inbox.folder, lastRunAt: inbox.lastRunAt, lastError: inbox.lastError } : null,
     };
   });
+
+/** Belege, die über Positionsbeschreibung oder Notiz zur Suche der Liste passen (#2075), solange die Liste im Browser sucht */
+export const getDocumentTextHits = createServerFn({ method: "GET" })
+  .middleware([readMiddleware])
+  .validator(textSucheSchema)
+  .handler(({ data }) => documentIdsByText(data.suche));
 
 export const getDocumentDetail = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
