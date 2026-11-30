@@ -1,0 +1,2 @@
+CREATE INDEX "documents_document_date_search_idx" ON "documents" USING btree ("document_date");--> statement-breakpoint
+CREATE INDEX "invoices_issue_date_search_idx" ON "invoices" USING btree ("issue_date");

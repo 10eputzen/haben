@@ -29,6 +29,7 @@ Kapitel der Doku und in den [Releases](https://github.com/Speicherstadt/haben/re
 | Thema | Grund |
 | --- | --- |
 | Lagerbestand | Kein Kern einer Buchhaltung; gehört in eine Warenwirtschaft |
+| Eigener Suchdienst (Elasticsearch, Meilisearch, Typesense o. Ä.) | Die Schnellsuche bleibt in PostgreSQL: keine Kopie der Finanzdaten außerhalb der Datenbank, Rechte und Backup an einer Stelle. Mit den Mengen aus #617 bleibt sie unter 100 ms (p95). Neu bewertet wird erst, wenn sie das trotz Index und Abfrage nicht mehr schafft oder unscharfe Suche gewünscht wird ([Entscheidung](adr/suche-postgres.md), [#1051](https://github.com/Speicherstadt/haben/issues/1051)) |
 | Stoppuhr, Projektverwaltung und Teamplanung | Gehören in eigene Werkzeuge; abrechenbare Leistungen erfasst Haben selbst oder übernimmt sie über die API („Abrechenbare Leistungen“, [#417](https://github.com/Speicherstadt/haben/issues/417)) |
 | Eigene Shop-Anbindungen, Bestellungen und Versand | Abrechnungen der Zahlungsdienste, API und n8n decken das ab. Bestellungen mit Status, Druck-Buttons, Sendungsnummern und Webhook-Aktionen würden Haben zum Versandtool machen; eigene Seiten bekommen bewusst keine Anmeldung von Haben, weil eine fremde Seite mit der Sitzung festschreiben oder an ELSTER senden könnte ([#199](https://github.com/Speicherstadt/haben/issues/199)) |
 | Lastschrifteinzug über einen Zahlungsdienst | Gehört zum Zahlungsdienst |

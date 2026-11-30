@@ -1700,6 +1700,8 @@ export const invoices = pgTable(
     // Einleitung, Hinweis und Lieferscheinnummer für die Suche (#2075), Ausdruck aus volltext.ts
     index("invoices_texte_trgm_idx").using("gin", sql`haben_unaccent(${freitexte(t.intro, t.note, t.despatchAdviceReference)}) gin_trgm_ops`),
     index("invoices_gross_search_idx").on(t.gross),
+    // Datum in der Schnellsuche (#1051); ohne Index las jede Datumssuche alle Rechnungen
+    index("invoices_issue_date_search_idx").on(t.issueDate),
     index("invoices_contactId_search_idx").on(t.contactId),
     index("invoices_corrects").on(t.correctsId),
     index("invoices_quote").on(t.quoteId),
@@ -2474,6 +2476,7 @@ export const documents = pgTable(
     index("documents_filename_trgm_idx").using("gin", sql`haben_unaccent(${t.filename}) gin_trgm_ops`),
     index("documents_note_trgm_idx").using("gin", sql`haben_unaccent(${t.note}) gin_trgm_ops`),
     index("documents_gross_search_idx").on(t.gross),
+    index("documents_document_date_search_idx").on(t.documentDate),
     index("documents_extraction_queue_idx").on(t.extractionQueuePosition).where(sql`${t.extractionQueuePosition} is not null`),
     check("documents_private_share_range", sql`${t.privateShare} between 0 and 100`),
     check("documents_vorsteuer_anteil_range", sql`${t.vorsteuerAnteil} between 0 and 10000`),

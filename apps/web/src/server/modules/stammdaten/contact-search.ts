@@ -1,5 +1,5 @@
-import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
+import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
+import { inEinerVon, likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
 import { db, schema } from "../../db/index.ts";
 import { firstHits, runSearchParts, searchPart } from "../../db/search-parts.ts";
 
@@ -47,12 +47,16 @@ export async function searchContacts(query: string | { id: string }, limit = 5):
   return (await runSearchParts({ contacts: contactsPart(query, limit) })).contacts;
 }
 
-/** Suche über Name, Nummern, E-Mail, Ort, USt-IdNr. und Ansprechpartner; listFields nimmt für die Kontaktliste Telefon und PLZ dazu */
+/**
+ * Suche über Name, Nummern, E-Mail, Ort, USt-IdNr. und Ansprechpartner; listFields nimmt für die Kontaktliste Telefon und
+ * PLZ dazu. Die Ansprechpartner als eigene Abfrage von Ids (`inEinerVon`), damit die Felder des Kontakts ihre
+ * Trigramm-Indizes behalten (#1051).
+ */
 export function contactSearchFilter(query: string, listFields = false) {
   const contacts = schema.contacts;
   const persons = schema.contactPersons;
   const pattern = likePattern(query);
-  return or(
+  const eigene = or(
     unaccentIlike(contacts.name, pattern),
     unaccentIlike(contacts.kundennummer, pattern),
     unaccentIlike(contacts.lieferantennummer, pattern),
@@ -62,14 +66,14 @@ export function contactSearchFilter(query: string, listFields = false) {
     unaccentIlike(sql`${contacts.debitorNr}::text`, pattern),
     unaccentIlike(sql`${contacts.kreditorNr}::text`, pattern),
     /^\d{4,}$/.test(query) ? unaccentIlike(contacts.iban, `%${query}`) : undefined,
-    inArray(
-      contacts.id,
-      db
-        .select({ id: persons.contactId })
-        .from(persons)
-        .where(or(unaccentIlike(persons.name, pattern), unaccentIlike(persons.email, pattern))),
-    ),
     listFields ? unaccentIlike(contacts.telefon, pattern) : undefined,
     listFields ? unaccentIlike(contacts.plz, pattern) : undefined,
   );
+  return inEinerVon(contacts.id, [
+    db.select({ id: contacts.id }).from(contacts).where(eigene),
+    db
+      .select({ id: persons.contactId })
+      .from(persons)
+      .where(or(unaccentIlike(persons.name, pattern), unaccentIlike(persons.email, pattern))),
+  ]);
 }

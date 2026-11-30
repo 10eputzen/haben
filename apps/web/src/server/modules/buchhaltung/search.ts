@@ -1,6 +1,6 @@
 import { ACCOUNTS, type Kontenrahmen, PAUSCHALE_LABEL, type PauschaleArt, parseDateSearch, parseEuroSearchRange } from "@haben/core";
 import { type SQL, and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import { amountIn, likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
+import { amountIn, inEinerVon, likePattern, numberRank, unaccentIlike } from "../../../lib/search.ts";
 import { db, schema } from "../../db/index.ts";
 import { firstHits, partsFor, runSearchParts, searchPart } from "../../db/search-parts.ts";
 import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
@@ -72,6 +72,17 @@ function bookingEntriesSelect(query: string, limit: number, frame: Kontenrahmen,
       (select e.kontenrahmen from journal_entries e where e.id = ${jl}.entry_id) when 'SKR04' then ${selfAssessedTaxAccounts("SKR04")}
       else ${selfAssessedTaxAccounts("SKR03")} end))`;
 
+  // Je Teil nur die neuesten Treffer, so viele wie die Suche zeigt: Ein häufiges Konto wie 1200 steht in fast jeder Buchung,
+  // und ohne Grenze müsste Postgres alle diese Buchungen sammeln und sortieren (#1051). Die neuesten aller Teile sind
+  // unter den neuesten jedes Teils.
+  const neueste = (bedingung: SQL | undefined) =>
+    db
+      .select({ id: je.id })
+      .from(je)
+      .where(bedingung)
+      .orderBy(desc(je.date), desc(je.createdAt))
+      .limit(limit + 1);
+
   // Konten aus dem Kontenrahmen nach Nummer oder Name, eine unbekannte Nummer (etwa ein Personenkonto) genau
   const accounts = /^\d{4,9}$/.test(query.trim()) ? [...new Set([...matchingAccounts, query.trim()])] : matchingAccounts;
   // Je Bedingung ein eigener Teil der `union`: In einem `or` schätzte Postgres die Seitensumme für jede Zeile des Kontos
@@ -85,18 +96,14 @@ function bookingEntriesSelect(query: string, limit: number, frame: Kontenrahmen,
           and(amountIn(jl.credit, lineRange), sql`${jl.credit} = ${sideTotal(sql`x.credit`)}`),
         ]
       : []),
-  ].map((condition) => db.select({ id: jl.entryId }).from(jl).where(condition));
-  // Ein `id in (Unterabfrage)` im `or` ließe Postgres alle Buchungen lesen; als `union` nutzt jeder Teil seinen Index.
-  const textMatches = db
-    .select({ id: je.id })
-    .from(je)
-    .where(or(unaccentIlike(je.description, pattern), ...(queryDate !== null ? [eq(je.date, queryDate)] : [])));
-  const matches = sql.join([textMatches, ...lineMatches], sql` union `);
+  ].map((condition) => neueste(inArray(je.id, db.select({ id: jl.entryId }).from(jl).where(condition))));
+  const textMatches = neueste(or(unaccentIlike(je.description, pattern), ...(queryDate !== null ? [eq(je.date, queryDate)] : [])));
 
+  // Ein `id in (Unterabfrage)` im `or` ließe Postgres alle Buchungen lesen; als `union` nutzt jeder Teil seinen Index
   return db
     .select(fields)
     .from(je)
-    .where(sql`${je.id} in (${matches})`)
+    .where(inEinerVon(je.id, [textMatches, ...lineMatches]))
     .orderBy(desc(je.date), desc(je.createdAt))
     .limit(limit + 1);
 }
