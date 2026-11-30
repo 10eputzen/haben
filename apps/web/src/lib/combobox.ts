@@ -8,7 +8,7 @@ export interface SearchResult<T> {
 }
 
 /** Vergleichsform: „Müller“ findet sich auch mit „muller“, „Maß“ mit „mass“ */
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text
     .toLocaleLowerCase("de")
     .replace(/ß/g, "ss")

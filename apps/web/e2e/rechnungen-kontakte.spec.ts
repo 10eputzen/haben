@@ -25,6 +25,8 @@ import {
 import { receiptJpeg } from "./belegbild.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { eingabeNachAktion, fokusNachFehlschlag } from "./felder-sperre.ts";
+import { TAX_TREATMENTS } from "@haben/core";
+import { pickOption } from "./pick-option.ts";
 
 /**
  * Abschnitt von rechnungen (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -250,19 +252,19 @@ test("Abschlag: Anzahlung ist Vorgabe, erbrachte Teilleistung braucht ein Leistu
   await expect(page.getByText("Bei Soll-Versteuerung entsteht die Umsatzsteuer mit der Teilleistung.", { exact: true })).toBeVisible();
   await erbracht.uncheck();
   await expect(page.getByLabel("Leistung von", { exact: true })).not.toHaveAttribute("required");
-  for (const treatment of ["reverse_charge", "ig_lieferung", "drittland"]) {
-    await page.getByLabel("Umsatzsteuer", { exact: true }).selectOption(treatment);
+  for (const treatment of ["reverse_charge", "ig_lieferung", "drittland"] as const) {
+    await pickOption(page.getByLabel("Umsatzsteuer", { exact: true }), TAX_TREATMENTS[treatment].label);
     await expect(erbracht).toHaveAccessibleDescription(
       "Für diese Steuerbehandlung gelten die bisherigen Meldezeitpunkte; die Zahlungsregel für inländische Anzahlungen gilt hier nicht.",
     );
   }
-  for (const treatment of ["ausfuhr", "steuerfrei"]) {
-    await page.getByLabel("Umsatzsteuer", { exact: true }).selectOption(treatment);
+  for (const treatment of ["ausfuhr", "steuerfrei"] as const) {
+    await pickOption(page.getByLabel("Umsatzsteuer", { exact: true }), TAX_TREATMENTS[treatment].label);
     await expect(erbracht).toHaveAccessibleDescription(
       "Steuerfreie Anzahlung ohne Umsatzsteuerausweis. Der Meldezeitpunkt richtet sich nach Zahlung und Schlussleistung.",
     );
   }
-  await page.getByLabel("Umsatzsteuer", { exact: true }).selectOption("regulaer");
+  await pickOption(page.getByLabel("Umsatzsteuer", { exact: true }), TAX_TREATMENTS.regulaer.label);
 });
 
 test("Kontaktseite: Rechnungen des Kunden mit Summe je Jahr (#587)", async () => {

@@ -75,7 +75,14 @@ function useRemotePaletteSearch(open: boolean, trimmed: string) {
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable;
+  // role="combobox": die Auswahl (Select.tsx) ist ein Knopf, nimmt aber Buchstaben für den Sprung zum Eintrag
+  return (
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT" ||
+    target.getAttribute("role") === "combobox" ||
+    target.isContentEditable
+  );
 }
 
 function useShortcutKey(open: boolean, openerRef: RefObject<HTMLElement | null>, onOpen: () => void, onClose: () => void) {

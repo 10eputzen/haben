@@ -1,5 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { gehe, kundeWaehlen, landWaehlen } from "./einrichtung.ts";
+import { pickOption } from "./pick-option.ts";
+import { TAX_TREATMENTS } from "@haben/core";
 
 /** Die PLZ erklärt das Sondergebiet; die ausdrücklich gewählte Behandlung bleibt in beiden Editoren erhalten. */
 export async function sondergebietePruefen(page: Page) {
@@ -22,11 +24,11 @@ export async function sondergebietePruefen(page: Page) {
   for (const route of ["/rechnungen/neu", "/angebote/neu"]) {
     await gehe(page, route);
     const treatment = page.getByLabel("Umsatzsteuer", { exact: true });
-    await treatment.selectOption("ig_lieferung");
+    await pickOption(treatment, TAX_TREATMENTS.ig_lieferung.label);
     await kundeWaehlen(page, `${name} · Santa Cruz de Tenerife`);
     await expect(hint).toBeVisible();
     await expect(treatment).toHaveAccessibleDescription(/Kanarische Inseln: umsatzsteuerlich Drittland/);
-    await expect(treatment).toHaveValue("ig_lieferung");
+    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
     await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Beispielware");
     await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
     await page.getByLabel(/Einzelpreis Position 1/).fill("100,00");
@@ -39,7 +41,7 @@ export async function sondergebietePruefen(page: Page) {
     await page.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(page.getByText("Gespeichert. Die vorige Fassung bleibt als Version erhalten.")).toBeVisible();
     await gehe(page, draftUrl);
-    await expect(treatment).toHaveValue("ig_lieferung");
+    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
     await expect(page.getByLabel(/Einzelpreis Position 1/)).toHaveValue("100,00");
     await expect(hint).toHaveCount(0);
     await gehe(page, contactUrl);
@@ -48,7 +50,7 @@ export async function sondergebietePruefen(page: Page) {
     await expect(page.getByText("Gespeichert. Die vorige Fassung bleibt als Version erhalten.")).toBeVisible();
     await gehe(page, draftUrl);
     await expect(hint).toBeVisible();
-    await expect(treatment).toHaveValue("ig_lieferung");
+    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
   }
 }
 
@@ -66,7 +68,7 @@ export async function sondergebietsLeistungsortPruefen(page: Page) {
     const series = route.includes("wiederkehrend");
     await gehe(page, route);
     await kundeWaehlen(page, `${name} · Berlin`);
-    await page.getByLabel("Umsatzsteuer", { exact: true }).selectOption("drittland");
+    await pickOption(page.getByLabel("Umsatzsteuer", { exact: true }), TAX_TREATMENTS.drittland.label);
     const country = page.getByLabel("Land des tatsächlichen Leistungsorts");
     const postalCode = page.getByLabel("PLZ des tatsächlichen Leistungsorts (optional)");
     const confirmation = page.getByLabel("Ausländische Umsatzsteuer", { exact: true });
@@ -97,6 +99,6 @@ export async function sondergebietsLeistungsortPruefen(page: Page) {
     await expect(country).toHaveValue("DE");
     await expect(postalCode).toHaveValue("27498");
     await expect(confirmation).toHaveValue("bestaetigt");
-    await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveValue("drittland");
+    await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.drittland.label);
   }
 }

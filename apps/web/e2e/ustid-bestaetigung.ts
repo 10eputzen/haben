@@ -7,6 +7,8 @@ import { type Durchlauf, databaseUrlFuer, EVATR_PORT } from "./durchlaeufe.ts";
 import { bestaetigen, gehe, kontrasteInThemes, kundeWaehlen, landWaehlen, lieferantWaehlen, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { waehleKategorie } from "./kategorie.ts";
 import { serverAufrufe } from "./warten.ts";
+import { TAX_TREATMENTS } from "@haben/core";
+import { pickOption } from "./pick-option.ts";
 
 /*
  * Bestätigung der USt-IdNr. beim BZSt am Kontakt (#1385), gegen einen nachgebauten eVatR-Dienst auf EVATR_PORT; nur die
@@ -186,7 +188,7 @@ export function ustIdBestaetigungPruefen(getPage: () => Page, durchlauf: Durchla
       });
       await gehe(page, "/rechnungen/neu");
       await kundeWaehlen(page, "Bergsee GmbH · Innsbruck");
-      await page.getByRole("combobox", { name: "Umsatzsteuer", exact: true }).selectOption("reverse_charge");
+      await pickOption(page.getByRole("combobox", { name: "Umsatzsteuer", exact: true }), TAX_TREATMENTS.reverse_charge.label);
       await page.getByLabel("Beschreibung Position 1").fill("Beratung");
       await page.getByLabel(/Einzelpreis Position 1/).fill("500,00");
       await page.getByRole("button", { name: "Entwurf speichern" }).click();

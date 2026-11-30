@@ -10,7 +10,7 @@ import { IbanCheck } from "../../../components/IbanCheck.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { getDocumentDetail } from "../../../server/functions/documents.ts";
-import { ConfirmDialog, isDialogOpen } from "../../../components/ConfirmDialog.tsx";
+import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components/ConfirmDialog.tsx";
 import { DocumentForm } from "./-beleg-formular.tsx";
 import { BelegGirocode } from "./-beleg-girocode.tsx";
 import { BelegZahlungen } from "./-beleg-zahlungen.tsx";
@@ -174,7 +174,7 @@ function useBelegWechsel(navigation: { previousId: string | null; nextId: string
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement;
-      if (isDialogOpen() || target.closest("input, select, textarea, [contenteditable]") || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isDialogOpen() || target.closest(INPUT_SELECTOR) || event.metaKey || event.ctrlKey || event.altKey) return;
       const id =
         event.key === "j" || event.key === "ArrowRight"
           ? navigation.nextId
@@ -197,10 +197,7 @@ function useBelegWechsel(navigation: { previousId: string | null; nextId: string
     function onStart(event: TouchEvent) {
       const target = event.target as HTMLElement;
       const touch = event.touches[0];
-      start =
-        event.touches.length === 1 && touch && !isDialogOpen() && !target.closest("input, select, textarea, [contenteditable]")
-          ? { x: touch.clientX, y: touch.clientY }
-          : null;
+      start = event.touches.length === 1 && touch && !isDialogOpen() && !target.closest(INPUT_SELECTOR) ? { x: touch.clientX, y: touch.clientY } : null;
     }
     function onEnd(event: TouchEvent) {
       const touch = event.changedTouches[0];

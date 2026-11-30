@@ -26,7 +26,7 @@ describe("Field", () => {
     const { html, labelFor, controlId } = render({});
     expect(labelFor).toBeTruthy();
     expect(labelFor).toBe(controlId);
-    expect(html).toContain('<label class="field-label"');
+    expect(html).toContain(`<label id="${controlId}-label" class="field-label"`);
   });
 
   it("hält Hinweis und Feld aus dem label heraus: Nur der Feldname klickt, der Hinweis zählt nicht zum Namen", () => {
@@ -85,7 +85,7 @@ describe("Field", () => {
 
   it("nimmt den Feldnamen mit hideLabel aus dem Bild, ohne ihn vom Feld zu lösen", () => {
     const { html, labelFor, controlId } = render({ hideLabel: true });
-    expect(html).toContain('<label class="field-label visually-hidden"');
+    expect(html).toContain(`<label id="${controlId}-label" class="field-label visually-hidden"`);
     expect(labelFor).toBe(controlId);
   });
 

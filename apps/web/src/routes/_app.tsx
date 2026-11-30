@@ -7,7 +7,7 @@ import { getAuthState } from "../server/functions/setup.ts";
 import { currentYear, isKapitalgesellschaft } from "@haben/core";
 import { CommandPalette, PALETTE_ALT_KUERZEL, PALETTE_KUERZEL } from "../components/CommandPalette.tsx";
 import { Kuerzel } from "../components/Kuerzel.tsx";
-import { isDialogOpen } from "../components/ConfirmDialog.tsx";
+import { INPUT_SELECTOR, isDialogOpen } from "../components/ConfirmDialog.tsx";
 import { ariaKuerzel } from "../lib/tastatur.ts";
 import { NAV_GROUPS, STEUERBERATUNG_NAV, navLinkSichtbar } from "../lib/navigation.ts";
 import { readNavCollapsed, saveNavCollapsed, subscribeNavCollapsed } from "../lib/nav-rail.ts";
@@ -113,7 +113,7 @@ function useEinklappKuerzel() {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "b") return;
-      if (isDialogOpen() || (event.target as HTMLElement).closest?.("input, select, textarea, [contenteditable]")) return;
+      if (isDialogOpen() || (event.target as HTMLElement).closest?.(INPUT_SELECTOR)) return;
       if (!window.matchMedia("(min-width: 861px)").matches) return;
       event.preventDefault();
       const collapsed = !readNavCollapsed();

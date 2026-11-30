@@ -75,7 +75,7 @@
 /* Safari auf dem iPhone vergrößert die Seite beim Fokus in ein Feld mit weniger als 16 px Schrift und bleibt vergrößert:
    Die Seite lässt sich dann seitlich verschieben. Vergrößern per Geste bleibt erlaubt (kein maximum-scale). !important,
    weil die Felder ihre Schrift an vielen Stellen mit höherer Spezifität setzen; Häkchen und Datei-Wähler zoomen nicht. */
-@media (pointer: coarse) { input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea { font-size: 16px !important; } }
+@media (pointer: coarse) { input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea, .select-button { font-size: 16px !important; } }
 @media (max-width: 860px) { :root { --nav-height: 60px; --main-pad-x: 16px; } }
 /* Sprünge zu Ankern und der Fokus beim Tabben landen zwischen Kopf und Aktionsleiste, nicht dahinter (WCAG 2.4.11) */
 html { scroll-padding-top: calc(var(--below-head) + 16px); scroll-padding-bottom: calc(var(--action-bar-height, 0px) + 16px); }
@@ -432,29 +432,81 @@ code { overflow-wrap: anywhere; }
 .field-label { align-self: flex-start; }
 /* Feldname links neben dem Feld statt darüber, etwa „Konto“ neben der Auswahl */
 .combobox { position: relative; min-width: 0; }
-.combobox input { width: 100%; min-height: var(--control-h); padding: 0 36px 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); background-image: var(--select-arrow); background-position: right 14px center; background-size: 12px 8px; background-repeat: no-repeat; text-overflow: ellipsis; }
+/* Endbereich von Combobox und Auswahl (FieldEnd): Symbolknöpfe vor dem Pfeil. Die Komponente setzt --field-icons auf die
+   Zahl der Symbole; rechts bleiben 36px für den Pfeil und je Symbol --field-icon frei, damit kein Text darunter läuft */
+.combobox, .select { --field-icon: 28px; --field-end: calc(36px + var(--field-icons, 0) * var(--field-icon)); }
+.field-end { position: absolute; top: 0; right: 32px; bottom: 0; display: flex; align-items: center; gap: 4px; }
+.field-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; color: var(--muted); background: transparent; cursor: pointer; transition: background-color var(--fade), color var(--fade); }
+.field-icon:hover { color: var(--ink); background: var(--hover); }
+.field-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+@media (pointer: coarse) {
+  .combobox, .select { --field-icon: 44px; }
+  .field-end { gap: 0; }
+  .field-icon { width: 44px; height: 44px; }
+}
+.combobox input { width: 100%; min-height: var(--control-h); padding: 0 var(--field-end) 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); background-image: var(--select-arrow); background-position: right 14px center; background-size: 12px 8px; background-repeat: no-repeat; text-overflow: ellipsis; }
 .combobox input[aria-invalid="true"] { border-color: var(--danger-ink); }
-.line-row .combobox input { padding: 0 36px 0 8px; }
+/* .field input (padding 0 12px) steht später mit derselben Spezifität und nähme dem Pfeil sonst den Platz */
+.combobox input[role="combobox"] { padding-right: var(--field-end); }
+.combobox input::placeholder { text-overflow: ellipsis; }
+.line-row .combobox input { padding: 0 var(--field-end) 0 8px; }
 .catalog-combobox { flex: 0 1 360px; }
 /* Kontofeld der manuellen Buchung: enge Zelle, die Liste breiter als das Feld, aber nie breiter als der Bildschirm */
 .account-combobox { min-width: 160px; }
 .account-combobox .combobox-popup { min-width: min(360px, calc(100vw - 32px)); right: auto; }
 /* In Tabellenzellen gilt sonst .report-table td input (auswertungen.css): Platz für den Pfeil, Fokusring auf dem Rahmen (DESIGN.md) */
-.report-table td .combobox input { padding: 0 36px 0 12px; }
+.report-table td .combobox input { padding: 0 var(--field-end) 0 12px; }
 .report-table td .combobox input:focus-visible { outline-offset: -1px; border-color: var(--accent); }
 /* Am Handy und Tablet steht die Zeile als Karte (stack-table): Feld und Liste so breit wie die Spalte des Werts */
 @media (max-width: 1024px) { .account-combobox { min-width: 0; } .account-combobox .combobox-popup { min-width: 0; right: 0; } }
 .combobox-popup { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; display: flex; flex-direction: column; max-height: min(320px, 50dvh); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
-.combobox-popup [role="listbox"] { padding: 4px; overflow-y: auto; }
-.combobox-option { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: var(--control-h); padding: 6px 10px; border-radius: 6px; font-size: 14px; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
-.combobox-option:hover { background: var(--ground); }
+.combobox-popup [role="listbox"] { padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
+/* Reicht der Platz unter dem Feld nicht, öffnet die Liste nach oben (OptionList.tsx) */
+.combobox-popup.above { top: auto; bottom: calc(100% + 4px); }
+.combobox-option { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: var(--control-h); padding: 8px 12px; border-radius: 6px; font-size: 14px; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+/* Beim Überfahren dieselbe Tönung wie am aktiven Eintrag, in Auswahl und Combobox. Nur mit Maus: Auf Touchgeräten bliebe
+   :hover an der zuletzt getippten Zeile hängen, neben der aktiven */
+@media (hover: hover) { .combobox-option:hover { background: var(--accent-tint); } }
+/* Der aktive Eintrag ist getönt; hat ihn die Tastatur angesteuert, trägt er dazu den Fokusring wie jedes Bedienelement
+   (:focus-visible), nach innen versetzt, damit die Liste ihn nicht abschneidet. Kein Balken an einer Seite. Mit der Maus
+   bleibt es bei der Tönung, sonst gäbe es zwei Markierungen; der Ring erreicht 3 : 1 (theme-kontrast.test.ts) */
 .combobox-option.active { background: var(--accent-tint); }
-.combobox-option[aria-selected="true"] { font-weight: 600; }
+.option-list-keyboard .combobox-option.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Combobox nach einem Klick ins Feld, noch ohne Taste: Der aktive Treffer ist der gewählte Wert (fett), Enter ändert nichts.
+   Getönt ist dann nur, was die Maus überfährt; sonst sähen zwei Zeilen gleich aus. Ab der ersten Taste Tönung und Ring */
+.combobox .combobox-popup:not(.option-list-keyboard) .combobox-option.active:not(:hover) { background: transparent; }
+.combobox-option.selected[role="option"], .combobox-option.selected .option-list-name { font-weight: 600; }
 .combobox-create { position: sticky; bottom: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; font-weight: 500; background: var(--surface); }
 .combobox-option + .combobox-create { border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; }
 .combobox-meta { font-size: 12px; font-weight: 400; color: var(--muted); }
 .combobox-note { flex: none; margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .combobox-popup > .combobox-note:first-child { border-top: 0; }
+/* OptionList (OptionList.tsx): Gruppen, Beschreibung, gesperrte Einträge mit Grund, Haken und Fußzeile, für Combobox und Auswahl */
+.option-list-title { padding: 8px 12px 4px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.option-list-group + .option-list-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.option-list-name { display: flex; flex-direction: column; }
+.option-list-description { font-size: 12px; font-weight: 400; color: var(--muted); }
+/* Grau wie die Beschreibung: Warnfarbe zöge bei jedem Öffnen den Blick, auch wenn der Eintrag einen nicht betrifft */
+.option-list-reason { display: flex; align-items: flex-start; gap: 4px; margin-top: 4px; font-size: 12px; font-weight: 400; color: var(--muted); }
+/* Das Symbol steht in einer Zeile der Schrift des Grunds und dort mit seiner Mitte (14px, also 7px) auf halber Höhe der
+   Großbuchstaben über der Grundlinie, auch wenn der Grund zweizeilig umbricht */
+.option-list-reason-icon { flex: none; }
+.option-list-reason-icon svg { vertical-align: calc(0.5cap - 7px); }
+.combobox-option.disabled { color: var(--muted); cursor: default; }
+@media (hover: hover) { .combobox-option.disabled:hover:not(.active) { background: transparent; } }
+.option-list-with-check .combobox-option { position: relative; padding-right: 36px; }
+/* Auf Höhe der ersten Zeile, auch wenn darunter eine Beschreibung steht */
+.option-list-check { position: absolute; top: calc(var(--control-h) / 2 - 8px); right: 10px; display: flex; color: var(--accent-ink); }
+.option-list-footer { flex: none; display: flex; flex-direction: column; padding: 4px; border-top: 1px solid var(--line); }
+.option-list-action { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; border: 0; font: inherit; font-size: 14px; font-weight: 500; text-align: left; background: transparent; }
+/* Auswahl (Select.tsx): Knopf wie ein <select>, Liste wie die Combobox */
+.select { position: relative; min-width: 0; }
+.select-button { display: flex; align-items: center; width: 100%; min-height: var(--control-h); padding: 0 var(--field-end) 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); text-align: left; background-color: var(--surface); background-image: var(--select-arrow); background-position: right 14px center; background-size: 12px 8px; background-repeat: no-repeat; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color var(--fade), box-shadow var(--fade); }
+.select-button[aria-invalid="true"] { border-color: var(--danger-ink); }
+.select-button:focus-visible, .select-button[aria-expanded="true"] { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-placeholder { color: var(--muted); }
+.select .combobox-popup { max-height: min(560px, 70dvh); }
 /* Löschen, Entfernen, Stornieren, Widerrufen */
 .btn-danger { color: var(--danger-ink); border-color: color-mix(in srgb, var(--danger-ink) 45%, var(--line-strong)); }
 .btn-danger:hover:not(:disabled) { color: var(--danger-ink); border-color: var(--danger-ink); background: var(--danger-soft); }
@@ -1111,7 +1163,7 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 /* Gesperrte Felder sehen gleich aus, gebucht, nur zum Lesen oder kurz beim Speichern (DESIGN.md › Felder). Nach den
    Grundregeln oben, die Schrift und Fläche fest setzen; ohne Deckkraft, damit der Wert lesbar bleibt (theme-kontrast.test.ts).
    Safari malt die Schrift gesperrter Felder mit -webkit-text-fill-color, Chromium dimmt Auswahllisten mit opacity */
-.field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .kz-row input:disabled { color: var(--muted); -webkit-text-fill-color: var(--muted); background-color: var(--ground); border-color: var(--line); opacity: 1; cursor: not-allowed; }
+.field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .select-button:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .kz-row input:disabled { color: var(--muted); -webkit-text-fill-color: var(--muted); background-color: var(--ground); border-color: var(--line); opacity: 1; cursor: not-allowed; }
 /* -webkit-text-fill-color erbt auch der Platzhalter; er behält seine eigene Farbe, sonst sähe „Vorgabe“ aus wie ein Wert */
 :disabled::placeholder { -webkit-text-fill-color: currentColor; }
 
@@ -1725,6 +1777,8 @@ summary { cursor: pointer; min-height: 24px; }
 }
 @media (forced-colors: active) {
   .cmd-option[aria-selected="true"] { outline: 2px solid Highlight; }
+  /* Tönung und Innenkante verschwinden mit erzwungenen Farben; die Kontur zeigt weiter, wo man steht */
+  .combobox-option.active { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
 /* Karte „Aus dem Postfach“ (Rechnungen): Tabelle mit festen Spalten, am Handy Absender und Eingang unter der Nummer */
