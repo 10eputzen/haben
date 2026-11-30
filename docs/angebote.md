@@ -61,7 +61,7 @@ Bei größeren Aufträgen legst du im Abschnitt **Zahlungsplan** fest, in welche
 | 3 | Schlussrechnung | Rest | Abnahme |
 
 - Je Zahlung ein **Prozentsatz** des Angebotsbetrags oder ein **fester Betrag**. Der Betrag gilt im Preismodus des Angebots, bei Bruttopreisen also brutto.
-- Die letzte Zahlung ist immer der **Rest**; ihn rechnet die Schlussrechnung ab.
+- Die letzte Zahlung ist immer der **Rest**; ihn rechnet die Schlussrechnung ab. Ein Plan hat höchstens 12 Zahlungen.
 - Die **Fälligkeit** ist Text, etwa „Lieferung“; ein Datum schlägt Haben daraus nicht vor.
 - Haben zeigt je Zahlung Netto und Brutto und prüft, dass der Plan den Angebotsbetrag nicht übersteigt.
 - **Vorlage übernehmen** setzt einen Plan aus den [Vorlagen](einrichtung.md#vorlagen-für-den-zahlungsplan) ein, ab Werk 30/40/30 und 50/50.

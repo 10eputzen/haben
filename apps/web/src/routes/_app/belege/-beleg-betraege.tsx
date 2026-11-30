@@ -4,7 +4,7 @@ import { betragszeileAus } from "../../../lib/betragszeile.ts";
 import { Field } from "../../../components/Field.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { VorsteuerAnteil, privatanteilHinweis, steuerSpalte } from "../../../components/VorsteuerAnteil.tsx";
-import { type AmountState, nextRowKey, type Rate } from "./-beleg-zeile.ts";
+import { type AmountState, freierSatz, nextRowKey, type Rate, saetze } from "./-beleg-zeile.ts";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
@@ -35,6 +35,7 @@ export function Betraege({ f, data }: { f: DocumentFormState; data: Detail }) {
     touch,
     updateRow,
   } = f;
+  const neuerSatz = freierSatz(rows, Boolean(reverseCharge));
   return (
     <fieldset className="card" disabled={fieldsDisabled} style={{ margin: 0 }}>
       <legend style={{ fontWeight: 600, fontSize: 16, padding: 0, marginBottom: 4 }}>Beträge je Steuersatz</legend>
@@ -48,20 +49,21 @@ export function Betraege({ f, data }: { f: DocumentFormState; data: Detail }) {
         </p>
       )}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <button
-          type="button"
-          className="btn btn-dashed"
-          disabled={rows.length >= 3}
-          onClick={() => {
-            const used = new Set(rows.map((r) => r.taxRate));
-            const rate = ([1900, 700, 0] as Rate[]).find((r) => !used.has(r)) ?? 0;
-            setRows((prev) => [...prev, { ...betragszeileAus(nextRowKey(), rate, 0, 0, true, false), vorsteuerAnteil: "" }]);
-            setDirty(true);
-          }}
-        >
-          + Steuersatz
-        </button>
-        <div style={{ textAlign: "right" }}>
+        {/* Hat jeder Satz eine Zeile, fehlt der Knopf: Einen weiteren Satz gibt es nicht (DESIGN.md, Gesperrte Knöpfe) */}
+        {neuerSatz !== undefined && (
+          <button
+            type="button"
+            className="btn btn-dashed"
+            onClick={() => {
+              setRows((prev) => [...prev, { ...betragszeileAus(nextRowKey(), neuerSatz, 0, 0, true, false), vorsteuerAnteil: "" }]);
+              setDirty(true);
+            }}
+          >
+            + Steuersatz
+          </button>
+        )}
+        {/* Ohne den Knopf bleibt die Summe rechts */}
+        <div style={{ textAlign: "right", marginLeft: "auto" }}>
           <span className="muted small">{reverseCharge ? "Zu zahlen (netto) " : "Gesamt "}</span>
           <span className="amount" style={{ fontWeight: 600 }}>
             {gross === null ? "–" : foreign ? `${formatDecimal(gross)} ${currencyCode}` : formatEuro(gross)}
@@ -126,9 +128,11 @@ function AmountRow({ f, row, index }: { f: DocumentFormState; row: AmountState; 
       <Field label="Satz" error={error(`satz-${row.key}`)}>
         {(control) => (
           <select {...control} value={row.taxRate} onChange={(e) => updateRow(row.key, { taxRate: Number(e.target.value) as Rate })}>
-            <option value={1900}>19 %</option>
-            <option value={700}>7 %</option>
-            {!reverseCharge && <option value={0}>0 %</option>}
+            {saetze(Boolean(reverseCharge)).map((satz) => (
+              <option key={satz} value={satz}>
+                {satz / 100} %
+              </option>
+            ))}
           </select>
         )}
       </Field>

@@ -192,12 +192,19 @@ function ManualEntryForm({ data }: { data: Data }) {
           </tfoot>
         </table>
 
-        {/* Anfügen einer Zeile steht unter der Tabelle, nicht neben „Buchen“ (DESIGN.md, Knöpfe: btn-dashed) */}
-        <div>
-          <button type="button" className="btn btn-dashed" onClick={addRow} disabled={rows.length >= MANUAL_MAX_LINES}>
-            + Zeile
-          </button>
-        </div>
+        {/* Anfügen einer Zeile steht unter der Tabelle, nicht neben „Buchen“ (DESIGN.md, Knöpfe: btn-dashed); bei der
+            Höchstzahl steht die Grenze an seiner Stelle (Gesperrte Knöpfe) */}
+        {rows.length < MANUAL_MAX_LINES ? (
+          <div>
+            <button type="button" className="btn btn-dashed" onClick={addRow}>
+              + Zeile
+            </button>
+          </div>
+        ) : (
+          <p className="small muted" style={{ margin: 0 }}>
+            Höchstens {MANUAL_MAX_LINES} Zeilen je Buchung.
+          </p>
+        )}
         <div className="actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             Buchen

@@ -157,12 +157,17 @@ function ExtraFields({ fields, onChange, platzhalter }: { fields: Extra[]; onCha
           </button>
         </div>
       ))}
-      {fields.length < MAX_FELDER && (
+      {/* Bei der Höchstzahl steht die Grenze an der Stelle des Knopfs (DESIGN.md, Gesperrte Knöpfe) */}
+      {fields.length < MAX_FELDER ? (
         <div>
           <button type="button" className="btn btn-dashed" onClick={() => onChange([...fields, { key: nextKey++, name: "", value: "" }])}>
             <Icon name="plus" size={16} /> Feld hinzufügen
           </button>
         </div>
+      ) : (
+        <p className="small muted" style={{ margin: 0 }}>
+          Höchstens {MAX_FELDER} Zusatzfelder.
+        </p>
       )}
       <span id="ablage-felder-hint" className="small muted">
         Platzhalter im Wert:{" "}

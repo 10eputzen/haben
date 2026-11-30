@@ -102,12 +102,17 @@ export function SkontoFields({
           </div>
         );
       })}
-      {rows.length < MAX_SKONTO_STUFEN && (
+      {/* Bei der Höchstzahl steht die Grenze an der Stelle des Knopfs (DESIGN.md, Gesperrte Knöpfe) */}
+      {rows.length < MAX_SKONTO_STUFEN ? (
         <div>
           <button type="button" className="btn btn-dashed" onClick={() => onChange([...rows, { key: nextKey++, percent: "", days: "" }])} disabled={disabled}>
             <Icon name="plus" size={16} /> Skontostufe hinzufügen
           </button>
         </div>
+      ) : (
+        <p className="small muted" style={{ margin: 0 }}>
+          Höchstens {MAX_SKONTO_STUFEN} Skontostufen.
+        </p>
       )}
       {hint && (
         <span id={`${id}-hint`} className="small">

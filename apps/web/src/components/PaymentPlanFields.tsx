@@ -4,6 +4,7 @@ import {
   formatPercent,
   parseEuro,
   parsePercent,
+  PLAN_ROWS_MAX,
   planProblem,
   planSchedule,
   type OrderRateAmount,
@@ -207,10 +208,18 @@ export function PaymentPlanFields({
               {problem}
             </span>
           )}
+          {/* Bei der Höchstzahl steht die Grenze an der Stelle des Knopfs, über der Knopfzeile (DESIGN.md, Gesperrte Knöpfe) */}
+          {rows.length >= PLAN_ROWS_MAX && (
+            <p className="small muted" style={{ margin: 0 }}>
+              Höchstens {PLAN_ROWS_MAX} Zahlungen.
+            </p>
+          )}
           <div className="actions">
-            <button type="button" className="btn btn-dashed" onClick={addRow} disabled={rows.length >= 12}>
-              + Zahlung hinzufügen
-            </button>
+            {rows.length < PLAN_ROWS_MAX && (
+              <button type="button" className="btn btn-dashed" onClick={addRow}>
+                + Zahlung hinzufügen
+              </button>
+            )}
             <button type="button" className="btn" onClick={() => onChange([])}>
               Zahlungsplan entfernen
             </button>

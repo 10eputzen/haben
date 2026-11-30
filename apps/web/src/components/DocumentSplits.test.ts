@@ -38,3 +38,27 @@ describe("Entfernen in der Aufteilung (#2199)", () => {
     expect(html(3)).not.toMatch(/<button[^>]*disabled[^>]*Aufteilung entfernen/);
   });
 });
+
+describe("+ Zeile bei der Höchstzahl (#2233)", () => {
+  const html = (zeilen: number) =>
+    renderToStaticMarkup(
+      createElement(DocumentSplits, {
+        rows: Array.from({ length: zeilen }, () => splitRow("buero", 1900, "1,00")),
+        amounts: [{ taxRate: 1900, net: 100 * zeilen, tax: 19 * zeilen }],
+        categories: [{ value: "buero", label: "Bürobedarf" }],
+        disabled: false,
+        onChange: () => undefined,
+        onDissolve: () => undefined,
+      }),
+    );
+
+  it("bei 50 Zeilen fehlt der Knopf, an seiner Stelle steht die Grenze", () => {
+    expect(html(50)).not.toContain(">+ Zeile</button>");
+    expect(html(50)).toContain(">Höchstens 50 Zeilen.</p>");
+  });
+
+  it("darunter steht der Knopf, ohne den Satz", () => {
+    expect(html(49)).toContain(">+ Zeile</button>");
+    expect(html(49)).not.toContain("Höchstens 50 Zeilen.");
+  });
+});

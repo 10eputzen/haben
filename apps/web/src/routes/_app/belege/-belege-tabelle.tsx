@@ -40,7 +40,7 @@ function BelegZeile({ doc, kontenrahmen, auslesung }: { doc: Beleg; kontenrahmen
       {auslesung && <BelegMarkierung id={doc.id} a={auslesung} label={lieferantText(doc)} />}
       <Link to="/belege/$id" params={{ id: doc.id }} className="table-row document-cols">
         <div className="muted small">{doc.documentDate ? formatDate(doc.documentDate) : "–"}</div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
           <span className="ellipsis">{lieferantText(doc)}</span>
           <span className="small muted ellipsis">
             {doc.invoiceNumber || doc.filename}

@@ -109,13 +109,17 @@ export function LohnVermerke({ id, vermerke }: { id: string; vermerke: readonly 
             fehler={(feld) => pruefung.error(`${i}.${feld}`)}
           />
         ))}
-        {/* Mehr nimmt der Server nicht an (lohnVermerkeSchema) */}
-        {zeilen.length < HOECHSTZAHL_VERMERKE && (
+        {/* Mehr nimmt der Server nicht an (lohnVermerkeSchema); bei der Höchstzahl steht die Grenze an der Stelle des Knopfs */}
+        {zeilen.length < HOECHSTZAHL_VERMERKE ? (
           <div>
             <button type="button" className="btn btn-dashed" onClick={() => setZeilen([...zeilen, { von: "", bis: "", offen: true, grund: "extern" }])}>
               Zeitraum hinzufügen
             </button>
           </div>
+        ) : (
+          <p className="small muted" style={{ margin: 0 }}>
+            Höchstens {HOECHSTZAHL_VERMERKE} Zeiträume.
+          </p>
         )}
       </div>
       <NoticeBanner notice={notice} />

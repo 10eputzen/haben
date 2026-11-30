@@ -11,6 +11,9 @@ import { ReassignmentField, reassignmentError, reassignmentId } from "./-bank-wi
 
 export type SplitTarget = Detail["splitCandidates"][number];
 
+/** Höchstzahl der Teile, wie `splitSchema` in server/modules/bank/allocation.ts */
+const MAX_TEILE = 20;
+
 type SplitTargetPart =
   | { kind: "invoice"; invoiceId: string; amount: number }
   | { kind: "document"; documentId: string; amount: number }
@@ -322,14 +325,20 @@ export function SplitForm({
         </div>
       ))}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-        <button
-          type="button"
-          className="btn btn-dashed"
-          disabled={rows.length >= 20}
-          onClick={() => setRows((prev) => [...prev, { key: nextSplitKey++, target: "", amount: rest !== 0 ? signed(rest) : "", ...start }])}
-        >
-          + Teil
-        </button>
+        {/* Bei der Höchstzahl steht die Grenze an der Stelle des Knopfs (DESIGN.md, Gesperrte Knöpfe) */}
+        {rows.length < MAX_TEILE ? (
+          <button
+            type="button"
+            className="btn btn-dashed"
+            onClick={() => setRows((prev) => [...prev, { key: nextSplitKey++, target: "", amount: rest !== 0 ? signed(rest) : "", ...start }])}
+          >
+            + Teil
+          </button>
+        ) : (
+          <p className="small muted" style={{ margin: 0 }}>
+            Höchstens {MAX_TEILE} Teile.
+          </p>
+        )}
         <span className="small" aria-live="polite">
           {rest === 0 ? "Teile ergeben den Umsatz." : `Noch zu verteilen: ${signed(rest)} €`}
         </span>

@@ -1,4 +1,4 @@
-import { planProblem, type PlanTemplate } from "@haben/core";
+import { PLAN_TEMPLATES_MAX, planProblem, type PlanTemplate } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema } from "../../db/index.ts";
@@ -8,9 +8,6 @@ import { loadCompany } from "./company.ts";
 /** Vorlagen für den Zahlungsplan im Angebot, z. B. „30/40/30“; ein Angebot übernimmt eine Kopie, spätere Änderungen wirken nicht zurück */
 
 export class PlanTemplateError extends UserError {}
-
-/** Höchstzahl der Vorlagen */
-export const PLAN_TEMPLATES_MAX = 20;
 
 /** Aufbau prüfen: Name eindeutig, je Vorlage ein gültiger Plan; feste Beträge prüft erst das Angebot gegen seine Summe */
 export function planTemplatesProblem(templates: PlanTemplate[]): string | null {

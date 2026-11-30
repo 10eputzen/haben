@@ -1,4 +1,4 @@
-import { parseBmfRates, planTemplateSchema } from "@haben/core";
+import { PLAN_TEMPLATES_MAX, parseBmfRates, planTemplateSchema } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { UserError } from "../errors.ts";
@@ -68,7 +68,7 @@ export const saveNumberFormatSettings = createServerFn({ method: "POST" })
 /** Vorlagen für den Zahlungsplan im Angebot; die Regeln prüft savePlanTemplates */
 export const savePlanTemplateSettings = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.array(planTemplateSchema).max(20))
+  .validator(z.array(planTemplateSchema).max(PLAN_TEMPLATES_MAX))
   .handler(async ({ data, context }) => {
     await savePlanTemplates(context.user.id, data);
     return { ok: true };

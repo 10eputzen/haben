@@ -96,9 +96,6 @@
   "apps/web/src/routes/_app/bank.tsx": {
     "gap: 2": 1
   },
-  "apps/web/src/routes/_app/belege/index.tsx": {
-    "gap: 2": 1
-  },
   "apps/web/src/routes/_app/index.tsx": {
     "gap: 2": 1
   },

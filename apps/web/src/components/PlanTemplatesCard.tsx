@@ -1,4 +1,4 @@
-import type { PlanTemplate } from "@haben/core";
+import { PLAN_TEMPLATES_MAX, type PlanTemplate } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -66,15 +66,18 @@ export function PlanTemplatesCard({ templates }: { templates: PlanTemplate[] }) 
           <PaymentPlanFields id={`vorlage-${item.key}`} rows={item.rows} onChange={(rows) => update(item.key, { rows })} />
         </fieldset>
       ))}
+      {/* Bei der Höchstzahl steht die Grenze an der Stelle des Knopfs, über der Knopfzeile (DESIGN.md, Gesperrte Knöpfe) */}
+      {items.length >= PLAN_TEMPLATES_MAX && (
+        <p className="small muted" style={{ margin: 0 }}>
+          Höchstens {PLAN_TEMPLATES_MAX} Vorlagen.
+        </p>
+      )}
       <div className="actions" style={{ flexWrap: "wrap" }}>
-        <button
-          type="button"
-          className="btn btn-dashed"
-          onClick={() => setItems((prev) => [...prev, { key: nextKey++, name: "", rows: [] }])}
-          disabled={items.length >= 20}
-        >
-          + Vorlage hinzufügen
-        </button>
+        {items.length < PLAN_TEMPLATES_MAX && (
+          <button type="button" className="btn btn-dashed" onClick={() => setItems((prev) => [...prev, { key: nextKey++, name: "", rows: [] }])}>
+            + Vorlage hinzufügen
+          </button>
+        )}
         <button type="submit" className="btn" disabled={busy || !valid}>
           Vorlagen speichern
         </button>

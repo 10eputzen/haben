@@ -1,4 +1,5 @@
 import { allocateSplitTax, formatDecimal, formatEuro, parseEuro, type ExpenseCategory } from "@haben/core";
+import type { BetragsSatz } from "../lib/betragszeile.ts";
 import { CategoryCombobox } from "./CategoryCombobox.tsx";
 import { EigenesKontoWahl, passendesKonto, type OwnAccountChoice } from "./EigenesKontoWahl.tsx";
 import { Field } from "./Field.tsx";
@@ -10,7 +11,10 @@ import { Icon } from "./Icon.tsx";
  * laufend gegen die Beträge des Belegs geprüft.
  */
 
-type Rate = 1900 | 700 | 0;
+type Rate = BetragsSatz;
+
+/** Höchstzahl der Zeilen, wie `splits` in server/modules/belege/documents.ts */
+const MAX_ZEILEN = 50;
 
 export interface SplitRowState {
   key: number;
@@ -108,15 +112,17 @@ export function DocumentSplits({
           remove={rows.length > 2 ? () => onChange(rows.filter((r) => r.key !== row.key)) : null}
         />
       ))}
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-        <button
-          type="button"
-          className="btn btn-dashed"
-          disabled={rows.length >= 50}
-          onClick={() => onChange([...rows, splitRow("", rows.at(-1)?.taxRate ?? 1900, "")])}
-        >
-          + Zeile
-        </button>
+      <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+        {/* Bei der Höchstzahl steht die Grenze an der Stelle des Knopfs (DESIGN.md, Gesperrte Knöpfe) */}
+        {rows.length < MAX_ZEILEN ? (
+          <button type="button" className="btn btn-dashed" onClick={() => onChange([...rows, splitRow("", rows.at(-1)?.taxRate ?? 1900, "")])}>
+            + Zeile
+          </button>
+        ) : (
+          <p className="small muted" style={{ margin: 0 }}>
+            Höchstens {MAX_ZEILEN} Zeilen.
+          </p>
+        )}
         <button type="button" className="btn" onClick={onDissolve}>
           Aufteilung aufheben
         </button>
