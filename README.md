@@ -46,9 +46,8 @@ direkt an ELSTER. Für die GoBD gebaut, auf deinem Server; Daten gehen nur an Di
 
 **Digitale Souveränität fängt mit deinen eigenen Büchern an.** 🇩🇪 🇪🇺
 
-Rechnungen schreiben, Belege sammeln, Konto abgleichen, Voranmeldung schicken: Dafür braucht es kein Abo, und deine
-Rechnungen liegen nicht auf fremden Servern. Haben ist eine Open-Source-Web-App für Buchhaltung, Steuern und Rechnungen, die du
-mit Docker oder Podman auf deinem eigenen Server betreibst.
+Haben ist eine Open-Source-Web-App für Buchhaltung, Steuern und Rechnungen: Rechnungen schreiben, Belege sammeln,
+Konto abgleichen, Voranmeldung schicken. Du betreibst sie mit Docker oder Podman auf deinem eigenen Server, ohne Abo.
 
 **Für wen?** Freiberufler und Selbstständige mit EÜR, Kleinunternehmer nach § 19 UStG und kleine GmbHs oder
 UGs mit Bilanz. Du brauchst einen Server oder Rechner mit Docker; die Steuerberatung kann einen eigenen Zugang bekommen.
