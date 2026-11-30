@@ -13,7 +13,8 @@ import type { Letterhead } from "./types.ts";
 
 type Wort = { text: string; y: number };
 
-function worte(pdf: Uint8Array): Wort[] {
+/** Wörter mit ihrer Höhe, Folgeseiten weiter unten; null ohne pdftotext (poppler-utils) */
+function worte(pdf: Uint8Array): Wort[] | null {
   const dir = mkdtempSync(join(tmpdir(), "haben-listen-rand-"));
   try {
     writeFileSync(join(dir, "beleg.pdf"), pdf);
@@ -24,16 +25,19 @@ function worte(pdf: Uint8Array): Wort[] {
         text: m[2]!,
       })),
     );
+  } catch {
+    return null;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-/** Abstand der ersten Zeile von text zur Zeile davor und der letzten Zeile von bis zur Zeile danach */
+/** Abstand der Zeile mit dem Wort von zur Zeile davor und der Zeile mit dem Wort bis zur Zeile danach */
 function abstaende(alle: Wort[], von: string, bis: string) {
   const i = alle.findIndex((w) => w.text === von);
   const j = alle.findIndex((w) => w.text === bis);
   expect(i, von).toBeGreaterThan(0);
+  expect(j, bis).toBeGreaterThanOrEqual(i);
   const davor = alle.slice(0, i).findLast((w) => w.y < alle[i]!.y - 1)!;
   const danach = alle.slice(j + 1).find((w) => w.y > alle[j]!.y + 1)!;
   return { davor: alle[i]!.y - davor.y, danach: danach.y - alle[j]!.y };
@@ -47,9 +51,12 @@ const VORLAGEN: { name: string; layout?: Letterhead["layout"] }[] = [
 const ABSATZ = ["Punkteins\nPunktzwei", "Hinweiseins\nHinweiszwei"] as const;
 const LISTE = ["- Punkteins\n- Punktzwei", "1. Hinweiseins\n2. Hinweiszwei"] as const;
 
-describe("Liste als erstes und letztes Element eines Belegtexts (#1977)", () => {
+const hatPdftotext = worte(renderInvoicePdf(sampleDocument())) !== null;
+
+describe.skipIf(!hatPdftotext)("Liste als erstes und letztes Element eines Belegtexts (#1977)", () => {
   it.each(VORLAGEN)("$name: Rechnung, Einleitung und Hinweis", ({ layout }) => {
-    const setzen = ([intro, note]: readonly [string, string]) => worte(renderInvoicePdf({ ...sampleDocument({ intro, note }), ...(layout ? { layout } : {}) }));
+    const setzen = ([intro, note]: readonly [string, string]) =>
+      worte(renderInvoicePdf({ ...sampleDocument({ intro, note }), ...(layout ? { layout } : {}) }))!;
     const absatz = setzen(ABSATZ);
     const liste = setzen(LISTE);
     const einleitung = abstaende(absatz, "Punkteins", "Punktzwei");
@@ -74,7 +81,7 @@ describe("Liste als erstes und letztes Element eines Belegtexts (#1977)", () => 
           closing,
           ...(layout ? { layout } : {}),
         }),
-      );
+      )!;
     const absatz = setzen(ABSATZ);
     const liste = setzen(LISTE);
     for (const [von, bis] of [
