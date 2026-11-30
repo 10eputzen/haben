@@ -151,6 +151,11 @@ const documentFields = z.object({
    * Vorsteueranteil und bei Fremdwährung die Steuer laut Beleg. Ein Privatanteil ist eine Position `privatentnahme`.
    */
   positions: z.array(splitInputSchema).max(50).default([]),
+  /**
+   * Gesamt laut Beleg in Belegwährung (#1975), nur zum Abgleich mit den Positionen; null = kein Abgleich. Fehlt das Feld,
+   * bleibt der gespeicherte Wert: Das bisherige Formular kennt es nicht und soll die Vorbelegung nicht löschen.
+   */
+  statedGross: cents.nullable().optional(),
 });
 
 // wie bei Rechnungen (invoices.ts): sonst nähme leistungsdatum() ein Ende vor dem Beginn als „ausgeführt am“
@@ -254,6 +259,7 @@ async function applyFields(
         ...(payment ? { payment } : {}),
         privateShare: 0,
         ...totalsOf(amounts, reverseCharge),
+        statedGross: fields.statedGross ?? null,
         ...(reverseCharge && !doc.reverseCharge ? { reverseCharge } : {}),
         extractedBy,
         extractionStatus: "fertig",

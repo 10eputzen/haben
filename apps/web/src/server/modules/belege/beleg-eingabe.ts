@@ -104,6 +104,7 @@ export function positionenDerEingabe(eingabe: Kontierungseingabe, euro: readonly
         net: netto[i]!,
         description: p.description,
         originalNet: fremd(eingabe) ? p.net : null,
+        parentId: p.parentId,
       })),
       euro,
     );

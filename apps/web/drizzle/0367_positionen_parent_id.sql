@@ -1,0 +1,4 @@
+ALTER TABLE "document_splits" ADD COLUMN "parent_id" uuid;--> statement-breakpoint
+ALTER TABLE "document_splits" ADD CONSTRAINT "document_splits_parent_id_document_splits_id_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."document_splits"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "document_splits_parent_id" ON "document_splits" USING btree ("parent_id");--> statement-breakpoint
+ALTER TABLE "document_splits" ADD CONSTRAINT "document_splits_parent_id_entnahme" CHECK ("document_splits"."parent_id" is null or ("document_splits"."category" is not distinct from 'privatentnahme' and "document_splits"."parent_id" <> "document_splits"."id"));

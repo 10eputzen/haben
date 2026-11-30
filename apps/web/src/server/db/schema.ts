@@ -2420,6 +2420,13 @@ export const documents = pgTable(
     net: integer("net").$type<Cents>().notNull().default(0),
     tax: integer("tax").$type<Cents>().notNull().default(0),
     gross: integer("gross").$type<Cents>().notNull().default(0),
+    /**
+     * Gesamt laut Beleg (#1975) in Belegwährung, bei Fremdwährung also wie original_net nicht in Euro; leer = kein Abgleich.
+     * Vorbelegt aus KI-Auslesung und E-Rechnung (BT-112). Nur zum Abgleich: Der Rest (restLautBeleg) ist Gesamt minus
+     * Brutto der Positionen, gebucht wird immer die Summe der Positionen. bigint wie original_net (HUF, JPY). Ohne
+     * Standardwert, damit ältere Siegel gültig bleiben.
+     */
+    statedGross: bigint("stated_gross", { mode: "number" }).$type<Cents>(),
     /** Bei Kategorie „anlage“: Angaben für die Anlage, die beim Buchen entsteht */
     asset: jsonb("asset").$type<{ name: string; kind: AssetKind; method: AssetMethod; usefulLifeMonths: number | null }>(),
     /** Beim Buchen festgehalten: false ohne Vorsteuerabzug (Kleinunternehmer, Firmenvorgabe oder am Beleg), dann ist die Steuer Teil des Aufwands */
@@ -2577,10 +2584,24 @@ export const documentSplits = pgTable(
      * Siegel ohne die Spalte gültig bleiben.
      */
     originalNet: bigint("original_net", { mode: "number" }).$type<Cents>(),
+    /**
+     * Position desselben Belegs, zu der diese gehört (#1975, docs/adr/positionen-parent-id.md). Heute nur ein
+     * Privatanteil (CHECK): die Position, von der er abgespalten ist. Gespeichert bleibt der Betrag; den Prozentsatz
+     * rechnet die Ansicht aus Anteil und Ausgangsposition. Höchstens ein Anteil je Position, die Ausgangsposition gehört
+     * selbst zu keiner und ist keine Entnahme, beide haben denselben Satz (Trigger haben_check_split_parent_id, 0368).
+     * Wird die Ausgangsposition gelöscht, bleibt der Anteil als gewöhnliche Entnahme stehen: Ein Verweis darf keine
+     * Beträge mitnehmen. Ohne Standardwert, damit ältere Siegel gültig bleiben.
+     */
+    parentId: uuid("parent_id").references((): AnyPgColumn => documentSplits.id, { onDelete: "set null" }),
   },
   (t) => [
     uniqueIndex("document_splits_position").on(t.documentId, t.position),
     index("document_splits_description_trgm_idx").using("gin", sql`haben_unaccent(${t.description}) gin_trgm_ops`),
+    uniqueIndex("document_splits_parent_id").on(t.parentId),
+    check(
+      "document_splits_parent_id_entnahme",
+      sql`${t.parentId} is null or (${t.category} is not distinct from 'privatentnahme' and ${t.parentId} <> ${t.id})`,
+    ),
   ],
 );
 

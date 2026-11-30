@@ -1044,6 +1044,13 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.document_splits",
+      "name": "document_splits_parent_id",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER document_splits_parent_id AFTER INSERT OR UPDATE OF parent_id, category, tax_rate, document_id ON public.document_splits FOR EACH ROW EXECUTE FUNCTION public.haben_check_split_parent_id()",
+      "function": "public.haben_check_split_parent_id()"
+    },
+    {
       "table": "public.documents",
       "name": "documents_audit",
       "enabled": "O",
@@ -3765,6 +3772,14 @@
       "securityDefiner": false,
       "sourceHash": "cf0de834d0b3194cfcd02d7d574114efa2f85f60c2d992bee71b2c2b37425309",
       "definitionHash": "334c47f192d2b1561097061519d48f2b4e387779bb9ea78a496a29297d00e398"
+    },
+    {
+      "name": "public.haben_check_split_parent_id()",
+      "config": [],
+      "language": "plpgsql",
+      "securityDefiner": false,
+      "sourceHash": "9acbb40a531dd01c3942677b9ca3d07a7b3dc5ed233fbb3f7f966c50ca1432c8",
+      "definitionHash": "4f64fbe3da8378c5594063ce522a738219fc350ff653ac33fd4686a8acb2d927"
     },
     {
       "name": "public.haben_check_sv_portal_filing()",

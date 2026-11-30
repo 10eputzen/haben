@@ -64,6 +64,16 @@ describe("KI-Auslesung umwandeln", () => {
     expect(lesbar.warnings).not.toContain("Summe aus Netto und Steuer weicht vom Gesamtbetrag ab");
   });
 
+  it("übernimmt das Gesamt laut Beleg als stated_gross, eine Gutschrift negativ, ein unlesbares nicht (#1975)", () => {
+    expect(toFields(base).statedGross).toBe(3856);
+    // Wie die Beträge mit dem Vorzeichen der Gutschrift, auch wenn der Beleg es positiv druckt
+    expect(toFields({ ...base, istGutschrift: true }).statedGross).toBe(-3856);
+    expect(toFields({ ...base, istGutschrift: true, brutto: "-38.56" }).statedGross).toBe(-3856);
+    // Nicht lesbar oder nicht angegeben: kein Abgleich statt eines geratenen Werts
+    expect(toFields({ ...base, brutto: "1.234" }).statedGross).toBeNull();
+    expect(toFields({ ...base, brutto: null }).statedGross).toBeNull();
+  });
+
   it("meldet die Abweichung weiter, wenn die gerundeten Werte nicht zum gedruckten Gesamtbetrag passen", () => {
     // Der Schutz gegen falsch grün: gerundet wird nur der Betrag, die Summenprüfung bleibt streng
     const felder = toFields({

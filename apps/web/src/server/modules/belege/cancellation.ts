@@ -295,6 +295,8 @@ export async function reenterDocument(actor: string, id: string): Promise<string
           net: d.net,
           tax: d.tax,
           gross: d.gross,
+          // Dieselbe Datei, dasselbe Gesamt laut Beleg (#1975)
+          statedGross: d.statedGross,
           asset: d.asset,
           vorsteuerAnteil: d.vorsteuerAnteil ?? (d.vorsteuerAbzug ? 10_000 : 0),
           reverseCharge: d.reverseCharge,

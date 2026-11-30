@@ -2570,6 +2570,27 @@
       "when": 1795995798014,
       "tag": "0366_suche_datum",
       "breakpoints": true
+    },
+    {
+      "idx": 367,
+      "version": "7",
+      "when": 1796016956406,
+      "tag": "0367_positionen_parent_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 368,
+      "version": "7",
+      "when": 1796017005402,
+      "tag": "0368_positionen_parent_id_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 369,
+      "version": "7",
+      "when": 1796017120907,
+      "tag": "0369_beleg_gesamt_laut_beleg",
+      "breakpoints": true
     }
   ]
 }

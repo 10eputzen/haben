@@ -38,10 +38,10 @@ describe("Dauerbelege: Positionen (#1975)", () => {
     ]);
   });
 
-  it("ohne eigene Kategorie: eine Position je Satz, der Privatanteil der Vorlage daneben als Entnahme", () => {
+  it("ohne eigene Kategorie: eine Position je Satz, der Privatanteil der Vorlage daneben als Entnahme, die zu ihr gehört", () => {
     expect(dauerbelegPositionen({ category: "telefon", privateShare: 25, amounts: [{ taxRate: 1900, net: 4_000, tax: 760 }] })).toEqual([
       { category: "telefon", description: "", taxRate: 1900, net: 3_000, tax: 570 },
-      { category: "privatentnahme", description: "", taxRate: 1900, net: 1_000, tax: 190 },
+      { category: "privatentnahme", description: "", taxRate: 1900, net: 1_000, tax: 190, parentId: 1 },
     ]);
   });
 

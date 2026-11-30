@@ -50,6 +50,8 @@ export interface DauerbelegPosition {
   taxRate: BasisPoints;
   net: Cents;
   tax: Cents;
+  /** Nur am Privatanteil einer Vorlage ohne eigene Positionen: Platz (ab 1) seiner Position (positionenAusSaetzen) */
+  parentId?: number | null;
 }
 
 /**
@@ -62,12 +64,13 @@ export function dauerbelegPositionen(vorlage: { category: string; privateShare: 
   if (vorlage.amounts.every((a) => a.category == null)) {
     const saetze = [...vorlage.amounts].sort((a, b) => b.taxRate - a.taxRate);
     const kategorie = Object.hasOwn(EXPENSE_CATEGORIES, vorlage.category) ? (vorlage.category as ExpenseCategory) : null;
-    return positionenAusSaetzen(kategorie, vorlage.privateShare, saetze).map(({ category, taxRate, net, tax }) => ({
+    return positionenAusSaetzen(kategorie, vorlage.privateShare, saetze).map(({ category, taxRate, net, tax, parentId }) => ({
       category,
       description: "",
       taxRate,
       net,
       tax,
+      ...(parentId ? { parentId } : {}),
     }));
   }
   return vorlage.amounts.map((a) => ({

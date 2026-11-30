@@ -34,6 +34,8 @@ export function fieldsFromEInvoice(invoice: IncomingInvoice): ExtractedFields {
     category: "sonstiges",
     amounts,
     ...(positionen ? { positionen } : {}),
+    // BT-112, Gesamtbetrag mit Umsatzsteuer, in der Währung der Rechnung (#1975)
+    statedGross: invoice.gross,
     warnings,
   };
 }

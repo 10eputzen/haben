@@ -178,7 +178,7 @@ Haben liest diese Formate:
 
 Im PDF sucht Haben zuerst nach den Anhängen `factur-x.xml`, `zugferd-invoice.xml` und `xrechnung.xml`, danach nach jedem anderen XML-Anhang.
 
-Übernommen werden Lieferant, USt-IdNr. des Lieferanten, Rechnungsnummer, Rechnungsdatum, Leistungszeitraum (BT-73 und BT-74, sonst das Lieferdatum BT-72), Fälligkeit, Währung und die Beträge je Steuersatz. Dazu die Rechnungszeilen (BG-25) als Positionen mit ihrer Beschreibung, solange sie je Steuersatz zum Netto der Rechnung passen. Passen sie nicht, etwa weil ein Gesamtrabatt (BG-20) auf keiner Zeile steht oder eine Zeile einen anderen Steuersatz hat, bleibt es bei einer Position je Steuersatz und ein Hinweis am Beleg sagt warum. Gutschriften (z. B. Typcode 381 oder UBL `CreditNote`) werden mit negativen Beträgen übernommen. Steuersätze außer 19, 7 und 0 % werden nicht übernommen, sondern als Hinweis am Beleg angezeigt. Bei einer Fremdwährung übernimmt Haben die Beträge als Originalbeträge und rechnet sie mit dem Umsatzsteuer-Umrechnungskurs des Monats um (siehe [Fremdwährung](belege-ausland.md#fremdwährung)).
+Übernommen werden Lieferant, USt-IdNr. des Lieferanten, Rechnungsnummer, Rechnungsdatum, Leistungszeitraum (BT-73 und BT-74, sonst das Lieferdatum BT-72), Fälligkeit, Währung und die Beträge je Steuersatz. Dazu die Rechnungszeilen (BG-25) als Positionen mit ihrer Beschreibung, solange sie je Steuersatz zum Netto der Rechnung passen. Passen sie nicht, etwa weil ein Gesamtrabatt (BG-20) auf keiner Zeile steht oder eine Zeile einen anderen Steuersatz hat, bleibt es bei einer Position je Steuersatz und ein Hinweis am Beleg sagt warum. Der Gesamtbetrag (BT-112) bleibt als Gesamt laut Beleg stehen, in der Währung der Rechnung: Gegen ihn gleicht Haben die Positionen ab, gebucht wird ihre Summe. Gutschriften (z. B. Typcode 381 oder UBL `CreditNote`) werden mit negativen Beträgen übernommen. Steuersätze außer 19, 7 und 0 % werden nicht übernommen, sondern als Hinweis am Beleg angezeigt. Bei einer Fremdwährung übernimmt Haben die Beträge als Originalbeträge und rechnet sie mit dem Umsatzsteuer-Umrechnungskurs des Monats um (siehe [Fremdwährung](belege-ausland.md#fremdwährung)).
 
 Lässt sich eine hochgeladene XML-Datei nicht als E-Rechnung lesen, steht der Fehler am Beleg. Bei einem PDF, dessen eingebettetes XML nicht lesbar ist, geht Haben weiter zur KI-Auslesung.
 
@@ -206,7 +206,7 @@ Eine Seite gilt nur dann als lesbar, wenn ihr Text mehr ist als ein Stempel, ein
 
 Haben prüft die Antwort und zeigt Auffälligkeiten als Hinweis am Beleg:
 
-- Netto plus Steuer weicht vom Gesamtbetrag ab.
+- Netto plus Steuer weicht vom Gesamtbetrag ab. Ein lesbarer Gesamtbetrag bleibt als Gesamt laut Beleg stehen; gebucht wird die Summe der Positionen.
 - Netto, Steuer oder Gesamtbetrag ist nicht lesbar, auch bei genau drei Nachkommastellen (siehe unten).
 - Ein Betrag oder der Gesamtbetrag wurde auf Cent gerundet (siehe unten).
 - Die Währung ist nicht Euro und der Kurs des Monats ist noch nicht veröffentlicht: Die Beträge stehen dann als Originalbeträge am Beleg, der Kurs fehlt noch.
@@ -383,7 +383,7 @@ Den Privatanteil gibt es nur im Einzelunternehmen; bei einer GmbH oder UG fehlt 
 
 [Ohne Vorsteuerabzug](#ohne-vorsteuerabzug) wird der betriebliche Teil samt Steuer Ausgabe, im Beispiel 38,08 €.
 
-Vorgaben je Kategorie stellst du in den [Einstellungen](einrichtung.md#privatanteile) ein (Telefon, Internet). Sie werden beim Wählen der Kategorie und beim Auslesen übernommen. Gespeichert wird der Privatanteil je Steuersatz als Position **Privatentnahme** mit dem privaten Teil von Netto und Steuer, gerundet wie die Buchung oben ([Entscheidung](adr/belege-positionen.md)). Bei Anlagegütern gibt es keinen Privatanteil; für Firmenwagen gilt die [Listenpreismethode](anlagen.md#private-nutzung-von-firmenwagen).
+Vorgaben je Kategorie stellst du in den [Einstellungen](einrichtung.md#privatanteile) ein (Telefon, Internet). Sie werden beim Wählen der Kategorie und beim Auslesen übernommen. Gespeichert wird der Privatanteil je Steuersatz als Position **Privatentnahme** mit dem privaten Teil von Netto und Steuer, gerundet wie die Buchung oben, ohne Prozentsatz ([Entscheidung](adr/belege-positionen.md)). Bei Anlagegütern gibt es keinen Privatanteil; für Firmenwagen gilt die [Listenpreismethode](anlagen.md#private-nutzung-von-firmenwagen).
 
 ## Belege aus dem Ausland
 

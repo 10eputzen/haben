@@ -84,6 +84,8 @@ export interface ExtractedFields {
    * Die Steuer je Zeile rechnet Haben aus dem Netto, sie steht nicht auf dem Beleg.
    */
   positionen?: { description: string; taxRate: 1900 | 700 | 0; net: Cents }[];
+  /** Gesamt laut Beleg in Belegwährung (#1975, documents.stated_gross); null, wenn der Beleg keins nennt oder es nicht lesbar ist */
+  statedGross?: Cents | null;
   warnings: string[];
 }
 
@@ -262,6 +264,8 @@ export function toFields(extraction: Extraction): ExtractedFields {
     reverseCharge,
     amounts,
     ...(zeilenBrauchbar ? { positionen: zeilen } : {}),
+    // Mit dem Vorzeichen der Beträge: Eine Gutschrift trägt das Gesamt negativ wie ihre Positionen
+    statedGross: gross === null ? null : sign * Math.abs(gross),
     warnings,
   };
 }

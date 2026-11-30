@@ -6,6 +6,8 @@ import {
   einzigeKontierung,
   positionenAusSaetzen,
   privatanteilDerPositionen,
+  restLautBeleg,
+  verweisIssues,
   belegPrivat,
   type InvoiceTotals,
   type PostingLine,
@@ -45,7 +47,7 @@ describe("positionenAusSaetzen (#1975)", () => {
     const positionen = positionenAusSaetzen("telefon", 25, [{ taxRate: 1900, net: 1001, tax: 190 }]);
     expect(positionen).toEqual([
       { category: "telefon", taxRate: 1900, net: 751, tax: 142 },
-      { category: "privatentnahme", taxRate: 1900, net: 250, tax: 48 },
+      { category: "privatentnahme", taxRate: 1900, net: 250, tax: 48, parentId: 1 },
     ]);
     // Nach Netto verteilt bekäme die Entnahme 0,47 €: Deshalb trägt die Position die Steuer der bisherigen Rechnung
     const zeilen = positionen.map((p) => ({ ...p, category: p.category ?? "sonstiges" }));
@@ -55,21 +57,77 @@ describe("positionenAusSaetzen (#1975)", () => {
   it("behält bei 100 % die betriebliche Position mit 0, damit die Kategorie bleibt", () => {
     expect(positionenAusSaetzen("kfzBetrieb", 100, [{ taxRate: 1900, net: 1000, tax: 190 }])).toEqual([
       { category: "kfzBetrieb", taxRate: 1900, net: 0, tax: 0 },
-      { category: "privatentnahme", taxRate: 1900, net: 1000, tax: 190 },
+      { category: "privatentnahme", taxRate: 1900, net: 1000, tax: 190, parentId: 1 },
     ]);
   });
 
   it("teilt bei Fremdwährung auch das Netto laut Beleg, selbst solange die Euro-Beträge ohne Kurs 0 sind", () => {
     expect(positionenAusSaetzen("software", 50, [{ taxRate: 0, net: 0, tax: 0, originalNet: 2001 }])).toEqual([
       { category: "software", taxRate: 0, net: 0, tax: 0, originalNet: 1000 },
-      { category: "privatentnahme", taxRate: 0, net: 0, tax: 0, originalNet: 1001 },
+      { category: "privatentnahme", taxRate: 0, net: 0, tax: 0, originalNet: 1001, parentId: 1 },
     ]);
+  });
+
+  it("lässt jede Entnahme auf die Position ihres Satzes verweisen, auch wenn ein Satz keine hat (Dauerbelege, #1975)", () => {
+    const positionen = positionenAusSaetzen("telefon", 25, [
+      { taxRate: 1900, net: 1000, tax: 190 },
+      { taxRate: 700, net: 1, tax: 0 },
+      { taxRate: 0, net: 400, tax: 0 },
+    ]);
+    // 7 %: 25 % von 1 ct ergeben 0, dort entfällt die Entnahme; die von 0 % zeigt trotzdem auf ihre eigene Position
+    expect(positionen.map((p) => [p.category, p.taxRate, p.parentId ?? null])).toEqual([
+      ["telefon", 1900, null],
+      ["privatentnahme", 1900, 1],
+      ["telefon", 700, null],
+      ["telefon", 0, null],
+      ["privatentnahme", 0, 4],
+    ]);
+    expect(verweisIssues(positionen)).toEqual([]);
+  });
+
+  it("setzt keinen Verweis, wenn der Altbestand selbst die Kategorie privatentnahme trägt (verweisIssues lehnte ihn ab)", () => {
+    const positionen = positionenAusSaetzen("privatentnahme", 25, [{ taxRate: 1900, net: 1_000, tax: 190 }]);
+    expect(positionen.map((p) => p.parentId ?? null)).toEqual([null, null]);
+    expect(verweisIssues(positionen)).toEqual([]);
   });
 
   it("lässt eine Entnahme von 0 Cent weg und nimmt die Kategorie ohne Beträge als Position zu 19 %", () => {
     expect(positionenAusSaetzen("telefon", 1, [{ taxRate: 700, net: 20, tax: 1 }])).toEqual([{ category: "telefon", taxRate: 700, net: 20, tax: 1 }]);
     expect(positionenAusSaetzen("telefon", 0, [])).toEqual([{ category: "telefon", taxRate: 1900, net: 0, tax: 0 }]);
     expect(positionenAusSaetzen(null, 0, [])).toEqual([]);
+  });
+});
+
+describe("verweisIssues (#1975)", () => {
+  const telefon = { category: "telefon", taxRate: 1900 };
+  const anteil = (von: number, taxRate = 1900) => ({ category: "privatentnahme", taxRate, parentId: von });
+
+  it("lässt Positionen ohne Verweis und Anteile auf ihre Position zu, auch eine Entnahme ohne Verweis daneben", () => {
+    expect(verweisIssues([telefon, anteil(1), { category: "privatentnahme", taxRate: 1900 }, { ...telefon, parentId: null }])).toEqual([]);
+    expect(verweisIssues([])).toEqual([]);
+  });
+
+  it("weist einen Verweis ins Leere, auf sich selbst und auf keinen ganzen Platz ab", () => {
+    expect(verweisIssues([telefon, anteil(3)])).toEqual(["Position 2: Der Privatanteil verweist auf keine andere Position dieses Belegs"]);
+    expect(verweisIssues([telefon, anteil(2)])).toEqual(["Position 2: Der Privatanteil verweist auf keine andere Position dieses Belegs"]);
+    expect(verweisIssues([telefon, anteil(0)])).toHaveLength(1);
+    expect(verweisIssues([telefon, anteil(1.5)])).toHaveLength(1);
+  });
+
+  it("weist einen Anteil ab, der keine Entnahme ist", () => {
+    expect(verweisIssues([telefon, { ...telefon, parentId: 1 }])).toEqual(["Position 2: Nur eine Privatentnahme kann zu einer anderen Position gehören"]);
+  });
+
+  it("weist einen Anteil an einer Entnahme oder an einem anderen Anteil ab", () => {
+    expect(verweisIssues([{ category: "privatentnahme", taxRate: 1900 }, anteil(1)])).toEqual([
+      "Position 2: Ein Privatanteil gehört zu einer Position, die selbst keine Entnahme ist",
+    ]);
+    expect(verweisIssues([telefon, anteil(1), anteil(2)])).toContain("Position 3: Ein Privatanteil gehört zu einer Position, die selbst keine Entnahme ist");
+  });
+
+  it("weist einen anderen Satz und einen zweiten Anteil derselben Position ab", () => {
+    expect(verweisIssues([telefon, anteil(1, 700)])).toEqual(["Position 2: Ein Privatanteil hat den Steuersatz seiner Position"]);
+    expect(verweisIssues([telefon, anteil(1), anteil(1)])).toEqual(["Position 1 hat mehr als einen Privatanteil"]);
   });
 });
 
@@ -150,6 +208,37 @@ describe("betraegeAusPositionen", () => {
     ]);
     // § 14 Abs. 4 Nr. 8 UStG: maßgeblich ist der Steuerbetrag laut Rechnung je Satz
     expect(betraegeAusPositionen(positionen, [{ taxRate: 1900, tax: 801 }])[0]).toEqual({ taxRate: 1900, net: 4213, tax: 801 });
+  });
+});
+
+describe("restLautBeleg (#1975)", () => {
+  // Telefonrechnung: Internet 33,60 € und Telefon 8,53 € netto zu 19 %, Gesamt laut Beleg 50,13 €
+  const saetze = betraegeAusPositionen([
+    { taxRate: 1900, net: 3360 },
+    { taxRate: 1900, net: 853 },
+  ]);
+
+  it("ist 0, wenn die Positionen das Gesamt laut Beleg ergeben", () => {
+    expect(restLautBeleg(5013, saetze)).toBe(0);
+  });
+
+  it("nennt jeden Cent Abweichung, ohne Toleranz, mit Vorzeichen", () => {
+    expect(restLautBeleg(5014, saetze)).toBe(1);
+    expect(restLautBeleg(5012, saetze)).toBe(-1);
+    // Eine Position fehlt noch: der Rest ist ihr Brutto
+    expect(restLautBeleg(5013, betraegeAusPositionen([{ taxRate: 1900, net: 3360 }]))).toBe(1015);
+  });
+
+  it("ohne Gesamt laut Beleg gibt es keinen Abgleich", () => {
+    expect(restLautBeleg(null, saetze)).toBeNull();
+  });
+
+  it("bei § 13b zählt nur das Netto, die selbst berechnete Steuer gehört nicht zum Gesamt", () => {
+    expect(restLautBeleg(100_000, [{ net: 100_000, tax: 19_000 }], true)).toBe(0);
+  });
+
+  it("Gutschrift: negatives Gesamt gegen negative Positionen", () => {
+    expect(restLautBeleg(-1190, [{ net: -1000, tax: -190 }])).toBe(0);
   });
 });
 

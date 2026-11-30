@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { verweisIssues } from "@haben/core";
 
 /*
  * Belege aus Positionen (#1975, docs/adr/belege-positionen.md): Jeder Beleg speichert seine Kontierung als Positionen,
@@ -326,6 +327,31 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
       expect(ergebnis.reduce((summe, p) => summe + p.tax, 0)).toBe(800);
       // Die betrieblichen Zeilen behalten ihre Beschreibung, die Entnahme trägt keine
       expect(ergebnis.filter((p) => p.category !== "privatentnahme").map((p) => p.description)).toEqual(["Internet", "Telefon"]);
+      // Zwei Zeilen teilen sich die Entnahme: sie gehört zu keiner von beiden
+      expect(entnahmen[0]!.parentId).toBeUndefined();
+    });
+
+    it("mit einer Zeile im Satz gehört die Entnahme zu ihr, mit mehreren zu keiner (parentId)", () => {
+      const ergebnis = positionenModul.positionenAusZeilen(
+        [
+          { description: "Internet", taxRate: 1900 as const, net: 3000 },
+          { description: "Zeitschrift", taxRate: 700 as const, net: 1000 },
+          { description: "Buch", taxRate: 700 as const, net: 500 },
+        ],
+        { ...altbeleg(40), category: "telefon" as const },
+        [
+          { taxRate: 1900 as const, net: 3000, tax: 570 },
+          { taxRate: 700 as const, net: 1500, tax: 105 },
+        ],
+      );
+      expect(ergebnis.map((p) => [p.category, p.taxRate, p.net, p.parentId])).toEqual([
+        ["telefon", 1900, 1800, undefined],
+        ["telefon", 700, 600, undefined],
+        ["telefon", 700, 300, undefined],
+        ["privatentnahme", 1900, 1200, 1],
+        ["privatentnahme", 700, 600, undefined],
+      ]);
+      expect(verweisIssues(ergebnis)).toEqual([]);
     });
 
     it("ohne Zeilen entstehen keine Positionen", () => {

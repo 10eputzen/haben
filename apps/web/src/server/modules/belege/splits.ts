@@ -32,6 +32,8 @@ export const splitInputSchema = z.object({
   net: inCents(z.number().int().min(-100_000_000_00).max(100_000_000_00)),
   /** Freie Beschreibung der Zeile (#1975); nicht angegeben oder leer = keine Beschreibung */
   description: z.string().trim().max(200).default(""),
+  /** Nur an einem Privatanteil (#1975): Platz (ab 1) seiner Ausgangsposition in derselben Liste; null = kein Verweis */
+  parentId: z.number().int().min(1).max(50).nullable().default(null),
 });
 
 export type SplitInput = z.output<typeof splitInputSchema>;
