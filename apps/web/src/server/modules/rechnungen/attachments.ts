@@ -7,6 +7,7 @@ import { lockDraft } from "./invoice-drafts.ts";
  * Zusätzliche Anhänge an Ausgangsrechnungen (#272): PDF-Dateien wie Stundenzettel oder Leistungsnachweise, die mit der
  * Rechnung verschickt werden. Hinzufügen und Entfernen nur im Entwurf; beim Festschreiben sperrt die Datenbank sie mit
  * der Rechnung (invoice_attachments_locked, 0125). Die Logik teilen sich Rechnungen und Angebote (attachment-store.ts).
+ * Eine Rechnungskorrektur übernimmt die Anhänge der Rechnung in ihren Entwurf (gleiche Dateien, neue Zeilen).
  * PDF und XML der Rechnung bleiben unverändert.
  */
 
@@ -30,3 +31,5 @@ export const loadInvoiceAttachment = store.load;
 /** Dateien der Anhänge einer Rechnung, bevor sie gelöscht wird (Entwurf löschen) */
 export const attachmentFiles = store.files;
 export const attachmentsForMail = store.forMail;
+/** Übernimmt die Anhänge einer Rechnung in den Entwurf ihrer Rechnungskorrektur, in dessen Transaktion (#2166) */
+export const copyInvoiceAttachments = store.copy;

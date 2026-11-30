@@ -124,7 +124,7 @@ export function attachmentStore(spec: AttachmentOwner) {
   }
 
   /**
-   * Übernimmt die Anhänge eines Belegs in einen neuen Entwurf (Kopieren), in derselben Transaktion. Der Zeitpunkt des Anhängens bleibt der des Originals, sonst stünden alle Kopien gleichzeitig und ohne Reihenfolge.
+   * Übernimmt die Anhänge eines Belegs in einen neuen Entwurf (Kopieren, Rechnungskorrektur), in derselben Transaktion. Der Zeitpunkt des Anhängens bleibt der des Originals, sonst stünden alle Kopien gleichzeitig und ohne Reihenfolge.
    */
   async function copy(tx: Tx, fromId: string, toId: string): Promise<void> {
     await attachStored(tx, toId, await list(fromId, tx));

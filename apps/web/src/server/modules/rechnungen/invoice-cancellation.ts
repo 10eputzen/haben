@@ -5,7 +5,8 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { lockInvoice } from "./advance-vat.ts";
 import { originalProblem } from "./correction-checks.ts";
 import type { LineInput } from "./draft-schema.ts";
-import { createDraft, insertDraft, lineInputOf } from "./invoice-drafts.ts";
+import { copyInvoiceAttachments } from "./attachments.ts";
+import { insertDraft, lineInputOf } from "./invoice-drafts.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { finalizeDraft } from "./invoice-finalize.ts";
 import { sameTaxRows, storeInvoiceTaxes } from "./invoice-taxes.ts";
@@ -163,29 +164,33 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
   });
 }
 
-/** Rechnungskorrektur als Entwurf: Positionen negativ übernommen, zum Anpassen. */
+/** Rechnungskorrektur als Entwurf: Positionen negativ übernommen, zum Anpassen; die Anhänge der Rechnung kommen mit (#2166). */
 export async function createCorrection(actor: string, id: string, today: string): Promise<Invoice> {
   const { invoice, lines } = await finalOriginal(id);
-  return createDraft(
-    actor,
-    {
-      contactId: invoice.contactId,
-      issueDate: today,
-      serviceFrom: invoice.serviceFrom,
-      serviceTo: invoice.serviceTo,
-      paymentTermDays: 0,
-      format: invoice.format,
-      note: "",
-      propertyRetention: invoice.propertyRetention,
-      ...referenceColumns(invoice),
-      taxTreatment: invoice.taxTreatment,
-      exemptionReason: invoice.exemptionReason,
-      taxDetails: invoice.taxDetails,
-      priceMode: invoice.priceMode,
-      language: invoice.language,
-      lines: negatedLines(lines),
-      discount: negatedDiscount(invoice),
-    },
-    { kind: "korrektur", correctsId: invoice.id },
-  );
+  return withActor(actor, async (tx) => {
+    const draft = await insertDraft(
+      tx,
+      {
+        contactId: invoice.contactId,
+        issueDate: today,
+        serviceFrom: invoice.serviceFrom,
+        serviceTo: invoice.serviceTo,
+        paymentTermDays: 0,
+        format: invoice.format,
+        note: "",
+        propertyRetention: invoice.propertyRetention,
+        ...referenceColumns(invoice),
+        taxTreatment: invoice.taxTreatment,
+        exemptionReason: invoice.exemptionReason,
+        taxDetails: invoice.taxDetails,
+        priceMode: invoice.priceMode,
+        language: invoice.language,
+        lines: negatedLines(lines),
+        discount: negatedDiscount(invoice),
+      },
+      { kind: "korrektur", correctsId: invoice.id },
+    );
+    await copyInvoiceAttachments(tx, invoice.id, draft.id);
+    return draft;
+  });
 }
