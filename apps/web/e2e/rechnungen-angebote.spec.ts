@@ -183,6 +183,92 @@ test("Rechnung mit Positions- und Gesamtrabatt in der Vorschau", async () => {
   await expect(page).toHaveURL(/\/rechnungen\/neu$/);
 });
 
+/** Bezeichnungen der Positionen von oben nach unten */
+async function reihenfolge(): Promise<string[]> {
+  return page.getByLabel(/^Beschreibung Position \d+$/).evaluateAll((felder) => felder.map((f) => (f as HTMLInputElement).value));
+}
+
+/** Griff am Knopf fassen und mit der Maus bis unter das Ziel ziehen (dnd-kit startet erst nach 4 px Weg) */
+async function ziehen(griff: string, ziel: string): Promise<void> {
+  const von = (await page.getByRole("button", { name: griff }).boundingBox())!;
+  const nach = (await page.getByRole("button", { name: ziel }).boundingBox())!;
+  await page.mouse.move(von.x + von.width / 2, von.y + von.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(von.x + von.width / 2, von.y + von.height / 2 + 10, { steps: 3 });
+  await page.mouse.move(nach.x + nach.width / 2, nach.y + nach.height / 2 + 40, { steps: 15 });
+  await page.mouse.up();
+}
+
+test("Positionen verschieben: Menü am Griff und Ziehen, Alternative wandert mit, Reihenfolge bleibt beim Speichern (#358)", async () => {
+  await go("/angebote/neu");
+  await kundeWaehlen(page);
+  // Eine Position allein lässt sich nicht verschieben: kein Griff
+  await expect(page.getByRole("button", { name: /verschieben$/ })).toHaveCount(0);
+  await page.getByLabel("Beschreibung Position 1").fill("Website-Betreuung");
+  await page.getByLabel(/Einzelpreis Position 1/).fill("85");
+  await page.getByRole("button", { name: "Position hinzufügen" }).click();
+  await page.getByLabel("Beschreibung Position 2").fill("Website-Betreuung Plus");
+  await page.getByLabel(/Einzelpreis Position 2/).fill("110");
+  await page.getByLabel("Art der Position 2").selectOption("alternative");
+  // Die Auswahl behält den Fokus, obwohl die Zeile dabei in den Block ihrer Hauptposition wandert
+  await expect(page.getByLabel("Art der Position 2")).toBeFocused();
+  await page.getByRole("button", { name: "Position hinzufügen" }).click();
+  await page.getByLabel("Beschreibung Position 3").fill("Monatlicher Report");
+  await page.getByLabel(/Einzelpreis Position 3/).fill("120");
+  await page.getByLabel("Art der Position 3").selectOption("optional");
+  // Hauptposition und Alternative haben einen Griff zusammen
+  await expect(page.getByRole("button", { name: /verschieben$/ })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Positionen 1 bis 2 verschieben" })).toBeVisible();
+
+  // Ohne Ziehen: Menü am Griff, per Tastatur
+  await page.getByRole("button", { name: "Positionen 1 bis 2 verschieben" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Nach oben" })).toBeDisabled();
+  await page.getByRole("menuitem", { name: "Nach unten" }).click();
+  expect(await reihenfolge()).toEqual(["Monatlicher Report", "Website-Betreuung", "Website-Betreuung Plus"]);
+  await expect(page.getByRole("button", { name: "Positionen 2 bis 3 verschieben" })).toBeFocused();
+  await expect(page.getByText("Verschoben, jetzt Position 2 bis 3 von 3")).toHaveAttribute("aria-live", "polite");
+  await expect(page.getByLabel("Art der Position 3")).toHaveValue("alternative");
+
+  // Ziehen: der Report wieder ans Ende, unter die Alternative
+  await ziehen("Position 1 verschieben", "Positionen 2 bis 3 verschieben");
+  expect(await reihenfolge()).toEqual(["Website-Betreuung", "Website-Betreuung Plus", "Monatlicher Report"]);
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  const vorschau = page.getByLabel("Vorschau des Angebots");
+  await expect(vorschau).toContainText("Alternative zu Pos. 1, nicht in der Angebotssumme");
+
+  await page.getByRole("button", { name: "Entwurf speichern" }).first().click();
+  await page.waitForURL(/\/angebote\/[0-9a-f-]{36}$/);
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  expect(await reihenfolge()).toEqual(["Website-Betreuung", "Website-Betreuung Plus", "Monatlicher Report"]);
+  await ohneAxeVerstoesse(page, [new URL(page.url()).pathname]);
+
+  // Im gespeicherten Entwurf ist Verschieben eine Änderung: „Entwurf speichern“ wird frei, sonst ginge die Reihenfolge verloren
+  const speichern = page.getByRole("button", { name: "Entwurf speichern" }).first();
+  await expect(speichern).toBeDisabled();
+  await page.getByRole("button", { name: "Position 3 verschieben" }).click();
+  await page.getByRole("menuitem", { name: "Nach oben" }).click();
+  expect(await reihenfolge()).toEqual(["Monatlicher Report", "Website-Betreuung", "Website-Betreuung Plus"]);
+  await expect(speichern).toBeEnabled();
+});
+
+test("Positionen verschieben in der Rechnung und der wiederkehrenden Rechnung (#358)", async () => {
+  for (const pfad of ["/rechnungen/neu", "/rechnungen/wiederkehrend/neu"]) {
+    await go(pfad);
+    for (const [n, text] of ["Konzept", "Umsetzung", "Schulung"].entries()) {
+      if (n > 0) await page.getByRole("button", { name: "Position hinzufügen" }).click();
+      await page.getByLabel(`Beschreibung Position ${n + 1}`).fill(text);
+    }
+    await page.getByRole("button", { name: "Position 3 verschieben" }).click();
+    await expect(page.getByRole("menuitem", { name: "Nach unten" })).toBeDisabled();
+    await page.getByRole("menuitem", { name: "Nach oben" }).click();
+    expect(await reihenfolge(), pfad).toEqual(["Konzept", "Schulung", "Umsetzung"]);
+    await ziehen("Position 1 verschieben", "Position 3 verschieben");
+    expect(await reihenfolge(), pfad).toEqual(["Schulung", "Umsetzung", "Konzept"]);
+  }
+});
+
 test("Rechnung per E-Mail: Zugang einrichten, Vorlage, Fehler im Protokoll", async () => {
   await go("/einstellungen?bereich=email");
   const zugang = page.getByRole("form", { name: "E-Mail-Versand" });

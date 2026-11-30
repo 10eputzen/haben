@@ -18,6 +18,7 @@ export * from "./rabatt.ts";
 export * from "./arbeitskosten.ts";
 export * from "./angebotspositionen.ts";
 export * from "./gliederung.ts";
+export * from "./reihenfolge.ts";
 export * from "./zahlungsplan.ts";
 export * from "./posting.ts";
 export * from "./kontenaenderungen.ts";

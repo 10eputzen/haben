@@ -27,16 +27,31 @@ export function countsInTotal(line: { kind: QuoteLineKind | null }): boolean {
   return line.kind === null;
 }
 
-/** Hauptposition einer Alternative: die letzte normale Position davor, über weitere Alternativen hinweg; sonst null */
-export function alternativeMain<T extends KindLine>(lines: T[], position: number): number | null {
-  const index = lines.findIndex((l) => l.position === position);
-  if (index < 0 || lines[index]!.kind !== "alternative") return null;
+/** Index der Hauptposition einer Alternative: die letzte normale Position davor, über weitere Alternativen hinweg */
+function mainIndex(kinds: readonly (QuoteLineKind | null)[], index: number): number | null {
+  if (kinds[index] !== "alternative") return null;
   for (let i = index - 1; i >= 0; i--) {
-    const kind = lines[i]!.kind;
-    if (kind === null) return lines[i]!.position;
-    if (kind !== "alternative") return null;
+    if (kinds[i] === null) return i;
+    if (kinds[i] !== "alternative") return null;
   }
   return null;
+}
+
+/** Hauptposition einer Alternative: die letzte normale Position davor, über weitere Alternativen hinweg; sonst null */
+export function alternativeMain<T extends KindLine>(lines: T[], position: number): number | null {
+  const main = mainIndex(
+    lines.map((l) => l.kind),
+    lines.findIndex((l) => l.position === position),
+  );
+  return main === null ? null : lines[main]!.position;
+}
+
+/**
+ * Verschieben im Editor (#358): Eine Alternative hängt am Block ihrer Hauptposition und wandert mit ihr; eine ohne
+ * Hauptposition davor steht für sich. Für `listBlocks` aus reihenfolge.ts.
+ */
+export function continuesQuoteBlock(kinds: readonly (QuoteLineKind | null)[], index: number): boolean {
+  return mainIndex(kinds, index) !== null;
 }
 
 /** Aufbau prüfen: Alternativen direkt unter ihrer Hauptposition, mindestens eine Position zählt; null = in Ordnung */

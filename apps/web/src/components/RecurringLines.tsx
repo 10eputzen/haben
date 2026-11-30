@@ -13,12 +13,14 @@ import {
 import type { ReactNode } from "react";
 import { positionsSchluessel } from "../lib/editor-lines.ts";
 import { unitOptions } from "../lib/units.ts";
+import { SortableBlock, SortableList, useSortableList } from "../lib/use-sortable-list.tsx";
 import { ArbeitskostenField, LineArbeitskosten, useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
 import { aloneInBundle, LineHeading, LineHiddenPrice, lineLayoutActions, type LineLayoutState, LineSubtotal } from "./LineLayout.tsx";
 import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
+import { PositionGriff } from "./PositionGriff.tsx";
 import { type PositionsMeldung, PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
 
 /* Positionen einer Vorlage für wiederkehrende Rechnungen (RecurringForm.tsx) */
@@ -129,6 +131,8 @@ type RowProps = {
   meldung: PositionsMeldung;
   /** Ohne weitere Position fehlt „Entfernen“, eine Vorlage braucht eine (DESIGN.md, Gesperrte Knöpfe) */
   removable: boolean;
+  /** Griff zum Verschieben vorn in der Zeile (#358); null, solange es nur eine Position gibt */
+  griff: ReactNode;
   /** Auswahl „Material oder Arbeit“ zeigen (§ 35a EStG) */
   arbeitskosten: boolean;
   /** Zwischensumme nach der Position (#2084), NaN solange eine Position davor unvollständig ist; fehlt = keine */
@@ -139,9 +143,18 @@ type RowProps = {
   remove: () => void;
 };
 
-function LineTitle({ line, index, update, arbeitskosten, meldung }: Pick<RowProps, "line" | "index" | "update" | "arbeitskosten" | "meldung">) {
+function LineTitle({
+  line,
+  index,
+  update,
+  arbeitskosten,
+  meldung,
+  griff,
+}: Pick<RowProps, "line" | "index" | "update" | "arbeitskosten" | "meldung" | "griff">) {
+  const klassen = ["line-title", arbeitskosten && "with-kind", griff && "with-griff"].filter(Boolean).join(" ");
   return (
-    <div className={arbeitskosten ? "line-title with-kind" : "line-title"}>
+    <div className={klassen}>
+      {griff}
       <input
         className="line-item"
         placeholder="Art.-Nr."
@@ -218,7 +231,7 @@ export function RecurringLineRow(props: RowProps) {
   return (
     <div className="line-row">
       {line.heading !== null && <LineHeading index={index} value={line.heading} onChange={(heading) => update({ heading })} />}
-      <LineTitle line={line} index={index} update={update} arbeitskosten={arbeitskosten} meldung={meldung} />
+      <LineTitle line={line} index={index} update={update} arbeitskosten={arbeitskosten} meldung={meldung} griff={props.griff} />
       <FormattedTextarea
         className="line-detail"
         rows={line.detail ? Math.min(6, line.detail.split("\n").length) : 1}
@@ -265,6 +278,7 @@ export function RecurringPositions(props: {
   // Zwischensummen wie auf dem Blatt (#2084); eine unvollständige Position macht ihre Summe unbestimmt (NaN, angezeigt als „–“)
   const subtotals = lineSubtotals(props.parsed, (p) => (p.valid ? lineAmount(p.quantity, p.unitPrice) : Number.NaN));
   const alone = aloneInBundle(props.parsed);
+  const sortierung = useSortableList({ items: lines, keyOf: (line) => line.key, setItems: setLines });
   return (
     <section className="card" aria-labelledby="recurring-lines">
       <h2 id="recurring-lines">Positionen</h2>
@@ -277,24 +291,34 @@ export function RecurringPositions(props: {
         <div className="num">{props.amountLabel}</div>
         <div />
       </div>
-      {lines.map((line, index) => (
-        <RecurringLineRow
-          key={line.key}
-          line={line}
-          parsed={props.parsed[index]!}
-          index={index}
-          special={props.special}
-          amountLabel={props.amountLabel}
-          units={props.units}
-          meldung={(feld) => props.error(positionsSchluessel(line.key, feld))}
-          removable={lines.length > 1}
-          arbeitskosten={arbeitskosten}
-          subtotal={subtotals[index] ?? null}
-          alone={alone.has(index)}
-          update={(patch) => updateLine(line.key, patch)}
-          remove={() => setLines((prev) => prev.filter((l) => l.key !== line.key))}
-        />
-      ))}
+      <SortableList list={sortierung}>
+        {sortierung.blocks.map((block) => {
+          const index = block.start;
+          const line = lines[index]!;
+          return (
+            <SortableBlock key={block.id} list={sortierung} block={block}>
+              {(griff) => (
+                <RecurringLineRow
+                  line={line}
+                  parsed={props.parsed[index]!}
+                  index={index}
+                  special={props.special}
+                  amountLabel={props.amountLabel}
+                  units={props.units}
+                  meldung={(feld) => props.error(positionsSchluessel(line.key, feld))}
+                  removable={lines.length > 1}
+                  griff={lines.length > 1 ? <PositionGriff list={sortierung} block={block} griff={griff} /> : null}
+                  arbeitskosten={arbeitskosten}
+                  subtotal={subtotals[index] ?? null}
+                  alone={alone.has(index)}
+                  update={(patch) => updateLine(line.key, patch)}
+                  remove={() => setLines((prev) => prev.filter((l) => l.key !== line.key))}
+                />
+              )}
+            </SortableBlock>
+          );
+        })}
+      </SortableList>
       <div className="actions">
         <button type="button" className="btn btn-dashed" onClick={() => setLines((prev) => [...prev, newLine(prev.at(-1))])}>
           <Icon name="plus" size={16} /> Position hinzufügen

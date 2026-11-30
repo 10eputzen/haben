@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { alternativeMain, chosenLines, choiceProblem, countsInTotal, quoteLineKindProblem } from "./angebotspositionen.ts";
+import { alternativeMain, chosenLines, choiceProblem, continuesQuoteBlock, countsInTotal, quoteLineKindProblem } from "./angebotspositionen.ts";
+import { listBlocks, moveBlock } from "./reihenfolge.ts";
 
 const lines = [
   { position: 1, kind: null },
@@ -47,5 +48,46 @@ describe("Optionale und alternative Positionen", () => {
     expect(choiceProblem(lines, [1])).toBe("Position 1 ist weder optional noch Alternative");
     expect(choiceProblem(lines, [9])).toBe("Position 9 gibt es im Angebot nicht");
     expect(choiceProblem(lines, [2, 5, 6])).toBeNull();
+  });
+});
+
+describe("Verschieben im Angebot (#358)", () => {
+  const blocks = (kinds: ("optional" | "alternative" | null)[]) => listBlocks(kinds.length, (i) => continuesQuoteBlock(kinds, i));
+
+  it("Hauptposition und ihre Alternativen bilden einen Block", () => {
+    expect(blocks(lines.map((l) => l.kind))).toEqual([
+      { start: 0, length: 3 },
+      { start: 3, length: 1 },
+      { start: 4, length: 1 },
+      { start: 5, length: 1 },
+    ]);
+  });
+
+  it("eine Alternative ohne Hauptposition davor steht für sich", () => {
+    expect(blocks(["optional", "alternative", null])).toEqual([
+      { start: 0, length: 1 },
+      { start: 1, length: 1 },
+      { start: 2, length: 1 },
+    ]);
+  });
+
+  it("eine Alternative unter einer optionalen Position hängt nicht an der Hauptposition darüber", () => {
+    // [1] [2] [3]: die Alternative 3 hat keine Hauptposition (2 ist optional) und wandert nicht mit 2
+    expect(blocks([null, "optional", "alternative"])).toEqual([
+      { start: 0, length: 1 },
+      { start: 1, length: 1 },
+      { start: 2, length: 1 },
+    ]);
+  });
+
+  it("nach dem Verschieben gehört jede Alternative noch zu ihrer Hauptposition", () => {
+    const verschieben = (list: typeof lines, from: number, to: number) => moveBlock(list, blocks(list.map((l) => l.kind)), from, to);
+    // Blöcke [1 2 3] [4] [5] [6]: die optionale Position 5 ganz nach oben, danach der Block der Position 1 ans Ende
+    const moved = verschieben(verschieben(lines, 2, 0), 1, 3);
+    const renumbered = moved.map((l, i) => ({ ...l, old: l.position, position: i + 1 }));
+    expect(renumbered.map((l) => l.old)).toEqual([5, 4, 6, 1, 2, 3]);
+    expect(quoteLineKindProblem(renumbered)).toBeNull();
+    expect(alternativeMain(renumbered, 5)).toBe(4);
+    expect(alternativeMain(renumbered, 6)).toBe(4);
   });
 });

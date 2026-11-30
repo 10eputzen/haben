@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type PointerEventHandler, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "./Icon.tsx";
 
 export type ActionMenuItem = {
@@ -60,16 +60,22 @@ function useSchwebendeLage(aktiv: boolean, ausloeser: RefObject<HTMLButtonElemen
 export function MoreActionsMenu({
   label = "Weitere Aktionen",
   text,
+  icon = "more",
   items,
   triggerRef,
+  griff,
   primary = false,
   ghost = false,
   schwebend = false,
 }: {
   label?: string;
   text?: string;
+  /** Symbol des Auslösers ohne Text, ab Werk `⋯` */
+  icon?: IconName;
   items: ActionMenuItem[];
   triggerRef?: RefObject<HTMLButtonElement | null>;
+  /** Der Auslöser ist zugleich Griff zum Ziehen (SortableBlock): Ziehen verschiebt, ein Klick öffnet das Menü */
+  griff?: { ref: (node: HTMLElement | null) => void; onPointerDown?: PointerEventHandler };
   /** Auslöser mit Text als Hauptaktion des Kopfs („Konto verbinden ▾“, #1951) */
   primary?: boolean;
   /** Auslöser ohne Rahmen, etwa `⋯` auf einer Karte oder am Ende einer Zeile */
@@ -91,6 +97,7 @@ export function MoreActionsMenu({
   const setTriggerRef = (node: HTMLButtonElement | null) => {
     ownTrigger.current = node;
     if (triggerRef) triggerRef.current = node;
+    griff?.ref(node);
   };
 
   const closeMenu = (focusTrigger: boolean) => {
@@ -151,7 +158,7 @@ export function MoreActionsMenu({
       <button
         ref={setTriggerRef}
         type="button"
-        className={`btn${text ? "" : " btn-icon"}${primary ? " btn-primary" : ""}${ghost ? " btn-ghost" : ""}`}
+        className={`btn${text ? "" : " btn-icon"}${primary ? " btn-primary" : ""}${ghost ? " btn-ghost" : ""}${griff ? " griff" : ""}`}
         aria-label={text ? undefined : label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -161,6 +168,7 @@ export function MoreActionsMenu({
           setOpen((was) => !was);
         }}
         onKeyDown={onTriggerKey}
+        onPointerDown={griff?.onPointerDown}
       >
         {text ? (
           <>
@@ -168,31 +176,36 @@ export function MoreActionsMenu({
             <Icon name="chevron-down" size={16} />
           </>
         ) : (
-          <Icon name="more" size={16} />
+          <Icon name={icon} size={16} />
         )}
       </button>
       {open && (
         <div ref={menu} id={menuId} role="menu" aria-label={text ?? label} className="split-menu" style={lage} onKeyDown={onMenuKey}>
-          {items.map((item) => [
-            item.trenner && <hr key={`${item.key}-trenner`} className="split-menu-trenner" />,
-            <button
-              key={item.key}
-              type="button"
-              role="menuitem"
-              tabIndex={-1}
-              disabled={item.disabled}
-              aria-describedby={item.beschreibung}
-              onClick={() => {
-                closeMenu(true);
-                item.onSelect();
-              }}
-            >
-              {item.icon && <Icon name={item.icon} size={16} />}
-              <span>{item.label}</span>
-            </button>,
-          ])}
+          <MenuPunkte items={items} schliessen={() => closeMenu(true)} />
         </div>
       )}
     </div>
   );
+}
+
+/** Die Punkte des Menüs; ein Klick schließt es (Fokus zurück auf den Auslöser) und führt den Punkt aus */
+function MenuPunkte({ items, schliessen }: { items: ActionMenuItem[]; schliessen: () => void }) {
+  return items.map((item) => [
+    item.trenner && <hr key={`${item.key}-trenner`} className="split-menu-trenner" />,
+    <button
+      key={item.key}
+      type="button"
+      role="menuitem"
+      tabIndex={-1}
+      disabled={item.disabled}
+      aria-describedby={item.beschreibung}
+      onClick={() => {
+        schliessen();
+        item.onSelect();
+      }}
+    >
+      {item.icon && <Icon name={item.icon} size={16} />}
+      <span>{item.label}</span>
+    </button>,
+  ]);
 }

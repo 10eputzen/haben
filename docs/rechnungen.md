@@ -104,6 +104,8 @@ Viele Auftraggeber verlangen ihre Bestellnummer auf jeder Rechnung und weisen Re
 
 Der Zeilenbetrag ist Menge mal Einzelpreis, kaufmännisch auf Cent gerundet. Bei Nettopreisen rechnet Haben die Umsatzsteuer nach EN 16931 je Steuersatz auf die Summe der Zeilennetto, nicht als Summe der Steuer je Zeile. Bei mehreren Steuersätzen weist das PDF die Steuer je Satz mit ihrer Bemessungsgrundlage aus.
 
+Die Reihenfolge änderst du am Griff vorn an der Position: ziehen oder anklicken und **Nach oben** bzw. **Nach unten** wählen, per Tastatur mit Enter oder Leertaste am Griff. Die Nummern zählen danach neu, PDF und XML folgen der Reihenfolge. Das geht im Entwurf von Rechnung und Angebot und in der wiederkehrenden Rechnung; Auftragsbestätigung und Lieferschein übernehmen die Reihenfolge.
+
 Die Einheiten gehen mit ihren UN/ECE-Codes ins XML (`HUR`, `DAY`, `MON`, `H87`, `LS`, `KMT`), eigene mit dem Code, der bei ihnen angelegt ist.
 
 ### Überschriften, Zwischensummen und Paketpreise

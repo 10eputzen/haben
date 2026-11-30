@@ -92,6 +92,10 @@ Ausrichtung: auf der Seite linksbündig an der Kante der Felder, im Dialog recht
 
 Gibt es zu einer Aktion mehrere Wege, steht statt mehrerer Knöpfe ein Menüknopf mit Text und `chevron-down`, etwa „Konto verbinden ▾“ auf der Bankseite mit „Bank hinzufügen“, „Zahlungsdienstleister hinzufügen“ und „Konto ohne Abruf anlegen“. Er ist derselbe `MoreActionsMenu` wie `⋯`, mit `text` statt Symbol (Menu Button nach WAI-ARIA APG); sein Text ist der Name des Menüs. Ein Punkt, der eine Wahl braucht, öffnet einen Dialog mit Auswahl (siehe Auswahl im Dialog), statt das Menü zu verschachteln.
 
+### Griff zum Verschieben
+
+Was sich in einer Liste umsortieren lässt, etwa die Positionen eines Belegs (#358), hat vorn in der Zeile einen Griff (`grip`, `PositionGriff`). Ziehen verschiebt die Zeile; ein Klick, Enter oder die Leertaste öffnet ein Menü mit **Nach oben** und **Nach unten**, der Weg ohne Ziehen (WCAG 2.5.7) für Maus, Tastatur und Screenreader. Danach bleibt der Fokus am Griff, und eine Statusmeldung nennt die neue Stelle. Gehört eine Zeile zu einem Block, etwa eine Alternative zu ihrer Hauptposition, hat nur die erste Zeile einen Griff und verschiebt alle; die übrigen halten den Platz frei. Gibt es nur eine Zeile oder einen Block, fehlt der Griff. Gebaut wird mit `useSortableList` (`lib/use-sortable-list.tsx`); dnd-kit steckt nur dort.
+
 ### Symbole
 
 Symbole kommen aus der `Icon`-Komponente, nicht als Emoji oder Unicode-Zeichen.

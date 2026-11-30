@@ -11,7 +11,16 @@ export function LineKind({ index, kind, onKind }: { index: number; kind: QuoteLi
       className="line-kind"
       aria-label={`Art der Position ${index + 1}`}
       value={kind ?? ""}
-      onChange={(e) => onKind((e.target.value || null) as QuoteLineKind | null)}
+      onChange={(e) => {
+        const name = e.target.getAttribute("aria-label")!;
+        onKind((e.target.value || null) as QuoteLineKind | null);
+        // Wird die Position dabei Alternative oder hört auf, eine zu sein, wechselt sie den Block zum Verschieben
+        // (useSortableList) und React hängt sie neu ein; die Auswahl behält trotzdem den Fokus.
+        // ponytail: Suche über aria-label, bis #358 die Auswahl durch Aktionen an der Position ersetzt
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body) document.querySelector<HTMLSelectElement>(`select[aria-label="${name}"]`)?.focus();
+        });
+      }}
     >
       <option value="">Zählt zur Summe</option>
       <option value="optional">Optional</option>
