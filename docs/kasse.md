@@ -13,7 +13,7 @@ Unter **Kasse** führst du das Kassenbuch für Bargeld: jede Bewegung mit fortla
 
 | Art | Buchung (SKR03, SKR04 in Klammern) | Wann |
 | --- | --- | --- |
-| Beleg | Aufwand und Vorsteuer an 1000 Kasse (1600) | automatisch beim Buchen eines Belegs mit **Bar aus der Kasse** |
+| Beleg | Aufwand und Vorsteuer an 1000 Kasse (1600); bei § 13b oder Erwerb mit früherem Tag der Entstehung 1600 Verbindlichkeiten an 1000 Kasse (3300 an 1600) zum Belegdatum, siehe [Zahlung zum Beleg](buchhaltung-buchungssaetze.md#zahlung-zum-beleg) | automatisch beim Buchen eines Belegs mit **Bar aus der Kasse** |
 | Rechnung bar bezahlt | 1000 Kasse an 1400 Forderungen (1600 an 1200) | ein Kunde bezahlt eine Ausgangsrechnung bar, siehe [unten](#rechnung-bar-bezahlt) |
 | Bareinnahme ohne Rechnung | 1000 Kasse an Erlöse und Umsatzsteuer (1600 an Erlöse und Umsatzsteuer), siehe [unten](#bareinnahme-ohne-rechnung) | Barverkauf an Privatkunden ohne Rechnung, auch als Tagessumme |
 | Einlage | 1000 Kasse an 1890 Privateinlagen (1600 an 2180) | privates Geld in die Kasse, z. B. Wechselgeld |

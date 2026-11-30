@@ -95,6 +95,23 @@ async function belege(year: number, q: Db | Tx, rechtsform: Rechtsform): Promise
       ),
     );
   const eigene = await loadOwnAccountNumbers(q);
+  // Bar oder privat bezahlt mit getrennt gebuchter Zahlung (#2147): Die Belegbuchung steht gegen Verbindlichkeiten
+  const getrennt = new Set(
+    (
+      await q
+        .select({ id: e.sourceId })
+        .from(e)
+        .where(
+          and(
+            eq(e.sourceType, "belegzahlung"),
+            inArray(
+              e.sourceId,
+              rows.map((r) => r.doc.id),
+            ),
+          ),
+        )
+    ).map((r) => r.id),
+  );
   const positionen = await positionenJeBeleg(
     rows.map((r) => r.doc.id),
     q,
@@ -111,7 +128,7 @@ async function belege(year: number, q: Db | Tx, rechtsform: Rechtsform): Promise
     try {
       const zeilenFuer = (doc: typeof r.doc) =>
         belegZeilen(
-          doc,
+          getrennt.has(doc.id) ? { ...doc, payment: "bank" } : doc,
           amounts.filter((a) => a.documentId === r.doc.id),
           positionen.get(r.doc.id) ?? [],
           { kontenrahmen: r.kontenrahmen as Kontenrahmen, rechtsform },

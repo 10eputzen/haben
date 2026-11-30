@@ -27,6 +27,8 @@ describe("Herkunft einer Buchung öffnet den Vorgang (Journal und Kontenblatt)",
   it("Rechnung, Beleg und Anlage führen auf ihre Detailseite", () => {
     expect(vorgangZurHerkunft({ ...buchung, sourceType: "invoice" })).toEqual({ to: "/rechnungen/$id", id: "q1" });
     expect(vorgangZurHerkunft({ ...buchung, sourceType: "document" })).toEqual({ to: "/belege/$id", id: "q1" });
+    // Zahlung eines bar oder privat bezahlten Belegs (#2147): Quelle ist der Beleg
+    expect(vorgangZurHerkunft({ ...buchung, sourceType: "belegzahlung" })).toEqual({ to: "/belege/$id", id: "q1" });
     expect(vorgangZurHerkunft({ ...buchung, sourceType: "asset" })).toEqual({ to: "/anlagen/$id", id: "q1" });
   });
 

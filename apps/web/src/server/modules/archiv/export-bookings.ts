@@ -17,6 +17,8 @@ type JournalSource = (typeof schema.journalEntries.$inferInsert)["sourceType"];
 const SOURCE_LABELS: Record<JournalSource, string> = {
   // Eigene Buchung neben dem Beleg, wenn dessen Leistung beim Buchen noch nicht ausgeführt war (#693)
   freigabe: "Vorsteuerfreigabe",
+  // Zahlung eines bar oder privat bezahlten Belegs, der früher gebucht ist (#2147)
+  belegzahlung: "Zahlung zum Beleg",
   invoice: "Rechnung",
   document: "Beleg",
   allocation: "Zahlung",

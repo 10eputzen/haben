@@ -38,15 +38,14 @@ export function belegSummen(doc: Pick<Document, "reverseCharge">, amounts: Amoun
 
 /**
  * Wunschtag der Buchung: der Tag, an dem die Steuer entsteht (buchungstagBeleg: § 13b nach der Leistung, #2137, Erwerb
- * mit der Rechnung, spätestens im Monat nach der Lieferung, #2139), nur
- * bei Belegen über die Bank. Bar und privat ist der Beleg mit der Buchung bezahlt; mit ihr wanderte die Zahlung, und
- * Kassenbuch und EÜR (Abfluss, § 11 Abs. 2 EStG) liefen vom Journal weg. Eine Gutschrift berichtigt im Zeitraum der
- * Änderung (§ 17 Abs. 1 UStG), also beim Belegdatum. Lässt sich am Wunschtag nicht buchen (datumGesperrt), nimmt der
- * Aufrufer das Belegdatum.
+ * mit der Rechnung, spätestens im Monat nach der Lieferung, #2139). Bar oder privat bezahlt bucht der Aufrufer die
+ * Zahlung dann getrennt zum Belegdatum (belegzahlung.ts, #2147), damit Kassenbuch und EÜR (Abfluss, § 11 Abs. 2 EStG)
+ * beim Tag der Zahlung bleiben. Eine Gutschrift berichtigt im Zeitraum der Änderung (§ 17 Abs. 1 UStG), also beim
+ * Belegdatum. Lässt sich am Wunschtag nicht buchen (datumGesperrt), nimmt der Aufrufer das Belegdatum.
  */
 export function belegBuchungstag(doc: Document): string {
   const belegdatum = doc.documentDate!;
-  if (doc.payment !== "bank" || doc.gross < 0) return belegdatum;
+  if (doc.gross < 0) return belegdatum;
   return buchungstagBeleg({ belegdatum, leistungVon: doc.serviceFrom, leistungBis: doc.serviceTo, reverseCharge: doc.reverseCharge });
 }
 

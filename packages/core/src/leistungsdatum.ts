@@ -39,8 +39,8 @@ export function leistungNichtAusgefuehrt(angabe: Leistungsangabe): boolean {
  * Beim innergemeinschaftlichen Erwerb der Monat, in dem die Erwerbsteuer entsteht (buchungstagBeleg, #2139): Das Gesetz
  * nennt für den Erwerb keine Leistung; der Kurs zum Zeitpunkt des Steueranspruchs (Art. 91 Abs. 2 MwStSystRL, wie
  * UStAE 18a.3 Abs. 3 Satz 2 bei der Lieferung) hält Kurs und Voranmeldung im selben Monat. Bucht Haben den Beleg doch
- * zum Belegdatum (bar oder privat bezahlt, Tag nicht buchbar, belegBuchungstag), bleibt der Kurs der Entstehung: Er folgt
- * dem Gesetz, nicht dem Buchungstag. Ausgangsrechnungen nehmen immer das Leistungsdatum (#694).
+ * zum Belegdatum (Tag nicht buchbar, ohne Kreditor bei DATEV-Personenkonten), bleibt der Kurs der Entstehung: Er folgt dem
+ * Gesetz, nicht dem Buchungstag. Ausgangsrechnungen nehmen immer das Leistungsdatum (#694).
  */
 export function kursdatumBeleg(angabe: Leistungsangabe & { reverseCharge?: string | null }): string {
   if (angabe.reverseCharge === "ig_erwerb") return buchungstagBeleg(angabe);

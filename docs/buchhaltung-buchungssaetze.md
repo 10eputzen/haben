@@ -63,17 +63,27 @@ Der Steueranteil ist Zahlbetrag mal Steuer durch Bruttobetrag der Rechnung, je S
 
 ## Beleg buchen
 
-Beim Buchen eines Eingangsbelegs, gebucht auf das Belegdatum, bei § 13b und innergemeinschaftlichem Erwerb über die Bank auf den Tag, an dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)). Beschreibung: `Beleg <Rechnungsnummer> · <Lieferant>`. Die Beträge je Satz kommen vom Beleg, Haben rechnet die Steuer nicht nach.
+Beim Buchen eines Eingangsbelegs, gebucht auf das Belegdatum, bei § 13b und innergemeinschaftlichem Erwerb auf den Tag, an dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)). Beschreibung: `Beleg <Rechnungsnummer> · <Lieferant>`. Die Beträge je Satz kommen vom Beleg, Haben rechnet die Steuer nicht nach.
 
 | Konto SKR03 | Konto SKR04 | Soll | Haben |
 | --- | --- | --- | --- |
 | Aufwandskonto der Kategorie | Aufwandskonto der Kategorie | netto je Satz | |
 | 1576 / 1571 Vorsteuer | 1406 / 1401 Vorsteuer | Steuer je Satz | |
 | Zahlung „Bank“: 1600 Verbindlichkeiten | Zahlung „Bank“: 3300 Verbindlichkeiten | | brutto |
-| Zahlung „privat“: 1890 Privateinlagen | Zahlung „privat“: 2180 Privateinlagen | | brutto |
+| Zahlung „privat“: 1890 Privateinlagen (GmbH, UG: 0730 Gesellschafter-Verrechnungskonto) | Zahlung „privat“: 2180 Privateinlagen (GmbH, UG: 3510) | | brutto |
 | Zahlung „Kasse“: 1000 Kasse | Zahlung „Kasse“: 1600 Kasse | | brutto |
 
-Ein privat oder bar aus der [Kasse](kasse.md) bezahlter Beleg ist damit erledigt. Ein über die Bank zu zahlender bleibt als Verbindlichkeit offen, bis die Zahlung im Bankabgleich zugeordnet ist. Gutschriften (negative Beträge) drehen die Seiten.
+Ein privat oder bar aus der [Kasse](kasse.md) bezahlter Beleg ist damit erledigt, außer bei der [Zahlung zum Beleg](#zahlung-zum-beleg). Ein über die Bank zu zahlender bleibt als Verbindlichkeit offen, bis die Zahlung im Bankabgleich zugeordnet ist. Gutschriften (negative Beträge) drehen die Seiten.
+
+### Zahlung zum Beleg
+
+Liegt der Tag, an dem die Steuer entsteht, vor dem Belegdatum (§ 13b, Erwerb) und ist der Beleg privat oder bar bezahlt, bucht Haben ihn wie einen über die Bank bezahlten gegen Verbindlichkeiten und die Zahlung als eigene Buchung zum Belegdatum, Herkunft „Zahlung zum Beleg“. Bar bezahlt hängt die Zeile im [Kassenbuch](kasse.md) an dieser Buchung. Ein Storno nimmt beide zurück, die Zahlung nie vor ihrem eigenen Datum. Mit [DATEV-Personenkonten](auswertungen.md#personenkonten) und ohne Lieferanten aus den Kontakten bleibt es bei einer Buchung zum Belegdatum, weil der Export Buchungen auf Verbindlichkeiten ohne Kreditor ablehnt.
+
+| Konto SKR03 | Konto SKR04 | Soll | Haben |
+| --- | --- | --- | --- |
+| 1600 Verbindlichkeiten | 3300 Verbindlichkeiten | Zahlbetrag | |
+| Zahlung „privat“: 1890 Privateinlagen (GmbH, UG: 0730 Gesellschafter-Verrechnungskonto) | Zahlung „privat“: 2180 Privateinlagen (GmbH, UG: 3510) | | Zahlbetrag |
+| Zahlung „Kasse“: 1000 Kasse | Zahlung „Kasse“: 1600 Kasse | | Zahlbetrag |
 
 Ohne Vorsteuerabzug (Kleinunternehmer, steuerfreie Umsätze nach § 4 UStG oder am Beleg gewählt) entfällt die Vorsteuerzeile: Der Bruttobetrag je Satz geht mit dem Steuerschlüssel `keineVSt` auf das Aufwandskonto. Ob mit oder ohne Vorsteuerabzug gebucht wurde, speichert Haben am Beleg (`documents.vorsteuer_abzug`, den angewandten Anteil in `documents.vorsteuer_anteil`), damit Voranmeldung und EÜR auch nach einem späteren Wechsel stimmen.
 

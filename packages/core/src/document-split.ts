@@ -6,7 +6,6 @@ import {
   EXPENSE_CATEGORIES,
   inputTaxCode,
   istPrivatentnahme,
-  ownerAccount,
   PRIVATENTNAHME,
   REVERSE_CHARGE_IN,
   side,
@@ -18,6 +17,7 @@ import {
   type TaxCode,
   vatRate,
 } from "./posting.ts";
+import { gegenkonto } from "./document-posting.ts";
 import { distribute } from "./rabatt.ts";
 import { privatZulaessig, type Rechtsform } from "./rechtsform.ts";
 import { abziehbareSteuer, buchungsAnteil } from "./vorsteuerabzug.ts";
@@ -300,7 +300,6 @@ export function documentSplitPosting(
       result.push(side(konto, abzugsfaehig, true, inputTaxCode(satz)));
     }
   }
-  const counter = payment === "privat" ? ownerAccount(kontenrahmen, rechtsform, "einlage") : payment === "kasse" ? accounts.kasse : accounts.verbindlichkeiten;
-  result.push(side(counter, totals.gross, false, null));
+  result.push(side(gegenkonto(payment, kontenrahmen, rechtsform), totals.gross, false, null));
   return result.filter((line) => line.debit !== 0 || line.credit !== 0);
 }

@@ -2247,6 +2247,9 @@ export const journalEntries = pgTable(
         "verrechnung",
         // Freigabe der Vorsteuer im Monat der Ausführung (#693): eigene Buchung neben der des Belegs, Quelle ist der Beleg
         "freigabe",
+        // Zahlung eines bar oder privat bezahlten Belegs, der zum Tag der Steuerentstehung gegen Verbindlichkeiten gebucht
+        // ist (#2147): Verbindlichkeiten an Kasse bzw. Privateinlage zum Belegdatum, Quelle ist der Beleg
+        "belegzahlung",
       ],
     }).notNull(),
     sourceId: uuid("source_id").notNull(),

@@ -8,6 +8,7 @@ import { documentBankAllocations, lockCash, reverseAllocationIn, reverseDocument
 import { loadOwnAccountNumbers } from "../eigene-konten/index.ts";
 import { openBooks, periodReported, post } from "../buchhaltung/index.ts";
 import { belegZeilen } from "./belegbuchung.ts";
+import { belegZahlungStornieren } from "./belegzahlung.ts";
 import { freigabeStornieren, ZWISCHENKONTEN } from "../umsatzsteuer/index.ts";
 
 export { vatPeriodsOf } from "../buchhaltung/index.ts";
@@ -218,12 +219,14 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
       // Soll und Haben getauscht, Steuerschlüssel wie gebucht
       lines: zeilen.map((l) => ({ account: l.account, debit: l.credit, credit: l.debit, taxCode: l.taxCode })),
     });
+    // Getrennt gebuchte Zahlung (bar oder privat, #2147) mit zurück; die Gegenzeile im Kassenbuch hängt dann an ihr
+    const zahlungStorno = await belegZahlungStornieren(tx, books, id, date);
     if (doc.payment === "kasse") {
       await reverseDocumentCashEntry(tx, {
         documentId: id,
         date,
         text: `Storno: ${doc.supplierName}${doc.invoiceNumber ? ` · ${doc.invoiceNumber}` : ""}`,
-        journalEntryId,
+        journalEntryId: zahlungStorno ?? journalEntryId,
       });
     }
     // Eine beim Buchen freigegebene Vorsteuer (#693) nimmt der Storno mit zurück; sonst bliebe sie auf dem Vorsteuerkonto,

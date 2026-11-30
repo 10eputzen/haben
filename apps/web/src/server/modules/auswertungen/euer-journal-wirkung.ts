@@ -112,12 +112,16 @@ function zwischenkontoAlsVorsteuer(kr: Kontenrahmen, zeilen: readonly Zeile[]): 
   return zeilen.filter((z) => !offenerPosten(kr, z)).map((z) => (z.account === a.vorsteuerNochNichtAbziehbar ? { ...z, account: a.vorsteuer[1900] } : z));
 }
 
-/** Rechnung bzw. Beleg, den eine Zahlung ausgleicht, einmal je Lauf aufbereitet */
-async function ursprungVon(l: EuerLauf, typ: "invoice" | "document", id: string, kr: Kontenrahmen): Promise<Ursprung> {
-  const key = `${typ}|${id}`;
+/**
+ * Rechnung bzw. Beleg, den eine Zahlung ausgleicht, einmal je Lauf aufbereitet. `ohneStorno`: nur die Buchung selbst, ohne
+ * ihre Gegenbuchung; so wirkt die getrennte Zahlung eines bar oder privat bezahlten Belegs (#2147) wie dessen frühere eine
+ * Buchung im Jahr der Zahlung, und ihr Storno im Jahr des Stornos, auch wenn das ein späteres ist.
+ */
+async function ursprungVon(l: EuerLauf, typ: "invoice" | "document", id: string, kr: Kontenrahmen, ohneStorno = false): Promise<Ursprung> {
+  const key = `${typ}|${id}${ohneStorno ? "|ohneStorno" : ""}`;
   const vorhanden = l.ursprung.get(key);
   if (vorhanden) return vorhanden;
-  const gebucht = l.gebuchtVon[typ].get(id) ?? [];
+  const gebucht = (l.gebuchtVon[typ].get(id) ?? []).filter((b) => !ohneStorno || b.reversesId === null);
   const kontenrahmen = gebucht[0]?.kontenrahmen ?? kr;
   const alle = gebucht.flatMap((b) => b.zeilen);
   const istUebernommen = gebucht.length === 0 || alle.some((z) => z.account === ACCOUNTS[kontenrahmen].saldenvortrag);
@@ -202,7 +206,7 @@ export async function wirkung(l: EuerLauf, b: Buchung): Promise<EuerAusJournal> 
   const typ = ziel?.invoiceId ? "invoice" : ziel?.documentId ? "document" : null;
   const zielId = ziel?.invoiceId ?? ziel?.documentId;
   if (!typ || !zielId) return summe;
-  const u = await ursprungVon(l, typ, zielId, kr);
+  const u = await ursprungVon(l, typ, zielId, kr, b.sourceType === "belegzahlung");
   // Storniert: nichts mehr offen, Zahlung und Gegenbuchung heben sich auf
   if (u.gesamt === 0) return summe;
   const anteil = u.anteile?.get(b.id);

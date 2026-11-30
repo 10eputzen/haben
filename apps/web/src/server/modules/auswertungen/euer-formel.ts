@@ -1,5 +1,5 @@
 import { ACCOUNTS, ASSET_ACCOUNTS, datevFormelKonto, istEuerEinnahme, zahlungsStand, type Cents, type EuerLineKey, type Kontenrahmen } from "@haben/core";
-import { and, gte, inArray, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { imEuerJahr } from "./euer-jahreswechsel.ts";
 import { buchungen, offenerPosten, type Buchung } from "./euer-journal-buchungen.ts";
@@ -180,6 +180,15 @@ export async function gewinnNachDatevFormel(year: number, nichtAbziehbar: Cents,
         betrag: -b.zeilen.filter((z) => offenerPosten(b.kontenrahmen, z)).reduce((s, z) => s + z.debit - z.credit, 0),
       });
     }
+  }
+  // Getrennt gebuchte Zahlung eines bar oder privat bezahlten Belegs (#2147): Quelle ist der Beleg selbst
+  if (belege.length > 0) {
+    for (const b of await buchungen(q, ohneEroeffnung(and(lt(e.date, `${year + 1}-01-01`), eq(e.sourceType, "belegzahlung"), inArray(e.sourceId, belege)))))
+      ausgleich(`document|${b.sourceId}`, {
+        id: b.id,
+        datum: b.date,
+        betrag: -b.zeilen.filter((z) => offenerPosten(b.kontenrahmen, z)).reduce((s, z) => s + z.debit - z.credit, 0),
+      });
   }
   // Verrechnungen zweier Belege (#274): jede Zeile der Tabelle gleicht den einen Beleg aus, ohne Buchung. Das Vorzeichen
   // bringt sie auf die richtige Seite; eine aufgehobene Verrechnung ist eine Gegenzeile mit umgekehrtem Betrag.

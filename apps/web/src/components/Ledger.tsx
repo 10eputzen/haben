@@ -35,6 +35,8 @@ export function SaldoBetrag({ kontenrahmen, account, saldo }: { kontenrahmen: Ko
 export const JOURNAL_SOURCE = {
   // Eigene Buchung neben dem Beleg, wenn dessen Leistung beim Buchen noch nicht ausgeführt war (#693)
   freigabe: "Vorsteuerfreigabe",
+  // Zahlung eines bar oder privat bezahlten Belegs, der früher gebucht ist (#2147)
+  belegzahlung: "Zahlung zum Beleg",
   invoice: "Rechnung",
   document: "Beleg",
   allocation: "Bank",
@@ -67,7 +69,7 @@ export function vorgangZurHerkunft(e: {
 }): Vorgang | null {
   if (e.sourceType === "invoice") return { to: "/rechnungen/$id", id: e.sourceId };
   // Freigabe der Vorsteuer zum Leistungsdatum (#693): Quelle ist der Beleg selbst (vorsteuer-freigabe.ts)
-  if (e.sourceType === "document" || e.sourceType === "freigabe") return { to: "/belege/$id", id: e.sourceId };
+  if (e.sourceType === "document" || e.sourceType === "freigabe" || e.sourceType === "belegzahlung") return { to: "/belege/$id", id: e.sourceId };
   // Verrechnung mit einer Kundenkorrektur (#877) bzw. zweier Belege (#786): auf den Vorgang, nicht auf die Bank
   if (e.sourceType === "verrechnung") return vorgangZumBeleg(e);
   if (e.sourceType === "asset") return { to: "/anlagen/$id", id: e.sourceId };

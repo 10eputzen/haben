@@ -121,9 +121,26 @@ export function documentPosting(
   }
   // Der private Teil ist eine Entnahme; privat bezahlt heben sich Einlage und Entnahme insoweit auf
   if (privatePart !== 0) lines.push(side(accounts.privatentnahmen, privatePart, true, null));
-  const counter = payment === "privat" ? ownerAccount(kontenrahmen, rechtsform, "einlage") : payment === "kasse" ? accounts.kasse : accounts.verbindlichkeiten;
+  const counter = gegenkonto(payment, kontenrahmen, rechtsform);
   lines.push(side(counter, totals.gross, false, null));
   return lines.filter((line) => line.debit !== 0 || line.credit !== 0);
+}
+
+/** Gegenkonto eines Belegs: Verbindlichkeiten (über die Bank), Kasse oder Privateinlage bzw. Gesellschafter-Verrechnungskonto */
+export function gegenkonto(payment: DocumentPayment, kontenrahmen: Kontenrahmen, rechtsform: Rechtsform): string {
+  if (payment === "privat") return ownerAccount(kontenrahmen, rechtsform, "einlage");
+  return payment === "kasse" ? ACCOUNTS[kontenrahmen].kasse : ACCOUNTS[kontenrahmen].verbindlichkeiten;
+}
+
+/**
+ * Zahlung eines bar oder privat bezahlten Belegs, der zum Tag der Steuerentstehung gegen Verbindlichkeiten gebucht ist
+ * (#2147): Verbindlichkeiten an Kasse bzw. Privateinlage, zum Belegdatum. Beide Buchungen zusammen ergeben die Buchung
+ * „an Kasse“ bzw. „an Privateinlage“ eines Tages.
+ */
+export function belegZahlungPosting(betrag: Cents, payment: "privat" | "kasse", kontenrahmen: Kontenrahmen, rechtsform: Rechtsform): PostingLine[] {
+  return [side(ACCOUNTS[kontenrahmen].verbindlichkeiten, betrag, true, null), side(gegenkonto(payment, kontenrahmen, rechtsform), betrag, false, null)].filter(
+    (line) => line.debit !== 0 || line.credit !== 0,
+  );
 }
 
 /** Eine Satzzeile: Privatnutzung, wirtschaftlicher Abzug und selbst geschuldete Steuer bleiben getrennt. */
@@ -214,8 +231,7 @@ function einfuhrumsatzsteuerPosting(
 ): PostingLine[] {
   const issues = einfuhrumsatzsteuerIssues(totals, vorsteuerAbzug, privateShare, reverseCharge);
   if (issues.length > 0) throw new RangeError(issues.join(". "));
-  const accounts = ACCOUNTS[kontenrahmen];
-  const counter = payment === "privat" ? ownerAccount(kontenrahmen, rechtsform, "einlage") : payment === "kasse" ? accounts.kasse : accounts.verbindlichkeiten;
+  const counter = gegenkonto(payment, kontenrahmen, rechtsform);
   return [side(EXPENSE_CATEGORIES.einfuhrumsatzsteuer[kontenrahmen], totals.gross, true, "EUSt"), side(counter, totals.gross, false, null)].filter(
     (line) => line.debit !== 0 || line.credit !== 0,
   );
