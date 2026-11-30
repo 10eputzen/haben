@@ -1,6 +1,7 @@
 import {
   ACCOUNTS,
   abziehbareSteuer,
+  ausfuehrungstag13b,
   belegPrivat,
   betrieblichNetto,
   betrieblichSteuer,
@@ -11,7 +12,7 @@ import {
   type TaxShare,
   type Prozent,
 } from "@haben/core";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { entnahmeZeilen } from "./entnahme-zeilen.ts";
 
@@ -51,29 +52,54 @@ export function satzZumSchluessel(code: string | null): number | null {
  */
 export const ZWISCHENKONTEN: readonly string[] = [ACCOUNTS.SKR03.vorsteuerNochNichtAbziehbar, ACCOUNTS.SKR04.vorsteuerNochNichtAbziehbar];
 
-/** Steht die Vorsteuer dieses Belegs auf dem Zwischenkonto? Die Buchung selbst ist der Beleg dafür */
-async function aufDemZwischenkonto(tx: Tx, documentId: string): Promise<boolean> {
-  const [row] = await tx.execute<{ anzahl: number }>(sql`
-    select count(*)::int as anzahl
+/** Konten der geparkten Umsatzsteuer nach § 13b (#2181), in beiden Kontenrahmen wie ZWISCHENKONTEN */
+const UST_13B_PARK: readonly string[] = [ACCOUNTS.SKR03.ustRcNochNichtEntstanden, ACCOUNTS.SKR04.ustRcNochNichtEntstanden];
+
+/** Alle Parkkonten eines Belegs: das Zwischenkonto der Vorsteuer und die geparkte Umsatzsteuer nach § 13b */
+export const PARKKONTEN: readonly string[] = [...ZWISCHENKONTEN, ...UST_13B_PARK];
+
+/**
+ * Bedingung an eine Zeile der Belegbuchung (`zeile` ist der Alias von journal_lines in der Abfrage): Sie parkt die Steuer
+ * nach § 13b, steht also auf der geparkten Umsatzsteuer (SKR03 1725, SKR04 3865) oder als Vorsteuer § 13b (VSt13b) auf dem
+ * Zwischenkonto (#2181). Nur mit festen Aliasen aus dem Code aufrufen, nie mit Eingaben.
+ */
+export function parktSteuer13b(zeile: "l" | "bl"): SQL {
+  const l = sql.raw(zeile);
+  return sql`(${l}.account in (${UST_13B_PARK[0]!}, ${UST_13B_PARK[1]!}) or (${l}.account in (${ZWISCHENKONTEN[0]!}, ${ZWISCHENKONTEN[1]!}) and ${l}.tax_code = 'VSt13b'))`;
+}
+
+/**
+ * Was die Belegbuchung geparkt hat: „13b“, wenn sie eine Zeile auf der geparkten Umsatzsteuer nach § 13b (SKR03 1725, SKR04
+ * 3865) oder die Vorsteuer § 13b (VSt13b) auf dem Zwischenkonto hat (#2181), „vorsteuer“ bei sonst einer Zeile auf dem
+ * Zwischenkonto (#693, #786), sonst null. Die Buchung selbst ist der Beleg dafür, nicht die Angaben am Beleg.
+ */
+export async function parkart(tx: Tx, documentId: string): Promise<"vorsteuer" | "13b" | null> {
+  const [row] = await tx.execute<{ steuer13b: number; zwischenkonto: number }>(sql`
+    select count(*) filter (where ${parktSteuer13b("l")})::int as steuer13b,
+           count(*) filter (where l.account in (${ZWISCHENKONTEN[0]!}, ${ZWISCHENKONTEN[1]!}))::int as zwischenkonto
       from journal_lines l
       join journal_entries e on e.id = l.entry_id
-     where (l.account = ${ZWISCHENKONTEN[0]!} or l.account = ${ZWISCHENKONTEN[1]!}) and e.source_type = 'document' and e.source_id = ${documentId} and e.reverses_id is null`);
-  return Number(row?.anzahl ?? 0) > 0;
+     where e.source_type = 'document' and e.source_id = ${documentId} and e.reverses_id is null`);
+  if (Number(row?.steuer13b ?? 0) > 0) return "13b";
+  return Number(row?.zwischenkonto ?? 0) > 0 ? "vorsteuer" : null;
 }
 
 /**
  * Erledigter Betrag, der die Vorsteuer berichtigt: Zuordnungen, Verrechnungen und Kursdifferenzen, ohne ausgebuchtes
  * Skonto und ohne Kursdifferenzen vor `ausfuehrung` (sie ziehen nichts: Sie sind keine Zahlung, § 16 Abs. 6 UStG).
- * Vorzeichen wie in `settledOn` (Gutschrift positiv).
+ * Mit `vor` nur Ausgleiche vor diesem Tag, an ihrem Wirktag (§ 13b, #2181: Was erst nach der Ausführung gezahlt ist, ist
+ * keine Vorauszahlung, auch wenn es zuerst zugeordnet wurde). Vorzeichen wie in `settledOn` (Gutschrift positiv).
  */
-async function steuerlichAusgeglichen(tx: Tx, documentId: string, ausfuehrung: string | null): Promise<number> {
+export async function steuerlichAusgeglichen(tx: Tx, documentId: string, ausfuehrung: string | null, vor: string | null = null): Promise<number> {
   const [row] = await tx.execute<{ summe: number }>(sql`
     select coalesce(sum(amount), 0)::int as summe from (
-      select amount from allocations where document_id = ${documentId}
-      union all select amount from document_settlements where document_id = ${documentId}
-      union all select amount from write_offs where document_id = ${documentId} and kind <> 'skontoErhalten'
+      select a.amount, coalesce(a.date, t.booking_date) as date
+        from allocations a join bank_transactions t on t.id = a.transaction_id where a.document_id = ${documentId}
+      union all select amount, date from document_settlements where document_id = ${documentId}
+      union all select amount, date from write_offs where document_id = ${documentId} and kind <> 'skontoErhalten'
         and not (kind = 'kursdifferenz' and ${ausfuehrung}::date is not null and date < ${ausfuehrung}::date)
-    ) ausgeglichen`);
+    ) ausgeglichen
+    where ${vor}::date is null or date < ${vor}::date`);
   return Number(row?.summe ?? 0);
 }
 
@@ -89,7 +115,8 @@ export async function hatFreigabe(tx: Tx, documentId: string): Promise<boolean> 
 
 /**
  * Tag der Ausführung, wenn der Beleg eine Freigabe zum Leistungs- oder Rechnungsdatum trägt oder trug (#693); sonst
- * null, etwa bei der Gutschrift „erstattet bereits Bezahltes“ (#786), deren Kursdifferenz weiter ausgleicht
+ * null, etwa bei der Gutschrift „erstattet bereits Bezahltes“ (#786), deren Kursdifferenz weiter ausgleicht. Bei der
+ * geparkten Steuer nach § 13b der Ablauf des Monats der Leistung (#2181): Erst dann entsteht sie ohne Zahlung.
  */
 export async function ausfuehrungMitFreigabe(tx: Tx, documentId: string): Promise<string | null> {
   const [doc] = await tx
@@ -98,7 +125,8 @@ export async function ausfuehrungMitFreigabe(tx: Tx, documentId: string): Promis
     .where(eq(schema.documents.id, documentId));
   if (!doc?.documentDate) return null;
   if (!(await hatFreigabe(tx, documentId))) return null;
-  return leistungsdatum({ belegdatum: doc.documentDate, leistungVon: doc.serviceFrom, leistungBis: doc.serviceTo });
+  const angabe = { belegdatum: doc.documentDate, leistungVon: doc.serviceFrom, leistungBis: doc.serviceTo };
+  return (await parkart(tx, documentId)) === "13b" ? ausfuehrungstag13b(angabe) : leistungsdatum(angabe);
 }
 
 /**
@@ -160,7 +188,8 @@ export async function vorsteuerAnteile(
 ): Promise<TaxShare[] | null> {
   // Der Saldo kann nach einem Wechsel des Kontenrahmens auf dem Konto des alten Rahmens stehen; die Umbuchung selbst
   // bucht dann im eingestellten Rahmen, mit dessen Vorsteuerkonto, damit Kz 66 sie sieht
-  if (!(await aufDemZwischenkonto(tx, doc.id))) return null;
+  // Die geparkte Steuer nach § 13b rechnet steuer13b-anteil.ts (#2181); dort steht keine Vorsteuer zu 19 % oder 7 %
+  if ((await parkart(tx, doc.id)) !== "vorsteuer") return null;
   const ausfuehrung = await ausfuehrungMitFreigabe(tx, doc.id);
   if (ausfuehrung !== null && datum >= ausfuehrung) return null;
   if (kursdifferenz && ausfuehrung !== null && datum < ausfuehrung) return [];

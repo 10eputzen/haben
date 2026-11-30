@@ -39,6 +39,13 @@ export const ACCOUNTS = {
     ustRc: "1787",
     vorsteuerRc: "1577",
     /**
+     * § 13b Abs. 1 mit Leistung nach dem Belegmonat (#2181): die selbst geschuldete Steuer, die erst mit Ablauf des Monats
+     * der Leistung bzw. der Zahlung entsteht, bis zur Umbuchung auf ustRc. DATEV-Kontenrahmen 2026, SKR03 1725
+     * „Umsatzsteuer in Folgeperiode fällig (§§ 13 Abs. 1 Nr. 6 und 13b Abs. 2 UStG)“ (S. 10, sonstige Verbindlichkeiten,
+     * kein Automatikkonto, keine Kennzahl). Die Vorsteuer daraus wartet auf vorsteuerNochNichtAbziehbar mit VSt13b.
+     */
+    ustRcNochNichtEntstanden: "1725",
+    /**
      * Innergemeinschaftlicher Erwerb (§ 1a UStG): Erwerbsteuer und Vorsteuer daraus, je Satz (DATEV-Kontenrahmen SKR03 2026;
      * 1772 und 1572 sind die Konten ohne Satz, Haben nimmt sie für 7 %). Kein Automatikkonto: Haben bucht die Steuer selbst.
      */
@@ -106,6 +113,8 @@ export const ACCOUNTS = {
     vorsteuerNochNichtAbziehbar: "1434",
     ustRc: "3837",
     vorsteuerRc: "1407",
+    /** Wie SKR03 1725; DATEV-Kontenrahmen 2026, SKR04 3865 „Umsatzsteuer in Folgeperiode fällig (§§ 13 Abs. 1 Nr. 6 und 13b Abs. 2 UStG)“ (S. 14) */
+    ustRcNochNichtEntstanden: "3865",
     /** Innergemeinschaftlicher Erwerb (DATEV-Kontenrahmen SKR04 2026; 3802 und 1402 ohne Satz, für 7 %) */
     ustIge: { 1900: "3804", 700: "3802" },
     vorsteuerIge: { 1900: "1404", 700: "1402" },

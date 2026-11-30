@@ -213,7 +213,7 @@ export function documentSplitPosting(
   reverseCharge: ReverseChargeIn | null = null,
   /** Gutschrift erstattet bereits Bezahltes (#786): Vorsteuerminderung erst mit dem Ausgleich, bis dahin Zwischenkonto */
   erstattetBezahltes = false,
-  /** Leistung beim Buchen noch nicht ausgeführt (#693): Vorsteuer auf das Zwischenkonto bis zur Freigabe oder Zahlung */
+  /** Leistung beim Buchen noch nicht ausgeführt (#693, bei § 13b Abs. 1 #2181): Steuer auf die Parkkonten bis zur Freigabe oder Zahlung */
   vorsteuerNochNichtAbziehbar = false,
 ): PostingLine[] {
   const accounts = ACCOUNTS[kontenrahmen];
@@ -225,16 +225,19 @@ export function documentSplitPosting(
     if (totals.gross >= 0) throw new RangeError("„Erstattet bereits Bezahltes“ gibt es nur an einer Gutschrift, also an einem negativen Beleg");
     if (reverseCharge) throw new RangeError("„Erstattet bereits Bezahltes“ gibt es nicht bei § 13b oder innergemeinschaftlichem Erwerb");
   }
-  if (vorsteuerNochNichtAbziehbar && reverseCharge)
-    throw new RangeError("Noch nicht abziehbare Vorsteuer gibt es nicht bei § 13b; er hat seinen eigenen Zeitpunkt");
+  if (vorsteuerNochNichtAbziehbar && reverseCharge && reverseCharge !== "eu")
+    throw new RangeError("Noch nicht abziehbare Vorsteuer gibt es nicht bei § 13b aus dem Drittland; er hat seinen eigenen Zeitpunkt");
   const parken = erstattetBezahltes || vorsteuerNochNichtAbziehbar;
   if (reverseCharge && !(reverseCharge in REVERSE_CHARGE_IN)) throw new RangeError(`${reverseCharge} mit Aufteilung wird nicht unterstützt`);
   const rcCode = reverseCharge ? REVERSE_CHARGE_IN[reverseCharge].code : null;
+  // § 13b geparkt bis zur Ausführung (#2181): die Zeilen ohne Steuerschlüssel wie in documentPosting, die Bemessungsgrundlage
+  // trägt erst die Umbuchung
+  const zeilenCode = parken ? null : rcCode;
   if (rcCode && totals.taxes.some((t) => t.rate !== 1900 && t.rate !== 700)) throw new RangeError("§ 13b: Steuersatz muss 19 % oder 7 % sein");
-  const expenses = new Map<string, { account: string; amount: Cents; code: TaxCode }>();
+  const expenses = new Map<string, { account: string; amount: Cents; code: TaxCode | null }>();
   // Der nicht abziehbare Anteil (§ 15 Abs. 4 UStG) bleibt eine eigene Zeile: Zusammen mit einer Position zu 0 % oder einem
   // Satz ohne Abzug auf demselben Konto (beide auch keineVSt) erkennte die Verprobung den Teilabzug sonst nicht (#1230)
-  const add = (account: string, code: TaxCode, amount: Cents, nichtAbziehbar = false) => {
+  const add = (account: string, code: TaxCode | null, amount: Cents, nichtAbziehbar = false) => {
     const key = `${account}|${code}|${nichtAbziehbar}`;
     const seen = expenses.get(key);
     if (seen) seen.amount += amount;
@@ -269,18 +272,18 @@ export function documentSplitPosting(
       // Ohne § 13b steht sie brutto ohne Steuerschlüssel wie in documentPosting: Mit keineVSt hielte die Verprobung sie
       // für nicht abziehbare Vorsteuer und übersähe eine fehlende Vorsteuerbuchung (ust-verprobung.ts)
       if (rcCode) {
-        add(accounts.privatentnahmen, rcCode, line.net);
+        add(accounts.privatentnahmen, zeilenCode, line.net);
         entnahmeOhneSchluessel += line.tax;
       } else entnahmeOhneSchluessel += line.net + line.tax;
       continue;
     }
     if (anteil > 0) {
-      add(account, rcCode ?? inputTaxCode(line.taxRate), line.net);
+      add(account, rcCode ? zeilenCode : inputTaxCode(line.taxRate), line.net);
       add(account, "keineVSt", line.tax - tax, true);
     } else if (rcCode) {
       // § 13b ohne Vorsteuerabzug: Netto mit dem Steuerschlüssel, die Steuer als Aufwand daneben, damit das Journal die
       // Bemessungsgrundlage trägt (#542)
-      add(account, rcCode, line.net);
+      add(account, zeilenCode, line.net);
       add(account, "keineVSt", line.tax);
     } else add(account, "keineVSt", line.net + line.tax);
   }
@@ -293,8 +296,8 @@ export function documentSplitPosting(
     if (tax === 0) continue;
     const satz = vatRate(rate);
     if (rcCode) {
-      if (abzugsfaehig !== 0) result.push(side(accounts.vorsteuerRc, abzugsfaehig, true, "VSt13b"));
-      result.push(side(accounts.ustRc, tax, false, rcCode));
+      if (abzugsfaehig !== 0) result.push(side(parken ? accounts.vorsteuerNochNichtAbziehbar : accounts.vorsteuerRc, abzugsfaehig, true, "VSt13b"));
+      result.push(side(parken ? accounts.ustRcNochNichtEntstanden : accounts.ustRc, tax, false, rcCode));
     } else if (abzugsfaehig !== 0) {
       const konto = parken ? accounts.vorsteuerNochNichtAbziehbar : accounts.vorsteuer[satz];
       result.push(side(konto, abzugsfaehig, true, inputTaxCode(satz)));

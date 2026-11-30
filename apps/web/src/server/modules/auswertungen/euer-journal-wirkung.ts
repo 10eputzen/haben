@@ -9,7 +9,7 @@ import {
   type Kontenrahmen,
 } from "@haben/core";
 import type { Db, Tx } from "../../db/index.ts";
-import { type Buchung, offenerPosten, type Verrechnung as RechnungsVerrechnung, type Zeile } from "./euer-journal-buchungen.ts";
+import { type Buchung, offenerPosten, type Verrechnung as RechnungsVerrechnung, type Zeile, zwischenkontoAlsVorsteuer } from "./euer-journal-buchungen.ts";
 import { belegTeilzahlung, uebernommeneZeilen, type BelegNebenbuch } from "./euer-journal-nebenbuch.ts";
 import { offenerSaldo as offen, rechnungsAnteile } from "./euer-journal-anteile.ts";
 import type { importAnteile } from "./euer-import.ts";
@@ -98,18 +98,6 @@ export function dazu(nach: EuerAusJournal, von: EuerAusJournal, vorzeichen: 1 | 
   if (von.anlagenverkauf) nach.anlagenverkauf = (nach.anlagenverkauf ?? 0) + vorzeichen * von.anlagenverkauf;
   nach.bewirtungNichtAbziehbar += vorzeichen * von.bewirtungNichtAbziehbar;
   nach.gewerbesteuerNichtAbziehbar += vorzeichen * von.gewerbesteuerNichtAbziehbar;
-}
-
-/**
- * Das Zwischenkonto der noch nicht abziehbaren Vorsteuer (SKR03 1548, SKR04 1434; #693, #786) zählt wie die Vorsteuer: In
- * der EÜR ist gezahlte Vorsteuer Betriebsausgabe im Jahr der Zahlung (§ 11 Abs. 2 EStG), gleich, ob sie bis zur Ausführung
- * geparkt ist. Die Umbuchung vom Zwischenkonto auf die Vorsteuer (Freigabe, Zahlung vor der Ausführung) hebt sich so auf;
- * eine Zahlung zieht ihren Anteil an der geparkten Steuer, gerundet wie die Steuer der Nebenbücher (zahlungsStand).
- * Liefert die Zeilen ohne Forderungen und Verbindlichkeiten (offenerPosten).
- */
-function zwischenkontoAlsVorsteuer(kr: Kontenrahmen, zeilen: readonly Zeile[]): Zeile[] {
-  const a = ACCOUNTS[kr];
-  return zeilen.filter((z) => !offenerPosten(kr, z)).map((z) => (z.account === a.vorsteuerNochNichtAbziehbar ? { ...z, account: a.vorsteuer[1900] } : z));
 }
 
 /**

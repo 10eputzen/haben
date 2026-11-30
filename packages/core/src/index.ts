@@ -145,6 +145,7 @@ export * from "./offene-posten-vorjahre.ts";
 export * from "./own-accounts.ts";
 export * from "./external-settlements.ts";
 export * from "./leistungsdatum.ts";
+export * from "./steuer13b-anteile.ts";
 export * from "./paragraph4.ts";
 export * from "./firmen.ts";
 export * from "./bildformat.ts";

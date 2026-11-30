@@ -115,8 +115,9 @@ describe("documentPosting", () => {
       expect(lines.some((l) => l.account === ACCOUNTS[kontenrahmen].vorsteuer[1900])).toBe(false);
       expect(balanced(lines)).toBe(true);
     }
-    // § 13b und Einfuhrumsatzsteuer haben ihren eigenen Zeitpunkt
-    expect(() => documentPosting(totals, "edv", "SKR03", "einzelunternehmen", "bank", true, undefined, 0, "eu", false, true)).toThrow(RangeError);
+    // § 13b aus dem Drittland, Erwerb und Einfuhrumsatzsteuer haben ihren eigenen Zeitpunkt; § 13b Abs. 1 parkt seit #2181
+    // auf eigenen Konten (document-13b-parken.test.ts)
+    expect(() => documentPosting(totals, "edv", "SKR03", "einzelunternehmen", "bank", true, undefined, 0, "drittland", false, true)).toThrow(RangeError);
   });
 
   it("§ 13b: Steuer selbst schulden und als Vorsteuer abziehen, gezahlt wird netto", () => {

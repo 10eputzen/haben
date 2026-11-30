@@ -342,3 +342,23 @@ export async function verrechnungenJeRechnung(q: Db | Tx, invoiceIds: string[]):
   }
   return result;
 }
+
+/**
+ * Das Zwischenkonto der noch nicht abziehbaren Vorsteuer (SKR03 1548, SKR04 1434; #693, #786) zählt wie die Vorsteuer: In
+ * der EÜR ist gezahlte Vorsteuer Betriebsausgabe im Jahr der Zahlung (§ 11 Abs. 2 EStG), gleich, ob sie bis zur Ausführung
+ * geparkt ist. Die Umbuchung vom Zwischenkonto auf die Vorsteuer (Freigabe, Zahlung vor der Ausführung) hebt sich so auf;
+ * eine Zahlung zieht ihren Anteil an der geparkten Steuer, gerundet wie die Steuer der Nebenbücher (zahlungsStand).
+ * Die geparkte Steuer nach § 13b (#2181) zählt ebenso wie die entstandene: die Vorsteuer § 13b auf dem Zwischenkonto wie
+ * SKR03 1577 / SKR04 1407, die Umsatzsteuer „in Folgeperiode fällig“ wie 1787 / 3837. So ist die EÜR dieselbe wie ohne
+ * Parken (journal-euer.ts: die Steuer nach § 13b ist keine Ausgabe, nur ihr privater Teil zählt als Umsatzsteuer).
+ * Liefert die Zeilen ohne Forderungen und Verbindlichkeiten (offenerPosten).
+ */
+export function zwischenkontoAlsVorsteuer(kr: Kontenrahmen, zeilen: readonly Zeile[]): Zeile[] {
+  const a = ACCOUNTS[kr];
+  const konto = (z: Zeile) => {
+    if (z.account === a.ustRcNochNichtEntstanden) return a.ustRc;
+    if (z.account !== a.vorsteuerNochNichtAbziehbar) return z.account;
+    return z.taxCode === "VSt13b" ? a.vorsteuerRc : a.vorsteuer[1900];
+  };
+  return zeilen.filter((z) => !offenerPosten(kr, z)).map((z) => ({ ...z, account: konto(z) }));
+}

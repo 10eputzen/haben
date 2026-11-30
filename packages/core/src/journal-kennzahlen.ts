@@ -106,13 +106,19 @@ function steuerkonto(
     // Steuerschlüssel trägt. Kz 66 mindert erst die Umbuchung beim Ausgleich (#786).
     case a.vorsteuerNochNichtAbziehbar:
       return null;
+    // Umsatzsteuer nach § 13b, die erst mit Ablauf des Monats der Leistung bzw. der Zahlung entsteht (#2181): keine
+    // Kennzahl, Kz 46/47 zählt erst die Umbuchung auf ustRc
+    case a.ustRcNochNichtEntstanden:
+      return null;
     case a.vorsteuerRc:
       return { steuer: "kz67", seite: "soll" };
     case a.vorsteuerIge[1900]:
     case a.vorsteuerIge[700]:
       return { steuer: "kz61", seite: "soll" };
+    // Die Umbuchung der geparkten Steuer (#2181) trägt die Bemessungsgrundlage an dieser Zeile; Belegbuchungen tragen sie
+    // an der Aufwandszeile, nie hier
     case a.ustRc:
-      return { steuer: zeile.taxCode === "RC13bDrittland" ? "kz85" : "kz47", seite: "haben" };
+      return zeile.taxCode === "RC13bDrittland" ? { steuer: "kz85", seite: "haben", bemessung: "kz84" } : { steuer: "kz47", seite: "haben", bemessung: "kz46" };
     case a.ustIge[1900]:
       return { steuer: "tax89", seite: "haben" };
     case a.ustIge[700]:

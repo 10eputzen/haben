@@ -5,7 +5,7 @@ import { auswertungsKontierung, positionenJeBeleg } from "../belege/index.ts";
 import { loadOwnAccountNumbers } from "../eigene-konten/index.ts";
 import { documentsMitEntnahme } from "../umsatzsteuer/index.ts";
 import { documentTotalsById } from "./euer-belege.ts";
-import { buchungenJe, offenerPosten } from "./euer-journal-buchungen.ts";
+import { buchungenJe, offenerPosten, zwischenkontoAlsVorsteuer } from "./euer-journal-buchungen.ts";
 
 /**
  * Teilabzüge und Belege mit Entnahmezeile über alle bisherigen Zahlungen fortschreiben, auch über den Jahreswechsel. Gelesen werden ausschließlich
@@ -69,14 +69,12 @@ export async function belegZahlungsWirkungen(q: Db | Tx, ids: string[]): Promise
       for (const [id, effect] of nebenbuch) result.set(id, effect);
       continue;
     }
-    // Gebuchte Zeilen ohne offenen Posten, das Zwischenkonto als Vorsteuer (wie euer-journal-wirkung)
+    // Gebuchte Zeilen ohne offenen Posten, die Zwischenkonten wie die entstandene Steuer (dieselbe Stelle wie euer-journal-wirkung)
     const buchungenDesBelegs = gebucht.get(doc.id) ?? [];
     const kontenrahmen = buchungenDesBelegs[0]?.kontenrahmen ?? "SKR03";
     const a = ACCOUNTS[kontenrahmen];
     const alle = buchungenDesBelegs.flatMap((b) => b.zeilen);
-    const zeilen = alle
-      .filter((z) => !offenerPosten(kontenrahmen, z))
-      .map((z) => (z.account === a.vorsteuerNochNichtAbziehbar ? { ...z, account: a.vorsteuer[1900] } : z));
+    const zeilen = zwischenkontoAlsVorsteuer(kontenrahmen, alle);
     const gesamt = alle.filter((z) => offenerPosten(kontenrahmen, z)).reduce((sum, z) => sum + z.debit - z.credit, 0);
     // Geparkte Vorsteuer zählt nur, soweit ein Ausgleich sie vom Zwischenkonto umbucht (vorsteuerAnteile / paidTaxShares)
     const geparkt = alle.some((z) => z.account === a.vorsteuerNochNichtAbziehbar)

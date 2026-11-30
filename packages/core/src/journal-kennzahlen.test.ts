@@ -233,6 +233,30 @@ describe.each(KONTENRAHMEN)("Kennzahlen aus dem Journal (%s)", (kr) => {
     ])
       expect(kennzahlenDerZeile(kr, zeile)).toEqual([]);
   });
+
+  // #2181: Die geparkte Steuer nach § 13b („Umsatzsteuer in Folgeperiode fällig“) zählt erst mit der Umbuchung; die
+  // Umbuchung trägt die Bemessungsgrundlage an der Zeile der Umsatzsteuer § 13b
+  it("§ 13b geparkt: das Konto „in Folgeperiode fällig“ hat keine Kennzahl, auch mit Steuerschlüssel", () => {
+    expect(kennzahlenDerZeile(kr, { account: ACCOUNTS[kr].ustRcNochNichtEntstanden, debit: 0, credit: 1_900, taxCode: "RC13bEU" })).toEqual([]);
+  });
+
+  it("Umsatzsteuer § 13b mit Bemessungsgrundlage: zusätzlich Kz 46 bzw. 84, eine Gegenbuchung mindert beide", () => {
+    const a = ACCOUNTS[kr];
+    expect(kennzahlenDerZeile(kr, { account: a.ustRc, debit: 0, credit: 1_900, taxCode: "RC13bEU", basis: 10_000 })).toEqual([
+      { feld: "kz47", betrag: 1_900 },
+      { feld: "kz46", betrag: 10_000 },
+    ]);
+    expect(kennzahlenDerZeile(kr, { account: a.ustRc, debit: 0, credit: 1_900, taxCode: "RC13bDrittland", basis: 10_000 })).toEqual([
+      { feld: "kz85", betrag: 1_900 },
+      { feld: "kz84", betrag: 10_000 },
+    ]);
+    expect(kennzahlenDerZeile(kr, { account: a.ustRc, debit: 1_900, credit: 0, taxCode: "RC13bEU", basis: -10_000 })).toEqual([
+      { feld: "kz47", betrag: -1_900 },
+      { feld: "kz46", betrag: -10_000 },
+    ]);
+    // Ohne Bemessungsgrundlage wie bisher: Kz 46 kommt von der Aufwandszeile
+    expect(kennzahlenDerZeile(kr, { account: a.ustRc, debit: 0, credit: 1_900, taxCode: "RC13bEU" })).toEqual([{ feld: "kz47", betrag: 1_900 }]);
+  });
 });
 
 it("jede Kennzahl hat ein Feld in der leeren Summe", () => {

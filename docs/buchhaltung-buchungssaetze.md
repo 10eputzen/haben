@@ -63,7 +63,7 @@ Der Steueranteil ist Zahlbetrag mal Steuer durch Bruttobetrag der Rechnung, je S
 
 ## Beleg buchen
 
-Beim Buchen eines Eingangsbelegs, gebucht auf das Belegdatum, bei § 13b und innergemeinschaftlichem Erwerb auf den Tag, an dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)). Beschreibung: `Beleg <Rechnungsnummer> · <Lieferant>`. Die Beträge je Satz kommen vom Beleg, Haben rechnet die Steuer nicht nach.
+Beim Buchen eines Eingangsbelegs, gebucht auf das Belegdatum, bei § 13b und innergemeinschaftlichem Erwerb auf den Tag, an dem die Steuer entsteht, bei einer EU-Leistung nach dem Belegmonat auf das Belegdatum ([unten](#-13b-mit-leistung-nach-dem-belegmonat)) ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)). Beschreibung: `Beleg <Rechnungsnummer> · <Lieferant>`. Die Beträge je Satz kommen vom Beleg, Haben rechnet die Steuer nicht nach.
 
 | Konto SKR03 | Konto SKR04 | Soll | Haben |
 | --- | --- | --- | --- |
@@ -75,6 +75,8 @@ Beim Buchen eines Eingangsbelegs, gebucht auf das Belegdatum, bei § 13b und inn
 
 Ein privat oder bar aus der [Kasse](kasse.md) bezahlter Beleg ist damit erledigt, außer bei der [Zahlung zum Beleg](#zahlung-zum-beleg). Ein über die Bank zu zahlender bleibt als Verbindlichkeit offen, bis die Zahlung im Bankabgleich zugeordnet ist. Gutschriften (negative Beträge) drehen die Seiten.
 
+Ohne Vorsteuerabzug (Kleinunternehmer, steuerfreie Umsätze nach § 4 UStG oder am Beleg gewählt) entfällt die Vorsteuerzeile: Der Bruttobetrag je Satz geht mit dem Steuerschlüssel `keineVSt` auf das Aufwandskonto. Ob mit oder ohne Vorsteuerabzug gebucht wurde, speichert Haben am Beleg (`documents.vorsteuer_abzug`, den angewandten Anteil in `documents.vorsteuer_anteil`), damit Voranmeldung und EÜR auch nach einem späteren Wechsel stimmen.
+
 ### Zahlung zum Beleg
 
 Liegt der Tag, an dem die Steuer entsteht, vor dem Belegdatum (§ 13b, Erwerb) und ist der Beleg privat oder bar bezahlt, bucht Haben ihn wie einen über die Bank bezahlten gegen Verbindlichkeiten und die Zahlung als eigene Buchung zum Belegdatum, Herkunft „Zahlung zum Beleg“. Bar bezahlt hängt die Zeile im [Kassenbuch](kasse.md) an dieser Buchung. Ein Storno nimmt beide zurück, die Zahlung nie vor ihrem eigenen Datum. Mit [DATEV-Personenkonten](auswertungen.md#personenkonten) und ohne Lieferanten aus den Kontakten bleibt es bei einer Buchung zum Belegdatum, weil der Export Buchungen auf Verbindlichkeiten ohne Kreditor ablehnt.
@@ -85,7 +87,27 @@ Liegt der Tag, an dem die Steuer entsteht, vor dem Belegdatum (§ 13b, Erwerb) u
 | Zahlung „privat“: 1890 Privateinlagen (GmbH, UG: 0730 Gesellschafter-Verrechnungskonto) | Zahlung „privat“: 2180 Privateinlagen (GmbH, UG: 3510) | | Zahlbetrag |
 | Zahlung „Kasse“: 1000 Kasse | Zahlung „Kasse“: 1600 Kasse | | Zahlbetrag |
 
-Ohne Vorsteuerabzug (Kleinunternehmer, steuerfreie Umsätze nach § 4 UStG oder am Beleg gewählt) entfällt die Vorsteuerzeile: Der Bruttobetrag je Satz geht mit dem Steuerschlüssel `keineVSt` auf das Aufwandskonto. Ob mit oder ohne Vorsteuerabzug gebucht wurde, speichert Haben am Beleg (`documents.vorsteuer_abzug`, den angewandten Anteil in `documents.vorsteuer_anteil`), damit Voranmeldung und EÜR auch nach einem späteren Wechsel stimmen.
+### § 13b mit Leistung nach dem Belegmonat
+
+Eine EU-Leistung nach § 13b, die in einem Monat nach dem Belegmonat ausgeführt wird, bucht Haben über die Bank zum Belegdatum mit geparkter Steuer ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)). Aufwand und ein privater Teil auf den Entnahmen tragen dabei keinen Steuerschlüssel; die Bemessungsgrundlage für Kz 46 trägt erst die Umbuchung an 1787/3837.
+
+| Konto SKR03 | Konto SKR04 | Soll | Haben |
+| --- | --- | --- | --- |
+| Aufwandskonto der Kategorie | Aufwandskonto der Kategorie | netto | |
+| 1548 Vorsteuer in Folgeperiode abziehbar (`VSt13b`) | 1434 Vorsteuer in Folgeperiode abziehbar (`VSt13b`) | abziehbare Steuer | |
+| 1725 Umsatzsteuer in Folgeperiode fällig (`RC13bEU`) | 3865 Umsatzsteuer in Folgeperiode fällig (`RC13bEU`) | | Steuer |
+| 1600 Verbindlichkeiten | 3300 Verbindlichkeiten | | netto |
+
+Die Umbuchung zum letzten Tag des Monats der Leistung (Herkunft „Vorsteuerfreigabe“, Beschreibung `Steuer nach § 13b zur Ausführung: <Lieferant> · <Nummer>`) bzw. anteilig in der Buchung einer Zahlung oder Verrechnung davor:
+
+| Konto SKR03 | Konto SKR04 | Soll | Haben |
+| --- | --- | --- | --- |
+| 1725 | 3865 | Steuer | |
+| 1787 Umsatzsteuer nach § 13b (`RC13bEU`, Bemessungsgrundlage für Kz 46) | 3837 | | Steuer |
+| 1577 Vorsteuer nach § 13b (`VSt13b`) | 1407 | abziehbare Steuer | |
+| 1548 (`VSt13b`) | 1434 | | abziehbare Steuer |
+
+Den nicht abziehbaren Teil der Steuer (anteiliger Abzug, ohne Vorsteuerabzug die ganze Steuer) bucht Haben als eigene Zeile mit `keineVSt` auf das Aufwandskonto, den privaten Teil von Netto und Steuer auf die Entnahmen; die Umbuchung betrifft sie nicht. Ohne Vorsteuerabzug entfallen die Zeilen auf 1548/1434 und 1577/1407.
 
 ## Zahlung eines Belegs
 

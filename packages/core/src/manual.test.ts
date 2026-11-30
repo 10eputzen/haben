@@ -70,6 +70,9 @@ describe("manuelle Buchung", () => {
     // eine Sachbuchung daran vorbei bräche den Ausgleich und den Abgleich
     ["SKR03", "1548", "Umsatzsteuer"],
     ["SKR04", "1434", "Umsatzsteuer"],
+    // Geparkte Umsatzsteuer nach § 13b (#2181): Der Saldo muss der geparkten Steuer folgen
+    ["SKR03", "1725", "Umsatzsteuer"],
+    ["SKR04", "3865", "Umsatzsteuer"],
   ] as const)("%s: Konto %s führt das Nebenbuch %s", (kr, account, ledger) => {
     expect(ledgerManagedAccounts(kr).get(account)).toBe(ledger);
     expect(manualPostingIssues([line(account, 100, 0), line("4900", 0, 100)], kr, "gmbh")).toContain(`Zeile 1: Konto ${account} führt das Nebenbuch ${ledger}`);

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  ausfuehrungstag13b,
   buchungstagBeleg,
   kursdatumBeleg,
   leistungNichtAusgefuehrt,
   leistungsdatum,
+  steuerWartetAufAusfuehrung,
   vorsteuerWartetAufAusfuehrung,
   type WarteAngabe,
 } from "./leistungsdatum.ts";
@@ -158,5 +160,58 @@ describe("Buchungstag eines Belegs: Monat, in dem die Steuer nach § 13b entsteh
     expect(buchungstagBeleg({ belegdatum: "2027-01-10", ...lieferung })).toBe("2026-11-30");
     expect(buchungstagBeleg({ belegdatum: "2027-01-10", reverseCharge: "ig_erwerb" })).toBe("2027-01-10");
     expect(buchungstagBeleg({ belegdatum: "2026-10-15", ...lieferung })).toBe("2026-10-15");
+  });
+});
+
+describe("Steuer nach § 13b wartet auf die Ausführung (#2181)", () => {
+  /** EU-Leistung (§ 13b Abs. 1), Rechnung vom 20.11. über die Bank, Leistung im Dezember */
+  const eu: WarteAngabe = {
+    belegdatum: "2026-11-20",
+    leistungVon: "2026-12-01",
+    leistungBis: "2026-12-31",
+    reverseCharge: "eu",
+    category: "software",
+    gross: 100_000,
+    erstattetBezahltes: false,
+  };
+
+  it("EU-Leistung in einem Monat nach dem Belegmonat: „13b“, die Steuer entsteht erst mit Ablauf dieses Monats", () => {
+    expect(steuerWartetAufAusfuehrung(eu)).toBe("13b");
+    expect(steuerWartetAufAusfuehrung({ ...eu, leistungVon: "2027-01-01", leistungBis: null })).toBe("13b");
+  });
+
+  it("Leistung nach dem Belegdatum, aber im Belegmonat: wartet nicht (Belegmonat wie bisher)", () => {
+    expect(steuerWartetAufAusfuehrung({ ...eu, leistungVon: "2026-11-21", leistungBis: "2026-11-30" })).toBeNull();
+  });
+
+  it("Leistung vor oder am Belegdatum und ohne Leistungszeitraum: wartet nicht", () => {
+    expect(steuerWartetAufAusfuehrung({ ...eu, leistungVon: "2026-11-01", leistungBis: "2026-11-20" })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...eu, leistungVon: null, leistungBis: null })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...eu, belegdatum: null })).toBeNull();
+  });
+
+  it("Drittland, Erwerb, Gutschrift und „erstattet bereits Bezahltes“: wartet nicht", () => {
+    expect(steuerWartetAufAusfuehrung({ ...eu, reverseCharge: "drittland" })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...eu, reverseCharge: "ig_erwerb" })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...eu, gross: -100_000 })).toBeNull();
+    expect(steuerWartetAufAusfuehrung({ ...eu, erstattetBezahltes: true })).toBeNull();
+  });
+
+  it("deutsche Umsatzsteuer mit Leistung nach dem Belegdatum: „vorsteuer“ wie bisher (#693); die Hülle bleibt", () => {
+    expect(steuerWartetAufAusfuehrung({ ...eu, reverseCharge: null })).toBe("vorsteuer");
+    // Im Belegmonat ausgeführt: die Vorsteuer wartet trotzdem bis zum Tag der Leistung
+    expect(steuerWartetAufAusfuehrung({ ...eu, reverseCharge: null, leistungVon: "2026-11-21", leistungBis: "2026-11-30" })).toBe("vorsteuer");
+    expect(steuerWartetAufAusfuehrung({ ...eu, reverseCharge: null, category: "einfuhrumsatzsteuer" })).toBeNull();
+    expect(vorsteuerWartetAufAusfuehrung(eu)).toBe(false);
+  });
+
+  it("Tag der Ausführung nach § 13b Abs. 1: Ablauf des Monats der Leistung", () => {
+    expect(ausfuehrungstag13b({ belegdatum: "2026-11-20", leistungVon: "2026-12-01", leistungBis: "2026-12-31" })).toBe("2026-12-31");
+    expect(ausfuehrungstag13b({ belegdatum: "2026-11-20", leistungVon: "2026-12-10", leistungBis: null })).toBe("2026-12-31");
+    expect(ausfuehrungstag13b({ belegdatum: "2026-12-10", leistungVon: "2027-01-01", leistungBis: "2027-02-15" })).toBe("2027-02-28");
+  });
+
+  it("der Buchungstag bleibt bei Leistung nach dem Belegdatum das Belegdatum: die Umbuchung bringt die Steuer in ihren Monat", () => {
+    expect(buchungstagBeleg(eu as WarteAngabe & { belegdatum: string })).toBe("2026-11-20");
   });
 });

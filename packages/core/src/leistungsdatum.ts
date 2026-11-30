@@ -36,6 +36,8 @@ export function leistungNichtAusgefuehrt(angabe: Leistungsangabe): boolean {
  * Datum, nach dessen Monat ein Eingangsbeleg in Fremdwährung umgerechnet wird (§ 16 Abs. 6 Satz 1 UStG, #2093): der Tag
  * der Leistung, wenn sie am oder vor dem Belegdatum ausgeführt war. Liegt sie danach (Vorauszahlung, Jahresabo), nennt
  * das Gesetz den Monat der Zahlung; den kennt Haben beim Buchen nicht, meist ist es der Belegmonat, also das Belegdatum.
+ * Das gilt auch für § 13b mit Leistung nach dem Belegmonat (#2181): Die Steuer steht dann mit dem Kurs des Belegs auf den
+ * Parkkonten, die Umbuchung zur Ausführung oder Zahlung rechnet nicht neu um.
  * Beim innergemeinschaftlichen Erwerb der Monat, in dem die Erwerbsteuer entsteht (buchungstagBeleg, #2139): Das Gesetz
  * nennt für den Erwerb keine Leistung; der Kurs zum Zeitpunkt des Steueranspruchs (Art. 91 Abs. 2 MwStSystRL, wie
  * UStAE 18a.3 Abs. 3 Satz 2 bei der Lieferung) hält Kurs und Voranmeldung im selben Monat. Bucht Haben den Beleg doch
@@ -60,8 +62,10 @@ function monatsende(datum: string, monate = 0): string {
  * Leistung (§ 13b Abs. 1 UStG), aus dem Drittland die Rechnung, spätestens der Ablauf des Monats nach der Leistung (§ 13b
  * Abs. 2 Nr. 1, UStAE 13b.12 Abs. 1); beim innergemeinschaftlichen Erwerb ebenso die Rechnung, spätestens der Ablauf des
  * Monats nach der Lieferung (§ 13 Abs. 1 Nr. 6 UStG, #2139). Ohne Leistungszeitraum oder mit einer Leistung nach dem
- * Belegdatum (Anzahlung, § 13b Abs. 4 Satz 2: Monat der Zahlung, den Haben beim Buchen nicht kennt) bleibt es beim
- * Belegdatum. Liegt der Tag im Monat des Belegdatums, gilt das Belegdatum; vordatiert wird nie.
+ * Belegdatum bleibt es beim Belegdatum. Liegt die EU-Leistung dann in einem späteren Monat, entsteht die Steuer erst mit
+ * dessen Ablauf, bei Zahlung vorher insoweit mit Ablauf des Monats der Zahlung (§ 13b Abs. 4 Satz 2): Die Buchung zum
+ * Belegdatum parkt sie, und eine Umbuchung bringt sie in ihren Monat (steuerWartetAufAusfuehrung, #2181). Liegt der Tag im
+ * Monat des Belegdatums, gilt das Belegdatum; vordatiert wird nie.
  */
 export function buchungstagBeleg(angabe: Leistungsangabe & { reverseCharge?: string | null }): string {
   const { belegdatum, reverseCharge } = angabe;
@@ -90,8 +94,30 @@ export interface WarteAngabe {
  * bzw. mit dem Ausgleich („erstattet bereits Bezahltes“). Die Zahlungsart prüft der Aufrufer.
  */
 export function vorsteuerWartetAufAusfuehrung(b: WarteAngabe): boolean {
-  if (!b.belegdatum) return false;
-  if (b.reverseCharge || b.category === "einfuhrumsatzsteuer") return false;
-  if (b.erstattetBezahltes || b.gross < 0) return false;
-  return leistungNichtAusgefuehrt({ belegdatum: b.belegdatum, leistungVon: b.leistungVon, leistungBis: b.leistungBis });
+  return steuerWartetAufAusfuehrung(b) === "vorsteuer";
+}
+
+/**
+ * Was an diesem Eingangsbeleg bis zur Ausführung der Leistung wartet: „vorsteuer“ wie bei vorsteuerWartetAufAusfuehrung
+ * (#693), „13b“ bei einer sonstigen Leistung aus dem übrigen Gemeinschaftsgebiet (§ 13b Abs. 1 UStG), die in einem Monat
+ * nach dem Belegmonat ausgeführt wird (#2181): Die Steuer entsteht mit Ablauf des Monats der Leistung, wird vorher
+ * gezahlt, insoweit mit Ablauf des Monats der Zahlung (§ 13b Abs. 4 Satz 2 UStG, UStAE 13b.12 Abs. 3); die Vorsteuer daraus
+ * im selben Zeitraum (§ 15 Abs. 1 Satz 1 Nr. 4 UStG). Liegt die Leistung im Belegmonat, ändert das Warten nichts am Monat;
+ * dann bleibt es beim Belegdatum. Drittland (Abs. 2: mit der Rechnung), Erwerb und Gutschrift haben ihren eigenen
+ * Zeitpunkt. Die Zahlungsart prüft der Aufrufer.
+ */
+export function steuerWartetAufAusfuehrung(b: WarteAngabe): "vorsteuer" | "13b" | null {
+  if (!b.belegdatum) return null;
+  if (b.erstattetBezahltes || b.gross < 0 || b.category === "einfuhrumsatzsteuer") return null;
+  const angabe = { belegdatum: b.belegdatum, leistungVon: b.leistungVon, leistungBis: b.leistungBis };
+  if (!leistungNichtAusgefuehrt(angabe)) return null;
+  if (!b.reverseCharge) return "vorsteuer";
+  // Monatsvergleich über die Schreibweise JJJJ-MM
+  if (b.reverseCharge === "eu" && leistungsdatum(angabe).slice(0, 7) > b.belegdatum.slice(0, 7)) return "13b";
+  return null;
+}
+
+/** Tag, an dem die Steuer nach § 13b Abs. 1 UStG ohne Zahlung vorher entsteht: Ablauf des Monats der Leistung (#2181) */
+export function ausfuehrungstag13b(angabe: Leistungsangabe): string {
+  return monatsende(leistungsdatum(angabe));
 }

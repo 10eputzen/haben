@@ -1,11 +1,10 @@
-import { leistungNichtAusgefuehrt, leistungsdatum, vorsteuerAusgleichPosting, type TaxCode, type TaxShare } from "@haben/core";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { leistungNichtAusgefuehrt, leistungsdatum, vorsteuerAusgleichPosting, type TaxShare } from "@haben/core";
+import { eq, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
-import { anteilZumRechnungsdatum, belegTotals, hatFreigabe, satzZumSchluessel, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
+import { anteilZumRechnungsdatum, belegTotals, hatFreigabe, parkart, satzZumSchluessel, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
 import { post } from "../buchhaltung/index.ts";
-
-/** Buchhaltungsrahmen, wie `post` ihn erwartet (Kontenrahmen und Rechtsform der Firma) */
-type Books = Parameters<typeof post>[1];
+import { type Books, freigabeUmkehren, jahrGeschlossen, offeneFreigaben, schonFreigegeben } from "./freigabe-journal.ts";
+import { freigabe13bAmAusfuehrung, freigabe13bNachziehen } from "./steuer13b-freigabe.ts";
 
 /*
  * Vorsteuer aus einem Leistungszeitraum, der beim Buchen noch nicht ausgeführt war (#693): Sie liegt auf dem
@@ -27,38 +26,11 @@ type Books = Parameters<typeof post>[1];
  * Voranmeldung, und das Zwischenkonto endet bei null.
  *
  * Nicht hierher gehören Gutschriften, die bereits Bezahltes erstatten (#786, § 17 Abs. 1 UStG): Ihre Minderung hängt am
- * Ausgleich, nicht an der Ausführung. § 13b, innergemeinschaftlicher Erwerb und Einfuhrumsatzsteuer haben ihren eigenen
- * Zeitpunkt; vorsteuerWartetAufAusfuehrung (@haben/core) lässt sie deshalb schon nicht auf das Zwischenkonto.
+ * Ausgleich, nicht an der Ausführung. § 13b aus dem Drittland, innergemeinschaftlicher Erwerb und Einfuhrumsatzsteuer
+ * haben ihren eigenen Zeitpunkt; vorsteuerWartetAufAusfuehrung (@haben/core) lässt sie deshalb schon nicht auf das
+ * Zwischenkonto. § 13b Abs. 1 mit Leistung nach dem Belegmonat parkt Steuer und Vorsteuer zusammen (#2181); dessen
+ * Freigabe steht in steuer13b-freigabe.ts, die beiden öffentlichen Funktionen hier geben dorthin ab.
  */
-
-/** Trägt der Beleg schon eine wirksame Freigabe (ein Storno zählt nicht)? */
-async function schonFreigegeben(tx: Tx, documentId: string): Promise<boolean> {
-  const [schon] = await tx
-    .select({ id: schema.journalEntries.id })
-    .from(schema.journalEntries)
-    .where(and(eq(schema.journalEntries.sourceType, "freigabe"), eq(schema.journalEntries.sourceId, documentId), isNull(schema.journalEntries.reversesId)));
-  return schon !== undefined;
-}
-
-/** Freigaben des Belegs, die noch stehen: nicht storniert und ohne Gegenbuchung */
-async function offeneFreigaben(tx: Tx, documentId: string) {
-  return await tx
-    .select({
-      id: schema.journalEntries.id,
-      date: schema.journalEntries.date,
-      description: schema.journalEntries.description,
-      kontenrahmen: schema.journalEntries.kontenrahmen,
-    })
-    .from(schema.journalEntries)
-    .where(
-      and(
-        eq(schema.journalEntries.sourceType, "freigabe"),
-        eq(schema.journalEntries.sourceId, documentId),
-        isNull(schema.journalEntries.reversesId),
-        sql`not exists (select 1 from journal_entries r where r.reverses_id = ${schema.journalEntries.id})`,
-      ),
-    );
-}
 
 /**
  * Was zu diesem Beleg noch auf dem Zwischenkonto steht, je Steuersatz, mit dem Vorzeichen der Buchung: bei einer
@@ -117,46 +89,6 @@ async function freigabeBuchen(tx: Tx, books: Books, doc: FreigabeBeleg, date: st
 /** Der Stand des Zwischenkontos als Freigabe: umgekehrte Richtung des Parkens */
 const alsFreigabe = (stand: TaxShare[]): TaxShare[] => stand.map((a) => ({ rate: a.rate, base: -a.base, tax: -a.tax }));
 
-/** Dreht eine einzelne Freigabe mit ihren Zeilen um, am übergebenen Tag */
-async function freigabeUmkehren(
-  tx: Tx,
-  books: Books,
-  documentId: string,
-  freigabe: { id: string; description: string | null; date: string },
-  am: string,
-): Promise<void> {
-  const zeilen = await tx
-    .select({
-      account: schema.journalLines.account,
-      debit: schema.journalLines.debit,
-      credit: schema.journalLines.credit,
-      taxCode: schema.journalLines.taxCode,
-      basis: schema.journalLines.basis,
-    })
-    .from(schema.journalLines)
-    .where(eq(schema.journalLines.entryId, freigabe.id));
-  await post(tx, books, {
-    date: am,
-    description: `Storno: ${freigabe.description ?? "Vorsteuer aus Leistungszeitraum"}`,
-    sourceType: "freigabe",
-    sourceId: documentId,
-    reversesId: freigabe.id,
-    lines: zeilen.map((l) => ({ account: l.account, debit: l.credit, credit: l.debit, taxCode: l.taxCode as TaxCode | null, basis: l.basis })),
-  });
-}
-
-/**
- * Ist das Jahr des Tages abgeschlossen? Dann bucht Haben dort nichts mehr; die Steuer bleibt lieber beim Ausgleich mit
- * der Zahlung, statt die Buchung des Belegs scheitern zu lassen.
- */
-async function jahrGeschlossen(tx: Tx, tag: string): Promise<boolean> {
-  const [geschlossen] = await tx
-    .select({ year: schema.yearClosings.year })
-    .from(schema.yearClosings)
-    .where(eq(schema.yearClosings.year, Number(tag.slice(0, 4))));
-  return geschlossen !== undefined;
-}
-
 /**
  * Gibt die beim Buchen geparkte Vorsteuer im Monat der Ausführung frei. Liefert die ID der Buchung oder null, wenn es
  * nichts freizugeben gibt: keine Leistung nach dem Belegdatum, keine Steuer auf dem Zwischenkonto, schon freigegeben,
@@ -178,6 +110,7 @@ export async function freigabeAmAusfuehrung(
   const angabe = { belegdatum: doc.documentDate, leistungVon: doc.serviceFrom, leistungBis: doc.serviceTo };
   // Nur ein Zeitraum nach dem Belegdatum parkt überhaupt; sonst gilt der Belegmonat
   if (!leistungNichtAusgefuehrt(angabe)) return null;
+  if ((await parkart(tx, doc.id)) === "13b") return await freigabe13bAmAusfuehrung(tx, doc, books);
   const am = leistungsdatum(angabe);
 
   const anteile = await zwischenkontoSaldo(tx, doc.id);
@@ -228,6 +161,7 @@ export async function freigabeNachziehen(tx: Tx, documentId: string, books: Book
   if (!doc?.documentDate) return false;
   const angabe = { belegdatum: doc.documentDate, leistungVon: doc.serviceFrom, leistungBis: doc.serviceTo };
   if (!leistungNichtAusgefuehrt(angabe)) return false;
+  if ((await parkart(tx, doc.id)) === "13b") return await freigabe13bNachziehen(tx, doc, books, datum);
   const am = leistungsdatum(angabe);
   // Nur Belege mit Freigabe zum Leistungsdatum; die Gutschrift nach § 17 Abs. 1 UStG hat keine
   if (!(await hatFreigabe(tx, doc.id))) return false;

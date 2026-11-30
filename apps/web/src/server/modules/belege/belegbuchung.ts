@@ -7,7 +7,7 @@ import {
   type PostingLine,
   type Rechtsform,
   buchungstagBeleg,
-  vorsteuerWartetAufAusfuehrung,
+  steuerWartetAufAusfuehrung,
 } from "@haben/core";
 import type { schema } from "../../db/index.ts";
 import { belegKategorie, einzigePosition, privatteil, type Belegposition } from "./positionen.ts";
@@ -51,14 +51,15 @@ export function belegBuchungstag(doc: Document): string {
 
 /**
  * Die Leistung ist beim Buchen noch nicht ausgeführt (#693): Die Vorsteuer kommt auf das Zwischenkonto und wird im Monat
- * der Ausführung frei, bei Zahlung vorher mit der Zahlung (umsatzsteuer/vorsteuer-freigabe.ts). Nur über die Bank: bar
- * und privat ist der Beleg mit der Buchung bezahlt, da gäbe es kein Ereignis, das sie nachzieht. Welche Belege
- * überhaupt warten, sagt vorsteuerWartetAufAusfuehrung.
+ * der Ausführung frei, bei Zahlung vorher mit der Zahlung (umsatzsteuer/vorsteuer-freigabe.ts). Bei § 13b Abs. 1 mit
+ * Leistung nach dem Belegmonat wartet ebenso die selbst geschuldete Steuer (#2181). Nur über die Bank: bar und privat ist
+ * der Beleg mit der Buchung bezahlt, also vorher gezahlt, da gäbe es kein Ereignis, das sie nachzieht. Welche Belege
+ * überhaupt warten, sagt steuerWartetAufAusfuehrung.
  */
 export function leistungNochNichtAusgefuehrt(doc: Document, positionen: readonly Belegposition[]): boolean {
   return (
     doc.payment === "bank" &&
-    vorsteuerWartetAufAusfuehrung({
+    steuerWartetAufAusfuehrung({
       belegdatum: doc.documentDate,
       leistungVon: doc.serviceFrom,
       leistungBis: doc.serviceTo,
@@ -66,7 +67,7 @@ export function leistungNochNichtAusgefuehrt(doc: Document, positionen: readonly
       category: belegKategorie(positionen),
       gross: doc.gross,
       erstattetBezahltes: doc.erstattetBezahltes,
-    })
+    }) !== null
   );
 }
 
@@ -99,7 +100,8 @@ export function belegZeilen(
       doc.reverseCharge === "eu" || doc.reverseCharge === "drittland" ? doc.reverseCharge : null,
       // Gutschrift, die bereits Bezahltes erstattet: Vorsteuerminderung erst mit dem Ausgleich (#786)
       doc.erstattetBezahltes,
-      // Leistung beim Buchen noch nicht ausgeführt: Vorsteuer auf das Zwischenkonto bis zur Freigabe oder Zahlung (#693)
+      // Leistung beim Buchen noch nicht ausgeführt: Vorsteuer, bei § 13b auch die Steuer, auf die Parkkonten bis zur
+      // Freigabe oder Zahlung (#693, #2181)
       spaeter,
     );
   }

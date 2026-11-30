@@ -404,7 +404,7 @@ Vor dem Buchen müssen Lieferant, Belegdatum und Kategorie (oder eine stimmige [
 - **Wann:** beim Öffnen, also auch nach dem Auslesen einer E-Rechnung oder mit der KI, und kurz nach jeder Eingabe in Lieferant oder Rechnungsnummer, schon vor dem Speichern.
 - **Keine Dublette:** ein Beleg ohne Rechnungsnummer, die Belege desselben [Dauerbelegs](#dauerbelege) (sie tragen jeden Monat die Vertrags- oder Kundennummer), eine Gutschrift zu einer Rechnung mit derselben Nummer und ein stornierter Beleg, auch am stornierten Beleg selbst.
 
-Beim Buchen legt Haben einen Buchungssatz mit dem Belegdatum an, bei § 13b und innergemeinschaftlichem Erwerb mit dem Tag, an dem die Steuer entsteht (bar oder privat bezahlt dazu die Zahlung zum Belegdatum) ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)), schreibt ihn fest und sperrt den Beleg. Ab dann lehnen Datenbank-Trigger jede Änderung am Beleg, an seinen Beträgen und an seiner Aufteilung ab.
+Beim Buchen legt Haben einen Buchungssatz mit dem Belegdatum an, bei § 13b und innergemeinschaftlichem Erwerb mit dem Tag, an dem die Steuer entsteht (bar oder privat bezahlt dazu die Zahlung zum Belegdatum) ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)), schreibt ihn fest und sperrt den Beleg. Ab dann lehnen Datenbank-Trigger jede Änderung am Beleg, an seinen Beträgen und an seiner Aufteilung ab. Liegt eine über die Bank bezahlte EU-Leistung nach § 13b in einem Monat nach dem Belegmonat, bucht Haben zum Belegdatum mit geparkter Steuer und gleich eine zweite Buchung zum letzten Tag des Monats der Leistung, die sie in die Voranmeldung umbucht.
 
 Beispiel: Softwarelizenz über 100,00 € netto zu 19 %, über das Geschäftskonto bezahlt:
 
@@ -464,7 +464,7 @@ dem Belegdatum noch ändern.
 Ein gemeldeter Zeitraum nimmt die Angabe nicht mehr an: Steht der Belegmonat schon in einer abgegebenen Voranmeldung
 oder ist das Jahr abgeschlossen, lehnt Haben das Speichern und das Buchen ab.
 
-Ausgeglichen wird die Gutschrift über die Bank (Erstattung), über eine [Verrechnung](#verrechnen-ohne-zahlung) mit
+Ausgeglichen wird die Gutschrift über die Bank (Erstattung), über eine [Verrechnung](belege-bezahlen.md#verrechnen-ohne-zahlung) mit
 einem Beleg desselben Lieferanten oder über eine Ausbuchung wie eine Kursdifferenz. Dabei bucht Haben den Anteil vom
 Zwischenkonto auf die Vorsteuer um, mit Steuerschlüssel und Bemessungsgrundlage; Kz 66 mindert sich in diesem Zeitraum:
 
@@ -573,28 +573,16 @@ Die Spaltenköpfe Datum, Lieferant, Kategorie, Brutto und Status sortieren die L
 
 Mit **Original herunterladen** bekommst du die Datei so zurück, wie du sie hochgeladen hast. Für XML und HEIC zeigt Haben keine Vorschau, sondern einen Link zum Öffnen der Datei.
 
-## Verrechnen ohne Zahlung
-
-Manche Rechnungen werden nie bezahlt, sondern gegen eine Gutschrift des Lieferanten aufgerechnet. Typisch sind Abschläge und Jahresabrechnungen: Der Versorger schreibt ein Guthaben gut und verrechnet es in den Folgemonaten, abgebucht wird nichts mehr. Bis dahin blieben Rechnung und Gutschrift offen.
-
-Auf der Belegseite eines gebuchten Belegs steht dafür unter **Verrechnung**, wie viel noch offen ist und der Knopf **Mit einem Beleg verrechnen**. Dort wählst du den Gegenbeleg, also die Gutschrift desselben Lieferanten, den Betrag, den Tag der Aufrechnung und einen Grund. Tag und Grund sind Pflicht, weil die Verrechnung steuerlich an diesem Tag wirkt. Das Datum darf nicht vor dem jüngeren der beiden Belege liegen und nicht in der Zukunft; in der Oberfläche ist heute vorbelegt. Vorgeschlagen wird der kleinere der beiden offenen Beträge; bei Teilverrechnung bleibt der Rest offen und lässt sich später mit einer weiteren Rechnung ausgleichen.
-
-Haben verrechnet nur, was zusammenpasst:
-
-- Beide Belege sind gebucht, laufen über die Bank und sind nicht storniert.
-- Sie gehören demselben Lieferanten und zeigen in verschiedene Richtungen, also eine Rechnung und eine Gutschrift.
-- Der Betrag überschreitet keinen der beiden offenen Reste.
-
-Verrechnungen bewegen kein Geld: Es entsteht kein Bankumsatz, kein Kassenstand ändert sich, und die Buchungen beider Belege bleiben, wie sie sind. Beide Belege zählen danach als erledigt, die Verrechnung steht bei beiden mit Datum, Gegenbeleg und Grund. **Aufheben** setzt sie zurück, wie bei den Ausbuchungen mit einer Gegenzeile, damit die Spur erhalten bleibt. Dabei gibst du den Tag der Aufhebung an: Die Gegenzeile wirkt an diesem Tag, nicht rückwirkend auf den Tag der Verrechnung. Ein bereits gemeldetes Jahr bleibt damit unverändert.
-
-Für die Auswertungen zählt die Verrechnung wie eine Zahlung, und zwar am Tag der Aufrechnung. Das folgt der Rechtsprechung: Die Aufrechnung mit einer fälligen Gegenforderung ist eine Leistung im Sinne des § 11 Abs. 2 EStG (H 11 EStH „Aufrechnung“, BFH vom 19.04.1977, BStBl II S. 601). In der EÜR wirkt sie deshalb auf beide Belege: Der Aufwand der Rechnung und die Minderung aus der Gutschrift fließen in den Zeitraum, in dem aufgerechnet wird, nicht in den des Rechnungsdatums. Die Voranmeldung ändert sie nur bei einer [Gutschrift für schon Bezahltes](#gutschrift-für-schon-bezahltes), deren Vorsteuer sich anteilig im Monat der Aufrechnung mindert, und bei einer Rechnung, deren Leistung nach dem Belegdatum noch nicht ausgeführt ist: Ihr verrechneter Anteil wird im Monat der Aufrechnung abziehbar ([Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66)). Sonst bleibt die Vorsteuer beider Belege bei ihrem Belegdatum.
-
 ## Grenzen
 
 - Fremdwährung: Die Zahlung kennt Haben für den Kurs nicht. Wird vor der Leistung gezahlt, nennt § 16 Abs. 6 UStG den Monat der Zahlung; Haben nimmt den Monat der Leistung oder, wenn sie nach dem Belegdatum liegt, den Belegmonat. Liegt die Leistung nach dem Belegdatum und wird erst danach gezahlt, nimmt Haben ebenfalls den Belegmonat statt des Leistungsmonats. Beim innergemeinschaftlichen Erwerb nennt § 16 Abs. 6 UStG keinen eigenen Monat; Haben nimmt den Monat, in dem die Erwerbsteuer entsteht. Siehe [Fremdwährung](belege-ausland.md#fremdwährung).
 - § 13b und innergemeinschaftlicher Erwerb, bar oder privat bezahlt, mit [DATEV-Personenkonten](auswertungen.md#personenkonten) und ohne Lieferanten aus den Kontakten: zählen nach Belegdatum, auch wenn die Steuer früher entstanden ist ([Zahlung zum Beleg](buchhaltung-buchungssaetze.md#zahlung-zum-beleg)).
 - Nur die Steuersätze 19 %, 7 % und 0 %, je Satz eine Zeile.
 - Aufteilung auf mehrere Kategorien nur auf die festen Kategorien, nicht auf frei gewählte Sachkonten, und nur in Euro mit deutscher Umsatzsteuer oder § 13b (EU und Drittland): nicht mit innergemeinschaftlichem Erwerb, Privatanteil, Fremdwährung oder Anlagegut. Die Steuerbehandlung gilt für den ganzen Beleg, nicht je Zeile.
+- Zahlung vor der Leistung bei § 13b aus dem Drittland oder bei einer EU-Leistung im oder vor dem Belegmonat: Die Steuer entsteht insoweit schon mit Ablauf des Monats der Zahlung (§ 13b Abs. 4 Satz 2 UStG); Haben bucht zu dem Tag, an dem sie ohne die Zahlung entstünde.
+- Gutschrift nach § 13b zu einer EU-Leistung, die noch nicht ausgeführt ist: Die Steuer entsteht erst mit Ablauf des Monats der Leistung, aus dem geminderten Entgelt (§ 13b Abs. 1 UStG; § 17 Abs. 1 UStG berichtigt nur eine schon entstandene Steuer). Haben mindert Kz 46/47 schon im Monat der Gutschrift und meldet die Steuer der Rechnung mit ihrer Umbuchung voll. [Verrechnest](belege-bezahlen.md#verrechnen-ohne-zahlung) du die Gutschrift im Monat ihres Datums mit der Rechnung, heben sich beide in diesem Monat auf, und mit der Ausführung kommt nur der Rest. Bei vollem Vorsteuerabzug ändert sich die Zahllast ohnehin nicht (Kz 47 = Kz 67).
+- Beleg über die Bank für eine Leistung im neuen Jahr, im alten Jahr gebucht: Die Umbuchung vom Zwischenkonto steht schon im neuen Jahr und sperrt dort das Umstellen ([Wann sich die Einstellungen ändern lassen](einrichtung.md#wann-sich-die-einstellungen-ändern-lassen)).
+- § 13b Abs. 3 UStG (Dauerleistung über mehr als ein Jahr ohne Teilentgelte: Steuer spätestens mit Ablauf jedes Kalenderjahres) rechnet Haben nicht; bei einer EU-Leistung kommt die Steuer mit Ablauf des Monats, in dem der Leistungszeitraum endet, bei Zahlung über die Bank vorher mit der Zahlung.
 - § 13b nur für sonstige Leistungen ausländischer Unternehmer (Kz 46/47 und 84/85), nicht für Bauleistungen, Gebäudereinigung, Gold oder Mobilfunkgeräte, und nicht bei Anlagegütern. Waren aus dem EU-Ausland sind ein [innergemeinschaftlicher Erwerb](belege-ausland.md#innergemeinschaftlicher-erwerb--1a-ustg); einen Beleg der Kategorie „Wareneinkauf (Handelsware)“ mit § 13b bucht Haben nicht.
 - Innergemeinschaftlicher Erwerb nur steuerpflichtig zu 19 % oder 7 % (Kz 89/93 und 61). Nicht unterstützt: steuerfreie Erwerbe (§ 4b UStG, Kz 91), Erwerbe zu anderen Sätzen (Kz 95/98), neue Fahrzeuge ohne USt-IdNr. des Lieferanten, Erwerbe als Kleinunternehmer oder mit nur steuerfreien Umsätzen (Erwerbsschwelle, § 1a Abs. 3 UStG), Erwerbe einer Anlage ohne vollständigen Vorsteuerabzug (auch bei Teilabzug nur eines Steuersatzes), Dreiecksgeschäfte als letzter Abnehmer (§ 25b UStG), Aufteilung auf mehrere Kategorien und erhaltenes Skonto. Die Einfuhr aus dem Drittland ist kein Erwerb; die Einfuhrumsatzsteuer erfasst du mit dem Bescheid des Zolls (siehe [Einfuhrumsatzsteuer](belege-ausland.md#einfuhrumsatzsteuer)).
 - Die Kategorie Hardware ist für geringwertige Wirtschaftsgüter gedacht; was über mehrere Jahre abgeschrieben wird, buchst du als **Anlagegut** (siehe [Anlagen und AfA](anlagen.md)).

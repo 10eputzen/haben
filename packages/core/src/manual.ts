@@ -97,6 +97,8 @@ export function ledgerManagedAccounts(kontenrahmen: Kontenrahmen): Map<string, s
       // Zwischenkonto der Gutschrift „erstattet bereits Bezahltes“ (#786): Der Saldo ist die geparkte Vorsteuer, eine
       // Sachbuchung daran vorbei bräche den Ausgleich (dieselbe Sperre wie für den Steuerschlüssel)
       a.vorsteuerNochNichtAbziehbar,
+      // Geparkte Umsatzsteuer nach § 13b (#2181): Ihr Saldo folgt den Umbuchungen zur Ausführung bzw. Zahlung
+      a.ustRcNochNichtEntstanden,
       a.ustRc,
       a.vorsteuerRc,
       ...Object.values(a.ustIge),

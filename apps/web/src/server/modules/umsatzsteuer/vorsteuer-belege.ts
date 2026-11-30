@@ -17,6 +17,7 @@ import { schema, type Db, type Tx } from "../../db/index.ts";
 import { entnahmeZeilen } from "./entnahme-zeilen.ts";
 import { gutschriftAnteile } from "./gutschrift.ts";
 import { ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
+import { geparkte13b, umbuchungen13b } from "./steuer13b-erlaeuterung.ts";
 import { vorsteuerNachLeistungsdatum } from "./vorsteuer-leistungsdatum.ts";
 import type { InputTaxSource, ReverseChargeSource, IgErwerbSource } from "./vat-figures.ts";
 import { belegKategorieSql } from "../../db/beleg-kategorie.ts";
@@ -55,9 +56,12 @@ export async function vorsteuerAusBelegen(period: VatPeriod, q: Db | Tx) {
   // Erstattung oder Verrechnung einer Gutschrift: die Vorsteuer mindert sich im Monat des Vorgangs (§ 17 Abs. 1 Satz 2 und Satz 8 UStG),
   // je Zahlung, Verrechnung und Ausbuchung ein Eintrag mit deren Datum (gutschrift.ts)
   inputTax.push(...(await gutschriftAnteile(period, q)));
-  // § 13b: Bemessungsgrundlage und Steuer voll, auch bei Privatanteil; Vorsteuer nur betrieblich
+  // § 13b: Bemessungsgrundlage und Steuer voll, auch bei Privatanteil; Vorsteuer nur betrieblich. Ist die Steuer bis zur
+  // Ausführung geparkt (#2181), zählen statt der Belegbuchung die Umbuchungen im Zeitraum (steuer13b-erlaeuterung.ts)
+  const geparkt = await geparkte13b(q, [...new Set(amounts.filter((a) => a.reverseCharge === "eu").map((a) => a.documentId))]);
   const reverseCharge: ReverseChargeSource[] = amounts
     .filter((a): a is typeof a & { reverseCharge: "eu" | "drittland" } => a.reverseCharge === "eu" || a.reverseCharge === "drittland")
+    .filter((a) => !geparkt.has(a.documentId))
     .map(({ privateShare, vorsteuerAbzug, vorsteuerAnteil, satzAnteil, reverseCharge: rc, erstattetBezahltes: _e, sign, ...a }) => ({
       ...a,
       base: sign * a.base,
@@ -68,6 +72,7 @@ export async function vorsteuerAusBelegen(period: VatPeriod, q: Db | Tx) {
         gespeicherterAnteil({ vorsteuerAbzug, vorsteuerAnteil }, satzAnteil),
       ),
     }));
+  reverseCharge.push(...(await umbuchungen13b(period, q)));
   // Innergemeinschaftlicher Erwerb ebenso, nach dem Buchungstag auch bei Ist-Versteuerung: Die Steuer entsteht mit
   // Ausstellung der Rechnung, spätestens mit Ablauf des Folgemonats (§ 13 Abs. 1 Nr. 6 UStG, #2139), nicht mit der Zahlung
   const igErwerb: IgErwerbSource[] = amounts
