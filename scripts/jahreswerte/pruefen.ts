@@ -7,16 +7,18 @@
  *   bun scripts/jahreswerte/pruefen.ts                    Befunde als Issues (GITHUB_TOKEN, GITHUB_REPOSITORY)
  *   bun scripts/jahreswerte/pruefen.ts --trocken          nur ausgeben, keine Issues
  *   bun scripts/jahreswerte/pruefen.ts --normen-schreiben aktuelle Hashes nach normen.json übernehmen
+ *   … --stand-vorher <datei> --stand <datei>              stand.json des vorigen Laufs lesen, den eigenen schreiben
  *
- * Eine Quelle, die nicht antwortet, ist eine Warnung; der Lauf schlägt deshalb nicht fehl.
+ * Eine Quelle, die nicht antwortet, ist eine Warnung; der Lauf schlägt deshalb nicht fehl. Bleibt eine Norm zwei Läufe
+ * hintereinander unerreichbar, wird daraus ein Befund (unerreichbar.ts).
  */
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { EST_TARIF_JAHRE } from "../../packages/core/src/income-tax.ts";
 import { LOHNSTEUER_JAHRE, lohnsteuerPapQuelle } from "../../packages/core/src/lohnsteuer/index.ts";
 import { SOZIALVERSICHERUNG_JAHRE } from "../../packages/core/src/sozialversicherung/index.ts";
 import { DEFAULT_ERIC_VERSION } from "../../packages/elster/src/install.ts";
-import { type Ergebnis, type Holen, mitWiederholung, zusammen } from "./abruf.ts";
+import { befund, type Ergebnis, type Holen, LEER, mitWiederholung, zusammen } from "./abruf.ts";
 import { pruefeKontenrahmen } from "./datev.ts";
 import { pruefeEric } from "./eric.ts";
 import { beschreibeAktion, githubApi, issuesAbgleichen, issueTitel } from "./issues.ts";
@@ -25,11 +27,20 @@ import { pruefeLohnsteuer } from "./lohnsteuer.ts";
 import { mitAktuellenHashes, type Norm, type NormStand, pruefeNormen } from "./normen.ts";
 import { normenDatei } from "./normendatei.ts";
 import { pruefeSozialversicherung } from "./sozialversicherung.ts";
+import { leseStand, schreibeStand, unerreichbarBefund } from "./unerreichbar.ts";
 
 const NORMEN_DATEI = join(import.meta.dirname, "normen.json");
 
-/** Alle Prüfungen mit dem Stand des Repos; `holen` von außen */
-export async function pruefeAlles(heute: Date, normen: readonly Norm[], holen: Holen): Promise<{ ergebnis: Ergebnis; normen: NormStand[] }> {
+/**
+ * Alle Prüfungen mit dem Stand des Repos; `holen` von außen. `vorherNichtErreichbar`: Normen, die der vorige Lauf nicht
+ * abrufen konnte (aus seinem stand.json); `nichtErreichbar` im Ergebnis ist dasselbe für den nächsten Lauf.
+ */
+export async function pruefeAlles(
+  heute: Date,
+  normen: readonly Norm[],
+  holen: Holen,
+  vorherNichtErreichbar: readonly string[] = [],
+): Promise<{ ergebnis: Ergebnis; normen: NormStand[]; nichtErreichbar: string[] }> {
   const [lohnsteuer, sv, eric, datev, gesetze] = await Promise.all([
     pruefeLohnsteuer({ heute, papSha256: (j) => lohnsteuerPapQuelle(j)?.sha256 ?? null, tarifJahre: EST_TARIF_JAHRE }, holen),
     pruefeSozialversicherung({ heute, hinterlegt: SOZIALVERSICHERUNG_JAHRE }, holen),
@@ -38,7 +49,12 @@ export async function pruefeAlles(heute: Date, normen: readonly Norm[], holen: H
     pruefeNormen(normen, holen),
   ]);
   const jahresbeginn = checkYearStart({ today: heute, papYears: LOHNSTEUER_JAHRE, svYears: SOZIALVERSICHERUNG_JAHRE });
-  return { ergebnis: zusammen([lohnsteuer, sv, jahresbeginn, eric, datev, gesetze.ergebnis]), normen: gesetze.stand };
+  const unerreichbar = unerreichbarBefund(vorherNichtErreichbar, gesetze.nichtErreichbar, normen);
+  return {
+    ergebnis: zusammen([lohnsteuer, sv, jahresbeginn, eric, datev, gesetze.ergebnis, unerreichbar ? befund(unerreichbar) : LEER]),
+    normen: gesetze.stand,
+    nichtErreichbar: gesetze.nichtErreichbar,
+  };
 }
 
 function ausgeben({ befunde, warnungen }: Ergebnis): void {
@@ -48,11 +64,26 @@ function ausgeben({ befunde, warnungen }: Ergebnis): void {
   for (const b of befunde) console.log(`\n## ${issueTitel(b)}\n\n${b.text}`);
 }
 
+/** Wert hinter einem Schalter, etwa `--stand <datei>` */
+function wert(argv: readonly string[], schalter: string): string | undefined {
+  const i = argv.indexOf(schalter);
+  return i < 0 ? undefined : argv[i + 1];
+}
+
 async function main(argv: readonly string[]): Promise<void> {
   const trocken = argv.includes("--trocken");
   const normen = (JSON.parse(readFileSync(NORMEN_DATEI, "utf8")) as { normen: Norm[] }).normen;
-  const { ergebnis, normen: stand } = await pruefeAlles(new Date(), normen, mitWiederholung(fetch));
+  const vorherDatei = wert(argv, "--stand-vorher");
+  const vorher = leseStand(vorherDatei && existsSync(vorherDatei) ? readFileSync(vorherDatei, "utf8") : null);
+  const { ergebnis, normen: stand, nichtErreichbar } = await pruefeAlles(new Date(), normen, mitWiederholung(fetch), vorher);
   ausgeben(ergebnis);
+
+  // Vor den Issues: Scheitert die GitHub-API, hat der nächste Lauf trotzdem den Stand
+  const standDatei = wert(argv, "--stand");
+  if (standDatei) {
+    mkdirSync(dirname(standDatei), { recursive: true });
+    writeFileSync(standDatei, schreibeStand(nichtErreichbar));
+  }
 
   if (argv.includes("--normen-schreiben")) {
     writeFileSync(NORMEN_DATEI, normenDatei(mitAktuellenHashes(stand)));
