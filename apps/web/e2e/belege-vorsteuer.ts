@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { currentDay } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { bestaetigen } from "./einrichtung.ts";
+import { pickTaxRate } from "./pick-tax-rate.ts";
 
 /** In einem seriellen Abschnitt von belege-steuern registriert; die globale Firmenvorgabe bleibt dadurch isoliert. */
 export function vorsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
@@ -29,7 +30,7 @@ export function vorsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
       // Mit 19 %, 7 % und 0 % hat jeder Satz eine Zeile: „+ Steuersatz“ fehlt und erscheint nach dem Entfernen wieder (#2233)
       const steuersatz = page.getByRole("button", { name: "+ Steuersatz", exact: true });
       await steuersatz.click();
-      await expect(page.getByLabel("Satz", { exact: true }).nth(2)).toHaveValue("0");
+      await expect(page.getByLabel("Satz", { exact: true }).nth(2)).toHaveValue("0\u00a0%");
       await expect(steuersatz).toHaveCount(0);
       await page.getByRole("button", { name: "Zeile 3 entfernen" }).click();
       await expect(steuersatz).toBeVisible();
@@ -127,7 +128,7 @@ function einfuhrumsatzsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
     const route = await belegAnlegen(page, browser);
     try {
       await waehleKategorie(page.getByLabel("Kategorie"), "einfuhrumsatzsteuer");
-      await page.getByLabel("Satz", { exact: true }).selectOption("0");
+      await pickTaxRate(page.getByLabel("Satz", { exact: true }), "0");
       await page.getByLabel("Netto", { exact: true }).fill("380,00");
       const share = page.getByLabel("Abziehbare Vorsteuer in %", { exact: true });
       const preview = page.getByRole("status", { name: "Vorsteuervorschau" });

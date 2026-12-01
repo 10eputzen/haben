@@ -22,6 +22,7 @@ import { LAPTOP } from "./kopfzeile.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { eingabeNachAktion, fokusNachFehlschlag, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
+import { pickTaxRate } from "./pick-tax-rate.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -1187,7 +1188,7 @@ test("Sammelrechnung des Dienstleisters: an der Gebührenzeile als bester Treffe
   await page.getByLabel("Rechnungsnummer").fill(`ETSY-${year}-10`);
   await page.getByLabel("Belegdatum").fill(`${year}-10-31`);
   await waehleKategorie(page.getByLabel("Kategorie"), "geldverkehr");
-  await page.getByRole("combobox", { name: /^Satz/ }).selectOption("0");
+  await pickTaxRate(page.getByRole("combobox", { name: /^Satz/ }), "0");
   // Gebühren minus Gutschriften unten: 7,44 + 9,89 + 8,19 + 93,77 − 1,50 − 1,22
   await page.getByLabel("Netto", { exact: true }).fill("116,57");
   await page.locator(".doc-actions").getByRole("button", { name: "Bestätigen und buchen" }).click();

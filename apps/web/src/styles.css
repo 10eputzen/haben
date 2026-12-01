@@ -525,6 +525,10 @@ code { overflow-wrap: anywhere; }
 .combobox-popup [role="listbox"] { padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
 /* Reicht der Platz unter dem Feld nicht, öffnet die Liste nach oben (OptionList.tsx) */
 .combobox-popup.above { top: auto; bottom: calc(100% + 4px); }
+/* Steuersatz am Beleg (#696): schmales Feld, die Liste braucht Platz für Satz und Zeile darunter */
+.tax-rate-field .combobox-popup { min-width: 240px; }
+/* Das Merkmal „Eigener Satz, § 24 UStG“ bricht in der schmalen Spalte um, statt über das Feld daneben zu ragen */
+.tax-rate-field .tag { height: auto; min-height: 20px; line-height: 16px; white-space: normal; }
 .combobox-option { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: var(--control-h); padding: 8px 12px; border-radius: 6px; font-size: 14px; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
 /* Beim Überfahren dieselbe Tönung wie am aktiven Eintrag, in Auswahl und Combobox. Nur mit Maus: Auf Touchgeräten bliebe
    :hover an der zuletzt getippten Zeile hängen, neben der aktiven */
@@ -1318,18 +1322,20 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 }
 .doc-preview { width: 100%; height: var(--viewer-height); min-height: 520px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); }
 .doc-image { width: 100%; max-height: var(--viewer-height); object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); }
-.amount-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) var(--control-h); gap: 8px; align-items: end; }
+/* Oben ausgerichtet wie die Aufteilung: Das Merkmal „Eigener Satz“ unter dem Satz (#696) verschiebt sonst die Felder daneben */
+.amount-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1fr) var(--control-h); gap: 8px; align-items: start; }
 /* Beleg mit Brutto (#917): Satz, Netto, Vorsteuer, Brutto, Entfernen */
-.amount-row.with-gross { grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--control-h); }
+.amount-row.with-gross { grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--control-h); }
 /* Oben ausgerichtet: Ein Fehler unter einem Feld verschiebt sonst die Felder daneben */
 .split-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px var(--control-h); gap: 8px; align-items: start; }
 .split-row > .btn-icon { margin-top: 26px; }
 .split-row select, .split-row input { width: 100%; min-width: 0; }
 .amount-row input, .amount-row select { width: 100%; min-width: 0; }
 /* Aufteilung eines Belegs (#271): Kategorie, Satz, Netto mit Vorsteuer darunter, Entfernen */
-.document-split-row { display: grid; grid-template-columns: minmax(0, 2fr) 90px minmax(0, 1fr) var(--control-h); gap: 8px; align-items: start; }
+.document-split-row { display: grid; grid-template-columns: minmax(0, 2fr) 104px minmax(0, 1fr) var(--control-h); gap: 8px; align-items: start; }
 .document-split-row input, .document-split-row select { width: 100%; min-width: 0; }
-.document-split-row > .btn-icon { margin-top: 22px; }
+/* Entfernen auf Höhe des Felds, unter dem Feldnamen, in Beträgen und Aufteilung */
+.amount-row > .btn-icon, .document-split-row > .btn-icon { margin-top: 22px; }
 /* Auf dem Handy haben Felder 16 px Schrift: Beträge brauchen die halbe Breite, in schmaleren Spalten fehlten die Cent */
 @media (max-width: 560px) {
   .amount-row, .amount-row.with-gross { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

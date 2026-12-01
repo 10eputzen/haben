@@ -48,6 +48,7 @@ describe("Entfernen in der Aufteilung (#2199)", () => {
         disabled: false,
         onChange: () => undefined,
         onDissolve: () => undefined,
+        date: "2026-09-15",
       }),
     );
   const knoepfe = (markup: string) => markup.match(/aria-label="Zeile \d+ der Aufteilung entfernen"/g) ?? [];
@@ -72,6 +73,7 @@ describe("+ Zeile bei der Höchstzahl (#2233)", () => {
         disabled: false,
         onChange: () => undefined,
         onDissolve: () => undefined,
+        date: "2026-09-15",
       }),
     );
 
@@ -93,6 +95,7 @@ describe("Vorschau der Aufteilung mit gespeicherter Entnahme (#1975)", () => {
       createElement(DocumentSplits, {
         rows: [splitRow("telefon", 1900, "7,52", "", "", 142, 190), splitRow("privatentnahme", 1900, "2,50", "", "", 48, 190)],
         amounts: [{ taxRate: 1900, net: 1_002, tax: 190 }],
+        date: "2026-09-15",
         categories: [
           { value: "telefon", label: "Telefon" },
           { value: "privatentnahme", label: "Privatentnahme" },

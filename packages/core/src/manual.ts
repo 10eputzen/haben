@@ -93,7 +93,10 @@ export function ledgerManagedAccounts(kontenrahmen: Kontenrahmen): Map<string, s
       a.ustNichtFaellig[1900],
       a.ustNichtFaellig[700],
       a.vorsteuer[1900],
+      a.vorsteuer[1600],
       a.vorsteuer[700],
+      a.vorsteuer[500],
+      a.vorsteuer.custom,
       // Zwischenkonto der Gutschrift „erstattet bereits Bezahltes“ (#786): Der Saldo ist die geparkte Vorsteuer, eine
       // Sachbuchung daran vorbei bräche den Ausgleich (dieselbe Sperre wie für den Steuerschlüssel)
       a.vorsteuerNochNichtAbziehbar,

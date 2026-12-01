@@ -5,6 +5,7 @@ import {
   ASSET_METHOD_KEYS,
   assetAccount,
   CURRENCY_CODE,
+  CUSTOM_RATE_MAX,
   abziehbarerAnteil,
   abziehbareSteuer,
   BELEGKATEGORIEN,
@@ -46,6 +47,7 @@ import { euroAmounts } from "./belegbetraege.ts";
 import { belegBuchungstag, belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
 import { betraegeDerEingabe, positionenDerEingabe } from "./beleg-eingabe.ts";
 import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
+import { confirmationOnSave } from "./average-rate-confirmation-save.ts";
 import {
   belegKategorie,
   einzigePosition,
@@ -58,7 +60,7 @@ import {
 import { resolveRate } from "./kurs.ts";
 import { belegZahlungBuchen, ohneKreditor, zahlungGetrennt } from "./belegzahlung.ts";
 
-export { bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
+export { pageBookingIssues, bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
 export { applyPublishedRates } from "./kurs.ts";
 
 export type Document = typeof schema.documents.$inferSelect;
@@ -109,6 +111,10 @@ const documentFields = z.object({
    * Nur mit EU-Leistung und einem Leistungszeitraum über mehrere Monate (teilleistungenProblem)
    */
   teilleistungen13b: z.boolean().default(false),
+  /** Der eigene Satz ist der Durchschnittssatz eines Land- oder Forstwirts (§ 24 UStG, #696); erst damit Vorsteuer */
+  averageTaxRateApplies: z.boolean().default(false),
+  /** Der Satz, dem der Haken gilt (das Formular schickt ihn); nur Eingabe, keine Spalte (average-rate-confirmation.ts) */
+  averageTaxRate: z.number().int().min(1).max(CUSTOM_RATE_MAX).nullable().optional(),
   /** § 13b oder innergemeinschaftlicher Erwerb: Steuer schuldest du selbst; die Beträge tragen die selbst berechnete Steuer */
   reverseCharge: z.enum(SELF_ASSESSED_TAX_KEYS).nullable().default(null),
   /** Nur bei Kategorie „anlage“ */
@@ -139,7 +145,8 @@ const documentFields = z.object({
   amounts: z
     .array(
       z.object({
-        taxRate: inBasisPoints(z.union([z.literal(1900), z.literal(700), z.literal(0)])),
+        // 19, 7, 0 % oder ein eigener Satz bis 25 % (#696); ob er gebucht werden kann, prüft customRateProblem
+        taxRate: inBasisPoints(z.number().int().min(0).max(CUSTOM_RATE_MAX)),
         net: cents,
         tax: cents,
         /** null erbt den Anteil des Belegs. */
@@ -149,7 +156,8 @@ const documentFields = z.object({
         originalTax: cents.nullable().default(null),
       }),
     )
-    .max(3)
+    // 19, 7, 0 % und höchstens ein eigener Satz (#696)
+    .max(4)
     .refine((rows) => new Set(rows.map((r) => r.taxRate)).size === rows.length, "Jeder Steuersatz nur einmal"),
   /** Aufteilung auf mehrere Kategorien im bisherigen Formular (#271); leer = die Kategorie oben gilt für den ganzen Beleg */
   splits: z.array(splitInputSchema).max(50).default([]),
@@ -234,10 +242,14 @@ async function applyFields(
     // Der Beleg weist bei § 13b 0 % aus; gebucht wird mit dem Satz, den der Leistungsempfänger schuldet (§ 12 Abs. 1
     // UStG, 19 %; einen ermäßigten Satz stellt der Nutzer von Hand ein). Die Zeilen ziehen mit, sonst passten sie nicht
     // zu den Beträgen und das Buchen scheiterte an satzIssues
-    const mitSatz = <T extends { taxRate: 1900 | 700 | 0 }>(row: T): T => (reverseCharge && row.taxRate === 0 ? ({ ...row, taxRate: 1900 } as T) : row);
+    const mitSatz = <T extends { taxRate: number }>(row: T): T => (reverseCharge && row.taxRate === 0 ? { ...row, taxRate: 1900 } : row);
     const rows = fields.amounts.map(mitSatz);
     const extracted = amountsByRate(rows).map((a) => ({ ...a, originalNet: a.net, originalTax: a.tax }));
     const amounts = euroAmounts({ currency: fields.currency, exchangeRate: rate.exchangeRate, reverseCharge, amounts: extracted });
+    // Ein anderer eigener Satz aus der Auslesung braucht einen neuen Haken § 24 (#696)
+    const dateFields = { documentDate: fields.documentDate, serviceFrom, serviceTo, reverseCharge };
+    const rates = amounts.map((a) => a.taxRate);
+    const averageTaxRateApplies = await confirmationOnSave(tx, doc, { ...dateFields, applies: doc.averageTaxRateApplies, rates });
     await tx.delete(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id));
     if (amounts.length > 0) {
       await tx.insert(schema.documentAmounts).values(amounts.map((a) => ({ documentId: id, ...a })));
@@ -273,6 +285,7 @@ async function applyFields(
         privateShare: 0,
         ...totalsOf(amounts, reverseCharge),
         statedGross: fields.statedGross ?? null,
+        averageTaxRateApplies,
         ...(reverseCharge && !doc.reverseCharge ? { reverseCharge } : {}),
         extractedBy,
         extractionStatus: "fertig",
@@ -562,8 +575,11 @@ async function updateDocumentIn(tx: Tx, id: string, input: DocumentInput): Promi
     category: _category,
     ownAccountId: _konto,
     privateShare: _privat,
+    averageTaxRate,
     ...fields
   } = parsed;
+  const nextState = { ...fields, applies: fields.averageTaxRateApplies, forRate: averageTaxRate, rates: amounts.map((a) => a.taxRate) };
+  const averageTaxRateApplies = await confirmationOnSave(tx, previous, nextState);
   await tx
     .update(schema.documents)
     .set({
@@ -577,6 +593,7 @@ async function updateDocumentIn(tx: Tx, id: string, input: DocumentInput): Promi
       asset: category === "anlage" ? (asset ?? null) : null,
       supplierUstId: fields.supplierUstId.replace(/\s/g, "").toUpperCase(),
       ...totalsOf(amounts, fields.reverseCharge),
+      averageTaxRateApplies,
       updatedAt: new Date(),
     })
     .where(eq(schema.documents.id, id));

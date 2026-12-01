@@ -234,7 +234,9 @@ function dauerbelegErrors(
  * Kleinbetragsrechnung zählt nur der Endbetrag: Haben teilt ihn auf wie am Beleg (`kleinbetraegeAus`, § 35 Abs. 1 UStDV),
  * so wie es der Server nachrechnet.
  */
-function betragAus(a: Betragszeile, nachweis: SteuerNachweis, betrag: { net: Cents; tax: Cents } | null | undefined) {
+function betragAus(zeile: Betragszeile, nachweis: SteuerNachweis, betrag: { net: Cents; tax: Cents } | null | undefined) {
+  // Die Zeilen teilen Betragszeile mit dem Beleg, der auch einen eigenen Satz kennt (#696); eine Vorlage wählt nur aus RATES
+  const a = { ...zeile, taxRate: zeile.taxRate as Rate };
   if (nachweis === "kleinbetrag") {
     return betrag ? { taxRate: a.taxRate, ...betrag, valid: true } : { taxRate: a.taxRate, net: 0, tax: 0, valid: false };
   }

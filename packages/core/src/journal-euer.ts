@@ -10,6 +10,7 @@ import { LOHN_KONTEN } from "./lohn-buchung.ts";
 import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { pauschaleArtDesKontos } from "./pauschalen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, hatEigenschaft, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
+import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
 import { PRIVATE_USE_ACCOUNTS } from "./private-use.ts";
 import { abziehbareNebenleistungen, nichtAbziehbareNebenleistungen, STEUER_KONTEN } from "./steuerzahlung.ts";
 
@@ -71,7 +72,14 @@ export type EuerHerkunft = "pauschale" | "asset" | "anlage" | "darlehenAnlagever
  * Privatkonten, Anlagekonten, Darlehen, Steuer nach § 13b und Erwerb). Die Pauschale „Fahrt“ teilt ihr Konto mit den
  * Fahrtkosten; die Herkunft unterscheidet sie. Die Umsatzsteuer auf die Privatnutzung (Herkunft „asset“) ist eine eigene Zeile.
  */
-export function euerZuordnung(kontenrahmen: Kontenrahmen, konto: string, herkunft: EuerHerkunft = "sonst", kleinunternehmer = false): EuerZuordnung | null {
+export function euerZuordnung(
+  kontenrahmen: Kontenrahmen,
+  konto: string,
+  herkunft: EuerHerkunft = "sonst",
+  kleinunternehmer = false,
+  /** Schlüssel der Zeile: Auf den Konten, die #696 neu bebucht, ist nur eine Zeile mit ihrem Schlüssel Vorsteuer */
+  taxCode?: string | null,
+): EuerZuordnung | null {
   const a = ACCOUNTS[kontenrahmen];
   // Ein früheres Konto zählt wie sein heutiges (kontenaenderungen.ts); das Arbeitszimmer nur für eine Pauschale (#2015),
   // andere Buchungen dort zählen nach dem Konto
@@ -81,7 +89,7 @@ export function euerZuordnung(kontenrahmen: Kontenrahmen, konto: string, herkunf
   // Umsatzsteuer: vereinnahmt, auch noch nicht fällig (sie wird es mit der Zahlung); auf die Privatnutzung eigene Zeile
   if (account === a.ust[1900] || account === a.ust[700]) return herkunft === "asset" ? "ustEntnahmen" : "vereinnahmteUst";
   if (account === a.ustNichtFaellig[1900] || account === a.ustNichtFaellig[700]) return "vereinnahmteUst";
-  if (account === a.vorsteuer[1900] || account === a.vorsteuer[700]) return "vorsteuer";
+  if (Object.values(a.vorsteuer).includes(account as never) && !isLegacyLineOnNewInputTaxAccount(kontenrahmen, { account, taxCode })) return "vorsteuer";
   if (account === EXPENSE_CATEGORIES.einfuhrumsatzsteuer[kontenrahmen]) return "vorsteuer";
   const steuer = STEUER_KONTEN[kontenrahmen];
   if ([a.ustVorauszahlung, a.sondervorauszahlung, steuer.ustVorjahr, steuer.ustFruehereJahre].includes(account as never)) return "ustZahlung";
@@ -177,7 +185,7 @@ export function euerAusZeilen(
   if (selbstGeschuldet) add("vereinnahmteUst", privateSelbstGeschuldeteSteuer(kontenrahmen, zeilen));
   for (const zeile of zeilen) {
     if (selbstGeschuldet && zeile.taxCode === "keineVSt") continue;
-    const zuordnung = euerZuordnung(kontenrahmen, zeile.account, herkunft, kleinunternehmer);
+    const zuordnung = euerZuordnung(kontenrahmen, zeile.account, herkunft, kleinunternehmer, zeile.taxCode);
     if (zuordnung === null) continue;
     const soll = zeile.debit - zeile.credit;
     if (zuordnung === "ustZahlung") {
@@ -234,7 +242,7 @@ export function zahlungsStand(kontenrahmen: Kontenrahmen, zeilen: readonly EuerJ
   if (gesamt === 0) return zeilen.map(() => 0);
   const anteil = (v: Cents) => roundHalfAwayFromZero((v * bezahlt) / gesamt);
   const istSteuer = zeilen.map((z) => {
-    const zuordnung = euerZuordnung(kontenrahmen, z.account);
+    const zuordnung = euerZuordnung(kontenrahmen, z.account, "sonst", false, z.taxCode);
     return zuordnung === "vereinnahmteUst" || zuordnung === "vorsteuer";
   });
   const gruppe = (steuer: boolean) => zeilen.map((z, i) => ({ i, saldo: sollSaldo(z) })).filter((x) => istSteuer[x.i] === steuer);

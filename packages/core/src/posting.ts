@@ -4,6 +4,7 @@ import type { TaxTreatment } from "./treatment.ts";
 import { anlagenverkaufKonto } from "./anlagenverkauf.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";
 import { paidTaxShares, type TaxShare } from "./steueranteile.ts";
+import { CUSTOM_RATE_MAX, CUSTOM_RATE_MIN } from "./tax-rate.ts";
 
 export * from "./kontenplan.ts";
 export * from "./steueranteile.ts";
@@ -14,7 +15,9 @@ export * from "./eroeffnungsbuchung.ts";
  * Steuerschlüssel einer Buchungszeile, mit Kennzahl der Voranmeldung: USt19 (Kz 81), USt7 (86), frei,
  * RC (21), RC13bBau (60, Bauleistung im Inland als Leistender), Drittland (45), Steuerfrei (48), KU (Kleinunternehmer), VSt19/VSt7 (66), keineVSt,
  * RC13bEU (46/47), RC13bDrittland (84/85), VSt13b (67), IGL (41, innergemeinschaftliche Lieferung),
- * Ausfuhr (43), IGE19/IGE7 (89/93, innergemeinschaftlicher Erwerb), VStIGE (61), EUSt (62, Einfuhrumsatzsteuer)
+ * Ausfuhr (43), IGE19/IGE7 (89/93, innergemeinschaftlicher Erwerb), VStIGE (61), EUSt (62, Einfuhrumsatzsteuer),
+ * VSt16/VSt5 (66, Vorsteuer 1.7.–31.12.2020, § 28 UStG), VStAndere (66, Vorsteuer zu einem eigenen Satz am Eingangsbeleg,
+ * #696; je Beleg höchstens ein solcher Satz)
  */
 export type TaxCode =
   | "USt19"
@@ -28,6 +31,9 @@ export type TaxCode =
   | "KU"
   | "VSt19"
   | "VSt7"
+  | "VSt16"
+  | "VSt5"
+  | "VStAndere"
   | "keineVSt"
   | "RC13bEU"
   | "RC13bDrittland"
@@ -154,11 +160,26 @@ export function invoicePosting(
   return lines.filter((line) => line.debit !== 0 || line.credit !== 0);
 }
 
+/** Steuerschlüssel der Vorsteuer je Satz; ein eigener Satz am Eingangsbeleg (#696, 0,01 bis 25 %) trägt VStAndere */
 export function inputTaxCode(rate: BasisPoints): TaxCode {
   if (rate === 1900) return "VSt19";
   if (rate === 700) return "VSt7";
   if (rate === 0) return "keineVSt";
+  if (rate === 1600) return "VSt16";
+  if (rate === 500) return "VSt5";
+  if (Number.isInteger(rate) && rate >= CUSTOM_RATE_MIN && rate <= CUSTOM_RATE_MAX) return "VStAndere";
   throw new RangeError(`Steuersatz ${rate} wird nicht unterstützt`);
+}
+
+/**
+ * Vorsteuerkonto je Satz in der heutigen Ausgabe des Kontenrahmens: 19 % und 7 % haben ihr eigenes. 16 % und 5 %
+ * (2. Halbjahr 2020) und ein eigener Satz (#696) gehen auf „Abziehbare Vorsteuer“; für ein Buchungsjahr bis 2023 setzt
+ * das Journal 16 % und 5 % auf die damaligen Konten (input-tax-2020.ts).
+ */
+export function inputTaxAccount(kontenrahmen: Kontenrahmen, rate: BasisPoints): string {
+  const konten = ACCOUNTS[kontenrahmen].vorsteuer;
+  const code = inputTaxCode(rate);
+  return code === "VSt16" || code === "VSt5" || code === "VStAndere" ? konten.custom : konten[vatRate(rate)];
 }
 
 /** Wie ein Beleg bezahlt wird: offen über die Bank (Abgleich in Phase 4) oder privat ausgelegt. */
@@ -324,7 +345,7 @@ export function vorsteuerAusgleichPosting(shares: readonly TaxShare[], kontenrah
     if (rate === 0 || tax === 0) continue;
     const code = inputTaxCode(rate);
     lines.push({ ...side(accounts.vorsteuerNochNichtAbziehbar, tax, true, code), basis: base });
-    lines.push(side(accounts.vorsteuer[vatRate(rate)], tax, false, code));
+    lines.push(side(inputTaxAccount(kontenrahmen, rate), tax, false, code));
   }
   return lines;
 }

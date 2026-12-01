@@ -73,6 +73,8 @@ Beim Buchen eines Eingangsbelegs, gebucht auf das Belegdatum, bei § 13b und inn
 | Zahlung „privat“: 1890 Privateinlagen (GmbH, UG: 0730 Gesellschafter-Verrechnungskonto) | Zahlung „privat“: 2180 Privateinlagen (GmbH, UG: 3510) | | brutto |
 | Zahlung „Kasse“: 1000 Kasse | Zahlung „Kasse“: 1600 Kasse | | brutto |
 
+Ein [eigener Steuersatz](belege.md#eigener-steuersatz) und 16 % oder 5 % aus dem zweiten Halbjahr 2020 gehen auf „Abziehbare Vorsteuer“ (SKR03 1570, SKR04 1400), 16 % und 5 % mit Buchungsdatum bis 2023 auf 1575/1568 bzw. 1405/1403.
+
 Ein privat oder bar aus der [Kasse](kasse.md) bezahlter Beleg ist damit erledigt, außer bei der [Zahlung zum Beleg](#zahlung-zum-beleg). Ein über die Bank zu zahlender bleibt als Verbindlichkeit offen, bis die Zahlung im Bankabgleich zugeordnet ist. Gutschriften (negative Beträge) drehen die Seiten.
 
 Ohne Vorsteuerabzug (Kleinunternehmer, steuerfreie Umsätze nach § 4 UStG oder am Beleg gewählt) entfällt die Vorsteuerzeile: Der Bruttobetrag je Satz geht mit dem Steuerschlüssel `keineVSt` auf das Aufwandskonto. Ob mit oder ohne Vorsteuerabzug gebucht wurde, speichert Haben am Beleg (`documents.vorsteuer_abzug`, den angewandten Anteil in `documents.vorsteuer_anteil`), damit Voranmeldung und EÜR auch nach einem späteren Wechsel stimmen.

@@ -109,6 +109,7 @@ export * from "./sepa-mandat.ts";
 export * from "./sepa-lastschrift.ts";
 export * from "./lastschrift-abgleich.ts";
 export * from "./skonto.ts";
+export * from "./tax-rate.ts";
 export * from "./network.ts";
 export * from "./lebenszyklus.ts";
 export * from "./email-list.ts";

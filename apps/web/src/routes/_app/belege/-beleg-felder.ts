@@ -1,11 +1,22 @@
-import { formatDecimal, formatExchangeRate, parseEuro, taxOf, type AssetKind, type AssetMethod, type ExpenseCategory, type SelfAssessedTax } from "@haben/core";
+import {
+  formatDecimal,
+  formatExchangeRate,
+  parseEuro,
+  taxOf,
+  type AssetKind,
+  type AssetMethod,
+  type BasisPoints,
+  type ExpenseCategory,
+  type SelfAssessedTax,
+} from "@haben/core";
 import { useState } from "react";
 import { splitRow, type SplitRowState } from "../../../components/DocumentSplits.tsx";
 import { formatVorsteuerAnteil } from "../../../components/VorsteuerAnteil.tsx";
 import { inWeitereAngaben } from "../../../components/WeitereAngaben.tsx";
 import { betragszeileGespeichert } from "../../../lib/betragszeile.ts";
+import { confirmedRateOnLoad, taxRateDate } from "../../../lib/tax-rate-field.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
-import { type AmountState, nextRowKey, type Rate } from "./-beleg-zeile.ts";
+import { type AmountState, nextRowKey } from "./-beleg-zeile.ts";
 
 // Eingabestand des Belegformulars: Felder, Betragszeilen und Aufteilung (useDocumentForm in -beleg-zustand.ts)
 
@@ -71,12 +82,21 @@ function useBelegdatenFields(doc: Detail["document"]) {
 }
 
 /** Privatanteil, Vorsteuer, § 13b und Währung; dazu, ob „Weitere Angaben“ offen stehen */
-function useSteuerFields(doc: Detail["document"], issues: Detail["issues"]) {
+function useSteuerFields(doc: Detail["document"], issues: Detail["issues"], rates: readonly BasisPoints[]) {
   const [privateShare, setPrivateShare] = useState(doc.privateShare ? String(doc.privateShare) : "");
   // Leer = Firmenvorgabe, sonst wirtschaftlich zugeordneter Anteil mit bis zu zwei Nachkommastellen.
   const [vorsteuerAnteil, setVorsteuerAnteil] = useState(formatVorsteuerAnteil(doc.vorsteuerAnteil));
   // Gutschrift erstattet bereits Bezahltes (#786): die Vorsteuerminderung wartet auf den Ausgleich
   const [erstattetBezahltes, setErstattetBezahltes] = useState(doc.erstattetBezahltes);
+  // Der eigene Satz, für den der Haken „Durchschnittssatz eines Land- oder Forstwirts“ (§ 24 UStG, #696) gesetzt ist; ein
+  // anderer eigener Satz danach braucht einen neuen (averageRateConfirmed)
+  const [confirmedRate, setConfirmedRate] = useState<BasisPoints | null>(() =>
+    confirmedRateOnLoad(
+      doc.averageTaxRateApplies,
+      rates,
+      taxRateDate({ documentDate: doc.documentDate ?? "", serviceFrom: doc.serviceFrom ?? "", serviceTo: doc.serviceTo ?? "" }),
+    ),
+  );
   const [reverseCharge, setReverseCharge] = useState<SelfAssessedTax | null>(doc.reverseCharge ?? null);
   // Teilleistungen je Monat bei § 13b mit EU-Leistung (#2182); geschickt wird es nur, wo es gilt (teilleistungenWaehlbar)
   const [teilleistungen13b, setTeilleistungen13b] = useState(doc.teilleistungen13b);
@@ -95,6 +115,8 @@ function useSteuerFields(doc: Detail["document"], issues: Detail["issues"]) {
     setVorsteuerAnteil,
     erstattetBezahltes,
     setErstattetBezahltes,
+    confirmedRate,
+    setConfirmedRate,
     reverseCharge,
     setReverseCharge,
     teilleistungen13b,
@@ -112,8 +134,8 @@ function useSteuerFields(doc: Detail["document"], issues: Detail["issues"]) {
 }
 
 /** Die Felder des Belegs außer Beträgen und Aufteilung */
-export function useDocumentFields(doc: Detail["document"], issues: Detail["issues"]) {
-  return { ...useBelegdatenFields(doc), ...useSteuerFields(doc, issues) };
+export function useDocumentFields(doc: Detail["document"], issues: Detail["issues"], rates: readonly BasisPoints[]) {
+  return { ...useBelegdatenFields(doc), ...useSteuerFields(doc, issues, rates) };
 }
 
 export type DocumentFields = ReturnType<typeof useDocumentFields>;
@@ -127,7 +149,7 @@ export type DocumentFields = ReturnType<typeof useDocumentFields>;
 export function aufteilungAusDetail({ document: doc, amounts, splits }: Pick<Detail, "document" | "amounts" | "splits">): SplitRowState[] {
   const satzSteuer = (taxRate: number) => (doc.currency === "EUR" ? (amounts.find((a) => a.taxRate === taxRate)?.tax ?? null) : null);
   return splits.map((s) =>
-    splitRow(s.category as ExpenseCategory, s.taxRate as Rate, formatDecimal(s.net), s.ownAccountId ?? "", s.description ?? "", s.tax, satzSteuer(s.taxRate)),
+    splitRow(s.category as ExpenseCategory, s.taxRate, formatDecimal(s.net), s.ownAccountId ?? "", s.description ?? "", s.tax, satzSteuer(s.taxRate)),
   );
 }
 
@@ -140,7 +162,7 @@ export function useDocumentRows(data: Detail, calculateInitialTax: boolean) {
       const net = doc.currency === "EUR" ? a.net : (a.originalNet ?? 0);
       const tax = calculateInitialTax ? taxOf(net, a.taxRate) : doc.currency === "EUR" ? a.tax : (a.originalTax ?? 0);
       return {
-        ...betragszeileGespeichert(nextRowKey(), a.taxRate as Rate, net, tax, amounts.length === 0),
+        ...betragszeileGespeichert(nextRowKey(), a.taxRate, net, tax, amounts.length === 0),
         vorsteuerAnteil: formatVorsteuerAnteil(a.vorsteuerAnteil),
       };
     }),

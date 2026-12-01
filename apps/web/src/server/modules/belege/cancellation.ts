@@ -308,6 +308,8 @@ export async function reenterDocument(actor: string, id: string): Promise<string
           erstattetBezahltes: d.erstattetBezahltes,
           // Mit dem Leistungszeitraum bleiben die Teilleistungen je Monat (#2182)
           teilleistungen13b: d.teilleistungen13b,
+          // Dieselben Beträge und Daten: Die Bestätigung § 24 gilt weiter (#696)
+          averageTaxRateApplies: d.averageTaxRateApplies,
           replacesDocumentId: id,
         })
         .returning({ id: schema.documents.id });

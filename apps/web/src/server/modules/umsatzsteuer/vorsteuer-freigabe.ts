@@ -1,7 +1,7 @@
 import { leistungNichtAusgefuehrt, leistungsdatum, vorsteuerAusgleichPosting, type TaxShare } from "@haben/core";
 import { eq, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
-import { anteilZumRechnungsdatum, belegTotals, fuehrtFreigabe, parkart, satzZumSchluessel, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
+import { anteilZumRechnungsdatum, belegTotals, customRateOf, fuehrtFreigabe, parkart, satzZumSchluessel, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
 import { post } from "../buchhaltung/index.ts";
 import { type Books, freigabeUmkehren, type Gesperrt, jahrGeschlossen, offeneFreigaben, spaeteresJahr } from "./freigabe-journal.ts";
 import type { Beleg13b } from "./steuer13b-anteil.ts";
@@ -67,8 +67,9 @@ async function zwischenkontoSaldo(tx: Tx, documentId: string, bis: string | null
          or (e.source_type = 'ausbuchung' and e.source_id in (select id from write_offs where document_id = ${documentId})))
        and (${bis}::date is null or e.date <= ${bis}::date)
      group by l.tax_code`);
+  const customRate = await customRateOf(tx, documentId);
   return [...rows].flatMap((r) => {
-    const rate = satzZumSchluessel(r.tax_code);
+    const rate = satzZumSchluessel(r.tax_code, customRate);
     const tax = Number(r.bewegt);
     return rate === null || tax === 0 ? [] : [{ rate, base: Number(r.basis), tax }];
   });

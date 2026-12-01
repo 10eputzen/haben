@@ -2511,6 +2511,12 @@ export const documents = pgTable(
      */
     teilleistungen13b: boolean("teilleistungen_13b").notNull().default(false),
     /**
+     * Der eigene Satz des Belegs (#696, ein Satz außer 19, 7 und 0 %) ist der Durchschnittssatz eines Land- oder Forstwirts
+     * nach § 24 UStG: ausdrückliche Bestätigung, ohne die Haben ihn nicht als Vorsteuer bucht (Abgrenzung zu ausländischer
+     * Umsatzsteuer). Ohne eigenen Satz bedeutungslos.
+     */
+    averageTaxRateApplies: boolean("average_tax_rate_applies").notNull().default(false),
+    /**
      * § 13b (eu, drittland) oder innergemeinschaftlicher Erwerb (ig_erwerb, § 1a UStG): Die Steuer schuldest du selbst.
      * Die Beträge tragen die selbst berechnete Steuer, gezahlt wird nur netto (gross = net).
      */

@@ -1,5 +1,6 @@
 import type { Cents } from "./money.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./posting.ts";
+import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
 
 /*
  * Kennzahlen der Umsatzsteuer-Voranmeldung aus Konto und Steuerschlüssel der Journalzeilen (#542, Schritt 2). Heute
@@ -102,6 +103,11 @@ function steuerkonto(
     case a.vorsteuer[1900]:
     case a.vorsteuer[700]:
       return { steuer: "kz66", seite: "soll" };
+    case a.vorsteuer[1600]:
+    case a.vorsteuer[500]:
+    case a.vorsteuer.custom:
+      // Eine Umbuchung von vor #696 ohne den Schlüssel des Kontos bleibt, was sie war: kein Steuerkonto
+      return isLegacyLineOnNewInputTaxAccount(kontenrahmen, zeile) ? undefined : { steuer: "kz66", seite: "soll" };
     // Zwischenkonto einer Gutschrift, die bereits Bezahltes erstattet: keine Kennzahl, auch wenn die Zeile einen
     // Steuerschlüssel trägt. Kz 66 mindert erst die Umbuchung beim Ausgleich (#786).
     case a.vorsteuerNochNichtAbziehbar:

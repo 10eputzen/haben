@@ -5,6 +5,7 @@ import {
   betrieblichNetto,
   betrieblichSteuer,
   gespeicherterAnteil,
+  inputTaxCode,
   paidTaxShares,
   periodRange,
   type BelegPrivat,
@@ -150,7 +151,8 @@ function gebuchteSkontoSteuer(
   rate: number,
 ): number {
   // § 17 Abs. 1 Satz 2 UStG: 0-%-Posten tragen keine Vorsteuerminderung und dürfen nicht auf VSt7 fallen (#2033)
-  const code = rate === 1900 ? "VSt19" : rate === 700 ? "VSt7" : null;
+  // Je Beleg höchstens ein eigener Satz (#696): VStAndere steht dann eindeutig für ihn
+  const code = rate === 0 ? null : inputTaxCode(rate);
   if (code === null) return 0;
   return recorded
     .filter(

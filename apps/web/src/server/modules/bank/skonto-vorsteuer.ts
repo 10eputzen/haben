@@ -3,6 +3,7 @@ import {
   abziehbareSteuer,
   documentWriteOffPosting,
   gespeicherterAnteil,
+  inputTaxCode,
   paidTaxShares,
   type InvoiceTotals,
   type Kontenrahmen,
@@ -70,7 +71,8 @@ async function skontoVorsteuer(
     )}) group by l.tax_code`);
   return paidTaxShares(totals, -(Number(stand?.amount ?? 0) + amount)).map((s) => {
     // § 17 Abs. 1 Satz 2 UStG: nur Sätze mit Vorsteuerschlüssel mit bereits gebuchter Vorsteuer verrechnen (#2033)
-    const code = s.rate === 1900 ? "VSt19" : s.rate === 700 ? "VSt7" : null;
+    // Je Beleg höchstens ein eigener Satz (#696): VStAndere steht dann eindeutig für ihn
+    const code = s.rate === 0 ? null : inputTaxCode(s.rate);
     if (code === null) return { ...s, tax: 0 };
     return {
       ...s,

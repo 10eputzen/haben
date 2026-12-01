@@ -13,6 +13,7 @@ import {
   IG_ERWERB,
   side,
   vatRate,
+  inputTaxAccount,
   type DocumentPayment,
   type ExpenseCategory,
   type Kontenrahmen,
@@ -180,7 +181,8 @@ function documentRatePosting(
   const deductible = abziehbareSteuer(tax, anteil);
   if (reverseCharge) {
     const ige = reverseCharge === "ig_erwerb";
-    if (rate === 0) throw new RangeError(`${ige ? "Innergemeinschaftlicher Erwerb" : "§ 13b"}: Steuersatz muss 19 % oder 7 % sein`);
+    // Auch kein eigener Satz (#696): Die selbst geschuldete Steuer kennt nur 19 % und 7 %
+    if (rate !== 1900 && rate !== 700) throw new RangeError(`${ige ? "Innergemeinschaftlicher Erwerb" : "§ 13b"}: Steuersatz muss 19 % oder 7 % sein`);
     const code = ige ? IG_ERWERB.code[vatRate(rate)] : REVERSE_CHARGE_IN[reverseCharge].code;
     // Geparkt bis zur Ausführung (§ 13b Abs. 1, #2181): Aufwand ohne Steuerschlüssel, sonst zählte Kz 46 schon jetzt; die
     // Steuer auf „Umsatzsteuer in Folgeperiode fällig“, die Vorsteuer daraus auf dem Zwischenkonto mit VSt13b
@@ -203,7 +205,7 @@ function documentRatePosting(
   if (deductible !== 0) {
     // Geparkt (vorsteuerParken) steht die Vorsteuer bzw. ihre Minderung auf dem Zwischenkonto, mit Steuerschlüssel und
     // Bemessungsgrundlage
-    const konto = parken ? accounts.vorsteuerNochNichtAbziehbar : accounts.vorsteuer[vatRate(rate)];
+    const konto = parken ? accounts.vorsteuerNochNichtAbziehbar : inputTaxAccount(kontenrahmen, rate);
     lines.push(side(konto, deductible, true, code));
   }
   return { lines, privatePart };

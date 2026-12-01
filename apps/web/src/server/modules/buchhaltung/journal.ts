@@ -24,7 +24,10 @@ const KATEGORIEN_MIT_KONTONAME = Object.entries(EXPENSE_CATEGORIES)
 const EXTRA_NAMES: Record<Kontenrahmen, Record<string, string>> = {
   SKR03: {
     [ACCOUNTS.SKR03.vorsteuer[1900]]: "Vorsteuer 19 %",
+    [ACCOUNTS.SKR03.vorsteuer[1600]]: "Abziehbare Vorsteuer 16 %",
     [ACCOUNTS.SKR03.vorsteuer[700]]: "Vorsteuer 7 %",
+    [ACCOUNTS.SKR03.vorsteuer[500]]: "Abziehbare Vorsteuer 5 %",
+    [ACCOUNTS.SKR03.vorsteuer.custom]: "Abziehbare Vorsteuer",
     [ACCOUNTS.SKR03.vorsteuerRc]: "Abziehbare Vorsteuer nach § 13b UStG",
     [ACCOUNTS.SKR03.verbindlichkeiten]: "Verbindlichkeiten aus Lieferungen und Leistungen",
     [ACCOUNTS.SKR03.privateinlagen]: "Privateinlagen",
@@ -43,7 +46,10 @@ const EXTRA_NAMES: Record<Kontenrahmen, Record<string, string>> = {
   },
   SKR04: {
     [ACCOUNTS.SKR04.vorsteuer[1900]]: "Vorsteuer 19 %",
+    [ACCOUNTS.SKR04.vorsteuer[1600]]: "Abziehbare Vorsteuer 16 %",
     [ACCOUNTS.SKR04.vorsteuer[700]]: "Vorsteuer 7 %",
+    [ACCOUNTS.SKR04.vorsteuer[500]]: "Abziehbare Vorsteuer 5 %",
+    [ACCOUNTS.SKR04.vorsteuer.custom]: "Abziehbare Vorsteuer",
     [ACCOUNTS.SKR04.vorsteuerRc]: "Abziehbare Vorsteuer nach § 13b UStG",
     [ACCOUNTS.SKR04.verbindlichkeiten]: "Verbindlichkeiten aus Lieferungen und Leistungen",
     [ACCOUNTS.SKR04.privateinlagen]: "Privateinlagen",

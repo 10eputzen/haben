@@ -192,7 +192,7 @@ export function OptionList({
       className={["combobox-popup", position?.above && "above", checkmark && "option-list-with-check", keyboard && "option-list-keyboard", className]
         .filter(Boolean)
         .join(" ")}
-      style={position ? { maxHeight: position.maxHeight } : undefined}
+      style={position ? { maxHeight: position.maxHeight, ...(position.right ? { left: "auto", right: 0 } : {}) } : undefined}
       onMouseDown={(event) => event.preventDefault()}
     >
       {isEmpty ? (
@@ -334,7 +334,7 @@ export function OptionRow({
 /** Unter diese Höhe wird die Liste nicht gekürzt, auch wenn sie dann über den Rand reicht */
 const MIN_HEIGHT = 160;
 
-type Position = { above: boolean; maxHeight: number };
+type Position = { above: boolean; right: boolean; maxHeight: number };
 
 /**
  * Sichtbarer Bereich: das Fenster ohne Seitenkopf und Aktionsleiste (`scroll-padding` an `html`, styles.css), enger, wo ein
@@ -350,14 +350,15 @@ function visibleArea(field: HTMLElement) {
   return area;
 }
 
-/** Wohin die Liste aufklappt: unter das Feld, solange dort Platz ist, sonst nach oben, wenn dort mehr ist; die Höhe endet am Rand des sichtbaren Bereichs */
+/** Wohin die Liste aufklappt: unter das Feld, sonst nach oben, wenn dort mehr Platz ist, die Höhe bis zum Rand des sichtbaren Bereichs; rechtsbündig, wenn sie breiter als das Feld ist und rechts nicht passt (#696) */
 function measurePosition(popup: HTMLElement, field: HTMLElement, maxAllowed: number): Position {
   const area = visibleArea(field);
   const rect = field.getBoundingClientRect();
   const below = area.bottom - rect.bottom - 4;
   const above = rect.top - area.top - 4;
   const upward = Math.min(popup.scrollHeight, maxAllowed) > below && above > below;
-  return { above: upward, maxHeight: Math.min(maxAllowed, Math.max(Math.floor(upward ? above : below), MIN_HEIGHT)) };
+  const right = popup.offsetWidth > rect.width && rect.left + popup.offsetWidth > document.documentElement.clientWidth - 8;
+  return { above: upward, right, maxHeight: Math.min(maxAllowed, Math.max(Math.floor(upward ? above : below), MIN_HEIGHT)) };
 }
 
 /** Die Lage der offenen Liste, neu gemessen, wenn die Seite rollt oder das Fenster die Größe ändert */
@@ -376,7 +377,7 @@ function usePosition() {
       const maxAllowed = Number.parseFloat(getComputedStyle(popup).maxHeight) || Number.POSITIVE_INFINITY;
       popup.style.maxHeight = measured;
       const next = measurePosition(popup, field, maxAllowed);
-      setPosition((prev) => (prev?.above === next.above && prev.maxHeight === next.maxHeight ? prev : next));
+      setPosition((prev) => (prev?.above === next.above && prev.right === next.right && prev.maxHeight === next.maxHeight ? prev : next));
     };
     measure();
     // Rollt die Liste selbst, bleibt die Lage; nur Rollen um sie herum verschiebt das Feld

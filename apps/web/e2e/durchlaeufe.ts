@@ -67,6 +67,8 @@ export const DURCHLAEUFE = {
   "amazon-abruf": 53,
   // 52 gehört der nachgebauten Amazon-API; der Abschlussserver muss auch im gemeinsamen lokalen Lauf getrennt bleiben.
   abschlusskontrollen: 54,
+  // Steuersatz am Eingangsbeleg (#696), Abschnitt von belege-steuern
+  "belege-steuern-steuersatz": 55,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -80,6 +82,7 @@ export const ABZUG_AUS: Partial<Record<Durchlauf, Durchlauf>> = {
   "belege-steuern-erklaerungen": "belege-steuern",
   "belege-steuern-bank": "belege-steuern",
   "belege-steuern-einstellungen": "belege-steuern",
+  "belege-steuern-steuersatz": "belege-steuern",
   "rechnungen-kontakte": "rechnungen",
   "rechnungen-artikel": "rechnungen",
   "rechnungen-kasse": "rechnungen",
@@ -102,7 +105,14 @@ export const MIT_DATEN = ["mit-daten", "mit-daten-2", "mit-daten-3"] as const sa
  * einem (e2e-teile.test.ts); ein neuer Durchlauf kommt in den kürzesten Teil.
  */
 export const TEILE = {
-  "belege-steuern": ["belege-steuern", "belege-steuern-belege", "belege-steuern-erklaerungen", "belege-steuern-bank", "belege-steuern-einstellungen"],
+  "belege-steuern": [
+    "belege-steuern",
+    "belege-steuern-belege",
+    "belege-steuern-erklaerungen",
+    "belege-steuern-bank",
+    "belege-steuern-einstellungen",
+    "belege-steuern-steuersatz",
+  ],
   rechnungen: ["rechnungen", "rechnungen-kontakte", "rechnungen-artikel", "rechnungen-kasse", "rechnungen-angebote"],
   ablauf: ["ablauf", "abzug", "mit-daten", "fremdrechnung-kleinunternehmer", "fints-abruf", "etsy-abruf"],
   "ablauf-2": ["ablauf", "abzug", "mit-daten-2", "zahlung-gebuehr", "bank-dubletten", "bank-bestaetigen"],

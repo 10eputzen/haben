@@ -17,6 +17,8 @@ import { Betraege } from "./-beleg-betraege.tsx";
 import { Bezahlung } from "./-beleg-bezahlung.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import { type DocumentFormState, useDocumentForm } from "./-beleg-zustand.ts";
+import { splitCustomRateAllowed } from "./-beleg-zeile.ts";
+import { taxRateDate } from "../../../lib/tax-rate-field.ts";
 
 export function DocumentForm({ data, inhaber, onDirtyChange }: { data: Detail; inhaber: boolean; onDirtyChange: (dirty: boolean) => void }) {
   const f = useDocumentForm({ data, inhaber, onDirtyChange });
@@ -160,6 +162,9 @@ function BelegAufteilung({ f, data }: { f: DocumentFormState; data: Detail }) {
         onChange={touch(setSplitRows)}
         taxLabel={steuerSpalte(reverseCharge, vorsteuerBeleg, rows)}
         error={(feld, key) => error(`${feld === "netto" ? "aufteilung" : "kategorie"}-${key}`)}
+        withoutZero={Boolean(reverseCharge)}
+        allowCustom={splitCustomRateAllowed(rows, { reverseCharge: Boolean(reverseCharge), foreign, date: taxRateDate(f) })}
+        date={taxRateDate(f)}
         onDissolve={() => {
           // Zurück zu einer Kategorie: die der ersten Zeile
           touch(setCategory)(splitRows[0]?.category ?? "");

@@ -16,6 +16,7 @@ import {
   type PostingLine,
   type TaxCode,
   vatRate,
+  inputTaxAccount,
 } from "./posting.ts";
 import { gegenkonto } from "./document-posting.ts";
 import { distribute } from "./rabatt.ts";
@@ -327,13 +328,14 @@ export function documentSplitPosting(
     // Der Anteil der Entnahmezeilen ist nicht abziehbar; er steht brutto auf dem Entnahmekonto
     const abzugsfaehig = abziehbar.get(rate)!;
     if (tax === 0) continue;
-    const satz = vatRate(rate);
     if (rcCode) {
+      // § 13b kennt nur 19 % und 7 % (vatRate lehnt einen eigenen Satz ab, #696)
+      vatRate(rate);
       if (abzugsfaehig !== 0) result.push(side(parken ? accounts.vorsteuerNochNichtAbziehbar : accounts.vorsteuerRc, abzugsfaehig, true, "VSt13b"));
       result.push(side(parken ? accounts.ustRcNochNichtEntstanden : accounts.ustRc, tax, false, rcCode));
     } else if (abzugsfaehig !== 0) {
-      const konto = parken ? accounts.vorsteuerNochNichtAbziehbar : accounts.vorsteuer[satz];
-      result.push(side(konto, abzugsfaehig, true, inputTaxCode(satz)));
+      const konto = parken ? accounts.vorsteuerNochNichtAbziehbar : inputTaxAccount(kontenrahmen, rate);
+      result.push(side(konto, abzugsfaehig, true, inputTaxCode(rate)));
     }
   }
   result.push(side(gegenkonto(payment, kontenrahmen, rechtsform), totals.gross, false, null));

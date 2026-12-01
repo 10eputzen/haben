@@ -8,6 +8,7 @@
 export {
   applyPublishedRates,
   bookDocument,
+  pageBookingIssues,
   bookingIssueList,
   bookingIssues,
   type BookingIssue,

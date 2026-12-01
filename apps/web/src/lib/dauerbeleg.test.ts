@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type DauerbelegBetrag, dauerbelegProbleme, KLEINBETRAG_AUFTEILUNG, parseEuro } from "@haben/core";
 import { betragszeileAusVorlage, kleinbetraegeAus } from "./betragszeile.ts";
-import { nullNebenBetrag, satzSchonDarueber, vorlagenBetraege } from "./dauerbeleg.ts";
+import { nullNebenBetrag, satzSchonDarueber, vorlagenBetraege, type VorlagenBetrag } from "./dauerbeleg.ts";
 
 /* Beträge einer Dauerbeleg-Vorlage beim Speichern (#1975): Was das Formular schickt, entscheidet, welche Positionen der
  * nächste Beleg bucht. Telefon 30,00 € + 5,70 € und eine Privatentnahme 10,00 € + 1,90 € je Monat. */
@@ -136,9 +136,11 @@ function ladenUndSpeichern(gespeichert: Gespeichert[], nachweis: "ausweis" | "kl
   const formular = gespeichert.map((a, i) => betragszeileAusVorlage(i + 1, a, true, nullNebenBetrag(gespeichert, i)));
   const fehler = formular.map((_, i) => satzSchonDarueber(formular, i, "telefon"));
   const klein = kleinbetraegeAus(formular);
-  const betraege = formular.map((z, i) =>
-    nachweis === "kleinbetrag" ? { taxRate: z.taxRate, ...klein[i]! } : { taxRate: z.taxRate, net: parseEuro(z.net)!, tax: parseEuro(z.tax)! },
-  );
+  // Die Betragszeile kennt am Beleg auch einen eigenen Satz (#696); die Vorlage nimmt wie DauerbelegForm nur 19, 7 und 0 %
+  const betraege = formular.map((z, i) => {
+    const taxRate = z.taxRate as VorlagenBetrag["taxRate"];
+    return nachweis === "kleinbetrag" ? { taxRate, ...klein[i]! } : { taxRate, net: parseEuro(z.net)!, tax: parseEuro(z.tax)! };
+  });
   return { fehler, gespeichert: vorlagenBetraege(betraege, formular, { gewaehlt: "telefon", geladen: "telefon" }) };
 }
 
@@ -185,7 +187,7 @@ describe("Umgestellte Vorlage laden und unverändert speichern (#1975)", () => {
       formular[i] = { ...formular[i]!, gross };
       const klein = kleinbetraegeAus(formular);
       return vorlagenBetraege(
-        formular.map((z, j) => ({ taxRate: z.taxRate, ...klein[j]! })),
+        formular.map((z, j) => ({ taxRate: z.taxRate as VorlagenBetrag["taxRate"], ...klein[j]! })),
         formular,
         { gewaehlt: "telefon", geladen: "telefon" },
       );
@@ -220,7 +222,7 @@ describe("Umgestellte Vorlage laden und unverändert speichern (#1975)", () => {
     const formular = migriert.map((a, j) => betragszeileAusVorlage(j + 1, a, true, nullNebenBetrag(migriert, j))).slice(0, 1);
     const klein = kleinbetraegeAus(formular);
     const amounts = vorlagenBetraege(
-      formular.map((z, j) => ({ taxRate: z.taxRate, ...klein[j]! })),
+      formular.map((z, j) => ({ taxRate: z.taxRate as VorlagenBetrag["taxRate"], ...klein[j]! })),
       formular,
       { gewaehlt: "telefon", geladen: "telefon" },
     );
@@ -239,7 +241,7 @@ describe("Umgestellte Vorlage laden und unverändert speichern (#1975)", () => {
     formular[1] = { ...formular[1]!, taxRate: 700 };
     const klein = kleinbetraegeAus(formular);
     const amounts = vorlagenBetraege(
-      formular.map((z, j) => ({ taxRate: z.taxRate, ...klein[j]! })),
+      formular.map((z, j) => ({ taxRate: z.taxRate as VorlagenBetrag["taxRate"], ...klein[j]! })),
       formular,
       { gewaehlt: "telefon", geladen: "telefon" },
     );
@@ -256,7 +258,7 @@ describe("Umgestellte Vorlage laden und unverändert speichern (#1975)", () => {
     const formular = ausweis.map((a, j) => betragszeileAusVorlage(j + 1, a, true));
     const klein = kleinbetraegeAus(formular);
     const amounts = vorlagenBetraege(
-      formular.map((z, j) => ({ taxRate: z.taxRate, ...klein[j]! })),
+      formular.map((z, j) => ({ taxRate: z.taxRate as VorlagenBetrag["taxRate"], ...klein[j]! })),
       formular,
       { gewaehlt: "telefon", geladen: "telefon" },
     );

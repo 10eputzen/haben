@@ -22,6 +22,7 @@ import { receiptJpeg } from "./belegbild.ts";
 import { vorsteuerPruefen } from "./belege-vorsteuer.ts";
 import { serverAufrufe } from "./warten.ts";
 import { eingabeNachAktion, fokusNachFehlschlag, gesperrtBisNeuGeladen, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
+import { pickTaxRate } from "./pick-tax-rate.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -557,7 +558,7 @@ test("Beleg mit § 13b: Steuer selbst berechnet, gezahlt wird netto", async ({ b
   await expect(page.getByText("Zu zahlen (netto)")).toBeVisible();
   await page.getByLabel("Netto", { exact: true }).fill("200");
   await expect(page.getByLabel("Steuer § 13b")).toHaveValue("38,00");
-  await page.getByRole("combobox", { name: /^Satz/ }).selectOption("700");
+  await pickTaxRate(page.getByRole("combobox", { name: /^Satz/ }), "7");
   await expect(page.getByLabel("Steuer § 13b")).toHaveValue("14,00");
   await page.getByRole("combobox", { name: /^Wer schuldet die Umsatzsteuer/ }).selectOption("drittland");
   await expect(page.getByLabel("Steuer § 13b")).not.toBeEditable();
@@ -565,10 +566,15 @@ test("Beleg mit § 13b: Steuer selbst berechnet, gezahlt wird netto", async ({ b
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   expect((await gespeichert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();
-  // Altbestand: Die bisherige Maske erlaubte, selbst geschuldete Steuer manuell auf 0 zu setzen.
+  // Altbestand: Die bisherige Maske erlaubte, selbst geschuldete Steuer manuell auf 0 zu setzen. Erst wenn die Seite
+  // nach dem Speichern nichts mehr schreibt, und neu geladen erst, wenn die 0 gelesen wird: Sonst lädt das Formular
+  // noch die alte Steuer und gilt nicht als ungespeichert (Wackler in der CI, #2305)
+  await page.waitForLoadState("networkidle");
+  const id = page.url().split("/").pop()!;
   const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
-    await sql`update document_amounts set tax = 0 where document_id = ${page.url().split("/").pop()!}`;
+    await sql`update document_amounts set tax = 0 where document_id = ${id}`;
+    await expect.poll(async () => (await sql`select tax from document_amounts where document_id = ${id}`).map((r) => r.tax)).toEqual([0]);
   } finally {
     await sql.end();
   }
@@ -622,7 +628,7 @@ test("Beleg mit Bruttobetrag: Netto und Vorsteuer vorgerechnet, Satzwechsel beh�
   await expect(amounts.getByLabel("Netto", { exact: true })).toHaveValue("100,00");
   await expect(amounts.getByLabel("Vorsteuer", { exact: true })).toHaveValue("19,00");
   // Anderer Satz: das Brutto bleibt, Netto und Vorsteuer ändern sich
-  await amounts.getByRole("combobox", { name: /^Satz/ }).selectOption("700");
+  await pickTaxRate(amounts.getByRole("combobox", { name: /^Satz/ }), "7");
   await expect(amounts.getByLabel("Netto", { exact: true })).toHaveValue("111,21");
   await expect(amounts.getByLabel("Vorsteuer", { exact: true })).toHaveValue("7,79");
   await expect(amounts.getByLabel("Brutto", { exact: true })).toHaveValue("119,00");
@@ -668,19 +674,19 @@ test("Beleg gespeichert und neu geöffnet: Vorsteuer folgt Netto und Satz, ein B
   await speichernUndNeuLaden();
   await amounts.getByLabel("Netto", { exact: true }).fill("200,00");
   await expect(amounts.getByLabel("Vorsteuer", { exact: true })).toHaveValue("38,00");
-  await amounts.getByRole("combobox", { name: /^Satz/ }).selectOption("700");
+  await pickTaxRate(amounts.getByRole("combobox", { name: /^Satz/ }), "7");
   await expect(amounts.getByLabel("Vorsteuer", { exact: true })).toHaveValue("14,00");
   // Aus dem Brutto gespeichert: ein anderer Satz behält das Brutto wie direkt nach der Eingabe
-  await amounts.getByRole("combobox", { name: /^Satz/ }).selectOption("1900");
+  await pickTaxRate(amounts.getByRole("combobox", { name: /^Satz/ }), "19");
   await amounts.getByLabel("Brutto", { exact: true }).fill("45,00");
   await expect(amounts.getByLabel("Vorsteuer", { exact: true })).toHaveValue("7,18");
   await speichernUndNeuLaden();
-  await amounts.getByRole("combobox", { name: /^Satz/ }).selectOption("700");
+  await pickTaxRate(amounts.getByRole("combobox", { name: /^Satz/ }), "7");
   await expect(amounts.getByLabel("Netto", { exact: true })).toHaveValue("42,06");
   await expect(amounts.getByLabel("Vorsteuer", { exact: true })).toHaveValue("2,94");
   await expect(amounts.getByLabel("Brutto", { exact: true })).toHaveValue("45,00");
   // Vorsteuer laut Rechnung von Hand: bleibt nach dem Öffnen stehen
-  await amounts.getByRole("combobox", { name: /^Satz/ }).selectOption("1900");
+  await pickTaxRate(amounts.getByRole("combobox", { name: /^Satz/ }), "19");
   await amounts.getByLabel("Netto", { exact: true }).fill("100,00");
   await amounts.getByLabel("Vorsteuer", { exact: true }).fill("18,99");
   await speichernUndNeuLaden();
@@ -1500,7 +1506,10 @@ test("Eigene Konten: anlegen, am Beleg und in der Aufteilung wählen, buchen, ar
   await waehleKategorie(split.getByLabel("Kategorie").nth(1), "buero");
   await split.getByRole("textbox", { name: "Netto", exact: true }).nth(1).fill("40,00");
   await expect(split.getByLabel("Eigenes Konto")).toHaveCount(1);
+  // Erst neu laden, wenn das Speichern beim Server angekommen ist: „aufgeteilt auf 2 Zeilen“ zeigt schon das Formular
+  const aufgeteilt = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Speichern" }).click();
+  expect((await aufgeteilt).ok()).toBe(true);
   await expect(page.getByText(/aufgeteilt auf 2 Zeilen/)).toBeVisible();
   await page.reload();
   await page.waitForLoadState("networkidle");

@@ -1,6 +1,7 @@
-import { formatDecimal, parseEuro, taxIncluded, taxOf, type Cents } from "@haben/core";
+import { formatDecimal, parseEuro, taxIncluded, taxOf, type BasisPoints, type Cents } from "@haben/core";
 
-export type BetragsSatz = 1900 | 700 | 0;
+/** 19, 7 oder 0 %, am Eingangsbeleg auch ein eigener Satz (#696) */
+export type BetragsSatz = BasisPoints;
 
 /** Eine Zeile unter „Beträge je Steuersatz“ am Beleg; die Beträge als Text, wie eingetippt */
 export interface Betragszeile {

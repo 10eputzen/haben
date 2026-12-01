@@ -97,7 +97,7 @@ Voranmeldung und EÜR rechnen aus dem Journal. Statt sie ein zweites Mal aus Rec
 
 | Prüfung | Verglichen wird |
 | --- | --- |
-| Umsatzsteuer-Verprobung, je Monat | Je Buchung die Steuer auf den Steuerkonten gegen Bemessungsgrundlage mal Satz aus Konto und [Steuerschlüssel](#steuerschlüssel-und-kennzahlen): Umsatzsteuer 19 % und 7 % (bei Ist erst mit der Zahlung), Erwerbsteuer 19 % und 7 %, Vorsteuer 19 % und 7 % (`VSt19`, `VSt7` an der Aufwandszeile). Weil je Beleg gerundet wird und eine Teilzahlung den Rundungsrest aller Sätze dem größten zuschlägt, ist ein Cent je Satz der Buchung erlaubt. Bei anteiligem Vorsteuerabzug ([§ 15 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html)) darf die Vorsteuer nur nicht höher sein als Bemessungsgrundlage mal Satz; als anteilig gilt eine Buchung, wenn die nicht abziehbaren Anteile (`keineVSt`) die Lücke zur vollen Vorsteuer genau füllen. Eine Position zu 0 % trägt denselben Schlüssel, füllt die Lücke aber nicht: Zu wenig Vorsteuer daneben fällt auf. Weicht die Vorsteuer eines Belegs ab, rundet meist der Lieferant je Position: Das ist ein Hinweis zum Prüfen (abziehbar ist nur die geschuldete Steuer, UStAE 15.2 Abs. 1), keine Abweichung, denn dass die Buchung dem Beleg folgt, prüft „Vorgang gegen Buchung“. |
+| Umsatzsteuer-Verprobung, je Monat | Je Buchung die Steuer auf den Steuerkonten gegen Bemessungsgrundlage mal Satz aus Konto und [Steuerschlüssel](#steuerschlüssel-und-kennzahlen): Umsatzsteuer 19 % und 7 % (bei Ist erst mit der Zahlung), Erwerbsteuer 19 % und 7 %, Vorsteuer 19 %, 16 %, 7 % und 5 % (`VSt19`, `VSt16`, `VSt7`, `VSt5` an der Aufwandszeile). Weil je Beleg gerundet wird und eine Teilzahlung den Rundungsrest aller Sätze dem größten zuschlägt, ist ein Cent je Satz der Buchung erlaubt. Bei anteiligem Vorsteuerabzug ([§ 15 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html)) darf die Vorsteuer nur nicht höher sein als Bemessungsgrundlage mal Satz; als anteilig gilt eine Buchung, wenn die nicht abziehbaren Anteile (`keineVSt`) die Lücke zur vollen Vorsteuer genau füllen. Eine Position zu 0 % trägt denselben Schlüssel, füllt die Lücke aber nicht: Zu wenig Vorsteuer daneben fällt auf. Weicht die Vorsteuer eines Belegs ab, rundet meist der Lieferant je Position: Das ist ein Hinweis zum Prüfen (abziehbar ist nur die geschuldete Steuer, UStAE 15.2 Abs. 1), keine Abweichung, denn dass die Buchung dem Beleg folgt, prüft „Vorgang gegen Buchung“. |
 | Gesendete Voranmeldungen | Je Zeitraum die zuletzt gesendete Anmeldung (auch eine Berichtigung) gegen die Rechnung aus dem Journal, je Kennzahl außer Kz 50: Sie steckt schon in Kz 81 und 86, und bis Version 0.12 meldete Haben sie nicht ([Kz 50](umsatzsteuer.md#umsatzsteuer-kz-81-und-86)). Bei von Hand überschriebenen Werten die beim Speichern berechneten. So fällt auf, wenn eine Buchung oder eine neue Version von Haben einen angemeldeten Zeitraum still verändert. Bei einer bis Version 0.14.0 berechneten Anmeldung gilt Kz 48 auch ohne die Umsätze als Kleinunternehmer als gleich, so meldete Haben sie bis Version 0.12; bei später berechneten fällt jede Änderung an Kz 48 auf. |
 | Übermittelte und vermerkte Jahreserklärungen | Je Umsatzsteuererklärung und Anlage EÜR, die über Haben übermittelt wurde, jede übermittelte Zahl gegen die Rechnung aus dem Journal (ohne Vorauszahlungen und Abschlusszahlung der Umsatzsteuer, sie kommen aus den Voranmeldungen; die Minderung bei Forderungsausfall, Kz 650, nur, wenn die Erklärung sie enthält, früher übermittelte haben sie nicht); bei einer [vermerkten](jahreserklaerung.md#abgabe-außerhalb-von-haben-vermerken) der beim Vermerk gerechnete Gewinn bzw. die Steuer und, bei neuen Vermerken, jede beim Vermerk gerechnete Zahl. Bei einem älteren Vermerk ist die Steuer damals die Abschlusszahlung plus die Vorauszahlungen, die beim Vermerk gesendet waren: Eine danach gesendete Voranmeldung ist keine Abweichung, eine danach geänderte Sondervorauszahlung schon, weil Haben deren früheren Stand nicht festhält. So fällt auch eine Änderung an EÜR-Zeilen auf, die keine Voranmeldung berühren. |
 | Gesendete ZM | Je Quartal mit gesendeter [Zusammenfassender Meldung](umsatzsteuer.md#zusammenfassende-meldung) der Stand beim BZSt nach allen Meldungen gegen Kz 21 (sonstige Leistungen) und Kz 41 (Lieferungen) des Quartals aus dem Journal, in vollen Euro; bis zu einem Euro je Zeile und Voranmeldung ist Rundung. Die ZM rechnet aus den Rechnungen; eine Lieferung, die dort nicht oder falsch steht, ist steuerpflichtig ([§ 4 Nr. 1 Buchst. b UStG](https://www.gesetze-im-internet.de/ustg_1980/__4.html), Anleitung zur Voranmeldung, Zeile 19). |
@@ -110,7 +110,7 @@ Voranmeldung und EÜR rechnen aus dem Journal. Statt sie ein zweites Mal aus Rec
 Nicht verglichen werden:
 
 - **Buchungen des Anlagenverzeichnisses in der Verprobung.** Bei Hybrid- und Elektroautos weicht die Bemessungsgrundlage der Umsatzsteuer auf die Privatnutzung von der Entnahme ab; die Erlöszeile trägt dann keinen Steuerschlüssel.
-- **§ 13b und Einfuhrumsatzsteuer in der Verprobung.** Der Schlüssel bei § 13b nennt keinen Satz, der Bescheid des Zolls nennt die Steuer, keine Bemessungsgrundlage. Beides prüft „Vorgang gegen Buchung“ gegen die Beträge des Belegs.
+- **§ 13b, ein [eigener Steuersatz](belege.md#eigener-steuersatz) und Einfuhrumsatzsteuer in der Verprobung.** Der Schlüssel bei § 13b und `VStAndere` nennen keinen Satz, der Bescheid des Zolls nennt die Steuer, keine Bemessungsgrundlage. Beides prüft „Vorgang gegen Buchung“ gegen die Beträge des Belegs.
 - **Das Zwischenkonto** (SKR03 1548, SKR04 1434) einer [Gutschrift „erstattet bereits Bezahltes“](belege.md#gutschrift-für-schon-bezahltes) und eines Belegs mit Leistungsdatum nach dem Belegdatum ([Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66)), auch mit der Vorsteuer nach § 13b ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)), in der Verprobung der Vorsteuer: Die Verprobung lässt Buchungen mit diesem Konto aus.
 - **Abschlags- und Schlussrechnungen, Rechnungen im Bilanzverfahren, aus Lexoffice übernommene Rechnungen und Belege** bei Rechnung bzw. Vorgang gegen Buchung: Ihre Buchungen rechnen Anzahlungen gegen bzw. stehen gegen den Saldenvortrag. Bei erledigten Ist-Rechnungen außerdem Rechnungen mit Korrektur oder Verrechnung; Zuordnungen auf privaten Konten, Kassenzeilen aus dem Datenimport und Belege, die die heutige Buchungslogik nicht mehr annimmt (eine später verschärfte Regel).
 - **Private, ausgeschlossene Bankkonten und Zahlungsdienstleister** sowie Auszüge ohne Salden (manche CSV) beim Abgleich der Bank. Der automatische Abruf bringt den Kontostand mit und wird geprüft.
@@ -174,8 +174,10 @@ DATEV gibt SKR03 und SKR04 jedes Jahr neu heraus; Konten kommen dazu, andere fal
 | | 4287 | 6347 | ab 2025 |
 | Erlöse als Kleinunternehmer § 19 UStG | 8195 | 4185 | bis 2024 |
 | | 8192 | 4184 | ab 2025 |
+| Vorsteuer 16 % und 5 % (2. Halbjahr 2020, [Eigener Steuersatz](belege.md#eigener-steuersatz)) | 1575 / 1568 | 1405 / 1403 | bis 2023 |
+| | 1570 | 1400 | ab 2024 |
 
-Quellen: DATEV, [Programmänderungen zum Kontenrahmen 2025](https://apps.datev.de/myupdates/product-change/details/rel.1037625.productversion_i20241002140543480010133), [Kontenerläuterung zu 8195 bzw. 4185](https://wissensplattform.apps.datev.de/research/document/5360713).
+Quellen: DATEV, [Programmänderungen zum Kontenrahmen 2025](https://apps.datev.de/myupdates/product-change/details/rel.1037625.productversion_i20241002140543480010133), [Kontenerläuterung zu 8195 bzw. 4185](https://wissensplattform.apps.datev.de/research/document/5360713), [Dok.-Nr. 1029365](https://apps.datev.de/knowledge/help/documents/1029365) (Kap. 4.1, Konten für 16 % und 5 %).
 
 Mit der Steuerberatung abzustimmen ist, was im DATEV-Stapel nicht zum Kontenrahmen des Jahres passt:
 
@@ -211,6 +213,8 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Umsatzsteuer nicht fällig 7 % | 1761 | 3811 |
 | Vorsteuer 19 % | 1576 | 1406 |
 | Vorsteuer 7 % | 1571 | 1401 |
+| Abziehbare Vorsteuer: [eigener Steuersatz](belege.md#eigener-steuersatz), ab Buchungsjahr 2024 auch 16 % und 5 % | 1570 | 1400 |
+| Vorsteuer 16 % / 5 % (2. Halbjahr 2020), bis Buchungsjahr 2023 | 1575 / 1568 | 1405 / 1403 |
 | Umsatzsteuer nach § 13b UStG bzw. Vorsteuer daraus (Leistungsempfänger) | 1787 bzw. 1577 | 3837 bzw. 1407 |
 | Umsatzsteuer aus innergemeinschaftlichem Erwerb 19 % / 7 % | 1774 / 1772 | 3804 / 3802 |
 | Abziehbare Vorsteuer aus innergemeinschaftlichem Erwerb 19 % / 7 % | 1574 / 1572 | 1404 / 1402 |
@@ -320,6 +324,8 @@ Erlös-, Aufwands- und Steuerzeilen tragen einen Steuerschlüssel. Forderungen, 
 | `KU` | 0 % | – (Kz 48 siehe [Umsätze ohne Steuer](umsatzsteuer.md#umsätze-ohne-steuer-kz-21-41-43-45-und-48)) | Kleinunternehmer § 19 UStG |
 | `VSt19` | 19 % | 66 | Vorsteuer 19 % |
 | `VSt7` | 7 % | 66 | Vorsteuer 7 % |
+| `VSt16` / `VSt5` | 16 % / 5 % | 66 | Vorsteuer 16 % und 5 % im 2. Halbjahr 2020 (§ 28 UStG) |
+| `VStAndere` | 0,01 bis 25 % | 66 | Vorsteuer zu einem [eigenen Steuersatz](belege.md#eigener-steuersatz), etwa dem Durchschnittssatz nach § 24 UStG |
 | `keineVSt` | 0 % | – | Ohne Vorsteuer, auch für Belege ohne Vorsteuerabzug |
 | `IGL` | 0 % | 41 | Steuerfreie innergemeinschaftliche Lieferung |
 | `Ausfuhr` | 0 % | 43 (wie Kz 48) | Steuerfreie Ausfuhrlieferung |

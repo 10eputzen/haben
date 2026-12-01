@@ -30,7 +30,11 @@ export function useDocumentForm({ data, inhaber, onDirtyChange }: { data: Detail
   // Alte Entwürfe können noch manuell eingegebene Steuer enthalten; festgeschriebene Beträge bleiben unverändert.
   const calculateInitialTax = !readOnly && !running && Boolean(doc.reverseCharge);
 
-  const fields = useDocumentFields(doc, issues);
+  const fields = useDocumentFields(
+    doc,
+    issues,
+    data.amounts.map((a) => a.taxRate),
+  );
   const rowState = useDocumentRows(data, calculateInitialTax);
   const { rows, splitRows, splitting, dirty, setDirty } = rowState;
   const { busy, notice, run } = useAction();

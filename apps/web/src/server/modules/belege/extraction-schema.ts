@@ -1,4 +1,4 @@
-import { BELEGKATEGORIEN, EXPENSE_CATEGORIES, SELF_ASSESSED_TAX_KEYS, formatDecimal, formatEuro, type Cents } from "@haben/core";
+import { BELEGKATEGORIEN, EXPENSE_CATEGORIES, SELF_ASSESSED_TAX_KEYS, formatDecimal, formatEuro, type BasisPoints, type Cents } from "@haben/core";
 import { z } from "zod";
 import { UserError } from "../../errors.ts";
 import type { DocumentKind } from "../../storage.ts";
@@ -78,12 +78,13 @@ export interface ExtractedFields {
   category: (typeof BELEGKATEGORIEN)[number];
   /** § 13b aus dem Beleg, nur als Vorschlag; eine Wahl am Beleg gilt weiter */
   reverseCharge?: (typeof SELF_ASSESSED_TAX_KEYS)[number] | null;
-  amounts: { taxRate: 1900 | 700 | 0; net: Cents; tax: Cents }[];
+  /** Die KI liest 19, 7 und 0 %; eine E-Rechnung auch einen eigenen Satz (#696) */
+  amounts: { taxRate: BasisPoints; net: Cents; tax: Cents }[];
   /**
    * Belegzeilen, wenn die Auslesung sie erkannt hat (#1975); ohne sie gilt eine Position je Steuersatz.
    * Die Steuer je Zeile rechnet Haben aus dem Netto, sie steht nicht auf dem Beleg.
    */
-  positionen?: { description: string; taxRate: 1900 | 700 | 0; net: Cents }[];
+  positionen?: { description: string; taxRate: BasisPoints; net: Cents }[];
   /** Gesamt laut Beleg in Belegwährung (#1975, documents.stated_gross); null, wenn der Beleg keins nennt oder es nicht lesbar ist */
   statedGross?: Cents | null;
   warnings: string[];
