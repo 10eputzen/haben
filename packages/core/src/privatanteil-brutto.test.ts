@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { belegPrivat } from "./beleg-anteile.ts";
-import { positionenAusSaetzen, privatanteilDerPositionen } from "./beleg-positionen.ts";
+import { jeFuerSichGerundet, positionenAusSaetzen, privatanteilDerPositionen } from "./beleg-positionen.ts";
 import { allocateSplitTax, documentSplitPosting, privatanteilAbspalten, splitIssues, type AllocatedSplitLine } from "./document-split.ts";
 import { documentPosting } from "./document-posting.ts";
 import { totalsFromTaxes } from "./invoice.ts";
@@ -165,6 +165,18 @@ describe("Privatanteil vom Brutto (Regel der Steuerberatung, #1975)", () => {
         { category: PRIVATENTNAHME, taxRate: 1900, net: 251, tax: 48 },
       ];
       expect(privatanteilDerPositionen(frueher, [25])).toBe(25);
+    });
+
+    it("erkennt, ob die Positionen mit der früheren Rundung gespeichert sind; so bucht ein migrierter Beleg", () => {
+      const frueher = [
+        { category: "telefon", taxRate: 1900, net: 751, tax: 142 },
+        { category: PRIVATENTNAHME, taxRate: 1900, net: 251, tax: 48 },
+      ];
+      expect(jeFuerSichGerundet(frueher, 25)).toBe(true);
+      expect(jeFuerSichGerundet(positionenAusSaetzen("telefon", 25, saetze), 25)).toBe(false);
+      // Ergeben beide Rundungen dasselbe, rechnet die Vorschau vom Brutto
+      expect(jeFuerSichGerundet(positionenAusSaetzen("telefon", 20, [{ taxRate: 1900, net: 4_000, tax: 760 }]), 20)).toBe(false);
+      expect(jeFuerSichGerundet([{ category: "telefon", taxRate: 1900, net: 1_002, tax: 190 }], 0)).toBe(false);
     });
   });
 });

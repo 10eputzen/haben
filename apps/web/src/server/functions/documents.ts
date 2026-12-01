@@ -1,5 +1,5 @@
 import { notFound } from "@tanstack/react-router";
-import { BELEGKATEGORIEN, kategorieMitKonto, type Kontenrahmen } from "@haben/core";
+import { BELEGKATEGORIEN, jeFuerSichGerundet, kategorieMitKonto, type Kontenrahmen } from "@haben/core";
 import { loadInboxSettings } from "../modules/belege/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -104,8 +104,9 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
     const { cancellation, reentryId } = await documentCancellation(data);
     return {
       document,
-      // Der Prozentsatz steht am Beleg selbst (Altbestand), nicht aus den Positionen abgeleitet; die Vorschau rechnet ihn wie gebucht
-      privatanteilAmBeleg: result.document.privateShare !== 0,
+      // Der Privatanteil ist mit Netto und Steuer je für sich gerundet: am Beleg selbst (Altbestand) oder in Positionen aus der
+      // Migration 0352. So bucht der Beleg, und so rechnet die Vorschau; sonst vom Brutto (#1975)
+      privatanteilJeFuerSich: result.document.privateShare !== 0 || jeFuerSichGerundet(result.positionen, ansicht.document.privateShare),
       cancellation,
       reentryId,
       // Buchung des Belegs, Freigabe der Vorsteuer (#693) und Storno im Journal (#1855)
