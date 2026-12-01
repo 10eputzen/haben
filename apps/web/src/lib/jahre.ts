@@ -64,3 +64,14 @@ export function jahrSchritt(jahr: number, schritt: 1 | -1): { jahr: number; labe
   const s = zeitraumSchritt({ jahr, code: KALENDERJAHR }, schritt);
   return s && { jahr: s.ziel.jahr, label: s.label };
 }
+
+/** „2012 bis 2015, 2018, 2020, 2021“: drei und mehr aufeinanderfolgende Jahre als Bereich */
+export function jahreAufzaehlung(jahre: number[]): string {
+  const bereiche: [number, number][] = [];
+  for (const jahr of [...jahre].sort((a, b) => a - b)) {
+    const letzter = bereiche.at(-1);
+    if (letzter && jahr === letzter[1] + 1) letzter[1] = jahr;
+    else bereiche.push([jahr, jahr]);
+  }
+  return bereiche.map(([von, bis]) => (von === bis ? String(von) : bis === von + 1 ? `${von}, ${bis}` : `${von} bis ${bis}`)).join(", ");
+}

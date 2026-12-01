@@ -151,10 +151,30 @@ Eine Projektverwaltung und die Dokumentenablage von FastBill übernimmt Haben ni
 
 Offene Posten, Exporte ablegen und Abgleich je Jahr funktionieren wie beim [Umzug aus Lexoffice](lexoffice.md#schritt-3-offene-posten-übernehmen). Unterschiede:
 
-- Die API liefert keine Buchungen und keine Bankumsätze. Die Exporte stehen in FastBill unter **Import & Export** (Stand November 2026). Lege je Geschäftsjahr „Buchungen im DATEV-Format“ als **DATEV-Buchungsstapel** ab und „DATEV XML-Schnittstelle online“ (ZIP mit Rechnungsdaten und Belegbildern) als **Sonstiges**, dazu die ELSTER-Protokolle und die Kontoauszüge.
+- Die API liefert keine Buchungen und keine Bankumsätze. Die Exporte stehen in FastBill unter **Import & Export** (Stand November 2026). Lege je Geschäftsjahr „Buchungen im DATEV-Format“ als **DATEV-Buchungsstapel** ab, für alle Jahre auf einmal mit dem [Skript](#buchungsstapel-per-skript), und „DATEV XML-Schnittstelle online“ (ZIP mit Rechnungsdaten und Belegbildern) als **Sonstiges**, dazu die ELSTER-Protokolle und die Kontoauszüge.
 - Einen Export für die Betriebsprüfung (GoBD, IDEA-Format) bietet FastBill dort nicht an; die Prüfung „IDEA-Export archiviert“ bleibt deshalb offen.
 - Eine offene Rechnung ohne Nummer bekommt in Haben die Nummer `FB-` plus die ID aus FastBill.
 - Im Jahresexport stehen die Belege aus FastBill ebenfalls unter `lexoffice/`; die Spalte „Quelle“ in `belege.csv` sagt, woher ein Beleg stammt.
+
+### Buchungsstapel per Skript
+
+Den Buchungsstapel erzeugt FastBill nur für einen Zeitraum, den man im Kalender Monat für Monat zurückblättert. Solange für ein Jahr mit Rechnungen, Ausgaben oder Einnahmen aus FastBill kein Stapel im Archiv liegt, steht in Schritt 4 eingeklappt „Buchungsstapel per Skript holen“ mit den fehlenden Jahren:
+
+1. In my.fastbill.com anmelden und die Entwicklerwerkzeuge öffnen (F12), dort die Konsole. Welche Seite offen ist, spielt keine Rolle.
+2. In Haben „Skript kopieren“, in der Konsole einfügen und mit Enter starten. Haben setzt die fehlenden Jahre ein, die du angehakt hast (anfangs alle außer dem laufenden); das Skript schickt für jedes das Exportformular ab wie der Knopf „Weiter“ und lädt eine ZIP mit den Stapeln herunter. In FastBill ändert es nichts.
+3. Die ZIP in Schritt 4 mit „Ins Archiv legen“ hochladen; Art und Geschäftsjahr kannst du lassen, wie sie sind, für die ZIP gelten sie nicht. Haben erkennt sie am Manifest, legt jeden Stapel ab wie einen einzeln hochgeladenen und nennt Jahre ohne Buchungen, Jahre, für die FastBill keine Datei lieferte, und Stapel, deren Zeitraum schon im Archiv liegt.
+
+- Antwortet FastBill für ein Jahr mit einer Fehlerseite, versucht das Skript es bis zu dreimal.
+- Läuft die Anmeldung ab, bricht es ab und lädt herunter, was bis dahin da ist.
+- Fehlt danach noch ein Jahr: neu anmelden und das Skript neu kopieren; es holt nur die Jahre ohne Stapel.
+- Ein Jahr, für das FastBill keine Buchungen hat, bleibt in der Liste, weil Haben einen leeren Stapel nicht ablegt; hake es bei jedem Kopieren ab.
+- Einen Stapel für ein Jahr ohne Daten aus FastBill legst du von Hand in Schritt 4 ab.
+- Ein Jahr, das du in FastBill noch änderst, etwa weil es beim Finanzamt noch offen ist, hake ab und lade es erst nach dem Abschluss hoch: Im Archiv lässt sich ein Stapel nicht mehr ersetzen.
+
+Warum das Skript zulässig ist, steht beim Umzug aus Lexoffice unter [Darf ich das?](lexoffice.md#darf-ich-das).
+
+> [!WARNING]
+> Füge in die Konsole nur dieses Skript aus deiner eigenen Haben-Instanz ein, nie Code, den dir jemand schickt. Kein Support fragt dich danach.
 
 ## Andere API-Adresse
 

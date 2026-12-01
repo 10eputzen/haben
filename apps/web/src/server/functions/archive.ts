@@ -3,9 +3,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
   accountTotals,
-  addArchiveFile,
+  archiveUpload,
   ARCHIVE_KINDS,
-  ArchiveError,
   datevAbschluss,
   listArchiveFiles,
   listDatevBookings,
@@ -47,7 +46,14 @@ import {
   sevdeskConnectionStatus,
   startSevdeskImport as startSevdesk,
 } from "../modules/archiv/index.ts";
-import { FASTBILL_PLANS, fastbillConnectionStatus, fastbillReceiptsOverview, fastbillUsage, latestFastbillImport } from "../modules/archiv/index.ts";
+import {
+  FASTBILL_PLANS,
+  fastbillConnectionStatus,
+  fastbillDatevYears,
+  fastbillReceiptsOverview,
+  fastbillUsage,
+  latestFastbillImport,
+} from "../modules/archiv/index.ts";
 import { bbSummary, latestBuchhaltungsbutlerImport, MAX_BB_EXPORT_SIZE, previewBbExport, startBuchhaltungsbutlerImport } from "../modules/archiv/index.ts";
 import { latestSevdeskExportImport } from "../modules/archiv/index.ts";
 import { latestWisoImport, MAX_WISO_CSV_SIZE, previewWisoCsv, startWisoImport, wisoSummary } from "../modules/archiv/index.ts";
@@ -79,6 +85,7 @@ export const getMigration = createServerFn({ method: "GET" })
       fastbillCallsUsed,
       fastbillImport,
       fastbillReceipts,
+      fastbillDatev,
       sevdeskExportImport,
     ] = await Promise.all([
       connectionStatus(),
@@ -96,6 +103,7 @@ export const getMigration = createServerFn({ method: "GET" })
       fastbillUsage(),
       latestFastbillImport(),
       fastbillReceiptsOverview(),
+      fastbillDatevYears(),
       latestSevdeskExportImport(),
     ]);
     return {
@@ -108,6 +116,8 @@ export const getMigration = createServerFn({ method: "GET" })
       fastbillImport,
       fastbillPlans: FASTBILL_PLANS.map((p) => ({ ...p })),
       fastbillReceipts,
+      /** Jahre ohne Buchungsstapel für das Skript public/fastbill-datev.js */
+      fastbillDatevYears: fastbillDatev,
       bbImport,
       wisoImport,
       accountableImport,
@@ -292,16 +302,10 @@ export const uploadArchiveFiles = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }) => {
-    const results: { filename: string; bookings?: number; warnings?: string[]; error?: string }[] = [];
+    const results: Awaited<ReturnType<typeof archiveUpload>> = [];
     for (const file of data.files) {
-      try {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const result = await addArchiveFile(context.user.id, { bytes, filename: file.name, kind: data.kind, year: data.year, note: data.note });
-        results.push({ filename: file.name, bookings: result.bookings, warnings: result.warnings });
-      } catch (error) {
-        if (!(error instanceof ArchiveError)) throw error;
-        results.push({ filename: file.name, error: error.message });
-      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      results.push(...(await archiveUpload(context.user.id, { bytes, filename: file.name, kind: data.kind, year: data.year, note: data.note })));
     }
     return results;
   });

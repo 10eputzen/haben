@@ -22,6 +22,9 @@ export type ArchiveKind = keyof typeof ARCHIVE_KINDS;
 
 export class ArchiveError extends UserError {}
 
+/** Rückmeldung je Datei von „Ins Archiv legen“; `notice` ist ein Hinweis ohne Fehler, etwa Jahre ohne Buchungen */
+export type ArchiveUploadResult = { filename: string; bookings?: number; warnings?: string[]; notice?: string; error?: string };
+
 const EXTENSION_TYPES: Record<string, string> = {
   csv: "text/csv",
   txt: "text/plain",
@@ -52,7 +55,7 @@ export async function addArchiveFile(
   actor: string,
   file: { bytes: Uint8Array; filename: string; kind: ArchiveKind; year: number | null; note?: string },
   maxBytes = MAX_ARCHIVE_SIZE,
-): Promise<{ id: string; bookings: number; warnings: string[] }> {
+): Promise<{ id: string; year: number; bookings: number; warnings: string[] }> {
   if (file.bytes.byteLength === 0) throw new ArchiveError(`${file.filename}: Datei ist leer.`);
   if (file.bytes.byteLength > maxBytes) throw new ArchiveError(`${file.filename}: größer als ${Math.floor(maxBytes / 1024 / 1024)} MB.`);
   const sha256 = sha256Of(file.bytes);
@@ -140,7 +143,7 @@ export async function addArchiveFile(
     }
     return fileId;
   });
-  return { id, bookings: bookings.length, warnings };
+  return { id, year, bookings: bookings.length, warnings };
 }
 
 /**
