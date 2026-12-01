@@ -106,13 +106,14 @@ test("Nur mit Passkey anmelden: ab zwei Passkeys, meldet überall ab, Passwort a
     await expect(page).not.toHaveURL(/\/login/);
     await gehe(page, "/einstellungen?bereich=sicherheit");
     const passkeys = page.getByRole("region", { name: "Passkeys" });
-    // Die Passkeys aus dem ersten Test liegen auf Geräten, die es nicht mehr gibt
-    let anzahl = await passkeys.getByRole("button", { name: "Entfernen" }).count();
-    while (anzahl > 0) {
-      await passkeys.getByRole("button", { name: "Entfernen" }).first().click();
+    // Die beiden Passkeys aus dem ersten Test (einer davon aus authenticatorPruefen) liegen auf Geräten, die es nicht
+    // mehr gibt. Die Liste lädt erst im Browser und nach dem Entfernen neu: count() sähe sie zu früh, toHaveCount wartet
+    const entfernen = passkeys.getByRole("button", { name: "Entfernen" });
+    await expect(entfernen).toHaveCount(2);
+    for (const uebrig of [1, 0]) {
+      await entfernen.first().click();
       await page.getByRole("dialog").getByRole("button", { name: "Entfernen" }).click();
-      anzahl -= 1;
-      await expect(passkeys.getByRole("button", { name: "Entfernen" })).toHaveCount(anzahl);
+      await expect(entfernen).toHaveCount(uebrig);
     }
     const nurPasskey = passkeys.getByRole("button", { name: "Nur mit Passkey anmelden" });
     await expect(nurPasskey).toBeDisabled();
@@ -153,11 +154,13 @@ test("Nur mit Passkey anmelden: ab zwei Passkeys, meldet überall ab, Passwort a
     await gehe(page, "/einstellungen?bereich=sicherheit");
     await expect(passkeys).toContainText("Abgeschaltet: Du meldest dich nur mit Passkey an.");
     await expect(passkeys).toContainText("Solange du dich nur mit Passkey anmeldest, bleiben mindestens zwei Passkeys.");
-    await expect(passkeys.getByRole("button", { name: "Entfernen" })).toHaveCount(0);
+    // Erst die geladene Liste, sonst fehlt „Entfernen“ schon, weil noch kein Passkey da ist
+    await expect(passkeys.getByText(/^angelegt /)).toHaveCount(2);
+    await expect(entfernen).toHaveCount(0);
     expect(await axeVerstoesse(page), "Sicherheit, nur Passkey").toEqual([]);
     await passkeys.getByRole("button", { name: "Passwort wieder zulassen" }).click();
     await expect(passkeys.getByText("Die Anmeldung mit Passwort geht wieder.")).toBeVisible();
-    await expect(passkeys.getByRole("button", { name: "Entfernen" })).toHaveCount(2);
+    await expect(entfernen).toHaveCount(2);
 
     await anmelden(passwortSeite, NEUES_PASSWORT);
     await expect(passwortSeite).not.toHaveURL(/\/login/);
