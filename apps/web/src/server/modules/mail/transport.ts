@@ -21,6 +21,9 @@ export interface OutgoingMail {
   text: string;
   html: string;
   attachments?: { filename: string; content: Buffer | string; contentType: string }[];
+  /** Nur SMTP mit Ablage (#2326): die fertige Nachricht, die nodemailer unverändert schickt, und ihr Umschlag */
+  raw?: Buffer;
+  envelope?: { from: string; to: string[] };
 }
 
 export interface MailTransport {

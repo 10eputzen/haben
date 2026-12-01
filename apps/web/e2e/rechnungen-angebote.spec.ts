@@ -284,6 +284,9 @@ test("Rechnung per E-Mail: Zugang einrichten, Vorlage, Fehler im Protokoll", asy
   // Optional: Antworten der Kunden an ein anderes Postfach als den Absender (#2045)
   await expect(zugang.getByLabel("Antworten an")).toHaveValue("");
   await zugang.getByLabel("Antworten an").fill("buchhaltung@mustermann.example");
+  // Optional: gesendete Mails per IMAP im eigenen Postfach ablegen (#2326); der Versand hier scheitert vorher, abgelegt wird nichts
+  await expect(zugang.getByLabel("Gesendete Mails ablegen in Ordner")).toHaveValue("");
+  await zugang.getByLabel("Gesendete Mails ablegen in Ordner").fill("Gesendet");
   await zugang.getByLabel("Erinnerungen an", { exact: true }).fill("max@mustermann.example");
   // Die Tage vor einer Frist sind Kontrollkästchen in einer Gruppe mit Feldnamen, keine Chips (#2112)
   const tage = zugang.getByRole("group", { name: "Tage vorher" });
@@ -294,6 +297,7 @@ test("Rechnung per E-Mail: Zugang einrichten, Vorlage, Fehler im Protokoll", asy
   await page.reload();
   await page.waitForLoadState("networkidle");
   await expect(zugang.getByLabel("Antworten an")).toHaveValue("buchhaltung@mustermann.example");
+  await expect(zugang.getByLabel("Gesendete Mails ablegen in Ordner")).toHaveValue("Gesendet");
   await expect(tage.getByRole("checkbox", { name: "3 Tage vorher" })).toBeChecked();
   // Die Sprache der Vorlage ist ein Optionsfeld; Mahnungen gibt es nur auf Deutsch, auf Englisch fehlen sie (#2112)
   await zugang.getByText("Vorlagen für Rechnungen, Angebote und Mahnungen").click();

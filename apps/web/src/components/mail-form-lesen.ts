@@ -22,7 +22,17 @@ export async function mailInput(form: FormData, { transport, graphAuth, server, 
   };
   if (transport === "smtp") {
     const { host, port, secure } = server;
-    return { transport, host, port: Number(port), secure, username: text("username"), password: text("password") || undefined, ...common };
+    return {
+      transport,
+      host,
+      port: Number(port),
+      secure,
+      username: text("username"),
+      password: text("password") || undefined,
+      sentFolder: text("sentFolder"),
+      imapHost: text("imapHost"),
+      ...common,
+    };
   }
   const pem = async (name: string) => {
     const file = form.get(name);

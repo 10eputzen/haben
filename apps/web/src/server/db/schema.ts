@@ -932,6 +932,10 @@ export const mailSettings = pgTable(
     fromName: text("from_name").notNull().default(""),
     /** Antwortadresse (Reply-To) aller Mails, wenn Antworten nicht an `from_address` gehen sollen; leer: keine (#2045) */
     replyTo: text("reply_to").notNull().default(""),
+    /** SMTP: Ordner im eigenen Postfach, in den Haben jede gesendete Mail per IMAP legt; leer: keine Ablage (#2326) */
+    sentFolder: text("sent_folder").notNull().default(""),
+    /** IMAP-Server für die Ablage; leer: der SMTP-Server mit „imap.“ statt „smtp.“ (imapHostFor in mail/ablage.ts) */
+    imapHost: text("imap_host").notNull().default(""),
     /** Empfänger der Erinnerungen */
     reminderTo: text("reminder_to").notNull(),
     remindersEnabled: boolean("reminders_enabled").notNull().default(true),
@@ -1068,6 +1072,10 @@ export const mailLog = pgTable("mail_log", {
   subject: text("subject").notNull(),
   ok: boolean("ok").notNull(),
   error: text("error"),
+  /** Ordner im eigenen Postfach, in dem die gesendete Mail abgelegt ist (#2326); null: keine Ablage */
+  sentFolder: text("sent_folder"),
+  /** Warum die Ablage nicht gelang; die Mail ist trotzdem gesendet (`ok`) */
+  sentFolderError: text("sent_folder_error"),
   /** Fristen-ID und Tage vorher, z. B. ustva-2026-09:7 */
   reminderKeys: text("reminder_keys").array().notNull().default(sql`'{}'::text[]`),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -201,6 +201,8 @@ export const FELDER = {
       graphAuth: "Zugang zum Versand",
       graphThumbprint: "Zugang zum Versand",
       graphMailbox: "Zugang zum Versand",
+      sentFolder: "Zugang zum Versand: Ordner im Postfach dieses Zugangs",
+      imapHost: "Zugang zum Versand",
       updatedAt: GEAENDERT,
     },
   ),

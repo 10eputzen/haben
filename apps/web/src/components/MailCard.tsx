@@ -133,9 +133,10 @@ export function MailCard({ data }: { data: Data }) {
               onClick={() =>
                 void run(async () => {
                   const result = await test();
-                  return result.ok
-                    ? { tone: "ok", text: `Test-Mail an ${s.reminderTo} gesendet.` }
-                    : { tone: "danger", text: `Test-Mail fehlgeschlagen: ${result.error}` };
+                  if (!result.ok) return { tone: "danger", text: `Test-Mail fehlgeschlagen: ${result.error}` };
+                  if (result.sentFolderError) return { tone: "danger", text: `Test-Mail an ${s.reminderTo} gesendet. ${result.sentFolderError}` };
+                  const abgelegt = s.transport === "smtp" && s.sentFolder ? ` und in „${s.sentFolder}“ abgelegt` : "";
+                  return { tone: "ok", text: `Test-Mail an ${s.reminderTo} gesendet${abgelegt}.` };
                 })
               }
             >
@@ -196,12 +197,16 @@ function SentMails({ last }: { last: Data["last"] }) {
       {last.map((m, i) => (
         <li key={i}>
           {formatDateTime(m.createdAt)}: {m.subject}{" "}
-          {m.ok ? (
-            ""
-          ) : (
+          {!m.ok ? (
             <span style={{ color: "var(--danger-ink)" }} title={m.error ?? ""}>
               · nicht gesendet ({errorKind(m.error ?? "")})
             </span>
+          ) : m.sentFolderError ? (
+            <span style={{ color: "var(--danger-ink)" }} title={m.sentFolderError}>
+              · gesendet, nicht abgelegt
+            </span>
+          ) : (
+            ""
           )}
         </li>
       ))}

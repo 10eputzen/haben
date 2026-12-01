@@ -127,6 +127,8 @@ function MailKarte({
               <span className="small muted" style={{ display: "block" }}>
                 {formatDateTime(m.createdAt)}
                 {!m.ok && ` · ${m.error}`}
+                {m.ok && m.sentFolder && ` · abgelegt in „${m.sentFolder}“`}
+                {m.ok && m.sentFolderError && ` · ${m.sentFolderError}`}
               </span>
               {m.attachments.length > 0 && (
                 <span className="small muted" style={{ display: "block" }}>

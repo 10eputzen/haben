@@ -370,7 +370,7 @@ describe.skipIf(!testDatabaseUrl)("Fristen, Kalender-Abo und Erinnerungen per E-
     const [row] = await sql`select port, ciphertext from mail_settings`;
     expect(row!.port).toBe(2525);
     expect(new TextDecoder().decode(crypto.decrypt(row!.ciphertext))).toBe("geheim");
-    expect(await mail.sendTestMail(actor)).toEqual({ ok: true, error: null });
+    expect(await mail.sendTestMail(actor)).toEqual({ ok: true, error: null, sentFolderError: null });
     expect(sent.at(-1)).toMatchObject({ to: "b@example.com", subject: "Haben: Test-Mail" });
     expect(await erinnerung.runDueFristenMails("2026-10-05", new Date("2026-10-05T06:00:00Z"))).toBeNull(); // Erinnerungen aus
     expect((await mail.mailSettingsSummary()) as object).not.toHaveProperty("ciphertext");

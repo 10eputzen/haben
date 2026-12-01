@@ -125,7 +125,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
       body: draft.body,
       copyToMe: true,
     });
-    expect(result).toEqual({ ok: true, error: null });
+    expect(result).toEqual({ ok: true, error: null, sentFolderError: null });
     expect(sent[0]).toMatchObject({
       to: "buchhaltung@nordwerk.example, chef@nordwerk.example",
       bcc: "rechnung@testfirma.example",
@@ -203,7 +203,11 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
 
     // Fehler des Servers landen im Protokoll, nicht als Ausnahme
     fail = true;
-    expect(await invoiceMail.sendInvoiceMail(actor, xr, { to: "a@example.com", subject: "s", body: "b" })).toEqual({ ok: false, error: "Postfach voll" });
+    expect(await invoiceMail.sendInvoiceMail(actor, xr, { to: "a@example.com", subject: "s", body: "b" })).toEqual({
+      ok: false,
+      error: "Postfach voll",
+      sentFolderError: null,
+    });
     expect((await invoiceMail.mailsForInvoice(xr))[0]).toMatchObject({ ok: false, error: "Postfach voll" });
     expect(await invoiceMail.invoicesSentByMail()).toEqual(new Set());
 
@@ -237,6 +241,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
     expect(await invoiceMail.sendQuoteMail(actor, quote.id, { to: prepared.to, subject: prepared.subject, body: prepared.body })).toEqual({
       ok: true,
       error: null,
+      sentFolderError: null,
     });
     expect(sent[0]!.attachments!.map((a) => a.filename)).toEqual(["Angebot-AN-2026-001.pdf"]);
     expect(sent[0]!.replyTo).toBe("antworten@testfirma.example");

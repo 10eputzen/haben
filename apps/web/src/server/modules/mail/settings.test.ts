@@ -146,6 +146,23 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen für SMTP und Microsoft Graph (
     expect((await row()).reply_to).toBe("");
   });
 
+  it("speichert Ordner und IMAP-Server für die Ablage gesendeter Mails, nur bei SMTP (#2326)", async () => {
+    await mail.saveMailSettings(actor, { ...smtp, sentFolder: " Rechnungen gesendet ", imapHost: " imap.example.com " });
+    expect(await row()).toMatchObject({ sent_folder: "Rechnungen gesendet", imap_host: "imap.example.com" });
+    expect(await mail.mailSettingsSummary()).toMatchObject({ sentFolder: "Rechnungen gesendet", imapHost: "imap.example.com" });
+    for (const ordner of ['Rechnung "neu"', "Ordner\\Unterordner", "Zeile\nzwei"]) {
+      expect(await reason(mail.saveMailSettings(actor, { ...smtp, sentFolder: ordner }))).toContain("Der Ordnername darf keine");
+    }
+    expect(await reason(mail.saveMailSettings(actor, { ...smtp, imapHost: "imaps://imap.example.com" }))).toContain("Nur der Servername");
+    expect((await row()).sent_folder).toBe("Rechnungen gesendet");
+    // Microsoft 365 legt selbst ab: Beim Wechsel fallen Ordner und IMAP-Server weg
+    await mail.saveMailSettings(actor, graph);
+    expect(await row()).toMatchObject({ sent_folder: "", imap_host: "" });
+    // Ohne die Felder, etwa aus einem älteren Aufrufer: keine Ablage
+    await mail.saveMailSettings(actor, smtp);
+    expect(await row()).toMatchObject({ sent_folder: "", imap_host: "" });
+  });
+
   it("erzwingt die Spalten des Versandwegs in der Datenbank", async () => {
     await mail.saveMailSettings(actor, graph);
     await expect(sql`update mail_settings set graph_tenant_id = null where id = 1`).rejects.toThrow(/mail_settings_transport/);

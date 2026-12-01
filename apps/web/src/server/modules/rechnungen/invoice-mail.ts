@@ -283,6 +283,8 @@ export async function mailsForInvoice(invoiceId: string) {
       subject: schema.mailLog.subject,
       ok: schema.mailLog.ok,
       error: schema.mailLog.error,
+      sentFolder: schema.mailLog.sentFolder,
+      sentFolderError: schema.mailLog.sentFolderError,
       attachments: schema.mailLog.attachments,
       dunningId: schema.mailLog.dunningId,
       createdAt: schema.mailLog.createdAt,

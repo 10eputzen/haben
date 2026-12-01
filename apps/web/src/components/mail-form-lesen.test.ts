@@ -32,7 +32,7 @@ const pemDatei = (inhalt: string, name = "datei.pem") => new File([inhalt], name
 
 describe("mailInput", () => {
   it("SMTP: Server aus dem Zustand, Port als Zahl, Texte ohne Leerzeichen am Rand, leeres Passwort bleibt unverändert", async () => {
-    const daten = await mailInput(formular({ username: " max ", password: "  " }), zustand());
+    const daten = await mailInput(formular({ username: " max ", password: "  ", sentFolder: " Gesendet ", imapHost: "" }), zustand());
     expect(daten).toEqual({
       transport: "smtp",
       host: "smtp.example.org",
@@ -40,6 +40,8 @@ describe("mailInput", () => {
       secure: false,
       username: "max",
       password: undefined,
+      sentFolder: "Gesendet",
+      imapHost: "",
       fromAddress: "rechnung@firma.de",
       fromName: "",
       replyTo: "antworten@firma.de",
