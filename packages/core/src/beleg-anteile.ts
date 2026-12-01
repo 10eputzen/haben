@@ -22,6 +22,42 @@ export function belegAnteile(betrag: Cents, privateShare: Prozent): { business: 
   return splitPrivateShare(betrag, privateShare);
 }
 
+/** Netto und Steuer eines Teils */
+export interface NettoSteuer {
+  net: Cents;
+  tax: Cents;
+}
+
+const zwischen = (wert: number, von: number, bis: number) => Math.min(Math.max(wert, von), bis);
+
+/**
+ * Privatanteil einer Position oder eines Satzes vom Brutto, nach der Regel der Steuerberatung (#1975, ADR
+ * privatanteil-rundung.md): Der private Teil ist der kaufmännisch gerundete Anteil am Brutto, seine Steuer der kaufmännisch
+ * gerundete Anteil an der Steuer des Betrags (§ 15 Abs. 4 UStG teilt die Vorsteuer, nicht das Brutto), sein Netto der Rest.
+ * Betrieblich ist der Rest von Netto und Steuer, abziehbar also die Steuer des Betrags minus die der Entnahme. Die
+ * Vorsteuer und damit Kz 66 sind dieselben wie bei Netto und Steuer je für sich gerundet (belegAnteile); nur das Netto der
+ * Entnahme kann um einen Cent abweichen, damit ihr Brutto der gerundete Anteil am Brutto ist.
+ *
+ * Die Steuer der Entnahme bleibt zwischen 0 und der Steuer des Betrags und ihr Netto zwischen 0 und seinem Netto, auch
+ * wenn die Steuer laut Rechnung nicht zum Satz passt. Eine Gutschrift ist gespiegelt; Netto und Steuer mit verschiedenen
+ * Vorzeichen teilt belegAnteile je für sich.
+ */
+export function bruttoAnteile(betrag: NettoSteuer, privateShare: Prozent): { business: NettoSteuer; private: NettoSteuer } {
+  const { net, tax } = betrag;
+  if ((net < 0 && tax > 0) || (net > 0 && tax < 0)) {
+    const netto = belegAnteile(net, privateShare);
+    const steuer = belegAnteile(tax, privateShare);
+    return { business: { net: netto.business, tax: steuer.business }, private: { net: netto.private, tax: steuer.private } };
+  }
+  const vorzeichen = net + tax < 0 ? -1 : 1;
+  const [n, t] = [Math.abs(net), Math.abs(tax)];
+  const brutto = roundHalfAwayFromZero(((n + t) * privateShare) / 100);
+  const steuer = zwischen(roundHalfAwayFromZero((t * privateShare) / 100), Math.max(0, brutto - n), Math.min(t, brutto));
+  // + 0 macht aus −0 eine 0, damit eine gespiegelte 0 gleich 0 bleibt
+  const privat = { net: vorzeichen * (brutto - steuer) + 0, tax: vorzeichen * steuer + 0 };
+  return { business: { net: net - privat.net, tax: tax - privat.tax }, private: privat };
+}
+
 /** Der betriebliche Teil: Aufwand und, soweit abziehbar, Vorsteuer */
 export function betrieblicherAnteil(betrag: Cents, privateShare: Prozent): Cents {
   return privateShare === 0 ? betrag : splitPrivateShare(betrag, privateShare).business;

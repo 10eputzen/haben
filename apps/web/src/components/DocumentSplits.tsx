@@ -1,4 +1,4 @@
-import { allocateSplitTax, formatDecimal, formatEuro, parseEuro, type ExpenseCategory } from "@haben/core";
+import { allocateSplitTax, formatDecimal, formatEuro, parseEuro, PRIVATENTNAHME, type Cents, type ExpenseCategory } from "@haben/core";
 import type { BetragsSatz } from "../lib/betragszeile.ts";
 import { CategoryCombobox } from "./CategoryCombobox.tsx";
 import { EigenesKontoWahl, passendesKonto, type OwnAccountChoice } from "./EigenesKontoWahl.tsx";
@@ -25,24 +25,52 @@ export interface SplitRowState {
   ownAccountId: string;
   /** Beschreibung der Position, etwa aus Auslesung oder E-Rechnung (#1975); das Formular zeigt sie nicht, trägt sie aber mit */
   description: string;
+  /**
+   * Nur an einer gespeicherten Entnahme: ihre Steuer, wie Haben sie gespeichert hat (Anteil an der Steuer, #1975), mit Satz,
+   * Netto und Steuer des Satzes von damals. Bleibt das alles und die Kategorie, geht sie beim Speichern mit; sonst verteilt
+   * Haben nach Netto, etwa nach einer korrigierten Steuer laut Rechnung.
+   */
+  gespeichert?: { taxRate: Rate; net: string; tax: Cents; satzSteuer: Cents };
 }
 
 let nextSplitKey = 1;
 
-export function splitRow(category: ExpenseCategory | "", taxRate: Rate, net: string, ownAccountId = "", description = ""): SplitRowState {
-  return { key: nextSplitKey++, category, taxRate, net, ownAccountId, description };
+export function splitRow(
+  category: ExpenseCategory | "",
+  taxRate: Rate,
+  net: string,
+  ownAccountId = "",
+  description = "",
+  tax: Cents | null = null,
+  /** Steuer des Satzes am Beleg beim Laden; ohne sie geht die Steuer der Entnahme nicht mit */
+  satzSteuer: Cents | null = null,
+): SplitRowState {
+  const gespeichert = category === PRIVATENTNAHME && tax !== null && satzSteuer !== null ? { gespeichert: { taxRate, net, tax, satzSteuer } } : {};
+  return { key: nextSplitKey++, category, taxRate, net, ownAccountId, description, ...gespeichert };
 }
 
-/** Eingegebene Zeilen als Daten; null, wenn eine Zeile noch keine Kategorie oder kein lesbares Netto hat */
+/** Die gespeicherte Steuer einer Entnahme, solange Kategorie, Satz, Netto und Steuer des Satzes unverändert sind; sonst null */
+function gespeicherteSteuer(row: SplitRowState, saetze: readonly { taxRate: number; tax: number | null }[]): Cents | null {
+  const g = row.gespeichert;
+  if (!g || row.category !== PRIVATENTNAHME || row.taxRate !== g.taxRate || row.net !== g.net) return null;
+  return saetze.find((satz) => satz.taxRate === g.taxRate)?.tax === g.satzSteuer ? g.tax : null;
+}
+
+/**
+ * Eingegebene Zeilen als Daten; null, wenn eine Zeile noch keine Kategorie oder kein lesbares Netto hat. `saetze` sind die
+ * Beträge des Belegs je Satz, wie sie gerade im Formular stehen (gespeicherteSteuer).
+ */
 export function parseSplitRows(
   rows: SplitRowState[],
-): { category: ExpenseCategory; taxRate: Rate; net: number; ownAccountId: string | null; description: string }[] | null {
+  saetze: readonly { taxRate: number; tax: number | null }[] = [],
+): { category: ExpenseCategory; taxRate: Rate; net: number; ownAccountId: string | null; description: string; tax: Cents | null }[] | null {
   const parsed = rows.map((row) => ({
     category: row.category,
     taxRate: row.taxRate,
     net: parseEuro(row.net || "0"),
     ownAccountId: row.ownAccountId || null,
     description: row.description,
+    tax: gespeicherteSteuer(row, saetze),
   }));
   if (parsed.some((p) => p.category === "" || p.net === null)) return null;
   return parsed.map((p) => ({
@@ -51,6 +79,7 @@ export function parseSplitRows(
     net: p.net!,
     ownAccountId: p.ownAccountId,
     description: p.description,
+    tax: p.tax,
   }));
 }
 
@@ -83,8 +112,15 @@ export function DocumentSplits({
   /** Steuer je Zeile: Vorsteuer, ohne Abzug Umsatzsteuer (#978), bei § 13b (#508) die selbst geschuldete Steuer */
   taxLabel?: string;
 }) {
-  const lines = parseSplitRows(rows);
-  const allocated = lines && amounts ? allocateSplitTax(lines, amounts) : null;
+  const lines = parseSplitRows(rows, amounts ?? []);
+  // Wie beim Speichern: eine gespeicherte Entnahme behält ihre Steuer (gespeicherteSteuer)
+  const allocated =
+    lines && amounts
+      ? allocateSplitTax(
+          lines.map(({ tax, ...line }) => (tax === null ? line : { ...line, tax })),
+          amounts,
+        )
+      : null;
   // Anlagegüter werden über das Anlagenverzeichnis abgeschrieben und lassen sich nicht aufteilen
   const options = categories.filter((c) => c.value !== "anlage");
 

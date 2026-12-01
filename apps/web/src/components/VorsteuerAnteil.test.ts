@@ -148,3 +148,25 @@ describe("Hinweis am Privatanteil (#1261)", () => {
       expect(privatanteilHinweis(b, saetze(satz)), fall).toBe(ohneVorsteuer);
   });
 });
+
+describe("Vorschau mit Privatanteil (#1975)", () => {
+  const zeile = [{ key: 1, taxRate: 1900 as const, net: 1_002, tax: 190, vorsteuerAnteil: "" }];
+
+  it("zeigt den Aufwand, den die Buchung bucht: 25 % von 11,92 € brutto sind 2,98 € privat, Telefon 7,52 €", () => {
+    const html = render({ value: "100", rows: zeile, privateShare: 25 });
+    expect(html).toMatch(/Vorsteuer <strong class="amount">1,42/);
+    expect(html).toMatch(/Aufwand <span class="amount">7,52/);
+  });
+
+  it("ein festgeschriebener Beleg mit Prozentsatz zeigt, wie er gebucht ist: Netto und Steuer je für sich, 7,51 €", () => {
+    const html = render({ value: "100", rows: zeile, privateShare: 25, booked: true, prozentAmBeleg: true });
+    expect(html).toMatch(/Vorsteuer <strong class="amount">1,42/);
+    expect(html).toMatch(/Aufwand <span class="amount">7,51/);
+  });
+
+  it("ein gebuchter Beleg mit Positionen zeigt den Aufwand vom Brutto, auch wenn die Ansicht den Prozentsatz daraus ableitet", () => {
+    // Mit Prozentsatz gespeichert, dann gebucht: Telefon 7,52 € im Journal; der Prozentsatz der Ansicht kommt aus den Positionen
+    const html = render({ value: "100", rows: zeile, privateShare: 25, booked: true, prozentAmBeleg: false });
+    expect(html).toMatch(/Aufwand <span class="amount">7,52/);
+  });
+});

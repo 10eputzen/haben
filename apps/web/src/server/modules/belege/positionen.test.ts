@@ -122,6 +122,104 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
     });
   }
 
+  // Regel der Steuerberatung (#1975): Privatanteil vom Brutto der Position, kaufmännisch gerundet, der Betrieb trägt den Rest
+  for (const [kontenrahmen, versteuerung] of [
+    ["SKR03", "soll"],
+    ["SKR04", "ist"],
+  ] as const) {
+    it(`${kontenrahmen}, ${versteuerung}: eine vom Brutto abgespaltene Entnahme behält ihre Steuer, 14,00 € Entnahme und 5,09 € Vorsteuer`, async () => {
+      await reset(kontenrahmen, versteuerung);
+      const k = KONTEN[kontenrahmen];
+      // Telefon 34,99 € brutto, davon 40 % privat = 14,00 € (11,76 € netto, 2,24 € Steuer); Internet 9,90 €, Telefon 1,01 €
+      const id = await beleg({
+        positions: [
+          { category: "telefon", taxRate: 1900, net: 1_764, description: "Telefon" },
+          { category: "privatentnahme", taxRate: 1900, net: 1_176, tax: 224, description: "" },
+          { category: "internet", taxRate: 1900, net: 832, description: "Internet" },
+          { category: "telefon", taxRate: 1900, net: 85, description: "Telefon" },
+        ],
+        amounts: [{ taxRate: 1900, net: 0, tax: 733 }],
+      });
+      expect((await positionen(id)).map((p) => [p.category, p.net, p.tax])).toEqual([
+        ["telefon", 1_764, 335],
+        ["privatentnahme", 1_176, 224],
+        ["internet", 832, 158],
+        ["telefon", 85, 16],
+      ]);
+      await documents.bookDocument(actor, id);
+      expect(await salden(id)).toEqual({
+        [k.telefon]: 1_849,
+        [k.internet]: 832,
+        [k.vorsteuer]: 509,
+        [k.entnahme]: 1_400,
+        [k.verbindlichkeiten]: -4_590,
+      });
+    });
+
+    it(`${kontenrahmen}, ${versteuerung}: der Privatanteil des bisherigen Formulars wird vom Brutto gerechnet`, async () => {
+      await reset(kontenrahmen, versteuerung);
+      const k = KONTEN[kontenrahmen];
+      // 25 % von 11,92 € brutto = 2,98 €; Netto und Steuer je für sich gerundet wären 2,51 € + 0,48 € = 2,99 €
+      const id = await beleg({ category: "telefon", privateShare: 25, amounts: [{ taxRate: 1900, net: 1_002, tax: 190 }] });
+      expect((await positionen(id)).map((p) => [p.category, p.net, p.tax])).toEqual([
+        ["telefon", 752, 142],
+        ["privatentnahme", 250, 48],
+      ]);
+      const geladen = (await documents.getDocument(id))!;
+      expect(eingabe.formularansicht(geladen.document, geladen.positionen).document.privateShare).toBe(25);
+      await documents.bookDocument(actor, id);
+      expect(await salden(id)).toEqual({ [k.telefon]: 752, [k.vorsteuer]: 142, [k.entnahme]: 298, [k.verbindlichkeiten]: -1_192 });
+    });
+  }
+
+  it("lehnt eine eigene Steuer an einer betrieblichen Position ab", async () => {
+    await reset("SKR03", "soll");
+    await expect(
+      beleg({
+        positions: [{ category: "telefon", taxRate: 1900, net: 1_000, tax: 190, description: "" }],
+        amounts: [],
+      }),
+    ).rejects.toThrow(/nur an einer Privatentnahme/);
+  });
+
+  it("verteilt nach Netto, wenn zu einem Satz nur eine Entnahme gehört und ihre Steuer nicht die ganze Steuer ist", async () => {
+    await reset("SKR04", "ist");
+    const id = await beleg({
+      amounts: [
+        { taxRate: 1900, net: 1_000, tax: 190 },
+        { taxRate: 700, net: 500, tax: 35 },
+      ],
+      positions: [
+        { category: "telefon", taxRate: 1900, net: 1_000, description: "" },
+        { category: "privatentnahme", taxRate: 700, net: 500, tax: 20, description: "" },
+      ],
+    });
+    // Ohne betriebliche Position zu 7 % bliebe der Rest von 0,15 € ohne Zeile, und der Beleg wäre nicht buchbar
+    expect((await positionen(id)).map((p) => [p.category, p.taxRate, p.tax])).toEqual([
+      ["telefon", 1900, 190],
+      ["privatentnahme", 700, 35],
+    ]);
+  }, 60_000);
+
+  it("in Fremdwährung zählt eine mitgeschickte Steuer der Entnahme nicht, ihre Steuer folgt dem Euro-Netto", async () => {
+    await reset("SKR03", "soll");
+    await stammdaten.storeExchangeRates(actor, [{ currency: "USD", month: "2026-09", rate: "1.25" }], "bmf");
+    const id = await beleg({
+      currency: "USD",
+      exchangeRate: null,
+      amounts: [{ taxRate: 1900, net: 0, tax: 0, originalNet: 10_000, originalTax: 1_900 }],
+      positions: [
+        { category: "telefon", taxRate: 1900, net: 7_500, description: "" },
+        { category: "privatentnahme", taxRate: 1900, net: 2_500, tax: 400, description: "" },
+      ],
+    });
+    // 100,00 USD zum Kurs 1,25 = 80,00 € netto, 15,20 € Steuer; nach Netto 60,00 € mit 11,40 € und 20,00 € mit 3,80 €
+    expect((await positionen(id)).map((p) => [p.category, p.net, p.tax])).toEqual([
+      ["telefon", 6_000, 1_140],
+      ["privatentnahme", 2_000, 380],
+    ]);
+  }, 60_000);
+
   it("speichert Kategorie und Privatanteil des bisherigen Formulars als Positionen und zeigt sie dort wie vorher", async () => {
     await reset("SKR03", "soll");
     const id = await beleg({
@@ -352,6 +450,19 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
         ["privatentnahme", 700, 600, undefined],
       ]);
       expect(verweisIssues(ergebnis)).toEqual([]);
+    });
+
+    it("rechnet den Privatanteil je Satz vom Brutto der Zeilen", () => {
+      // 25 % von 11,92 € brutto = 2,98 € (2,50 € netto, 0,48 € Steuer), nicht 2,51 € + 0,48 €
+      const ergebnis = positionenModul.positionenAusZeilen(
+        [{ description: "Telefon", taxRate: 1900 as const, net: 1_002 }],
+        { ...altbeleg(25), category: "telefon" as const },
+        [{ taxRate: 1900 as const, net: 1_002, tax: 190 }],
+      );
+      expect(ergebnis.map((p) => [p.category, p.net, p.tax])).toEqual([
+        ["telefon", 752, 142],
+        ["privatentnahme", 250, 48],
+      ]);
     });
 
     it("ohne Zeilen entstehen keine Positionen", () => {

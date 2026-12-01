@@ -1,4 +1,4 @@
-import { belegAnteile } from "./beleg-anteile.ts";
+import { belegAnteile, bruttoAnteile } from "./beleg-anteile.ts";
 import { PRIVATENTNAHME, type ExpenseCategory } from "./kontenplan.ts";
 import { taxOf, type BasisPoints, type Cents, type Prozent } from "./money.ts";
 
@@ -8,11 +8,11 @@ import { taxOf, type BasisPoints, type Cents, type Prozent } from "./money.ts";
  * „Beträge je Satz, eine Kategorie und ein Privatanteil in Prozent“ Positionen werden und zurück, und wie die Beträge je
  * Satz aus den Positionen folgen.
  *
- * Aus der früheren Form entstehen die Positionen mit der Rundung des Privatanteils am Beleg (belegAnteile): privat
- * gerundet, betrieblich der Rest, für Netto und Steuer je Satz. So bucht ein überführter Beleg auf jedem Konto genau wie
- * vorher. Wer eine Position von Hand abspaltet (privatanteilAbspalten), teilt nur das Netto; die Steuer verteilt dann
- * allocateSplitTax nach Netto (#1976). Beides kann um einen Cent auseinanderliegen; die frühere Form behält deshalb ihre
- * Rechnung.
+ * Aus der früheren Form entstehen die Positionen nach der Regel der Steuerberatung (bruttoAnteile): der Privatanteil je
+ * Satz kaufmännisch gerundet vom Brutto, seine Steuer der gerundete Anteil an der Steuer, betrieblich der Rest. Nach
+ * derselben Regel spaltet privatanteilAbspalten eine einzelne Position ab. Bis dahin waren Netto und Steuer je für sich
+ * gerundet (belegAnteile); so hat die Migration 0352 offene Belege überführt, und so rechnen festgeschriebene Belege mit
+ * Privatanteil am Beleg weiter. privatanteilDerPositionen erkennt beide Rundungen.
  */
 
 /** Eine Position, soweit die Beträge sie brauchen; ohne Kategorie ist der Entwurf noch nicht zugeordnet */
@@ -47,15 +47,15 @@ export function positionenAusSaetzen(
   if (amounts.length === 0) return category ? [{ category, taxRate: SATZ_OHNE_BETRAEGE, net: 0, tax: 0 }] : [];
   const result: Satzposition[] = [];
   for (const { taxRate, net, tax, originalNet } of amounts) {
-    const netto = belegAnteile(net, privateShare);
-    const steuer = belegAnteile(tax, privateShare);
+    const { business, private: privat } = bruttoAnteile({ net, tax }, privateShare);
+    // Das Netto laut Beleg gewichtet nur die Verteilung des Euro-Nettos, wenn der Kurs da ist; ohne Steuer daneben
     const original = originalNet === undefined || originalNet === null ? null : belegAnteile(originalNet, privateShare);
     const mitOriginal = (betrag: Cents | undefined) => (original ? { originalNet: betrag! } : {});
-    result.push({ category, taxRate, net: netto.business, tax: steuer.business, ...mitOriginal(original?.business) });
-    if (netto.private === 0 && steuer.private === 0 && (original?.private ?? 0) === 0) continue;
+    result.push({ category, taxRate, ...business, ...mitOriginal(original?.business) });
+    if (privat.net === 0 && privat.tax === 0 && (original?.private ?? 0) === 0) continue;
     // Altbestand mit Kategorie privatentnahme am Beleg: eine Entnahme gehört zu keiner Entnahme (verweisIssues)
     const verweis = category === PRIVATENTNAHME ? {} : { parentId: result.length };
-    result.push({ category: PRIVATENTNAHME, taxRate, net: netto.private, tax: steuer.private, ...mitOriginal(original?.private), ...verweis });
+    result.push({ category: PRIVATENTNAHME, taxRate, ...privat, ...mitOriginal(original?.private), ...verweis });
   }
   return result;
 }
@@ -107,8 +107,9 @@ export function einzigeKontierung<Z extends { category: string | null }>(
 const PROZENTE: Prozent[] = Array.from({ length: 100 }, (_, i) => i + 1);
 
 /**
- * Der Privatanteil in Prozent, aus dem diese Positionen entstanden sein können (positionenAusSaetzen), für die Ansicht
- * in der früheren Form: 0 ohne Entnahme, null, wenn keine Prozentzahl genau diese Positionen ergibt oder ein Satz mehr
+ * Der Privatanteil in Prozent, aus dem diese Positionen entstanden sein können (positionenAusSaetzen, vom Brutto oder mit
+ * der früheren Rundung von Netto und Steuer je für sich, siehe oben), für die Ansicht in der früheren Form: 0 ohne
+ * Entnahme, null, wenn keine Prozentzahl genau diese Positionen ergibt oder ein Satz mehr
  * als eine betriebliche Position oder Entnahme hat. Die Kontierung prüft einzigeKontierung. Ergeben mehrere Sätze
  * dieselben Positionen (kleine Beträge), gilt der erste aus `vorschlag`, etwa die Vorgabe der Firmendaten.
  */
@@ -128,9 +129,10 @@ export function privatanteilDerPositionen(
   const passt = (prozent: Prozent) =>
     je.every(({ betrieb: [b], entnahme: [e] }) => {
       const privat = e ?? { net: 0, tax: 0 };
-      const netto = belegAnteile(b!.net + privat.net, prozent);
-      const steuer = belegAnteile(b!.tax + privat.tax, prozent);
-      return netto.private === privat.net && steuer.private === privat.tax;
+      const ganz = { net: b!.net + privat.net, tax: b!.tax + privat.tax };
+      const brutto = bruttoAnteile(ganz, prozent).private;
+      const frueher = { net: belegAnteile(ganz.net, prozent).private, tax: belegAnteile(ganz.tax, prozent).private };
+      return [brutto, frueher].some((teil) => teil.net === privat.net && teil.tax === privat.tax);
     });
   return [...vorschlag, ...PROZENTE].find(passt) ?? null;
 }

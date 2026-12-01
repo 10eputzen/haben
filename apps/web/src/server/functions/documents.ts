@@ -104,6 +104,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
     const { cancellation, reentryId } = await documentCancellation(data);
     return {
       document,
+      // Der Prozentsatz steht am Beleg selbst (Altbestand), nicht aus den Positionen abgeleitet; die Vorschau rechnet ihn wie gebucht
+      privatanteilAmBeleg: result.document.privateShare !== 0,
       cancellation,
       reentryId,
       // Buchung des Belegs, Freigabe der Vorsteuer (#693) und Storno im Journal (#1855)

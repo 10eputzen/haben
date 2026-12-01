@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { belegPrivat, betrieblichNetto, betrieblichSteuer, hatEntnahme, type Anteilszeile } from "./beleg-anteile.ts";
-import { belegAnteile, betrieblicherAnteil, hatPrivatanteil, privaterAnteil } from "./beleg-anteile.ts";
+import { belegAnteile, betrieblicherAnteil, bruttoAnteile, hatPrivatanteil, privaterAnteil } from "./beleg-anteile.ts";
+import { roundHalfAwayFromZero } from "./money.ts";
 
 describe("Anteile eines Belegs", () => {
   it("teilt centgenau in betrieblich und privat, gerundet wie beim Buchen", () => {
@@ -78,5 +79,50 @@ describe("Anteile eines Belegs", () => {
     expect(hatPrivatanteil(0, [])).toBe(false);
     expect(hatPrivatanteil(0, [{ category: "telefon", taxRate: 1900, net: 100, tax: 19 }])).toBe(false);
     expect(hatPrivatanteil(0, [{ category: "privatentnahme", taxRate: 1900, net: 100, tax: 19 }])).toBe(true);
+  });
+});
+
+describe("bruttoAnteile: Privatanteil vom Brutto (Regel der Steuerberatung, #1975)", () => {
+  it("rundet den Anteil am Brutto und den Anteil an der Steuer, das Netto der Entnahme ist der Rest", () => {
+    // 34,99 € brutto zu 40 % = 13,996 € → 14,00 €; 5,59 € Steuer zu 40 % = 2,236 € → 2,24 €; netto 11,76 €
+    expect(bruttoAnteile({ net: 2_940, tax: 559 }, 40)).toEqual({ business: { net: 1_764, tax: 335 }, private: { net: 1_176, tax: 224 } });
+    // 7 %: 1,53 € brutto zu 25 % = 0,3825 € → 0,38 €; 0,10 € Steuer zu 25 % = 2,5 ct → 3 ct; netto 0,35 €. Aus dem Brutto
+    // herausgerechnet (0,38 € / 1,07) wären es 2 ct Steuer; Haben teilt die Vorsteuer (§ 15 Abs. 4 UStG)
+    expect(bruttoAnteile({ net: 143, tax: 10 }, 25)).toEqual({ business: { net: 108, tax: 7 }, private: { net: 35, tax: 3 } });
+  });
+
+  it("lässt die Vorsteuer wie bei Netto und Steuer je für sich gerundet; nur das Netto der Entnahme folgt dem Brutto", () => {
+    for (let net = 0; net <= 120; net++) {
+      for (let tax = 0; tax <= 25; tax++) {
+        for (const prozent of [1, 10, 25, 33, 40, 50, 67, 75, 99]) {
+          const { business, private: privat } = bruttoAnteile({ net, tax }, prozent);
+          expect(privat.tax).toBe(belegAnteile(tax, prozent).private);
+          expect(privat.net + privat.tax).toBe(roundHalfAwayFromZero(((net + tax) * prozent) / 100));
+          expect(Math.abs(privat.net - belegAnteile(net, prozent).private)).toBeLessThanOrEqual(1);
+          expect(business.net).toBeGreaterThanOrEqual(0);
+          expect(privat.net).toBeGreaterThanOrEqual(0);
+        }
+      }
+    }
+  });
+
+  it("0 % und 100 % lassen nichts übrig", () => {
+    expect(bruttoAnteile({ net: 1_000, tax: 190 }, 0)).toEqual({ business: { net: 1_000, tax: 190 }, private: { net: 0, tax: 0 } });
+    expect(bruttoAnteile({ net: 1_000, tax: 190 }, 100)).toEqual({ business: { net: 0, tax: 0 }, private: { net: 1_000, tax: 190 } });
+  });
+
+  it("ohne Steuer (Fremdwährung ohne Kurs, 0 %) teilt es nur das Netto", () => {
+    expect(bruttoAnteile({ net: 2_001, tax: 0 }, 50)).toEqual({ business: { net: 1_000, tax: 0 }, private: { net: 1_001, tax: 0 } });
+  });
+
+  it("hängt nicht am Steuersatz: passt die Steuer laut Rechnung nicht zum Satz, teilt es sie trotzdem", () => {
+    // 101,00 € brutto mit nur 1,00 € Steuer zu 50 %: 50,50 € privat, davon 0,50 € Steuer
+    expect(bruttoAnteile({ net: 10_000, tax: 100 }, 50)).toEqual({ business: { net: 5_000, tax: 50 }, private: { net: 5_000, tax: 50 } });
+  });
+
+  it("spiegelt eine Gutschrift und teilt Netto und Steuer mit verschiedenen Vorzeichen je für sich", () => {
+    expect(bruttoAnteile({ net: -2_940, tax: -559 }, 40)).toEqual({ business: { net: -1_764, tax: -335 }, private: { net: -1_176, tax: -224 } });
+    expect(bruttoAnteile({ net: -1, tax: 0 }, 25)).toEqual({ business: { net: -1, tax: 0 }, private: { net: 0, tax: 0 } });
+    expect(bruttoAnteile({ net: 100, tax: -19 }, 25)).toEqual({ business: { net: 75, tax: -14 }, private: { net: 25, tax: -5 } });
   });
 });

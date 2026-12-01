@@ -118,9 +118,22 @@ export function useDocumentFields(doc: Detail["document"], issues: Detail["issue
 
 export type DocumentFields = ReturnType<typeof useDocumentFields>;
 
+/**
+ * Die Zeilen der Aufteilung, wie der Beleg sie gespeichert hat. Eine Entnahme trägt ihre Steuer und die Steuer ihres Satzes
+ * mit: Sie behält ihre Steuer beim Speichern nur, solange die Steuer des Satzes im Formular dieselbe bleibt
+ * (gespeicherteSteuer in DocumentSplits.tsx, #1975); rechnet calculateInitialTax sie neu, verteilt Haben wieder nach Netto.
+ * In Fremdwährung geht keine Steuer mit.
+ */
+export function aufteilungAusDetail({ document: doc, amounts, splits }: Pick<Detail, "document" | "amounts" | "splits">): SplitRowState[] {
+  const satzSteuer = (taxRate: number) => (doc.currency === "EUR" ? (amounts.find((a) => a.taxRate === taxRate)?.tax ?? null) : null);
+  return splits.map((s) =>
+    splitRow(s.category as ExpenseCategory, s.taxRate as Rate, formatDecimal(s.net), s.ownAccountId ?? "", s.description ?? "", s.tax, satzSteuer(s.taxRate)),
+  );
+}
+
 /** Betragszeilen, Aufteilung und ob etwas ungespeichert ist */
 export function useDocumentRows(data: Detail, calculateInitialTax: boolean) {
-  const { document: doc, amounts, splits } = data;
+  const { document: doc, amounts } = data;
   // Bei Fremdwährung stehen in den Zeilen die Beträge laut Beleg; Euro rechnet Haben mit dem Kurs aus
   const [rows, setRows] = useState<AmountState[]>(() =>
     (amounts.length > 0 ? amounts : [{ taxRate: 1900, net: 0, tax: 0, originalNet: null, originalTax: null, vorsteuerAnteil: null }]).map((a) => {
@@ -133,9 +146,7 @@ export function useDocumentRows(data: Detail, calculateInitialTax: boolean) {
     }),
   );
   // Aufteilung auf mehrere Kategorien (#271); leer = die Kategorie gilt für den ganzen Beleg
-  const [splitRows, setSplitRows] = useState<SplitRowState[]>(() =>
-    splits.map((s) => splitRow(s.category as ExpenseCategory, s.taxRate as Rate, formatDecimal(s.net), s.ownAccountId ?? "", s.description ?? "")),
-  );
+  const [splitRows, setSplitRows] = useState<SplitRowState[]>(() => aufteilungAusDetail(data));
   const splitting = splitRows.length > 0;
   const [dirty, setDirty] = useState(
     () => calculateInitialTax && amounts.some((a, index) => parseEuro(rows[index]!.tax) !== (doc.currency === "EUR" ? a.tax : (a.originalTax ?? 0))),

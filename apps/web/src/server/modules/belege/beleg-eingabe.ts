@@ -6,8 +6,10 @@ import {
   type BasisPoints,
   type Cents,
   type ExpenseCategory,
+  PRIVATENTNAHME,
   type Prozent,
 } from "@haben/core";
+import { UserError } from "../../errors.ts";
 import { einzigePosition, ohnePlatz, positionenAusBeleg, type Belegposition, type NeuePosition } from "./positionen.ts";
 import type { SplitInput } from "./splits.ts";
 
@@ -19,7 +21,7 @@ import type { SplitInput } from "./splits.ts";
  *   Steuer je Satz bleibt laut Rechnung korrigierbar (§ 14 Abs. 4 Nr. 8 UStG) und steht dann in `amounts`.
  * - `splits`: die Aufteilung des bisherigen Formulars, mit Beträgen je Satz daneben.
  * - sonst Kategorie, eigenes Konto und Privatanteil am Beleg mit Beträgen je Satz (bisheriges Formular, Übergang). Daraus
- *   wird je Satz eine Position und für den Privatanteil eine Entnahme, gerundet wie bisher gebucht (positionenAusBeleg).
+ *   wird je Satz eine Position und für den Privatanteil eine Entnahme, vom Brutto gerundet (positionenAusBeleg).
  *
  * Kategorie, eigenes Konto und Privatanteil am Beleg speichert Haben danach nicht mehr; für das bisherige Formular stellt
  * `formularansicht` die Positionen wieder in dieser Form dar, solange sie sich so darstellen lassen.
@@ -83,10 +85,19 @@ function inEuro<P extends { taxRate: BasisPoints; net: Cents }>(positionen: read
   return result;
 }
 
-/** Positionen mit Euro-Netto: die Steuer des Satzes verteilt allocateSplitTax nach Netto (#1976) */
-function mitSteuer(positionen: readonly Omit<NeuePosition, "tax">[], euro: readonly { taxRate: BasisPoints; net: Cents; tax: Cents }[]): NeuePosition[] {
+/**
+ * Positionen mit Euro-Netto: die Steuer des Satzes verteilt allocateSplitTax nach Netto (#1976). Eine Entnahme mit eigener
+ * Steuer (`tax`, vom Brutto abgespalten, #1975) behält sie, der Betrieb trägt den Rest.
+ */
+function mitSteuer(
+  positionen: readonly (Omit<NeuePosition, "tax"> & { tax?: Cents | null })[],
+  euro: readonly { taxRate: BasisPoints; net: Cents; tax: Cents }[],
+): NeuePosition[] {
+  if (positionen.some((p) => p.tax != null && p.category !== PRIVATENTNAHME)) {
+    throw new UserError("Eine eigene Steuer gibt es nur an einer Privatentnahme; die Steuer der übrigen Positionen verteilt Haben.");
+  }
   const verteilt = allocateSplitTax(
-    positionen.map((p) => ({ category: p.category as ExpenseCategory, taxRate: p.taxRate, net: p.net })),
+    positionen.map((p) => ({ category: p.category as ExpenseCategory, taxRate: p.taxRate, net: p.net, ...(p.tax != null ? { tax: p.tax } : {}) })),
     euro.map(({ taxRate, net, tax }) => ({ taxRate, net, tax })),
   );
   return positionen.map((p, i) => ({ ...p, tax: verteilt[i]!.tax }));
@@ -102,6 +113,8 @@ export function positionenDerEingabe(eingabe: Kontierungseingabe, euro: readonly
         ownAccountId: p.ownAccountId,
         taxRate: p.taxRate,
         net: netto[i]!,
+        // In Fremdwährung steht die Steuer der Entnahme erst mit dem Kurs fest; bis dahin zählt ihr Netto
+        tax: fremd(eingabe) ? null : p.tax,
         description: p.description,
         originalNet: fremd(eingabe) ? p.net : null,
         parentId: p.parentId,
@@ -143,7 +156,7 @@ export function bisherigeForm(
 
 /**
  * Positionen eines offenen Belegs nach einem neuen Kurs (applyPublishedRates): in der bisherigen Form neu aus den Euro-
- * Beträgen, gerundet wie bisher gebucht; sonst je Satz nach dem Netto laut Beleg verteilt.
+ * Beträgen, der Privatanteil vom Brutto gerundet; sonst je Satz nach dem Netto laut Beleg verteilt.
  */
 export function positionenZumKurs(positionen: readonly Belegposition[], euro: readonly Satzzeile[]): NeuePosition[] {
   const form = bisherigeForm(positionen, true);

@@ -13,6 +13,29 @@ describe("Aufteilung im Belegformular (#1975)", () => {
   it("eine neue Zeile hat keine Beschreibung", () => {
     expect(parseSplitRows([splitRow("buero", 700, "10,00")])?.map((z) => z.description)).toEqual([""]);
   });
+
+  it("eine gespeicherte Entnahme behält beim Speichern ihre Steuer, solange Satz und Netto bleiben (#1975)", () => {
+    // 25 % von 11,92 € brutto: 2,98 € Entnahme mit 0,48 € Steuer (Anteil an der Steuer). Nach Netto verteilt wären es
+    // 1,90 € × 2,50 / 10,02 = 0,47 €; ohne die Steuer verschöbe das bloße Speichern die Vorsteuer um einen Cent
+    const satz = [{ taxRate: 1900, tax: 190 }];
+    const telefon = splitRow("telefon", 1900, "7,52", "", "Telefon", 142, 190);
+    const entnahme = splitRow("privatentnahme", 1900, "2,50", "", "", 48, 190);
+    expect(parseSplitRows([telefon, entnahme], satz)?.map((z) => z.tax)).toEqual([null, 48]);
+    // Geändertes Netto oder anderer Satz: Haben verteilt die Steuer wieder nach Netto
+    expect(parseSplitRows([telefon, { ...entnahme, net: "2,60" }], satz)?.[1]?.tax).toBeNull();
+    expect(parseSplitRows([telefon, { ...entnahme, taxRate: 700 }], satz)?.[1]?.tax).toBeNull();
+    expect(parseSplitRows([telefon, { ...entnahme, category: "telefon" }], satz)?.[1]?.tax).toBeNull();
+  });
+
+  it("die Steuer der Entnahme folgt einer korrigierten Steuer des Satzes (#1975)", () => {
+    // Telefon 29,40 € + 5,59 €, 40 % privat: Entnahme 11,76 € mit 2,24 €. Wird die Steuer des Satzes auf 6,00 €
+    // korrigiert, darf die Entnahme nicht bei 2,24 € bleiben; sonst landete der ganze Unterschied in der Vorsteuer
+    const telefon = splitRow("telefon", 1900, "17,64", "", "", 335, 559);
+    const entnahme = splitRow("privatentnahme", 1900, "11,76", "", "", 224, 559);
+    expect(parseSplitRows([telefon, entnahme], [{ taxRate: 1900, tax: 600 }])?.[1]?.tax).toBeNull();
+    // Ohne die Beträge des Belegs geht keine feste Steuer mit
+    expect(parseSplitRows([telefon, entnahme])?.[1]?.tax).toBeNull();
+  });
 });
 
 describe("Entfernen in der Aufteilung (#2199)", () => {
@@ -60,5 +83,26 @@ describe("+ Zeile bei der Höchstzahl (#2233)", () => {
   it("darunter steht der Knopf, ohne den Satz", () => {
     expect(html(49)).toContain(">+ Zeile</button>");
     expect(html(49)).not.toContain("Höchstens 50 Zeilen.");
+  });
+});
+
+describe("Vorschau der Aufteilung mit gespeicherter Entnahme (#1975)", () => {
+  it("zeigt die Steuer, die beim Speichern mitgeht, nicht die nach Netto", () => {
+    // 25 % von 11,92 €: Entnahme 2,50 € mit 0,48 €; nach Netto verteilt wären es 0,47 €
+    const html = renderToStaticMarkup(
+      createElement(DocumentSplits, {
+        rows: [splitRow("telefon", 1900, "7,52", "", "", 142, 190), splitRow("privatentnahme", 1900, "2,50", "", "", 48, 190)],
+        amounts: [{ taxRate: 1900, net: 1_002, tax: 190 }],
+        categories: [
+          { value: "telefon", label: "Telefon" },
+          { value: "privatentnahme", label: "Privatentnahme" },
+        ],
+        disabled: false,
+        onChange: () => undefined,
+        onDissolve: () => undefined,
+      }),
+    );
+    expect(html).toContain("0,48");
+    expect(html).not.toContain("0,47");
   });
 });

@@ -1,0 +1,81 @@
+---
+title: "Entscheidung: Rundung des Privatanteils"
+description: >-
+  Entscheidung zu #1975: Der Privatanteil ist der kaufmännisch gerundete Anteil am Brutto, seine Steuer der kaufmännisch
+  gerundete Anteil an der Steuer, sein Netto der Rest. Über den Prozentsatz bleiben Vorsteuer und Kz 66 wie bisher.
+---
+
+# Entscheidung: Rundung des Privatanteils
+
+**Status:** umgesetzt, Entscheidung des Maintainers vom 30.11.2026 nach Vorgabe der Steuerberatung.
+**Bezug:** [Belege aus Positionen](belege-positionen.md), [Position gehört zu einer Position](positionen-parent-id.md), [Belege: Privatanteil](../belege.md#privatanteil), [#1975](https://github.com/Speicherstadt/haben/issues/1975).
+
+**Anlass:** In der neuen Belegansicht ergab ein Telefonvertrag mit 34,99 € brutto und 40 % Privatanteil eine Entnahme von 13,99 € statt 14,00 €. Beim Abspalten teilte Haben nur das Netto der Position und verteilte die Steuer des ganzen Satzes nach Netto. Über den Prozentsatz rundete Haben Netto und Steuer je für sich; ihre Summe kann einen Cent neben dem gerundeten Anteil am Brutto liegen. Die Steuerberatung, die der Maintainer gefragt hat, rechnet den Privatanteil vom Brutto der Position und rundet kaufmännisch; der Betrieb behält den Rest.
+
+**Entscheidung (Weg B2):**
+
+- **Brutto der Entnahme** = kaufmännisch gerundeter Anteil am Brutto der Position (oder des Satzes).
+- **Steuer der Entnahme** = kaufmännisch gerundeter Anteil an der Steuer der Position.
+- **Netto der Entnahme** = Brutto minus Steuer.
+- **Betrieblich** ist jeweils der Rest; abziehbar ist die Steuer laut Rechnung minus die Steuer der Entnahme.
+- Beide Wege rechnen so: der Prozentsatz je Satz (`positionenAusSaetzen`, `positionenAusZeilen`) und das Abspalten einer Position (`privatanteilAbspalten`). Die Regel steht einmal in `bruttoAnteile` (`packages/core/src/beleg-anteile.ts`).
+- Beim Abspalten trägt die Entnahme ihre Steuer mit, und `allocateSplitTax` lässt sie ihr. Passt sie nicht mehr zur Steuer des Satzes (anderes Vorzeichen, mehr als der Satz) oder hat der Rest keine betriebliche Position, verteilt Haben wieder nach Netto.
+- Netto und Steuer mit verschiedenen Vorzeichen teilt Haben weiter je für sich; gemischte Vorzeichen in einem Satz mit Entnahme bleiben abgewiesen.
+- **Festgeschriebene Belege rechnen unverändert.** Ein Beleg mit Prozentsatz am Beleg bucht weiter mit Netto und Steuer je für sich gerundet (`documentPosting`); gespeicherte Positionen offener Belege rechnet Haben nicht neu, außer wenn der Kurs eines Belegs in Fremdwährung kommt (`positionenZumKurs`). `privatanteilDerPositionen` erkennt beide Rundungen, damit das bisherige Formular den Prozentsatz weiter anzeigt.
+
+**Die drei Wege:**
+
+| Weg | Brutto der Entnahme | Steuer der Entnahme | Netto der Entnahme |
+| --- | --- | --- | --- |
+| A (bisher, über den Prozentsatz) | Summe aus Netto und Steuer | round(Steuer × p) | round(Netto × p) |
+| B1 | round(Brutto × p) | Brutto − round(Brutto / (1 + Satz)) | round(Brutto / (1 + Satz)) |
+| B2 (gewählt) | round(Brutto × p) | round(Steuer × p) | Brutto − Steuer |
+
+Beispiele (p = Privatanteil):
+
+| Fall | A | B1 | B2 |
+| --- | --- | --- | --- |
+| Telefon 34,99 € zu 19 % (29,40 € + 5,59 €) zu 40 % | 14,00 € (11,76 € + 2,24 €), abziehbar 3,35 € | wie B2 | 14,00 € (11,76 € + 2,24 €), abziehbar 3,35 € |
+| 11,92 € zu 19 % (10,02 € + 1,90 €) zu 25 % | 2,99 € (2,51 € + 0,48 €) | 2,98 € (2,50 € + 0,48 €) | 2,98 € (2,50 € + 0,48 €) |
+| 1,53 € zu 7 % (1,43 € + 0,10 €) zu 25 % | 0,39 € (0,36 € + 0,03 €), abziehbar 0,07 € | 0,38 € (0,36 € + 0,02 €), abziehbar 0,08 € | 0,38 € (0,35 € + 0,03 €), abziehbar 0,07 € |
+
+Der Beleg aus dem Anlass hat 38,57 € netto und 7,33 € Steuer bei 19 %; die Positionen sind Telefon 34,99 €, Internet 9,90 € und Telefon 1,01 € brutto. Bisher spaltete Haben 11,76 € Netto ab und gab der Entnahme 2,23 € der Steuer des Satzes (7,33 € × 11,76 / 38,57); das ergab 13,99 € und 5,10 € Vorsteuer. Mit B2 bekommt die Entnahme 2,24 € aus der Steuer ihrer Position, 14,00 € brutto, und abziehbar bleiben 7,33 € − 2,24 € = 5,09 € (Kz 66). Für die Telefonposition allein sind es 5,59 € − 2,24 € = 3,35 €.
+
+**Warum B2:**
+
+- [§ 15 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html) teilt die Vorsteuer („der Teil der jeweiligen Vorsteuerbeträge“), nicht das Brutto, und lässt eine sachgerechte Schätzung zu. B2 teilt die Steuer laut Rechnung. B1 rechnet die Steuer aus dem gerundeten Brutto neu und passt am wenigsten dazu.
+- Seit UStAE 15.16 Abs. 4 (BMF-Schreiben vom 29.10.2026) gelten die Grundsätze des § 15 Abs. 4 sinngemäß („analog“) auch für die teilweise nichtunternehmerische Nutzung, also für den Privatanteil. Bei Telefon und Internet wird aufgeteilt; voller Abzug mit Wertabgabe gilt nur für Geräte (UStAE 3.4 Abs. 4, 15.2c Abs. 2 Satz 1 Nr. 1).
+- Das Brutto der Entnahme ist das der Steuerberatung.
+- Über den Prozentsatz bleiben Vorsteuer und Kz 66 wie bei A; nur das Netto der Entnahme verschiebt sich um höchstens einen Cent.
+
+**Was die Quellen nicht hergeben:**
+
+- **Keine Rundungsregel für den Betrag.** Gesetz und UStAE regeln, wovon gerechnet wird, nicht den Cent. Gerundet wird dort nur der Prozentsatz, zugunsten des Abzugs: auf zwei Nachkommastellen aufgerundet (UStAE 15.17 Abs. 3 Satz 6), beim Gesamtumsatzschlüssel auf volle Punkte (15.17 Abs. 3a Satz 7). Die kaufmännische Rundung des UStAE 14.5 Abs. 20 gilt für den Steuerbetrag einer Rechnung; auf die Aufteilung lässt sie sich nur sinngemäß übertragen. Haben rundet kaufmännisch.
+- **Keine Bagatellgrenze.** Für Rundungsdifferenzen bei der Aufteilung fand sich keine Grenze in UStG, UStDV, UStAE, BFH- oder EuGH-Rechtsprechung. Nach EuGH C-488/07 (Royal Bank of Scotland, Rn. 25 und 27) ist Rundung Sache der Mitgliedstaaten, die Neutralität und Verhältnismäßigkeit wahren müssen. B2 braucht keine Grenze: Die Steuer wird nach einer festen Regel aus der Vorsteuer laut Rechnung geteilt.
+- **DATEV** wendet den Faktor 2 auf das Netto der Grundbuchung an und weist nur darauf hin, dass Rundungsdifferenzen entstehen können ([Dok.-Nr. 1004241](https://help-center.apps.datev.de/documents/1004241), Abschnitte 2.1 und 3.2; [1004323](https://help-center.apps.datev.de/documents/1004323) sagt zur Rundung nichts). Das liegt näher an B1. Im Beispiel ergibt das Faktor-2-Konto mit 47,6 % auf 29,40 € ein Brutto von 13,99 €; mit kaufmännischer Rundung wären das 2,23 € Steuer. Haben exportiert Beträge, keinen Faktor; der Export ist davon nicht berührt.
+- Einkommensteuerlich ist der Privatanteil brutto anzusetzen (§ 12 Nr. 1 und 3, § 9b Abs. 1 EStG); für A, B1 oder B2 folgt daraus nichts.
+
+**Folgen:**
+
+- Neue Entnahmen über den Prozentsatz (bisheriges Formular, Vorgabe der Firmendaten, KI-Auslesung, Dauerbelege mit Prozentsatz, Neuerfassung eines stornierten Belegs mit Prozentsatz, Kurs eines Belegs in Fremdwährung) haben ein um höchstens einen Cent anderes Netto als bisher. Speichert jemand einen offenen Beleg im bisherigen Formular neu, gilt die neue Rundung; Aufwand und Entnahmekonto können sich um einen Cent verschieben, Vorsteuer und Kz 66 nicht.
+- Beim Abspalten einer Position kann die Vorsteuer des Belegs einen Cent von der bisherigen Verteilung nach Netto abweichen (im Beispiel 5,09 € statt 5,10 €). Wer abspaltet, muss die Steuer der Entnahme mitschicken (`tax` an der Position `privatentnahme`); ohne sie verteilt Haben wie bisher nach Netto. Heute ruft nur ein Test `privatanteilAbspalten` auf; die geplante Belegansicht (#1975) soll es nutzen. Das bisherige Aufteilungsformular schickt bei einem Beleg in Euro die gespeicherte Steuer einer Entnahme mit, solange Kategorie, Satz und Netto der Zeile und die Steuer des Satzes bleiben, damit bloßes Speichern nichts verschiebt.
+- Die Steuer der betrieblichen Positionen eines Satzes verteilt `allocateSplitTax` weiter nach Netto (#1976); eine Position behält also nicht zwingend ihre Steuer laut Abspalten minus Entnahme, wenn ein Satz mehrere betriebliche Positionen hat. Maßgeblich ist die Steuer je Satz.
+- Die Migration `0352_belege_positionen.sql` hat offene Belege mit der Rundung A überführt; sie bleibt, wie sie ist.
+
+**Offen:**
+
+- Die konsolidierte Fassung des UStAE vom 13.11.2026 wurde nicht geöffnet; geprüft wurde über die Änderungsschreiben seit dem Stand vom 9.4.2026. Das BMF-Schreiben vom 9.4.2026 mit dem Aktenzeichen S 7104 ist nicht gelesen.
+- Wie DATEV beim Faktor 2 intern rundet, ist nicht dokumentiert.
+- EuGH C-484/06 (Koninklijke Ahold) ist nur über C-488/07 Rn. 25 und 27 geprüft, nicht im Volltext.
+- Erkannte Belegzeilen in Fremdwährung mit Privatanteil: Kommt der Kurs später, verteilt Haben das Euro-Netto nach dem Netto laut Beleg und die Steuer nach Netto, nicht nach B2. Das war mit A schon so; Netto und Steuer der Entnahme können dann einen Cent von dem abweichen, was derselbe Beleg mit Kurs beim Auslesen ergibt.
+- Ein Privatanteil, den jemand als Betrag statt als Prozentsatz eingibt, hat p = Betrag / Brutto ohne Zwischenrundung. Leitet Haben p später aus einem Aufteilungsschlüssel ab, wäre er nach UStAE 15.17 Abs. 3 Satz 6 auf zwei Nachkommastellen aufzurunden.
+
+**Quellen:**
+
+- [§ 15 UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html)
+- [UStAE beim BMF](https://www.bundesfinanzministerium.de/Web/DE/Themen/Steuern/Steuerarten/Umsatzsteuer/Umsatzsteuer_Anwendungserlass/umsatzsteuer_anwendungserlass.html): 3.4 Abs. 4, 14.5 Abs. 20, 15.2c Abs. 2, 15.4 Abs. 1 und 3, 15.16 Abs. 4, 15.17 Abs. 3 und 3a
+- [BMF-Schreiben vom 29.10.2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2026-10-29-vorsteuerabzug-leistung-insolvenzverwalter.pdf?__blob=publicationFile) (UStAE 15.16 Abs. 4 neu)
+- [BMF-Schreiben vom 15.10.2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2026-10-15-obligatorische-elektronische-rechnung.pdf?__blob=publicationFile&v=2) (14.5 Abs. 20 unberührt)
+- [EuGH, 18.12.2008, C-488/07](https://lexetius.com/2008,3487), Rn. 25 und 27
+- [BFH, 15.04.2010, V R 11/09](https://www.bundesfinanzhof.de/en/entscheidungen/entscheidungen-online/decision-detail/STRE201050514/) (Rundungsdifferenz von 0,07 €: unter 1 € wie eine Nullfestsetzung, weil nicht erhoben wird; Verfahrensrecht, keine Grenze für die Aufteilung)
+- DATEV-Hilfe [1004241](https://help-center.apps.datev.de/documents/1004241) und [1004323](https://help-center.apps.datev.de/documents/1004323)

@@ -1,6 +1,7 @@
 import {
   allocateSplitTax,
   belegAnteile,
+  bruttoAnteile,
   belegPrivat,
   distribute,
   einzigeKontierung,
@@ -249,9 +250,9 @@ function abziehen(betraege: Cents[], indizes: readonly number[], abzug: Cents): 
  * Positionen aus erkannten Belegzeilen (#1975): Jede Zeile wird eine betriebliche Position mit ihrer Beschreibung. Die
  * Steuer des Satzes verteilt allocateSplitTax nach Netto auf die Zeilen, damit sie zusammen genau die Steuer des Belegs
  * ergibt. Bei Fremdwährung tragen die Zeilen das Netto laut Beleg (originalNet), das Euro-Netto des Satzes wird danach
- * verteilt. Ein Privatanteil aus den Firmendaten wird je Satz aus der Summe gerechnet, wie am Beleg selbst
- * (belegAnteile: privat gerundet, betrieblich der Rest), nach Netto bzw. Steuer von den Zeilen abgezogen und je Satz zu
- * einer Entnahmezeile zusammengefasst, bei Fremdwährung auch das Netto laut Beleg. So bleiben bei einer Zeile je Satz
+ * verteilt. Ein Privatanteil aus den Firmendaten wird je Satz aus der Summe gerechnet, wie in positionenAusSaetzen
+ * (bruttoAnteile), nach Netto bzw. Steuer von den Zeilen abgezogen und je Satz zu einer Entnahmezeile zusammengefasst,
+ * bei Fremdwährung auch das Netto laut Beleg. So bleiben bei einer Zeile je Satz
  * genau die Beträge von positionenAusBeleg; die Entnahmen stehen hier aber am Ende statt hinter ihrer Position. Die
  * Summe bleibt die des Belegs, und je Satz steht höchstens eine Entnahme, wie es die Gegenrichtung
  * (privatanteilDerPositionen) erwartet. Hat der Satz nur eine Zeile, gehört die Entnahme zu ihr (`parentId`).
@@ -273,8 +274,7 @@ export function positionenAusZeilen(
   for (const [taxRate, indizes] of indizesJeSatz(zeilen)) {
     const summe = (betraege: readonly Cents[]) => indizes.reduce((s, i) => s + betraege[i]!, 0);
     const privat = {
-      net: belegAnteile(summe(netto), beleg.privateShare).private,
-      tax: belegAnteile(summe(steuer), beleg.privateShare).private,
+      ...bruttoAnteile({ net: summe(netto), tax: summe(steuer) }, beleg.privateShare).private,
       originalNet: beleg.fremd ? belegAnteile(summe(original), beleg.privateShare).private : null,
     };
     if (privat.net === 0 && privat.tax === 0 && (privat.originalNet ?? 0) === 0) continue;

@@ -1,4 +1,4 @@
-import { belegAnteile } from "./beleg-anteile.ts";
+import { bruttoAnteile } from "./beleg-anteile.ts";
 import type { InvoiceTotals } from "./invoice.ts";
 import { formatEuro, roundHalfAwayFromZero, type BasisPoints, type Cents, type Prozent } from "./money.ts";
 import {
@@ -28,16 +28,17 @@ import { abziehbareSteuer, buchungsAnteil } from "./vorsteuerabzug.ts";
  *
  * Maßgeblich bleiben die Beträge des Belegs je Steuersatz (document_amounts): Die Vorsteuer steht auf der Rechnung und
  * wird wie bisher nicht nachgerechnet. Die Zeilen tragen Kategorie, Steuersatz und Netto; ihr Netto muss je Satz genau
- * das Netto des Belegs ergeben. Die Vorsteuer eines Satzes teilt Haben zuerst nach Netto zwischen Betrieb und Entnahme
- * und dann innerhalb jeder Gruppe auf ihre Zeilen, damit der abziehbare Teil nicht davon abhängt, an welcher Stelle die
- * Entnahme steht (#1976). Gewichtet wird mit dem vorzeichenbehafteten Netto; eine Gutschrift ergibt gespiegelte Anteile.
- * So ergeben die Zeilen je Satz exakt Netto und Vorsteuer des Belegs.
+ * das Netto des Belegs ergeben. Die Vorsteuer eines Satzes teilt Haben zuerst zwischen Betrieb und Entnahme und dann
+ * innerhalb jeder Gruppe auf ihre Zeilen, damit der abziehbare Teil nicht davon abhängt, an welcher Stelle die Entnahme
+ * steht (#1976). Eine vom Brutto abgespaltene Entnahme bringt ihre Steuer mit (#1975), sonst zählt das Netto. Gewichtet
+ * wird mit dem vorzeichenbehafteten Netto; eine Gutschrift ergibt gespiegelte Anteile. So ergeben die Zeilen je Satz exakt
+ * Netto und Vorsteuer des Belegs.
  */
 
 /**
  * Eine Kontierungszeile, wie sie eingegeben wird. Zur Entnahme gehört eine Zeile über ihre Kategorie privatentnahme
- * (#1976): Ihr Anteil an der Steuer des Satzes ist dann nicht abziehbar, die Steuer des Satzes wird zuerst nach Netto
- * zwischen Betrieb und Entnahme geteilt, nicht über alle Zeilen hinweg.
+ * (#1976): Ihr Anteil an der Steuer des Satzes ist dann nicht abziehbar, die Steuer des Satzes wird zuerst zwischen
+ * Betrieb und Entnahme geteilt, nicht über alle Zeilen hinweg.
  */
 export interface DocumentSplitLine {
   category: ExpenseCategory;
@@ -45,6 +46,12 @@ export interface DocumentSplitLine {
   account?: string;
   taxRate: BasisPoints;
   net: Cents;
+  /**
+   * Zählt nur an einer Entnahme: ihr Anteil an der Steuer ihrer Position (privatanteilAbspalten), den allocateSplitTax ihr
+   * lässt. Ohne Angabe und wenn sie nicht zur Steuer des Satzes passt, verteilt allocateSplitTax nach Netto; an den
+   * übrigen Zeilen verteilt es die Steuer immer neu.
+   */
+  tax?: Cents;
 }
 
 /** Kontierungszeile mit ihrem Anteil an der Vorsteuer des Satzes */
@@ -69,10 +76,33 @@ function gemischteVorzeichen(nettos: readonly Cents[]): boolean {
 
 const istEntnahmezeile = (line: DocumentSplitLine) => istPrivatentnahme(line.category);
 
+/** Liegt `teil` zwischen 0 und `ganz`, mit demselben Vorzeichen? */
+const innerhalb = (teil: Cents, ganz: Cents) => teil === 0 || (Math.sign(teil) === Math.sign(ganz) && Math.abs(teil) <= Math.abs(ganz));
+
 /**
- * Verteilt die Vorsteuer je Satz auf die Zeilen: zuerst nach Netto zwischen Betrieb und Entnahme, dann innerhalb jeder
- * Gruppe anteilig nach Netto. So hängt der abziehbare Teil nicht davon ab, wo die Entnahme steht, und übersteigt nie die
- * Steuer des Belegs (#1976); die Summe je Satz bleibt exakt die Steuer des Belegs. Stimmt das Netto der Zeilen (noch)
+ * Die Steuer der Entnahmen eines Satzes. Eine Entnahme mit eigener Steuer (abgespalten vom Brutto, privatanteilAbspalten)
+ * behält sie (`fest`); für die übrigen (`frei`) gilt ihr kaufmännisch gerundeter Anteil nach Netto. Der Betrieb trägt den
+ * Rest der Steuer des Satzes. Passen die eigenen Steuern nicht zu ihr (anderes Vorzeichen, zusammen mehr als die Steuer
+ * des Satzes, etwa nach einer geänderten Steuer laut Rechnung) oder bliebe ein Rest ohne betriebliches Netto, der ihn
+ * trägt, zählen auch diese Entnahmen nach Netto.
+ */
+function entnahmeAnteil(lines: readonly DocumentSplitLine[], entnahme: readonly number[], satzSteuer: Cents, base: Cents, betriebNetto: Cents) {
+  const nachNetto = (zeilen: readonly number[]) =>
+    zeilen.length === 0 ? 0 : roundHalfAwayFromZero((satzSteuer * sum(zeilen.map((i) => lines[i]!.net))) / base);
+  const fest = entnahme.filter((i) => lines[i]!.tax !== undefined);
+  const frei = entnahme.filter((i) => lines[i]!.tax === undefined);
+  const steuer = sum(fest.map((i) => lines[i]!.tax!)) + nachNetto(frei);
+  const passt = fest.every((i) => innerhalb(lines[i]!.tax!, satzSteuer)) && innerhalb(steuer, satzSteuer) && (betriebNetto !== 0 || steuer === satzSteuer);
+  if (fest.length === 0 || passt) return { fest, frei, steuer };
+  return { fest: [], frei: [...entnahme], steuer: nachNetto(entnahme) };
+}
+
+/**
+ * Verteilt die Vorsteuer je Satz auf die Zeilen: zuerst zwischen Betrieb und Entnahme, dann innerhalb jeder Gruppe
+ * anteilig nach Netto. Eine Entnahme mit eigener Steuer (vom Brutto abgespalten, #1975) behält sie, sonst trägt sie ihren
+ * Anteil nach Netto (entnahmeAnteil); der Betrieb trägt den Rest. So hängt der abziehbare Teil nicht davon ab, wo die
+ * Entnahme steht, und übersteigt nie die Steuer des Belegs (#1976); die Summe je Satz bleibt exakt die Steuer des Belegs.
+ * Stimmt das Netto der Zeilen (noch)
  * nicht, wird nach ihrem eigenen Netto verteilt; ohne Netto bleibt die Steuer bei 0, das meldet splitIssues.
  *
  * Ein Satz mit Entnahme und gemischten Vorzeichen bekommt keine Zuteilung: Der Anteil der Entnahme hätte einen
@@ -90,12 +120,11 @@ export function allocateSplitTax(lines: DocumentSplitLine[], amounts: DocumentRa
     // Riegel vor der Verteilung (#1976): Mit Entnahme hebt sich im Nenner ihres Anteils Plus und Minus auf, bei Netto 0
     // fiele die Steuer des Satzes still auf 0. Ohne Entnahme bleibt es beim bisherigen Verfahren über das ganze Netto.
     if (entnahme.length > 0 && gemischteVorzeichen(indexes.map((i) => lines[i]!.net))) continue;
-    // Die Entnahme trägt ihren kaufmännisch gerundeten Anteil, der Betrieb den Rest: zusammen genau die Steuer des Belegs.
-    // Dieselbe Regel wie beim Privatanteil am Beleg (belegAnteile): privat gerundet, betrieblich der Rest.
-    const entnahmeSteuer = entnahme.length === 0 ? 0 : roundHalfAwayFromZero((amount.tax * sum(entnahme.map((i) => lines[i]!.net))) / base);
+    const { fest, frei, steuer: entnahmeSteuer } = entnahmeAnteil(lines, entnahme, amount.tax, base, sum(betrieb.map((i) => lines[i]!.net)));
+    for (const i of fest) result[i]!.tax = lines[i]!.tax!;
     for (const [gruppe, steuer] of [
       [betrieb, amount.tax - entnahmeSteuer],
-      [entnahme, entnahmeSteuer],
+      [frei, entnahmeSteuer - sum(fest.map((i) => lines[i]!.tax!))],
     ] as const) {
       // Innerhalb der Gruppe das bisherige Verfahren: kaufmännisch gerundet, Rest auf die betragsmäßig größte Zeile
       const teile = distribute(
@@ -155,17 +184,21 @@ export function satzIssues(lines: readonly AllocatedSplitLine[], amounts: readon
   return issues;
 }
 
-/** Eine Position zum Abspalten: `parentId` ist an einem Privatanteil der Platz (ab 1) seiner Ausgangsposition */
-export interface AbspaltbarePosition extends DocumentSplitLine {
+/**
+ * Eine Position zum Abspalten, mit ihrer Steuer (allocateSplitTax): Der Anteil an der Steuer wird von ihr gerechnet.
+ * `parentId` ist an einem Privatanteil der Platz (ab 1) seiner Ausgangsposition.
+ */
+export interface AbspaltbarePosition extends AllocatedSplitLine {
   parentId?: number | null;
 }
 
 /**
- * Spaltet von der Position auf `platz` (ab 1) einmalig den Privatanteil ab (#1975), nach der Regel für den Privatanteil
- * (belegAnteile): der private Teil kaufmännisch gerundet, der betriebliche der Rest. Die Entnahme steht direkt hinter
- * ihrer Position und verweist auf sie (`parentId`); spätere Verweise rücken mit. Gespeichert wird so der Betrag,
- * kein Prozentsatz; den rechnet die Ansicht aus Anteil / (Position + Anteil). Wer korrigieren will, löscht den Anteil,
- * stellt den Betrag richtig und spaltet neu ab. Das eigene Konto bleibt an der Position.
+ * Spaltet von der Position auf `platz` (ab 1) einmalig den Privatanteil ab (#1975), nach der Regel der Steuerberatung
+ * (bruttoAnteile): der private Teil kaufmännisch gerundet vom Brutto der Position, seine Steuer der gerundete Anteil an
+ * ihrer Steuer, der betriebliche Teil der Rest. Die Entnahme steht direkt hinter ihrer Position, verweist auf sie
+ * (`parentId`) und trägt ihre Steuer mit, damit allocateSplitTax sie ihr lässt; spätere Verweise rücken mit. Gespeichert
+ * wird so der Betrag, kein Prozentsatz; den rechnet die Ansicht aus Anteil / (Position + Anteil). Wer korrigieren will,
+ * löscht den Anteil, stellt den Betrag richtig und spaltet neu ab. Das eigene Konto bleibt an der Position.
  */
 export function privatanteilAbspalten(positionen: readonly AbspaltbarePosition[], platz: number, prozent: Prozent): AbspaltbarePosition[] {
   const line = Number.isInteger(platz) ? positionen[platz - 1] : undefined;
@@ -174,18 +207,18 @@ export function privatanteilAbspalten(positionen: readonly AbspaltbarePosition[]
   if (positionen.some((p) => p.parentId === platz)) throw new RangeError(`Position ${platz} hat schon einen Privatanteil; ändere ihn dort`);
   if (!Number.isInteger(prozent) || prozent <= 0 || prozent >= 100)
     throw new RangeError("Der Privatanteil muss ein ganzer Prozentsatz über 0 und unter 100 sein");
-  const { business, private: privat } = belegAnteile(line.net, prozent);
+  const { business, private: privat } = bruttoAnteile(line, prozent);
   // Eine Zeile mit Netto 0 meldete splitIssues erst beim Buchen als fehlenden Nettobetrag
-  if (privat === 0 || business === 0) {
-    throw new RangeError(`${prozent} % von ${formatEuro(line.net)} ergeben gerundet eine Zeile mit 0 Cent; dafür lässt sich nichts abspalten`);
+  if (privat.net === 0 || business.net === 0) {
+    throw new RangeError(`${prozent} % von ${formatEuro(line.net + line.tax)} ergeben gerundet eine Zeile mit 0 Cent; dafür lässt sich nichts abspalten`);
   }
   const { account: _konto, parentId: _von, ...ohneKonto } = line;
   const nachher = (p: AbspaltbarePosition): AbspaltbarePosition =>
     p.parentId !== undefined && p.parentId !== null && p.parentId > platz ? { ...p, parentId: p.parentId + 1 } : p;
   return [
     ...positionen.slice(0, platz - 1).map(nachher),
-    { ...line, net: business },
-    { ...ohneKonto, category: PRIVATENTNAHME, net: privat, parentId: platz },
+    { ...line, ...business },
+    { ...ohneKonto, category: PRIVATENTNAHME, ...privat, parentId: platz },
     ...positionen.slice(platz).map(nachher),
   ];
 }
