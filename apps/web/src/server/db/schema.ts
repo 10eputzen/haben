@@ -2330,10 +2330,14 @@ export const recurringDocuments = pgTable(
     payment: text("payment", { enum: ["bank", "privat", "kasse"] })
       .notNull()
       .default("bank"),
+    /**
+     * Privatanteil in Prozent aus der Zeit vor den Positionen (#1975). Seit der Datenmigration in dauerbelege-positionen.ts
+     * 0 und nicht mehr gelesen: Den Privatanteil trägt eine Zeile `privatentnahme` in `amounts`.
+     */
     privateShare: smallint("private_share").$type<Prozent>().notNull().default(0),
     /**
-     * Positionen der Vorlage (#1975): Satz, Netto und Steuer je Zeile, dazu optional Kategorie und Beschreibung. Ohne
-     * Kategorie ist es eine Zeile aus der Zeit davor (Kategorie und Privatanteil der Vorlage gelten).
+     * Positionen der Vorlage (#1975): Satz, Netto und Steuer je Zeile, dazu Kategorie und Beschreibung. Ohne Kategorie
+     * gilt die Kategorie der Vorlage.
      */
     amounts: jsonb("amounts").$type<DauerbelegBetrag[]>().notNull(),
     /** Das Dokument weist die Umsatzsteuer gesondert aus (Dauerrechnung, Vertrag mit Steuerbetrag); sonst keine Vorsteuer */

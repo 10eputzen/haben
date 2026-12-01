@@ -102,7 +102,8 @@ describe.skipIf(!testDatabaseUrl)("sevDesk: Vorlagen wiederkehrender Belege als 
         contactId: kontakt!.id,
         nextDate: "2026-12-01",
         recurrence: "P1M",
-        amounts: [{ taxRate: 0, net: 10000, tax: 0 }],
+        // Jede Zeile eine Position mit der Kategorie der Vorlage und einem Schlüssel (#1975)
+        amounts: [{ taxRate: 0, net: 10000, tax: 0, category: "sonstiges", description: "", key: expect.stringMatching(/^[0-9a-f-]{36}$/) }],
         filename: "mietvertrag.pdf",
       }),
       expect.objectContaining({ sevdeskId: "ID_43", status: "beendet", endDate: "2024-01-15", recurrence: "P3M" }),

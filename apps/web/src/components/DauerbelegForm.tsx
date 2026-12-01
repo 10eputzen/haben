@@ -1,4 +1,4 @@
-import { amountError, dauerbelegSummen, KLEINBETRAG_GRENZE, KLEINBETRAG_HINWEIS, parseEuro, type Recurrence, type Rechtsform } from "@haben/core";
+import { amountError, dauerbelegSummen, KLEINBETRAG_GRENZE, KLEINBETRAG_HINWEIS, parseEuro, type Cents, type Recurrence, type Rechtsform } from "@haben/core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { savedAsChoice, type ContactChoice } from "./ContactCombobox.tsx";
 import { NewContactDialog } from "./NewContactDialog.tsx";
@@ -7,11 +7,11 @@ import {
   betragszeileAus,
   betragszeileAusVorlage,
   bruttoLesbar,
-  bruttoZerlegen,
+  kleinbetraegeAus,
   steuerausweisUmschalten,
   type Betragszeile,
 } from "../lib/betragszeile.ts";
-import { vorlagenBetraege } from "../lib/dauerbeleg.ts";
+import { nullNebenBetrag, satzSchonDarueber, vorlagenBetraege } from "../lib/dauerbeleg.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import {
@@ -33,8 +33,8 @@ export interface DauerbelegValues {
   reference: string;
   category: string;
   payment: "bank" | "privat" | "kasse";
-  /** Positionen der Vorlage (#1975): Kategorie und Beschreibung trägt die Zeile, soweit sie eine eigene hat */
-  amounts: { taxRate: Rate; net: number; tax: number; category?: string | null; description?: string }[];
+  /** Positionen der Vorlage (#1975): Kategorie, Beschreibung, Schlüssel und an einer Entnahme der Verweis auf ihre Zeile */
+  amounts: { taxRate: Rate; net: number; tax: number; category?: string | null; description?: string; key?: string; parentKey?: string | null }[];
   taxShown: boolean;
   /** Kleinbetragsrechnung: Endbetrag mit Steuersatz bis 250 € je Termin (§ 33 UStDV, #1101) */
   kleinbetrag: boolean;
@@ -89,7 +89,8 @@ export function DauerbelegForm({
   const pickSupplier = (supplier: ContactChoice | null) =>
     set(supplier ? { supplierContactId: supplier.id, supplierName: supplier.name, supplierUstId: supplier.ustId } : { supplierContactId: null });
 
-  const parsed = amounts.map((a) => betragAus(a, nachweis));
+  const klein = nachweis === "kleinbetrag" ? kleinbetraegeAus(amounts) : [];
+  const parsed = amounts.map((a, i) => betragAus(a, nachweis, klein[i]));
   const sums = dauerbelegSummen(parsed);
   const { form, error, check } = useSubmitCheck(dauerbelegErrors(v, amounts, nachweis, parsed, sums.gross, isNew && !hasFile));
   // Nach einem Fehler beim Speichern steht der Fokus wieder im gesperrten Feld
@@ -107,11 +108,9 @@ export function DauerbelegForm({
       supplierName: v.supplierName.trim(),
       supplierUstId: v.supplierUstId.trim(),
       reference: v.reference.trim(),
-      // Neue Vorlagen tragen ihre Kategorie an jeder Zeile und damit Positionen (#1975). Eine Vorlage aus der Zeit davor
-      // bleibt ohne eigene Kategorie je Zeile: Ihr Privatanteil in Prozent gilt weiter, und das Formular würde ihn sonst
-      // stillschweigend verlieren. Wechselt die Kategorie, ziehen die Zeilen mit, die bisher nur die Kategorie der Vorlage
-      // trugen; eine eigene Position (etwa die Entnahme) bleibt.
-      amounts: vorlagenBetraege(parsed, amounts, { gewaehlt: v.category, geladen: initial.category, neu: isNew }),
+      // Jede Zeile trägt ihre Kategorie und ist damit eine Position (#1975). Wechselt die Kategorie, ziehen die Zeilen mit,
+      // die bisher nur die Kategorie der Vorlage trugen; eine eigene Position (etwa die Entnahme) bleibt.
+      amounts: vorlagenBetraege(parsed, amounts, { gewaehlt: v.category, geladen: initial.category }),
       taxShown: nachweis === "ausweis",
       kleinbetrag: nachweis === "kleinbetrag",
       endDate: v.endDate || null,
@@ -210,7 +209,7 @@ function dauerbelegErrors(
         [`steuer-${a.key}`, taxShown && kein(a.tax) ? BETRAG : null],
         // Ein vertipptes Brutto lässt die vorigen Beträge stehen; gespeichert würde dann etwas anderes als eingegeben
         [`brutto-${a.key}`, (taxShown && !bruttoLesbar(a)) || (nurBrutto && kein(a.gross)) ? BETRAG : null],
-        [`satz-${a.key}`, amounts.findIndex((x) => x.taxRate === a.taxRate) < i ? "Diesen Satz gibt es schon in einer Zeile darüber." : null],
+        [`satz-${a.key}`, satzSchonDarueber(amounts, i, v.category) ? "Diesen Satz gibt es schon in einer Zeile darüber." : null],
       ]),
     ),
     summe: !parsed.every((a) => a.valid)
@@ -232,14 +231,12 @@ function dauerbelegErrors(
 
 /**
  * Betrag einer Zeile in Cent. Mit Steuerausweis Netto und Steuer wie eingegeben, ohne Steuer nur das Netto. Bei der
- * Kleinbetragsrechnung zählt nur der Endbetrag: Haben teilt ihn auf wie am Beleg (`bruttoZerlegen`, § 35 Abs. 1 UStDV), so
- * wie es der Server nachrechnet.
+ * Kleinbetragsrechnung zählt nur der Endbetrag: Haben teilt ihn auf wie am Beleg (`kleinbetraegeAus`, § 35 Abs. 1 UStDV),
+ * so wie es der Server nachrechnet.
  */
-function betragAus(a: Betragszeile, nachweis: SteuerNachweis) {
+function betragAus(a: Betragszeile, nachweis: SteuerNachweis, betrag: { net: Cents; tax: Cents } | null | undefined) {
   if (nachweis === "kleinbetrag") {
-    const gross = parseEuro(a.gross);
-    if (gross === null || gross < 0) return { taxRate: a.taxRate, net: 0, tax: 0, valid: false };
-    return { taxRate: a.taxRate, ...bruttoZerlegen(gross, a.taxRate), valid: true };
+    return betrag ? { taxRate: a.taxRate, ...betrag, valid: true } : { taxRate: a.taxRate, net: 0, tax: 0, valid: false };
   }
   const net = parseEuro(a.net);
   const tax = nachweis === "ausweis" ? parseEuro(a.tax) : 0;
@@ -254,8 +251,8 @@ function betragAus(a: Betragszeile, nachweis: SteuerNachweis) {
 function useBetraege(initial: DauerbelegValues) {
   const [nachweis, setNachweis] = useState<SteuerNachweis>(initial.taxShown ? "ausweis" : initial.kleinbetrag ? "kleinbetrag" : "keine");
   const [amounts, setAmounts] = useState<Betragszeile[]>(() =>
-    initial.amounts.map((a) => {
-      const zeile = betragszeileAusVorlage(nextKey++, a, initial.taxShown || initial.kleinbetrag);
+    initial.amounts.map((a, i) => {
+      const zeile = betragszeileAusVorlage(nextKey++, a, initial.taxShown || initial.kleinbetrag, nullNebenBetrag(initial.amounts, i));
       return initial.kleinbetrag ? { ...zeile, basis: "gross" as const } : zeile;
     }),
   );

@@ -74,7 +74,9 @@ describe.skipIf(!testDatabaseUrl)("Migration und echte App-Anmeldung (Postgres, 
     const meta = join(fixture, "drizzle/meta");
     mkdirSync(db, { recursive: true });
     mkdirSync(meta, { recursive: true });
-    for (const name of ["migrate.ts", "roles.ts", "app-version.ts"]) if (existsSync(join(source, name))) copyFileSync(join(source, name), join(db, name));
+    // migrate.ts stellt nach den SQL-Migrationen die Dauerbelege um (dauerbelege-positionen.ts, @haben/core über node_modules)
+    for (const name of ["migrate.ts", "roles.ts", "app-version.ts", "dauerbelege-positionen.ts"])
+      if (existsSync(join(source, name))) copyFileSync(join(source, name), join(db, name));
     // migrate.ts schreibt über den Logger (#1860)
     mkdirSync(join(fixture, "src/lib"), { recursive: true });
     copyFileSync(join(source, "../log.ts"), join(fixture, "src/server/log.ts"));

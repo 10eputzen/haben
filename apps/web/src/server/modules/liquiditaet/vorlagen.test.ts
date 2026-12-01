@@ -16,6 +16,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Dauerbelege und wiederk
   let wiederkehrend: typeof import("./wiederkehrend.ts");
   let kontext: typeof import("./kontext.ts");
   let vorschau: typeof import("./vorschau.ts");
+  let umstellung: typeof import("../../db/dauerbelege-positionen.ts");
 
   beforeAll(async () => {
     sql = await setupTestDb();
@@ -24,6 +25,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Dauerbelege und wiederk
     wiederkehrend = await import("./wiederkehrend.ts");
     kontext = await import("./kontext.ts");
     vorschau = await import("./vorschau.ts");
+    umstellung = await import("../../db/dauerbelege-positionen.ts");
   }, 30_000);
 
   afterAll(async () => {
@@ -49,6 +51,8 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Dauerbelege und wiederk
               '2026-01-01', ${String(felder.next ?? "2026-12-01")}, ${(felder.end as string | undefined) ?? null}, ${Number(felder.dueDays ?? 0)},
               ${"b".repeat(64)}, 'vertrag.pdf', 'application/pdf', 1)
       returning id`;
+    // Mit `privateShare` eine Vorlage aus der Zeit vor den Positionen: so, wie sie nach dem Update liegt (#1975)
+    await umstellung.dauerbelegeAufPositionen(sql);
     return row!.id;
   }
 

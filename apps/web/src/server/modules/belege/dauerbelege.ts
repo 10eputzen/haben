@@ -20,6 +20,7 @@ import {
   inCents,
   inBasisPoints,
 } from "@haben/core";
+import { randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -53,8 +54,7 @@ export const dauerbelegInputSchema = z.object({
   payment: z.enum(["bank", "privat", "kasse"]),
   /**
    * Positionen der Vorlage (#1975): je Zeile Satz, Netto und Steuer, dazu Kategorie und Beschreibung. Ohne Kategorie
-   * gilt die Kategorie der Vorlage; so liegen Vorlagen aus der Zeit vor den Positionen, deren Privatanteil in Prozent
-   * (`recurring_documents.private_share`) erhalten bleibt, aber nicht mehr eingegeben wird.
+   * gilt die Kategorie der Vorlage. Den Privatanteil trägt eine Zeile mit der Kategorie `privatentnahme`.
    */
   amounts: z
     .array(
@@ -64,6 +64,10 @@ export const dauerbelegInputSchema = z.object({
         tax: cents,
         category: z.enum(POSITION_KATEGORIEN).nullable().optional(),
         description: z.string().trim().max(200).default(""),
+        /** Stabiler Schlüssel der Zeile; fehlt er (neue Zeile), vergibt ihn das Speichern */
+        key: z.uuid().optional(),
+        /** Nur an einer Entnahme: Schlüssel der Zeile, zu der sie gehört (geprüft in dauerbelegProbleme) */
+        parentKey: z.uuid().nullable().optional(),
       }),
     )
     .min(1, "Beträge fehlen")
@@ -94,6 +98,8 @@ function values(raw: DauerbelegInput) {
   if (problems.length > 0) throw new DauerbelegError(problems.join(" "));
   return {
     ...input,
+    // Jede Zeile behält ihren Schlüssel, damit ein Verweis darauf ein Verschieben der Zeilen übersteht (#1975)
+    amounts: input.amounts.map((a) => ({ ...a, key: a.key ?? randomUUID() })),
     supplierUstId: input.supplierUstId.replace(/\s/g, "").toUpperCase(),
     anchorDay: Number(input.nextDate.slice(8, 10)),
     updatedAt: new Date(),
@@ -134,13 +140,14 @@ export async function listDauerbelege() {
     .leftJoin(schema.documents, eq(schema.documents.recurringDocumentId, schema.recurringDocuments.id))
     .groupBy(schema.recurringDocuments.id)
     .orderBy(sql`${schema.recurringDocuments.status} = 'beendet'`, asc(schema.recurringDocuments.nextDate));
-  return rows.map(({ vorlage: { sevdeskRaw: _raw, ...vorlage }, ...rest }) => ({ vorlage, ...rest }));
+  // Der Prozentwert der Zeit vor den Positionen ist umgestellt und gilt nicht mehr (dauerbelege-positionen.ts, #1975)
+  return rows.map(({ vorlage: { sevdeskRaw: _raw, privateShare: _privat, ...vorlage }, ...rest }) => ({ vorlage, ...rest }));
 }
 
 export async function getDauerbeleg(id: string) {
   const [row] = await db.select().from(schema.recurringDocuments).where(eq(schema.recurringDocuments.id, id));
   if (!row) return null;
-  const { sevdeskRaw: _raw, ...vorlage } = row;
+  const { sevdeskRaw: _raw, privateShare: _privat, ...vorlage } = row;
   /** Übernommen aus sevDesk: was der Nutzer prüfen muss; null bei eigenen Dauerbelegen */
   const sevdesk = row.sevdeskId ? { id: row.sevdeskId, hinweise: sevdeskHinweise(row) } : null;
   const belege = await db
@@ -310,11 +317,13 @@ export async function importSevdeskDauerbeleg(
           .where(and(eq(schema.contacts.sevdeskId, vorlage.supplierSevdeskId), eq(schema.contacts.isSupplier, true)))
       : [];
     const stored = contract ? await storeContract(tx, contract) : {};
-    const { supplierSevdeskId: _supplier, documentId: _document, ...felder } = vorlage;
+    const { supplierSevdeskId: _supplier, documentId: _document, amounts, ...felder } = vorlage;
     const [created] = await tx
       .insert(schema.recurringDocuments)
       .values({
         ...felder,
+        // Jede Zeile eine Position mit der Kategorie der Vorlage, wie das Formular sie speichert (#1975)
+        amounts: amounts.map((a) => ({ ...a, category: felder.category, description: "", key: randomUUID() })),
         supplierContactId: contact?.id ?? null,
         ...stored,
         sevdeskRaw: raw,
