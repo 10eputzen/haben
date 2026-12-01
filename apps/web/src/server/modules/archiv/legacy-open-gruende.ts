@@ -30,8 +30,9 @@ export const LISTED_TYPES = new Set([...SALES, ...PURCHASES, ...CREDIT_NOTES, "s
 /**
  * Was weder Einnahme noch Ausgabe ist, ist kein offener Posten: Als Beleg übernommen, zählte etwa eine Privatentnahme bei der
  * Zahlung als Betriebsausgabe (§ 4 Abs. 1 Satz 2, § 12 Nr. 1 EStG), die Tilgung eines Darlehens ebenso. Die Zahlung ordnet man
- * im Bankabgleich der passenden Art zu. Wie im Abgleich (legacyNeutralKind) nach Rechtsform: Im Einzelunternehmen ist die
- * Gewerbesteuer Betriebsausgabe, in GmbH und UG sind Steuern vom Einkommen und das Konto des Gesellschafters neutral.
+ * im Bankabgleich der passenden Art zu. Wie im Abgleich (legacyNeutralKind) nach Rechtsform: In GmbH und UG sind Steuern vom
+ * Einkommen und das Konto des Gesellschafters neutral; im Einzelunternehmen ist die Gewerbesteuer keine Betriebsausgabe
+ * (§ 4 Abs. 5b EStG, siehe ownerTaxBlocker).
  */
 const NEUTRAL_REASONS: Record<LegacyNeutralKind, (direction: LegacyVoucher["direction"]) => string> = {
   privat: (direction) =>
@@ -85,8 +86,15 @@ function neutralBlocker(voucher: LegacyVoucher, accountKinds: AccountKinds, rech
   return kind ? NEUTRAL_REASONS[kind](voucher.direction) : null;
 }
 
-function typeBlocker(type: string): string | null {
-  if (CREDIT_NOTES.has(type)) return "Gutschrift – Haben übernimmt keine Gutschriften; die Rückzahlung bzw. Zahlung in Haben direkt buchen";
+/**
+ * Gutschriften auf der Ausgabenseite übernimmt Haben als Beleg (legacy-open-uebernahme.ts): die eines Lieferanten mit
+ * negativen Beträgen, eine im Gutschriftverfahren ausgestellte (§ 14 Abs. 2 Satz 5 UStG, Honorar und Provision aus sevDesk)
+ * wie eine Eingangsrechnung. Eine Gutschrift an einen Kunden mindert Umsatz und Umsatzsteuer; als Beleg minderte sie die
+ * Vorsteuer, und eine Rechnungskorrektur in Haben braucht die Rechnung, die sie korrigiert.
+ */
+function typeBlocker(type: string, direction: LegacyVoucher["direction"]): string | null {
+  if (CREDIT_NOTES.has(type) && direction === "einnahme")
+    return "Gutschrift an einen Kunden – Haben übernimmt sie nicht als offenen Posten; die Rückzahlung in Haben direkt buchen";
   if (type === "salesinvoice") return "Einnahmebeleg – Haben übernimmt nur Rechnungen aus dem Rechnungsmodul; den Zahlungseingang in Haben direkt buchen";
   return null;
 }
@@ -98,18 +106,20 @@ export interface BlockerInput {
   fileState: LegacyFileState | null;
   accountKinds: AccountKinds;
   rechtsform: Rechtsform;
+  /** Brutto mit dem Vorzeichen der effektiven Richtung: Honorar und Provision aus sevDesk positiv (sevdesk-richtung.ts) */
+  effectiveGross: number;
 }
 
 /** Warum sich ein Posten nicht übernehmen lässt; null = übernehmbar */
 export function blockerFor(voucher: LegacyVoucher, input: BlockerInput): string | null {
-  const { state, cutoff, hasPdf, fileState, accountKinds, rechtsform } = input;
+  const { state, cutoff, hasPdf, fileState, accountKinds, rechtsform, effectiveGross } = input;
   const vat = vatPaymentBlocker(voucher, accountKinds);
   if (vat) return vat;
   const neutral = neutralBlocker(voucher, accountKinds, rechtsform) ?? ownerTaxBlocker(voucher, accountKinds, rechtsform);
   if (neutral) return neutral;
   if (voucher.currency !== "EUR") return "Fremdwährung";
   if (voucher.date > cutoff) return "nach dem Stichtag ausgestellt – gehört in die Bücher von Haben; dort als Rechnung bzw. Beleg erfassen";
-  const type = typeBlocker(voucher.type);
+  const type = typeBlocker(voucher.type, voucher.direction);
   if (type) return type;
   if (state.issue) return `Stand am Stichtag unklar (${state.issue}) – in ${sourceLabel(voucher.source)} prüfen und von Hand erfassen`;
   // Die Rechnung in Haben trägt den Betrag des Original-PDFs; offen ist dort, was keine Zahlung im Bankabgleich deckt.
@@ -117,7 +127,8 @@ export function blockerFor(voucher: LegacyVoucher, input: BlockerInput): string 
   if (state.open !== Math.abs(voucher.gross))
     return `bis zum Stichtag teilweise bezahlt – Restbetrag erst in ${sourceLabel(voucher.source)} ausgleichen oder in Haben direkt buchen`;
   if (voucher.taxes.some((t) => ![1900, 700, 0].includes(t.rate))) return "Steuersatz, den Haben nicht kennt";
-  if (voucher.gross <= 0) return "Betrag nicht positiv";
+  // Negativ nur als Gutschrift eines Lieferanten; die eines Kunden sperrt schon typeBlocker
+  if (effectiveGross === 0 || (effectiveGross < 0 && voucher.direction !== "ausgabe")) return "Betrag nicht positiv";
   // Dateistand (#345): ein fehlendes XML neben dem PDF blockiert ebenso, das XML einer E-Rechnung ist das Original
   // Ein fehlender Anhang oder ein fehlgeschlagener Abruf blockiert auch neben einer anderen Datei, etwa einem weiteren Anhang aus Lexoffice oder einer
   // später in sevDesk genannten Datei (#472): Unvollständig Abgerufenes übernimmt Haben nicht ohne Rückfrage (Konventionen, „Umzüge“)

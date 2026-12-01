@@ -183,6 +183,8 @@ Offener Eingangsbeleg (die Vorsteuer ist schon angemeldet):
 | 9000 Saldenvorträge | 9000 Saldenvorträge | brutto | |
 | 1600 Verbindlichkeiten | 3300 Verbindlichkeiten | | brutto |
 
+Eine offene Gutschrift vom Lieferanten bucht Haben genauso mit negativem Betrag, also Verbindlichkeiten an Saldenvortrag; die Minderung der Vorsteuer ist schon angemeldet. Eine Gutschrift im Gutschriftverfahren (Honorar, Provision aus sevDesk) ist ein Eingangsbeleg.
+
 Die spätere Zahlung wird wie jede andere gebucht. Für die Voranmeldung zählt bei Soll-Versteuerung eine übernommene Rechnung nicht noch einmal, ebenso wenig die Vorsteuer eines übernommenen Belegs. Steht schon eine [Eröffnung aus dem DATEV-Stapel](lexoffice.md#eröffnung-aus-dem-datev-stapel-gmbh-und-ug) nach dem Belegdatum, entfällt die Buchung: Der Posten steckt im Saldo der Forderungen bzw. Verbindlichkeiten der Eröffnung. Umgekehrt rechnet der Vorschlag der Eröffnung vorher übernommene Posten heraus.
 
 ## Anlagen und AfA

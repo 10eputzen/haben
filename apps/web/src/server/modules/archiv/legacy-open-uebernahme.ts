@@ -10,7 +10,7 @@ import type { LegacyCategoryRow } from "../../db/schema.ts";
 import { loadFile } from "../../storage.ts";
 import { schreibePositionenAusBeleg } from "../belege/index.ts";
 import { importedTaxTreatment } from "./legacy-import-tax.ts";
-import { effectiveContactName, effectiveTaxes } from "../auswertungen/index.ts";
+import { effectiveAmount, effectiveContactName, effectiveTaxes } from "../auswertungen/index.ts";
 import { sourceLabel } from "./legacy-open-gruende.ts";
 import type { OpenLegacyItem } from "./legacy-open.ts";
 
@@ -58,6 +58,10 @@ export async function takeOver(actor: string, item: OpenLegacyItem, cutoff: Take
       ...getTableColumns(schema.lexofficeVouchers),
       contactName: effectiveContactName("lexoffice_vouchers"),
       taxes: effectiveTaxes("lexoffice_vouchers"),
+      // Gutschriften im Gutschriftverfahren (Honorar, Provision) gespeichert negativ, übernommen als Ausgabe (sevdesk-richtung.ts)
+      net: effectiveAmount("lexoffice_vouchers", "net"),
+      tax: effectiveAmount("lexoffice_vouchers", "tax"),
+      gross: effectiveAmount("lexoffice_vouchers", "gross"),
     })
     .from(schema.lexofficeVouchers)
     .where(eq(schema.lexofficeVouchers.id, item.id));
@@ -235,7 +239,13 @@ async function takeOverDocument(
         documentDate: voucher.date,
         dueDate: voucher.dueDate,
         payment: "bank",
-        note: `Aus ${sourceLabel(voucher.source)} übernommen; die Vorsteuer ist dort schon angemeldet.`,
+        // Annahme wie im Abgleich mit dem Altprogramm (legacyVatByMonth): Es meldet die Vorsteuer und ihre Minderung durch eine
+        // Gutschrift mit dem Belegdatum, auch wenn sie nach § 17 Abs. 1 Satz 8 UStG bei schon Bezahltem erst mit der Rückzahlung
+        // fällig wäre. Ohne „erstattet bereits Bezahltes“ verschiebt die Erstattung in Haben deshalb nichts
+        note:
+          voucher.gross < 0
+            ? `Gutschrift aus ${sourceLabel(voucher.source)} übernommen; die Minderung der Vorsteuer ist dort schon angemeldet.`
+            : `Aus ${sourceLabel(voucher.source)} übernommen; die Vorsteuer ist dort schon angemeldet.`,
         net: voucher.net,
         tax: voucher.tax,
         gross: voucher.gross,

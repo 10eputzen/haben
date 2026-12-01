@@ -52,8 +52,9 @@ async function shownCutoff(requested?: string | null): Promise<TakeoverCutoff> {
 const TODAY_STATE = "9999-12-31";
 
 /**
- * Rechnungen und Eingangsbelege aus Lexoffice oder sevDesk, die am Stichtag offen waren und in Haben bezahlt werden,
- * dazu heute offene nach dem Stichtag, Gutschriften und Einnahmebelege (je mit Grund, nicht übernehmbar) und schon übernommene.
+ * Rechnungen, Eingangsbelege und Gutschriften auf der Ausgabenseite aus Lexoffice oder sevDesk, die am Stichtag offen waren
+ * und in Haben bezahlt werden, dazu heute offene nach dem Stichtag, Kundengutschriften und Einnahmebelege (je mit Grund,
+ * nicht übernehmbar) und schon übernommene.
  */
 export async function openLegacyItems(requestedCutoff?: string | null): Promise<OpenLegacyItem[]> {
   return itemsAt((await legacyTakeoverCutoff(requestedCutoff)).date);
@@ -189,7 +190,15 @@ async function itemsAt(cutoff: string): Promise<OpenLegacyItem[]> {
     paidAfter: v.date <= cutoff ? state.paidAfter : 0,
     takenOver,
     blocker:
-      blockerFor(v, { state, cutoff, hasPdf: withFile.has(v.id), fileState: fileStates.get(v.id) ?? null, accountKinds: accountKindsOf(v), rechtsform }) ??
+      blockerFor(v, {
+        state,
+        cutoff,
+        hasPdf: withFile.has(v.id),
+        fileState: fileStates.get(v.id) ?? null,
+        accountKinds: accountKindsOf(v),
+        rechtsform,
+        effectiveGross: v.effectiveGross,
+      }) ??
       (!takenOver && journalCovered.has(v.id)
         ? "Quelljournal bereits übernommen: Forderungen und Verbindlichkeiten vor einer weiteren Eröffnungsbuchung abgleichen."
         : v.source === "import" && !v.dueDate

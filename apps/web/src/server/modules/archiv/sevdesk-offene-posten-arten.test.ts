@@ -114,7 +114,8 @@ describe.skipIf(!testDatabaseUrl).each([
     legacy = await import("./legacy-open.ts");
     const sevdesk = await import("./sevdesk.ts");
     const importPkg = await import("@haben/import");
-    await leeren(sql)`truncate lexoffice_voucher_files, lexoffice_vouchers, sevdesk_accounting_types, lexoffice_imports, sevdesk_connection, company cascade`;
+    await leeren(sql)`truncate allocations, bank_transactions, bank_imports, bank_accounts, journal_lines, journal_entries, document_amounts, documents,
+      lexoffice_voucher_files, lexoffice_vouchers, sevdesk_accounting_types, lexoffice_imports, sevdesk_connection, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB', ${kontenrahmen}, ${versteuerung}, ${rechtsform})`;
     sevdesk.setSevdeskClientFactory(
@@ -182,9 +183,45 @@ describe.skipIf(!testDatabaseUrl).each([
     expect(item("E-2025-0106")).toMatchObject({ type: "salesinvoice", claim: "receivable", open: 35_000, blocker: expect.stringMatching(/^Einnahmebeleg – /) });
   });
 
-  it("zeigt offene Gutschriften als Verbindlichkeit mit Grund statt ohne", () => {
-    expect(item("GS-2025-0005")).toMatchObject({ type: "creditnote", claim: "payable", blocker: expect.stringMatching(/^Gutschrift – /) });
-    expect(item("GS-2025-0006")).toMatchObject({ type: "purchasecreditnote", claim: "payable", blocker: expect.stringMatching(/^Gutschrift – /) });
+  it("sperrt eine offene Gutschrift an einen Kunden mit Grund", () => {
+    expect(item("GS-2025-0005")).toMatchObject({
+      type: "creditnote",
+      claim: "payable",
+      blocker: expect.stringMatching(/^Gutschrift an einen Kunden – /),
+    });
+  });
+
+  it("übernimmt eine Provisionsgutschrift (Gutschriftverfahren) als Eingangsbeleg; die Vorsteuer meldete sevDesk mit dem Belegdatum", async () => {
+    const provision = item("GS-2025-0006")!;
+    expect(provision).toMatchObject({ type: "purchasecreditnote", direction: "ausgabe", claim: "payable", blocker: null });
+    expect(provision.open).toBeGreaterThan(0);
+    const { kind, id } = await legacy.takeOverLegacyItem("test-user", provision.id, "2025-12-31");
+    expect(kind).toBe("document");
+    const [doc] = await sql`select net, tax, gross from documents where id = ${id}`;
+    expect(doc!.gross).toBe(provision.open);
+    expect(doc!.net + doc!.tax).toBe(doc!.gross);
+    const lines = await sql`select e.date::text as date, l.account, l.debit, l.credit, l.tax_code from journal_lines l
+      join journal_entries e on e.id = l.entry_id where e.source_id = ${id} order by l.account`;
+    const verbindlichkeiten = kontenrahmen === "SKR03" ? "1600" : "3300";
+    expect(lines.map((l) => [l.date, l.account, l.debit, l.credit, l.tax_code])).toEqual([
+      ["2026-01-01", verbindlichkeiten, 0, provision.open, null],
+      ["2026-01-01", "9000", provision.open, 0, null],
+    ]);
+
+    // Zahlung im Januar über den Bankabgleich: nur Ausgabe in der EÜR (§ 11 Abs. 2 EStG); die Vorsteuer meldete sevDesk
+    const bank = await import("../bank/index.ts");
+    const betrag = (provision.open / 100).toFixed(2).replace(".", ",");
+    const csv = `"Girokonto";"DE12 1203 0000 1234 5678 90"\n""\n"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n"12.01.26";"12.01.26";"Gebucht";"Nordlicht";"Vermittler";"GS-2025-0006";"Ausgang";"DE02100100100006820101";"-${betrag}";"";"";""\n`;
+    await bank.importStatement("test-user", { bytes: new TextEncoder().encode(csv), filename: "provision.csv" }, null);
+    const [tx] = await sql`select id from bank_transactions`;
+    await bank.allocate("test-user", { kind: "document", transactionId: tx!.id, documentId: id, amount: -provision.open });
+    expect(await bank.openItems()).toEqual([]);
+    const figures = await import("../umsatzsteuer/vat-figures.ts");
+    expect(await figures.computeVatFigures({ year: 2026, month: 1 })).toMatchObject({ kz66: 0, kz81: 0, tax81: 0, kz86: 0, tax86: 0 });
+    const reports = await import("../auswertungen/reports.ts");
+    expect((await reports.euerForYear(2026)).totalAusgaben).toBe(provision.open);
+    const abgleich = await import("../auswertungen/abgleich.ts");
+    expect(abgleich.abweichungen((await abgleich.abgleichJahr(2026, "2026-11-30")).zeilen)).toEqual([]);
   });
 });
 
@@ -228,14 +265,15 @@ describe.skipIf(!testDatabaseUrl).each([
     await sql?.end();
   });
 
-  it("zeigt Gutschriften und Einnahmebelege mit Grund; die Gutschrift vom Lieferanten ist eine Forderung", async () => {
+  it("zeigt Gutschriften an Kunden und Einnahmebelege mit Grund; die Gutschrift vom Lieferanten ist eine Forderung", async () => {
     const items = await legacy.openLegacyItems("2025-12-31");
     expect(
       items.filter((i) => !["KSt-2024", "DL-2025", "GewSt-2024", "ESt-2024", "LSt-2025"].includes(i.number)).map((i) => [i.number, i.claim, i.open, i.blocker]),
     ).toEqual([
       ["E-L-3", "receivable", 20_000, expect.stringMatching(/^Einnahmebeleg – /)],
-      ["GS-L-1", "payable", 11_900, expect.stringMatching(/^Gutschrift – /)],
-      ["GS-L-2", "receivable", 5_000, expect.stringMatching(/^Gutschrift – /)],
+      ["GS-L-1", "payable", 11_900, expect.stringMatching(/^Gutschrift an einen Kunden – /)],
+      // Übernehmbar wie ein Eingangsbeleg (legacy-open-gutschrift.test.ts); hier fehlt nur die Datei
+      ["GS-L-2", "receivable", 5_000, "keine Datei aus Lexoffice"],
     ]);
   });
 

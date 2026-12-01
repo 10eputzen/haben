@@ -76,7 +76,8 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Gutschriften auf Buchungskonto nach K
 
   beforeEach(() => reset("SKR03", "soll"));
 
-  async function insert(accountingTypeId: string | null, extra: Record<string, unknown> = {}) {
+  /** Gutschrift wie gespeichert; mit `paid` (Standard) im April ausgezahlt */
+  async function insert(accountingTypeId: string | null, extra: Record<string, unknown> = {}, paid = true) {
     const raw = note(accountingTypeId, extra);
     const { voucher: v, payment } = mapSevCreditNote(raw, positions);
     const [row] =
@@ -85,7 +86,8 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Gutschriften auf Buchungskonto nach K
       returning id`;
     const id = row!.id as string;
     // Auszahlung im April: bei Ist-Versteuerung der Monat der Steuer
-    await sql`insert into legacy_voucher_payments (voucher_id, import_id, source, external_id, transaction_id, account_id, account_name, date, amount, raw)
+    if (paid)
+      await sql`insert into legacy_voucher_payments (voucher_id, import_id, source, external_id, transaction_id, account_id, account_name, date, amount, raw)
       values (${id}, ${importId}, 'sevdesk', ${`log-${v.lexofficeId}`}, 'tx-1', '501', 'Basiskonto', '2025-04-02', -11900, '{}'::jsonb)`;
     return id;
   }
@@ -151,11 +153,12 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Gutschriften auf Buchungskonto nach K
       expect(row).toContain("Ausgabe-Gutschrift");
     });
 
-    it("steht als Verbindlichkeit in den offenen Posten, aber nicht zur Übernahme", async () => {
+    it("steht als Verbindlichkeit in den offenen Posten, übernehmbar wie eine Eingangsrechnung; hier fehlt nur die Datei", async () => {
       await answer(dienstleister);
-      await insert("ID_66", { status: "200", payDate: null });
+      // Offen heißt auch: keine Auszahlung. Mit Auszahlung wäre der Stand am Stichtag unklar
+      await insert("ID_66", { status: "200", payDate: null }, false);
       const items = await legacy.openLegacyItems("2025-12-31");
-      expect(items.map((i) => [i.claim, i.blocker])).toEqual([["payable", expect.stringMatching(/^Gutschrift – Haben übernimmt keine Gutschriften/)]]);
+      expect(items.map((i) => [i.claim, i.blocker])).toEqual([["payable", "keine Datei aus sevDesk"]]);
     });
 
     it("ändert die gespeicherte Zeile nicht", async () => {
