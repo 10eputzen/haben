@@ -7,6 +7,8 @@ import { type AbrufMeldung, abrufMeldungen } from "./meldungen.ts";
  * Amazon Datenabruf im Hintergrund (#1947): Ein Abruf dauert bei Amazons Drosselung Minuten, länger als eine Anfrage
  * darf. Der Lauf startet ohne Warten auf das Ende; die Seite fragt seinen Stand ab. Höchstens ein Lauf je Prozess, der
  * Stand liegt nur im Speicher: Ein Neustart beendet den Lauf, das Protokoll sichert, dass der nächste dort weitermacht.
+ * Die Meldungen am Ende bleiben bis „Meldungen schließen“ oder zum nächsten Start, damit jede Seite sie zeigt, auch wenn
+ * niemand das Ende miterlebt hat (#2209).
  */
 
 export interface AmazonLaufStand {
@@ -69,6 +71,11 @@ export function amazonLaufAbbrechen(): void {
   if (!aktuell?.stand.laeuft) return;
   aktuell.stand.abbrechenAngefragt = true;
   aktuell.abbruch.abort();
+}
+
+/** „Meldungen schließen“ für den Lauf, der `gestartet` begann; die eines neueren Laufs bleiben stehen */
+export function amazonLaufMeldungenSchliessen(gestartet: string): void {
+  if (aktuell && !aktuell.stand.laeuft && aktuell.stand.gestartet === gestartet) aktuell.stand.meldungen = [];
 }
 
 /** Zugang entfernen: ein laufender Abruf endet nach dem aktuellen Report, statt mit dem gelöschten Zugang weiterzuladen */

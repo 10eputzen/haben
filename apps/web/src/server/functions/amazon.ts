@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import {
   amazonLaufAbbrechen,
+  amazonLaufMeldungenSchliessen,
   amazonLaufStand,
   amazonLaufStarten,
   amazonZugangEntfernen,
@@ -50,4 +52,12 @@ export const amazonDatenabrufAbbrechenFn = createServerFn({ method: "POST" })
   .handler(async () => {
     amazonLaufAbbrechen();
     return amazonLaufStand();
+  });
+
+export const amazonDatenabrufMeldungenSchliessenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ gestartet: z.iso.datetime() }))
+  .handler(async ({ data }) => {
+    amazonLaufMeldungenSchliessen(data.gestartet);
+    return { ok: true };
   });

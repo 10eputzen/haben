@@ -15,6 +15,7 @@ export { amazonDatenabruf, type AbrufOptionen, type AmazonAbrufErgebnis } from "
 export {
   amazonLaufAbbrechen,
   amazonLaufBeendet,
+  amazonLaufMeldungenSchliessen,
   amazonLaufStand,
   amazonLaufStarten,
   amazonZugangEntfernen,
