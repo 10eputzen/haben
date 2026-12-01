@@ -48,6 +48,21 @@ describe("Meldungen des Amazon-Datenabrufs", () => {
     ]);
   });
 
+  it("meldet einen Abbruch, bevor die Liste der Abrechnungen vollständig war", () => {
+    expect(abrufMeldungen({ ...leer, abbruch: "abgebrochen" })).toEqual([
+      {
+        tone: "info",
+        text: "Abruf abgebrochen, bevor die Liste der Abrechnungen vollständig war. Erneut „Amazon Datenabruf“ startet von vorn.",
+      },
+    ]);
+    expect(abrufMeldungen({ ...leer, abbruch: "zeitlimit" })).toEqual([
+      {
+        tone: "info",
+        text: "Abruf nach 30 Minuten beendet, bevor die Liste der Abrechnungen vollständig war. Erneut „Amazon Datenabruf“ startet von vorn.",
+      },
+    ]);
+  });
+
   it("nennt bei Abbruch und Zeitlimit den Grund des Offenen", () => {
     expect(abrufMeldungen({ ...leer, nichtGeprueft: 1, abbruch: "abgebrochen" })).toEqual([
       { tone: "info", text: "Abruf abgebrochen: 1 Report noch nicht geprüft. Erneut „Amazon Datenabruf“ macht dort weiter." },

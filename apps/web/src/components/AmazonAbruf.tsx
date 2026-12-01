@@ -18,13 +18,13 @@ const uhrzeit = (iso: string) => new Date(iso).toLocaleTimeString("de-DE", { hou
 
 /** Statuszeile eines laufenden Abrufs: die Phase für die Live-Region, „zuletzt“ daneben */
 export function laufText(s: Stand, jetzt = Date.now()): { phase: string; zuletzt: string | null } {
-  if (s.abbrechenAngefragt) return { phase: "Wird nach dem laufenden Report beendet …", zuletzt: null };
+  if (s.abbrechenAngefragt) return { phase: "Wird beendet …", zuletzt: null };
   if (s.phase === "liste") return { phase: "Fragt Amazon nach den Abrechnungen …", zuletzt: null };
   const nr = `Report ${s.nummer} von ${s.gesamt}`;
   if (s.phase === "warten" && s.wartenBis) {
     const min = restMinuten({ nummer: s.nummer, gesamt: s.gesamt, wartenBis: s.wartenBis }, jetzt);
     return {
-      phase: `Amazon drosselt die Abrufe: ${nr}, nächster Versuch um ${uhrzeit(s.wartenBis)} Uhr · noch etwa ${min === 1 ? "1 Minute" : `${min} Minuten`}`,
+      phase: `Amazon drosselt die Abrufe: ${s.gesamt === 0 ? "Liste der Abrechnungen" : nr}, nächster Versuch um ${uhrzeit(s.wartenBis)} Uhr · noch etwa ${min === 1 ? "1 Minute" : `${min} Minuten`}`,
       zuletzt: null,
     };
   }

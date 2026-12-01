@@ -7,7 +7,8 @@ const anzahl = (n: number, eins: string, mehr: string) => `${n} ${n === 1 ? eins
 /** Meldungen für die Seite Bank, in derselben Form wie die des Dateiimports */
 export function abrufMeldungen(e: AmazonAbrufErgebnis): AbrufMeldung[] {
   const meldungen: AbrufMeldung[] = [];
-  const nichts = e.uebernommen.length + e.fremdwaehrung.length + e.ohneKonto.length + e.mehrdeutig.length + e.fehler.length + e.nichtGeprueft === 0;
+  const nichts =
+    e.uebernommen.length + e.fremdwaehrung.length + e.ohneKonto.length + e.mehrdeutig.length + e.fehler.length + e.nichtGeprueft === 0 && !e.abbruch;
   if (nichts) {
     return [{ tone: "ok", text: `Keine neuen Abrechnungen bei Amazon${e.schonAbgerufen ? ` (${e.schonAbgerufen} schon abgerufen)` : ""}.` }];
   }
@@ -45,6 +46,15 @@ export function abrufMeldungen(e: AmazonAbrufErgebnis): AbrufMeldung[] {
     });
   }
   for (const f of e.fehler) meldungen.push({ tone: "danger", text: f });
+  if (e.abbruch && e.nichtGeprueft === 0) {
+    meldungen.push({
+      tone: "info",
+      text:
+        e.abbruch === "abgebrochen"
+          ? "Abruf abgebrochen, bevor die Liste der Abrechnungen vollständig war. Erneut „Amazon Datenabruf“ startet von vorn."
+          : "Abruf nach 30 Minuten beendet, bevor die Liste der Abrechnungen vollständig war. Erneut „Amazon Datenabruf“ startet von vorn.",
+    });
+  }
   if (e.nichtGeprueft > 0) {
     const n = anzahl(e.nichtGeprueft, "Report", "Reports");
     const text =
