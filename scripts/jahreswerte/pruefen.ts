@@ -8,6 +8,7 @@
  *   bun scripts/jahreswerte/pruefen.ts --trocken          nur ausgeben, keine Issues
  *   bun scripts/jahreswerte/pruefen.ts --normen-schreiben aktuelle Hashes nach normen.json übernehmen
  *   … --stand-vorher <datei> --stand <datei>              stand.json des vorigen Laufs lesen, den eigenen schreiben
+ *   … --spiegel <ordner>                                  gesetze-im-internet.de aus dem Spiegel lesen (spiegel.ts)
  *
  * Eine Quelle, die nicht antwortet, ist eine Warnung; der Lauf schlägt deshalb nicht fehl. Bleibt eine Norm zwei Läufe
  * hintereinander unerreichbar, wird daraus ein Befund (unerreichbar.ts).
@@ -27,6 +28,7 @@ import { pruefeLohnsteuer } from "./lohnsteuer.ts";
 import { mitAktuellenHashes, type Norm, type NormStand, pruefeNormen } from "./normen.ts";
 import { normenDatei } from "./normendatei.ts";
 import { pruefeSozialversicherung } from "./sozialversicherung.ts";
+import { ausSpiegel, spiegelLeser } from "./spiegel.ts";
 import { leseStand, schreibeStand, unerreichbarBefund } from "./unerreichbar.ts";
 
 const NORMEN_DATEI = join(import.meta.dirname, "normen.json");
@@ -75,7 +77,9 @@ async function main(argv: readonly string[]): Promise<void> {
   const normen = (JSON.parse(readFileSync(NORMEN_DATEI, "utf8")) as { normen: Norm[] }).normen;
   const vorherDatei = wert(argv, "--stand-vorher");
   const vorher = leseStand(vorherDatei && existsSync(vorherDatei) ? readFileSync(vorherDatei, "utf8") : null);
-  const { ergebnis, normen: stand, nichtErreichbar } = await pruefeAlles(new Date(), normen, mitWiederholung(fetch), vorher);
+  const spiegel = wert(argv, "--spiegel");
+  const holen = spiegel ? ausSpiegel(spiegelLeser(spiegel), new Date(), mitWiederholung(fetch)) : mitWiederholung(fetch);
+  const { ergebnis, normen: stand, nichtErreichbar } = await pruefeAlles(new Date(), normen, holen, vorher);
   ausgeben(ergebnis);
 
   // Vor den Issues: Scheitert die GitHub-API, hat der nächste Lauf trotzdem den Stand

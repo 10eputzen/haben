@@ -17,7 +17,7 @@ describe("Normen in zwei Läufen nicht erreichbar", () => {
     expect(unerreichbarBefund(["bgb-247"], ["ustg-13b"], [UST, BGB])).toBeNull();
     const b = unerreichbarBefund(["ustg-13b", "bgb-247"], ["bgb-247", "ustg-13b", "ao-147"], [UST, BGB, AO]);
     expect(b?.schluessel).toBe(SCHLUESSEL);
-    expect(b?.titel).toBe("2 Normen seit zwei Läufen nicht geprüft (gesetze-im-internet.de nicht erreichbar)");
+    expect(b?.titel).toBe("2 Normen seit zwei Läufen nicht geprüft (gesetze-im-internet.de oder Spiegel nicht erreichbar)");
     // In der Reihenfolge von normen.json, mit Link; die nur jetzt fehlende AO-Norm nicht
     expect(b?.text).toContain(`- § ustg-13b: ${UST.url}\n- § bgb-247: ${BGB.url}`);
     expect(b?.text).not.toContain("ao-147");
@@ -25,7 +25,7 @@ describe("Normen in zwei Läufen nicht erreichbar", () => {
 
   it("nennt eine einzelne Norm im Singular", () => {
     expect(unerreichbarBefund(["ustg-13b"], ["ustg-13b"], [UST])?.titel).toBe(
-      "1 Norm seit zwei Läufen nicht geprüft (gesetze-im-internet.de nicht erreichbar)",
+      "1 Norm seit zwei Läufen nicht geprüft (gesetze-im-internet.de oder Spiegel nicht erreichbar)",
     );
   });
 
