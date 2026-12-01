@@ -32,10 +32,11 @@ Haben lässt sich vollständig mit der Tastatur bedienen und erfüllt nach den a
 - **Dateien hochladen:** Statt Drag-and-drop öffnen **Dateien auswählen** und **Foto aufnehmen** den Dateidialog des Systems.
 - **Positionen verschieben** (Rechnung, Angebot, wiederkehrende Rechnung): `Enter` oder `Leertaste` am Griff vorn an der Position öffnet **Nach oben** und **Nach unten**. Der Fokus bleibt am Griff, der Screenreader nennt die neue Stelle.
 - **Kunde, Lieferant und Artikel suchen** (Kunde im Rechnungs- und Angebotseditor, bei Serienrechnungen und Textbausteinen, Lieferant im Beleg und im Dauerbeleg, Artikel im Editor): Beim Tippen erscheint eine Trefferliste. `Pfeil runter` und `Pfeil hoch` bewegen den aktiven Treffer, `Enter` übernimmt ihn, `Esc` schließt die Liste; `Alt+Pfeil runter` öffnet sie, ohne einen Treffer zu wechseln. Bei Kunden und Lieferanten übernimmt auch `Tab` den aktiven Treffer.
-- **Auswahl** (zuerst die Umsatzsteuer im Rechnungs- und Angebotseditor und bei Serienrechnungen):
+- **Auswahl** (zuerst die Umsatzsteuer im Rechnungs- und Angebotseditor und bei Serienrechnungen, dann die Schrift der Beleggestaltung):
     - Geschlossen: `Enter`, `Leertaste` oder die Pfeile öffnen die Liste beim gewählten Eintrag, `Pos1` und `Ende` beim ersten und letzten. Ein Buchstabe öffnet sie beim nächsten passenden Eintrag nach dem gewählten; mehrere Buchstaben schnell nacheinander suchen weiter, derselbe Buchstabe wiederholt geht zum nächsten.
     - Offen: Die Pfeile bewegen und laufen an den Enden um; `Pos1` und `Ende` springen zum ersten und letzten Eintrag, `Bild auf` und `Bild ab` um zehn ohne Umlauf. Ausgegraute Einträge lassen sich ansteuern, damit der Grund vorgelesen wird, aber nicht wählen.
     - Schließen: `Enter`, `Leertaste` und `Alt`+`Pfeil hoch` übernehmen, `Tab` übernimmt und geht weiter, `Esc` schließt ohne Änderung.
+    - Probe: Bei der Schrift zeigt das Blatt der Vorschau den aktiven Eintrag zur Probe, ein Status darüber sagt es an. Neben dem Blatt übernehmen `Enter` und `Leertaste`, ohne die Liste zu schließen; `Tab` und `Alt`+`Pfeil hoch` übernehmen und schließen, `Esc` nimmt die Probe zurück. Unter Einstellungen schließt die Liste wie jede Auswahl.
 - **Diagramm unter Auswertungen:** Mit `Tab` springst du von Monat zu Monat und siehst die Werte. Dieselben Zahlen stehen unter **Als Tabelle anzeigen**.
 
 Tastenkürzel einzelner Seiten:

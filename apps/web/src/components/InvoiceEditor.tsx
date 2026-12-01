@@ -119,6 +119,7 @@ export function InvoiceEditor(props: InvoiceEditorProps) {
           <InvoiceEditorPreview
             alreadyPaid={alreadyPaid}
             revision={logo}
+            design={designDraft}
             input={{
               kind,
               number: nextNumber,
@@ -151,7 +152,6 @@ export function InvoiceEditor(props: InvoiceEditorProps) {
               skonto: skonto.stufen,
               sepaMandateId: lastschrift ? mandateId || null : null,
               ...(paidPayment ? { paidPayment } : {}),
-              design: designDraft.changes,
             }}
           />
         }

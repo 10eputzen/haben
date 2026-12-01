@@ -15,6 +15,30 @@
 @font-face { font-family: "IBM Plex Sans"; font-style: italic; font-weight: 400; font-display: swap; src: url("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-italic.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: "IBM Plex Sans"; font-style: italic; font-weight: 600; font-display: swap; src: url("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-ext-600-italic.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @font-face { font-family: "IBM Plex Sans"; font-style: italic; font-weight: 600; font-display: swap; src: url("@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-italic.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+/* Schriften der Belege für die Auswahl in der Gestaltung (LETTERHEAD_FONT_FILES in letterhead-font.ts): Teilmengen der
+   Dateien, die Typst einbettet, unter eigenem Namen (SIL OFL, scripts/letterhead-fonts). Der Browser lädt eine erst,
+   wenn sie auf der Seite steht, also beim Aufklappen der Liste; „block“ statt „swap“, damit kein Eintrag kurz in einer
+   fremden Schrift steht und den Vergleich verfälscht. */
+@font-face { font-family: "Belegschrift A"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-a-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift A"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-a-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift B"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-b-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift B"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-b-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift C"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-c-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift C"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-c-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift D"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-d-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift D"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-d-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift E"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-e-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift E"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-e-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift F"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-f-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift F"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-f-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift G"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-g-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift G"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-g-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift H"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-h-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift H"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-h-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift I"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-i-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift I"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-i-semibold.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift J"; font-style: normal; font-weight: 400; font-display: block; src: url("./fonts/letterhead/letterhead-font-j-regular.woff2") format("woff2"); }
+@font-face { font-family: "Belegschrift J"; font-style: normal; font-weight: 600; font-display: block; src: url("./fonts/letterhead/letterhead-font-j-semibold.woff2") format("woff2"); }
 
 :root {
   /* Papier liegt wie eine Karte auf dem Grund: Haarlinie, Kante, Körper und ein weiter, weicher Schatten nach unten */
@@ -507,6 +531,12 @@ code { overflow-wrap: anywhere; }
 .select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .select-placeholder { color: var(--muted); }
 .select .combobox-popup { max-height: min(560px, 70dvh); }
+/* Schrift der Belege: jeder Eintrag mit Name und Probezeile in seiner Schrift (letterhead-font.ts); 16px, damit sich die
+   Schriften ohne Serifen sichtbar unterscheiden; feste Zeilenhöhen, damit jede Zeile gleich hoch ist, wie hoch die Schrift auch
+   setzt. Feld und „Wie im Layout“ bleiben in der Schrift der Oberfläche */
+.letterhead-font { display: flex; flex-direction: column; }
+.letterhead-font-name { font-size: 16px; line-height: 20px; }
+.letterhead-font-sample { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--muted); }
 /* Löschen, Entfernen, Stornieren, Widerrufen */
 .btn-danger { color: var(--danger-ink); border-color: color-mix(in srgb, var(--danger-ink) 45%, var(--line-strong)); }
 .btn-danger:hover:not(:disabled) { color: var(--danger-ink); border-color: var(--danger-ink); background: var(--danger-soft); }
@@ -1175,6 +1205,7 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 .sheet-page img { position: absolute; left: 0; width: 100%; max-width: none; }
 .sheet-page-empty { aspect-ratio: 210 / 297; display: flex; align-items: center; justify-content: center; color: #5b6b63; font-size: 14px; }
 .sheet-outdated { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet-preview-note { align-self: flex-start; margin: 0; padding: 4px 12px; border-radius: 999px; font-size: 13px; color: var(--info-ink); background: var(--info-soft); }
 /* Fehler der Vorschau: „Erneut versuchen“ rechts wie „Aktualisieren“, der Knopf bricht nicht um */
 .sheet > .banner { align-items: center; justify-content: space-between; }
 .sheet > .banner > .btn { flex: none; }
