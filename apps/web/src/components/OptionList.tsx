@@ -252,7 +252,7 @@ export function OptionRow({
   rowId: string;
   item: OptionItem;
   /** Stelle in der Gruppe, wenn die Liste nur einen Teil zeichnet */
-  place: { posinset: number; setsize: number } | undefined;
+  place?: { posinset: number; setsize: number } | undefined;
   active: boolean;
   checkmark: boolean;
   renderLabel: ((item: OptionItem, state: OptionRenderState) => ReactNode | undefined) | undefined;
