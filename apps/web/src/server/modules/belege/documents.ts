@@ -494,14 +494,15 @@ export async function uploadDocument(
     }
   }
 
-  if (!extractionAvailable() && type.kind === "pdf") {
+  const ai = await extractionAvailable();
+  if (!ai && type.kind === "pdf") {
     // Ohne KI-Auslesung bleibt der Beleg leer; eine eigene Rechnung lässt sich trotzdem an der Textebene erkennen
     const lines = await pdfTextLines(file.bytes);
     if (lines) await applyOwnInvoiceHint(actor, id, await detectOwnInvoiceFor({ lines }));
     return { id, duplicate: false };
   }
 
-  if (extractionAvailable() && (type.kind === "pdf" || type.kind === "jpeg" || type.kind === "png" || type.kind === "webp")) {
+  if (ai && (type.kind === "pdf" || type.kind === "jpeg" || type.kind === "png" || type.kind === "webp")) {
     // Vorn in die Warteschlange, wie die Liste ihn oben zeigt: Ausgelesen wird dort von oben nach unten
     const { work } = await queueExtraction(actor, [id], { first: true });
     if (options.background) options.background(work);

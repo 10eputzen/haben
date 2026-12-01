@@ -2661,6 +2661,20 @@
       "when": 1796074597211,
       "tag": "0379_authenticator_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 380,
+      "version": "7",
+      "when": 1796104081058,
+      "tag": "0380_ki_schluessel",
+      "breakpoints": true
+    },
+    {
+      "idx": 381,
+      "version": "7",
+      "when": 1796104087149,
+      "tag": "0381_ki_schluessel_trigger",
+      "breakpoints": true
     }
   ]
 }

@@ -33,9 +33,12 @@ import {
 } from "../modules/belege/index.ts";
 import {
   belegeMitGleicherNummer,
+  deleteExtractionKey,
   documentIdsByText,
   extractionAvailable,
+  extractionKeySchema,
   extractionSettings,
+  saveExtractionKey,
   supplierSuggestion,
   zeigtZahlungen,
 } from "../modules/belege/index.ts";
@@ -74,7 +77,7 @@ export const getDocuments = createServerFn({ method: "GET" })
     const inbox = context.user.role === "inhaber" ? await loadInboxSettings() : null;
     return {
       ...(await belegliste(data, (await loadCompany()).kontenrahmen)),
-      aiAvailable: extractionAvailable(),
+      aiAvailable: await extractionAvailable(),
       queue: await queueOverview(),
       inbox: inbox?.enabled ? { username: inbox.username, folder: inbox.folder, lastRunAt: inbox.lastRunAt, lastError: inbox.lastError } : null,
     };
@@ -137,7 +140,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       // Bisherige Kategorie und Bezahlung des Lieferanten als Hinweis am Feld, nur solange der Beleg offen ist (#295)
       categoryHint: result.document.lockedAt ? null : await supplierCategory(result.document),
       paymentHint: result.document.lockedAt ? null : await supplierPayment(result.document),
-      aiAvailable: extractionAvailable(),
+      aiAvailable: await extractionAvailable(),
       categories: categoryOptions(company.kontenrahmen),
       // Eigene Sachkonten (#270) zur Wahl bei der Kategorie und je Zeile der Aufteilung
       ownAccounts: (await ownAccountsOverview()).accounts,
@@ -243,7 +246,25 @@ export const deleteDocumentFn = createServerFn({ method: "POST" })
 /** Einstellungen › KI-Assistenten und API: welcher Anbieter Belege ausliest; ohne Schlüssel */
 export const getExtractionSettings = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => ({ ...extractionSettings(), limits: await loadExtractionLimits() }));
+  .handler(async () => ({ ...(await extractionSettings()), limits: await loadExtractionLimits() }));
+
+/** Anthropic-Schlüssel in den Einstellungen; gilt nur, solange die Umgebung keinen Anbieter vorgibt */
+export const saveExtractionKeyFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(extractionKeySchema)
+  .handler(async ({ data, context }) => {
+    await saveExtractionKey(context.user.id, data);
+    // Belege, die bis eben auf eine Auslesung gewartet haben, kommen jetzt dran
+    inBackground(resumeExtractionQueue());
+    return { ok: true };
+  });
+
+export const deleteExtractionKeyFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    await deleteExtractionKey(context.user.id);
+    return { ok: true };
+  });
 
 /** Grenzen des KI-Dienstes (#1735): Tokens je Anfrage, Anfragen und Tokens pro Minute; leer = keine Grenze */
 export const saveExtractionLimitsFn = createServerFn({ method: "POST" })
@@ -256,14 +277,17 @@ export const saveExtractionLimitsFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const extractionMissing = () => new UserError("Die KI-Auslesung ist nicht eingerichtet (ANTHROPIC_API_KEY oder EXTRACTION_BASE_URL).");
+const extractionMissing = () =>
+  new UserError(
+    "Die KI-Auslesung ist nicht eingerichtet: Schlüssel unter Einstellungen › KI-Assistenten und API oder ANTHROPIC_API_KEY bzw. EXTRACTION_BASE_URL.",
+  );
 
 /** „Mit KI neu auslesen“ an einem Beleg: vor allen Wartenden, denn wer auf den Beleg schaut, wartet darauf */
 export const reextractDocument = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.uuid())
   .handler(async ({ data, context }) => {
-    if (!extractionAvailable()) throw extractionMissing();
+    if (!(await extractionAvailable())) throw extractionMissing();
     const { work } = await queueExtraction(context.user.id, [data], { first: true });
     inBackground(work);
     return { ok: true };
@@ -274,7 +298,7 @@ export const reextractDocuments = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.array(z.uuid()).min(1).max(10_000))
   .handler(async ({ data, context }) => {
-    if (!extractionAvailable()) throw extractionMissing();
+    if (!(await extractionAvailable())) throw extractionMissing();
     const { queued, work } = await queueExtraction(context.user.id, data);
     inBackground(work);
     return { queued };

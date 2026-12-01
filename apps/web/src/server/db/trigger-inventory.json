@@ -1268,6 +1268,20 @@
       "function": "public.haben_external_imports_no_truncate()"
     },
     {
+      "table": "public.extraction_key",
+      "name": "extraction_key_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER extraction_key_audit AFTER INSERT OR DELETE OR UPDATE ON public.extraction_key FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.extraction_key",
+      "name": "extraction_key_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER extraction_key_no_truncate BEFORE TRUNCATE ON public.extraction_key FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.fastbill_connection",
       "name": "fastbill_connection_audit",
       "enabled": "O",

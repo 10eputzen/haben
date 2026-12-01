@@ -7,7 +7,7 @@ description: >-
 
 # Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO für „Haben gehostet“
 
-Stand: November 2026
+Stand: Dezember 2026
 
 zwischen
 
@@ -88,7 +88,7 @@ Teufel-IT, Inhaber Tristan Teufel, Seestr. 2, 77815 Bühl, Deutschland, E-Mail: 
 5. Keine Unterauftragsverarbeitung sind Nebenleistungen ohne Bezug zur Verarbeitung der Daten des Auftraggebers, zum Beispiel Telekommunikation, Post und Reinigung.
 6. Die Übermittlung von Steuerdaten an die Finanzverwaltung über ELSTER ist keine Unterauftragsverarbeitung. Sie erfolgt auf Veranlassung des Auftraggebers an eine Behörde als eigene Verantwortliche.
 7. Die Abwicklung der Zahlung des Auftraggebers über Stripe betrifft die Vertragsdaten des Auftraggebers und nicht die Daten, die im Auftrag verarbeitet werden. Stripe ist daher kein Unterauftragsverarbeiter nach diesem Vertrag.
-8. Dienste, die der Auftraggeber in seiner Instanz selbst anbindet, sind keine Unterauftragsverarbeiter des Auftragnehmers. Das betrifft insbesondere den E-Mail-Versand über ein eigenes Postfach und den Bankabruf mit einem eigenen Zugang. Für diese Dienste ist der Auftraggeber selbst verantwortlich. Die KI-Auslesung von Belegen ist im gehosteten Betrieb nicht eingerichtet.
+8. Dienste, die der Auftraggeber in seiner Instanz selbst anbindet, sind keine Unterauftragsverarbeiter des Auftragnehmers. Das betrifft insbesondere den E-Mail-Versand über ein eigenes Postfach, den Bankabruf mit einem eigenen Zugang und die KI-Auslesung von Belegen mit einem eigenen Schlüssel des Auftraggebers bei Anthropic. Für diese Dienste ist der Auftraggeber selbst verantwortlich, auch für eine Übermittlung in ein Drittland. Trägt der Auftraggeber einen solchen Schlüssel ein, gilt das als seine Weisung nach § 4 Abs. 1, Belege zur Auslesung an Anthropic zu übermitteln, auch in ein Drittland. Ohne einen solchen Schlüssel ist die KI-Auslesung nicht eingerichtet.
 
 ## § 8 Unterstützung bei Betroffenenrechten
 

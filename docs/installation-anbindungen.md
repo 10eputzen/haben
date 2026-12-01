@@ -69,7 +69,7 @@ Warum ein Skript statt nur QEMU: `worker.sh` setzt vorher `ulimit -s unlimited`.
 
 ## KI-Auslesung (Anthropic)
 
-Optional. Ist `ANTHROPIC_API_KEY` gesetzt, liest Haben Belege, die keine E-Rechnung sind, mit Claude aus:
+Optional. Ist `ANTHROPIC_API_KEY` gesetzt, liest Haben Belege, die keine E-Rechnung sind, mit Claude aus. Ohne die Variable trägst du den Schlüssel in Haben unter **Einstellungen › KI-Assistenten und API** ein ([Erste Schritte](einrichtung.md#ki-auslesung-von-belegen)); ist sie gesetzt, gilt nur sie. Mit Podman:
 
 ```sh
 read -rs KEY   # Schlüssel einfügen, Enter; so landet er nicht in der Shell-Historie

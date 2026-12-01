@@ -39,6 +39,7 @@ export {
   type DocumentCancellation,
 } from "./cancellation.ts";
 export { extractionAvailable, extractionSettings } from "./extraction.ts";
+export { deleteExtractionKey, extractionKeySchema, saveExtractionKey } from "./extraction-key.ts";
 export { loadExtractionLimits, queueOverview, type QueueOverview } from "./extraction-queue.ts";
 export { supplierSuggestion, type SupplierSuggestion } from "./lieferantenvorschlag.ts";
 export {

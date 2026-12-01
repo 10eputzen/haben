@@ -11,9 +11,11 @@ description: >-
 
 Haben ist Open Source: Du kannst es [selbst betreiben](installation.md), ohne etwas zu zahlen. Wer
 keinen Server pflegen will, bucht den Betrieb bei uns. Du bekommst eine eigene Instanz; Tarife
-mit mehr oder weniger Funktionen gibt es nicht. Nicht eingerichtet sind die
-[KI-Auslesung von Belegen](einrichtung.md#ki-auslesung-von-belegen) und der [Bankabruf über FinTS](bank-fints.md); Kontoauszüge
-liest du als Datei ein oder rufst sie über Enable Banking ab.
+mit mehr oder weniger Funktionen gibt es nicht. Die
+[KI-Auslesung von Belegen](einrichtung.md#ki-auslesung-von-belegen) mit Claude schaltest du ohne Aufpreis selbst ein, mit deinem
+eigenen Schlüssel der Anthropic-API unter **Einstellungen › KI-Assistenten und API**; die Kosten rechnet Anthropic direkt mit dir
+ab. Ein eigenes Sprachmodell betreiben wir auf dem Server nicht. Nicht eingerichtet ist der
+[Bankabruf über FinTS](bank-fints.md); Kontoauszüge liest du als Datei ein oder rufst sie über Enable Banking ab.
 
 Anbieter ist Teufel-IT, die Firma des Maintainers ([Impressum](https://teufel-it.de/de/impressum/)). Das Hosting finanziert die
 Entwicklung von Haben mit.
