@@ -53,7 +53,8 @@ Füge den Token ein und klicke „Prüfen und speichern“. Haben fragt damit di
     - Hat der Beleg in sevDesk inzwischen eine eigene Datei, etwa nach dem ersten Abruf hochgeladen, bekommt er die Datei der Vorlage nicht. Hat er sie schon, kommt die eigene Datei dazu (Punkt 9); die Datei der Vorlage bleibt.
     - Die Belegansicht nennt die Datei „aus der Vorlage“.
 9. **Fehlende und neue Dateien:** Zu früher übernommenen Belegen holt jeder Abruf die Dateien noch einmal, deren Abruf fehlgeschlagen war, und hängt sie an denselben Beleg. Nennt sevDesk an einem Beleg eine Datei, die Haben noch nicht hat, weil sie erst nach dem ersten Abruf hochgeladen wurde, hängt der Abruf sie zusätzlich an, auch an einen als „ohne Datei“ bestätigten Beleg. Die Belegansicht zeigt sie als nachgeladen, siehe [Dateistand](sevdesk-belege.md#dateistand).
-10. **Wiederkehrende Rechnungen:** die Vorlagen mit ihren Positionen, als pausierte [wiederkehrende Rechnungen](rechnungen.md#wiederkehrende-rechnungen), siehe [unten](#wiederkehrende-rechnungen).
+10. **Bankumsätze:** alle Umsätze aller Zahlungskonten, nur ins Archiv, siehe [Bankumsätze](sevdesk-belege.md#bankumsätze).
+11. **Wiederkehrende Rechnungen:** die Vorlagen mit ihren Positionen, als pausierte [wiederkehrende Rechnungen](rechnungen.md#wiederkehrende-rechnungen), siehe [unten](#wiederkehrende-rechnungen).
 
 Haben ruft die PDFs mit `preventSendBy=true` ab; der Abruf markiert also keine Rechnung als versendet. Die Antwort der API wird je Beleg samt Positionen gespeichert, zum Nachweis.
 
@@ -174,7 +175,7 @@ Ein neuer Abruf überspringt übernommene Vorlagen, auch wenn du sie in Haben ge
 
 ### Grenzen des aktuellen Imports
 
-- **Keine Buchungen und keine Bankumsätze.** Lade den DATEV-Export aus sevDesk hoch (Schritt 5).
+- **Keine Buchungen.** Lade den DATEV-Export aus sevDesk hoch (Schritt 5). Die Bankumsätze kommen ins Archiv, nicht in den Bankabgleich ([Bankumsätze](sevdesk-belege.md#bankumsätze)).
 - **Kategorien nur aus Buchungskonten mit Nummer.** Eigene Konten ohne Nummer und in Buchhaltungsversion 2.0 ein Konto, das sevDesk nur als Verweis ohne Nummer liefert, bleiben „Sonstiges“; ändere übernommene Belege bei Bedarf in Haben. Sie zählen im Abgleich als Einnahme bzw. Ausgabe; ziehe darunter Privates, Darlehen, Umsatzsteuer an das Finanzamt und bei GmbH und UG Gesellschafter, Kapital und Steuern vom Einkommen selbst ab.
 - Entwürfe von Rechnungen, Gutschriften und Belegen bleiben ausgeschlossen.
 

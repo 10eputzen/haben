@@ -66,6 +66,7 @@ export async function exportYears(now = new Date()): Promise<number[]> {
     union select extract(year from date)::int from lexoffice_vouchers
     union select extract(year from date)::int from legacy_order_documents
     union select extract(year from date)::int from datev_bookings
+    union select extract(year from date)::int from legacy_bank_transactions
     union select year::int from legacy_vat_reports
     union select year::int from archive_files where year is not null`);
   const current = Number(today(now).slice(0, 4));
@@ -74,6 +75,8 @@ export async function exportYears(now = new Date()): Promise<number[]> {
 }
 
 async function* yearFiles(year: number, now: Date): AsyncGenerator<ArchiveFile> {
+  // Beginn des Exports nach der Uhr der Datenbank: Importe danach zählen für den Altbestand nicht (export-legacy-bank.ts)
+  const [start] = await db.execute<{ at: string }>(sql`select clock_timestamp() as at`);
   const [company] = await db.select().from(schema.company).where(eq(schema.company.id, 1));
   const problems: string[] = [];
   await refreshOwnAccountNames();
@@ -89,7 +92,7 @@ async function* yearFiles(year: number, now: Date): AsyncGenerator<ArchiveFile> 
   yield* vatFiles(year, problems);
 
   // Altbestand aus Lexoffice und sevDesk ----------------------------------------
-  yield* legacyFiles(year, problems);
+  yield* legacyFiles(year, problems, new Date(start!.at));
   yield* orderFiles(year, problems);
   yield* dunningFiles(year, problems);
   yield* await vatReportFiles(year, problems);
