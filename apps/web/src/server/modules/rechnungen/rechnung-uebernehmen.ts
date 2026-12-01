@@ -40,7 +40,14 @@ export interface TakenOverInvoice extends RebuiltInvoice {
    * (buyerForFinalization); sonst eine Rechnung mit dem Käufer von heute
    */
   storno?: { correctsId: string; buyer: Invoice["buyer"] };
+  /**
+   * Gutschrift an einen Kunden aus dem Altprogramm (#472): Korrektur mit negativen Summen. `correctsId` ist die in Haben
+   * übernommene Rechnung, auf die sie sich bezieht; null, wenn diese in den alten Büchern liegt (nur mit `lexofficeVoucherId`)
+   */
+  korrektur?: { correctsId: string | null };
 }
+
+const kindOf = (p: Pick<TakenOverInvoice, "storno" | "korrektur">) => (p.storno ? "storno" : p.korrektur ? "korrektur" : "rechnung");
 
 /**
  * Legt die Rechnung festgeschrieben an (Rechnung, Positionen, Steuerzeilen, Verkäufer und Käufer von heute, Original, `lockedAt`),
@@ -58,8 +65,10 @@ export async function createTakenOverInvoice(
   const [draft] = await tx
     .insert(schema.invoices)
     .values({
-      kind: p.storno ? "storno" : "rechnung",
-      correctsId: p.storno?.correctsId ?? null,
+      kind: kindOf(p),
+      correctsId: p.storno?.correctsId ?? p.korrektur?.correctsId ?? null,
+      // Eine Korrektur ohne Original braucht die Herkunft schon beim Anlegen (invoices_corrects_original)
+      ...(p.korrektur && "lexofficeVoucherId" in p.origin ? { lexofficeVoucherId: p.origin.lexofficeVoucherId } : {}),
       contactId: p.contact.id,
       issueDate: p.issueDate,
       serviceFrom: p.serviceFrom,
@@ -96,12 +105,13 @@ export async function createTakenOverInvoice(
       xmlSha256: p.xml ? sha256(p.xml) : null,
       // Fremdrechnungen zählen wie eigene nach der Leistung; aus Lexoffice übernommene meldet die Voranmeldung nicht (#1312)
       exemptRule: exemptRule({
-        kind: p.storno ? "storno" : "rechnung",
+        kind: kindOf(p),
         taxTreatment: p.taxTreatment,
         lexofficeVoucherId: "lexofficeVoucherId" in p.origin ? p.origin.lexofficeVoucherId : null,
       }),
-      // Ein Storno mindert schon Vereinnahmtes erst mit der Rückzahlung, wie beim Festschreiben (procedureColumns, #853)
-      ...(p.storno ? { reductionRule: "rueckgewaehr" as const } : {}),
+      // Storno und Korrektur mindern schon Vereinnahmtes erst mit der Rückzahlung, wie beim Festschreiben (procedureColumns, #853);
+      // eine übernommene Korrektur rechnet der Plan der Rückgewähr nicht (advance-vat-plan.ts, ausAltprogramm)
+      ...(p.storno || p.korrektur ? { reductionRule: "rueckgewaehr" as const } : {}),
       lockedAt: now,
       updatedAt: now,
     })

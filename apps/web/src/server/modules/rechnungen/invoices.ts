@@ -1,4 +1,4 @@
-import { invoiceListStatus, invoiceOpen, type InvoiceListStatus } from "@haben/core";
+import { invoiceListStatus, invoiceOpen, legacyReferencedInvoiceId, type InvoiceListStatus } from "@haben/core";
 import { and, asc, desc, eq, lte, sql, type SQL } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { paperCancellationIds } from "./advance-payment-group.ts";
@@ -39,12 +39,32 @@ export async function getInvoice(id: string, q: Db | Tx = db) {
         .from(schema.invoices)
         .where(eq(schema.invoices.id, invoice.correctsId))
     : [];
+  const archivedReference = await archivedInvoiceOf(invoice, q);
   const correctedBy = await q
     .select({ id: schema.invoices.id, number: schema.invoices.number, kind: schema.invoices.kind, status: schema.invoices.status })
     .from(schema.invoices)
     .where(eq(schema.invoices.correctsId, id))
     .orderBy(asc(schema.invoices.createdAt));
-  return { invoice, lines, contact: contact ?? null, importSource: importSource ?? null, corrects: corrects ?? null, correctedBy };
+  return { invoice, lines, contact: contact ?? null, importSource: importSource ?? null, corrects: corrects ?? null, correctedBy, archivedReference };
+}
+
+/**
+ * Gutschrift aus dem Altprogramm ohne Rechnung in Haben (#472): die archivierte Rechnung, auf die sie sich laut gespeicherter
+ * Antwort bezieht (legacyReferencedInvoiceId); sonst null
+ */
+async function archivedInvoiceOf(invoice: Invoice, q: Db | Tx): Promise<{ id: string; number: string } | null> {
+  if (invoice.kind !== "korrektur" || invoice.correctsId || !invoice.lexofficeVoucherId) return null;
+  const [note] = await q
+    .select({ source: schema.lexofficeVouchers.source, raw: schema.lexofficeVouchers.raw })
+    .from(schema.lexofficeVouchers)
+    .where(eq(schema.lexofficeVouchers.id, invoice.lexofficeVoucherId));
+  const ref = note ? legacyReferencedInvoiceId(note.source, note.raw) : null;
+  if (!note || !ref) return null;
+  const [archived] = await q
+    .select({ id: schema.lexofficeVouchers.id, number: schema.lexofficeVouchers.number })
+    .from(schema.lexofficeVouchers)
+    .where(and(eq(schema.lexofficeVouchers.source, note.source), eq(schema.lexofficeVouchers.lexofficeId, ref)));
+  return archived ?? null;
 }
 
 export type { InvoiceListStatus };

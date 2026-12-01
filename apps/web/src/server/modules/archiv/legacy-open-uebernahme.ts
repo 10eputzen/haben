@@ -5,12 +5,13 @@ import { withActor } from "../../db/actor.ts";
 import { loadSevdeskAccountCategories, sevdeskExpenseCategory, sevdeskPositionAccountsOf } from "./sevdesk-kategorie.ts";
 import { openBooks, post, stapelOpeningCovering } from "../buchhaltung/index.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
-import { createTakenOverInvoice, rebuildInvoiceLines } from "../rechnungen/index.ts";
+import { createTakenOverInvoice, invoicePostingMode, rebuildInvoiceLines } from "../rechnungen/index.ts";
 import type { LegacyCategoryRow } from "../../db/schema.ts";
 import { loadFile } from "../../storage.ts";
 import { schreibePositionenAusBeleg } from "../belege/index.ts";
 import { importedTaxTreatment } from "./legacy-import-tax.ts";
 import { effectiveAmount, effectiveContactName, effectiveTaxes } from "../auswertungen/index.ts";
+import { referencedInvoice } from "./legacy-gutschrift-bezug.ts";
 import { sourceLabel } from "./legacy-open-gruende.ts";
 import type { OpenLegacyItem } from "./legacy-open.ts";
 
@@ -114,6 +115,24 @@ function assertIstMeldung(taxTreatment: TaxTreatment, versteuerung: string): voi
     );
 }
 
+/** Kontakt des Belegs; ohne verknüpften Kontakt einer aus der Anschrift im Original */
+async function contactFor(tx: Tx, voucher: LegacyVoucher) {
+  const [linked] = voucher.contactId ? await tx.select().from(schema.contacts).where(eq(schema.contacts.id, voucher.contactId)) : [];
+  if (linked) return linked;
+  const raw = voucher.raw as { address?: { name?: string; street?: string; zip?: string; city?: string; countryCode?: string } };
+  const [created] = await tx
+    .insert(schema.contacts)
+    .values({
+      name: raw.address?.name || voucher.contactName || "Unbekannt",
+      strasse: raw.address?.street ?? "",
+      plz: raw.address?.zip ?? "",
+      ort: raw.address?.city ?? "",
+      land: raw.address?.countryCode ?? "DE",
+    })
+    .returning();
+  return created!;
+}
+
 async function takeOverInvoice(
   actor: string,
   voucher: LegacyVoucher,
@@ -129,11 +148,14 @@ async function takeOverInvoice(
   if ("problem" in tax) throw new TakeoverError(tax.problem);
   const taxTreatment = tax.treatment;
 
+  // Gutschrift an einen Kunden (#472): Korrektur mit negativen Summen, ohne Original, wenn die Rechnung in den alten Büchern liegt
+  const gutschrift = voucher.gross < 0;
+  const art = gutschrift ? "Gutschrift" : "Rechnung";
   // Eine Position je Steuersatz; die Summen müssen exakt zur Quelle passen, sonst stimmt die Steuer auch bei einem späteren Storno nicht
   const taxes = voucher.taxes.filter((t) => t.net !== 0);
   const rebuilt = rebuildInvoiceLines(
     taxes,
-    (rate, mehrere) => `Rechnung ${voucher.number} aus ${sourceLabel(voucher.source)}${mehrere ? ` (${rate / 100} %)` : ""}`,
+    (rate, mehrere) => `${art} ${voucher.number} aus ${sourceLabel(voucher.source)}${mehrere ? ` (${rate / 100} %)` : ""}`,
     (totals) => totals.gross === voucher.gross && totals.tax === voucher.tax,
   );
   if (!rebuilt.ok) {
@@ -146,22 +168,9 @@ async function takeOverInvoice(
   return withActor(actor, async (tx) => {
     const covering = await lockedCovering(tx, voucher, cutoff);
     const company = await openBooks(tx);
-    assertIstMeldung(taxTreatment, company.versteuerung);
-    let [contact] = voucher.contactId ? await tx.select().from(schema.contacts).where(eq(schema.contacts.id, voucher.contactId)) : [];
-    if (!contact) {
-      const raw = voucher.raw as { address?: { name?: string; street?: string; zip?: string; city?: string; countryCode?: string } };
-      [contact] = await tx
-        .insert(schema.contacts)
-        .values({
-          name: raw.address?.name || voucher.contactName || "Unbekannt",
-          strasse: raw.address?.street ?? "",
-          plz: raw.address?.zip ?? "",
-          ort: raw.address?.city ?? "",
-          land: raw.address?.countryCode ?? "DE",
-        })
-        .returning();
-    }
-    const dueDate = voucher.dueDate ?? addDays(voucher.date, 14);
+    const contact = await contactFor(tx, voucher);
+    const dueDate = voucher.dueDate ?? (gutschrift ? voucher.date : addDays(voucher.date, 14));
+    const bezug = gutschrift ? await referencedInvoice(tx, voucher) : null;
     const term = Math.max(0, Math.min(365, Math.round((Date.parse(dueDate) - Date.parse(voucher.date)) / 86_400_000)));
     const number =
       voucher.number ||
@@ -174,7 +183,7 @@ async function takeOverInvoice(
       tx,
       {
         company,
-        contact: contact!,
+        contact,
         number,
         issueDate: voucher.date,
         dueDate,
@@ -182,7 +191,9 @@ async function takeOverInvoice(
         serviceFrom: voucher.serviceFrom,
         serviceTo: voucher.serviceTo,
         taxTreatment,
-        note: `Aus ${sourceLabel(voucher.source)} übernommen; das PDF ist das Original.`,
+        note: gutschrift
+          ? `Gutschrift aus ${sourceLabel(voucher.source)} übernommen; das PDF ist das Original.${bezug && !bezug.invoiceId ? ` Bezieht sich auf Rechnung ${bezug.number} in den alten Büchern.` : ""}`
+          : `Aus ${sourceLabel(voucher.source)} übernommen; das PDF ist das Original.`,
         priceMode,
         totals,
         lines,
@@ -190,17 +201,22 @@ async function takeOverInvoice(
         pdfSha256: pdfFile.sha256,
         xml,
         origin: { lexofficeVoucherId: voucher.id },
+        ...(gutschrift ? { korrektur: { correctsId: bezug?.invoiceId ?? null } } : {}),
       },
       (taken) => new TakeoverError(`Die Rechnungsnummer ${taken} gibt es in Haben schon.`),
     );
     const id = invoice.id;
+    // Verfahren des Steuerjahres der Rechnung, wie bei Zahlung und Ausbuchung (invoicePostingMode); nach einem Wechsel zwischen
+    // Ist und Soll bliebe sonst „USt nicht fällig“ stehen, die die Zahlung nicht mehr auflöst
+    const versteuerung = await invoicePostingMode(invoice, tx);
+    assertIstMeldung(taxTreatment, versteuerung);
     if (!covering)
       await post(tx, company, {
         date: cutoff.bookingDate,
-        description: `Offene Rechnung ${voucher.number} aus ${sourceLabel(voucher.source)} · ${contact!.name}`,
+        description: `Offene ${art} ${voucher.number} aus ${sourceLabel(voucher.source)} · ${contact.name}`,
         sourceType: "invoice",
         sourceId: id,
-        lines: openingInvoicePosting(totals, company.kontenrahmen, company.versteuerung),
+        lines: openingInvoicePosting(totals, company.kontenrahmen, versteuerung),
       });
     return { kind: "invoice" as const, id };
   });

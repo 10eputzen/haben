@@ -78,10 +78,14 @@ const BELEGE = [
   beleg("7107", "B-2025-0107", "C", ["ID_BUERO", "ID_GEWST"]),
 ];
 
+/** Beträge der Gutschriften: 100 € netto zu 19 %; die anonymisierte Fixture nennt 100 € Steuer */
+const BETRAEGE = { sumNet: "100.0", sumTax: "19.0", sumGross: "119.0", sumNetAccounting: "100.0", sumTaxAccounting: "19.0", sumGrossAccounting: "119.0" };
+
 /** Offene Gutschrift an einen Kunden auf das Erlöskonto und offene Provisionsgutschrift (Ausgabe) */
 const GUTSCHRIFTEN = [
   {
     ...GUTSCHRIFT.creditNote,
+    ...BETRAEGE,
     id: "7201",
     creditNoteNumber: "GS-2025-0005",
     creditNoteDate: "2025-12-18T00:00:00+01:00",
@@ -91,6 +95,7 @@ const GUTSCHRIFTEN = [
   },
   {
     ...GUTSCHRIFT.creditNote,
+    ...BETRAEGE,
     id: "7202",
     creditNoteNumber: "GS-2025-0006",
     creditNoteDate: "2025-12-19T00:00:00+01:00",
@@ -138,7 +143,14 @@ describe.skipIf(!testDatabaseUrl).each([
             if (path === "/VoucherPos") return list(BELEGE.find((b) => b.voucher.id === url.searchParams.get("voucher[id]"))?.positions ?? []);
             if (path === "/CreditNote") return list(GUTSCHRIFTEN);
             if (path === "/CreditNotePos")
-              return list(GUTSCHRIFT.positions.map((p) => ({ ...p, creditNote: { id: url.searchParams.get("creditNote[id]"), objectName: "CreditNote" } })));
+              return list(
+                GUTSCHRIFT.positions.map((p) => ({
+                  ...p,
+                  ...BETRAEGE,
+                  taxRate: "19",
+                  creditNote: { id: url.searchParams.get("creditNote[id]"), objectName: "CreditNote" },
+                })),
+              );
             if (path === "/Invoice") return list([]);
           }),
         }),
@@ -183,12 +195,14 @@ describe.skipIf(!testDatabaseUrl).each([
     expect(item("E-2025-0106")).toMatchObject({ type: "salesinvoice", claim: "receivable", open: 35_000, blocker: expect.stringMatching(/^Einnahmebeleg – /) });
   });
 
-  it("sperrt eine offene Gutschrift an einen Kunden mit Grund", () => {
-    expect(item("GS-2025-0005")).toMatchObject({
-      type: "creditnote",
-      claim: "payable",
-      blocker: expect.stringMatching(/^Gutschrift an einen Kunden – /),
-    });
+  it("übernimmt eine offene Gutschrift an einen Kunden als Korrektur; ihre Rechnung liegt nicht im Archiv", async () => {
+    const kunde = item("GS-2025-0005")!;
+    expect(kunde).toMatchObject({ type: "creditnote", direction: "einnahme", claim: "payable", blocker: null });
+    const { kind, id } = await legacy.takeOverLegacyItem("test-user", kunde.id, "2025-12-31");
+    expect(kind).toBe("invoice");
+    const [korrektur] = await sql`select kind, corrects_id, gross, note from invoices where id = ${id}`;
+    expect(korrektur).toMatchObject({ kind: "korrektur", corrects_id: null, gross: -kunde.open });
+    expect(korrektur!.note).not.toMatch(/alten Büchern/);
   });
 
   it("übernimmt eine Provisionsgutschrift (Gutschriftverfahren) als Eingangsbeleg; die Vorsteuer meldete sevDesk mit dem Belegdatum", async () => {
@@ -215,7 +229,8 @@ describe.skipIf(!testDatabaseUrl).each([
     await bank.importStatement("test-user", { bytes: new TextEncoder().encode(csv), filename: "provision.csv" }, null);
     const [tx] = await sql`select id from bank_transactions`;
     await bank.allocate("test-user", { kind: "document", transactionId: tx!.id, documentId: id, amount: -provision.open });
-    expect(await bank.openItems()).toEqual([]);
+    // Offen bleibt nur die übernommene Gutschrift an den Kunden aus dem Test davor
+    expect((await bank.openItems()).map((i) => i.number)).toEqual(["GS-2025-0005"]);
     const figures = await import("../umsatzsteuer/vat-figures.ts");
     expect(await figures.computeVatFigures({ year: 2026, month: 1 })).toMatchObject({ kz66: 0, kz81: 0, tax81: 0, kz86: 0, tax86: 0 });
     const reports = await import("../auswertungen/reports.ts");
@@ -265,14 +280,14 @@ describe.skipIf(!testDatabaseUrl).each([
     await sql?.end();
   });
 
-  it("zeigt Gutschriften an Kunden und Einnahmebelege mit Grund; die Gutschrift vom Lieferanten ist eine Forderung", async () => {
+  it("zeigt Gutschriften und Einnahmebelege; die Gutschrift an einen Kunden ist eine Verbindlichkeit, die vom Lieferanten eine Forderung", async () => {
     const items = await legacy.openLegacyItems("2025-12-31");
     expect(
       items.filter((i) => !["KSt-2024", "DL-2025", "GewSt-2024", "ESt-2024", "LSt-2025"].includes(i.number)).map((i) => [i.number, i.claim, i.open, i.blocker]),
     ).toEqual([
       ["E-L-3", "receivable", 20_000, expect.stringMatching(/^Einnahmebeleg – /)],
-      ["GS-L-1", "payable", 11_900, expect.stringMatching(/^Gutschrift an einen Kunden – /)],
-      // Übernehmbar wie ein Eingangsbeleg (legacy-open-gutschrift.test.ts); hier fehlt nur die Datei
+      // Übernehmbar als Korrektur bzw. wie ein Eingangsbeleg (legacy-open-gutschrift.test.ts); hier fehlt nur die Datei
+      ["GS-L-1", "payable", 11_900, "keine Datei aus Lexoffice"],
       ["GS-L-2", "receivable", 5_000, "keine Datei aus Lexoffice"],
     ]);
   });

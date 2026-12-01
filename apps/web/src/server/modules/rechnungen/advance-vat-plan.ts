@@ -76,7 +76,7 @@ export async function paymentEvents(invoices: Invoice[], q: Db | Tx): Promise<Ad
 export function correctionEvents(original: Invoice, invoices: Invoice[], totals: Map<string, { taxes: TaxShare[] }>): AdvanceVatEvent[] {
   const byId = new Map(invoices.map((i) => [i.id, i]));
   return invoices
-    .filter((invoice) => invoice.kind !== "rechnung")
+    .filter((invoice) => invoice.kind !== "rechnung" && !ausAltprogramm(invoice))
     .map((invoice) => {
       const taxes = totals.get(invoice.id)!.taxes;
       const target = invoice.correctsId === original.id ? undefined : byId.get(invoice.correctsId!);
@@ -144,6 +144,13 @@ export interface ManagedAdvancePlan {
  * Rechnung mit normalen Buchungen, auch ein Teilleistungs-Abschlag: Erstattungsregel nur als Ergänzung
  * (ManagedAdvancePlan, „refund“). Anzahlungen versteuert ihr eigener Plan.
  */
+/**
+ * Aus dem Altprogramm übernommene Gutschrift an einen Kunden (#472), mit oder ohne Rechnung in Haben: Sie gehört in keinen
+ * Plan der Rückgewähr. Bei Soll hat das Altprogramm die Minderung schon gemeldet; bei Ist bucht die Rückzahlung die Steuer
+ * (istZahlungsanteil), wie bei jeder Zahlung.
+ */
+export const ausAltprogramm = (invoice: Pick<Invoice, "kind" | "lexofficeVoucherId">) => invoice.kind !== "rechnung" && invoice.lexofficeVoucherId !== null;
+
 export const refundOnly = (original: Pick<Invoice, "advanceType" | "advanceAccounting" | "variant">) =>
   original.advanceType !== "anzahlung" && (original.advanceAccounting === null || original.variant === "schluss");
 
@@ -156,6 +163,7 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
   // Die Festschreibung kann den Verfahrensmarker gerade erst gesetzt haben; der Vorher-Lader hält noch den Entwurf.
   const [original] = await q.select().from(schema.invoices).where(eq(schema.invoices.id, reference.id));
   if (!original) throw new UserError("Die ursprüngliche Anzahlungsrechnung fehlt.");
+  if (ausAltprogramm(original)) return { original, kind: "refund", invoiceIds: new Set(), changes: [], postingChanges: [], balanceChanges: [] };
   const invoices = await family(original.id, q);
   const replaced = new Set(invoices.flatMap((invoice) => (invoice.variant === null && invoice.replacesInvoiceId ? [invoice.replacesInvoiceId] : [])));
   const corrections = invoices.filter((invoice) => !(invoice.kind === "storno" && invoice.correctsId && replaced.has(invoice.correctsId)));
@@ -239,7 +247,7 @@ export async function advanceVatPlans(q: Db | Tx, year: number, taxes = invoiceT
   // Historie je Quartal ausrechnen: Nur Kandidaten-IDs ermitteln, dann deren zusammenhängenden Plan laden.
   // Rechnungen mit normalen Buchungen nur, wenn ein Storno oder eine Korrektur das Kennzeichen „rueckgewaehr“ trägt.
   const candidates = await q.execute<{ id: string }>(sql`with recursive up(id, parent) as (
-    select id, corrects_id from invoices where reduction_rule is not null and status = 'final'
+    select id, corrects_id from invoices where reduction_rule is not null and status = 'final' and lexoffice_voucher_id is null
     union select i.id, coalesce(i.corrects_id, case when i.variant is null then i.replaces_invoice_id end) from up join invoices i on i.id = up.parent
   ), family(root_id, id) as (
     select id, id from invoices where status = 'final' and (

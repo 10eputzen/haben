@@ -170,6 +170,13 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Gutschriften auf Buchungskonto nach K
     });
   });
 
+  it("sperrt eine offene Gutschrift, deren Buchungskonto Haben nicht erkennt, in den offenen Posten (#2307)", async () => {
+    // Ohne Antwort zum Konto ist die Richtung nicht sicher: als Kundengutschrift übernommen würde sie eine Rechnungskorrektur
+    await insert("ID_99", { status: "200", payDate: null }, false);
+    const items = await legacy.openLegacyItems("2025-12-31");
+    expect(items.map((i) => i.blocker)).toEqual(["Gutschrift auf ein Buchungskonto, das Haben nicht erkennt – in der Belegansicht einordnen, dann übernehmen"]);
+  });
+
   describe("Erlöskonto (8200/4200)", () => {
     it.each([
       ["SKR03", "ist", "2025-04"],

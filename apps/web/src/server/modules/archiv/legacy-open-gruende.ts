@@ -87,14 +87,14 @@ function neutralBlocker(voucher: LegacyVoucher, accountKinds: AccountKinds, rech
 }
 
 /**
- * Gutschriften auf der Ausgabenseite übernimmt Haben als Beleg (legacy-open-uebernahme.ts): die eines Lieferanten mit
- * negativen Beträgen, eine im Gutschriftverfahren ausgestellte (§ 14 Abs. 2 Satz 5 UStG, Honorar und Provision aus sevDesk)
- * wie eine Eingangsrechnung. Eine Gutschrift an einen Kunden mindert Umsatz und Umsatzsteuer; als Beleg minderte sie die
- * Vorsteuer, und eine Rechnungskorrektur in Haben braucht die Rechnung, die sie korrigiert.
+ * Gutschriften übernimmt Haben nach ihrer Richtung (legacy-open-uebernahme.ts): die eines Lieferanten als Beleg mit negativen
+ * Beträgen, eine im Gutschriftverfahren (§ 14 Abs. 2 Satz 5 UStG, Honorar und Provision aus sevDesk) wie eine Eingangsrechnung,
+ * eine an einen Kunden als Korrektur. Eine Gutschrift auf ein Buchungskonto, dessen Art Haben nicht erkennt, hat keine
+ * sichere Richtung.
  */
-function typeBlocker(type: string, direction: LegacyVoucher["direction"]): string | null {
-  if (CREDIT_NOTES.has(type) && direction === "einnahme")
-    return "Gutschrift an einen Kunden – Haben übernimmt sie nicht als offenen Posten; die Rückzahlung in Haben direkt buchen";
+function typeBlocker(type: string, accountingTypeUnclear: boolean): string | null {
+  if (CREDIT_NOTES.has(type) && accountingTypeUnclear)
+    return "Gutschrift auf ein Buchungskonto, das Haben nicht erkennt – in der Belegansicht einordnen, dann übernehmen";
   if (type === "salesinvoice") return "Einnahmebeleg – Haben übernimmt nur Rechnungen aus dem Rechnungsmodul; den Zahlungseingang in Haben direkt buchen";
   return null;
 }
@@ -108,18 +108,20 @@ export interface BlockerInput {
   rechtsform: Rechtsform;
   /** Brutto mit dem Vorzeichen der effektiven Richtung: Honorar und Provision aus sevDesk positiv (sevdesk-richtung.ts) */
   effectiveGross: number;
+  /** sevDesk-Gutschrift auf ein Buchungskonto ohne erkannte Art (altbestand-kontoart.ts) */
+  accountingTypeUnclear: boolean;
 }
 
 /** Warum sich ein Posten nicht übernehmen lässt; null = übernehmbar */
 export function blockerFor(voucher: LegacyVoucher, input: BlockerInput): string | null {
-  const { state, cutoff, hasPdf, fileState, accountKinds, rechtsform, effectiveGross } = input;
+  const { state, cutoff, hasPdf, fileState, accountKinds, rechtsform, effectiveGross, accountingTypeUnclear } = input;
   const vat = vatPaymentBlocker(voucher, accountKinds);
   if (vat) return vat;
   const neutral = neutralBlocker(voucher, accountKinds, rechtsform) ?? ownerTaxBlocker(voucher, accountKinds, rechtsform);
   if (neutral) return neutral;
   if (voucher.currency !== "EUR") return "Fremdwährung";
   if (voucher.date > cutoff) return "nach dem Stichtag ausgestellt – gehört in die Bücher von Haben; dort als Rechnung bzw. Beleg erfassen";
-  const type = typeBlocker(voucher.type, voucher.direction);
+  const type = typeBlocker(voucher.type, accountingTypeUnclear);
   if (type) return type;
   if (state.issue) return `Stand am Stichtag unklar (${state.issue}) – in ${sourceLabel(voucher.source)} prüfen und von Hand erfassen`;
   // Die Rechnung in Haben trägt den Betrag des Original-PDFs; offen ist dort, was keine Zahlung im Bankabgleich deckt.
@@ -127,8 +129,8 @@ export function blockerFor(voucher: LegacyVoucher, input: BlockerInput): string 
   if (state.open !== Math.abs(voucher.gross))
     return `bis zum Stichtag teilweise bezahlt – Restbetrag erst in ${sourceLabel(voucher.source)} ausgleichen oder in Haben direkt buchen`;
   if (voucher.taxes.some((t) => ![1900, 700, 0].includes(t.rate))) return "Steuersatz, den Haben nicht kennt";
-  // Negativ nur als Gutschrift eines Lieferanten; die eines Kunden sperrt schon typeBlocker
-  if (effectiveGross === 0 || (effectiveGross < 0 && voucher.direction !== "ausgabe")) return "Betrag nicht positiv";
+  // Negativ nur als Gutschrift: vom Lieferanten ein Beleg, an einen Kunden eine Korrektur
+  if (effectiveGross === 0 || (effectiveGross < 0 && voucher.direction === "einnahme" && !CREDIT_NOTES.has(voucher.type))) return "Betrag nicht positiv";
   // Dateistand (#345): ein fehlendes XML neben dem PDF blockiert ebenso, das XML einer E-Rechnung ist das Original
   // Ein fehlender Anhang oder ein fehlgeschlagener Abruf blockiert auch neben einer anderen Datei, etwa einem weiteren Anhang aus Lexoffice oder einer
   // später in sevDesk genannten Datei (#472): Unvollständig Abgerufenes übernimmt Haben nicht ohne Rückfrage (Konventionen, „Umzüge“)

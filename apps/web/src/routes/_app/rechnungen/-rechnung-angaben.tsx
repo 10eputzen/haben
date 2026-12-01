@@ -126,6 +126,17 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
             </dd>
           </>
         )}
+        {data.archivedReference && (
+          <>
+            <dt>Bezieht sich auf</dt>
+            <dd>
+              <Link to="/archiv/beleg/$id" params={{ id: data.archivedReference.id }}>
+                Rechnung {data.archivedReference.number}
+              </Link>{" "}
+              <span className="muted">im Archiv</span>
+            </dd>
+          </>
+        )}
         {corrects && (
           <>
             <dt>Bezieht sich auf</dt>

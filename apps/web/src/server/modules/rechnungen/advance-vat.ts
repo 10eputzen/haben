@@ -9,7 +9,7 @@ import {
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
-import { loadAdvanceVatPlan, refundOnly } from "./advance-vat-plan.ts";
+import { loadAdvanceVatPlan, ausAltprogramm, refundOnly } from "./advance-vat-plan.ts";
 import { invoiceTaxReader } from "./invoice-tax.ts";
 
 type Invoice = typeof schema.invoices.$inferSelect;
@@ -34,7 +34,11 @@ async function affectedAdvances(tx: Tx, invoiceId: string) {
   // Korrektur ändern, wie viel Steuer bis zur Rückzahlung gehalten wird (advance-vat-plan.ts, „refund“). Abgezogene
   // Anzahlungen einer Schlussrechnung bleiben daneben betroffen.
   const refund =
-    original.id && original.status === "final" && refundOnly(original as Invoice) && (invoice.kind !== "rechnung" || (await flaggedChain(tx, original.id)))
+    original.id &&
+    original.status === "final" &&
+    !ausAltprogramm(original as Invoice) &&
+    refundOnly(original as Invoice) &&
+    (invoice.kind !== "rechnung" || (await flaggedChain(tx, original.id)))
       ? [{ id: original.id }]
       : [];
   return [...referenced.map(({ invoice }) => invoice), ...refund];

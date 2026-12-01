@@ -239,6 +239,8 @@ Die Erlöse und Aufwände stehen schon in den Büchern von Lexware Office. Haben
 | Rechnung, Ist-Versteuerung | Forderung an Umsatzsteuer nicht fällig und Saldenvortrag | Noch nicht angemeldet; wird mit dem Zahlungseingang in Haben fällig und landet in der Voranmeldung des Zahlungsmonats |
 | Rechnung, Soll-Versteuerung | Forderung an Saldenvortrag | Schon in Lexware Office angemeldet; Haben zählt sie nicht noch einmal |
 | Eingangsbeleg | Saldenvortrag an Verbindlichkeiten | Vorsteuer schon in Lexware Office angemeldet; Haben zählt sie nicht noch einmal |
+| Gutschrift an einen Kunden, Ist-Versteuerung | Rechnungskorrektur mit negativen Beträgen: Umsatzsteuer nicht fällig und Saldenvortrag an Forderung | Die Minderung ist noch nicht angemeldet; die Rückzahlung im Bankabgleich mindert sie im Monat der Zahlung ([§ 17 Abs. 1 Satz 8 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html)) |
+| Gutschrift an einen Kunden, Soll-Versteuerung | Rechnungskorrektur mit negativen Beträgen: Saldenvortrag an Forderung | Lexware Office meldet die Minderung mit dem Datum der Gutschrift, wie im Abgleich; Haben zählt sie nicht noch einmal. Erstattet die Gutschrift eine bereits bezahlte Rechnung, wäre die Minderung nach [§ 17 Abs. 1 Satz 8 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html) erst mit der Rückzahlung fällig; weicht die übermittelte Voranmeldung deshalb ab, zeigt das der Abgleich |
 | Gutschrift vom Lieferanten | Beleg mit negativen Beträgen: Verbindlichkeiten an Saldenvortrag | Lexware Office meldet die Minderung der Vorsteuer mit dem Datum der Gutschrift; so rechnet auch der [Abgleich](#schritt-5-abgleich-je-jahr). Haben zählt sie nicht noch einmal, die Erstattung mindert dort nur die Ausgaben der EÜR. Erstattet die Gutschrift schon Bezahltes, wäre die Minderung nach [§ 17 Abs. 1 Satz 8 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html) erst mit der Rückzahlung fällig; weicht die übermittelte Voranmeldung deshalb ab, zeigt das der Abgleich |
 
 In der EÜR von Haben zählt die Zahlung, wenn sie in Haben eingeht oder abfließt, wie jede andere Zahlung. Das ist im Einzelunternehmen auch für eine Rechnung vom Dezember richtig, die im Januar bezahlt wird: In der EÜR zählt der Zufluss (§ 11 Abs. 1 Satz 1 EStG), bei Ist-Versteuerung entsteht die Umsatzsteuer mit Ablauf des Voranmeldungszeitraums, in dem das Entgelt vereinnahmt wird (§ 13 Abs. 1 Nr. 1 Buchst. b UStG); beides gehört zum ersten Jahr in Haben und fehlt in der EÜR und den Voranmeldungen von Lexware Office. Die Buchung gegen 9000 berührt die EÜR nicht.
@@ -247,7 +249,7 @@ Die Zahlung muss in Haben ankommen: Ruft Haben die Bank erst ab einem späteren 
 
 ### Was nicht übernommen wird
 
-Übernehmen lassen sich nur Rechnungen aus dem Rechnungsmodul, Ausgabebelege und Gutschriften von Lieferanten, die am Stichtag offen waren. Offene Gutschriften an Kunden und Einnahmebelege sowie heute offene Belege mit einem Datum nach dem Stichtag stehen ebenfalls in der Liste, lassen sich aber nicht übernehmen. Statt des Knopfs steht der Grund da, wenn einer dieser Punkte zutrifft:
+Übernehmen lassen sich Rechnungen aus dem Rechnungsmodul, Ausgabebelege und Gutschriften, die am Stichtag offen waren. Eine Gutschrift an einen Kunden wird Korrektur der Rechnung, auf die sie sich bezieht, wenn diese in Haben übernommen ist; sonst eine Korrektur ohne Rechnung in Haben, die auf die Rechnung im Archiv verweist, wenn die Gutschrift eine nennt. Lässt sich die Rechnung selbst nicht übernehmen, gilt das ebenso. Offene Einnahmebelege sowie heute offene Belege mit einem Datum nach dem Stichtag stehen ebenfalls in der Liste, lassen sich aber nicht übernehmen. Statt des Knopfs steht der Grund da, wenn einer dieser Punkte zutrifft:
 
 | Hinweis | Was du tun kannst |
 | --- | --- |
@@ -257,7 +259,7 @@ Die Zahlung muss in Haben ankommen: Ruft Haben die Bank erst ab einem späteren 
 | Stand am Stichtag unklar | Nach dem Stichtag steht eine Zahlung ohne Datum oder eine Zahlungsart, die Haben nicht kennt; in Lexware Office prüfen und von Hand erfassen |
 | Steuersatz, den Haben nicht kennt | Haben kennt 19 %, 7 % und 0 % |
 | Umsatzsteuer an das Finanzamt | Die Zahlung im Bankabgleich als „Umsatzsteuer an das Finanzamt“ zuordnen (eine Sondervorauszahlung als „Sondervorauszahlung (Dauerfristverlängerung)“), siehe oben |
-| Gutschrift an einen Kunden | Die Rückzahlung in Haben [direkt buchen](bank.md#direkt-buchen). Vorher in Lexware Office nachsehen, ob die Umsatzsteuer dazu schon angemeldet ist: Dann darf die Buchung in Haben sie nicht noch einmal ändern. Haben bildet eine Gutschrift an Kunden nur als Korrektur einer Rechnung in Haben ab, und die Rechnung dazu liegt meist in den alten Büchern |
+| Gutschrift zu Rechnung …, die noch offen ist | Erst die Rechnung übernehmen; **Alle … übernehmen** macht das in dieser Reihenfolge |
 | Einnahmebeleg | Kein Beleg aus dem Rechnungsmodul, also keine Rechnung in Haben: den Zahlungseingang direkt buchen. Ist die Umsatzsteuer dazu schon angemeldet (Soll-Versteuerung), darf sie in Haben nicht noch einmal anfallen |
 | Privatentnahme bzw. Privateinlage, Stammkapital oder Darlehen, Gesellschafter, Steuern vom Einkommen, Geldtransit | Weder Einnahme noch Ausgabe, wie im [Abgleich](#einordnung-bei-gmbh-und-ug): die Zahlung im Bankabgleich der genannten Art zuordnen, Stammkapital in Haben direkt buchen |
 | Gewerbesteuer, Einkommensteuer (Einzelunternehmen) | Am Namen der Kategorie erkannt. Gewerbesteuer ist keine Betriebsausgabe (§ 4 Abs. 5b EStG), Einkommen- und Kirchensteuer sind privat (§ 12 Nr. 3 EStG): die Zahlung im Bankabgleich als „Steuerzahlung“ zuordnen |
@@ -449,7 +451,7 @@ Für eine GmbH oder UG läuft der Umzug genauso. Weil sie bilanziert, kommen zu 
 - Buchungen kommen nur aus dem DATEV-Stapel und werden archiviert, nicht in das Journal von Haben übernommen. Bei GmbH und UG wird die Schlussbilanz des letzten Stapeljahres auf deine Bestätigung als [Eröffnung](#eröffnung-aus-dem-datev-stapel-gmbh-und-ug) gebucht; im Einzelunternehmen hältst du Salden für den Jahreswechsel selbst bzw. mit deiner Steuerberatung fest.
 - Der Abgleich prüft Vollständigkeit und Nummern, keine Kontierung. Summen und Umsatzsteuer vergleichst du selbst mit Lexware Office.
 - Die Umsatzsteuer je Monat kennt keine Eingangsseite von § 13b (Kz 46, 47, 84, 85, 67), keine Berichtigungen nach § 17 und keine von Hand geänderten Voranmeldungen.
-- Bis zum Stichtag teilweise bezahlte Posten, Gutschriften an Kunden, Fremdwährung und andere Steuersätze als 19, 7 und 0 % werden nicht als offene Posten übernommen.
+- Bis zum Stichtag teilweise bezahlte Posten, Fremdwährung und andere Steuersätze als 19, 7 und 0 % werden nicht als offene Posten übernommen.
 - Bei ungeprüften Belegen ohne Belegdatum nimmt Haben das Anlagedatum; solche Belege haben oft keine Beträge.
 
 ## Vor der Kündigung
