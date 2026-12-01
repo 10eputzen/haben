@@ -51,6 +51,7 @@ import {
   type SevVoucher,
   type SevVoucherPos,
 } from "./types.ts";
+import { type SevAccountingContact, sevAccountingContactSchema } from "./personenkonten.ts";
 
 export { SevdeskApiError };
 
@@ -122,6 +123,11 @@ export class SevdeskClient {
   /** Alle Kontakte, Organisationen und Personen (depth=1). */
   contacts(): AsyncGenerator<SevContact> {
     return this.#pages("/Contact", { depth: "1" }, sevContactSchema);
+  }
+
+  /** Debitor- und Kreditornummern der Kontakte (DATEV-Personenkonten), auch zu gelöschten Kontakten */
+  accountingContacts(): AsyncGenerator<SevAccountingContact> {
+    return this.#pages("/AccountingContact", {}, sevAccountingContactSchema);
   }
 
   /** Alle Adressen; mit dem Land samt ISO-Code. */
