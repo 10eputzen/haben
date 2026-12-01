@@ -101,6 +101,8 @@ Die Doku baut ein Container mit Python, wie in der CI mit Zensical. Er läuft un
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/docs -w /docs python:3.15-slim sh -c 'pip install -q --user -r requirements-docs.txt && python -m zensical build --strict && python scripts/doku-listen/haben_doku_listen.py site'
 ```
 
+Die Adresse der Website (Canonical, `og:url`, Sitemap, `robots.txt`) liest der Build aus der Variable `DOKU_URL`, ohne sie gilt `https://haben.app/`. Ein anderes Repository mit eigener Doku, etwa Haben AT, setzt sie am Repository (nicht an der Organisation) auf seine Adresse mit abschließendem Schrägstrich. Ohne Docker geht das lokal mit `DOKU_URL=… zensical build --strict`; danach `python scripts/doku-startseite/haben_doku_startseite.py site "$DOKU_URL"`.
+
 ### Mehrere Umgebungen nebeneinander
 
 `compose.yml` heißt fest `haben-dev`; ein zweiter Klon oder ein Git-Worktree mit demselben Namen würde Container und Datenbank des ersten übernehmen. Für jede weitere Umgebung deshalb einen eigenen Projektnamen und freie Ports wählen:
@@ -378,7 +380,7 @@ Nicht geprüft werden die Seiten von esteuer.de (unvollständige Zertifikatskett
 | `apps/elster-helfer` | Browser-Erweiterung „Haben für Mein ELSTER“ (TypeScript, Vite) |
 | `apps/firmenportal` | Firmenportal über den Instanzen (#504): Anmeldung per SSO, Links auf die Firmen der Person, ohne Datenbank (Bun, HTML auf dem Server); `deploy/firmenportal`: Compose-Vorlage |
 | `deploy` | Compose, Quadlets, Caddyfile, Startskript, Befehl `haben` im Image (`haben.sh`); `deploy/backup`: Backup-Image (backup.sh, restore.sh); `deploy/instanzen`: Werkzeug für mehrere Instanzen (TypeScript, läuft mit Bun ohne `bun install`, nur `node:`-Module und Bun) |
-| `docs`, `mkdocs.yml` | Diese Dokumentation; auf `main` baut `.github/workflows/docs.yml` sie nach https://haben.app/ |
+| `docs`, `mkdocs.yml` | Diese Dokumentation; auf `main` baut `.github/workflows/docs.yml` sie nach `DOKU_URL`, ohne die Variable nach https://haben.app/ |
 
 ## Neues Bankformat
 

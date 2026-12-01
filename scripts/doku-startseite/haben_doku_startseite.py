@@ -6,9 +6,12 @@ https://haben.app/; Google wählt dann / als kanonisch und meldet index.html in 
 als „Duplikat – Google hat eine andere Seite als der Nutzer als kanonische Seite bestimmt“.
 Das Theme setzt den Canonical-Link außerhalb eines eigenen Blocks, darum hier nach dem Build.
 
+Auch die robots.txt zeigt auf die Adresse: Haben AT baut dieselbe Doku unter einer eigenen Adresse (DOKU_URL).
+
 Aufruf nach dem Build: python scripts/doku-startseite/haben_doku_startseite.py site https://haben.app/
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -32,5 +35,15 @@ def startseite_umstellen(site: Path, site_url: str) -> int:
     return anzahl
 
 
+def robots_umstellen(site: Path, site_url: str) -> int:
+    """Setzt die Zeile "Sitemap: …" in robots.txt auf site_url + "sitemap.xml". Gibt die Zahl der Zeilen zurück."""
+    datei = site / "robots.txt"
+    neu = f"Sitemap: {site_url}sitemap.xml"
+    text, anzahl = re.subn(r"^Sitemap: .*$", lambda _: neu, datei.read_text(encoding="utf-8"), flags=re.M)
+    datei.write_text(text, encoding="utf-8")
+    return anzahl
+
+
 if __name__ == "__main__":
-    print(f"{startseite_umstellen(Path(sys.argv[1]), sys.argv[2])} Adressen der Startseite auf {sys.argv[2]}")
+    seite, adresse = Path(sys.argv[1]), sys.argv[2]
+    print(f"{startseite_umstellen(seite, adresse)} Adressen der Startseite und {robots_umstellen(seite, adresse)} Sitemap-Zeile in robots.txt auf {adresse}")

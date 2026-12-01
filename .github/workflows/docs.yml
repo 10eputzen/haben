@@ -53,7 +53,16 @@ jobs:
     permissions:
       contents: read
       pages: write
+    # Adresse der Doku aus der Repo-Variable DOKU_URL (mkdocs.yml: site_url); nicht gesetzt ist sie leer, dann gilt die Vorgabe
+    env:
+      DOKU_URL: ${{ vars.DOKU_URL || 'https://haben.app/' }}
     steps:
+      - name: DOKU_URL endet mit /
+        run: |
+          case "$DOKU_URL" in
+            https://*/) ;;
+            *) echo "::error::DOKU_URL muss mit https:// beginnen und mit / enden, ist aber: $DOKU_URL"; exit 1 ;;
+          esac
       - uses: actions/checkout@v7
         with:
           # Ganze Historie: das Änderungsdatum unter jeder Seite kommt aus dem letzten Commit ihrer Datei
@@ -80,9 +89,9 @@ jobs:
       - run: python scripts/doku-kurzlinks/haben_doku_kurzlinks.py site
       - run: grep -q 'url=../api.html' site/api/index.html
       # Startseite als https://haben.app/, nicht index.html: Canonical, og:url, Sitemap (scripts/doku-startseite)
-      - run: python scripts/doku-startseite/haben_doku_startseite.py site https://haben.app/
-      - run: grep -q '<link rel="canonical" href="https://haben.app/">' site/index.html
-      - run: "! grep -q 'https://haben.app/index.html' site/index.html site/sitemap.xml"
+      - run: python scripts/doku-startseite/haben_doku_startseite.py site "$DOKU_URL"
+      - run: grep -qF "<link rel=\"canonical\" href=\"$DOKU_URL\">" site/index.html
+      - run: "! grep -qF \"${DOKU_URL}index.html\" site/index.html site/sitemap.xml"
       # Ohne git-Historie fehlt das Datum, ohne dass der Build scheitert; hier fällt es auf
       - run: grep -q 'class="aenderungsdatum"' site/index.html
       # Das Datum gehört nicht in den Suchindex, sonst findet die Suche nach „Update“ jede Seite
@@ -97,7 +106,7 @@ jobs:
       - run: test -z "$(grep -L 'property="og:image"' site/*.html)"
       - run: grep -q 'application/ld+json' site/index.html
       - run: test "$(grep -l 'name="robots" content="noindex"' site/*.html)" = site/404.html
-      - run: "grep -q '^Sitemap: https://haben.app/sitemap.xml' site/robots.txt"
+      - run: "grep -qxF \"Sitemap: ${DOKU_URL}sitemap.xml\" site/robots.txt"
       # Datenschutz: Schriften kommen von haben.app selbst (privacy-Plugin), nicht von Google Fonts;
       # Impressum und Datenschutzerklärung stehen im Fuß jeder Seite (copyright in mkdocs.yml)
       - run: "! grep -rlE '//fonts\\.(googleapis|gstatic)\\.com' site --include='*.html'"
