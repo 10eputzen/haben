@@ -13,7 +13,7 @@ Zeigt `git diff --name-only origin/main...<branch>` nur `*.md` und `mkdocs.yml`,
 
 Unabhängig ist, wer den Code nicht selbst geschrieben hat. Gemeint ist der Agent oder Mensch, nicht das Konto: Ein frischer Agent ohne den Verlauf der Entstehung ist unabhängig, auch wenn ihn der Autor gestartet hat (`docs/mitwirken.md`, Review, Punkt 1).
 
-- **In dieser Session wurde am Code gearbeitet:** nicht selbst reviewen, sondern einen **separaten Subagenten** starten, der die Entstehung nicht gesehen hat. Ihm nur Repo, PR-Nummer, Branch, Basis-Branch und die Schritte 1–4 geben, keine eigene Einschätzung. Gibt es noch keinen PR, vorher Branch pushen und PR anlegen. Der Subagent arbeitet in einem eigenen Worktree auf dem Branch des PR und mit einer eigenen Compose-Instanz samt Test-Datenbank (Skill `checks`, Schritt 2: eigener Projektname und Ports), nie im Checkout oder in der `haben-dev`-Umgebung der Person; am Ende räumt er beides ab. Bei mehreren parallelen Reviews je eine eigene Instanz. Danach weiter mit Schritt 5.
+- **In dieser Session wurde am Code gearbeitet:** nicht selbst reviewen, sondern einen **separaten Subagenten** starten, der die Entstehung nicht gesehen hat. Ihm nur Repo, PR-Nummer, Branch, Basis-Branch und die Schritte 1–4 geben, keine eigene Einschätzung. Gibt es noch keinen PR, vorher Branch pushen und PR anlegen. Der Subagent arbeitet in einem eigenen Worktree auf dem Branch des PR, nie im Checkout oder in der `haben-dev`-Umgebung der Person. Für Tests nimmt er den gemeinsamen Testserver mit eigenen Datenbanknamen (Skill `checks`, Schritt 2); der startende Agent gibt ihm Port und Namen mit, bei parallelen Reviews je einen anderen Namen. Am Ende löscht er seine Datenbanken und den Worktree, nicht den Server. Danach weiter mit Schritt 5.
 - **Frische Session, nur ein PR genannt:** Diese Session ist unabhängig; direkt mit Schritt 1 beginnen.
 
 ## 1. Direkt reviewen
@@ -32,7 +32,7 @@ Unabhängig ist, wer den Code nicht selbst geschrieben hat. Gemeint ist der Agen
   - Was ein Nutzer klickt: Playwright in `apps/web/e2e/`, nur wenn es nicht anders geht.
 - **Nur ein Test, der auf dem Stand des PR rot ist, ist ein Finding.**
 - **Gegenprobe** (`docs/mitwirken.md`, Review, Punkt 2), ausnahmsweise ohne roten Test auf dem PR: beim Verdacht, dass eine neue oder geänderte Stelle, die schreibt, übernimmt, rechnet oder entscheidet, keinen Test hat. Nicht jede Zeile durchprobieren.
-  - Zeile probeweise entfernen oder verfälschen, die passenden Tests laufen lassen. Übersprungene Tests zählen nicht, Postgres-Tests also nur mit `TEST_DATABASE_URL`. Bleibt alles grün, einen Test schreiben, der auf dem PR grün und mit der Probeänderung rot ist, mit Werten, die nicht null, 0 oder der Standard sind.
+  - Zeile probeweise entfernen oder verfälschen, die passenden Tests laufen lassen: `vitest related` der Datei, mit der Ausnahme für große Auswahlen aus `docs/mitwirken.md` (oben, „Bei jedem weiteren Push“), nie die ganze Suite. Übersprungene Tests zählen nicht, Postgres-Tests also nur mit `TEST_DATABASE_URL`. Bleibt alles grün, einen Test schreiben, der auf dem PR grün und mit der Probeänderung rot ist, mit Werten, die nicht null, 0 oder der Standard sind.
   - Beleg im Finding („ungetestet“) ist die rote Ausgabe mit der Probeänderung. Danach die Probeänderung zurücksetzen.
 - Bleibt der Test zu einem vermuteten Fehler grün, wird bei der Gegenprobe schon ein vorhandener Test rot oder lässt sich der Verdacht nicht testen, wird er verworfen (höchstens als Notiz unter „Nicht belegt“).
 
@@ -48,14 +48,9 @@ Unabhängig ist, wer den Code nicht selbst geschrieben hat. Gemeint ist der Agen
 - Bestehende Tests nie abschwächen oder löschen, Sperren und Siegel nie lockern, um grün zu werden.
 - Fixes als neue Commits auf den Branch des Pull Requests, Commits von Beitragenden nie umschreiben; wie bei Forks und „Allow edits by maintainers“ vorzugehen ist, steht in `docs/mitwirken.md` unter „Review“, Schritt 4.
 - **PR aus einem fremden Fork:** pushen nach Skill `fork-pushen`.
-- Dann gezielt prüfen, was der PR und die Fixes berühren. Die volle Suite läuft in der CI, lokal nicht noch einmal (Befehle und Umgebung: Skill `checks`):
-  - immer `lint` und `typecheck`;
-  - Vitest und Postgres-Tests nur für die neuen Tests und die geänderten Module (`bun --bun vitest run <pfade>`, Postgres mit `TEST_DATABASE_URL`);
-  - Playwright nur, wenn die Oberfläche betroffen ist, und nur die passenden Spec-Dateien oder Tests (`bun run e2e <datei>`, `-g <name>`);
-  - Doku-Build nur, wenn `docs/` geändert ist;
-  - breiter nur, wenn die Änderung viele Stellen trifft (Schema und Migrationen, viel genutzte Funktionen in `packages/*`, globale Styles, `playwright.config.ts`, Abhängigkeiten): dann die Aufrufer mitprüfen.
-- Im Abschlusskommentar nennen, was lokal lief und was übersprungen wurde.
-- Auf den PR-Branch pushen.
+- Dann nur prüfen, was die Fixes berühren, wie bei jedem weiteren Push (`docs/mitwirken.md`, oben; Befehle und Umgebung: Skill `checks`): `lint`, `typecheck`, die neuen Tests, `vitest related` der geänderten Dateien, Playwright nur die passenden Spec-Dateien oder Tests (`bun run e2e <datei>`, `-g <name>`). Die volle Suite und alle Ende-zu-Ende-Tests laufen in der CI, lokal nie, auch nicht in Runde 2.
+- Im Abschlusskommentar nennen, was lokal lief und was nur die CI prüft.
+- Alle Fixes der Runde mit einem Push auf den PR-Branch (`docs/mitwirken.md`, „Branches, Titel und Commits“, Entwurf), nicht je Finding.
 
 ## 5. Grün prüfen
 

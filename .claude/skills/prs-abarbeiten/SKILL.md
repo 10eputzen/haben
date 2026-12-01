@@ -48,7 +48,7 @@ Hat der Maintainer nur gefragt, endet der Skill hier. Sonst geht es nach der Tab
 
 Platz 7 bekommt keinen Agenten, nur einmal eine freundliche Bitte mit Link auf Skill `beitrag`, Schritt 6. Sie nennt immer alle drei Prüfungen mit Stand: `beitrag-pruefen` (Selbstprüfung), `tdd-review` für Code und `doku-pruefen` für Markdown, je durch jemand anderen oder einen frischen Agenten und bis zum letzten Commit des Autors; was schon vorliegt oder nicht nötig ist, steht dabei. Je übrigem Pull Request einen frischen Agenten mit `beitrag-pruefen` in der Rolle des Maintainers. Unabhängige Pull Requests laufen parallel. Der Auftrag an den Agenten:
 
-- eigener Worktree und eigene Test-Datenbank, nie die Compose-Instanz `haben-dev`
+- eigener Worktree und eigene Datenbanknamen auf dem Testserver mit eigenem Kurznamen und `E2E_PORT` je Agent (Skill `checks`, Schritt 2), nie die Compose-Instanz `haben-dev`
 - nichts posten, pushen oder mergen
 - Fixes in eigenen Commits auf einem lokalen Branch, ein Fehler im Code mit rotem Test (`tdd-review`)
 - Bericht mit Befunden, Commits, HEAD und Tree, gelaufenen und übersprungenen Checks und „Red Flag ja/nein“

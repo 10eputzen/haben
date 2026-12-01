@@ -65,7 +65,7 @@ Modules, the audit hash chain and seals: `docs/architektur.md`, tables: `docs/ar
 - A change to the look: take the "before" screenshots before touching the UI (`pr-screenshots`).
 - A design rule changes: `DESIGN.md` changes in the same pull request.
 - New data for the document templates: describe each field in the field contract (`packages/dokumente/src/layout-schema.ts`), then `bun scripts/feldvertrag/schreiben.ts` rewrites the `belegvorlage` skill and `docs/belegvorlagen.md`. Never remove, rename or retype a field of a released contract version; custom layouts depend on it (`docs/belegvorlagen.md`).
-- Checks green before every push, skipped tests reported (`checks`); then check CI. In a review, targeted checks are enough; CI runs the full suite (`tdd-review`).
+- Checks green before every push, skipped tests reported (`checks`); then check CI. Full Vitest suite once before the first push of a pull request, after that (fixes, review, rebase) only what the new commits touch; all E2E tests only in CI, locally just new and touched specs; fixes of a round go out in one push, also from a review (`mitwirken.md`).
 - Before a push: is the branch's pull request still open? If merged, start again from `origin/main`.
 - The pull request description becomes the squash commit message on `main`: update it with every push that changes what the PR does or how it was checked, also after review fixes and rebases.
 - An independent review by a separate subagent before the merge: `tdd-review` for code, `doku-pruefen` for Markdown by another one in parallel (`mitwirken.md`: Review).
@@ -83,4 +83,4 @@ Modules, the audit hash chain and seals: `docs/architektur.md`, tables: `docs/ar
   `server/modules/`; another module only through its `index.ts`.
 - Name the source (EN 16931, ERiC docs, DATEV format and SKR03/SKR04 charts; law over DATEV) where it settles a detail; clone GitHub sources
   shallowly into the scratchpad.
-- Use other ports for tests (E2E takes 3100 and the ports above it listed in `apps/web/e2e/durchlaeufe.ts`; SSO 3216 to 3218 in `playwright.sso-only.config.ts` (Haben behind TLS on 3219 in the production run), 3217 is the Firmenportal (behind TLS on 3221 in the production run), 3220 the Firmenportal in `sso-firmenportal-abmelden.spec.ts`); an own compose project per worktree (`checks`).
+- Use other ports for tests (E2E takes 3100 and the ports above it listed in `apps/web/e2e/durchlaeufe.ts`; SSO 3216 to 3218 in `playwright.sso-only.config.ts` (Haben behind TLS on 3219 in the production run), 3217 is the Firmenportal (behind TLS on 3221 in the production run), 3220 the Firmenportal in `sso-firmenportal-abmelden.spec.ts`); agents run E2E on `E2E_PORT` 4100, 4200, …; tests share one test Postgres with own database names per agent, a dev server gets an own compose project (`checks`).
