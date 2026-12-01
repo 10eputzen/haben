@@ -164,7 +164,7 @@ Den Zustand eines Objekts (Rechnung, Angebot, Beleg, Umsatz, Bankverbindung, Fri
 
 | Ton | Wofür | Beispiele |
 | --- | --- | --- |
-| `neutral` | Wartet, ohne dass etwas fehlt | Offen, Getrennt, Storno |
+| `neutral` | Wartet, ohne dass etwas fehlt | Offen, Getrennt, Storno, Kein Beleg? |
 | `ok` | Erledigt, gültig, angenommen | Bezahlt, Gebucht, Aktiv, Gesendet, OK |
 | `info` | Läuft oder ist zur Hälfte da | Teilbezahlt, Wird ausgelesen, Vorschlag, Hinweis |
 | `warn` | Etwas fehlt oder ist abgelaufen | Überfällig, Beleg fehlt, Zu prüfen, Abgelaufen, Prüfen |
@@ -241,7 +241,7 @@ Die Leiste hat `role="search"` und einen Namen („Buchungen filtern“). Ist di
 | Eingabefeld | Ein Wert, den man tippt, etwa der Anfang einer Kontonummer | Journal: Kontonummer |
 | Reiter (`.tabs`) | Kein Filter: ein anderer Bereich mit eigenen Spalten, Aktionen und eigener Adresse | Rechnungen, Wiederkehrend, Mahnwesen; Archiv: Umzug, Belege, …; CSV-Import: Kontakte, Artikel, Anlagen |
 
-Ein Chip ist ein Link mit `aria-current="page"` auf dem gewählten, der gefüllt ist (`.chip.active`). In der Leiste sind Chips 32px hoch. Der Zeitraum, für den die ganze Seite gilt (Jahr, Monat), ist kein Filter und steht nicht in der Leiste, sondern im Seitenkopf (siehe Seitenkopf, Jahr und Zeitraum). Chips gibt es nur in der Filterleiste, nie als Schalter im Formular (siehe Felder). Reiter stehen unter dem Seitenkopf (`.tabs`); passen sie nicht in eine Zeile, brechen sie um, statt seitlich zu rollen, damit alle im Bild bleiben, auch die sechs des Archivs am Handy und in mittlerer Breite. Am Handy (bis 520px) füllen sie ihre Zeile.
+Ein Chip ist ein Link mit `aria-current="page"` auf dem gewählten, der gefüllt ist (`.chip.active`). Ein Chip für einen Zustand, den es selten gibt, steht wie ein Wert der Auswahl nur da, solange er Einträge hat oder gewählt ist (Belege: Kein Beleg). In der Leiste sind Chips 32px hoch. Der Zeitraum, für den die ganze Seite gilt (Jahr, Monat), ist kein Filter und steht nicht in der Leiste, sondern im Seitenkopf (siehe Seitenkopf, Jahr und Zeitraum). Chips gibt es nur in der Filterleiste, nie als Schalter im Formular (siehe Felder). Reiter stehen unter dem Seitenkopf (`.tabs`); passen sie nicht in eine Zeile, brechen sie um, statt seitlich zu rollen, damit alle im Bild bleiben, auch die sechs des Archivs am Handy und in mittlerer Breite. Am Handy (bis 520px) füllen sie ihre Zeile.
 
 Am Handy (bis 640px) nimmt das Suchfeld die erste Zeile ganz ein. Die Chips stehen darunter in einer Zeile, die seitlich rollt und nie umbricht. Auswahl- und Eingabefelder teilen sich die nächste Zeile zu gleichen Teilen, der Zähler steht rechts in einer eigenen Zeile und bricht dort um, wenn er nicht passt.
 

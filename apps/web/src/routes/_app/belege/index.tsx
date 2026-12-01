@@ -178,7 +178,7 @@ function DocumentsPage() {
             onChange={setQuery}
             maxLength={BELEG_SUCHE_HOECHSTENS}
           />
-          <BelegFilterChips openCount={anzahl.offen} />
+          <BelegFilterChips openCount={anzahl.offen} keinBelegCount={anzahl.keinBeleg} filter={filter} />
         </FilterLeiste>
       )}
       {markieren && <AuslesungLeiste queue={queue} a={auslesung} />}

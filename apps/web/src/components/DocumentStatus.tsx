@@ -14,6 +14,7 @@ export function DocumentStatus({
   lockedAt,
   uploadedAt,
   zahlung = null,
+  keinBeleg = false,
 }: {
   status: "neu" | "gebucht";
   extractionStatus: ExtractionStatus;
@@ -25,8 +26,10 @@ export function DocumentStatus({
   uploadedAt?: string | Date | null;
   /** Nur die Belegliste: Zahlungsstand gebuchter Belege über das Geschäftskonto (#2187) */
   zahlung?: BelegZahlung | null;
+  /** Laut KI gar kein Beleg (#2353) */
+  keinBeleg?: boolean;
 }) {
-  const text = documentStatusText({ status, extractionStatus, cancelled, zahlung });
+  const text = documentStatusText({ status, extractionStatus, cancelled, zahlung, keinBeleg });
   if (status === "gebucht" && cancelled)
     return (
       <Status tone="danger" detail={cancelledOn ? `am ${formatDayMonth(cancelledOn)}` : null}>
@@ -60,6 +63,8 @@ export function DocumentStatus({
         {text}
       </Status>
     );
+  // Laut KI gar kein Beleg (#2353): ruhig statt „wartet auf dich“; ob er gelöscht wird, entscheidet man am Beleg
+  if (keinBeleg) return <Status detail="laut KI">{text}</Status>;
   // Der Eingang wartet auf dich, wie „3 zu prüfen“ im Seitenkopf
   return (
     <Status tone="warn" emphasis="notice" detail={uploadedAt ? `hochgeladen ${formatDayMonth(uploadedAt)}` : null}>

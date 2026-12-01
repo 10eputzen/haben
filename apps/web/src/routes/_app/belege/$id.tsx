@@ -69,7 +69,7 @@ function DocumentPage() {
           {/* Status neben dem Titel wie bei Rechnung und Angebot (DESIGN.md › Seitenkopf); am Handy bricht er darunter */}
           <div className="title-with-status">
             <h1>{doc.supplierName || "Neuer Beleg"}</h1>
-            <DocumentStatus status={doc.status} extractionStatus={doc.extractionStatus} cancelled={data.cancellation !== null} />
+            <DocumentStatus status={doc.status} extractionStatus={doc.extractionStatus} cancelled={data.cancellation !== null} keinBeleg={data.keinBeleg} />
           </div>
         </div>
         <div className="actions">

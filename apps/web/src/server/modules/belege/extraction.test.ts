@@ -21,6 +21,30 @@ const base: Extraction = {
 };
 
 describe("KI-Auslesung umwandeln", () => {
+  it("nennt bei „kein Beleg“ zuerst den Grund und lässt die Felder für die weitere Prüfung stehen (#2353)", () => {
+    const agb = toFields({ ...base, keinBeleg: true, hinweis: " Nur AGB, keine Rechnung. " });
+    expect(agb.keinBeleg).toBe(true);
+    expect(agb.warnings[0]).toBe("Laut KI kein Beleg: Nur AGB, keine Rechnung.");
+    // Die Erkennung eigener Ausgangsrechnungen braucht Nummer und Betrag; was gespeichert wird, entscheidet applyFields
+    expect(agb).toMatchObject({ invoiceNumber: "R0018834512", statedGross: 3856 });
+    expect(agb.amounts).toHaveLength(1);
+    expect(toFields({ ...base, keinBeleg: true }).warnings).toEqual(["Laut KI kein Beleg"]);
+    expect(toFields({ ...base, hinweis: "Datum unleserlich." })).toMatchObject({ keinBeleg: false, warnings: ["Datum unleserlich."] });
+    expect(EXTRACTION_INSTRUCTIONS).toContain("setze keinBeleg auf true");
+  });
+
+  it("gibt bei „kein Beleg“ nur den Grund zurück, keine Hinweise zu Beträgen, Währung oder Zeilen (#2353)", () => {
+    const katalog = toFields({
+      ...base,
+      keinBeleg: true,
+      hinweis: "Katalog.",
+      waehrung: "usd",
+      brutto: "99.00",
+      positionen: [{ beschreibung: "Artikel", steuersatz: "19", netto: "10.00" }],
+    });
+    expect(katalog.warnings).toEqual(["Laut KI kein Beleg: Katalog."]);
+  });
+
   it("rundet Beträge ab vier Nachkommastellen, statt sie zu verwerfen (#1906)", () => {
     expect(decimalToCentsGerundet("42.13")).toEqual({ cents: 4213, gerundet: false });
     expect(decimalToCentsGerundet("42.1336")).toEqual({ cents: 4213, gerundet: true });

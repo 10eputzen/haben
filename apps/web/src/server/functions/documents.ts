@@ -38,6 +38,7 @@ import {
   extractionAvailable,
   extractionKeySchema,
   extractionSettings,
+  keinBelegLautKi,
   saveExtractionKey,
   supplierSuggestion,
   zeigtZahlungen,
@@ -104,6 +105,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
     const { cancellation, reentryId } = await documentCancellation(data);
     return {
       document,
+      // Laut KI gar kein Beleg (#2353), aus der Rohantwort, die auf dem Server bleibt
+      keinBeleg: await keinBelegLautKi(data),
       // Der Prozentsatz steht am Beleg selbst (Altbestand), nicht aus den Positionen abgeleitet; die Vorschau rechnet ihn wie gebucht
       privatanteilAmBeleg: result.document.privateShare !== 0,
       cancellation,

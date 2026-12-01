@@ -61,6 +61,7 @@ function BelegZeile({ doc, kontenrahmen, auslesung }: { doc: Beleg; kontenrahmen
             lockedAt={doc.lockedAt}
             uploadedAt={doc.uploadedAt}
             zahlung={doc.zahlung}
+            keinBeleg={doc.keinBeleg}
           />
         </div>
       </Link>

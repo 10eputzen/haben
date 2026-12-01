@@ -43,7 +43,8 @@ describe.skipIf(!testDatabaseUrl)("Belegliste mit vielen Belegen (Postgres, #211
     const { documents, anzahl } = await liste.belegliste({}, "SKR03");
     expect(alle).toHaveLength(ANZAHL);
     expect(documents.map((d) => d.id)).toEqual(alle.slice(0, liste.BELEGLISTE_GRENZE).map((d) => d.id));
-    expect(anzahl).toEqual({ alle: ANZAHL, offen: Math.floor(ANZAHL / 7), gefiltert: ANZAHL, treffer: ANZAHL });
+    // Ohne KI-Auslesung ist keiner „kein Beleg“ (#2353)
+    expect(anzahl).toEqual({ alle: ANZAHL, offen: Math.floor(ANZAHL / 7), keinBeleg: 0, gefiltert: ANZAHL, treffer: ANZAHL });
   });
 
   it("Suche und Filter finden auch Belege jenseits der Grenze", async () => {

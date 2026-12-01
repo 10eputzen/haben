@@ -24,6 +24,29 @@ describe("filterBelege", () => {
   it("liefert bei keinem Treffer eine leere Liste", () => {
     expect(filterBelege([documents[0]!], "gebucht")).toEqual([]);
   });
+
+  it("„Kein Beleg“ zeigt nur ungebuchte, die laut KI keiner sind; „Zu prüfen“ behält sie (#2353)", () => {
+    const mitBeilage = [
+      { id: "rechnung", status: "neu" as const, keinBeleg: false },
+      { id: "agb", status: "neu" as const, keinBeleg: true },
+      { id: "doch-gebucht", status: "gebucht" as const, keinBeleg: true },
+    ];
+    expect(filterBelege(mitBeilage, "kein-beleg").map((d) => d.id)).toEqual(["agb"]);
+    expect(filterBelege(mitBeilage, "pruefen").map((d) => d.id)).toEqual(["rechnung", "agb"]);
+  });
+});
+
+describe("documentStatusText bei „kein Beleg“ (#2353)", () => {
+  it("nennt einen fertig ausgelesenen, ungebuchten Beleg „Kein Beleg?“", () => {
+    expect(documentStatusText({ status: "neu", extractionStatus: "fertig", keinBeleg: true })).toBe("Kein Beleg?");
+    expect(documentStatusText({ status: "neu", extractionStatus: "fertig" })).toBe("Zu prüfen");
+  });
+
+  it("lässt Gebuchtes, Wartendes und Fehlgeschlagenes, wie es ist", () => {
+    expect(documentStatusText({ status: "gebucht", extractionStatus: "fertig", keinBeleg: true })).toBe("Gebucht");
+    expect(documentStatusText({ status: "neu", extractionStatus: "wartet", keinBeleg: true })).toBe("Wartet auf Auslesung");
+    expect(documentStatusText({ status: "neu", extractionStatus: "fehler", keinBeleg: true })).toBe("Prüfen");
+  });
 });
 
 describe("sucheBelege", () => {
