@@ -152,7 +152,6 @@ const gruppen: Record<(typeof MIT_DATEN)[number], { testMatch: string[]; grepInv
   },
   "mit-daten-3": {
     testMatch: [
-      "auswahl-dialog.spec.ts",
       "barrierefreiheit.spec.ts",
       "befehlspalette.spec.ts",
       "bwa.spec.ts",

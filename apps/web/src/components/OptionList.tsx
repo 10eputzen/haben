@@ -1,6 +1,5 @@
-import { type MouseEvent, type ReactNode, type UIEvent, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, type UIEvent, useLayoutEffect, useRef, useState } from "react";
 import { type ListEvent, type ListState, listStep, type Row } from "../lib/option-list.ts";
-import { useTopLayer } from "../lib/use-top-layer.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { OptionActions } from "./OptionActions.tsx";
 
@@ -38,21 +37,6 @@ export const pointerMoved = (event: { movementX: number; movementY: number }) =>
 
 /** id der Fußzeile; `aria-controls` des steuernden Felds nennt sie neben der Liste */
 export const actionsId = (listId: string) => `${listId}-actions`;
-
-/**
- * Die Zeile `id` in den sichtbaren Teil der Liste rollen, nur in der Liste. `scrollIntoView` rollte auch das Fenster, damit
- * die Zeile unter dem Seitenkopf steht (`scroll-padding`), obwohl die Liste im Top-Layer am Feld hängt: Die Seite spränge.
- * Aktionen der Fußzeile rollen nicht mit, sie stehen immer da.
- */
-export function scrollRowIntoList(id: string) {
-  const row = document.getElementById(id);
-  const list = row?.closest<HTMLElement>('[role="listbox"]');
-  if (!row || !list) return;
-  const edges = (row.closest(".combobox-option") ?? row).getBoundingClientRect();
-  const area = list.getBoundingClientRect();
-  if (edges.top < area.top) list.scrollTop -= area.top - edges.top;
-  else if (edges.bottom > area.bottom) list.scrollTop += edges.bottom - area.bottom;
-}
 
 /** Die Zeilen für `listStep`: erst die Optionen, dann die Aktionen der Fußzeile */
 export const rowsWithActions = (items: readonly OptionItem[], actions: readonly OptionAction[]): Row[] => [
@@ -148,7 +132,6 @@ export function OptionList({
   actions = [],
   chunk,
   className,
-  onOutOfView,
 }: {
   /** id der Liste; die Zeilen heißen `optionId(id, row)` */
   id: string;
@@ -173,11 +156,6 @@ export function OptionList({
   /** Zeilen je Stück; ohne zeichnet die Liste alle auf einmal */
   chunk?: number;
   className?: string;
-  /**
-   * Das Feld ist ganz aus dem Bild gerollt, etwa aus dem Formular eines Dialogs: Der Aufrufer schließt die Liste. Nur
-   * ausgeblendet ließe sie sich weiter bedienen, und Tab übernähme einen Treffer, den niemand sieht
-   */
-  onOutOfView: () => void;
 }) {
   const count = allItems(groups).length;
   const [until, setUntil] = useState(chunk ?? Number.POSITIVE_INFINITY);
@@ -206,13 +184,15 @@ export function OptionList({
     );
   };
   const isEmpty = groups.every((group) => group.items.length === 0);
-  const ref = useTopLayer(onOutOfView);
+  const { ref, position } = usePosition();
   return (
     // Ein Klick in die Liste nimmt dem Feld nicht den Fokus, sonst schlösse sie vor dem Klick
     <div
       ref={ref}
-      popover="manual"
-      className={["combobox-popup", checkmark && "option-list-with-check", keyboard && "option-list-keyboard", className].filter(Boolean).join(" ")}
+      className={["combobox-popup", position?.above && "above", checkmark && "option-list-with-check", keyboard && "option-list-keyboard", className]
+        .filter(Boolean)
+        .join(" ")}
+      style={position ? { maxHeight: position.maxHeight, ...(position.right ? { left: "auto", right: 0 } : {}) } : undefined}
       onMouseDown={(event) => event.preventDefault()}
     >
       {isEmpty ? (
@@ -349,4 +329,67 @@ export function OptionRow({
       {checkIcon}
     </div>
   );
+}
+
+/** Unter diese Höhe wird die Liste nicht gekürzt, auch wenn sie dann über den Rand reicht */
+const MIN_HEIGHT = 160;
+
+type Position = { above: boolean; right: boolean; maxHeight: number };
+
+/**
+ * Sichtbarer Bereich: das Fenster ohne Seitenkopf und Aktionsleiste (`scroll-padding` an `html`, styles.css), enger, wo ein
+ * Vorfahr rollt und die Liste abschneidet, etwa die Spalte Gestaltung der Vorschau. Dialoge mit eigener Lage: #2222
+ */
+function visibleArea(field: HTMLElement) {
+  const html = getComputedStyle(document.documentElement);
+  const area = { top: Number.parseFloat(html.scrollPaddingTop) || 0, bottom: window.innerHeight - (Number.parseFloat(html.scrollPaddingBottom) || 0) };
+  for (let ancestor = field.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
+    const edge = /auto|scroll/.test(getComputedStyle(ancestor).overflowY) ? ancestor.getBoundingClientRect() : null;
+    if (edge) Object.assign(area, { top: Math.max(area.top, edge.top), bottom: Math.min(area.bottom, edge.bottom) });
+  }
+  return area;
+}
+
+/** Wohin die Liste aufklappt: unter das Feld, sonst nach oben, wenn dort mehr Platz ist, die Höhe bis zum Rand des sichtbaren Bereichs; rechtsbündig, wenn sie breiter als das Feld ist und rechts nicht passt (#696) */
+function measurePosition(popup: HTMLElement, field: HTMLElement, maxAllowed: number): Position {
+  const area = visibleArea(field);
+  const rect = field.getBoundingClientRect();
+  const below = area.bottom - rect.bottom - 4;
+  const above = rect.top - area.top - 4;
+  const upward = Math.min(popup.scrollHeight, maxAllowed) > below && above > below;
+  const right = popup.offsetWidth > rect.width && rect.left + popup.offsetWidth > document.documentElement.clientWidth - 8;
+  return { above: upward, right, maxHeight: Math.min(maxAllowed, Math.max(Math.floor(upward ? above : below), MIN_HEIGHT)) };
+}
+
+/** Die Lage der offenen Liste, neu gemessen, wenn die Seite rollt oder das Fenster die Größe ändert */
+function usePosition() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<Position | null>(null);
+  useLayoutEffect(() => {
+    const popup = ref.current;
+    const field = popup?.parentElement;
+    if (!popup || !field) return;
+    const measure = () => {
+      // Die Obergrenze aus dem CSS (etwa 70dvh) ändert sich mit dem Fenster, beim Drehen des Handys: ohne die gemessene
+      // Höhe am Element lesen, gleich danach steht sie wieder dort, ohne dass der Browser dazwischen zeichnet
+      const measured = popup.style.maxHeight;
+      popup.style.maxHeight = "";
+      const maxAllowed = Number.parseFloat(getComputedStyle(popup).maxHeight) || Number.POSITIVE_INFINITY;
+      popup.style.maxHeight = measured;
+      const next = measurePosition(popup, field, maxAllowed);
+      setPosition((prev) => (prev?.above === next.above && prev.right === next.right && prev.maxHeight === next.maxHeight ? prev : next));
+    };
+    measure();
+    // Rollt die Liste selbst, bleibt die Lage; nur Rollen um sie herum verschiebt das Feld
+    const onScroll = (event: Event) => {
+      if (!popup.contains(event.target as Node)) measure();
+    };
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+  return { ref, position };
 }

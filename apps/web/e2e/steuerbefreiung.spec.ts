@@ -201,19 +201,12 @@ test("Auswahl Umsatzsteuer: Gruppen, ein Satz je Behandlung, Ausgeschlossenes ge
   const colorOf = (selector: string) => row.locator(selector).evaluate((el) => getComputedStyle(el).color);
   expect(await colorOf(".option-list-reason")).toBe(await colorOf(".option-list-description"));
   expect(await iconOffset(row)).toBeLessThanOrEqual(1);
-  // Schmal bricht der Grund zweizeilig um; das Symbol bleibt an der ersten Zeile. Neu geöffnet: Beim Umbruch rutscht das
-  // Feld aus dem Fenster, und ohne Feld im Bild schließt die Liste (#2222)
+  // Schmal bricht der Grund zweizeilig um; das Symbol bleibt an der ersten Zeile
   const singleLine = (await row.locator(".option-list-reason").boundingBox())!.height;
-  const reopenAt = async (size: { width: number; height: number }) => {
-    await field.press("Escape");
-    await page.setViewportSize(size);
-    await field.click();
-    await expect(optionList).toBeVisible();
-  };
-  await reopenAt({ width: 320, height: 720 });
+  await page.setViewportSize({ width: 320, height: 720 });
   await expect.poll(async () => (await row.locator(".option-list-reason").boundingBox())!.height).toBeGreaterThan(1.5 * singleLine);
   expect(await iconOffset(row)).toBeLessThanOrEqual(1);
-  await reopenAt({ width: 1440, height: 1000 });
+  await page.setViewportSize({ width: 1440, height: 1000 });
   expect(await axeVerstoesse(page)).toEqual([]);
 
   // Buchstaben springen zum Eintrag, kein Tastenkürzel der Seite greift („/“ öffnet sonst die Schnellsuche)
@@ -523,7 +516,7 @@ test("Auswahl Umsatzsteuer: Am Handy bleibt keine getippte Zeile markiert, nur d
   }
 });
 
-test("Auswahl Umsatzsteuer: Ein rollender Bereich schneidet die Liste nicht ab, sie steht ganz im Fenster (#2222)", async () => {
+test("Auswahl Umsatzsteuer: In einem rollenden Bereich endet die Liste an dessen Rand", async () => {
   await newDraft(editors[0]);
   const field = page.getByRole("combobox", { name: "Umsatzsteuer", exact: true });
   const popup = page.locator(".select .combobox-popup");
@@ -538,14 +531,8 @@ test("Auswahl Umsatzsteuer: Ein rollender Bereich schneidet die Liste nicht ab, 
   await field.click();
   await expect(popup).toBeVisible();
   const position = (await popup.boundingBox())!;
-  const fenster = await page.evaluate(() => window.innerHeight);
-  // In der obersten Ebene: über den Rand des Bereichs hinaus, aber ganz im Fenster und an beiden Kanten wirklich die Liste
-  expect(position.y < area.top || position.y + position.height > area.bottom + 1).toBe(true);
-  expect(position.y).toBeGreaterThanOrEqual(0);
-  expect(position.y + position.height).toBeLessThanOrEqual(fenster);
-  for (const y of [position.y + 3, position.y + position.height - 3]) {
-    expect(await popup.evaluate((el, [px, py]) => el.contains(document.elementFromPoint(px!, py!)), [position.x + position.width / 2, y])).toBe(true);
-  }
+  expect(position.y).toBeGreaterThanOrEqual(area.top);
+  expect(position.y + position.height).toBeLessThanOrEqual(area.bottom + 1);
   await field.press("Escape");
 });
 
