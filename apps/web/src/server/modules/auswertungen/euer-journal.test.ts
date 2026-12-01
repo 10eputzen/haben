@@ -233,7 +233,8 @@ describe.skipIf(!testDatabaseUrl)("EÜR aus dem Journal (Postgres)", () => {
         for (const t of txs) await bank.allocate(actor, { kind: "invoice", transactionId: t.id, invoiceId: a.id, amount: t.amount });
         // Die erste Zahlung war für eine andere Rechnung gedacht und wird aufgehoben
         const [first] = await sql`select a.id from allocations a join bank_transactions t on t.id = a.transaction_id where t.booking_date = '2026-02-01'`;
-        await bank.reverseAllocation(actor, first!.id);
+        // Festes Datum statt heute, damit die Aufhebung im erwarteten Monat liegt
+        await bank.reverseAllocation(actor, first!.id, "2026-11-20");
         await pruefe(2026);
       }, 60_000);
 

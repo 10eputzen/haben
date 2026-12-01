@@ -167,7 +167,8 @@ describe.skipIf(!testDatabaseUrl)("Direkt buchen mit Kategorie und Steuersatz (P
     expect((await reports.euerForYear(2026)).einnahmen.find((l) => l.key === "einnahmenSteuerpflichtig")?.amount).toBe(80_00);
 
     const [first] = await sql`select id from allocations where amount = 10700`;
-    await bank.reverseAllocation(actor, first!.id);
+    // Festes Datum im November statt heute: Die Aufhebung soll Kz 86 dieses Monats zurückstellen
+    await bank.reverseAllocation(actor, first!.id, "2026-11-30");
     expect(await salden()).toEqual({ "1800": -21_40, "3801": 1_40, "4300": 20_00 });
     const [reversal] = await sql`select category, tax_rate, amount from allocations where reverses_id = ${first!.id}`;
     expect(reversal).toMatchObject({ category: "erloese", tax_rate: 700, amount: -107_00 });

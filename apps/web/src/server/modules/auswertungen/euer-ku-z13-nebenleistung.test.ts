@@ -1,6 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { turnoverFixtures } from "../../../test-fixtures/gesamtumsatz.ts";
 
 // Amtliche EÜR-Anleitung 2025, Zeile 18: erstattete steuerliche Nebenleistungen bei KU in Zeilen 12 UND 13.
@@ -25,6 +25,9 @@ describe.skipIf(!testDatabaseUrl)("Belegte USt-Erstattungszinsen nachrichtlich i
   });
 
   async function fixture(chart: "SKR03" | "SKR04" = "SKR03", mode: "ist" | "soll" = "ist", kleinunternehmer = true) {
+    // Der Kleinunternehmer-Stand kommt aus dem Protokoll mit dessen echtem Zeitstempel (kleinunternehmerStand); ohne
+    // Leeren gälte für die Buchungen im November 2026 ab Dezember der Stand eines früheren Testfalls
+    await leeren(sql)`truncate seals, audit_log`;
     const f = await turnoverFixtures(sql, mode, chart);
     await sql`update company set kleinunternehmer=${kleinunternehmer}, firmendaten_gespeichert_at=now(), journal_ab=2026`;
     await sql`update bank_accounts set purpose='geschaeft' where id=${f.accountId}`;
