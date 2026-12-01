@@ -16,6 +16,12 @@ const id = z.union([z.string(), z.number()]);
 
 /** Verweis auf ein anderes Objekt: { id, objectName } */
 const ref = z.looseObject({ id, objectName: str }).nullish();
+/**
+ * Buchungskonto in Buchhaltungsversion 2.0: in Positionen ganz, mit `number` (SKR04) und `number03` (SKR03), sonst nur
+ * Verweis. Die OpenAPI nennt `number03` nicht; belegt an echten Antworten aus beiden Kontenrahmen, dort ist
+ * `translatedNumber` je nach Kontenrahmen des Kontos gleich `number` bzw. `number03` (test-fixtures/sevdesk/buchhaltung-2.0).
+ */
+const accountDatev = z.looseObject({ id, objectName: str, number: id.nullish(), number03: id.nullish(), name: str, name03: str }).nullish();
 
 /** Listenantwort: { objects: [...] }, mit countAll=true zusätzlich total */
 export function listSchema<T extends z.ZodType>(item: T) {
@@ -203,7 +209,7 @@ export type SevVoucher = z.infer<typeof sevVoucherSchema>;
 export const sevVoucherPosSchema = z.looseObject({
   id,
   accountingType: ref,
-  accountDatev: ref,
+  accountDatev,
   taxRate: numeric,
   net: z.union([z.boolean(), z.string(), z.number()]).nullish(),
   sumNet: numeric,
@@ -258,7 +264,7 @@ export type SevAccountingType = z.infer<typeof sevAccountingTypeSchema>;
  * Anlage (GET /Asset, mit embed=accountingType). Den Pfad nennt die OpenAPI nicht. Er liefert Anschaffungsdatum,
  * Nettokaufpreis (gleich `sumNet` der Belegposition), Nutzungsdauer in Jahren und Verkaufsdatum, aber weder AfA-Methode
  * noch bisherige Abschreibungen (test-fixtures/sevdesk). In Version 1.0 steht das Buchungskonto unter `accountingType`,
- * in 2.0 nur ein Verweis `accountDatev`.
+ * in 2.0 unter `accountDatev`, im Abruf bisher nur als Verweis ohne Nummern (test-fixtures/sevdesk/buchhaltung-2.0).
  */
 export const sevAssetSchema = z.looseObject({
   id,
@@ -271,7 +277,7 @@ export const sevAssetSchema = z.looseObject({
   status: numeric,
   saleDate: str,
   accountingType: z.looseObject({ id, name: str, skr03: str, skr04: str, translationCode: str, assetType: str, sevClient: ref }).nullish(),
-  accountDatev: ref,
+  accountDatev,
 });
 export type SevAsset = z.infer<typeof sevAssetSchema>;
 

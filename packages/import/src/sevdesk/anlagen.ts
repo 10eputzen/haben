@@ -1,7 +1,8 @@
-import { type AssetKind, type Cents, depreciationSchedule, GWG_LIMIT, type Kontenrahmen, assetAccount } from "@haben/core";
+import { ASSET_ACCOUNTS, type AssetKind, type Cents, depreciationSchedule, GWG_LIMIT, type Kontenrahmen, assetAccount } from "@haben/core";
 import { assetKeys, assetKindFromText, type AssetRow } from "../csv-import/assets.ts";
 import { duplicateKey, type DuplicateKey } from "../csv-import/plan.ts";
 import { lexDate, lexToCents } from "../lexoffice/map.ts";
+import { sevDatevNumbers } from "./kategorie.ts";
 import { sevNumber } from "./map.ts";
 import type { SevAsset } from "./types.ts";
 
@@ -55,22 +56,44 @@ const dayOf = (date: string) => `${date.slice(8, 10)}.${date.slice(5, 7)}.${date
 /** Kontonummer aus sevDesk („320“) vierstellig wie in Haben („0320“) */
 const konto = (value: string | null | undefined) => (value && /^\d{1,4}$/.test(value.trim()) ? value.trim().padStart(4, "0") : null);
 
+/** Anlagekonto laut sevDesk (Nummer unter 1000 in SKR03 oder SKR04), jeder Kontenrahmen für sich */
+function sevKontoOf(numbers: { skr03?: string | null; skr04?: string | null } | null): SevAnlage["sevKonto"] {
+  const anlage = (value: string | null | undefined) => {
+    const account = konto(value);
+    return account !== null && account < "1000" ? account : null;
+  };
+  const out = { SKR03: anlage(numbers?.skr03), SKR04: anlage(numbers?.skr04) };
+  return out.SKR03 || out.SKR04 ? out : null;
+}
+
 /** Buchungskonten von sevDesk, deren Art feststeht (translationCode des Kontostamms, 1.0) */
 const KIND_BY_CODE: Record<string, AssetKind> = {
   ACCOUNTING_TYPE_CARS: "kfz",
   ACCOUNTING_TYPE_VEHICLE: "kfz",
 };
 
+/** Anlagearten, deren Anlagekonto nur zu ihnen gehört (ASSET_ACCOUNTS); EDV und Büro teilen sich eines */
+const KIND_BY_ACCOUNT: readonly AssetKind[] = ["kfz", "transport"];
+
+/** Buchungskonto aus Buchhaltungsversion 2.0: Art nach den Nummern, jede genannte muss dieselbe ergeben */
+function datevKindOf(account: NonNullable<SevAsset["accountDatev"]>): { kind: AssetKind | null; ausschluss: null; hinweis: string | null } {
+  const { skr03, skr04 } = sevDatevNumbers(account);
+  const numbers = [
+    ["SKR03", konto(skr03)],
+    ["SKR04", konto(skr04)],
+  ] as const;
+  if (numbers.every(([, n]) => n === null)) return { kind: null, ausschluss: null, hinweis: "Art wählen: sevDesk nennt das Buchungskonto ohne Nummer" };
+  const kinds = new Set(numbers.filter(([, n]) => n !== null).map(([kr, n]) => KIND_BY_ACCOUNT.find((k) => ASSET_ACCOUNTS[kr].anlage[k] === n) ?? null));
+  const kind = kinds.size === 1 ? [...kinds][0]! : null;
+  const name = account.name?.trim() || account.name03?.trim() || String(account.id);
+  return { kind, ausschluss: null, hinweis: kind ? null : `Art wählen: Das Konto „${name}“ in sevDesk legt sie nicht fest` };
+}
+
 function kindOf(asset: SevAsset): { kind: AssetKind | null; ausschluss: string | null; hinweis: string | null } {
   const type = asset.accountingType;
   if (!type) {
-    return {
-      kind: null,
-      ausschluss: null,
-      hinweis: asset.accountDatev
-        ? "Art wählen: Das Konto aus sevDesk (Buchhaltung 2.0) liest Haben nicht aus"
-        : "Art wählen: sevDesk nennt kein Buchungskonto",
-    };
+    if (asset.accountDatev) return datevKindOf(asset.accountDatev);
+    return { kind: null, ausschluss: null, hinweis: "Art wählen: sevDesk nennt kein Buchungskonto" };
   }
   const code = type.translationCode ?? "";
   if (code === "ACCOUNTING_TYPE_BUILDINGS") return { kind: null, ausschluss: "Gebäude führt Haben nicht im Anlagenverzeichnis", hinweis: null };
@@ -96,6 +119,8 @@ export function mapSevAsset(asset: SevAsset, openingDate: string, firstDay: stri
   const years = sevNumber(asset.usefulLife);
   const status = String(asset.status ?? "");
   const type = asset.accountingType;
+  const datev = type ? null : asset.accountDatev;
+  const numbers = type ?? (datev ? sevDatevNumbers(datev) : null);
   const { kind, ausschluss, hinweis } = kindOf(asset);
   const base: SevAnlage = {
     sevId: String(asset.id),
@@ -106,8 +131,8 @@ export function mapSevAsset(asset: SevAsset, openingDate: string, firstDay: stri
     method: null,
     usefulLifeMonths: null,
     kind,
-    kategorie: type?.name ?? null,
-    sevKonto: type && (konto(type.skr03) ?? "9999") < "1000" ? { SKR03: konto(type.skr03), SKR04: konto(type.skr04) } : null,
+    kategorie: type?.name ?? (datev?.name || datev?.name03 || null),
+    sevKonto: sevKontoOf(numbers),
     openingDate,
     openingBookValue: null,
     stand: "ausgeschlossen",

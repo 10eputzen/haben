@@ -62,4 +62,4 @@ export {
   type SevAnlage,
   type SevAnlageStand,
 } from "./anlagen.ts";
-export { sevAccountCategory, type SevAccountCategory, type SevAccountNumbers } from "./kategorie.ts";
+export { sevAccountCategory, sevDatevNumbers, type SevAccountCategory, type SevAccountNumbers } from "./kategorie.ts";
