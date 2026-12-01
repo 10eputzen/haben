@@ -1,7 +1,8 @@
 /*
  * Jahreswerte prüfen: beobachtet amtliche Quellen und meldet, was Haben aktualisieren muss – wie Renovate für
  * Abhängigkeiten, aber für Lohnsteuer-PAP, Einkommensteuertarif, Sozialversicherungswerte, ERiC, DATEV-Kontenrahmen
- * und die Normen, auf die Haben sich stützt. Läuft wöchentlich in .github/workflows/jahreswerte.yml.
+ * und die Normen, auf die Haben sich stützt. Im Dezember meldet er außerdem, wenn Haben die Werte des nächsten Jahres
+ * noch fehlen (jahresbeginn.ts). Läuft wöchentlich und am 1. Dezember in .github/workflows/jahreswerte.yml.
  *
  *   bun scripts/jahreswerte/pruefen.ts                    Befunde als Issues (GITHUB_TOKEN, GITHUB_REPOSITORY)
  *   bun scripts/jahreswerte/pruefen.ts --trocken          nur ausgeben, keine Issues
@@ -12,13 +13,14 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EST_TARIF_JAHRE } from "../../packages/core/src/income-tax.ts";
-import { lohnsteuerPapQuelle } from "../../packages/core/src/lohnsteuer/index.ts";
+import { LOHNSTEUER_JAHRE, lohnsteuerPapQuelle } from "../../packages/core/src/lohnsteuer/index.ts";
 import { SOZIALVERSICHERUNG_JAHRE } from "../../packages/core/src/sozialversicherung/index.ts";
 import { DEFAULT_ERIC_VERSION } from "../../packages/elster/src/install.ts";
 import { type Ergebnis, type Holen, mitWiederholung, zusammen } from "./abruf.ts";
 import { pruefeKontenrahmen } from "./datev.ts";
 import { pruefeEric } from "./eric.ts";
 import { beschreibeAktion, githubApi, issuesAbgleichen, issueTitel } from "./issues.ts";
+import { checkYearStart } from "./jahresbeginn.ts";
 import { pruefeLohnsteuer } from "./lohnsteuer.ts";
 import { mitAktuellenHashes, type Norm, type NormStand, pruefeNormen } from "./normen.ts";
 import { normenDatei } from "./normendatei.ts";
@@ -35,7 +37,8 @@ export async function pruefeAlles(heute: Date, normen: readonly Norm[], holen: H
     pruefeKontenrahmen(holen),
     pruefeNormen(normen, holen),
   ]);
-  return { ergebnis: zusammen([lohnsteuer, sv, eric, datev, gesetze.ergebnis]), normen: gesetze.stand };
+  const jahresbeginn = checkYearStart({ today: heute, papYears: LOHNSTEUER_JAHRE, svYears: SOZIALVERSICHERUNG_JAHRE });
+  return { ergebnis: zusammen([lohnsteuer, sv, jahresbeginn, eric, datev, gesetze.ergebnis]), normen: gesetze.stand };
 }
 
 function ausgeben({ befunde, warnungen }: Ergebnis): void {

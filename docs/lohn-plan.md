@@ -26,7 +26,7 @@ Stand: 5. November 2026. PR 1 bis 6 und die Lohnsteuerbescheinigung aus PR 7 sin
 - **Nur sichere Fälle rechnen.** Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet es nicht still falsch; der Lohn wird dann außerhalb von Haben abgerechnet, etwa mit einem Lohnprogramm. Eine manuelle Buchung auf die Lohnkonten lehnt Haben ab ([Lohn](lohn.md#buchung)).
 - **Stufen nach Risiko:** A) Gesellschafter-Geschäftsführer ohne SV-Pflicht (nur Lohnsteuer), B) Minijob, C) Angestellte mit Sozialversicherung erst, wenn ein echter Fall gegen ein Lohnprogramm oder die Steuerberatung gegengerechnet ist; bis dahin als Entwurf gekennzeichnet.
 - **Sozialversicherung dauerhaft als Ausfüllliste** für das SV-Meldeportal, keine eigene ITSG-Zertifizierung: Pilotphase, laufende Prüfung und Haftung passen nicht zu einem Open-Source-Projekt ohne Firma dahinter.
-- **Jahreswerte von Tests erzwungen:** Lohnsteuer aus dem PAP-XML erzeugt und gegen die amtlichen Prüffälle getestet; SV-Werte als Tabelle je Jahr mit Quelle. Ohne Werte für ein Jahr sperrt Haben die Abrechnung, statt mit Vorjahreswerten zu rechnen. Ein CI-Test schlägt ab Dezember fehl, wenn die Werte für das nächste Jahr fehlen.
+- **Jahreswerte von Tests erzwungen:** Lohnsteuer aus dem PAP-XML erzeugt und gegen die amtlichen Prüffälle getestet; SV-Werte als Tabelle je Jahr mit Quelle. Ohne Werte für ein Jahr sperrt Haben die Abrechnung, statt mit Vorjahreswerten zu rechnen. Ab Dezember meldet der Workflow „Jahreswerte prüfen“ fehlende Werte des nächsten Jahres als Issue; ein CI-Test schlägt ab 1. Januar fehl, wenn die Werte des laufenden Jahres fehlen.
 - **Zunächst ausgeschlossen:** Sachbezüge, Dienstwagen, Betriebsrente, Kurzarbeit, Pfändungen, Mehrfachbeschäftigung, Steuerklasse VI.
 - **ELStAM** zunächst von Hand aus dem ELSTER-Portal eintragen; Abruf über ERiC später prüfen.
 
@@ -174,7 +174,7 @@ Stand: 5. November 2026. PR 1 bis 6 und die Lohnsteuerbescheinigung aus PR 7 sin
 1. **Haftung:** Falsche Abzüge haften beim Arbeitgeber (§ 42d EStG, § 28e SGB IV). Will Haben das anbieten, oder nur für GGF ohne SV?
 2. **SV-Umfang:** Nur Ausfüllliste (empfohlen) oder später ITSG-Systemprüfung? Kosten nicht öffentlich gefunden; Anfrage bei der ITSG nötig.
 3. **ELStAM:** Braucht die Hersteller-ID eine Freischaltung für ElsterLohn2? Frage im ELSTER-Entwicklerforum.
-4. **Jährliche Pflege:** PAP (meist November), Rechengrößen, Minijob-Grenze, Faktor F, Zusatzbeiträge. Wer pflegt das, und sperrt Haben ein Jahr ohne Werte? Umgesetzt: Ohne Werte sperrt Haben die Abrechnung („nicht hinterlegt“), ein Test schlägt ab Dezember fehl, wenn die Werte des nächsten Jahres fehlen.
+4. **Jährliche Pflege:** PAP (meist November), Rechengrößen, Minijob-Grenze, Faktor F, Zusatzbeiträge. Wer pflegt das, und sperrt Haben ein Jahr ohne Werte? Umgesetzt: Ohne Werte sperrt Haben die Abrechnung („nicht hinterlegt“), ab Dezember meldet der Workflow „Jahreswerte prüfen“ fehlende Werte des nächsten Jahres als Issue, ab 1. Januar schlägt ein Test fehl.
 5. **Abgrenzung:** keine Sachbezüge, Dienstwagen, bAV, Kurzarbeit, Mehrfachbeschäftigung, Baulohn im ersten Schritt?
 6. **Kosten für Nutzer:** SV-Meldeportal 36 € zuzüglich Umsatzsteuer für drei Jahre (99 € mit mehreren Betriebsnummern); ELSTER-Organisationszertifikat nötig, ausnahmsweise BundID (am Portal belegt, siehe Kurzfazit).
 7. **Rechtsstand:** Der Pauschalbeitrag KV für Minijobs soll ab 2027 steigen; Werte vor dem Release prüfen.

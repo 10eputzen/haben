@@ -9,7 +9,7 @@ Was der Workflow „Jahreswerte prüfen“ beobachtet und warum, steht in `docs/
 
 ## Lohnsteuer: PAP
 
-Befunde `pap-<Jahr>`, `pap-<Jahr>-geaendert`, `est-tarif-<Jahr>`. Code in `packages/core/src/lohnsteuer/`.
+Befunde `pap-<Jahr>`, `pap-<Jahr>-geaendert`, `est-tarif-<Jahr>`, im Dezember `pap-<Jahr>-fehlt`. Ist bei `pap-<Jahr>-fehlt` nur ein Entwurf des BMF da, nichts nachziehen: Das Issue bleibt offen, bis der PAP beim BMF-Steuerrechner steht. Code in `packages/core/src/lohnsteuer/`.
 
 1. Das PAP-XML vom [BMF-Steuerrechner](https://www.bmf-steuerrechner.de/) laden (`/javax.faces.resource/daten/xmls/Lohnsteuer<Jahr>.xml.xhtml`) und unverändert als `Lohnsteuer<Jahr>.xml` neben `pap.ts` legen.
 2. Mit dem XML des Vorjahres vergleichen (`diff`). Ändern sich nur Zahlen, reicht `pap-<Jahr>.ts` nach dem Muster von `pap-2026.ts` mit Version, Stand und SHA-256 der Datei. Ändert sich der Ablauf einer Methode, die `pap.ts` überträgt (MPARA, MRE4JL, MRE4ABZ, MBERECH, MZTABFB, MLSTJAHR, UPEVP, MVSPKVPV, MVSPHB, UPMLST, MST5_6, UP5_6, UPTAB, MSOLZ, UPANTEIL), bekommt das neue Jahr eine eigene Übertragung; die alte bleibt für Korrekturen früherer Jahre.
@@ -19,7 +19,7 @@ Befunde `pap-<Jahr>`, `pap-<Jahr>-geaendert`, `est-tarif-<Jahr>`. Code in `packa
 
 ## Sozialversicherung
 
-Befund `sv-<Jahr>`. Code in `packages/core/src/sozialversicherung/`.
+Befunde `sv-<Jahr>`, im Dezember `sv-<Jahr>-fehlt`. Ein Wert, der noch nicht bekannt gemacht ist (etwa der Faktor F), bleibt offen, und `SV_<Jahr>` kommt erst mit allen Werten. Code in `packages/core/src/sozialversicherung/`.
 
 1. Die Werte sammeln, jeden mit Quelle: Sozialversicherungsrechengrößen-Verordnung (BBG KV/PV und RV/AV), Beitragssatz der Rentenversicherung, durchschnittlicher Zusatzbeitrag (BMG, Bundesanzeiger), Geringfügigkeitsgrenze und Faktor F (BMAS, Bundesanzeiger), Pflege- und Arbeitslosenversicherung, Insolvenzgeldumlage, Pauschalen und Umlagen der Minijob-Zentrale. Gesetze bei gesetze-im-internet.de, Bekanntmachungen im Bundesanzeiger, keine Ratgeber.
 2. In `werte.ts` `SV_<Jahr>` nach dem Muster von `SV_2026` anlegen, mit Quelle je Wert, und in `SV_JAHRE` in `index.ts` eintragen. `werte.test.ts` prüft Quellen, Faktor F und den Abgleich mit dem PAP desselben Jahres.
@@ -81,4 +81,4 @@ Neu genutzte Nummern können mit bestehenden eigenen Konten kollidieren (Konvent
 
 ## Abschlussbericht
 
-Issue, Pull Request, je Wert die Quelle, was offen blieb und warum.
+Issue, Pull Request, je Wert die Quelle, was offen blieb und warum. Der Workflow schließt keine Issues: Der Pull Request mit den Werten nennt neben `pap-<Jahr>` bzw. `sv-<Jahr>` auch das Issue `…-fehlt` mit `Umgesetzt #…`.
