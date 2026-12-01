@@ -1,5 +1,5 @@
 import { type KeyboardEvent, type ReactNode, type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
-import { type PreviewMode, previewLayout, readPreviewMode, writePreviewMode } from "../lib/vorschau.ts";
+import { type PreviewConfig, type PreviewMode, INVOICE_PREVIEW, previewLayout, readPreviewMode, writePreviewMode } from "../lib/vorschau.ts";
 import { Icon } from "./Icon.tsx";
 import { PreviewDialog } from "./PreviewDialog.tsx";
 import { SheetScroll } from "./SheetScroll.tsx";
@@ -32,11 +32,13 @@ export type DocumentPreview = {
   closeOverlay: () => void;
   pin: () => void;
   unpin: () => void;
+  /** „Vergrößern“ in der angehefteten Spalte; bekommt nach dem Anheften den Fokus, wenn der Auslöser dabei verschwand (Beleg) */
+  paneFocusRef: RefObject<HTMLButtonElement | null>;
 };
 
 type PaneMotion = "in" | "out" | null;
 
-export function useDocumentPreview(): DocumentPreview {
+export function useDocumentPreview(config: PreviewConfig = INVOICE_PREVIEW): DocumentPreview {
   const layoutRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -46,9 +48,20 @@ export function useDocumentPreview(): DocumentPreview {
   const [overlayRun, setOverlayRun] = useState(0);
   const [designOpen, setDesignOpen] = useState(false);
   const [paneMotion, setPaneMotion] = useState<PaneMotion>(null);
+  // Steht „Vorschau“ erst nach dem Ausblenden im Kopf (Beleg), bekommt der neue Knopf den Fokus nach dem Zeichnen
+  const [refocus, setRefocus] = useState(0);
+  useEffect(() => {
+    if (refocus > 0) triggerRef.current?.focus({ preventScroll: true });
+  }, [refocus]);
+  // Umgekehrt nach dem Anheften: Verschwindet „Vorschau“ samt Pfeil aus dem Kopf, stünde der Fokus sonst auf <body>
+  const paneFocusRef = useRef<HTMLButtonElement>(null);
+  const [pinFocus, setPinFocus] = useState(0);
+  useEffect(() => {
+    if (pinFocus > 0 && document.activeElement === document.body) paneFocusRef.current?.focus({ preventScroll: true });
+  }, [pinFocus]);
 
   // Erst im Browser: localStorage und die Breite gibt es auf dem Server nicht
-  useEffect(() => setStored(readPreviewMode(browserStorage())), []);
+  useEffect(() => setStored(readPreviewMode(browserStorage(), config.key)), [config.key]);
   useEffect(() => {
     const layout = layoutRef.current;
     if (!layout) return;
@@ -57,7 +70,7 @@ export function useDocumentPreview(): DocumentPreview {
     return () => resize.disconnect();
   }, []);
 
-  const { canPin, pinned } = previewLayout(stored, width);
+  const { canPin, pinned } = previewLayout(stored, width, config);
 
   // Falls das Ende der Fahrt nie gemeldet wird (Tab im Hintergrund), steht sonst dauerhaft eine leere Spalte da
   useEffect(() => {
@@ -66,10 +79,13 @@ export function useDocumentPreview(): DocumentPreview {
     return () => window.clearTimeout(settle);
   }, [paneMotion]);
 
-  const choose = useCallback((mode: PreviewMode) => {
-    setStored(mode);
-    writePreviewMode(browserStorage(), mode);
-  }, []);
+  const choose = useCallback(
+    (mode: PreviewMode) => {
+      setStored(mode);
+      writePreviewMode(browserStorage(), mode, config.key);
+    },
+    [config.key],
+  );
 
   const showOverlay = (withDesign: boolean) => {
     // Safari und Firefox auf dem Mac fokussieren Knöpfe beim Klick nicht: Dann steht der Fokus auf <body>
@@ -85,6 +101,7 @@ export function useDocumentPreview(): DocumentPreview {
   return {
     layoutRef,
     triggerRef,
+    paneFocusRef,
     canPin,
     pinned,
     paneMotion,
@@ -103,28 +120,39 @@ export function useDocumentPreview(): DocumentPreview {
     pin: () => {
       setPaneMotion("in");
       choose("angeheftet");
+      setPinFocus((n) => n + 1);
     },
     unpin: () => {
       if (pinned && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setPaneMotion("out");
       choose("ueberblendung");
       triggerRef.current?.focus({ preventScroll: true });
+      setRefocus((n) => n + 1);
     },
   };
 }
 
-/** Container für Formular (children) und Vorschau (sheet); angeheftet zwei Spalten, sonst hat das Formular die volle Breite */
+/**
+ * Container für Formular (children) und Vorschau (sheet); angeheftet zwei Spalten, sonst hat das Formular die volle Breite.
+ * Das Blatt einer Rechnung steht rechts und scrollt in einer Karte; eine Originaldatei (`file`, der Beleg beim Prüfen) steht links, und sein Inhalt (PDF
+ * im eigenen Rahmen, Bild) füllt die Spalte ohne eigenen Scrollbereich.
+ */
 export function PreviewLayout({
   preview,
   label,
   caption,
   sheet,
   design,
+  file = false,
+  openHref,
   children,
 }: {
   preview: DocumentPreview;
   label: string;
   caption: ReactNode;
   sheet: ReactNode;
+  file?: boolean;
+  /** Die Datei im eigenen Tab des Browsers, mit allen Seiten (Safari auf dem iPad zeigt eingebettet nur die erste); steht im Kopf der Spalte statt unter dem PDF */
+  openHref?: string;
   /** Spalte zum Ändern der Gestaltung; beim Schließen der Überblendung fallen ungespeicherte Änderungen weg, sonst zeigte das Blatt etwas anderes als das PDF */
   design?: { panel: ReactNode; onClosed: () => void };
   children: ReactNode;
@@ -133,8 +161,8 @@ export function PreviewLayout({
   const leaving = preview.paneMotion === "out";
   const showPane = preview.pinned || leaving;
   return (
-    <div ref={preview.layoutRef} className="preview-layout" data-pinned={showPane || undefined}>
-      {children}
+    <div ref={preview.layoutRef} className={file ? "preview-layout preview-layout-file" : "preview-layout"} data-pinned={showPane || undefined}>
+      {!file && children}
       {showPane && (
         <section
           className="preview-pane"
@@ -153,19 +181,27 @@ export function PreviewLayout({
                   <Icon name="settings" size={16} />
                 </button>
               )}
-              <button type="button" className="btn btn-sm btn-ghost" aria-haspopup="dialog" onClick={preview.openOverlay}>
+              {/* In der schmalen Spalte nur die Symbole; der Text bleibt der Name des Knopfs */}
+              {openHref && (
+                <a className="btn btn-sm btn-ghost" href={openHref} target="_blank" rel="noreferrer">
+                  <Icon name="external" size={16} />
+                  <span className="preview-pane-label">Neuer Tab</span>
+                </a>
+              )}
+              <button ref={preview.paneFocusRef} type="button" className="btn btn-sm btn-ghost" aria-haspopup="dialog" onClick={preview.openOverlay}>
                 <Icon name="expand" size={16} />
-                Vergrößern
+                <span className="preview-pane-label">Vergrößern</span>
               </button>
               <button type="button" className="btn btn-sm btn-ghost" onClick={preview.unpin}>
                 <Icon name="eye-off" size={16} />
-                Ausblenden
+                <span className="preview-pane-label">Ausblenden</span>
               </button>
             </div>
           </div>
-          <SheetScroll className="preview-pane-body">{sheet}</SheetScroll>
+          {file ? <div className="preview-pane-file">{sheet}</div> : <SheetScroll className="preview-pane-body">{sheet}</SheetScroll>}
         </section>
       )}
+      {file && children}
       {preview.overlayOpen && (
         <PreviewDialog
           key={preview.overlayRun}
@@ -190,7 +226,13 @@ export function PreviewLayout({
  * Menü öffnet mit Enter, Leertaste oder Pfeil und hält den Fokus in seinen Einträgen. Ohne Platz zum Anheften (Handy,
  * schmales Fenster) entfällt der Pfeil.
  */
-export function PreviewButton({ preview }: { preview: DocumentPreview }) {
+export function PreviewButton({
+  preview,
+  text = "Vorschau",
+}: {
+  preview: DocumentPreview /** Am Handy beim Beleg „Beleg“: Die Leiste hat sonst keinen Platz */;
+  text?: string;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const group = useRef<HTMLDivElement>(null);
   const arrow = useRef<HTMLButtonElement>(null);
@@ -224,13 +266,15 @@ export function PreviewButton({ preview }: { preview: DocumentPreview }) {
       type="button"
       className="btn"
       aria-haspopup="dialog"
+      // Kopf und Leiste am Handy heißen beim Beleg verschieden („Vorschau“, „Beleg“); ActionBar findet ihn darüber
+      data-action="preview"
       onClick={() => {
         setMenuOpen(false);
         preview.openOverlay();
       }}
     >
       <Icon name="eye" size={16} />
-      Vorschau
+      {text}
     </button>
   );
   const onArrowKey = (e: KeyboardEvent) => {

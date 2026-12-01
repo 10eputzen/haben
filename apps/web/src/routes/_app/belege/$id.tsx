@@ -1,18 +1,21 @@
 import { formatEuro } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod/mini";
 import { DocumentCancellation } from "../../../components/DocumentCancellation.tsx";
 import { type DuplikatZiel, useBelegDuplizieren } from "../../../components/BelegDuplizieren.tsx";
 import { BelegVerrechnung } from "../../../components/BelegVerrechnung.tsx";
 import { BelegVorschau } from "../../../components/BelegVorschau.tsx";
-import { DocumentStatus } from "../../../components/DocumentStatus.tsx";
+import { PreviewLayout, useDocumentPreview } from "../../../components/DocumentPreview.tsx";
 import { IbanCheck } from "../../../components/IbanCheck.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
+import { FILE_PREVIEW } from "../../../lib/vorschau.ts";
 import { getDocumentDetail } from "../../../server/functions/documents.ts";
 import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components/ConfirmDialog.tsx";
+import type { BelegFormApi } from "./-beleg-aktionen.tsx";
 import { DocumentForm } from "./-beleg-formular.tsx";
+import { BelegActionBar, BelegHead, type BelegHeadState } from "./-beleg-head.tsx";
 import { BelegGirocode } from "./-beleg-girocode.tsx";
 import { BelegZahlungen } from "./-beleg-zahlungen.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
@@ -40,6 +43,8 @@ function DocumentPage() {
   const [dirty, setDirty] = useState(false);
   // Ungespeicherte Änderungen: erst nachfragen, der Dialog wechselt und verwirft sie
   const [pendingId, setPendingId] = useState<string | null>(null);
+  // Speichert, bucht oder liest das Formular gerade: die Knöpfe im Kopf warten
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!running) return;
@@ -58,33 +63,14 @@ function DocumentPage() {
   }
   const duplizieren = useBelegDuplizieren(data, duplikat, dirty, leaveTo);
   useBelegWechsel(navigation, go);
+  // Der Beleg steht links neben dem Formular wie die Vorschau im Rechnungseditor, mit eigener Wahl je Gerät (#1975)
+  const preview = useDocumentPreview(FILE_PREVIEW);
+  const api = useRef<BelegFormApi>(null);
+  const headState: BelegHeadState = { inhaber, dirty, busy, api, duplizieren };
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <div className="eyebrow">
-            <Link to="/belege">Belege</Link> › {doc.filename}
-          </div>
-          {/* Status neben dem Titel wie bei Rechnung und Angebot (DESIGN.md › Seitenkopf); am Handy bricht er darunter */}
-          <div className="title-with-status">
-            <h1>{doc.supplierName || "Neuer Beleg"}</h1>
-            <DocumentStatus status={doc.status} extractionStatus={doc.extractionStatus} cancelled={data.cancellation !== null} keinBeleg={data.keinBeleg} />
-          </div>
-        </div>
-        <div className="actions">
-          <BelegBlaettern navigation={navigation} go={go} />
-          {data.assetId && (
-            <Link to="/anlagen/$id" params={{ id: data.assetId }} className="btn">
-              Zur Anlage
-            </Link>
-          )}
-          <a className="btn" href={`/api/beleg/${doc.id}?download`}>
-            Original herunterladen
-          </a>
-          {inhaber && !running && duplizieren.knopf}
-        </div>
-      </div>
+      <BelegHead data={data} headState={headState} preview={preview} go={go} />
       {duplizieren.hinweise}
       <ConfirmDialog
         open={pendingId !== null}
@@ -97,19 +83,27 @@ function DocumentPage() {
         <p>Der Beleg hat ungespeicherte Änderungen. Beim Wechsel gehen sie verloren.</p>
       </ConfirmDialog>
       <BelegMeldungen data={data} inhaber={inhaber} geprueft={Boolean(geprueft)} />
-      <div className="editor-grid doc-editor">
-        <BelegVorschau beleg={doc} />
+      <PreviewLayout
+        preview={preview}
+        file
+        label="Beleg"
+        caption={doc.filename}
+        openHref={doc.mimeType === "application/pdf" ? `/api/beleg/${doc.id}` : undefined}
+        sheet={<BelegVorschau beleg={doc} />}
+      >
         <div className="stack">
           {/* Offener Beleg über die Bank: GiroCode zum Überweisen, oben, damit er auf dem Handy ohne Scrollen erreichbar ist (#1967) */}
           {data.girocode && <BelegGirocode code={data.girocode} contactId={doc.supplierContactId} />}
-          {/* key: nach dem Auslesen oder Speichern mit den neuen Werten aufsetzen, mit Millisekunden auch in derselben Sekunde (#1824) */}
-          <DocumentForm key={doc.updatedAt.toISOString()} data={data} inhaber={inhaber} onDirtyChange={setDirty} />
+          {/* key: nach dem Auslesen oder Speichern mit den neuen Werten aufsetzen, mit Millisekunden auch in derselben Sekunde (#1824).
+              Kopf und Beleg bleiben stehen, sonst lüde das PDF bei jedem Speichern neu */}
+          <DocumentForm key={doc.updatedAt.toISOString()} data={data} inhaber={inhaber} api={api} onDirtyChange={setDirty} onBusyChange={setBusy} />
           <BelegZahlungen payments={data.payments} rolle={rolle} />
           {/* Außerhalb des Formulars: Enter im Feld „Grund“ speichert nicht */}
           {inhaber && <DocumentCancellation data={data} />}
           <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber} />
         </div>
-      </div>
+      </PreviewLayout>
+      <BelegActionBar data={data} headState={headState} preview={preview} />
     </>
   );
 }
@@ -149,33 +143,16 @@ function BelegMeldungen({ data, inhaber, geprueft }: { data: Detail; inhaber: bo
   );
 }
 
-/** Vorheriger und nächster Beleg im Kopf, mit der Position in der Liste; go fragt bei ungespeicherten Änderungen erst nach */
-function BelegBlaettern({ navigation, go }: { navigation: Detail["navigation"]; go: (id: string | null) => void }) {
-  if (navigation.position <= 0) return null;
-  return (
-    <div className="doc-nav" role="group" aria-label="Zwischen Belegen wechseln">
-      <button type="button" className="btn btn-ghost" onClick={() => go(navigation.previousId)} disabled={!navigation.previousId} title="Vorheriger Beleg (K)">
-        <Icon name="chevron-left" size={16} />
-        Vorheriger
-      </button>
-      <span className="small muted">
-        {navigation.position} von {navigation.total}
-      </span>
-      <button type="button" className="btn btn-ghost" onClick={() => go(navigation.nextId)} disabled={!navigation.nextId} title="Nächster Beleg (J)">
-        Nächster
-        <Icon name="chevron-right" size={16} />
-      </button>
-    </div>
-  );
-}
-
 /** Tastatur und Wischen wechseln den Beleg; go fragt bei ungespeicherten Änderungen erst nach */
 function useBelegWechsel(navigation: { previousId: string | null; nextId: string | null }, go: (id: string | null) => void) {
   // J/K bzw. Pfeiltasten springen zum nächsten bzw. vorigen Beleg, wie im Bankabgleich
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement;
-      if (isDialogOpen() || target.closest(INPUT_SELECTOR) || event.metaKey || event.ctrlKey || event.altKey) return;
+      // defaultPrevented: Esc hat schon ein Menü geschlossen (`⋯` im Kopf, Vorschau), das führt nicht zur Liste; im offenen
+      // Menü gehören auch die übrigen Tasten ihm, Pfeil links/rechts wechselt dort nicht den Beleg
+      const inMenu = target.closest('[role="menu"]');
+      if (event.defaultPrevented || inMenu || isDialogOpen() || target.closest(INPUT_SELECTOR) || event.metaKey || event.ctrlKey || event.altKey) return;
       const id =
         event.key === "j" || event.key === "ArrowRight"
           ? navigation.nextId

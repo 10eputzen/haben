@@ -57,7 +57,7 @@ test.afterAll(async () => {
 
 /**
  * Beleg aus einem früheren Jahr anlegen, buchen und offen lassen. Über die Oberfläche wären das Upload, Beträge,
- * Speichern und „Bestätigen und buchen“; die offene Verbindlichkeit entsteht so genauso, ohne Direkt-SQL auf
+ * Speichern und „Buchen“; die offene Verbindlichkeit entsteht so genauso, ohne Direkt-SQL auf
  * documents, bank_transactions oder das Journal (GoBD-Trigger). Vorbild ist beleg-storno.spec.ts: erst die
  * Umgebung der eigenen Datenbank, dann die Servermodule dynamisch laden, damit sie sie benutzen.
  */

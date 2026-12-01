@@ -17,6 +17,7 @@ import {
   documentInputSchema,
   documentNavigation,
   dauerbelegName,
+  extractedAt,
   formularansicht,
   duplicateDocument,
   getDocument,
@@ -100,7 +101,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
     // Das Formular kennt noch Kategorie und Privatanteil am Beleg (#1975): die Positionen in dieser Form, sonst als Aufteilung
     const ansicht = formularansicht(result.document, result.positionen, (category) => (category ? company.privateShares[category] : undefined));
     // Rohdaten der Auslesung bleiben auf dem Server
-    const { extraction: _extraction, ...document } = ansicht.document;
+    const { extraction, ...document } = ansicht.document;
     const [asset] = await db.select({ id: schema.assets.id }).from(schema.assets).where(eq(schema.assets.documentId, data));
     const { cancellation, reentryId } = await documentCancellation(data);
     return {
@@ -109,6 +110,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       keinBeleg: await keinBelegLautKi(data),
       // Der Prozentsatz steht am Beleg selbst (Altbestand), nicht aus den Positionen abgeleitet; die Vorschau rechnet ihn wie gebucht
       privatanteilAmBeleg: result.document.privateShare !== 0,
+      // Nur der Zeitpunkt der Auslesung, für den Hinweis neben den Belegdaten
+      extractedAt: extractedAt(extraction),
       cancellation,
       reentryId,
       // Buchung des Belegs, Freigabe der Vorsteuer (#693) und Storno im Journal (#1855)

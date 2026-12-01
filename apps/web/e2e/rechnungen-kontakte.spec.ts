@@ -21,6 +21,7 @@ import {
   randImDialog,
   ueberSchnellsuche,
   weitereAngabenOeffnen,
+  belegLoeschen,
 } from "./einrichtung.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { abzugEinspielen } from "./abzug.ts";
@@ -1006,8 +1007,7 @@ test("REST-API: Token mit Rechten anlegen, Rechnungsentwurf mit Bestellnummer un
   await page.waitForURL(new URL(document.url).pathname);
   await page.waitForLoadState("networkidle");
   // Nicht buchen: wieder löschen, damit die übrigen Seiten und Bilder dieselben Daten zeigen wie ohne diesen Test
-  await page.getByRole("button", { name: "Löschen", exact: true }).click();
-  await bestaetigen(page, "Beleg löschen");
+  await belegLoeschen(page);
   await page.waitForURL(/\/belege$/);
   expect((await page.request.get(`/api/v1/belege/${document.id}`, { headers: auth })).status()).toBe(404);
 

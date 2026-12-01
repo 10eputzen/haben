@@ -256,6 +256,21 @@ export async function bestaetigen(page: Page, aktion: string): Promise<void> {
   await page.getByRole("dialog").getByRole("button", { name: aktion, exact: true }).click();
 }
 
+/**
+ * Einen Punkt im Menü `⋯` der Belegansicht wählen: im Seitenkopf, am Handy in der Leiste unten (#1975). Dort stehen
+ * Original, Duplizieren, neu Auslesen und Löschen
+ */
+export async function belegMenue(page: Page, punkt: string): Promise<void> {
+  await page.locator(".page-head, .action-bar").getByRole("button", { name: "Weitere Aktionen" }).filter({ visible: true }).click();
+  await page.getByRole("menuitem", { name: punkt, exact: true }).click();
+}
+
+/** Den offenen Beleg über `⋯` löschen und bestätigen */
+export async function belegLoeschen(page: Page): Promise<void> {
+  await belegMenue(page, "Löschen");
+  await bestaetigen(page, "Beleg löschen");
+}
+
 /** Die Zeilen über den Folgen im offenen ConfirmDialog, in dieser Reihenfolge (weitere dürfen dazwischen stehen) */
 export async function faktenZeigen(page: Page, ...zeilen: string[]): Promise<void> {
   await expect(page.getByRole("dialog").locator("dt")).toContainText(zeilen);

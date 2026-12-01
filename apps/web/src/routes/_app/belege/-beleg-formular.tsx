@@ -1,17 +1,17 @@
 import { formatDecimal, formatEuro } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { type Ref, useEffect, useState } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { DocumentSplits } from "../../../components/DocumentSplits.tsx";
-import { SOURCE_LABEL } from "../../../components/DocumentStatus.tsx";
 import { Icon } from "../../../components/Icon.tsx";
+import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { BuchungLinks } from "../../../components/Ledger.tsx";
 import { UstIdVorBuchen } from "../../../components/UstIdVorFestschreiben.tsx";
 import { steuerSpalte } from "../../../components/VorsteuerAnteil.tsx";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { checkSameInvoiceNumber } from "../../../server/functions/documents.ts";
-import { BelegAktionen, useBelegAktionen } from "./-beleg-aktionen.tsx";
+import { type BelegFormApi, ContinueAfterBooking, useBelegAktionen, useBelegFormApi } from "./-beleg-aktionen.tsx";
 import { Belegdaten } from "./-beleg-belegdaten.tsx";
 import { Betraege } from "./-beleg-betraege.tsx";
 import { Bezahlung } from "./-beleg-bezahlung.tsx";
@@ -20,15 +20,32 @@ import { type DocumentFormState, useDocumentForm } from "./-beleg-zustand.ts";
 import { splitCustomRateAllowed } from "./-beleg-zeile.ts";
 import { taxRateDate } from "../../../lib/tax-rate-field.ts";
 
-export function DocumentForm({ data, inhaber, onDirtyChange }: { data: Detail; inhaber: boolean; onDirtyChange: (dirty: boolean) => void }) {
+/** Formular des Belegs; die Knöpfe Speichern, Buchen und `⋯` stehen im Seitenkopf und erreichen es über `api` und `form` */
+export function DocumentForm({
+  data,
+  inhaber,
+  api,
+  onDirtyChange,
+  onBusyChange,
+}: {
+  data: Detail;
+  inhaber: boolean;
+  api?: Ref<BelegFormApi>;
+  onDirtyChange: (dirty: boolean) => void;
+  onBusyChange: (busy: boolean) => void;
+}) {
   const f = useDocumentForm({ data, inhaber, onDirtyChange });
   const aktionen = useBelegAktionen(f, data);
+  useBelegFormApi(api, f, aktionen);
+  useEffect(() => onBusyChange(f.busy), [f.busy, onBusyChange]);
   const { readOnly, splitting, dirty, form, onSave } = f;
   const { issues } = data;
   const gleicheNummer = useGleicheNummer(data, f);
 
   return (
-    <form ref={form} className="stack" onSubmit={onSave} noValidate>
+    <form ref={form} id="beleg-form" className="stack" onSubmit={onSave} noValidate>
+      {/* Ergebnis von Speichern, Buchen und Auslesen; die Knöpfe dazu stehen im Kopf, die Meldung rollt in den Blick */}
+      <NoticeBanner notice={f.notice} />
       <BelegHinweise data={data} locked={f.locked} running={f.running} />
 
       <Belegdaten f={f} data={data} />
@@ -82,7 +99,7 @@ export function DocumentForm({ data, inhaber, onDirtyChange }: { data: Detail; i
       >
         <p>Der Beleg und seine Datei werden gelöscht. Das lässt sich nicht rückgängig machen.</p>
       </ConfirmDialog>
-      {!readOnly && <BelegAktionen f={f} data={data} aktionen={aktionen} />}
+      {!readOnly && <ContinueAfterBooking aktionen={aktionen} />}
     </form>
   );
 }
@@ -107,11 +124,6 @@ function BelegHinweise({ data, locked, running }: { data: Detail; locked: boolea
           <Icon name="alert" />
           <span>{doc.extractionError}</span>
         </div>
-      )}
-      {doc.extractedBy && doc.extractedBy !== "manuell" && !locked && !running && (
-        <p className="small muted" style={{ margin: 0 }}>
-          Vorbefüllt aus {SOURCE_LABEL[doc.extractedBy]}. Bitte prüfen und bestätigen.
-        </p>
       )}
       {data.dauerbeleg && (
         <p className="small" style={{ margin: 0 }}>

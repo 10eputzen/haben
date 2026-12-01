@@ -1,19 +1,17 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
 import { isDialogOpen } from "../../../components/ConfirmDialog.tsx";
 import { Kuerzel } from "../../../components/Kuerzel.tsx";
-import { MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
-import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
-import { type Taste, useKuerzelText } from "../../../lib/tastatur.ts";
+import type { Taste } from "../../../lib/tastatur.ts";
 import { bookDocumentFn, deleteDocumentFn, reextractDocument } from "../../../server/functions/documents.ts";
 import { readContinuePreference, subscribeContinuePreference, writeContinuePreference } from "./-beleg-weiter.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 
-// Buchen, Löschen und neu Auslesen eines Belegs: Abläufe, Tastenkürzel und die Knopfleiste des Belegformulars
+// Buchen, Löschen und neu Auslesen eines Belegs: Abläufe und Tastenkürzel; die Knöpfe stehen im Seitenkopf (-beleg-head.tsx)
 
-/** Bucht wie ein Klick auf „Bestätigen und buchen“, auch aus einem Eingabefeld */
+/** Bucht wie ein Klick auf „Buchen“, auch aus einem Eingabefeld */
 export const BUCHEN_KUERZEL: readonly Taste[] = ["mod", "Enter"];
 
 /** Rückfragen und Abläufe zu Buchen, Löschen und neu Auslesen */
@@ -58,7 +56,7 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
     });
   };
 
-  // Strg+Enter (Mac: ⌘+Enter) wie ein Klick auf „Bestätigen und buchen“, auch aus einem Eingabefeld; gebucht wird
+  // Strg+Enter (Mac: ⌘+Enter) wie ein Klick auf „Buchen“, auch aus einem Eingabefeld; gebucht wird
   // erst im Dialog, nicht mit einem zweiten Strg+Enter, das den Hinweis überginge
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -82,33 +80,35 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
   return { confirming, setConfirming, confirmingDelete, setConfirmingDelete, continueAfterBooking, bookNow, deleteNow, onReextract };
 }
 
-/** Knopfleiste unter dem Formular: Löschen, Speichern, Buchen, KI und die Wahl, danach weiterzugehen */
-export function BelegAktionen({ f, data, aktionen }: { f: DocumentFormState; data: Detail; aktionen: ReturnType<typeof useBelegAktionen> }) {
-  const buchenText = useKuerzelText(BUCHEN_KUERZEL);
-  const { notice, busy, running, dirty, pruefen } = f;
-  const { document: doc, aiAvailable } = data;
-  const { setConfirming, setConfirmingDelete, continueAfterBooking, onReextract } = aktionen;
+/**
+ * Was der Seitenkopf am Formular auslöst. Das Formular baut sich nach dem Speichern mit `key` neu auf (#1824), der Kopf
+ * und der Beleg daneben nicht: Sonst lüde das PDF bei jedem Speichern neu. Speichern geht über `form="beleg-form"`.
+ */
+export type BelegFormApi = { book: () => void; delete: () => void; reextract: () => void };
+
+export function useBelegFormApi(api: Ref<BelegFormApi> | undefined, f: DocumentFormState, aktionen: ReturnType<typeof useBelegAktionen>) {
+  const { pruefen } = f;
+  const { setConfirming, setConfirmingDelete, onReextract } = aktionen;
+  useImperativeHandle(api, () => ({
+    book: () => {
+      // Der Knopf bleibt aktiv; fehlt etwas, springt der Fokus zum ersten Problem (useSubmitCheck)
+      if (pruefen()) setConfirming(true);
+    },
+    delete: () => setConfirmingDelete(true),
+    reextract: () => void onReextract(),
+  }));
+}
+
+/** Unter dem Formular: die Wahl, nach dem Buchen weiterzugehen, und die Tastenkürzel */
+export function ContinueAfterBooking({ aktionen }: { aktionen: ReturnType<typeof useBelegAktionen> }) {
+  const { continueAfterBooking } = aktionen;
   return (
-    <div className="actions doc-actions">
-      {/* In der stehenden Leiste: davor läge die Meldung beim Scrollen hinter ihr. Jede Aktion mit Meldung sitzt hier */}
-      <NoticeBanner notice={notice} />
-      <button type="button" className="btn btn-danger" onClick={() => setConfirmingDelete(true)} disabled={busy || running}>
-        Löschen
-      </button>
-      <button type="submit" className="btn" disabled={busy || running || !dirty}>
-        Speichern
-      </button>
-      <button type="button" className="btn btn-primary" onClick={() => pruefen() && setConfirming(true)} disabled={busy || running} title={buchenText}>
-        Bestätigen und buchen
-      </button>
-      {aiAvailable && doc.mimeType !== "application/xml" && doc.mimeType !== "image/heic" && (
-        <MoreActionsMenu items={[{ key: "ki", label: "Mit KI neu auslesen", disabled: busy || running, onSelect: () => void onReextract() }]} />
-      )}
-      <label className="checkbox small" style={{ flexBasis: "100%" }}>
+    <div className="stack" style={{ gap: 4 }}>
+      <label className="checkbox small">
         <input type="checkbox" checked={continueAfterBooking} onChange={(e) => writeContinuePreference(e.target.checked)} />
         Nach dem Buchen zum nächsten offenen Beleg
       </label>
-      <span className="small muted pointer-fine" style={{ flexBasis: "100%" }}>
+      <span className="small muted pointer-fine">
         Tastatur: <Kuerzel tasten={BUCHEN_KUERZEL} /> bucht, <Kuerzel tasten={["J"]} /> und <Kuerzel tasten={["K"]} /> wechseln den Beleg,{" "}
         <Kuerzel tasten={["Esc"]} /> führt zurück zur Liste.
       </span>

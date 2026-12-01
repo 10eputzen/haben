@@ -68,7 +68,7 @@ async function belegAnlegen(browser: Browser, beleg: { nummer: string; datum: st
   await page.getByLabel("Belegdatum").fill(beleg.datum);
   await waehleKategorie(page.getByLabel("Kategorie"), "telefon");
   await page.getByLabel("Netto", { exact: true }).fill(beleg.netto);
-  await page.locator(".doc-actions").getByRole("button", { name: "Bestätigen und buchen" }).click();
+  await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   await bestaetigen(page, "Buchen");
   await expect(page.locator(".page-head").getByText("Gebucht", { exact: true })).toBeVisible();
   return id;

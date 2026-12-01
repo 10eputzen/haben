@@ -86,7 +86,7 @@ test.afterAll(async () => {
   expect(errors).toEqual([]);
 });
 
-test("Beleg speichern, dann „Bestätigen und buchen“: der Dialog bleibt nach dem Neuladen offen", async ({ browser }) => {
+test("Beleg speichern, dann „Buchen“: der Dialog bleibt nach dem Neuladen offen", async ({ browser }) => {
   const id = await receipt(browser, "Review Flake GmbH", "R-1", currentDay(), false);
   await page.goto(`/belege/${id}`);
   await page.waitForLoadState("networkidle");
@@ -99,7 +99,7 @@ test("Beleg speichern, dann „Bestätigen und buchen“: der Dialog bleibt nach
   const neuGeladen = page.waitForResponse((antwort) => antwort.request().method() === "GET" && ladeBeleg(new URL(antwort.url())));
   await page.getByLabel("Rechnungsnummer").fill("R-2");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
-  await page.getByRole("button", { name: "Bestätigen und buchen", exact: true }).click();
+  await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Buchen", exact: true })).toBeVisible();
   // Erst wenn die Seite die neu geladenen Daten verarbeitet hat, zeigt sich, ob der Dialog bleibt
@@ -290,7 +290,7 @@ test("gleiche Rechnungsnummer desselben Lieferanten: Hinweis mit Link und im Buc
   await expect(hinweis).toContainText(/119,00\s€, gebucht/);
 
   // Buchen bleibt möglich; der Dialog nennt die mögliche Dublette
-  await page.getByRole("button", { name: "Bestätigen und buchen", exact: true }).click();
+  await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Mögliche Dublette:");
   await expect(dialog.getByRole("button", { name: "Buchen", exact: true })).toBeEnabled();

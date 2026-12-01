@@ -62,6 +62,15 @@ import {
 import { resolveRate } from "./kurs.ts";
 import { belegZahlungBuchen, ohneKreditor, zahlungGetrennt } from "./belegzahlung.ts";
 
+/** Schlüssel in `documents.extraction` für den Zeitpunkt der Auslesung (ISO 8601); ältere Auslesungen haben ihn nicht */
+export const EXTRACTED_AT = "extractedAt";
+
+/** Zeitpunkt der letzten Auslesung aus `documents.extraction`, null ohne Angabe */
+export function extractedAt(extraction: Record<string, unknown> | null): string | null {
+  const value = extraction?.[EXTRACTED_AT];
+  return typeof value === "string" ? value : null;
+}
+
 export { pageBookingIssues, bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
 export { applyPublishedRates } from "./kurs.ts";
 
@@ -302,7 +311,8 @@ async function applyFields(
         extractionStatus: "fertig",
         extractionQueuePosition: null,
         extractionError: warnings.length > 0 ? warnings.join(" · ") : null,
-        extraction: hint ? { ...raw, eigeneRechnung: ownInvoiceRecord(ownInvoice) } : raw,
+        // Wann ausgelesen wurde, zeigt die Belegansicht neben den Belegdaten; updatedAt ändert sich mit jedem Speichern
+        extraction: { ...raw, ...(hint ? { eigeneRechnung: ownInvoiceRecord(ownInvoice) } : {}), [EXTRACTED_AT]: new Date().toISOString() },
         updatedAt: new Date(),
       })
       .where(eq(schema.documents.id, id));

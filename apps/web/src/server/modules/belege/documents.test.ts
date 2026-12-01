@@ -260,6 +260,19 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
     expect(again).toEqual({ id, duplicate: true });
   }, 30_000);
 
+  it("merkt sich, wann ausgelesen wurde, neben der Rohantwort; ohne Auslesung kein Zeitpunkt (#1975)", async () => {
+    const vorher = Date.now();
+    const { id } = await documents.uploadDocument(actor, { bytes: JPEG, filename: "zeitpunkt.jpg" });
+    const geladen = (await documents.getDocument(id))!;
+    expect(geladen.document.extraction).toMatchObject({ quelle: "test" });
+    const am = documents.extractedAt(geladen.document.extraction);
+    expect(am).not.toBeNull();
+    expect(Date.parse(am!)).toBeGreaterThanOrEqual(vorher - 1000);
+    expect(Date.parse(am!)).toBeLessThanOrEqual(Date.now());
+    expect(documents.extractedAt(null)).toBeNull();
+    expect(documents.extractedAt({ quelle: "alt" })).toBeNull();
+  });
+
   it("Foto geht an die KI, Buchen erzeugt Aufwand und Vorsteuer und sperrt", async () => {
     const { id } = await documents.uploadDocument(actor, { bytes: JPEG, filename: "quittung.jpg" });
     const before = (await documents.getDocument(id))!;

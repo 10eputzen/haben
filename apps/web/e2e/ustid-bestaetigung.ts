@@ -4,7 +4,7 @@ import postgres from "postgres";
 import { receiptJpeg } from "./belegbild.ts";
 import { day, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer, EVATR_PORT } from "./durchlaeufe.ts";
-import { bestaetigen, gehe, kontrasteInThemes, kundeWaehlen, landWaehlen, lieferantWaehlen, ohneAxeVerstoesse } from "./einrichtung.ts";
+import { bestaetigen, gehe, kontrasteInThemes, kundeWaehlen, landWaehlen, lieferantWaehlen, ohneAxeVerstoesse, belegLoeschen } from "./einrichtung.ts";
 import { waehleKategorie } from "./kategorie.ts";
 import { serverAufrufe } from "./warten.ts";
 import { TAX_TREATMENTS } from "@haben/core";
@@ -277,7 +277,7 @@ export function ustIdBestaetigungPruefen(getPage: () => Page, durchlauf: Durchla
       const steuerschuldner = page.getByRole("combobox", { name: /^Wer schuldet die Umsatzsteuer/ });
       const dialog = page.getByRole("dialog", { name: "Beleg buchen?" });
       const oeffnen = async () => {
-        await page.getByRole("button", { name: "Bestätigen und buchen" }).click();
+        await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
         await expect(dialog).toBeVisible();
       };
 
@@ -314,8 +314,7 @@ export function ustIdBestaetigungPruefen(getPage: () => Page, durchlauf: Durchla
       await bestaetigen(page, "Abbrechen");
 
       // Nicht buchen: Beleg löschen, damit die folgenden Tests unverändert rechnen
-      await page.getByRole("button", { name: "Löschen", exact: true }).click();
-      await bestaetigen(page, "Beleg löschen");
+      await belegLoeschen(page);
       await page.waitForURL(/\/belege$/);
     } finally {
       await sql.begin(async (tx) => {

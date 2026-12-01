@@ -4,9 +4,10 @@ import { abzugEinspielen } from "./abzug.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
-import { axeVerstoesse, durchlaufSeite, gehe } from "./einrichtung.ts";
+import { axeVerstoesse, belegLoeschen, durchlaufSeite, gehe } from "./einrichtung.ts";
 import { waehleKategorie } from "./kategorie.ts";
 import { HANDY } from "./kopfzeile.ts";
+import { abgearbeitet } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern mit eigenem Server und eigener Datenbank: der Steuersatz am Eingangsbeleg (#696), eine
@@ -125,7 +126,7 @@ test("Steuersatz: Tippen, Pfeile, Esc, Enter und Tab; Verlassen nur mit Eindeuti
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator(".amount-row").first().locator(".field-error")).toHaveText("Höchstens 25 %.");
   await expect(page.locator(".amount-row").first().locator(".tag")).toHaveCount(0);
-  await page.locator(".doc-actions").getByRole("button", { name: "Speichern" }).click();
+  await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
   await expect(field).toBeFocused();
 
   // Eindeutig ohne Wahl: „16“ beginnt keine Vorgabe und gilt beim Verlassen als eigener Satz; danach wieder 19 %
@@ -163,11 +164,11 @@ test("Steuersatz: Bestätigung § 24, sonst bucht Haben nicht; gebucht auf „Ab
 
   // Erst die Rückfrage, dann lehnt der Server ab und nennt den Grund
   const book = async () => {
-    await page.getByRole("button", { name: "Bestätigen und buchen" }).click();
+    await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
     await page.getByRole("dialog", { name: "Beleg buchen?" }).getByRole("button", { name: "Buchen", exact: true }).click();
   };
   await book();
-  await expect(page.locator(".doc-editor")).toContainText("Bestätige den Durchschnittssatz nach § 24 UStG");
+  await expect(page.locator("#beleg-form")).toContainText("Bestätige den Durchschnittssatz nach § 24 UStG");
 
   await confirmation.check();
   // Auf dem Beleg bleiben, um den Stand zu sehen
@@ -215,11 +216,7 @@ test("Steuersatz nach dem Tag der Leistung: 16 % im 2. Halbjahr 2020, danach mar
   await expect(page.getByRole("checkbox", { name: /Durchschnittssatz/ })).not.toBeChecked();
   await expect(page.getByRole("status", { name: "Vorsteuervorschau" })).toContainText("Abziehbare Vorsteuer 0,00");
   await expect(page.getByText("Noch nicht abziehbar: 16,00\u00a0€ zu 16\u00a0%, erst mit Bestätigung nach § 24 UStG.")).toBeVisible();
-  await page.locator(".doc-actions").getByRole("button", { name: "Löschen" }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: /löschen/i })
-    .click();
+  await belegLoeschen(page);
   await page.waitForURL(/\/belege$/);
 });
 
@@ -240,11 +237,7 @@ test("Steuersatz: 19, 7 und 0 % belegt, dann eine vierte Zeile für den eigenen 
   await expect(rateField(3)).toHaveValue("7,8\u00a0%");
   await expect(page.locator(".amount-row").nth(3).locator(".tag")).toHaveText("Eigener Satz, §\u00a024 UStG");
   await expect(page.getByRole("button", { name: /^\+ (Steuersatz|Eigener Satz)$/ })).toHaveCount(0);
-  await page.locator(".doc-actions").getByRole("button", { name: "Löschen" }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: /löschen/i })
-    .click();
+  await belegLoeschen(page);
   await page.waitForURL(/\/belege$/);
 });
 
@@ -266,12 +259,82 @@ for (const mode of ["hell", "dunkel"] as const) {
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
       expect.soft(await axeVerstoesse(page)).toEqual([]);
       await field.press("Escape");
-      await page.locator(".doc-actions").getByRole("button", { name: "Löschen" }).click();
-      await page
-        .getByRole("dialog")
-        .getByRole("button", { name: /löschen/i })
-        .click();
+      await belegLoeschen(page);
       await page.waitForURL(/\/belege$/);
     });
   }
 }
+
+// Seitenkopf und Herkunft der Belegdaten (#1975), Tests aus dem Review von Speicherstadt/haben#2354
+test("Belegkopf: Pfeil links/rechts im offenen Menü ⋯ wechselt nicht den Beleg (#1975)", async ({ browser }) => {
+  // Die Tests davor enden am Handy; das Menü steht hier im Seitenkopf
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await newDocument(browser, "review-pfeil-1.jpg");
+  await newDocument(browser, "review-pfeil-2.jpg");
+  const blaettern = page.getByRole("group", { name: "Zwischen Belegen wechseln" });
+  await expect(blaettern).toBeVisible();
+  const taste = (await blaettern.getByRole("button", { name: "Nächster" }).isEnabled()) ? "ArrowRight" : "ArrowLeft";
+  const url = page.url();
+  await page.locator(".page-head").getByRole("button", { name: "Weitere Aktionen" }).press("ArrowDown");
+  await expect(page.getByRole("menuitem", { name: "Original herunterladen" })).toBeFocused();
+  // Ein Wechsel lüde den anderen Beleg über eine Server-Function; die Anfrage ginge noch beim Abarbeiten der Taste hinaus
+  const anfragen: string[] = [];
+  const mitschreiben = (anfrage: import("@playwright/test").Request) => {
+    if (new URL(anfrage.url()).pathname.startsWith("/_serverFn/")) anfragen.push(anfrage.url());
+  };
+  page.on("request", mitschreiben);
+  await page.keyboard.press(taste);
+  await abgearbeitet(page);
+  page.off("request", mitschreiben);
+  expect(anfragen).toEqual([]);
+  expect(page.url()).toBe(url);
+  await expect(page.getByRole("menu", { name: "Weitere Aktionen" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await belegLoeschen(page);
+});
+
+test("Belegkopf: „Nächster“ bleibt oben rechts, auch mit „Vorschau“ im Kopf; schmal nur Pfeile (#1975)", async ({ browser }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await newDocument(browser, "kopf-blaettern-1.jpg");
+  await newDocument(browser, "kopf-blaettern-2.jpg");
+  const kopf = page.locator(".page-head");
+  const naechster = kopf.getByRole("group", { name: "Zwischen Belegen wechseln" }).getByRole("button", { name: "Nächster" });
+  const angeheftet = await naechster.boundingBox();
+  // Ausgeblendet kommt „Vorschau“ zu den Aktionen; das Blättern darüber rückt nicht
+  await page.getByRole("region", { name: "Beleg" }).getByRole("button", { name: "Ausblenden" }).click();
+  await expect(kopf.getByRole("button", { name: "Vorschau" }).first()).toBeVisible();
+  const ausgeblendet = await naechster.boundingBox();
+  expect(Math.abs(ausgeblendet!.x - angeheftet!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(ausgeblendet!.y - angeheftet!.y)).toBeLessThanOrEqual(1);
+  // Schmal: über den Aktionen, nur der Pfeil sichtbar, der Name bleibt
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const schmal = await naechster.boundingBox();
+  const speichern = await kopf.getByRole("button", { name: "Speichern" }).boundingBox();
+  expect(schmal!.y + schmal!.height).toBeLessThanOrEqual(speichern!.y);
+  expect(schmal!.width).toBeLessThan(60);
+  await expect(naechster).toHaveAttribute("title", "Nächster Beleg (J)");
+  await belegLoeschen(page);
+  await gehe(page, "/belege");
+  const erster = await page
+    .getByRole("link", { name: /kopf-blaettern-1\.jpg/ })
+    .first()
+    .getAttribute("href");
+  await gehe(page, erster!);
+  await belegLoeschen(page);
+});
+
+test("Belegdaten: daneben steht, woher und wann ausgelesen wurde (#1975)", async ({ browser }) => {
+  await newDocument(browser, "review-ki.jpg");
+  const id = page.url().split("/").at(-1)!;
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    // 23:30 UTC ist in Berlin schon der 06.11.
+    await sql`update documents set extracted_by = 'ki', extraction = ${sql.json({ extractedAt: "2026-11-05T23:30:00.000Z" })} where id = ${id}`;
+  } finally {
+    await sql.end();
+  }
+  await gehe(page, `/belege/${id}`);
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("legend").filter({ hasText: "Belegdaten" })).toContainText("mit KI ausgelesen am 06.11.");
+  await belegLoeschen(page);
+});

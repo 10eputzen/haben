@@ -15,6 +15,7 @@ export {
   deleteDocument,
   DocumentError,
   documentFileProblem,
+  extractedAt,
   documentInputSchema,
   getDocument,
   inputTaxForPeriod,

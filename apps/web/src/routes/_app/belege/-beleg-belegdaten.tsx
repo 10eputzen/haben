@@ -3,7 +3,7 @@ import { EigenesKontoWahl, passendesKonto } from "../../../components/EigenesKon
 import { CategoryCombobox } from "../../../components/CategoryCombobox.tsx";
 import { ContactCombobox, savedAsChoice } from "../../../components/ContactCombobox.tsx";
 import { NewContactDialog } from "../../../components/NewContactDialog.tsx";
-import { formatDate } from "../../../lib/format.ts";
+import { formatDate, formatDayMonth } from "../../../lib/format.ts";
 import { privatanteilVorgabe } from "../../../lib/anteil.ts";
 import { Field } from "../../../components/Field.tsx";
 import { KATEGORIE_BEISPIEL } from "../../../components/KategorieGruppen.ts";
@@ -35,8 +35,11 @@ export function Belegdaten({ f, data }: { f: DocumentFormState; data: Detail }) 
     touch,
   } = f;
   return (
-    <fieldset className="card" disabled={fieldsDisabled} style={{ margin: 0 }}>
-      <legend className="visually-hidden">Belegdaten</legend>
+    <fieldset className="card" disabled={fieldsDisabled} style={{ margin: 0 }} aria-describedby={extractionSource(data, f.running) ? SOURCE_ID : undefined}>
+      <legend className="card-legend">
+        <span>Belegdaten</span>
+        <ExtractionSource data={data} running={f.running} />
+      </legend>
       <div className="form-grid">
         <Lieferant f={f} data={data} />
         <Field label="Rechnungsnummer">
@@ -99,6 +102,30 @@ export function Belegdaten({ f, data }: { f: DocumentFormState; data: Detail }) 
         <BelegWeitereAngaben f={f} data={data} />
       </div>
     </fieldset>
+  );
+}
+
+const SOURCE_ID = "beleg-ausgelesen";
+
+/** Woher die Felder kommen: „mit KI ausgelesen am 05.11.“; von Hand erfasst und während der Auslesung nichts */
+function extractionSource(data: Detail, running: boolean): string | null {
+  const { extractedBy } = data.document;
+  if (!extractedBy || extractedBy === "manuell" || running) return null;
+  const woher = extractedBy === "ki" ? "mit KI" : `aus ${extractedBy === "zugferd" ? "ZUGFeRD" : "XRechnung"}`;
+  return `${woher} ausgelesen${data.extractedAt ? ` am ${formatDayMonth(data.extractedAt)}` : ""}`;
+}
+
+/**
+ * Neben der Überschrift zu sehen, aber nicht Teil des Gruppennamens: Screenreader läsen ihn sonst bei jedem Feld der
+ * Gruppe mit; das fieldset bindet ihn als Beschreibung an
+ */
+function ExtractionSource({ data, running }: { data: Detail; running: boolean }) {
+  const text = extractionSource(data, running);
+  if (!text) return null;
+  return (
+    <span id={SOURCE_ID} className="small muted" aria-hidden="true">
+      {text}
+    </span>
   );
 }
 

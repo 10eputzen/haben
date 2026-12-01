@@ -428,6 +428,11 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
   .page-head > .actions, .page-head > .stack > .actions { justify-content: flex-end; }
 }
 .page-head .eyebrow { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+/* Überschrift einer Formularkarte (legend) mit einer Auskunft rechts, etwa „mit KI ausgelesen am 05.11.“; float, damit
+   die legend wie ein Block in der Karte steht statt im Rahmen des fieldset */
+.card-legend { float: left; width: 100%; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; padding: 0; font-size: 16px; font-weight: 600; }
+.card-legend > .small { font-weight: 400; }
+.card-legend + * { clear: both; }
 /* Feste Aktionsleiste am unteren Fensterrand am Handy (< 861 px) für alle Aktionen (#396, Variante E) */
 .action-bar { position: sticky; bottom: 0; z-index: 10; margin: auto calc(-1 * var(--main-pad-x)) -20px; padding: 12px var(--main-pad-x) max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--ground); box-shadow: 0 -6px 12px -10px rgb(0 0 0 / 0.3); }
 @media (min-width: 861px) { .action-bar { display: none; } }
@@ -1094,6 +1099,48 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 /* Das Blatt liegt in einer Karte und scrollt in ihr, statt am unteren Rand der Spalte abgeschnitten zu wirken */
 .preview-pane .sheet-frame { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
 .preview-pane-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 20px 32px; background: var(--ground); }
+/* Beleg prüfen (#1975): der Beleg links angeheftet, das Formular rechts im Verhältnis 5 : 8. Bei schmaler Arbeitsfläche
+   (unter 1000 px, etwa 1024 px Fenster mit eingeklappter Leiste) 300 px Beleg, der Rest fürs Formular; Medienabfragen je
+   Leiste wie bei .editor-grid. Die Grenze zum Anheften steht in FILE_PREVIEW (lib/vorschau.ts) */
+.preview-layout-file[data-pinned] { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
+@media (max-width: 1312px) { :where(:root:not([data-nav="collapsed"])) .preview-layout-file[data-pinned] { grid-template-columns: 300px minmax(0, 1fr); } }
+@media (max-width: 1144px) { :where([data-nav="collapsed"]) .preview-layout-file[data-pinned] { grid-template-columns: 300px minmax(0, 1fr); } }
+/* So hoch wie das Fenster unter dem Kopf; das PDF scrollt in seinem Rahmen, das Bild steht ganz darin */
+.preview-layout-file > .preview-pane { height: var(--viewer-height); container-type: inline-size; gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.preview-layout-file .preview-pane-head { flex-wrap: nowrap; padding: 4px 4px 4px 12px; border-bottom: 1px solid var(--line-soft); }
+.preview-pane-file > .pdf-vorschau { gap: 0; }
+.preview-pane-file > .pdf-vorschau > .doc-preview { border: 0; border-radius: 0; }
+/* „PDF öffnen“ steht in der Spalte oben als „Neuer Tab“; in der Überblendung und am Handy bleibt der Knopf */
+.preview-pane-file > .pdf-vorschau > .pdf-open { display: none; }
+/* Leiste am Handy (#1975): „Beleg“ öffnet das Blatt, bei einem PDF bis 720 px gleich den eigenen Tab (PdfVorschau zeigt dort keinen Rahmen) */
+.beleg-blatt { display: contents; }
+.beleg-pdf { display: none; }
+@media (max-width: 720px) {
+  .beleg-blatt:has(+ .beleg-pdf) { display: none; }
+  .beleg-pdf { display: inline-flex; }
+}
+.preview-pane-file > .doc-image { border: 0; border-radius: 0; }
+.preview-layout-file .preview-pane-head > .small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-layout-file .preview-pane-actions { flex-shrink: 0; gap: 4px; }
+.preview-pane-file { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.preview-pane-file > .pdf-vorschau { flex: 1 1 auto; min-height: 0; }
+.preview-pane-file > .pdf-vorschau > .doc-preview, .preview-dialog-body > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
+.preview-pane-file > .doc-image { max-height: 100%; align-self: flex-start; }
+/* Bis 480 px Spalte (1440 px Fenster mit Leiste) nur die Symbole, damit der Dateiname Platz hat; der Text bleibt der Name des Knopfs */
+@container (max-width: 480px) {
+  .preview-pane-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .preview-pane-actions > .btn { padding-inline: 8px; }
+}
+/* Neben dem Beleg kompakter: Kontrollkästchen nur mit Maus niedriger, das Tablet quer behält 44 px (#2111) */
+@media (pointer: fine) { .preview-layout-file[data-pinned] .checkbox { min-height: 28px; } }
+/* Links angeheftet fährt der Beleg von links herein und hinaus */
+.preview-layout-file > .preview-pane[data-motion="out"] { transform: translateX(-100%); }
+@starting-style { .preview-layout-file > .preview-pane[data-motion="in"] { transform: translateX(-100%); } }
+/* Am Handy passen ⋯, „Beleg“, Speichern und Buchen in eine Zeile der Leiste */
+.main:has(> .preview-layout-file) > .action-bar .btn { padding-inline: 12px; }
+/* Vergrößert füllt das PDF die Überblendung */
+.preview-dialog-body:has(> .pdf-vorschau) { display: flex; flex-direction: column; }
+.preview-dialog-body > .pdf-vorschau { flex: 1 1 auto; min-height: 480px; }
 /* Überblendung: dieselbe Seitenansicht, aber über dem Formular und breiter als angeheftet („Vergrößern“); sie fährt von
    rechts herein, am Handy von unten. Ohne Anlaufpause und lange weich auslaufend (Material 3 „standard“), hinaus dieselbe Kurve kürzer; der Übergang
    gilt jeweils für den Zustand, in den es geht. Ohne
@@ -1146,51 +1193,10 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 .split-menu [role="menuitem"] { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--control-h); padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer; }
 .split-menu [role="menuitem"]:hover, .split-menu [role="menuitem"]:focus-visible { background: var(--accent-soft); }
 .split-menu [role="menuitem"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.split-menu a[role="menuitem"] { box-sizing: border-box; text-decoration: none; }
 .split-menu [role="menuitem"] > svg { flex-shrink: 0; color: var(--muted); }
 .split-menu-text { display: flex; flex-direction: column; gap: 2px; }
 .split-menu-trenner { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
-/* Beleg prüfen: nebeneinander höchstens so hoch wie die Vorschau, das Formular scrollt, die Knöpfe bleiben sichtbar.
-   Zeile auf die Gridhöhe begrenzen, sonst wächst sie mit dem Formular und es scrollt die Seite statt der Spalte. .main ist
-   mindestens so hoch wie das Fenster; der Beleg wächst nur mit dem Fenster (flex-basis 0), in niedrigen Fenstern wächst .main
-   bis zu seiner Mindesthöhe, statt dass er unten herausragt und Kopf und Leiste mit der Seite wegscrollen (height: 100dvh mit
-   min-height: min-content wirkt in Firefox nicht). Dieselben Grenzen wie bei .editor-grid; eingeklappt dieselben Regeln
-   noch einmal, mit :where(), damit sie nicht stärker sind als ausgeklappt */
-@media (min-width: 1201px) {
-  .main:has(> .doc-editor) { box-sizing: border-box; min-height: 100dvh; }
-  .doc-editor { flex: 1 1 0; min-height: 520px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  .doc-editor > .pdf-vorschau, .doc-editor > .doc-image { position: static; height: 100%; max-height: none; min-height: 0; }
-  .doc-editor > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
-  .doc-editor > .pdf-ersatz { align-self: start; }
-  .doc-editor > .stack { min-height: 0; overflow-y: auto; padding-right: 4px; }
-  /* Kompakter, damit mehr ohne Scrollen passt; die 44 px der Kontrollkästchen bleiben für Touch, auch auf dem Tablet quer
-     (unten mit pointer: fine) */
-  .doc-editor > .stack { gap: 12px; }
-  .doc-editor .card { padding: 12px 16px; gap: 8px; }
-  .doc-editor .form-grid { gap: 8px 12px; }
-  .doc-editor .field { gap: 4px; }
-  .doc-editor textarea { min-height: 56px; }
-  .doc-editor .doc-actions { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 12px 0 4px; background: var(--ground); border-top: 1px solid var(--line); }
-  /* Das Menü ⋯ klappt nur nach oben auf, wo die Knopfzeile am unteren Rand klebt; schmal steht sie im Fluss, und nach unten
-     bleiben „Löschen“ und „Speichern“ unverdeckt */
-  .doc-editor .doc-actions .more-actions-menu .split-menu { top: auto; bottom: calc(100% + 4px); }
-}
-@media (min-width: 1033px) {
-  [data-nav="collapsed"] .main:has(> .doc-editor) { box-sizing: border-box; min-height: 100dvh; }
-  :where([data-nav="collapsed"]) .doc-editor { flex: 1 1 0; min-height: 520px; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
-  :where([data-nav="collapsed"]) .doc-editor > :is(.pdf-vorschau, .doc-image) { position: static; height: 100%; max-height: none; min-height: 0; }
-  :where([data-nav="collapsed"]) .doc-editor > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
-  :where([data-nav="collapsed"]) .doc-editor > .pdf-ersatz { align-self: start; }
-  :where([data-nav="collapsed"]) .doc-editor > .stack { min-height: 0; overflow-y: auto; padding-right: 4px; }
-  :where([data-nav="collapsed"]) .doc-editor > .stack { gap: 12px; }
-  :where([data-nav="collapsed"]) .doc-editor .card { padding: 12px 16px; gap: 8px; }
-  :where([data-nav="collapsed"]) .doc-editor .form-grid { gap: 8px 12px; }
-  :where([data-nav="collapsed"]) .doc-editor .field { gap: 4px; }
-  :where([data-nav="collapsed"]) .doc-editor textarea { min-height: 56px; }
-  :where([data-nav="collapsed"]) .doc-editor .doc-actions { position: sticky; bottom: 0; z-index: 1; margin-top: auto; padding: 12px 0 4px; background: var(--ground); border-top: 1px solid var(--line); }
-  :where([data-nav="collapsed"]) .doc-editor .doc-actions .more-actions-menu .split-menu { top: auto; bottom: calc(100% + 4px); }
-}
-@media (min-width: 1201px) and (pointer: fine) { .doc-editor .checkbox { min-height: 28px; } }
-@media (min-width: 1033px) and (pointer: fine) { :where([data-nav="collapsed"]) .doc-editor .checkbox { min-height: 28px; } }
 /* Position: Art.-Nr. und Bezeichnung, darunter der Text, dann die Zahlen in festen Spalten unter der Kopfzeile.
    Die Spalte der Knöpfe hat eine feste Breite, damit Kopfzeile (ohne Knöpfe) und Positionen dieselben Spalten haben. */
 .line-row { --line-actions-w: calc(2 * var(--control-h) + 8px); display: grid; grid-template-columns: minmax(64px, 0.7fr) minmax(80px, 0.9fr) minmax(0, 1.2fr) minmax(76px, 0.8fr) minmax(0, 1fr) var(--line-actions-w); gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); }
@@ -1369,6 +1375,30 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
   :where([data-nav="collapsed"]) .amount-row.with-gross > .btn-icon { grid-column: 2; grid-row: 1; justify-self: end; }
 }
 .page-head .actions { align-items: center; }
+/* Kopf der Belegansicht: Titel links, rechts oben das Blättern, darunter die Aktionen. „Nächster“ steht so immer am
+   rechten Rand, gleich wie lang der Lieferant heißt und ob die Vorschau angeheftet ist (#1975) */
+.beleg-head-title { min-width: 0; }
+.beleg-head .eyebrow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 861px) {
+  .beleg-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title nav" "title actions"; align-items: end; gap: 8px 24px; }
+  .beleg-head > .beleg-head-title { grid-area: title; }
+  .beleg-head > .doc-nav { grid-area: nav; justify-self: end; align-self: start; }
+  .beleg-head > .actions { grid-area: actions; margin-left: 0; }
+}
+/* Schmaler bliebe dem Titel neben den Aktionen kaum Platz: Die Aktionen bekommen eine eigene Zeile, das Blättern
+   bleibt oben rechts, nur mit Pfeilen wie die Zeitraumwahl (DESIGN.md › Seitenkopf); der Name steht im Knopf */
+@media (min-width: 861px) and (max-width: 1109px) {
+  .beleg-head { grid-template-areas: "title nav" "actions actions"; }
+  .beleg-head > .actions { justify-self: end; }
+  .beleg-head .doc-nav { gap: 4px; }
+  .beleg-head .doc-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+/* Mit eingeklappter Leiste oder angeheftetem Beleg (ohne „Vorschau“ im Kopf) reicht der Platz ab 1060 px nebeneinander */
+@media (min-width: 1060px) and (max-width: 1109px) {
+  :is([data-nav="collapsed"] .beleg-head, .beleg-head:not(:has([data-action="preview"]))) { grid-template-areas: "title nav" "title actions"; }
+  :is([data-nav="collapsed"] .beleg-head, .beleg-head:not(:has([data-action="preview"]))) .doc-nav { gap: 8px; }
+  :is([data-nav="collapsed"] .beleg-head, .beleg-head:not(:has([data-action="preview"]))) .doc-nav-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+}
 .doc-nav { display: flex; align-items: center; gap: 8px; }
 .doc-nav .small { min-width: 4.5em; text-align: center; white-space: nowrap; }
 
@@ -1489,8 +1519,8 @@ fieldset.card > legend + * { clear: both; }
   .page-head .actions > .zeitraum-wahl { flex: 1 1 100%; }
   .zeitraum-wahl > .field { flex: 1 1 auto; min-width: 0; }
   .zeitraum-wahl select { width: 100%; }
-  .page-head .actions > .doc-nav { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
-  .doc-nav > .btn { min-width: 0; padding-inline: 8px; }
+  .page-head > .doc-nav { align-self: stretch; margin-inline: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
+  .doc-nav > .btn { min-width: 0; min-height: 44px; padding-inline: 8px; }
   .doc-nav > .btn:first-child { justify-self: start; }
   .doc-nav > .btn:last-child { justify-self: end; }
   /* Belegeditor: Vorschau, Entwurf als PDF, Entwurf speichern und Festschreiben passen nicht in eine Zeile (#357);
