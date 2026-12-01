@@ -1,11 +1,13 @@
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { Rolle } from "../lib/rollen.ts";
-import { PASSKEYS_NUR_PASSKEY } from "../lib/passwort.ts";
+import { authClient } from "../lib/auth-client.ts";
+import { NUR_PASSKEY_ERST_ANMELDEN, PASSKEYS_NUR_PASSKEY } from "../lib/passwort.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 
 /** Satz über dem Knopf: was die offene Anmeldung mit Passwort bedeutet und was zum Abschalten fehlt */
-export function nurPasskeyHinweis(passkeys: number): string {
+export function nurPasskeyHinweis(passkeys: number, mitPasskey: boolean): string {
+  if (passkeys >= PASSKEYS_NUR_PASSKEY && !mitPasskey) return NUR_PASSKEY_ERST_ANMELDEN;
   if (passkeys >= PASSKEYS_NUR_PASSKEY) {
     return "Solange die Anmeldung mit Passwort offen ist, ist dein Zugang nur so sicher wie das Passwort. Meldest du dich nur mit Passkey an, schalte sie ab.";
   }
@@ -27,6 +29,13 @@ export const NOTAUSGANG: Record<Rolle, ReactNode> = {
   steuerberatung: "Kommst du an keinen Passkey mehr heran, lässt der Inhaber das Passwort unter Einstellungen › Sicherheit wieder zu.",
 };
 
+/** Abmelden und zurück auf diese Seite: Die Anmeldeseite bietet den Passkey an, danach geht das Abschalten */
+async function mitPasskeyNeuAnmelden(): Promise<void> {
+  await authClient.signOut();
+  const hier = window.location.pathname + window.location.search;
+  window.location.assign(`/login?weiter=${encodeURIComponent(hier)}`);
+}
+
 async function schalten(nurPasskey: boolean): Promise<void> {
   const response = await fetch("/api/auth/password-login", {
     method: "POST",
@@ -47,12 +56,15 @@ async function schalten(nurPasskey: boolean): Promise<void> {
 export function NurPasskey({
   passkeys,
   nurPasskey,
+  mitPasskey,
   role,
   busy,
   run,
 }: {
   passkeys: number;
   nurPasskey: boolean;
+  /** Die Sitzung wurde per Passkey eröffnet; sonst lässt sich nicht abschalten */
+  mitPasskey: boolean;
   role: Rolle;
   busy: boolean;
   run: (work: () => Promise<void>, success?: string) => Promise<unknown>;
@@ -60,7 +72,7 @@ export function NurPasskey({
   const router = useRouter();
   const [fragen, setFragen] = useState(false);
   const hinweisId = useId();
-  const moeglich = passkeys >= PASSKEYS_NUR_PASSKEY;
+  const moeglich = passkeys >= PASSKEYS_NUR_PASSKEY && mitPasskey;
   // Nach dem Wiederzulassen verschwindet der Knopf; der Fokus geht auf den, der an seine Stelle tritt
   // (erst nach der Sperre durch busy, ein gesperrter Knopf nimmt keinen Fokus an)
   const abschalten = useRef<HTMLButtonElement>(null);
@@ -102,9 +114,14 @@ export function NurPasskey({
       ) : (
         <>
           <p id={hinweisId} className="small muted" style={{ margin: 0 }}>
-            {nurPasskeyHinweis(passkeys)}
+            {nurPasskeyHinweis(passkeys, mitPasskey)}
           </p>
           <div className="actions">
+            {passkeys >= PASSKEYS_NUR_PASSKEY && !mitPasskey && (
+              <button type="button" className="btn" disabled={busy} onClick={() => void run(mitPasskeyNeuAnmelden)}>
+                Abmelden und mit Passkey anmelden
+              </button>
+            )}
             <button ref={abschalten} type="button" className="btn" disabled={busy || !moeglich} aria-describedby={hinweisId} onClick={() => setFragen(true)}>
               Nur mit Passkey anmelden
             </button>
@@ -118,7 +135,7 @@ export function NurPasskey({
         onConfirm={() =>
           void run(async () => {
             await schalten(true);
-            window.location.assign("/login");
+            window.location.assign("/login?hinweis=nur-passkey");
           })
         }
         onClose={() => setFragen(false)}

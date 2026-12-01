@@ -95,7 +95,7 @@ export function PasskeysCard() {
           onClose={() => setNaming(null)}
         />
       )}
-      <NurPasskey passkeys={passkeys.length} nurPasskey={user.nurPasskey} role={user.role} busy={busy} run={action.run} />
+      <NurPasskey passkeys={passkeys.length} nurPasskey={user.nurPasskey} mitPasskey={user.mitPasskey} role={user.role} busy={busy} run={action.run} />
       <ConfirmDialog
         open={removing !== null}
         title={removing?.name ? `Passkey „${removing.name}“ entfernen?` : "Passkey entfernen?"}

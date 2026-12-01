@@ -2675,6 +2675,13 @@
       "when": 1796104087149,
       "tag": "0381_ki_schluessel_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 382,
+      "version": "7",
+      "when": 1796108729139,
+      "tag": "0382_sitzung_anmeldeart",
+      "breakpoints": true
     }
   ]
 }

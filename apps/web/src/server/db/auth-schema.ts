@@ -46,6 +46,8 @@ export const session = pgTable(
     ssoRole: text("sso_role", { enum: ROLLEN }),
     ssoCheckedAt: timestamp("sso_checked_at", { withTimezone: true }),
     ssoExpiresAt: timestamp("sso_expires_at", { withTimezone: true }),
+    /** Standardmodus: Art der Anmeldung dieser Sitzung (`loginMethod` in server/anmeldung.ts); „Nur mit Passkey anmelden“ schaltet nur eine per Passkey eröffnete ein (#2280) */
+    loginMethod: text("login_method"),
     /** Bestätigte Anmeldung durch Passkey oder Passwort mit zweitem Faktor, niemals aus der Anfrage. */
     twoFactorVerified: boolean("two_factor_verified").notNull().default(false),
     ipAddress: text("ip_address"),

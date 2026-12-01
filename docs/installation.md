@@ -739,7 +739,7 @@ Haben bringt ein Web-App-Manifest und einen minimalen Service Worker mit. Der Se
 
 ## Passkeys und Domain
 
-Passkeys sind an den Hostnamen aus `BETTER_AUTH_URL` gebunden. Ziehst du Haben auf eine andere Domain um, funktionieren die alten Passkeys dort nicht mehr. Melde dich dann mit E-Mail und Passwort an, lege unter Einstellungen neue Passkeys an und entferne die alten: Sie zählen sonst für **Nur mit Passkey anmelden** mit, obwohl sie an der neuen Domain nicht gehen. `BETTER_AUTH_URL` muss genau die Adresse sein, die im Browser steht, inklusive `https://`.
+Passkeys sind an den Hostnamen aus `BETTER_AUTH_URL` gebunden. Ziehst du Haben auf eine andere Domain um, funktionieren die alten Passkeys dort nicht mehr. Melde dich dann mit E-Mail und Passwort an, lege unter Einstellungen neue Passkeys an und entferne die alten: Sie zählen sonst für die zwei Passkeys von **Nur mit Passkey anmelden** mit, obwohl sie an der neuen Domain nicht gehen. Einschalten lässt es sich erst wieder, wenn du dich an der neuen Domain mit einem Passkey angemeldet hast. `BETTER_AUTH_URL` muss genau die Adresse sein, die im Browser steht, inklusive `https://`.
 
 Ist für den Inhaber **Nur mit Passkey anmelden** eingeschaltet und kein Passkey geht mehr, setzt du bei gestoppter App ein neues Passwort; das lässt die Anmeldung mit Passwort wieder zu und beendet alle Sitzungen:
 

@@ -71,6 +71,9 @@ export async function accountState(userId: string, q: Db | Tx = db): Promise<{ r
   return row ? { role: row.role, locked: row.lockedAt !== null, passwordLoginDisabled: row.passwordLoginDisabledAt !== null } : null;
 }
 
+/** Ob eine Sitzung von Better Auth per Passkey eröffnet wurde (Spalte session.login_method, #2280) */
+export const sitzungMitPasskey = (session: unknown): boolean => (session as { loginMethod?: unknown } | null)?.loginMethod === "passkey";
+
 /** Art der Anmeldung aus dem Pfad von Better Auth */
 export function loginMethod(path: string | undefined): string {
   if (path === "/two-factor/verify-totp") return "authenticator";

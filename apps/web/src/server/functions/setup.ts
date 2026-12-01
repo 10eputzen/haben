@@ -51,7 +51,7 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
   return {
     oidc: oidcPublicConfig(),
     initialized: init,
-    user: user ? { name: user.name, email: user.email, role: user.role, nurPasskey: user.nurPasskey } : null,
+    user: user ? { name: user.name, email: user.email, role: user.role, nurPasskey: user.nurPasskey, mitPasskey: user.mitPasskey } : null,
     // Frist abgelaufen (#2048): die App führt dann zur Anmeldung, die von selbst startet und auf dieselbe Seite zurückkehrt
     sitzungAbgelaufen: ssoSitzungAbgelaufen(headers, user !== null),
     // Für die Navigation: eine GmbH oder UG hat keine Pauschalen; erst nach der Anmeldung

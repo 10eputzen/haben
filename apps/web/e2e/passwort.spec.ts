@@ -127,7 +127,15 @@ test("Nur mit Passkey anmelden: ab zwei Passkeys, meldet überall ab, Passwort a
     await gehe(handy.page, "/einstellungen?bereich=sicherheit");
     await passkeyHinzufuegen(handy.page);
 
+    // Mit Passwort angemeldet: erst eine Anmeldung per Passkey zeigt, dass einer an dieser Adresse geht
     await gehe(page, "/einstellungen?bereich=sicherheit");
+    await expect(nurPasskey).toBeDisabled();
+    await expect(nurPasskey).toHaveAccessibleDescription(/Melde dich einmal mit einem Passkey an/);
+    expect(await axeVerstoesse(page), "Sicherheit, mit Passwort angemeldet").toEqual([]);
+    await passkeys.getByRole("button", { name: "Abmelden und mit Passkey anmelden" }).click();
+    await expect(page).toHaveURL(/\/login\?weiter=/);
+    await mitPasskeyAnmelden(page);
+    await expect(page).toHaveURL(/\/einstellungen\?bereich=sicherheit/);
     await expect(nurPasskey).toBeEnabled();
     expect(await axeVerstoesse(page), "Sicherheit, Passwort offen").toEqual([]);
     await nurPasskey.click();
@@ -135,7 +143,9 @@ test("Nur mit Passkey anmelden: ab zwei Passkeys, meldet überall ab, Passwort a
     await expect(dialog).toContainText("auf allen Geräten abgemeldet");
     await expect(dialog).toContainText("local-owner.ts");
     await dialog.getByRole("button", { name: "Passwort abschalten" }).click();
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login\?hinweis=nur-passkey/);
+    await expect(page.getByRole("status")).toHaveText(/Die Anmeldung mit Passwort ist für deinen Zugang abgeschaltet/);
+    expect(await axeVerstoesse(page), "Anmeldung mit Hinweis").toEqual([]);
     await gehe(handy.page, "/einstellungen?bereich=sicherheit");
     await expect(handy.page).toHaveURL(/\/login/);
 

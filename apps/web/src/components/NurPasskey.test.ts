@@ -8,7 +8,9 @@ const { NurPasskey } = await import("./NurPasskey.tsx");
 
 type Props = Parameters<typeof NurPasskey>[0];
 const render = (props: Partial<Props>) =>
-  renderToStaticMarkup(createElement(NurPasskey, { passkeys: 2, nurPasskey: false, role: "inhaber", busy: false, run: async () => true, ...props }));
+  renderToStaticMarkup(
+    createElement(NurPasskey, { passkeys: 2, nurPasskey: false, mitPasskey: true, role: "inhaber", busy: false, run: async () => true, ...props }),
+  );
 const knopf = (html: string, name: string) => html.match(new RegExp(`<button[^>]*>${name}</button>`))?.[0];
 
 describe("Nur mit Passkey anmelden (#2280)", () => {
@@ -24,6 +26,14 @@ describe("Nur mit Passkey anmelden (#2280)", () => {
       const id = button?.match(/aria-describedby="([^"]+)"/)?.[1];
       expect(html).toContain(`id="${id}"`);
     }
+  });
+
+  it("aus einer Sitzung mit Passwort verlangt er erst eine Anmeldung per Passkey", () => {
+    const html = render({ passkeys: 2, mitPasskey: false });
+    expect(html).toContain("Melde dich einmal mit einem Passkey an");
+    expect(knopf(html, "Nur mit Passkey anmelden")).toContain("disabled");
+    expect(knopf(html, "Abmelden und mit Passkey anmelden")).not.toContain("disabled");
+    expect(knopf(render({ passkeys: 2 }), "Abmelden und mit Passkey anmelden")).toBeUndefined();
   });
 
   it("ab zwei Passkeys rät er zum Abschalten, der Knopf geht", () => {
