@@ -105,9 +105,10 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Gutschriften je Buchungskategorie (Po
       expect(period.vouchers[0]!.taxes).toEqual([{ rate: 1900, net: 10_000, tax: 1_900 }]);
     });
 
-    it("wird nicht als offener Posten zur Übernahme angeboten", async () => {
+    it("steht als Verbindlichkeit in den offenen Posten, aber nicht zur Übernahme", async () => {
       await insert(category, "200");
-      expect(await legacy.openLegacyItems("2025-12-31")).toEqual([]);
+      const items = await legacy.openLegacyItems("2025-12-31");
+      expect(items.map((i) => [i.claim, i.blocker])).toEqual([["payable", expect.stringMatching(/^Gutschrift – Haben übernimmt keine Gutschriften/)]]);
     });
   });
 

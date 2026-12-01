@@ -133,8 +133,12 @@ describe.skipIf(!testDatabaseUrl)("Gutschriften aus sevDesk 1.0 mit Zahlungen (P
     }
   });
 
-  it("bietet keine der Gutschriften als offenen Posten an", async () => {
+  it("zeigt offene Gutschriften mit Grund, aber keine zur Übernahme", async () => {
     await importAll();
-    expect(await legacy.openLegacyItems("2025-12-31")).toEqual([]);
+    const items = await legacy.openLegacyItems("2025-12-31");
+    // Gutschrift an den Kunden wie Honorar und Provision: Haben schuldet die Zahlung
+    expect(items.map((i) => [i.claim, i.blocker])).toEqual(
+      Array.from({ length: 4 }, () => ["payable", expect.stringMatching(/^Gutschrift – Haben übernimmt keine Gutschriften/)]),
+    );
   });
 });

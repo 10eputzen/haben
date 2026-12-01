@@ -389,6 +389,7 @@ Offene Posten, Exporte ablegen und Abgleich je Jahr funktionieren wie beim [Umzu
 - In Zahlungsbuchungen steht im Belegfeld 1 oft eine interne Kennung von sevDesk (UUID). Sie ist keine Belegnummer und zählt im Abgleich unter „ohne Belegnummer“.
 
 - Eine offene Rechnung ohne Nummer bekommt in Haben die Nummer `SD-` plus die ID aus sevDesk.
+- Privates, Geldtransit, Darlehen und bei GmbH und UG Stammkapital, Gesellschafter und Steuern vom Einkommen erkennt Haben bei offenen Posten am Buchungskonto jeder Position, wie im Abgleich ([Weder Einnahme noch Ausgabe](#weder-einnahme-noch-ausgabe)), auch mit Umsatzsteuer, im Einzelunternehmen ebenso die Gewerbesteuer. Steht nur ein Teil eines Belegs auf einem solchen Konto, heißt der Grund „teils Privates, Darlehen oder Steuern vom Einkommen“: in sevDesk prüfen und von Hand erfassen.
 - Den Export für die Betriebsprüfung (GoBD) aus sevDesk legst du als „IDEA-Export“ ab; danach richtet sich die Prüfung „IDEA-Export archiviert“.
 - Im Jahresexport stehen die Belege aus sevDesk ebenfalls unter `lexoffice/`; die Spalte „Quelle“ in `belege.csv` sagt, woher ein Beleg stammt.
 

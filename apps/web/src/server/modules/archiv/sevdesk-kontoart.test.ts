@@ -151,10 +151,11 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Gutschriften auf Buchungskonto nach K
       expect(row).toContain("Ausgabe-Gutschrift");
     });
 
-    it("wird nicht als offener Posten angeboten", async () => {
+    it("steht als Verbindlichkeit in den offenen Posten, aber nicht zur Übernahme", async () => {
       await answer(dienstleister);
       await insert("ID_66", { status: "200", payDate: null });
-      expect(await legacy.openLegacyItems("2025-12-31")).toEqual([]);
+      const items = await legacy.openLegacyItems("2025-12-31");
+      expect(items.map((i) => [i.claim, i.blocker])).toEqual([["payable", expect.stringMatching(/^Gutschrift – Haben übernimmt keine Gutschriften/)]]);
     });
 
     it("ändert die gespeicherte Zeile nicht", async () => {

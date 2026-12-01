@@ -83,7 +83,7 @@ export function OpenItems({ items, cutoff, cutoffError, imported }: { items: Ite
                   <td>
                     {item.contactName}
                     <div className="small muted">
-                      {item.direction === "einnahme" ? "Forderung" : "Verbindlichkeit"}
+                      {item.claim === "receivable" ? "Forderung" : "Verbindlichkeit"}
                       {item.dueDate ? `, fällig ${formatDate(item.dueDate)}` : ""}
                     </div>
                   </td>
