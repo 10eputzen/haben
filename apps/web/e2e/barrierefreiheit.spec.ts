@@ -97,6 +97,8 @@ const PAGES = [
   "/einstellungen?bereich=waehrung",
   // So sieht die Steuerberatung Haben; ihre eigene Sicht und die Einladung prüft steuerberatung.spec.ts
   "/steuerberatung",
+  // Link für ein neues Passwort, hier ungültig; das Formular prüft passwort.spec.ts (#2300)
+  "/passwort-neu/ungueltig",
 ];
 
 /** Für den dunklen Modus: Seiten, auf denen zusammen jede Art von Link, Knopf, Hinweis und Tabelle vorkommt */

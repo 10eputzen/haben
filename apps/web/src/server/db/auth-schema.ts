@@ -154,6 +154,27 @@ export const invitations = pgTable(
   (t) => [check("invitations_role", sql`${t.role} = 'steuerberatung'`)],
 );
 
+/**
+ * Einmalige Links des Inhabers, mit denen ein Zugang der Steuerberatung ein neues Passwort setzt (#2300). Wie bei der
+ * Einladung ist nur der SHA-256 des Tokens gespeichert. Eine Zeile wird nur eingelöst oder zurückgezogen, nie gelöscht
+ * (Trigger); je Zugang ist höchstens ein Link offen. Audit-Log per Trigger.
+ */
+export const passwordResetLinks = pgTable(
+  "password_reset_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** Ohne Fremdschlüssel: der Link bleibt nach dem Entfernen des Zugangs im Protokoll */
+    userId: text("user_id").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    redeemedAt: timestamp("redeemed_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("password_reset_links_open").on(t.userId).where(sql`${t.redeemedAt} is null and ${t.revokedAt} is null`)],
+);
+
 /** Jede Anmeldung mit Rolle und Art (Passwort, Passkey, nach der Einladung), nur anhängen, Audit-Log per Trigger */
 export const userLogins = pgTable(
   "user_logins",

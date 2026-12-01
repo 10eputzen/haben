@@ -40,6 +40,7 @@ import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as OauthAutorisierenRouteImport } from './routes/oauth/autorisieren'
+import { Route as PasswortNeuTokenRouteImport } from './routes/passwort-neu.$token'
 import { Route as DotwellKnownOauthProtectedResourceSplatRouteImport } from './routes/[.]well-known/oauth-protected-resource.$'
 import { Route as AppAbschlussIndexRouteImport } from './routes/_app/abschluss/index'
 import { Route as AppAbschlussJahrRouteImport } from './routes/_app/abschluss/$jahr'
@@ -290,6 +291,11 @@ const EinladungTokenRoute = EinladungTokenRouteImport.update({
 const OauthAutorisierenRoute = OauthAutorisierenRouteImport.update({
   id: '/oauth/autorisieren',
   path: '/oauth/autorisieren',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PasswortNeuTokenRoute = PasswortNeuTokenRouteImport.update({
+  id: '/passwort-neu/$token',
+  path: '/passwort-neu/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownOauthProtectedResourceSplatRoute =
@@ -818,6 +824,7 @@ export interface FileRoutesByFullPath {
   '/api/metrics': typeof ApiMetricsRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
+  '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/abschluss/$jahr': typeof AppAbschlussJahrRoute
   '/angebote/$id': typeof AppAngeboteIdRoute
@@ -944,6 +951,7 @@ export interface FileRoutesByTo {
   '/api/metrics': typeof ApiMetricsRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
+  '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/': typeof AppIndexRoute
   '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/abschluss/$jahr': typeof AppAbschlussJahrRoute
@@ -1073,6 +1081,7 @@ export interface FileRoutesById {
   '/api/metrics': typeof ApiMetricsRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
+  '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/_app/': typeof AppIndexRoute
   '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/_app/abschluss/$jahr': typeof AppAbschlussJahrRoute
@@ -1203,6 +1212,7 @@ export interface FileRouteTypes {
     | '/api/metrics'
     | '/einladung/$token'
     | '/oauth/autorisieren'
+    | '/passwort-neu/$token'
     | '/.well-known/oauth-protected-resource/$'
     | '/abschluss/$jahr'
     | '/angebote/$id'
@@ -1329,6 +1339,7 @@ export interface FileRouteTypes {
     | '/api/metrics'
     | '/einladung/$token'
     | '/oauth/autorisieren'
+    | '/passwort-neu/$token'
     | '/'
     | '/.well-known/oauth-protected-resource/$'
     | '/abschluss/$jahr'
@@ -1457,6 +1468,7 @@ export interface FileRouteTypes {
     | '/api/metrics'
     | '/einladung/$token'
     | '/oauth/autorisieren'
+    | '/passwort-neu/$token'
     | '/_app/'
     | '/.well-known/oauth-protected-resource/$'
     | '/_app/abschluss/$jahr'
@@ -1570,6 +1582,7 @@ export interface RootRouteChildren {
   ApiMetricsRoute: typeof ApiMetricsRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
   OauthAutorisierenRoute: typeof OauthAutorisierenRoute
+  PasswortNeuTokenRoute: typeof PasswortNeuTokenRoute
   ApiAltbelegIdRoute: typeof ApiAltbelegIdRoute
   ApiAngebotIdRoute: typeof ApiAngebotIdRoute
   ApiAngebotsanhangIdRoute: typeof ApiAngebotsanhangIdRoute
@@ -1833,6 +1846,13 @@ declare module '@tanstack/react-router' {
       path: '/oauth/autorisieren'
       fullPath: '/oauth/autorisieren'
       preLoaderRoute: typeof OauthAutorisierenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/passwort-neu/$token': {
+      id: '/passwort-neu/$token'
+      path: '/passwort-neu/$token'
+      fullPath: '/passwort-neu/$token'
+      preLoaderRoute: typeof PasswortNeuTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource/$': {
@@ -2678,6 +2698,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMetricsRoute: ApiMetricsRoute,
   EinladungTokenRoute: EinladungTokenRoute,
   OauthAutorisierenRoute: OauthAutorisierenRoute,
+  PasswortNeuTokenRoute: PasswortNeuTokenRoute,
   ApiAltbelegIdRoute: ApiAltbelegIdRoute,
   ApiAngebotIdRoute: ApiAngebotIdRoute,
   ApiAngebotsanhangIdRoute: ApiAngebotsanhangIdRoute,

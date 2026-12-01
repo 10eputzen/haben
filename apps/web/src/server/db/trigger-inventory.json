@@ -2332,6 +2332,27 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.password_reset_links",
+      "name": "password_reset_links_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER password_reset_links_audit AFTER INSERT OR UPDATE ON public.password_reset_links FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.password_reset_links",
+      "name": "password_reset_links_check",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER password_reset_links_check BEFORE DELETE OR UPDATE ON public.password_reset_links FOR EACH ROW EXECUTE FUNCTION public.haben_check_password_reset_link()",
+      "function": "public.haben_check_password_reset_link()"
+    },
+    {
+      "table": "public.password_reset_links",
+      "name": "password_reset_links_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER password_reset_links_no_truncate BEFORE TRUNCATE ON public.password_reset_links FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.pauschalen",
       "name": "pauschalen_append_only",
       "enabled": "O",
@@ -3846,6 +3867,14 @@
       "securityDefiner": false,
       "sourceHash": "82a3702fd21c6bfb24c495640fbebb20c23c788b3d846d7a35b5dc6bbcc69b6c",
       "definitionHash": "e4e73bb28bfb9456f22a45d438a27a1dca1ac993cc68227db378071223a8a699"
+    },
+    {
+      "name": "public.haben_check_password_reset_link()",
+      "config": [],
+      "language": "plpgsql",
+      "securityDefiner": false,
+      "sourceHash": "396d52bdb4560952bba29c773b6b265464a49af76813115390e38b1e52c96253",
+      "definitionHash": "7dd54e2b9941225f933a34ea4154715d8b483833b3c9f0a243c63aec7ca2bd5b"
     },
     {
       "name": "public.haben_check_payslip()",

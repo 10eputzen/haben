@@ -87,6 +87,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einstellungen-seiten", "/einstellungen?bereich=seiten"],
     ["einstellungen-sicherheit", "/einstellungen?bereich=sicherheit"],
     ["steuerberatung", "/steuerberatung"],
+    ["passwort-neu", "/passwort-neu/ungueltig"],
     ["eigene-seite", details.eigeneSeite],
   ];
 }

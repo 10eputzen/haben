@@ -2696,6 +2696,20 @@
       "when": 1796117748768,
       "tag": "0384_korrektur_ohne_original",
       "breakpoints": true
+    },
+    {
+      "idx": 385,
+      "version": "7",
+      "when": 1796119205999,
+      "tag": "0385_passwort_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 386,
+      "version": "7",
+      "when": 1796119226008,
+      "tag": "0386_passwort_link_trigger",
+      "breakpoints": true
     }
   ]
 }

@@ -1,14 +1,14 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { formatDateTime } from "../lib/format.ts";
-import { ROLLEN_LABEL } from "../lib/rollen.ts";
 import { useAction } from "../lib/use-action.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { changeAccountFn, createInvitationFn, revokeInvitationFn, type getZugaenge } from "../server/functions/zugang.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { Field } from "./Field.tsx";
-import { Status, Tag, type StatusLook } from "./Status.tsx";
+import { Status, type StatusLook } from "./Status.tsx";
+import { type Aktion, ZugangZeile } from "./ZugangZeile.tsx";
 
 type Data = Extract<Awaited<ReturnType<typeof getZugaenge>>, { mode: "lokal" }>;
 
@@ -21,30 +21,13 @@ const INVITATION_STATUS: Record<"offen" | "eingeloest" | "zurueckgezogen" | "abg
 
 export const STEUERBERATUNG_DOCS = "https://haben.app/steuerberatung.html";
 
-/** Einstellungen → Sicherheit: Zugänge mit Rolle, Einladung für die Steuerberatung, Sperren und Entfernen */
+/** Einstellungen → Sicherheit: Zugänge mit Rolle, Einladung für die Steuerberatung, Link für ein neues Passwort, Sperren und Entfernen */
 export function ZugaengeCard({ data }: { data: Data }) {
   const router = useRouter();
-  const create = useServerFn(createInvitationFn);
-  const revoke = useServerFn(revokeInvitationFn);
   const change = useServerFn(changeAccountFn);
   const { busy, notice, run } = useAction();
-  const [created, setCreated] = useState<{ label: string; url: string; expiresAt: Date } | null>(null);
-  const [copied, setCopied] = useState(false);
   /** Der Zugang, nach dessen Entfernen der Dialog gerade fragt */
   const [removing, setRemoving] = useState<(typeof data.accounts)[number] | null>(null);
-
-  function onInvite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const label = String(new FormData(form).get("label") ?? "").trim();
-    void run(async () => {
-      const { url, expiresAt } = await create({ data: { label } });
-      setCopied(false);
-      setCreated({ label, url, expiresAt: new Date(expiresAt) });
-      form.reset();
-      await router.invalidate();
-    });
-  }
 
   const act: Aktion = (userId, action, success, danach) =>
     void run(async () => {
@@ -52,9 +35,6 @@ export function ZugaengeCard({ data }: { data: Data }) {
       await router.invalidate();
       danach?.();
     }, success);
-
-  const open = data.invitations.filter((i) => i.status === "offen");
-  const history = data.invitations.filter((i) => i.status !== "offen").slice(0, 10);
 
   return (
     <section className="card" aria-labelledby="zugaenge-heading">
@@ -69,7 +49,16 @@ export function ZugaengeCard({ data }: { data: Data }) {
       </p>
 
       {data.accounts.map((account) => (
-        <ZugangZeile key={account.id} account={account} busy={busy} act={act} onRemove={() => setRemoving(account)} />
+        <ZugangZeile
+          key={account.id}
+          account={account}
+          link={data.passwordLinks.find((link) => link.userId === account.id)}
+          gueltigStunden={data.linkGueltigStunden}
+          busy={busy}
+          run={run}
+          act={act}
+          onRemove={() => setRemoving(account)}
+        />
       ))}
 
       <ConfirmDialog
@@ -83,6 +72,38 @@ export function ZugaengeCard({ data }: { data: Data }) {
         <p>Der Zugang wird mit Passwort, Passkeys und Sitzungen gelöscht. Name, E-Mail und Rolle bleiben im Änderungsprotokoll.</p>
       </ConfirmDialog>
 
+      <Einladungen data={data} busy={busy} run={run} />
+      <NoticeBanner notice={notice} />
+    </section>
+  );
+}
+
+/** Steuerberatung einladen: Link erzeugen und einmal zeigen, offene zurückziehen, frühere Einladungen */
+function Einladungen({ data, busy, run }: { data: Data; busy: boolean; run: ReturnType<typeof useAction>["run"] }) {
+  const router = useRouter();
+  const create = useServerFn(createInvitationFn);
+  const revoke = useServerFn(revokeInvitationFn);
+  const [created, setCreated] = useState<{ label: string; url: string; expiresAt: Date } | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  function onInvite(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const label = String(new FormData(form).get("label") ?? "").trim();
+    void run(async () => {
+      const { url, expiresAt } = await create({ data: { label } });
+      setCopied(false);
+      setCreated({ label, url, expiresAt: new Date(expiresAt) });
+      form.reset();
+      await router.invalidate();
+    });
+  }
+
+  const open = data.invitations.filter((i) => i.status === "offen");
+  const history = data.invitations.filter((i) => i.status !== "offen").slice(0, 10);
+
+  return (
+    <>
       <h3 style={{ margin: "8px 0 0", fontSize: 16 }}>Steuerberatung einladen</h3>
       {created && (
         <div className="stack" style={{ gap: 8 }}>
@@ -155,73 +176,6 @@ export function ZugaengeCard({ data }: { data: Data }) {
           ))}
         </details>
       )}
-      <NoticeBanner notice={notice} />
-    </section>
-  );
-}
-
-type Account = Data["accounts"][number];
-type Aktion = (userId: string, action: "sperren" | "entsperren" | "entfernen" | "passwortErlauben", success: string, danach?: () => void) => void;
-
-/** Ein Zugang mit Rolle, Merkmalen und letzter Anmeldung; bei der Steuerberatung mit Sperren, Entfernen und Passwort zulassen */
-function ZugangZeile({ account, busy, act, onRemove }: { account: Account; busy: boolean; act: Aktion; onRemove: () => void }) {
-  const sperre = useRef<HTMLButtonElement>(null);
-  // Nach „Passwort zulassen“ fehlt der Knopf; der Fokus geht auf „Sperren“, sobald die Knöpfe nicht mehr gesperrt sind
-  const [fokus, setFokus] = useState(false);
-  useEffect(() => {
-    if (!fokus || busy) return;
-    setFokus(false);
-    sperre.current?.focus();
-  }, [fokus, busy]);
-  return (
-    <div className="history-row">
-      <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-        <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
-          {account.name} {account.role && <Tag>{ROLLEN_LABEL[account.role]}</Tag>} {account.passwordLoginDisabledAt && <Tag>nur Passkey</Tag>}{" "}
-          {account.lockedAt && (
-            <Status tone="warn" emphasis="notice" inline>
-              Gesperrt
-            </Status>
-          )}
-        </span>
-        <span className="small muted" style={{ overflowWrap: "anywhere" }}>
-          {account.email} · {account.lastLoginAt ? `zuletzt angemeldet ${formatDateTime(account.lastLoginAt)}` : "noch nicht angemeldet"}
-        </span>
-      </div>
-      {account.role === "steuerberatung" && (
-        <div className="actions">
-          {account.passwordLoginDisabledAt && (
-            <button
-              type="button"
-              className="btn"
-              disabled={busy}
-              aria-label={`Passwort zulassen für ${account.name}`}
-              // Der Knopf verschwindet danach; der Fokus bleibt in der Zeile
-              onClick={() => act(account.id, "passwortErlauben", `${account.name} kann sich wieder mit Passwort anmelden.`, () => setFokus(true))}
-            >
-              Passwort zulassen
-            </button>
-          )}
-          {account.lockedAt ? (
-            <button
-              ref={sperre}
-              type="button"
-              className="btn"
-              disabled={busy}
-              onClick={() => act(account.id, "entsperren", `${account.name} wieder freigegeben.`)}
-            >
-              Freigeben
-            </button>
-          ) : (
-            <button ref={sperre} type="button" className="btn" disabled={busy} onClick={() => act(account.id, "sperren", `${account.name} gesperrt.`)}>
-              Sperren
-            </button>
-          )}
-          <button type="button" className="btn btn-danger" disabled={busy} aria-label={`Zugang ${account.name} entfernen`} onClick={onRemove}>
-            Entfernen
-          </button>
-        </div>
-      )}
-    </div>
+    </>
   );
 }

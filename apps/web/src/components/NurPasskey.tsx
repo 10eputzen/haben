@@ -26,7 +26,8 @@ export const NOTAUSGANG: Record<Rolle, ReactNode> = {
       wieder zu.
     </>
   ),
-  steuerberatung: "Kommst du an keinen Passkey mehr heran, lässt der Inhaber das Passwort unter Einstellungen › Sicherheit wieder zu.",
+  steuerberatung:
+    "Kommst du an keinen Passkey mehr heran, lässt der Inhaber das Passwort unter Einstellungen › Sicherheit wieder zu oder schickt dir einen Link für ein neues.",
 };
 
 /** Abmelden und zurück auf diese Seite: Die Anmeldeseite bietet den Passkey an, danach geht das Abschalten */

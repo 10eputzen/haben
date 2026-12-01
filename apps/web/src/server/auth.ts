@@ -10,6 +10,7 @@ import { limitAuthBody } from "./body-limit.ts";
 import { atomicAuthCallback, authDatabase, authDatabaseProxy, passwordChangeTransaction } from "./auth-transaction.ts";
 import { changePasswordRequest } from "./change-password.ts";
 import { PASSWORD_LOGIN_PATH, passkeyMinimumResponse, passwordLoginRequest } from "./passwort-anmeldung.ts";
+import { passwordLinkRequest } from "./passwort-link.ts";
 import { schema } from "./db/index.ts";
 import { env } from "./env.ts";
 import { oidcProvider, withoutProviderTokens } from "./oidc.ts";
@@ -18,7 +19,7 @@ import { requireGrantedProof, revokeRejectedIdentity } from "./sso-callback.ts";
 import { modeStartupProblem } from "./sso-mode.ts";
 import { enforceMode, LOCAL_AUTH_PATHS, ssoOnly } from "./sso-policy.ts";
 import { passkeyNameError } from "../lib/passkey-name.ts";
-import { PASSWORT_MIN } from "../lib/passwort.ts";
+import { PASSWORT_LINK_PFAD, PASSWORT_MAX, PASSWORT_MIN } from "../lib/passwort.ts";
 import { sessionHooks } from "./auth-session.ts";
 import { prepareTwoFactor, twoFactorAuthRequest } from "./two-factor-request.ts";
 
@@ -44,7 +45,7 @@ function createAuth() {
     secret: env().BETTER_AUTH_SECRET,
     database: drizzleAdapter(authDatabaseProxy, { provider: "pg", schema }),
     // Standardmodus: Passwort für die Ersteinrichtung und als Rückfallebene, Anmeldung per Passkey. SSO-Modus: nichts Lokales.
-    emailAndPassword: { enabled: !sso, minPasswordLength: PASSWORT_MIN },
+    emailAndPassword: { enabled: !sso, minPasswordLength: PASSWORT_MIN, maxPasswordLength: PASSWORT_MAX },
     disabledPaths: sso ? LOCAL_AUTH_PATHS : [],
     rateLimit: { enabled: true, window: 60, max: 20 },
     // Haben läuft hinter Caddy; die Client-Adresse kommt aus X-Forwarded-For.
@@ -222,7 +223,10 @@ async function handleAuthRequest(request: Request): Promise<Response> {
   if (ssoOnly() && path === "/api/auth/callback/oidc") {
     return atomicAuthCallback(() => current.handler(request), { errorUrl: loginUrl, afterRejection: revokeRejectedIdentity });
   }
-  const localPost = !ssoOnly() && request.method === "POST" ? path.replace(/\/+$/, "") : null;
+  const post = request.method === "POST" ? path.replace(/\/+$/, "") : null;
+  // Lehnt im SSO-Modus selbst ab, statt an Better Auth durchzufallen: ein Link aus dem Standardmodus gilt dort nicht
+  if (post === PASSWORT_LINK_PFAD) return passwordLinkRequest(request);
+  const localPost = ssoOnly() ? null : post;
   if (localPost === "/api/auth/change-password") return changePasswordRequest(current, request);
   if (localPost === PASSWORD_LOGIN_PATH) return passwordLoginRequest(current, request);
   if (localPost === "/api/auth/passkey/delete-passkey") return passkeyMinimumResponse(() => current.handler(request));

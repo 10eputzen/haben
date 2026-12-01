@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useState, type FormEvent } from "react";
-import { AuthKarte } from "../components/AuthKarte.tsx";
+import { AuthKarte, ZurAnmeldung } from "../components/AuthKarte.tsx";
 import { addSuggestedPasskey, KontoFelder, kontoFehler, LEERES_KONTO, PasskeyAngebot } from "../components/KontoFelder.tsx";
 import { authClient } from "../lib/auth-client.ts";
 import { errorMessage, formatDateTime } from "../lib/format.ts";
@@ -139,15 +139,5 @@ function InvitationPage() {
         Zugang anlegen
       </button>
     </form>,
-  );
-}
-
-function ZurAnmeldung() {
-  return (
-    <div className="actions">
-      <Link to="/login" className="btn btn-primary">
-        Zur Anmeldung
-      </Link>
-    </div>
   );
 }

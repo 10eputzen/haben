@@ -191,6 +191,7 @@ Alle Tabellen stehen in `apps/web/src/server/db/schema.ts`. Beträge sind ganze 
 | `invitations` | Einladungen für die Steuerberatung: SHA-256 des Tokens, Rolle, Bezeichnung, Frist, eingelöst bzw. zurückgezogen | nur einmal einlösen oder zurückziehen, nie löschen; Audit |
 | `user_logins` | Jede abgeschlossene Anmeldung mit Konto, Rolle und Art (Passwort, Passkey, Authenticator, Wiederherstellungscode, Einrichtung, SSO) | nur anhängen, Audit |
 | `password_changes` | Jeder Passwortwechsel mit Konto und Zeitpunkt, ohne Passwort oder Hash | nur anhängen, Audit |
+| `password_reset_links` | Links des Inhabers für ein neues Passwort der Steuerberatung: SHA-256 des Tokens, Konto, Frist, eingelöst bzw. zurückgezogen; je Konto höchstens einer offen | nur einmal einlösen oder zurückziehen, nie löschen; Audit |
 | `sso_issuers`, `sso_takeovers` | Einrichtung je Issuer und Betreiberzuordnung | nur anhängen, Audit |
 | `sso_roles` | Zuletzt bestätigte externe Rolle je Konto und Issuer | Audit |
 | `token_events`, `local_owner_recoveries` | Token-Verwaltung ohne Geheimnisse und Offline-Vorbereitung eines lokalen Inhabers | nur anhängen, Audit |

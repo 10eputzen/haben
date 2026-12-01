@@ -194,6 +194,7 @@ describe("Struktur der Module", () => {
         "body-limit.ts",
         "change-password.ts",
         "passwort-anmeldung.ts",
+        "passwort-link.ts",
         "oidc.ts",
         "pdf-anhang.ts",
         "crypto.ts",

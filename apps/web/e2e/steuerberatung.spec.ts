@@ -176,11 +176,16 @@ test("Einladung, lesen ja, ändern nein, sperren", async ({ page: owner, browser
   // Die Zeile des Kontos, nicht die der eingelösten Einladung darunter
   const row = owner.locator(".history-row", { hasText: KANZLEI.email }).filter({ hasText: "Steuerberatung" });
   await expect(row).toContainText("zuletzt angemeldet");
-  await row.getByRole("button", { name: "Sperren" }).click();
+  const aktionen = row.getByRole("button", { name: `Aktionen für ${KANZLEI.name}` });
+  await aktionen.click();
+  await row.getByRole("menuitem", { name: "Sperren" }).click();
   await expect(row).toContainText("Gesperrt");
   await stb.goto("/steuerberatung");
   await stb.waitForURL(/\/login$/);
-  await row.getByRole("button", { name: "Freigeben" }).click();
-  await expect(row.getByRole("button", { name: "Sperren" })).toBeVisible();
+  await aktionen.click();
+  await row.getByRole("menuitem", { name: "Freigeben" }).click();
+  await expect(row).not.toContainText("Gesperrt");
+  await aktionen.click();
+  await expect(row.getByRole("menuitem", { name: "Sperren" })).toBeVisible();
   await context.close();
 });
