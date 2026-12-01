@@ -448,3 +448,34 @@ describe("Leeres Paar hinter `- ` mit Tab oder geschütztem Leerzeichen und Text
     expect(form(edit.text)).toEqual(["paragraph"]);
   });
 });
+
+describe("Knöpfe und Text in Backticks (#2102)", () => {
+  /** Umschalten und wieder zurück: Der Inhalt in Backticks bleibt dabei unverändert */
+  function rundweg(mitKlammern: string, style: TextStyle, erwartet: string) {
+    const { text, start, end } = auswahl(mitKlammern);
+    const an = toggleTextStyle(text, start, end, style);
+    expect(an?.text, mitKlammern).toBe(erwartet);
+    const aus = toggleTextStyle(an!.text, an!.start, an!.end, style);
+    expect(aus?.text, `${mitKlammern} zurück`).toBe(text);
+  }
+
+  it("zeichnet einen Bereich als Ganzes aus, auch mit dem Cursor darin, und lässt seinen Inhalt stehen", () => {
+    rundweg("Ein [`*x*`] hier", "bold", "Ein *`*x*`* hier");
+    rundweg("Ein `*x[]*` hier", "bold", "Ein *`*x*`* hier");
+    rundweg("Feld `a_[b]_c` füllen", "italic", "Feld _`a_b_c`_ füllen");
+    rundweg("Pfad [`C:\\_alt\\`]", "underline", "Pfad __`C:\\_alt\\`__");
+    rundweg("[`\\*`]", "bold", "*`\\*`*");
+  });
+
+  it("nimmt Bereiche in einer längeren Auswahl mit, ohne in ihnen Zeichen zu setzen oder zu entfernen", () => {
+    rundweg("[Ein `a_b` hier]", "italic", "_Ein `a_b` hier_");
+    rundweg("[`*a*` und `_b_`]", "bold", "*`*a*` und `_b_`*");
+    expect(toggle("*Ein `*[x]*` hier*", "bold")).toBe("*Ein* `*x*` *hier*");
+    expect(parseTextFormatting("*`*x*`*")).toEqual([{ text: "*x*", bold: true, italic: false, underline: false }]);
+  });
+
+  it("lässt Backticks ohne Gegenstück wie bisher als Zeichen", () => {
+    expect(toggle("geht`[s] gut", "bold")).toBe("geht`*s* gut");
+    expect(toggle("ein ` [Backtick]", "bold")).toBe("ein ` *Backtick*");
+  });
+});

@@ -79,19 +79,57 @@ export const LIST_MARKER = /^(?:([-*])|(\d+)\.) +/;
 /** Listenzeile in Belegtexten (parseTextBlocks): das Zeichen und dahinter Text */
 export const LIST_LINE = new RegExp(`${LIST_MARKER.source}(?=\\S)`);
 
+/** Öffnende Klammern und Anführungszeichen vor einem Pfad oder einem Bereich in Backticks */
+const OPENING = /^[([{„“‚‘"'«‹]*/u;
+const ALNUM = /[\p{L}\p{N}]/u;
+
+/**
+ * Text in Backticks (#2102): bis zum nächsten Backtick derselben Zeile, nicht leer, und wie die Zeichenpaare nur an
+ * Wortgrenzen, damit `Rock`n`Roll` und `geht`s` bleiben, wie sie getippt sind. Das Ende hinter dem schließenden
+ * Backtick oder -1.
+ */
+function literalSpanEnd(text: string, at: number): number {
+  if (text[at] !== "`" || ALNUM.test(text[at - 1] ?? "")) return -1;
+  const close = text.indexOf("`", at + 1);
+  if (close <= at + 1 || text.slice(at + 1, close).includes("\n") || ALNUM.test(text[close + 1] ?? "")) return -1;
+  return close + 1;
+}
+
+/** `\\` vor `*`, `_` oder `|` ist immer ein Rückstrich (#2102), auch in einem Wort, das die Pfad-Erkennung sonst wörtlich nähme */
+const ESCAPED_BACKSLASH = /\\\\[*_|]/;
+
 /** Derselbe Ausdruck, der am Trenner endet wie an einem Leerzeichen */
 const withSeparator = (pattern: RegExp, separator: string): RegExp =>
   new RegExp(pattern.source.replaceAll("[^\\s", `[^\\s${separator.replace(/[\\\]^-]/g, "\\$&")}`), pattern.flags);
 
+interface ParseOptions {
+  /** Trenner, der wie ein Leerzeichen ein Wort beendet (Fußzeile mit bündigen Werten) */
+  separator?: string;
+  /** Ersatz für den Trenner in Backticks: Dort ist er Text, die Fußzeile setzt ihn nach dem Trennen zurück */
+  literalSeparator?: string;
+}
+
 /**
  * *fett* (auch **fett**), _kursiv_, __unterstrichen__ und ___beides___. Nur Zeichenpaare an Wortgrenzen
- * zählen; Dateinamen, Pfade und nicht geschlossene Zeichen bleiben lesbar erhalten.
+ * zählen; Dateinamen, Pfade, Text in Backticks und nicht geschlossene Zeichen bleiben lesbar erhalten.
  */
-export function parseTextFormatting(text: string, { separator }: { separator?: string } = {}): FormattedTextRun[] {
+export function parseTextFormatting(text: string, options: ParseOptions = {}): FormattedTextRun[] {
+  return scanText(text, options).runs;
+}
+
+/** Die Bereiche in Backticks, samt Backticks, so wie parseTextFormatting sie liest; für die Knöpfe F/K/U und die Fußzeile */
+export function literalSpans(text: string, { separator }: Pick<ParseOptions, "separator"> = {}): [start: number, end: number][] {
+  return scanText(text, { separator }).spans;
+}
+
+function scanText(text: string, { separator, literalSeparator }: ParseOptions): { runs: FormattedTextRun[]; spans: [number, number][] } {
   // Ein Trenner (die Fußzeile mit bündigen Werten trennt an `|`) beendet ein Wort wie ein Leerzeichen: `Web:|*https://…*` ist fett
-  const [pathPattern, rootPathPattern] = separator ? [withSeparator(PATH, separator), withSeparator(ROOT_PATH, separator)] : [PATH, ROOT_PATH];
-  const wordStart = (before: string) => /\s/.test(before) || (separator !== undefined && before === separator);
+  // Der Ersatz für `\|` (Fußzeile) beendet ein Wort wie der Trenner, sonst läse der Parser Bereiche anders als literalSpans
+  const stops = separator ? separator + (literalSeparator ?? "") : undefined;
+  const [pathPattern, rootPathPattern] = stops ? [withSeparator(PATH, stops), withSeparator(ROOT_PATH, stops)] : [PATH, ROOT_PATH];
+  const wordStart = (before: string) => /\s/.test(before) || (stops !== undefined && before !== "" && stops.includes(before));
   const frames: Frame[] = [{ marker: "", styles: [], runs: [] }];
+  const spans: [number, number][] = [];
   let at = 0;
   while (at < text.length) {
     const frame = frames.at(-1)!;
@@ -102,21 +140,40 @@ export function parseTextFormatting(text: string, { separator }: { separator?: s
       at += 2;
       continue;
     }
+    // Text in Backticks bleibt wörtlich, ohne die Backticks: keine Auszeichnung, keine Escapes, keine Pfad-Erkennung
+    const spanEnd = literalSpanEnd(text, at);
+    if (spanEnd > 0) {
+      const content = text.slice(at + 1, spanEnd - 1);
+      literal(frame, separator && literalSeparator ? content.replaceAll(separator, literalSeparator) : content);
+      spans.push([at, spanEnd]);
+      at = spanEnd;
+      continue;
+    }
     // Pfade und URLs sind häufige Bestandteile von IT-Angeboten und bleiben wörtlich.
     if (frame.runs.length === 0 || wordStart(text[at - 1] ?? "")) {
       const rest = text.slice(at);
+      // `(`x`)`: Klammer und Anführungszeichen vor einem Bereich in Backticks gehören zu keinem Pfad
+      const lead = OPENING.exec(rest)![0].length;
+      if (lead > 0 && literalSpanEnd(text, at + lead) > 0) {
+        literal(frame, rest.slice(0, lead));
+        at += lead;
+        continue;
+      }
       // Einzelner Backslash ab Laufwerkswurzel: ein weiterer Trenner macht den
       // Pfad erkennbar. Explizite Paare wie \_wörtlich\_ bleiben dagegen Escapes.
-      const escaped = /^\\([*_])[^\s]*\\\1/.test(rest);
+      const escaped = /^\\([*_`])[^\s]*\\\1/.test(rest);
       // Hinter öffnender Klammer oder Anführungszeichen beginnt ein Pfad nie mit einem
       // Formatierungszeichen: (*01/2026*) ist fett. `\*` ist ein Escape, kein Trenner,
       // denn `*` ist in Windows-Namen unzulässig.
-      const path = pathPattern.exec(rest) ?? (!escaped ? rootPathPattern.exec(rest) : null);
+      const match = pathPattern.exec(rest) ?? (!escaped ? rootPathPattern.exec(rest) : null);
+      // Der Pfad endet vor `\\*`, `\\_` oder `\\|`; beginnt er damit, ist er keiner
+      const cut = match?.[0].search(ESCAPED_BACKSLASH) ?? -1;
+      const path = match && cut !== 0 ? (cut > 0 ? match[0].slice(0, cut) : match[0]) : null;
       if (path) {
-        let end = at + path[0].length;
+        let end = at + path.length;
         // Äußere Auszeichnungen dürfen den ganzen Pfad umschließen. Ihre
         // Schlusszeichen gehören zum Parser, Zeichen im Pfad bleiben wörtlich.
-        const punctuation = /[.,;:!?)}\]“”"'’‘»›]*$/u.exec(path[0])![0].length;
+        const punctuation = /[.,;:!?)}\]“”"'’‘»›]*$/u.exec(path)![0].length;
         let boundary = end - punctuation;
         for (const open of frames.slice(1)) {
           const closer = boundary - open.marker.length;
@@ -129,7 +186,7 @@ export function parseTextFormatting(text: string, { separator }: { separator?: s
       }
     }
     const char = text[at]!;
-    if (char === "\\" && /[*_\\]/.test(text[at + 1] ?? "")) {
+    if (char === "\\" && /[*_\\`]/.test(text[at + 1] ?? "")) {
       literal(frame, text[at + 1]!);
       at += 2;
       continue;
@@ -157,7 +214,7 @@ export function parseTextFormatting(text: string, { separator }: { separator?: s
     at += count;
   }
   while (frames.length > 1) dissolve(frames);
-  return frames[0]!.runs;
+  return { runs: frames[0]!.runs, spans };
 }
 
 /** Inhalt für E-Rechnungs-XML; Formatierungszeichen werden dort nicht mitgegeben. */

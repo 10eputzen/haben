@@ -183,6 +183,7 @@ In der Einleitung, im mehrzeiligen Text zu einer Position und im Hinweis stehen 
 | `_Text_` | *Text* |
 | `__Text__` | unterstrichen |
 | `___Text___` | kursiv und unterstrichen |
+| `` `Text` `` | Text wörtlich, ohne Auszeichnung und ohne die Backticks |
 | `- Text` oder `* Text` am Zeilenanfang | Aufzählung mit • |
 | `1. Text` am Zeilenanfang | nummerierte Liste |
 
@@ -190,7 +191,8 @@ Du musst die Zeichen nicht tippen: Sobald du Text markierst, erscheinen direkt d
 
 Die Vorschau und das PDF zeigen dieselbe Formatierung. Kombinationen wie `*_fett und kursiv_*` sind möglich.
 Leerzeilen bleiben Absätze. Die Zeichen müssen den Text direkt umschließen; mitten in der Zeile bleibt `* Text *` wörtlich.
-Dateinamen und Pfade wie `backup_2026_final.zip` bleiben unverändert. Mit `\*` bzw. `\_` lässt sich ein Zeichen wörtlich schreiben; innerhalb von Pfaden ist das nicht nötig, dort bleibt auch der Backslash stehen.
+Dateinamen und Pfade wie `backup_2026_final.zip` bleiben unverändert, in Pfaden auch der Backslash. Mit `\*`, `\_` bzw. `` \` `` lässt sich ein Zeichen wörtlich schreiben. Vor `*`, `_` oder `|` ist `\\` immer ein Backslash, auch am Wortanfang und in einem Pfad: `\\*` ergibt `\*`.
+Text in Backticks bleibt ganz wörtlich: `` `*nicht fett*` `` steht mit Sternen auf dem Beleg, ebenso ein Pfad wie `` `C:\Projekte\_alt\` ``. Steht der Bereich in einer Auszeichnung, bekommt er deren Stil, sein Inhalt bleibt wörtlich. Die Backticks gelten innerhalb einer Zeile und, wie die anderen Zeichen, nur an Wortgrenzen: ``Rock`n`Roll`` bleibt, wie getippt. Platzhalter wie `{jahr}` setzt Haben auch darin ein. Die Knöpfe **F**, **K** und **U** ändern am Inhalt nichts und setzen die Zeichen um den ganzen Bereich.
 HTML, Links und sonstige Markdown- oder Typst-Befehle werden nicht ausgeführt.
 
 Eine Liste braucht das Zeichen am Zeilenanfang und ein Leerzeichen dahinter; jede Zeile ist ein Punkt, eine Zeile ohne Zeichen beendet die Liste. Bricht ein Punkt um, steht die Folgezeile unter dem Text, die Nummern stehen rechtsbündig untereinander. Haben zeigt die getippte Nummer und zählt nicht um. Es gibt eine Ebene. Fett, kursiv und unterstrichen gehen auch über mehrere Punkte. Soll eine Zeile wie `1. Rate` oder `- 50,00 € Rabatt` keine Liste werden, schreib einen Backslash davor: `\1. Rate`, `\- 50,00 €`.

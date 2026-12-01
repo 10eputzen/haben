@@ -219,6 +219,13 @@ describe("Ausgerichtete Werte in der eigenen Fußzeile (#2047)", () => {
     expect(customFooter([column], company, alignment)).toEqual([["Büro | Werkstatt", "Name: Studio | Nord", "Studio | Nord", "Pfad \\| Text"]]);
   });
 
+  it("liest einen Strich in Backticks als Text, nicht als Trenner (#2102)", () => {
+    const rows = customFooterRows(["`a|b` | {email}\nCode: | `x|y`"], values, alignment)[0]!;
+    expect(rows[0]!.label).toEqual([{ text: "a|b", bold: false, italic: false, underline: false }]);
+    expect(rows[1]!.runs).toEqual([{ text: "x|y", bold: false, italic: false, underline: false }]);
+    expect(customFooter(["`\\|` | {email}"], values, alignment)).toEqual([[`\\| ${values.email}`]]);
+  });
+
   it("lässt fehlende Werte weg, behält Leerzeilen und ergänzt die fehlende Steuernummer", () => {
     const company = { ...values, ustid: "" };
     const columns = ["Firma: | {firma}\nTelefon: | {telefon}\n\nE-Mail: | {email}", "USt-IdNr.: | {ustid}"];

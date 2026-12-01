@@ -1,5 +1,5 @@
 import type { LegalInfo } from "./geschaeftsbrief.ts";
-import { type FormattedTextRun, parseTextFormatting } from "./text-format.ts";
+import { type FormattedTextRun, literalSpans, parseTextFormatting } from "./text-format.ts";
 
 /** Eigene Fußzeile der Belege (#113): Spalten als Text mit Platzhaltern und Auszeichnungen, gleich für PDF und Vorschau */
 
@@ -165,7 +165,9 @@ export function flattenFooterLine({ runs, label }: FooterLine): FormattedTextRun
 /** Erst lesen, dann in Zeilen teilen: Wie in den Belegtexten gilt eine Auszeichnung auch über mehrere Zeilen. */
 function columnLines(text: string, alignValues: boolean): FormattedTextRun[][] {
   const lines: FormattedTextRun[][] = [[]];
-  for (const run of alignValues ? parseTextFormatting(protectEscapedPipes(text), { separator: VALUE_SEPARATOR }) : parseTextFormatting(text)) {
+  for (const run of alignValues
+    ? parseTextFormatting(protectEscapedPipes(text), { separator: VALUE_SEPARATOR, literalSeparator: ESCAPED_PIPE })
+    : parseTextFormatting(text)) {
     run.text.split("\n").forEach((piece, index) => {
       if (index > 0) lines.push([]);
       lines[lines.length - 1]!.push({ ...run, text: piece });
@@ -185,11 +187,22 @@ function sliceRuns(line: readonly FormattedTextRun[], start: number, end = Infin
 
 /** Trennt Beschriftung und Wert, wenn die Werte bündig stehen */
 const VALUE_SEPARATOR = "|";
-/** Platzhalter für `\|` zwischen Lesen der Auszeichnung und Trennen; ein Zeichen aus dem privaten Bereich, das niemand tippt */
+/** Platzhalter für `\|` und für einen Strich in Backticks (#2102) zwischen Lesen der Auszeichnung und Trennen; ein Zeichen aus dem privaten Bereich, das niemand tippt */
 const ESCAPED_PIPE = "\uE000";
 
-/** `\|` ist der Strich als Text, wie `\*` der Stern; vor dem Lesen der Auszeichnung geschützt, die einen Rückstrich davor als Pfad behielte */
-const protectEscapedPipes = (text: string): string => text.replaceAll("\\|", ESCAPED_PIPE);
+/**
+ * `\|` ist der Strich als Text, wie `\*` der Stern; vor dem Lesen der Auszeichnung geschützt, die einen Rückstrich davor
+ * als Pfad behielte. In Backticks bleibt `\|` wörtlich (#2102), dort setzt parseTextFormatting den Strich selbst als Text.
+ */
+function protectEscapedPipes(text: string): string {
+  let protectedText = "";
+  let from = 0;
+  for (const [start, end] of literalSpans(text, { separator: VALUE_SEPARATOR })) {
+    protectedText += text.slice(from, start).replaceAll("\\|", ESCAPED_PIPE) + text.slice(start, end);
+    from = end;
+  }
+  return protectedText + text.slice(from).replaceAll("\\|", ESCAPED_PIPE);
+}
 
 const restorePipes = (runs: readonly FormattedTextRun[]): FormattedTextRun[] => runs.map((run) => ({ ...run, text: run.text.replaceAll(ESCAPED_PIPE, "|") }));
 
