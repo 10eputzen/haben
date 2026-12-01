@@ -54,6 +54,7 @@ export { allocate, allocateExchangeDifferenceIn, allocateIn, allocateSplit, allo
 export { gemeldeteVoranmeldungen, reverseAllocation, reverseAllocationIn } from "./allocation-reversal.ts";
 export { allocateWithRest, restSchema } from "./allocation-rest.ts";
 export { listWriteOffs, reverseWriteOff, writeOff, writeOffSchema } from "./write-offs.ts";
+export { ausbuchbarerRest } from "./ausbuchbarer-rest.ts";
 export { allocateFeesToDocument, feesSchema } from "./sammelzuordnung.ts";
 export { allocatePaymentWithFee, zahlungMitGebuehrSchema } from "./zahlung-gebuehr.ts";
 export { documentBankAllocations } from "./document-allocations.ts";

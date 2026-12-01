@@ -58,10 +58,12 @@ describe("Rest einer Zahlung mit offener Korrektur (#1398)", () => {
     expect(angebot.feeRest).toBe(0);
   });
 
-  it("bleibt bei Skonto und Forderungsausfall, wenn der Rest nicht zur Korrektur passt", () => {
+  it("bietet bei einer offenen Korrektur, die den Rest nicht ausgleicht, keinen Rest als Skonto oder Forderungsausfall an (#2136)", () => {
+    // Bis #2136 stand hier Skonto und Forderungsausfall über den ganzen Rest von 29,00 €. Ausbuchen lässt sich aber nur der
+    // Stand nach der Korrektur (5,20 €); den ganzen Rest weist der Server ab. Die Gebühr eines Dienstleisters bleibt.
     const angebot = restAngebot(rechnung([korrektur]), zahlung(9000));
     expect(angebot.korrektur).toBeUndefined();
-    expect(angebot.restKinds).toEqual(["skonto", "forderungsausfall"]);
+    expect(angebot.restKinds).toEqual([]);
     expect(angebot.feeRest).toBe(-2900);
   });
 

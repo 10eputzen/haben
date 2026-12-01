@@ -139,8 +139,10 @@ export function restAngebot(target: Posten | undefined, tx: Detail["transaction"
   const feeRest = target && !korrektur && target.type !== "ustva" && tx.amount > 0 && target.open > tx.open ? tx.open - target.open : 0;
   // Zahlung unter dem offenen Betrag: Rest ausbuchen (Skonto, Forderungsausfall) statt als Teilzahlung stehen lassen
   const rest = target && Math.sign(target.open) === Math.sign(tx.open) && Math.abs(target.open) > Math.abs(tx.open) ? target.open - tx.open : 0;
+  // Mit offener Korrektur, die den Rest nicht ausgleicht, auch kein Rest als Skonto oder Forderungsausfall: Ausbuchen lässt sich
+  // nur der Stand nach der Korrektur, den ganzen Rest weist der Server ab (#2136)
   const restKinds: RestArt[] =
-    rest === 0 || korrektur
+    rest === 0 || korrektur || (target?.type === "invoice" && (target.openCorrections?.length ?? 0) > 0)
       ? []
       : target?.type === "invoice" && tx.amount > 0
         ? ["skonto", "forderungsausfall"]

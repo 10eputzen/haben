@@ -11,7 +11,7 @@ import {
 import { createServerFn } from "@tanstack/react-start";
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
-import { invoicePaymentList, listAccounts, listWriteOffs } from "../modules/bank/index.ts";
+import { ausbuchbarerRest, invoicePaymentList, listAccounts, listWriteOffs } from "../modules/bank/index.ts";
 import { buchungenZu } from "../modules/buchhaltung/index.ts";
 import { kleinunternehmerStand, openPositions, umsatzImMonat } from "../modules/auswertungen/index.ts";
 import { deliverSoon, deliveryForInvoice } from "../modules/ablage/index.ts";
@@ -222,6 +222,8 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
           }
         : null,
       writeOffs: result.invoice.status === "final" ? await listWriteOffs({ invoiceId: data }) : [],
+      /** Höchstens ausbuchbar: offen, gemindert um offene Korrekturen (#2136), wie es das Ausbuchen auf dem Server prüft */
+      ausbuchbar: (listed?.open ?? 0) > 0 ? (await ausbuchbarerRest(data)).rest : 0,
       /** Zahlungen über die Bank und bar im Kassenbuch */
       payments: result.invoice.status === "final" ? await invoicePaymentList(data) : [],
       /** Leistungen, aus denen die Rechnung entstanden ist (Nachweis); die Steuerberatung sieht sie nicht, wie die Seite Leistungen */

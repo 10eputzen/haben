@@ -147,7 +147,7 @@ export {
   type InvoiceSettlementInput,
   type SettlementCandidate,
 } from "./verrechnung.ts";
-export { mixeNachVerrechnungen, mixNachKorrekturen, mixNachVerrechnungen } from "./verrechnung-steuermix.ts";
+export { mixeNachVerrechnungen, mixNachKorrekturen, mixNachVerrechnungen, verrechnetJeGegenrechnung, verrechnungsZeilen } from "./verrechnung-steuermix.ts";
 export { NumberFormatError, saveNumberFormats, type NumberFormats } from "./number-formats.ts";
 
 export { documentPaymentList, invoicePaymentList, type InvoicePayment } from "./invoice-payment-history.ts";

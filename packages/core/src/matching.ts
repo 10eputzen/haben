@@ -188,7 +188,9 @@ function betragsPunkte(tx: MatchTransaction, item: OpenItem) {
   const foreign = item.currency !== undefined && item.currency !== "EUR";
   const nearRate = foreign && !exact && Math.abs(tx.amount - item.open) <= Math.abs(item.open) * EXCHANGE_TOLERANCE;
   const korrektur = exact ? undefined : zahlungMitKorrektur(tx, item);
-  const skonto = exact || korrektur ? undefined : skontoTaken(tx, item);
+  // Skonto auf den Betrag der Rechnung nur ohne offene Korrektur: Ausbuchen lässt sich nur der Stand nach der Korrektur, den
+  // Rest als Skonto wiese der Server ab (#2136); Skonto nach der Korrektur erkennt zahlungMitKorrektur
+  const skonto = exact || korrektur || item.openCorrections?.length ? undefined : skontoTaken(tx, item);
   if (exact) {
     score += 50;
     reasons.push("Betrag stimmt exakt");
