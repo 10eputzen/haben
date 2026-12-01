@@ -128,6 +128,20 @@ Haben archiviert alle Bankumsätze aus sevDesk (`GET /CheckAccountTransaction`),
 
 Der Jahresexport enthält sie unter `lexoffice/bankumsaetze.csv`, nach Buchungstag, mit Wertstellung und Gebühr, ohne die Tage, die Haben selbst führt: Deckt der Zeitraum eines Kontoauszugs oder Abrufs in Haben für das Konto mit derselben IBAN einen Tag ab, steht dieser Tag nur unter `bank/` aus Haben. Den letzten Tag eines Abrufs zählt Haben nur, wenn der Abruf nach diesem Tag lief. Ein einzelner Umsatz ohne Zeitraum reicht dafür nicht; im Zweifel bleibt der Umsatz aus sevDesk im Archiv, denn ein fehlender wiegt schwerer als ein doppelter. PayPal hat keine IBAN; dort gilt das nur, wenn es in sevDesk und in Haben genau ein PayPal-Konto gibt. Kasse und Konten ohne IBAN bleiben ganz aus sevDesk. Den Buchungstag liest Haben aus `entryDate`, die Wertstellung aus `valueDate`; die OpenAPI beschreibt beide Felder widersprüchlich, im Konto lag `entryDate` ein bis vier Tage nach `valueDate`.
 
+### Anfangsbestand der Bankkonten
+
+Zu jedem Bankkonto in Haben, das zu einem Zahlungskonto in sevDesk passt (gleiche IBAN, bei PayPal das PayPal-Konto), zeigt der Abgleich unter **Anfangsbestand der Bankkonten** den Stand in sevDesk am [Stichtag](lexoffice.md#stichtag) und vergleicht ihn mit dem Stand, mit dem Haben das Konto führt: Anfangssaldo des ersten Kontoauszugs oder Abrufs plus die Umsätze bis zum Stichtag, ohne bestätigte Dubletten ([#472](https://github.com/Speicherstadt/haben/issues/472)). Gebucht wird nichts.
+
+Den Stand in sevDesk rechnet Haben aus den archivierten [Bankumsätzen](#bankumsätze). sevDesk rechnet ihn ebenso (`GET /CheckAccount/{id}/getBalanceAtDate` ist die Summe aller Umsätze, die sevDesk kennt, auch privater und offener); Haben ruft ihn je Konto am Tag des Abrufs ab und prüft daran das Archiv. Ein Kontostand der Bank ist das nur, wenn sevDesk alle Umsätze seit der Eröffnung des Kontos kennt.
+
+- **Passt:** Beide Stände sind gleich.
+- **Weicht ab:** Haben nennt den Unterschied. Prüfe den Kontoauszug zum Stichtag.
+- **Unsicher:** Haben nennt den Grund, etwa wenn der Kontostand der Bank in sevDesk von der Summe der Umsätze abweicht (sevDesk kennt frühe Umsätze nicht), dem Archiv Umsätze fehlen, das Konto in Fremdwährung geführt ist, Haben zum Stichtag keinen Anfangssaldo hat oder den Kontoauszügen in Haben bis zum Stichtag Zeit fehlt.
+
+**Bestätigen** übernimmt den Stand aus sevDesk, **Betrag festlegen** den vom Kontoauszug. Ein Konto in Fremdwährung lässt sich nur festlegen, in Euro zum Stichtag. Beides ist ein Nachtrag im Änderungsprotokoll; eine spätere Entscheidung ersetzt die frühere.
+
+Bei GmbH und UG steht der bestätigte oder festgelegte Anfangsbestand danach in der [Eröffnungsbuchung](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug) zum Tag nach dem Stichtag als Vorschlag: Banken auf das Bankkonto (SKR03 1200, SKR04 1800), Zahlungsdienstleister auf ihr Verrechnungskonto, gegen 9000 Saldenvorträge; private Konten nicht, ihr Geld gehört nicht der Gesellschaft. **In die Buchung übernehmen** ergänzt das Formular, schon getippte Zeilen bleiben; steht ein vorgeschlagenes Bankkonto schon von Hand darin, übernimmt Haben nichts und nennt das Konto. Heben sich die Bestände auf, fehlt die Zeile auf 9000; gebucht wird erst mit **Buchen**. Konten ohne Entscheidung nennt der Vorschlag, statt sie zu übernehmen; ebenso Konten, deren Bestand zu einem anderen Stichtag bestätigt ist als dem der Eröffnung (bestätigt zum X, Eröffnung zum Y). Steht zu dem Tag schon eine Eröffnung, etwa aus dem DATEV-Stapel, entfällt der Vorschlag.
+
 ## Dateistand
 
 Fehlt einem Beleg eine Datei, hält Haben fest, warum. Fortschritt, Belegliste, Belegansicht, Abgleich und Jahresexport zeigen den Stand ([#345](https://github.com/Speicherstadt/haben/issues/345)):

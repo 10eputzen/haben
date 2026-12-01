@@ -14,6 +14,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
 import { DatevEroeffnung } from "../../../components/DatevEroeffnung.tsx";
+import { SevdeskEroeffnung } from "../../../components/SevdeskEroeffnung.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../lib/use-action.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
@@ -22,7 +23,7 @@ import styles from "../../../styles/auswertungen.css?url";
 import { Field } from "../../../components/Field.tsx";
 import { Optionsfelder } from "../../../components/Optionsfelder.tsx";
 import { buchungsdatumFehler } from "./-buchungsdatum.ts";
-import { BuchungsZeile, emptyRow, type Row, SCHLUESSEL_NAME } from "./-buchungs-zeile.tsx";
+import { BuchungsZeile, SCHLUESSEL_NAME, sevdeskEroeffnungZeilen, useZeilen } from "./-buchungs-zeile.tsx";
 import { buchungsFehler, buchungsMeldungen, zellenSchluessel } from "./-buchungs-pruefung.ts";
 
 export const Route = createFileRoute("/_app/buchungen/neu")({
@@ -53,6 +54,18 @@ function ManualEntryPage() {
 
 export type Data = Awaited<ReturnType<typeof getManualEntryForm>>;
 
+/** Bankbestände aus sevDesk ins Formular; gibt die Konten zurück, die schon von Hand dastehen (dann ohne Übernahme) */
+function takeOverBankBalances(
+  eroeffnung: Data["sevdeskEroeffnung"],
+  uebernehmen: ReturnType<typeof useZeilen>["uebernehmen"],
+  danach: (datum: string) => void,
+): string[] {
+  if (!eroeffnung) return [];
+  const doppelt = uebernehmen((firstKey) => sevdeskEroeffnungZeilen(eroeffnung.zeilen, firstKey));
+  if (doppelt.length === 0) danach(eroeffnung.datum);
+  return doppelt;
+}
+
 function ManualEntryForm({ data }: { data: Data }) {
   const navigate = useNavigate();
   const create = useServerFn(createManualEntryFn);
@@ -60,8 +73,7 @@ function ManualEntryForm({ data }: { data: Data }) {
   const [kind, setKind] = useState<ManualKind>("umbuchung");
   const [date, setDate] = useState(data.today);
   const [description, setDescription] = useState("");
-  const [rows, setRows] = useState<Row[]>([emptyRow(1), emptyRow(2)]);
-  const [nextKey, setNextKey] = useState(3);
+  const { rows, update, addRow, entfernen, uebernehmen } = useZeilen();
 
   const gmbh = isKapitalgesellschaft(data.rechtsform);
   // Steuerschlüssel gibt es für Umbuchungen, nicht als Kleinunternehmer (§ 19 Abs. 1 UStG)
@@ -96,11 +108,11 @@ function ManualEntryForm({ data }: { data: Data }) {
   const [versucht, setVersucht] = useState(false);
   const liste = versucht ? buchung : manualFindingTexts(findings);
 
-  const update = (key: number, patch: Partial<Row>) => setRows((current) => current.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-  function addRow() {
-    setRows((current) => [...current, emptyRow(nextKey)]);
-    setNextKey((k) => k + 1);
-  }
+  const uebernehmeSevdesk = () =>
+    takeOverBankBalances(data.sevdeskEroeffnung, uebernehmen, (datum) => {
+      setDate(datum);
+      if (!description.trim()) setDescription("Eröffnung Bankbestände");
+    });
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -171,7 +183,7 @@ function ManualEntryForm({ data }: { data: Data }) {
                 fehlerId={buchungFehlt && index === 0 ? buchungsFehlerId : null}
                 entfernbar={rows.length > 2}
                 update={update}
-                entfernen={() => setRows((current) => current.filter((x) => x.key !== r.key))}
+                entfernen={() => entfernen(r.key)}
               />
             ))}
           </tbody>
@@ -239,6 +251,7 @@ function ManualEntryForm({ data }: { data: Data }) {
         <NoticeBanner notice={notice} />
       </form>
       {kind === "eroeffnung" && data.datevEroeffnung && <DatevEroeffnung data={data.datevEroeffnung} />}
+      {kind === "eroeffnung" && data.sevdeskEroeffnung && <SevdeskEroeffnung data={data.sevdeskEroeffnung} onUebernehmen={uebernehmeSevdesk} />}
     </>
   );
 }
