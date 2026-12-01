@@ -14,6 +14,7 @@ import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { type Asset, AssetUserError, canBookYear, kleinunternehmerInYear, yearPlan } from "./assets.ts";
 import { stapelOpeningCovering } from "./eroeffnung.ts";
+import { iabHerabsetzungen } from "./iab.ts";
 import { openBooks, post } from "./ledger.ts";
 
 /*
@@ -25,15 +26,23 @@ type Books = Awaited<ReturnType<typeof openBooks>>;
 type YearPlan = ReturnType<typeof yearPlan>;
 
 /** Was im Jahr zu buchen ist; fehlen frühere Jahre, bricht es mit ihrer Liste ab */
-function todoOfYear(assets: Asset[], done: Set<string>, year: number, kleinunternehmer: Awaited<ReturnType<typeof kleinunternehmerInYear>>, tax: boolean) {
+function todoOfYear(
+  assets: Asset[],
+  done: Set<string>,
+  year: number,
+  kleinunternehmer: Awaited<ReturnType<typeof kleinunternehmerInYear>>,
+  tax: boolean,
+  minderungen: Map<string, number>,
+) {
   const missing: string[] = [];
   const todo: { asset: Asset; plan: YearPlan }[] = [];
   for (const asset of assets) {
+    const minderung = minderungen.get(asset.id) ?? 0;
     const start = Number((asset.openingDate ?? asset.acquisitionDate).slice(0, 4));
     const earlier: number[] = [];
-    for (let y = start; y < year; y++) if (yearPlan(asset, y, undefined, tax).hasWork && !done.has(`${asset.id}|${y}`)) earlier.push(y);
+    for (let y = start; y < year; y++) if (yearPlan(asset, y, undefined, tax, minderung).hasWork && !done.has(`${asset.id}|${y}`)) earlier.push(y);
     if (earlier.length > 0) missing.push(`${asset.name} (${earlier.join(", ")})`);
-    const plan = yearPlan(asset, year, kleinunternehmer, tax);
+    const plan = yearPlan(asset, year, kleinunternehmer, tax, minderung);
     if (plan.hasWork && !done.has(`${asset.id}|${year}`)) todo.push({ asset, plan });
   }
   if (missing.length > 0) throw new AssetUserError(`Zuerst die AfA früherer Jahre buchen: ${missing.join("; ")}.`);
@@ -62,13 +71,15 @@ async function bookOpening(tx: Tx, books: Books, asset: Asset): Promise<void> {
   await tx.update(schema.assets).set({ openingEntryId }).where(eq(schema.assets.id, asset.id));
 }
 
-/** AfA und Abgang eines Jahres als eine Buchung; null, wenn beides 0 ist */
-async function bookDepreciationRow(tx: Tx, books: Books, asset: Asset, row: ScheduleYear, year: number): Promise<string | null> {
+function abschreibungsZeilen(books: Books, asset: Asset, row: ScheduleYear, year: number, minderung: number): PostingLine[] {
   const special = row.specialDepreciation ?? 0;
-  if (row.depreciation === 0 && row.disposal === 0 && special === 0) return null;
   const kr = books.kontenrahmen;
   const disposalInYear = asset.disposalDate && Number(asset.disposalDate.slice(0, 4)) === year;
   const lines: PostingLine[] = [];
+  if (minderung > 0) {
+    const konto = ASSET_ACCOUNTS[kr][asset.kind === "kfz" ? "iabHerabsetzungKfz" : "iabHerabsetzung"];
+    lines.push({ account: konto, debit: minderung, credit: 0, taxCode: null }, { account: asset.account, debit: 0, credit: minderung, taxCode: null });
+  }
   if (row.depreciation !== 0) {
     lines.push(
       { account: depreciationAccount(asset.kind, asset.method, kr), debit: row.depreciation, credit: 0, taxCode: null },
@@ -85,6 +96,15 @@ async function bookDepreciationRow(tx: Tx, books: Books, asset: Asset, row: Sche
     const konto = restbuchwertKonto(kr, disposalInYear ? asset.disposalWithdrawal : null, row.disposal);
     lines.push({ account: konto, debit: row.disposal, credit: 0, taxCode: null }, { account: asset.account, debit: 0, credit: row.disposal, taxCode: null });
   }
+  return lines;
+}
+
+/** AfA und Abgang eines Jahres als eine Buchung; null, wenn beides 0 ist */
+async function bookDepreciationRow(tx: Tx, books: Books, asset: Asset, row: ScheduleYear, year: number, minderung: number): Promise<string | null> {
+  const special = row.specialDepreciation ?? 0;
+  if (row.depreciation === 0 && row.disposal === 0 && special === 0 && minderung === 0) return null;
+  const disposalInYear = asset.disposalDate && Number(asset.disposalDate.slice(0, 4)) === year;
+  const lines = abschreibungsZeilen(books, asset, row, year, minderung);
   return post(tx, books, {
     date: disposalInYear ? asset.disposalDate! : `${year}-12-31`,
     description: `AfA ${year} · ${asset.name}${row.disposal ? " (Abgang)" : ""}`,
@@ -122,7 +142,7 @@ async function bookWithdrawal(tx: Tx, books: Books, asset: Asset, withdrawal: No
 async function bookAssetYear(tx: Tx, books: Books, asset: Asset, plan: YearPlan, year: number): Promise<void> {
   const row: ScheduleYear = plan.row ?? { year, opening: 0, addition: 0, depreciation: 0, disposal: 0, closing: 0 };
   await bookOpening(tx, books, asset);
-  let entryId = await bookDepreciationRow(tx, books, asset, row, year);
+  let entryId = await bookDepreciationRow(tx, books, asset, row, year, plan.minderung);
   if (plan.privateUse) {
     const useId = await bookPrivateUse(tx, books, asset, plan.privateUse, year);
     entryId ??= useId;
@@ -166,8 +186,62 @@ export async function bookDepreciation(actor: string, year: number, today: strin
       : [];
     const done = new Set(rows.map((r) => `${r.assetId}|${r.year}`));
     const kleinunternehmer = await kleinunternehmerInYear(year);
-    const todo = todoOfYear(assets, done, year, kleinunternehmer, !isKapitalgesellschaft(books.rechtsform));
+    const tax = !isKapitalgesellschaft(books.rechtsform);
+    const minderungen = tax
+      ? await iabHerabsetzungen(
+          assets.map((asset) => asset.id),
+          tx,
+        )
+      : new Map<string, number>();
+    const todo = todoOfYear(assets, done, year, kleinunternehmer, tax, minderungen);
     for (const { asset, plan } of todo) await bookAssetYear(tx, books, asset, plan, year);
     return { booked: todo.length };
   });
+}
+
+/** Festgeschriebene AfA bleibt erhalten. Die Differenz der beiden Pläne wird im jeweiligen Wirtschaftsjahr gebucht. */
+export async function bookIabKorrektur(tx: Tx, asset: Asset, vorher: number, nachher: number): Promise<void> {
+  const jahre = await tx
+    .select({ year: schema.assetDepreciations.year })
+    .from(schema.assetDepreciations)
+    .where(eq(schema.assetDepreciations.assetId, asset.id))
+    .orderBy(asc(schema.assetDepreciations.year));
+  if (jahre.length === 0 || vorher === nachher) return;
+  const books = await openBooks(tx);
+  for (const { year } of jahre) {
+    const kleinunternehmer = await kleinunternehmerInYear(year, tx);
+    const zeilen = (minderung: number) => {
+      const plan = yearPlan(asset, year, kleinunternehmer, true, minderung);
+      if (!plan.row) return [];
+      const afa = abschreibungsZeilen(books, asset, plan.row, year, plan.minderung);
+      const entnahme = plan.withdrawal ? entnahmePosting(plan.withdrawal.umsatz, plan.withdrawal.value, plan.row.disposal, books.kontenrahmen) : [];
+      return [...afa, ...entnahme];
+    };
+    const differenz = new Map<string, { zeile: PostingLine; betrag: number }>();
+    for (const [faktor, minderung] of [
+      [-1, vorher],
+      [1, nachher],
+    ] as const) {
+      for (const zeile of zeilen(minderung)) {
+        const key = JSON.stringify([zeile.account, zeile.taxCode]);
+        const betrag = (differenz.get(key)?.betrag ?? 0) + faktor * (zeile.debit - zeile.credit);
+        differenz.set(key, { zeile, betrag });
+      }
+    }
+    const lines = [...differenz.values()]
+      .filter(({ betrag }) => betrag !== 0)
+      .map(({ zeile, betrag }) => ({
+        ...zeile,
+        debit: Math.max(0, betrag),
+        credit: Math.max(0, -betrag),
+      }));
+    if (lines.length)
+      await post(tx, books, {
+        date: asset.disposalDate?.slice(0, 4) === String(year) ? asset.disposalDate : `${year}-12-31`,
+        description: `IAB-Rückabwicklung ${year} · ${asset.name}`,
+        sourceType: "asset",
+        sourceId: asset.id,
+        lines,
+      });
+  }
 }

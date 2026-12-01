@@ -766,6 +766,48 @@ describe.skipIf(!testDatabaseUrl)("Jahreserklärungen (Postgres)", () => {
     await expect(sql`update annual_submissions set ok = false`).rejects.toThrow();
   });
 
+  it("prüft eine IAB-Berichtigung erst nach einer erfolgreichen EÜR-Abgabe", async () => {
+    await year2025();
+    await assets.bookDepreciation(actor, 2025, TODAY);
+    const options = { kind: "validate" as const, today: TODAY, berichtigung: true };
+    const client = new EricGeprueftClient();
+    await expect(annual.submitAnnual(actor, "euer", 2025, client, options)).rejects.toThrow(/keine übermittelte/i);
+    const vorlage = (await annual.euerYear(2025)).figures;
+    const { iabErfassen, iabRestZuruecknehmen } = await import("../buchhaltung/iab.ts");
+    const abzug = await iabErfassen(actor, { jahr: 2025, art: "neu", betrag: 150_000, kosten: 300_000, gewinn: 100_000, bestandVollstaendig: true });
+    await sql`insert into annual_submissions (form, year, kind, ok, code, message, figures, request_xml, response_xml, server_response_xml, created_at)
+      values ('euer', 2025, 'send', true, 0, 'ok', ${JSON.stringify({ ...vorlage, iabAbzug: abzug.betrag })}, '', '', '', '2099-01-01')`;
+    await expect(annual.submitAnnual(actor, "euer", 2025, client, options)).rejects.toThrow(/keine IAB-Werte/i);
+    await iabRestZuruecknehmen(actor, abzug.id);
+    expect((await annual.submitAnnual(actor, "euer", 2025, client, options)).ok).toBe(true);
+    const [berichtigung] = await sql`select figures, corrects_id from annual_submissions where kind = 'validate' order by created_at desc limit 1`;
+    expect(berichtigung?.figures.iabAbzug ?? 0).toBe(0);
+    expect(berichtigung?.corrects_id).toBeTruthy();
+    expect((await annual.annualOverview(2025, TODAY)).euer.iabBerichtigung).toBe(true);
+    await sql`insert into elster_certificates (filename, ciphertext) values ('test.pfx', ${crypto.encrypt(new Uint8Array([1, 2, 3]))})`;
+    const lokalerClient = {
+      validate: client.validate.bind(client),
+      send: client.send.bind(client),
+      fetchPostfach: client.fetchPostfach.bind(client),
+      fetchBelege: client.fetchBelege.bind(client),
+    };
+    const senden = () =>
+      annual.submitAnnual(actor, "euer", 2025, lokalerClient, {
+        ...options,
+        kind: "send",
+        pin: "1234",
+        herstellerId: "12345",
+      });
+    expect((await senden()).ok).toBe(true);
+    await expect(senden()).rejects.toThrow(/keine IAB-Werte/i);
+    expect((await annual.annualOverview(2025, TODAY)).euer.iabBerichtigung).toBe(false);
+    const abgaben = await sql`select id, corrects_id from annual_submissions where kind = 'send' order by corrects_id nulls first`;
+    expect(abgaben).toHaveLength(2);
+    expect(abgaben[1]?.corrects_id).toBe(abgaben[0]?.id);
+    const { erklaerteAbweichungen } = await import("./erklaert-pruefen.ts");
+    expect((await erklaerteAbweichungen([2025])).filter((abweichung) => abweichung.form === "euer")).toEqual([]);
+  }, 30_000);
+
   it("Einkommensteuer: Gewinn aus der EÜR, gespeicherte Angaben und Zusammenveranlagung", async () => {
     const taxpayer = await import("../stammdaten/taxpayer.ts");
     const incomeTax = await import("./income-tax.ts");

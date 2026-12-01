@@ -355,6 +355,23 @@ const zm =
     });
 
 const faelle: [string, () => string][] = [
+  ...jahre.map((year): [string, () => string] => [
+    `Anlage EÜR ${year} IAB-Abzug, Hinzurechnungen und Herabsetzung`,
+    () =>
+      buildEuerXml({
+        ...envelope(year),
+        allgemein,
+        figures: {
+          kleinunternehmer: 10_000_000,
+          iabAbzug: 2_000_000,
+          iabHinzurechnungVorjahr: 1_500_000,
+          iabHinzurechnungVorZweiJahren: 20_000,
+          iabHinzurechnungVorDreiJahren: 30_000,
+          iabHerabsetzung: 500_000,
+        },
+        anlagen: [],
+      }),
+  ]),
   // Voranmeldung
   ["UStVA 2027 einfach (ERiC 45)", ustva(2027, { kz81: 100_000, kz86: 50_000, kz66: 1_745 })],
   ["UStVA 2027 alle Kennzahlen", ustva(2027, alleKennzahlen)],
@@ -810,6 +827,19 @@ describe.skipIf(!ericHome)("Echtes ERiC: Nachrichten lokal prüfen", () => {
       const meldungen = ericMeldungen(result.responseXml).filter((m) => !m.startsWith(VOR_ABLAUF));
       if (meldungen.length === 0 && result.code === ERIC_GLOBAL_PRUEF_FEHLER && ericMeldungen(result.responseXml).length > 0) return;
       expect(result.ok, `${result.code} ${result.message}\n${meldungen.join("\n")}`).toBe(true);
+    },
+    ericTestTimeout(60_000),
+  );
+
+  it(
+    "beanstandet die EÜR 2025, wenn eine IAB-Hinzurechnung im korrigierten Gewinn fehlt",
+    async () => {
+      const fall = faelle.find(([name]) => name.startsWith("Anlage EÜR 2025 IAB-Abzug"))!;
+      if (!vorhanden(fall[1])) return;
+      const xml = fall[1]().replace("<E6006801>90500,00</E6006801>", "<E6006801>75500,00</E6006801>");
+      const result = await client.validate(xml);
+      expect(result.ok).toBe(false);
+      expect(ericMeldungen(result.responseXml).join(" ")).toMatch(/korrigierte.*Gewinn/i);
     },
     ericTestTimeout(60_000),
   );

@@ -141,21 +141,22 @@ function SendenKarte({ form, data, blocked, sent }: { form: "kst" | "gewst"; dat
   const { busy, notice, setNotice, run } = useAction();
   const name = form === "kst" ? "Körperschaftsteuererklärung" : "Gewerbesteuererklärung";
   const kapg = data.kapg!;
+  const berichtigung = kapg[form].sent?.iabBerichtigung ?? false;
   return (
     <ElsterSubmit
       setup={data}
-      title={`${name} übermitteln`}
+      title={berichtigung ? `${name} berichtigen` : `${name} übermitteln`}
       ready={!blocked}
       busy={busy}
       notice={notice}
       lockedHint={
-        sent
+        sent && !berichtigung
           ? "Schon übermittelt. Eine Berichtigung geht über das ELSTER-Portal."
           : kapg.closed
             ? undefined
             : `Echt senden erst, wenn ${data.year} abgeschlossen ist.`
       }
-      confirmTitle={`${name} ${data.year} verbindlich senden?`}
+      confirmTitle={berichtigung ? `Berichtigung für ${data.year} verbindlich senden?` : `${name} ${data.year} verbindlich senden?`}
       confirmFacts={[
         { label: "Steuerart", value: name },
         { label: "Zeitraum", value: String(data.year) },
@@ -164,7 +165,7 @@ function SendenKarte({ form, data, blocked, sent }: { form: "kst" | "gewst"; dat
       footer="„Nur prüfen“ lässt ERiC die Erklärung gegen die Vorgaben des Jahres prüfen, ohne zu senden. Die PIN wird nicht gespeichert."
       onSubmit={(kind, pin) =>
         run(async () => {
-          const result = await submit({ data: { form, year: data.year, kind, pin } });
+          const result = await submit({ data: { form, year: data.year, kind, pin, berichtigung } });
           setNotice(elsterNotice(kind, result, "Übermittelt."));
           await router.invalidate();
         })

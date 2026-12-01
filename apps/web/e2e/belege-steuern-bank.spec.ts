@@ -47,6 +47,45 @@ test.afterAll(async () => {
 
 const go = (path: string) => gehe(page, path);
 
+test("IAB erfassen, einer Anlage zuordnen und wieder freigeben (#1913)", async () => {
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    await sql`insert into assets (name, kind, method, account, acquisition_date, cost, useful_life_months)
+      values ('IAB-Testmaschine', 'sonstiges', 'linear', '0490', ${`${YEAR}-01-01`}, 3000000, 120)`;
+  } finally {
+    await sql.end();
+  }
+  await go("/anlagen");
+  const iab = page.getByRole("region", { name: "Investitionsabzugsbeträge" });
+  await iab.getByText("IAB erfassen", { exact: true }).click();
+  await iab.getByLabel("Erfassung").selectOption("altbestand");
+  await iab.getByLabel("Abzugsjahr").fill(String(YEAR - 1));
+  await iab.getByLabel("Offener Altbestand in Euro").fill("20.000,00");
+  await iab.getByRole("button", { name: "IAB speichern" }).click();
+  await expect(iab.getByText("Offen: 20.000,00 €")).toBeVisible();
+
+  await iab.getByText("IAB einer Anlage zuordnen", { exact: true }).click();
+  await iab.getByLabel("Investitionsabzugsbetrag", { exact: true }).selectOption({ label: `${YEAR - 1} · offen 20.000,00\u00a0€` });
+  await iab.getByLabel("Anlage", { exact: true }).selectOption({ label: "IAB-Testmaschine" });
+  await iab.getByLabel("Hinzurechnung in Euro").fill("15.000,00");
+  await iab.getByLabel("Optionale Herabsetzung in Euro").fill("15.000,00");
+  await iab.getByRole("checkbox", { name: /Das bewegliche/ }).check();
+  await iab.getByRole("button", { name: "IAB zuordnen" }).click();
+  await expect(iab.getByText("Offen: 5.000,00 €")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Anlagen", exact: true }).getByText("IAB-Testmaschine")).toBeVisible();
+
+  await iab.getByRole("button", { name: "Zuordnung zurücknehmen" }).click();
+  await expect(iab.getByText("Offen: 20.000,00 €")).toBeVisible();
+  await iab.getByRole("button", { name: "Rest zurücknehmen" }).click();
+  await expect(iab.getByText(`Korrektur für ${YEAR - 1}: 20.000,00 €`)).toBeVisible();
+  const aufraeumen = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    await aufraeumen`delete from assets where name = 'IAB-Testmaschine'`;
+  } finally {
+    await aufraeumen.end();
+  }
+});
+
 test("Fremdwährung: Kurs von Hand mit der Monatsauswahl, fehlende Angaben stehen am Feld (#928)", async () => {
   await go("/einstellungen?bereich=waehrung");
   const form = page.getByRole("form", { name: "Kurs von Hand" });

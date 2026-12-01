@@ -16,6 +16,7 @@ const euer = { einnahmen: 609280, ausgaben: 100000, gewinn: 509280, erklaert: {}
 const euerRows = {
   einnahmen: [{ key: "steuerpflichtig", label: "Umsatzsteuerpflichtige Betriebseinnahmen", kz: "E6000401", amount: 512000 }],
   ausgaben: [],
+  korrekturen: [],
   privat: [{ key: "entnahmen", label: "Entnahmen", kz: "E6006601", amount: 0 }],
 };
 const data = { ust, euer, euerRows, versteuerung: "soll", rechtsform: "einzelunternehmen" } as unknown as Data;
@@ -96,6 +97,13 @@ describe("UstTabelle", () => {
 });
 
 describe("EuerTabelle", () => {
+  it("zeigt den IAB-Abzug mit Minus vor dem Gewinn", () => {
+    const korrekturen = [{ key: "iabAbzug", label: "Investitionsabzugsbetrag", kz: "E6004804", amount: 200_000 }] as const;
+    const mitIab = { ...data, euerRows: { ...data.euerRows, korrekturen: [...korrekturen] } };
+    const { davor } = teile(renderToStaticMarkup(createElement(EuerTabelle, { data: mitIab })));
+    expect(zeile(davor, "Investitionsabzugsbetrag")).toContain("-2.000,00");
+  });
+
   it("zeigt Summen und Gewinn offen, Zeilen mit Feldkennung in der Gruppe", () => {
     const { davor, gruppe } = teile(html(EuerTabelle));
     expect(zeile(davor, "Summe Betriebseinnahmen")).toContain("6.092,80");

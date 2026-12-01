@@ -167,8 +167,8 @@ export function History({ data }: { data: Data }) {
           <div key={entry.id} className="history-row">
             <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               <span style={{ fontWeight: 500 }}>
-                {FORM_LABEL[entry.form]} · {ELSTER_KIND_LABEL[entry.kind]}{" "}
-                <OutcomeStatus ok={entry.ok}>{entry.ok ? "OK" : `Fehler ${entry.code}`}</OutcomeStatus>
+                {FORM_LABEL[entry.form]} · {entry.correctsId ? "Berichtigung · " : ""}
+                {ELSTER_KIND_LABEL[entry.kind]} <OutcomeStatus ok={entry.ok}>{entry.ok ? "OK" : `Fehler ${entry.code}`}</OutcomeStatus>
               </span>
               <span className="small muted" style={{ overflowWrap: "anywhere" }}>
                 {formatDateTime(entry.createdAt)}

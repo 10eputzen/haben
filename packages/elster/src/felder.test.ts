@@ -159,3 +159,30 @@ describe("Sonder-AfA in EÜR und AVEÜR", () => {
     }
   });
 });
+
+it("ordnet IAB-Betraege der Gewinnkorrektur und Herabsetzung der AfA zu", () => {
+  const xml = buildEuerXml({
+    ...base,
+    allgemein: { artDesBetriebs: "IT", einkunftsart: "gewerbe" },
+    figures: {
+      kleinunternehmer: 10_000_000,
+      iabAbzug: 2_000_000,
+      iabHinzurechnungVorjahr: 1_500_000,
+      iabHinzurechnungVorZweiJahren: 20_000,
+      iabHinzurechnungVorDreiJahren: 30_000,
+      iabHerabsetzung: 500_000,
+    },
+    anlagen: [],
+  });
+  const felder = Object.fromEntries(elsterFelder(xml).map((feld) => [feld.kennung, feld.wert]));
+  expect(felder).toMatchObject({
+    E6003102: "5000,00",
+    E6004804: "20000,00",
+    E6007502: "15000,00",
+    E6007402: "200,00",
+    E6007302: "300,00",
+    E6005301: "5000,00",
+    E6006801: "90500,00",
+    E6007202: "90500,00",
+  });
+});

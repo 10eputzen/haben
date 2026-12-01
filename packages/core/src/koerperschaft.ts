@@ -1,3 +1,4 @@
+import { iabGewinnkorrektur, type IabGewinnbetraege } from "./iab.ts";
 import type { BasisPoints, Cents, Prozent } from "./money.ts";
 import { EXPENSE_CATEGORIES, type Kontenrahmen } from "./posting.ts";
 import { nichtAbziehbareNebenleistungen } from "./steuerzahlung.ts";
@@ -231,6 +232,8 @@ export function kapgSteuern(
   salden: readonly { account: string; saldo: Cents }[],
   jahresergebnis: Cents,
   angaben: KapgSteuerAngaben,
+  iab: IabGewinnbetraege = {},
+  steuerlicheAnlagenkorrektur: Cents = 0,
 ): KapgSteuern {
   const saldo = new Map<string, Cents>();
   for (const s of salden) saldo.set(s.account, (saldo.get(s.account) ?? 0) + s.saldo);
@@ -256,7 +259,7 @@ export function kapgSteuern(
       betrag: Math.round((bewirtung * BEWIRTUNG_NICHT_ABZIEHBAR) / 10_000),
     },
   ].filter((z) => z.betrag !== 0);
-  const einkommen = jahresergebnis + hinzurechnungen.reduce((sum, z) => sum + z.betrag, 0);
+  const einkommen = jahresergebnis + steuerlicheAnlagenkorrektur + iabGewinnkorrektur(iab) + hinzurechnungen.reduce((sum, z) => sum + z.betrag, 0);
 
   const verlustabzugKst = verlustabzug(einkommen, angaben.verlustvortragKst, verlustQuoteKst(year));
   // Den Rücktrag gibt es bei der Gewerbesteuer nicht (§ 10a GewStG)

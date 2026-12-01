@@ -28,6 +28,7 @@ export interface EbilanzData {
   issues: { tone: "fehler" | "hinweis"; text: string }[];
   history: EbilanzEntry[];
   sent: EbilanzEntry | null;
+  iabBerichtigung?: boolean;
   /** Außerhalb von Haben übermittelt (#2174), sonst null */
   vermerk: AbschlussVermerkStand | null;
 }
@@ -41,11 +42,12 @@ export function Ebilanz({ year, today, ebilanz, setup, closed }: { year: number;
   const submit = useServerFn(submitEbilanzFn);
   const { busy, notice, setNotice, run } = useAction();
   const blocking = ebilanz.issues.some((i) => i.tone === "fehler");
-  const lockedHint = ebilanz.sent
-    ? "Schon übermittelt. Eine berichtigte E-Bilanz geht über die Steuerberatung oder das ELSTER-Portal."
-    : closed
-      ? undefined
-      : `Echt senden lässt sich die E-Bilanz erst, wenn ${year} abgeschlossen ist.`;
+  const lockedHint =
+    ebilanz.sent && !ebilanz.iabBerichtigung
+      ? "Schon übermittelt. Eine berichtigte E-Bilanz geht über die Steuerberatung oder das ELSTER-Portal."
+      : closed
+        ? undefined
+        : `Echt senden lässt sich die E-Bilanz erst, wenn ${year} abgeschlossen ist.`;
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 24, alignItems: "start" }}>
@@ -71,12 +73,12 @@ export function Ebilanz({ year, today, ebilanz, setup, closed }: { year: number;
         {!ebilanz.vermerk && (
           <ElsterSubmit
             setup={setup}
-            title="E-Bilanz übermitteln"
+            title={ebilanz.iabBerichtigung ? "E-Bilanz berichtigen" : "E-Bilanz übermitteln"}
             ready={!blocking}
             busy={busy}
             notice={notice}
             lockedHint={lockedHint}
-            confirmTitle={`E-Bilanz ${year} verbindlich senden?`}
+            confirmTitle={ebilanz.iabBerichtigung ? `Berichtigte E-Bilanz ${year} verbindlich senden?` : `E-Bilanz ${year} verbindlich senden?`}
             confirmFacts={[
               { label: "Meldung", value: "E-Bilanz" },
               { label: "Zeitraum", value: String(year) },
@@ -85,7 +87,7 @@ export function Ebilanz({ year, today, ebilanz, setup, closed }: { year: number;
             footer="„Nur prüfen“ lässt ERiC die E-Bilanz gegen die Taxonomie und die Plausibilitätsregeln prüfen, ohne zu senden. Die PIN wird nicht gespeichert."
             onSubmit={(kind, pin) =>
               run(async () => {
-                const result = await submit({ data: { year, kind, pin } });
+                const result = await submit({ data: { year, kind, pin, berichtigung: ebilanz.iabBerichtigung } });
                 setNotice(elsterNotice(kind, result, "Übermittelt."));
                 await router.invalidate();
               })

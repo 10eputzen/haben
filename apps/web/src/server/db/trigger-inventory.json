@@ -1338,6 +1338,34 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.iab_abzuege",
+      "name": "iab_abzuege_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER iab_abzuege_audit AFTER INSERT OR DELETE OR UPDATE ON public.iab_abzuege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.iab_abzuege",
+      "name": "iab_abzuege_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER iab_abzuege_no_truncate BEFORE TRUNCATE ON public.iab_abzuege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
+      "table": "public.iab_zuordnungen",
+      "name": "iab_zuordnungen_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER iab_zuordnungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.iab_zuordnungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.iab_zuordnungen",
+      "name": "iab_zuordnungen_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER iab_zuordnungen_no_truncate BEFORE TRUNCATE ON public.iab_zuordnungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.import_batches",
       "name": "import_batches_append_only",
       "enabled": "O",

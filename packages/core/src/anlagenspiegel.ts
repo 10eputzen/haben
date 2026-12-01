@@ -43,7 +43,7 @@ export function anlagenspiegelZeile(
   const cost = asset.cost;
   const akAnfang = start < year || asset.opening ? cost : 0;
   const bookValueStart = row ? row.opening : 0;
-  const afaJahr = row?.depreciation ?? 0;
+  const afaJahr = (row?.depreciation ?? 0) + (row?.specialDepreciation ?? 0);
   const gone = leaves === year;
   return {
     position,

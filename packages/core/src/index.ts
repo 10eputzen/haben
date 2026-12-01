@@ -73,6 +73,7 @@ export * from "./liquiditaet-lohn.ts";
 export * from "./liquiditaet-steuern.ts";
 export * from "./afa.ts";
 export * from "./afa-sonder.ts";
+export * from "./iab.ts";
 export * from "./afa-methoden.ts";
 export * from "./afa-entnahme.ts";
 export * from "./anlagenverkauf.ts";

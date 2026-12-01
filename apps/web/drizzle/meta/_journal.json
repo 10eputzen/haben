@@ -2682,6 +2682,13 @@
       "when": 1796108729139,
       "tag": "0382_sitzung_anmeldeart",
       "breakpoints": true
+    },
+    {
+      "idx": 383,
+      "version": "7",
+      "when": 1796114587844,
+      "tag": "0383_iab",
+      "breakpoints": true
     }
   ]
 }

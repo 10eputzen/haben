@@ -38,6 +38,7 @@ const ebilanz = (year: number, issues: NonNullable<Kapitalgesellschaft["ebilanz"
   issues,
   history: [],
   sent: null,
+  iabBerichtigung: false,
   vermerk: null,
 });
 

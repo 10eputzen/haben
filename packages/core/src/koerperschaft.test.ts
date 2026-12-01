@@ -350,3 +350,11 @@ describe("Körperschaft- und Gewerbesteuer", () => {
     for (const account of [k.rueckstellungKst, k.rueckstellungGewst]) expect(postenOf(kontenrahmen, account), account).toBe("passiva.B");
   });
 });
+
+it("berücksichtigt Abzug und Hinzurechnung in KSt und GewSt bei gleichem handelsrechtlichem Ergebnis", () => {
+  const angaben = { hebesatz: 400, verlustvortragKst: 0, verlustvortragGewst: 0 };
+  const abzug = kapgSteuern("SKR03", 2025, [], 10_000_000, angaben, { iabAbzug: 2_000_000 });
+  expect(abzug).toMatchObject({ jahresergebnis: 10_000_000, einkommen: 8_000_000, zvE: 8_000_000, gewerbeertrag: 8_000_000 });
+  const hinzurechnung = kapgSteuern("SKR03", 2026, [], 10_000_000, angaben, { iabHinzurechnungVorjahr: 1_500_000 }, -1_350_000);
+  expect(hinzurechnung).toMatchObject({ jahresergebnis: 10_000_000, einkommen: 10_150_000, zvE: 10_150_000, gewerbeertrag: 10_150_000 });
+});

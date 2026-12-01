@@ -589,6 +589,7 @@ export const annualSubmissions = pgTable(
     ok: boolean("ok").notNull(),
     code: integer("code").notNull(),
     message: text("message").notNull(),
+    correctsId: uuid("corrects_id"),
     transferTicket: text("transfer_ticket"),
     /** Abgabe außerhalb von Haben: Tag laut Übermittlungsprotokoll und Begründung */
     filedOn: date("filed_on", { mode: "string" }),
@@ -602,8 +603,10 @@ export const annualSubmissions = pgTable(
   },
   (t) => [
     index("annual_submissions_form_year").on(t.form, t.year),
-    // Je Erklärung und Jahr höchstens eine erfolgreiche Echtübermittlung
-    uniqueIndex("annual_submissions_sent").on(t.form, t.year).where(sql`${t.kind} = 'send' and ${t.ok}`),
+    // Je Erklärung und Jahr eine Erstabgabe, je erfolgreich übermitteltem Stand eine Berichtigung.
+    uniqueIndex("annual_submissions_sent").on(t.form, t.year).where(sql`${t.kind} = 'send' and ${t.ok} and ${t.correctsId} is null`),
+    uniqueIndex("annual_submissions_correction").on(t.correctsId).where(sql`${t.kind} = 'send' and ${t.ok} and ${t.correctsId} is not null`),
+    foreignKey({ name: "annual_submissions_corrects_fk", columns: [t.correctsId], foreignColumns: [t.id] }),
     // Je Erklärung und Jahr höchstens ein Vermerk auf eine Abgabe außerhalb von Haben
     uniqueIndex("annual_submissions_vermerk").on(t.form, t.year).where(sql`${t.kind} = 'vermerk'`),
   ],
@@ -4397,6 +4400,44 @@ export const assets = pgTable(
     index("assets_name_trgm_idx").using("gin", sql`haben_unaccent(${t.name}) gin_trgm_ops`),
     index("assets_account_trgm_idx").using("gin", sql`haben_unaccent(${t.account}) gin_trgm_ops`),
     index("assets_note_trgm_idx").using("gin", sql`haben_unaccent(${t.note}) gin_trgm_ops`),
+  ],
+);
+
+export const iabAbzuege = pgTable(
+  "iab_abzuege",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    jahr: smallint("jahr").notNull(),
+    betrag: integer("betrag").$type<Cents>().notNull(),
+    art: text("art", { enum: ["neu", "altbestand"] }).notNull(),
+    kosten: integer("kosten").$type<Cents>(),
+    gewinn: bigint("gewinn", { mode: "number" }).$type<Cents>(),
+    bestandVollstaendig: boolean("bestand_vollstaendig").notNull(),
+    korrektur: integer("korrektur").$type<Cents>().notNull().default(0),
+    geprueft: boolean("geprueft").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("iab_abzuege_betrag", sql`${t.betrag} between 1 and 20000000`), index("iab_abzuege_jahr_idx").on(t.jahr)],
+);
+
+export const iabZuordnungen = pgTable(
+  "iab_zuordnungen",
+  {
+    iabId: uuid("iab_id")
+      .notNull()
+      .references(() => iabAbzuege.id),
+    assetId: uuid("asset_id")
+      .notNull()
+      .references(() => assets.id),
+    hinzurechnung: integer("hinzurechnung").$type<Cents>().notNull(),
+    herabsetzung: integer("herabsetzung").$type<Cents>().notNull(),
+    nutzungBestaetigt: boolean("nutzung_bestaetigt").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.iabId, t.assetId] }),
+    check("iab_zuordnungen_betrag", sql`${t.hinzurechnung} > 0 and ${t.herabsetzung} between 0 and ${t.hinzurechnung}`),
+    index("iab_zuordnungen_asset_idx").on(t.assetId),
   ],
 );
 

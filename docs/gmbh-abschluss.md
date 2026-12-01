@@ -248,7 +248,7 @@ Den Kontennachweis verlangt die Taxonomie 6.10 zu jeder Position von Bilanz und 
 
 1. **Nur prüfen** lässt ERiC die E-Bilanz gegen Taxonomie und Plausibilitätsregeln prüfen, ohne zu senden. Das geht schon vor dem Abschluss.
 2. **Prüfen und testweise senden** (mit Haken bei **Nur Testübermittlung**, vorgewählt) sendet mit Testmerker; das Finanzamt verarbeitet sie nicht.
-3. **Prüfen und senden** (ohne den Haken) sendet echt; das geht erst, wenn das Jahr [abgeschlossen](#jahresabschluss-gmbh-und-ug) ist, und nur einmal. Eine berichtigte E-Bilanz geht über die Steuerberatung oder das ELSTER-Portal.
+3. **Prüfen und senden** (ohne den Haken) sendet echt; das geht erst, wenn das Jahr [abgeschlossen](#jahresabschluss-gmbh-und-ug) ist. Haben bietet eine Berichtigung an, wenn sich die steuerlichen Anlagenwerte durch eine [IAB-Korrektur](anlagen.md#investitionsabzugsbetrag-nach--7g-estg) ändern und das Protokoll der vorherigen Abgabe den IAB-Stand enthält. Andere Berichtigungen reichst du über die Steuerberatung oder das ELSTER-Portal ein.
 
 Jeder Versuch steht mit Werten und XML im Verlauf (Tabelle `annual_submissions`, Formular `ebilanz`), das Übertragungsprotokoll als PDF daneben.
 

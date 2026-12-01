@@ -20,7 +20,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { createManualEntry, ledgerRange, saldenliste } from "../buchhaltung/index.ts";
+import { createManualEntry, iabAnlagenGewinn, iabEuerWerte, ledgerRange, saldenliste } from "../buchhaltung/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 
 /*
@@ -236,7 +236,8 @@ async function berechne(year: number, angaben: KapgSteuerAngaben): Promise<KapgS
   if (!isKapitalgesellschaft(company.rechtsform)) return null;
   const rows = (await saldenliste(ledgerRange(year), { aufgeloest: true })).filter((r) => r.kontenrahmen === company.kontenrahmen);
   const salden = rows.map((r) => ({ account: r.account, saldo: r.saldo }));
-  return kapgSteuern(company.kontenrahmen, year, salden, abschluss(company.kontenrahmen, salden).jahresergebnis, angaben);
+  const [iab, anlagenkorrektur] = await Promise.all([iabEuerWerte(year), iabAnlagenGewinn(year)]);
+  return kapgSteuern(company.kontenrahmen, year, salden, abschluss(company.kontenrahmen, salden).jahresergebnis, angaben, iab.figures, anlagenkorrektur);
 }
 
 /**

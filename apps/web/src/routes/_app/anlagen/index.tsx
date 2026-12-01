@@ -7,17 +7,22 @@ import { Icon } from "../../../components/Icon.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../lib/use-action.ts";
-import { bookDepreciationFn, getAssets } from "../../../server/functions/assets.ts";
+import { bookDepreciationFn, getAssets, getIabFn } from "../../../server/functions/assets.ts";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { Status } from "../../../components/Status.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { JahrAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { ERSTES_JAHR, LETZTES_JAHR, jahrSchritt } from "../../../lib/jahre.ts";
 
+import { IabAnlagen } from "./-iab.tsx";
+
 export const Route = createFileRoute("/_app/anlagen/")({
   validateSearch: z.object({ jahr: z.optional(z.int().check(z.minimum(ERSTES_JAHR), z.maximum(LETZTES_JAHR))) }),
   loaderDeps: ({ search }) => ({ year: search.jahr ?? currentYear() }),
-  loader: ({ deps }) => getAssets({ data: deps.year }),
+  loader: async ({ deps }) => {
+    const [anlagen, iab] = await Promise.all([getAssets({ data: deps.year }), getIabFn()]);
+    return { ...anlagen, iab };
+  },
   head: () => ({ meta: [{ title: "Anlagen · Haben" }] }),
   component: AssetsPage,
 });
@@ -98,6 +103,8 @@ function AssetsPage() {
         </div>
       )}
       <NoticeBanner notice={notice} />
+
+      <IabAnlagen daten={data.iab} anlagen={assets} jahr={year} kapitalgesellschaft={!person} />
 
       <section className="card" aria-label="Anlagen">
         {shown.length === 0 ? (

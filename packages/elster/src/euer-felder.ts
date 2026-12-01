@@ -27,6 +27,11 @@ export interface EuerFigures {
   personal?: Cents;
   afaBeweglich?: Cents;
   sonderAfa?: Cents;
+  iabHerabsetzung?: Cents;
+  iabAbzug?: Cents;
+  iabHinzurechnungVorjahr?: Cents;
+  iabHinzurechnungVorZweiJahren?: Cents;
+  iabHinzurechnungVorDreiJahren?: Cents;
   gwg?: Cents;
   sammelposten?: Cents;
   restbuchwert?: Cents;
@@ -88,6 +93,7 @@ export const EUER_AUSGABEN = [
   "personal",
   "afaBeweglich",
   "sonderAfa",
+  "iabHerabsetzung",
   "gwg",
   "sammelposten",
   "restbuchwert",
@@ -117,11 +123,19 @@ export const EUER_AUSGABEN = [
   "entfernungspauschale",
 ] as const;
 
+export const EUER_IAB_KORREKTUREN = ["iabHinzurechnungVorDreiJahren", "iabHinzurechnungVorZweiJahren", "iabHinzurechnungVorjahr", "iabAbzug"] as const;
+
 export type EuerFigureKey = (typeof EUER_EINNAHMEN)[number] | (typeof EUER_AUSGABEN)[number];
 
 /** Zeile der Anlage EÜR 2025 und amtlicher Text, für die Vorschau */
 export const EUER_FIELDS: Record<
-  EuerFigureKey | "kleinunternehmerAbzuege" | "bewirtungNichtAbziehbar" | "gewerbesteuerNichtAbziehbar" | "entnahmen" | "einlagen",
+  | EuerFigureKey
+  | (typeof EUER_IAB_KORREKTUREN)[number]
+  | "kleinunternehmerAbzuege"
+  | "bewirtungNichtAbziehbar"
+  | "gewerbesteuerNichtAbziehbar"
+  | "entnahmen"
+  | "einlagen",
   { kz: string; label: string }
 > = {
   kleinunternehmer: { kz: "E6000101", label: "Betriebseinnahmen als umsatzsteuerlicher Kleinunternehmer" },
@@ -198,6 +212,11 @@ export const EUER_FIELDS: Record<
     kz: "E6003702",
     label: "Mindestens abziehbare Kraftfahrzeugkosten für Wege zwischen Wohnung und Betriebsstätte, Familienheimfahrten (Entfernungspauschale)",
   },
+  iabHerabsetzung: { kz: "E6003102", label: "Herabsetzungsbeträge nach § 7g Abs. 2 EStG" },
+  iabAbzug: { kz: "E6004804", label: "Investitionsabzugsbeträge nach § 7g Abs. 1 EStG" },
+  iabHinzurechnungVorjahr: { kz: "E6007502", label: "Hinzurechnung von IAB aus dem Vorjahr" },
+  iabHinzurechnungVorZweiJahren: { kz: "E6007402", label: "Hinzurechnung von IAB aus dem zweitvorangegangenen Jahr" },
+  iabHinzurechnungVorDreiJahren: { kz: "E6007302", label: "Hinzurechnung von IAB aus dem drittvorangegangenen Jahr" },
   entnahmen: { kz: "E6006601", label: "Entnahmen einschließlich Sach-, Leistungs- und Nutzungsentnahmen" },
   einlagen: { kz: "E6006701", label: "Einlagen einschließlich Sach-, Leistungs- und Nutzungseinlagen" },
 };

@@ -1,6 +1,6 @@
 import type { Cents } from "@haben/core";
 import type { UstErklaerungFigures } from "@haben/elster";
-import { EUER_AUSGABEN, EUER_EINNAHMEN, EUER_FIELDS } from "@haben/elster/euer-felder";
+import { EUER_AUSGABEN, EUER_EINNAHMEN, EUER_FIELDS, EUER_IAB_KORREKTUREN } from "@haben/elster/euer-felder";
 import { z } from "zod";
 
 /*
@@ -241,6 +241,7 @@ export const ERKLAERTE_ZEILEN = {
     // Die nicht abziehbaren Teile stehen im Vordruck bei den beschränkt abziehbaren Ausgaben und zählen nicht zur Summe
     euerZeile("bewirtungNichtAbziehbar"),
     euerZeile("gewerbesteuerNichtAbziehbar"),
+    ...EUER_IAB_KORREKTUREN.map(euerZeile),
     EUER_SUMMEN.ausgaben,
     EUER_SUMMEN.gewinn,
     euerZeile("entnahmen"),

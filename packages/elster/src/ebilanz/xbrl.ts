@@ -20,6 +20,7 @@ export interface EbilanzInput {
   year: number;
   /** Taxonomie nach dem Wirtschaftsjahr, ebilanzTaxonomie() */
   taxonomie: EbilanzTaxonomie;
+  berichtigt?: boolean;
   steuernummer13: string;
   firma: { name: string; strasse: string; plz: string; ort: string; telefon?: string; email?: string };
   /** Werte je Blattposition der Taxonomie (ohne Präfix), im Vorzeichen der Position: Soll-Position Soll positiv */
@@ -107,7 +108,7 @@ function gcdFacts(input: EbilanzInput, mitKontensalden: boolean, mitAnlagenspieg
   return [
     fact("doc.id.generationDate", input.erstellt),
     ...group("report.id.reportStatus", [fact("report.id.reportStatus.reportStatus.E")]),
-    ...group("report.id.revisionStatus", [fact("report.id.revisionStatus.revisionStatus.E")]),
+    ...group("report.id.revisionStatus", [fact(`report.id.revisionStatus.revisionStatus.${input.berichtigt ? "B" : "E"}`)]),
     ...group(
       "report.id.reportElement",
       elements.map((e) => fact(`report.id.reportElement.reportElements.${e}`, BERICHTSTEILE.has(e) ? undefined : null)),
