@@ -210,7 +210,7 @@ function useFieldName(id: string | undefined, label: string | undefined, open: b
  * Ein Druck außerhalb schließt die offene Liste, auch ohne blur: iOS nimmt einem Knopf den Fokus nicht, wenn man auf etwas
  * tippt, das keinen Fokus nimmt (wie MonthPicker und MoreActionsMenu)
  */
-function useClickOutside(wrapper: RefObject<HTMLElement | null>, open: boolean, close: () => void) {
+export function useClickOutside(wrapper: RefObject<HTMLElement | null>, open: boolean, close: () => void) {
   const closeRef = useRef(close);
   closeRef.current = close;
   useEffect(() => {

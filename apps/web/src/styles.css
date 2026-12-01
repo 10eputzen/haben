@@ -219,11 +219,47 @@ h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .nav-user-meta { font-size: 12px; opacity: 0.7; }
 .nav-foot-link { min-height: 36px; font-size: 13px; }
 button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-/* Farbe und Modus nebeneinander, je mit Namen darüber */
-.nav-theme { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 12px 0; font-size: 12px; }
-.nav-theme > label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.nav-theme select { width: 100%; min-width: 0; min-height: 32px; padding: 0 8px; border: 1px solid var(--nav-control-border); border-radius: 8px; background-color: var(--nav-active); color: #fff; font: inherit; font-size: 13px; color-scheme: dark; }
-.nav-theme select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* Farbschema (ThemePicker.tsx): ein Feld „Darstellung“, die Liste hat zwei Spalten, Farbe und Modus */
+.nav-theme { display: flex; flex-direction: column; gap: 4px; margin: 10px 12px 0; font-size: 12px; }
+.nav-theme-button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 0 8px 0 12px; border: 1px solid var(--nav-control-border); border-radius: 8px; background: var(--nav-active); color: var(--nav-ink-strong); font: inherit; font-size: 13px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nav-theme-button:hover { border-color: var(--nav-ink); }
+.nav-theme-button:focus-visible, .nav-theme-button[aria-expanded="true"] { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* Offen liegt der Ring innen, sonst stünde das Feld 4px unter der Unterkante der Liste daneben */
+.nav-theme-button[aria-expanded="true"] { outline-offset: -2px; }
+.nav-theme-button svg { color: var(--nav-ink); }
+.nav-theme-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Farbmuster: links die Farbe im hellen, rechts im dunklen Modus; die Werte sind --accent der Farben oben (geprüft in
+   theme-kontrast.test.ts). Eine harte Kante, kein Verlauf */
+.theme-swatch { width: 14px; height: 14px; flex: none; border-radius: 50%; background: linear-gradient(135deg, var(--swatch-light) 50%, var(--swatch-dark) 50%); box-shadow: 0 0 0 1px var(--line); }
+.nav-theme-button .theme-swatch { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); }
+.theme-swatch[data-swatch="wald"] { --swatch-light: #1f6f5c; --swatch-dark: #4cc29a; }
+.theme-swatch[data-swatch="ozean"] { --swatch-light: #1d5fa8; --swatch-dark: #6aa8f0; }
+.theme-swatch[data-swatch="pflaume"] { --swatch-light: #7a3e8f; --swatch-dark: #c99ad8; }
+.theme-swatch[data-swatch="graphit"] { --swatch-light: #2f3a45; --swatch-dark: #e4e4e7; }
+/* Rechts neben der Navigation, unten bündig mit dem Knopf (left, bottom, max-height aus useFloatingPosition). Die Liste
+   steht in der Stapelebene ihrer Navigation (.nav, im Menü der eingeklappten Leiste .nav-flyout); der z-index ordnet
+   sie nur darin. Farben aus .nav-tone */
+.theme-picker-list { position: fixed; z-index: 45; width: 404px; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; border: 1px solid; border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-size: 14px; }
+.theme-picker-column { display: flex; flex-direction: column; min-width: 0; padding: 0 4px 4px; }
+.theme-picker-column + .theme-picker-column { border-left: 1px solid; border-left-color: inherit; }
+.theme-picker-item { display: flex; align-items: center; gap: 8px; }
+/* Eine Liste, die aus der Navigation aufgeht, trägt deren Ton wie .nav-flyout (DESIGN.md): Fläche --nav, Rand
+   --nav-active, im dunklen Modus --line. Die aktive Zeile ist in --nav-active getönt, per Tastatur mit Fokusring in
+   --brand wie die übrigen Bedienelemente der Navigation; Ring und Haken mindestens 3 : 1 gegen --nav und --nav-active
+   (theme-kontrast.test.ts) */
+.nav-tone { border-color: var(--nav-active); background: var(--nav); color: var(--nav-ink-strong); color-scheme: dark; scrollbar-color: color-mix(in srgb, var(--nav-ink) 55%, transparent) transparent; }
+[data-mode="dark"] .nav-tone { border-color: var(--line); }
+.nav-tone .option-list-title, .nav-tone .option-list-description, .nav-tone .theme-picker-item svg { color: var(--nav-ink); }
+.nav-tone .combobox-option { color: var(--nav-ink-strong); }
+/* Beim Überfahren dieselbe Tönung wie am aktiven Eintrag, wie im Kern */
+@media (hover: hover) { .nav-tone .combobox-option:hover { background: var(--nav-active); } }
+.nav-tone .combobox-option.active { background: var(--nav-active); }
+.nav-tone.option-list-keyboard .combobox-option.active { outline-color: var(--brand); }
+.nav-tone .option-list-check { color: var(--brand); }
+/* In der Liste mit hellem Ring wie im Feld, sonst verschwindet die dunkle Hälfte von Graphit auf --nav */
+.theme-picker-item .theme-swatch { width: 16px; height: 16px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); }
+/* Touchgeräte auch über 860px (Tablet quer): 44px Tippfläche */
+@media (pointer: coarse) { .nav-theme-button { min-height: 44px; } }
 .nav-version { margin: 8px 12px 0; color: inherit; font-size: 12px; opacity: 0.7; text-decoration: none; font-variant-numeric: tabular-nums; }
 .nav-version:hover { opacity: 1; color: #fff; }
 .main { flex-grow: 1; min-width: 0; padding: 32px var(--main-pad-x); display: flex; flex-direction: column; gap: 24px; }
@@ -333,7 +369,9 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
   .nav.open .nav-body { display: flex; }
   .nav-link[aria-disabled="true"] { display: none; }
   .nav-spacer { display: none; }
-  .nav-group .nav-link, .nav-foot-link { min-height: 44px; }
+  .nav-group .nav-link, .nav-foot-link, .nav-theme-button { min-height: 44px; }
+  /* Am Handy im Fluss unter dem Knopf in voller Breite, bis die Optionsliste ein Blatt von unten hat */
+  .theme-picker-list { position: static; width: auto; max-height: none; overflow: visible; margin-top: 4px; box-shadow: none; }
   .nav-collapse-btn { display: none; }
   .main { padding: 20px var(--main-pad-x); }
 }
@@ -552,7 +590,7 @@ code { overflow-wrap: anywhere; }
 
 .field { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--muted); }
 .field input { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); }
-/* Jede Auswahlliste sieht so aus, auch eine ohne `Field` (Positionszeilen, Tabellen); ein eigenes Aussehen setzt eine spezifischere Regel (`.nav-theme select`) */
+/* Jede Auswahlliste sieht so aus, auch eine ohne `Field` (Positionszeilen, Tabellen); ein eigenes Aussehen setzt eine spezifischere Regel */
 select { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); }
 /* iOS Safari zeichnet Datumsfelder sonst als Menüknopf und überschreibt dabei min-height und box-sizing
    (WebKit, RenderThemeIOS: adjustMenuListButtonStyle, adjustInputElementButtonStyle); den Wert zentriert es (html.css) */
@@ -1522,7 +1560,6 @@ fieldset.card > legend + * { clear: both; }
 
 /* Am Dateiende, damit Padding und Hintergrund der Feld-Regeln oben den Pfeil nicht überschreiben. Eigener Pfeil statt des nativen: sitzt mit Abstand zum Rand und folgt der Textfarbe des Themes */
 select:not([multiple], [size]) { appearance: none; padding-right: 36px; background-image: var(--select-arrow); background-position: right 14px center; background-size: 12px 8px; background-repeat: no-repeat; text-overflow: ellipsis; }
-.nav-theme select:not([multiple], [size]) { padding-right: 30px; background-image: var(--select-arrow-dark); background-position: right 10px center; }
 :root { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2356625c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); --select-arrow-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23b9c4be' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 [data-mode="dark"] { --select-arrow: var(--select-arrow-dark); }
 

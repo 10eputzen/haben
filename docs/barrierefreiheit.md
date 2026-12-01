@@ -37,6 +37,7 @@ Haben lässt sich vollständig mit der Tastatur bedienen und erfüllt nach den a
     - Offen: Die Pfeile bewegen und laufen an den Enden um; `Pos1` und `Ende` springen zum ersten und letzten Eintrag, `Bild auf` und `Bild ab` um zehn ohne Umlauf. Ausgegraute Einträge lassen sich ansteuern, damit der Grund vorgelesen wird, aber nicht wählen.
     - Schließen: `Enter`, `Leertaste` und `Alt`+`Pfeil hoch` übernehmen, `Tab` übernimmt und geht weiter, `Esc` schließt ohne Änderung.
     - Probe: Bei der Schrift zeigt das Blatt der Vorschau den aktiven Eintrag zur Probe, ein Status darüber sagt es an. Neben dem Blatt übernehmen `Enter` und `Leertaste`, ohne die Liste zu schließen; `Tab` und `Alt`+`Pfeil hoch` übernehmen und schließen, `Esc` nimmt die Probe zurück. Unter Einstellungen schließt die Liste wie jede Auswahl.
+- **Darstellung** unten in der Navigation: öffnet wie eine Auswahl eine Liste mit zwei Spalten, links Farbe, rechts Modus. `Pfeil links` und `Pfeil rechts` wechseln die Spalte, die Pfeile hoch und runter bewegen darin; was die Tastatur gerade trifft, zeigt Haben zur Probe. `Enter` und `Leertaste` übernehmen und lassen die Liste offen, `Tab` und `Alt`+`Pfeil hoch` übernehmen und schließen, `Esc` schließt sie und zeigt wieder die gespeicherte Wahl. Ein Buchstabe springt über beide Spalten, etwa `d` zu Dunkel.
 - **Diagramm unter Auswertungen:** Mit `Tab` springst du von Monat zu Monat und siehst die Werte. Dieselben Zahlen stehen unter **Als Tabelle anzeigen**.
 
 Tastenkürzel einzelner Seiten:

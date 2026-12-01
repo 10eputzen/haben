@@ -189,7 +189,7 @@ describe("Nicht-Text-Kontrast der Themes (WCAG 1.4.11)", () => {
     [".line-row .line-detail", "border", "--control-border"],
     [".chip", "border", "--control-border"],
     [".search-box", "border", "--control-border"],
-    [".nav-theme select", "border", "--nav-control-border"],
+    [".nav-theme-button", "border", "--nav-control-border"],
     [".firma-wechsler .firma-suche input,\n.nav-flyout .firma-suche input", "border-color", "--nav-control-border"],
   ];
   it.each(RAHMEN)("%s: Rahmen (%s) aus %s", (selektor, eigenschaft, token) => {
@@ -204,4 +204,29 @@ describe("Nicht-Text-Kontrast der Themes (WCAG 1.4.11)", () => {
   it("gesperrte Felder bleiben blasser (1.4.11 nimmt sie aus)", () => {
     expect(block(GESPERRTE_FELDER)["border-color"]).toBe("var(--line)");
   });
+});
+
+describe("Farbmuster der Farbschema-Auswahl", () => {
+  // Das Muster (ThemePicker.tsx) zeigt jede Farbe außerhalb ihres Themes, also stehen die Werte eigens in styles.css
+  for (const theme of FARBEN) {
+    it(`${theme}: Muster aus dem Akzent hell und dunkel`, () => {
+      const swatch = block(`.theme-swatch[data-swatch="${theme}"]`);
+      expect(swatch["--swatch-light"]).toBe(tokens(theme, false)["--accent"]);
+      expect(swatch["--swatch-dark"]).toBe(tokens(theme, true)["--accent"]);
+    });
+  }
+});
+
+describe("Liste im Ton der Navigation (.nav-tone, Darstellung)", () => {
+  // WCAG 1.4.11: Haken und Fokusring der aktiven Zeile (beide --brand) sind Markierungen eines Zustands, mindestens 3 : 1
+  for (const theme of FARBEN) {
+    for (const dark of [false, true]) {
+      it(`${theme}${dark ? " dunkel" : ""}: Haken und Fokusring heben sich mit 3 : 1 ab`, () => {
+        const t = tokens(theme, dark);
+        for (const surface of ["--nav", "--nav-active"]) {
+          expect(kontrast(t["--brand"]!, t[surface]!), `--brand auf ${surface}`).toBeGreaterThanOrEqual(3);
+        }
+      });
+    }
+  }
 });

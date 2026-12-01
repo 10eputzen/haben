@@ -207,7 +207,7 @@ export function OptionList({
  * (`role="none"`) und gehören per aria-describedby dazu. So ist der sichtbare Text der Option ihr ganzer Name (WCAG
  * 2.5.3, axe label-content-name-mismatch), und nichts aus Beschreibung oder Grund steckt in der Option (axe nested-interactive).
  */
-function OptionRow({
+export function OptionRow({
   rowId,
   item,
   active,
