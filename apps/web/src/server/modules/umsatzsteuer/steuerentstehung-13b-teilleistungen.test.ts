@@ -1,5 +1,5 @@
 import type postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { faelle13b, leer13b } from "../auswertungen/test-13b-vorher.ts";
 
@@ -210,7 +210,11 @@ describe.skipIf(!testDatabaseUrl)("§ 13b mit Teilleistungen je Monat (#2182)", 
 
   it("Jahreswechsel: November bis Februar, Rechnung im März 2027, je Monat ein Viertel", async () => {
     await f.firma();
-    const id = await f.beleg({ datum: "2027-03-05", von: "2026-11-01", bis: "2027-02-28", netto: 40_000, teilleistungen: true });
+    // Gebucht im März 2027, wenn die Rechnung da ist: Freigaben in ein Jahr nach heute warteten sonst auf ihren Tag (#2201)
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-03-05T12:00:00Z") });
+    const id = await f
+      .beleg({ datum: "2027-03-05", von: "2026-11-01", bis: "2027-02-28", netto: 40_000, teilleistungen: true })
+      .finally(() => vi.useRealTimers());
     expect(await f.buchungstag(id)).toBe("2026-11-30");
     const viertel = { ...leer13b, kz46: 10_000, kz47: 1_900, kz67: 1_900 };
     expect([...(await monate(2026, [11, 12])), ...(await monate(2027, [1, 2, 3]))]).toEqual([viertel, viertel, viertel, viertel, leer13b]);

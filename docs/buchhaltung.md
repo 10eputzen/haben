@@ -156,7 +156,7 @@ Steuerzeitpunkt und Leistungsjahr nach einem Verfahrenswechsel folgen weiterhin 
 
 Haben bucht nach SKR03 oder SKR04. Die Zuordnung steht in `packages/core/src/kontenplan.ts` (`ACCOUNTS`, `ACCOUNT_NAMES`, `EXPENSE_CATEGORIES`).
 
-Ein Wechsel zum Jahreswechsel gilt nur für künftige Buchungen. Ein noch offenes [Zwischenkonto einer Gutschrift „erstattet bereits Bezahltes“](belege.md#gutschrift-für-schon-bezahltes) (SKR03 1548, SKR04 1434) zieht nicht mit: Der Altsaldo bleibt im alten Rahmen stehen, die Umbuchung beim Ausgleich bucht im neuen Rahmen (1434 an 1406) und findet den geparkten Betrag trotzdem, ohne ihn ein zweites Mal umzubuchen.
+Ein Wechsel zum Jahreswechsel gilt nur für künftige Buchungen. Ein noch offenes Zwischenkonto (SKR03 1548, SKR04 1434) einer [Gutschrift „erstattet bereits Bezahltes“](belege.md#gutschrift-für-schon-bezahltes) oder einer Vorsteuer, deren Umbuchung auf ihren Tag im neuen Jahr wartet ([Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66)), bei § 13b auch SKR03 1725 / SKR04 3865, zieht nicht mit: Der Altsaldo bleibt im alten Rahmen stehen, die Umbuchung bucht im neuen Rahmen (bei der Vorsteuer etwa 1406 an 1434, bei der Gutschrift 1434 an 1406) und findet den geparkten Betrag trotzdem, ohne ihn ein zweites Mal umzubuchen.
 
 > [!IMPORTANT]
 > Die Konten sind sorgfältig gewählt, aber nicht von einer Steuerberatung abgenommen. Sie sollten vor dem Echtbetrieb mit der Steuerberatung abgeglichen werden, besonders wenn diese mit den Daten weiterarbeitet.

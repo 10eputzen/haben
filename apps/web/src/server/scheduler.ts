@@ -14,7 +14,7 @@ import { mindestbestandHinweis } from "./modules/liquiditaet/index.ts";
 import { applyPublishedRatesToDrafts, runDueBaseRate, runDueRecurring } from "./modules/rechnungen/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
 import { runDueStoreSyncs } from "./modules/stores/index.ts";
-import { runDueUstIdPruefung } from "./modules/umsatzsteuer/index.ts";
+import { runDueFreigaben, runDueUstIdPruefung } from "./modules/umsatzsteuer/index.ts";
 import { runDuePspSyncs } from "./modules/zahlungsdienstleister/index.ts";
 import { today } from "./today.ts";
 
@@ -193,6 +193,16 @@ const JOBS: ScheduledJob[] = [
       const result = await runDueInboxFetch();
       if (result?.messages) console.log(`Belege per E-Mail: ${result.messages} Mails, ${result.documents} neue Belege`);
       return true;
+    },
+  },
+  {
+    // Umbuchungen vom Parkkonto in ein späteres Jahr bucht Haben erst an ihrem Tag, datiert auf diesen Tag (#2201)
+    task: "tax_releases",
+    label: "Freigaben zur Ausführung",
+    run: async () => {
+      const result = await runDueFreigaben(today());
+      if (result.gebucht > 0) console.log(`Freigaben zur Ausführung: ${result.gebucht} gebucht`);
+      return warnAll(result.fehler);
     },
   },
   {

@@ -1,4 +1,5 @@
 import {
+  monatsendeVon,
   steuer13bUmbuchung,
   vorsteuerAusgleichPosting,
   type InvoiceTotals,
@@ -8,7 +9,7 @@ import {
   type Prozent,
 } from "@haben/core";
 import type { Tx } from "../../db/index.ts";
-import { ausfuehrungMitFreigabe, parkart, steuer13bAnteil, vorsteuerAnteile } from "../umsatzsteuer/index.ts";
+import { ausfuehrungMitFreigabe, faelligeFreigabenNachholen, parkart, steuer13bAnteil, vorsteuerAnteile } from "../umsatzsteuer/index.ts";
 
 /*
  * Vorsteuer, die beim Buchen auf dem Zwischenkonto steht (SKR03 1548, SKR04 1434): bei der Gutschrift, die bereits
@@ -50,6 +51,8 @@ export async function vorsteuerAusgleich(
 ): Promise<PostingLine[]> {
   // § 13b: Die Steuer entsteht mit der Zahlung, auch vor der Rechnung; ohne die Sperre der Vorkasse darunter
   if ((await parkart(tx, doc.id)) === "13b") {
+    // Was bis zu seinem Monat noch auf sein Jahr wartet (#2201), zuerst zu seinem Tag; sonst zöge der Ausgleich es mit
+    await faelligeFreigabenNachholen(tx, doc.id, monatsendeVon(datum));
     // Auch eine Kursdifferenz: Mit ihr ist das Entgelt voll vereinnahmt (steuer13b-anteil.ts)
     const anteil = await steuer13bAnteil(tx, doc, amount, datum);
     return anteil === null ? [] : steuer13bUmbuchung(anteil, kontenrahmen);

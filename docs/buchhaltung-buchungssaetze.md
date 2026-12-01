@@ -98,7 +98,7 @@ Eine EU-Leistung nach § 13b, die in einem Monat nach dem Belegmonat ausgeführt
 | 1725 Umsatzsteuer in Folgeperiode fällig (`RC13bEU`) | 3865 Umsatzsteuer in Folgeperiode fällig (`RC13bEU`) | | Steuer |
 | 1600 Verbindlichkeiten | 3300 Verbindlichkeiten | | netto |
 
-Die Umbuchung zum letzten Tag des Monats der Leistung (Herkunft „Vorsteuerfreigabe“, Beschreibung `Steuer nach § 13b zur Ausführung: <Lieferant> · <Nummer>`) bzw. anteilig in der Buchung einer Zahlung oder Verrechnung davor:
+Die Umbuchung zum letzten Tag des Monats der Leistung (Herkunft „Vorsteuerfreigabe“, Beschreibung `Steuer nach § 13b zur Ausführung: <Lieferant> · <Nummer>`, in einem späteren Jahr als dem Tag des Buchens erst an diesem Tag gebucht) bzw. anteilig in der Buchung einer Zahlung oder Verrechnung davor:
 
 | Konto SKR03 | Konto SKR04 | Soll | Haben |
 | --- | --- | --- | --- |

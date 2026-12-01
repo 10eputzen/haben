@@ -1,26 +1,31 @@
 import type { TaxCode } from "@haben/core";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
+import { today } from "../../today.ts";
 import { post } from "../buchhaltung/index.ts";
 import { ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
 
 /*
  * Freigaben im Journal (sourceType „freigabe“): die Umbuchung geparkter Steuer zur Ausführung, für die Vorsteuer aus einem
  * Leistungszeitraum (#693, vorsteuer-freigabe.ts) und die Steuer nach § 13b (#2181, steuer13b-freigabe.ts). Hier steht,
- * was beide gleich machen: finden, umkehren, und ob das Jahr noch offen ist.
+ * was beide gleich machen: finden, umkehren, ob das Jahr noch offen ist und ob ihr Tag schon gebucht werden darf.
  */
 
 /** Buchhaltungsrahmen, wie `post` ihn erwartet (Kontenrahmen und Rechtsform der Firma) */
 export type Books = Parameters<typeof post>[1];
 
-/** Trägt der Beleg schon eine wirksame Freigabe (ein Storno zählt nicht)? */
-export async function schonFreigegeben(tx: Tx, documentId: string): Promise<boolean> {
-  const [schon] = await tx
-    .select({ id: schema.journalEntries.id })
-    .from(schema.journalEntries)
-    .where(and(eq(schema.journalEntries.sourceType, "freigabe"), eq(schema.journalEntries.sourceId, documentId), isNull(schema.journalEntries.reversesId)));
-  return schon !== undefined;
-}
+/** Freigaben eines Tages, an dem sich nicht buchen lässt, überspringt der Aufrufer; ihr Teil geht auf den nächsten */
+export type Gesperrt = (tag: string) => Promise<boolean>;
+
+/**
+ * Liegt der Tag in einem späteren Jahr als heute (#2201)? Dann bucht Haben die Freigabe noch nicht, sondern der stündliche
+ * Lauf an ihrem Tag (freigabe-faellig.ts): Eine Buchung im neuen Jahr sperrte sonst schon vor dem Jahreswechsel
+ * Kontenrahmen und Versteuerung (settings-guard.ts, drizzle/0065), und nach einem Wechsel stünde sie im alten Rahmen.
+ * Im laufenden Jahr bleibt es beim Buchen zum Tag der Ausführung, auch wenn er noch kommt. Nur für Freigaben zur
+ * Ausführung: Eine Freigabe am Tag eines Ereignisses (Zahlung, Aufhebung, Rechnungsdatum nach Vorkasse) steht im selben
+ * Jahr wie das Ereignis selbst und wird gebucht.
+ */
+export const spaeteresJahr = (tag: string): boolean => tag.slice(0, 4) > today().slice(0, 4);
 
 /** Freigaben des Belegs, die noch stehen: nicht storniert und ohne Gegenbuchung */
 export async function offeneFreigaben(tx: Tx, documentId: string) {

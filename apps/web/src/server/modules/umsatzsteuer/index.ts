@@ -41,6 +41,7 @@ export { quartalVon, ZM_POSTEN, zmAbweichungen, zmAbweichungenImJahr, type ZmAbw
 export { bestaetigeZmNummern, zuBestaetigendeNummern } from "./zm-bestaetigung.ts";
 export { runDueUstIdPruefung, ungueltigeUstIdNrn, type UngueltigeUstId } from "./ustid-pruefung.ts";
 export { anteilZumRechnungsdatum, ausfuehrungMitFreigabe, belegTotals, parkart, PARKKONTEN, vorsteuerAnteile, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
+export { ausstehendeFreigaben, faelligeFreigabenNachholen, freigabenVorDerVoranmeldung, runDueFreigaben, wartendeVorsteuer } from "./freigabe-faellig.ts";
 export { steuer13bAnteil } from "./steuer13b-anteil.ts";
 export { freigabeAmAusfuehrung, freigabeNachziehen, freigabeStornieren } from "./vorsteuer-freigabe.ts";
 export { belegAusAlterVersion } from "./alte-version.ts";

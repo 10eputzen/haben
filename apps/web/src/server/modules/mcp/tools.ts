@@ -40,7 +40,7 @@ import { listFristen, listVastBelege, openAppealDeadlines } from "../finanzamt/i
 import { annualOverview } from "../jahreserklaerung/index.ts";
 import { invoiceSummary, listInvoices, overdueInvoices } from "../rechnungen/index.ts";
 import { companyIssues, kleinunternehmerForMonth, loadCompany } from "../stammdaten/index.ts";
-import { computeVatFigures, computedValues, dauerfristFor, loadFrequencies, preflight, returnsForPeriod } from "../umsatzsteuer/index.ts";
+import { ausstehendeFreigaben, computeVatFigures, computedValues, dauerfristFor, loadFrequencies, preflight, returnsForPeriod } from "../umsatzsteuer/index.ts";
 import { ustvaAusfuellliste } from "./ausfuellliste.ts";
 import { fortsetzung, limitSchema, offsetSchema, seite } from "./seite.ts";
 import { McpError, type TokenScope } from "./tokens.ts";
@@ -467,7 +467,7 @@ export const MCP_TOOLS: McpTool[] = [
         kleinunternehmerFor(period),
       ]);
       const current = returns.find((r) => r.status === "draft") ?? returns[0] ?? null;
-      const issues = [...(await preflight(period, figures)), ...abgleichIssues(abgleich)];
+      const issues = [...(await ausstehendeFreigaben(today)), ...(await preflight(period, figures)), ...abgleichIssues(abgleich)];
       return {
         zeitraum: periodKey(period),
         bezeichnung: periodLabel(period),
@@ -540,7 +540,7 @@ export const MCP_TOOLS: McpTool[] = [
       const sent = draft ? null : (returns.find((r) => r.status === "sent") ?? null);
       // Was Haben senden würde: ein von Hand überschriebener Entwurf bleibt, ein berechneter folgt den Buchungen
       const values = draft?.source === "manuell" ? draft : (sent ?? figures);
-      const issues = sent ? [] : [...(await preflight(period, figures)), ...abgleichIssues(abgleich)];
+      const issues = sent ? [] : [...(await ausstehendeFreigaben(today)), ...(await preflight(period, figures)), ...abgleichIssues(abgleich)];
       return {
         formular: `Umsatzsteuer-Voranmeldung ${period.year}`,
         zeitraum: periodKey(period),

@@ -1,7 +1,7 @@
 import { ACCOUNTS } from "@haben/core";
 import { parseDatevBuchungsstapel } from "@haben/import";
 import type postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { faelle13b } from "./test-13b-vorher.ts";
 
@@ -29,9 +29,16 @@ describe.skipIf(!testDatabaseUrl)("EÜR und DATEV mit der geparkten Steuer nach 
     datev = await import("./datev-export.ts");
   }, 60_000);
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   afterAll(async () => {
     await sql?.end();
   });
+
+  /** Heute in Haben (today()): nur die Uhr der App */
+  const amTag = (tag: string) => vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${tag}T12:00:00Z`) });
 
   const zeilen = async (year: number) => (await euerJournal.euerAusJournal(year)).summe.zeilen;
 
@@ -53,7 +60,12 @@ describe.skipIf(!testDatabaseUrl)("EÜR und DATEV mit der geparkten Steuer nach 
 
     it(`${kontenrahmen}: DATEV-Formel ohne Abweichung bei offenem Parkstand am 31.12.`, async () => {
       await f.firma({ kontenrahmen });
+      amTag("2026-12-10");
       await f.beleg({ datum: "2026-12-10", von: "2027-01-01", bis: "2027-01-31" });
+      // Die Umbuchung ins neue Jahr bucht der stündliche Lauf an ihrem Tag (#2201)
+      amTag("2027-01-31");
+      const { runDueFreigaben } = await import("../umsatzsteuer/index.ts");
+      expect(await runDueFreigaben("2027-01-31")).toEqual({ gebucht: 1, fehler: [] });
       expect(await f.parkstand("2026-12-31")).toEqual({ ust: 19_000, vorsteuer: 19_000 });
       expect(await f.parkstand()).toEqual({ ust: 0, vorsteuer: 0 });
       expect(abgleich.abweichungen((await abgleich.euerAbgleich(2026)).zeilen)).toEqual([]);

@@ -3,6 +3,7 @@ import { and, count, eq, gte, lt, sql } from "drizzle-orm";
 import { listAssets } from "../buchhaltung/index.ts";
 import { listInvoices } from "../rechnungen/index.ts";
 import { bankverbindungNachIban, loadBankverbindung, loadCompany, offeneFragenErledigt, type Company, type CompanyInput } from "../stammdaten/index.ts";
+import { wartendeVorsteuer } from "../umsatzsteuer/index.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
@@ -43,7 +44,9 @@ async function previousYearOpen(year: number, q: Db | Tx): Promise<string[]> {
  * Gibt es im laufenden Jahr schon Buchungen, passen alte und neue Buchungen nicht mehr zusammen.
  * Dasselbe gilt, solange im Vorjahr noch etwas zu buchen ist (AfA zum 31.12., Dezember-Belege).
  * Beim Wechsel der Versteuerung würden offene Rechnungen zusätzlich doppelt oder gar nicht
- * angemeldet (Ist: bei Zahlung, Soll: bei Rechnung).
+ * angemeldet (Ist: bei Zahlung, Soll: bei Rechnung). Kleinunternehmer sperrt außerdem, solange Vorsteuer auf ihre
+ * Umbuchung in dieses Jahr oder ein späteres wartet (#2201): Sie wird erst dann abziehbar, als Kleinunternehmer entfiele
+ * der Abzug.
  */
 export async function settingsLocks(today: string, q: Db | Tx = db): Promise<SettingsLocks> {
   const year = Number(today.slice(0, 4));
@@ -78,7 +81,7 @@ export async function settingsLocks(today: string, q: Db | Tx = db): Promise<Set
       (openInvoices > 0
         ? `${openInvoices} ${openInvoices === 1 ? "Rechnung ist" : "Rechnungen sind"} noch offen. Nach einem Wechsel würde ihre Umsatzsteuer doppelt oder gar nicht angemeldet; erst ausgleichen, dann umstellen.`
         : null),
-    kleinunternehmer: yearLock,
+    kleinunternehmer: yearLock ?? (await vorsteuerWartetLock(year, q)),
     // Das neue Bilanzverfahren ist schon vor der ersten Zahlung festgeschrieben; es darf nicht zur EÜR wechseln (#750).
     rechtsform: anyEntry
       ? "Es gibt schon Buchungen. Die Rechtsform lässt sich nur vor der ersten Buchung festlegen."
@@ -86,6 +89,18 @@ export async function settingsLocks(today: string, q: Db | Tx = db): Promise<Set
         ? "Es gibt eine festgeschriebene Anzahlungsanforderung. Die Rechtsform ist damit festgelegt."
         : null,
   };
+}
+
+/**
+ * Vorsteuer, die erst mit einer Freigabe im Jahr `year` oder später abziehbar wird (Leistung im neuen Jahr, #693, § 13b),
+ * steht noch auf dem Zwischenkonto; der stündliche Lauf bucht sie an ihrem Tag (#2201). Als Kleinunternehmer gibt es
+ * keinen Vorsteuerabzug (§ 15 Abs. 2 Satz 1 Nr. 1 mit § 19 Abs. 1 UStG, UStAE 15.1 Abs. 6 Satz 1), die Freigabe wäre dann
+ * falsch. Der Ausweg in der Meldung: stornieren und ohne abziehbare Vorsteuer neu erfassen, dann wartet nichts mehr.
+ */
+async function vorsteuerWartetLock(year: number, q: Db | Tx): Promise<string | null> {
+  const belege = await q.transaction((tx) => wartendeVorsteuer(tx, `${year}-01-01`));
+  if (belege.length === 0) return null;
+  return `Vorsteuer aus ${belege.length === 1 ? "dem Beleg" : `${belege.length} Belegen`} ${belege.join(", ")} wird erst im Jahr ${year} oder später abziehbar, mit der Leistung. Als Kleinunternehmer entfiele der Abzug (§ 15 Abs. 2 Satz 1 Nr. 1 mit § 19 Abs. 1 UStG, UStAE 15.1 Abs. 6); einschalten lässt es sich erst für ein Jahr, in das keine Vorsteuer mehr wartet. Wirst du zum 1. Januar Kleinunternehmer, storniere diese Belege und erfasse sie neu mit „Abziehbare Vorsteuer“ 0 %, solange der Zeitraum ihrer Buchung nicht gemeldet ist; sonst stünde der Storno im neuen Jahr.`;
 }
 
 /** Fehlermeldung, wenn die Eingabe eine gesperrte Einstellung ändert */

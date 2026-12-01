@@ -13,7 +13,7 @@ import {
 } from "@haben/core";
 import { eq, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
-import { hatFreigabe, steuerlichAusgeglichen, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
+import { fuehrtFreigabe, steuerlichAusgeglichen, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
 
 /*
  * Wie viel der geparkten Steuer nach § 13b eines Belegs gerade entsteht (#2181): Die EU-Leistung wird in einem Monat nach
@@ -143,7 +143,7 @@ export async function steuer13bAnteil(tx: Tx, doc: { id: string; gross: number |
   // Ein Beleg nach § 13b ist nie negativ (Gutschriften parken nicht); erledigt ist, was gezahlt ist, positiv
   const gesamt = await gesamt13b(tx, doc.id);
   const gross = doc.gross ?? 0;
-  if (!(await hatFreigabe(tx, doc.id))) {
+  if (!(await fuehrtFreigabe(tx, doc.id))) {
     return minus13b(anteil13b(gesamt, gross, (await erledigt13b(tx, doc.id)) - amount), await bisher13b(tx, doc.id));
   }
   const [beleg] = await tx.select().from(schema.documents).where(eq(schema.documents.id, doc.id));

@@ -40,7 +40,10 @@ vi.mock("./modules/rechnungen/index.ts", () => ({
 vi.mock("./modules/stores/index.ts", () => ({ runDueStoreSyncs: vi.fn(async () => ({ synced: 0, added: 0, errors: [] })) }));
 vi.mock("./modules/ablage/index.ts", () => ({ runDueArchiveDeliveries: vi.fn(async () => null) }));
 vi.mock("./modules/etsy/index.ts", () => ({ runDueEtsySyncs: vi.fn(async () => ({ added: 0, errors: [] })) }));
-vi.mock("./modules/umsatzsteuer/index.ts", () => ({ runDueUstIdPruefung: jobs.runDueUstIdPruefung }));
+vi.mock("./modules/umsatzsteuer/index.ts", () => ({
+  runDueFreigaben: vi.fn(async () => ({ gebucht: 0, fehler: [] })),
+  runDueUstIdPruefung: jobs.runDueUstIdPruefung,
+}));
 vi.mock("./modules/zahlungsdienstleister/index.ts", () => ({ runDuePspSyncs: vi.fn(async () => ({ added: 0, messages: [], errors: [] })) }));
 
 /** Eine Vollprüfung, die erst endet, wenn der Test es sagt; so lange wie bei einem großen Bestand auf einem NAS */

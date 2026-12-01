@@ -1,6 +1,6 @@
 import { ACCOUNTS } from "@haben/core";
 import type postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { faelle13b, leer13b } from "../auswertungen/test-13b-vorher.ts";
 
@@ -13,13 +13,22 @@ describe.skipIf(!testDatabaseUrl)("§ 13b mit Teilleistungen je Monat: Randfäll
   let sql: postgres.Sql;
   let f: ReturnType<typeof faelle13b>;
   let bank: typeof import("../bank/index.ts");
+  let umsatzsteuer: typeof import("./index.ts");
   const actor = "entstehung-13b-teilleistungen-randfaelle";
 
   beforeAll(async () => {
     sql = await setupTestDb();
     f = faelle13b(sql, actor);
     bank = await import("../bank/index.ts");
+    umsatzsteuer = await import("./index.ts");
   }, 60_000);
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Heute in Haben (today()): Freigaben in ein Jahr nach heute warten auf ihren Tag (#2201) */
+  const amTag = (tag: string) => vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${tag}T12:00:00Z`) });
 
   afterAll(async () => {
     await sql?.end();
@@ -58,6 +67,8 @@ describe.skipIf(!testDatabaseUrl)("§ 13b mit Teilleistungen je Monat: Randfäll
   it("Jahr der ersten Teilleistungen abgeschlossen, Rechnung im August: gebucht zum Belegdatum, alles im August", async () => {
     await f.firma();
     await sql`insert into year_closings (year) values (2026)`;
+    // Gebucht, wenn die Rechnung da ist
+    amTag("2027-08-05");
     const id = await f.beleg({ datum: "2027-08-05", von: "2026-11-01", bis: "2027-02-28", netto: 40_000, teilleistungen: true });
     expect(await f.buchungstag(id)).toBe("2027-08-05");
     expect(
@@ -138,6 +149,9 @@ describe.skipIf(!testDatabaseUrl)("§ 13b mit Teilleistungen je Monat: Randfäll
     await f.firma();
     const id = await f.beleg({ datum: "2026-04-20", von: "2026-05-01", bis: "2027-04-30", netto: 100_000, teilleistungen: true });
     await f.zahlung(id, -50_000, "2026-04-25");
+    // Die Teilleistungen von 2027 bucht der Lauf an ihrem Tag; danach ist nichts mehr geparkt
+    amTag("2027-05-01");
+    expect((await umsatzsteuer.runDueFreigaben("2027-05-01")).fehler).toEqual([]);
     const alle: [number, number][] = [
       [2026, 4],
       [2026, 5],

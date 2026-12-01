@@ -35,6 +35,7 @@ import {
   saveFrequency,
   submitDauerfrist,
   filingsFor,
+  freigabenVorDerVoranmeldung,
   ungueltigeUstIdNrn,
   ustvaPosten,
   ustvaPostenForPeriod,
@@ -74,6 +75,8 @@ export const getVatPeriod = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(filingPeriodSchema)
   .handler(async ({ data: period }) => {
+    // Fällige Umbuchungen geparkter Steuer zuerst, falls der stündliche Lauf ausfiel (#2201): sonst fehlte ihre Steuer
+    const freigaben = await freigabenVorDerVoranmeldung(today());
     const [returns, company, certificate, recent, inputTax, figures, settings] = await Promise.all([
       returnsForPeriod(period),
       loadCompany(),
@@ -128,7 +131,7 @@ export const getVatPeriod = createServerFn({ method: "GET" })
       /** Aus den Buchungen berechnete Kennzahlen mit ihren Quellen */
       figures,
       // Offenes im Zeitraum und der Abgleich mit dem Journal
-      preflight: [...(await preflight(period, figures)), ...abgleichIssues(await vatAbgleich(period))],
+      preflight: [...freigaben, ...(await preflight(period, figures)), ...abgleichIssues(await vatAbgleich(period))],
     };
   });
 

@@ -122,7 +122,7 @@ Caddy signiert Zertifikate für lokale Namen wie `haben.lan` mit seiner eigenen 
 | `rechnungen` | Ausgangsrechnungen, filterbar nach Status, Jahr und Kunde oder Rechnungsnummer |
 | `belege` | Belege zu prüfen, gebucht oder alle |
 | `bankumsaetze_ohne_zuordnung` | Bankumsätze ohne Zuordnung je Konto |
-| `umsatzsteuer_voranmeldung` | Kennzahlen eines Monats oder Quartals aus den Buchungen, gespeicherter Stand, Vorprüfung und Abgleich mit dem Journal |
+| `umsatzsteuer_voranmeldung` | Kennzahlen eines Monats oder Quartals aus den Buchungen, gespeicherter Stand, Vorprüfung und Abgleich mit dem Journal; fällige Umbuchungen vom Zwischenkonto bucht es nicht, sondern nennt sie in der Vorprüfung, wie `ustva_ausfuellliste` |
 | `ustva_ausfuellliste` | Werte der Voranmeldung zum Eintragen in Mein ELSTER, in der Reihenfolge des Formulars, siehe [Mein ELSTER mit KI-Assistent](elster-mit-assistent.md) |
 | `ustid_bestaetigungen` | letzte [Antwort des BZSt](kontakte.md#ust-idnr-beim-bzst-bestätigen) je USt-IdNr. eines Kontakts oder zu einer Nummer: Zeitpunkt, einfach oder qualifiziert, Status, Ergebnis für Name, Straße, PLZ und Ort und ob sie höchstens 30 Tage alt ist; ohne Nummer und Kontakt die Nummern der nächsten Zusammenfassenden Meldung oder eines gewählten Quartals ohne frische gültige Antwort. Fragt nie selbst beim BZSt und gibt die gesendete Anschrift nicht heraus |
 | `euer` | Einnahmen-Überschuss-Rechnung eines Jahres mit Monatswerten |
