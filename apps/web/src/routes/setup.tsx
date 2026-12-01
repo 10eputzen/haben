@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { AuthKarte } from "../components/AuthKarte.tsx";
-import { KontoFelder, kontoFehler, LEERES_KONTO, PasskeyAngebot } from "../components/KontoFelder.tsx";
+import { addSuggestedPasskey, KontoFelder, kontoFehler, LEERES_KONTO, PasskeyAngebot } from "../components/KontoFelder.tsx";
 import { SsoSignIn } from "../components/SsoSignIn.tsx";
 import { authClient } from "../lib/auth-client.ts";
 import { errorMessage } from "../lib/format.ts";
@@ -65,8 +65,7 @@ function SetupPage() {
     setBusy(true);
     setError(null);
     try {
-      const result = await authClient.passkey.addPasskey({ name: "Haben" });
-      if (result?.error) throw new Error(result.error.message);
+      await addSuggestedPasskey();
       // Danach ein paar Fragen zur Einrichtung (#266); sie lassen sich überspringen, die Übersicht erinnert daran
       await router.navigate({ to: "/einrichtung" });
     } catch (e) {

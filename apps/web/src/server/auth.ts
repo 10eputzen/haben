@@ -1,6 +1,6 @@
 import { passkey } from "@better-auth/passkey";
-import { APIError, betterAuth, type BetterAuthOptions } from "better-auth";
-import { createAuthMiddleware } from "better-auth/api";
+import { APIError, betterAuth, type BetterAuthOptions, type GenericEndpointContext } from "better-auth";
+import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
@@ -17,6 +17,7 @@ import { checkSetupCode } from "./setup-code.ts";
 import { requireGrantedProof, revokeRejectedIdentity } from "./sso-callback.ts";
 import { modeStartupProblem } from "./sso-mode.ts";
 import { enforceMode, LOCAL_AUTH_PATHS, ssoOnly } from "./sso-policy.ts";
+import { passkeyNameError } from "../lib/passkey-name.ts";
 import { PASSWORT_MIN } from "../lib/passwort.ts";
 import { sessionHooks } from "./auth-session.ts";
 import { prepareTwoFactor, twoFactorAuthRequest } from "./two-factor-request.ts";
@@ -85,33 +86,67 @@ function createAuth() {
   });
 }
 
+/** Passwortwechsel nur mit Abmelden der anderen Sitzungen und nur mit einem anderen neuen Passwort */
+function checkPasswordChange(ctx: GenericEndpointContext) {
+  if (!passwordChangeTransaction() || ctx.body?.revokeOtherSessions !== true) {
+    throw forbidden("Beim Passwortwechsel müssen die anderen Sitzungen abgemeldet werden.");
+  }
+  const { currentPassword, newPassword } = ctx.body;
+  // Better Auth normalisiert beide Passwörter vor dem Hashen: https://github.com/better-auth/utils/blob/v0.5.1/src/password.node.ts
+  if (typeof currentPassword === "string" && typeof newPassword === "string" && currentPassword.normalize("NFKC") === newPassword.normalize("NFKC")) {
+    throw new APIError("BAD_REQUEST", { code: "PASSWORD_UNCHANGED", message: "Wähle ein anderes neues Passwort." });
+  }
+}
+
+/** Ein Konto legt nur an, wer den Einrichtungscode aus dem Server-Log (erstes Konto) oder eine gültige Einladung hat */
+async function checkSignUp(ctx: GenericEndpointContext) {
+  const invitation = ctx.headers?.get(INVITATION_HEADER);
+  if (invitation) {
+    if (!(await openInvitation(invitation))) throw forbidden("Die Einladung ist ungültig, abgelaufen oder schon eingelöst.");
+  } else if (!checkSetupCode(ctx.headers?.get("x-haben-setup-code"))) {
+    throw forbidden("Der Einrichtungscode stimmt nicht.");
+  }
+}
+
+/**
+ * Name eines Passkeys (#2301) beim Umbenennen und beim Speichern eines neuen: Better Auth speichert den Namen aus dem Body
+ * von verify-registration und verlangt selbst nur beim Umbenennen einen nicht leeren, eine Höchstlänge kennt es nicht.
+ */
+const PASSKEY_NAME_PATHS = new Set(["/passkey/update-passkey", "/passkey/verify-registration"]);
+
+function checkPasskeyName(ctx: GenericEndpointContext) {
+  if (!PASSKEY_NAME_PATHS.has(ctx.path)) return;
+  const message = passkeyNameError(ctx.body?.name);
+  if (message) throw new APIError("BAD_REQUEST", { code: "PASSKEY_NAME", message });
+}
+
+/**
+ * Im Schlüsselbund des Systems (iCloud, Google Passwortmanager) steht beim Passkey die E-Mail des Zugangs, in Haben der
+ * gewählte Name (Entscheidung von Thomas, #2301). generate-register-options nähme sonst die Query `name`, die der Client
+ * von Better Auth mit dem Namen für Haben füllt, als WebAuthn-`userName` (@better-auth/passkey 1.7.20). Ohne Sitzung
+ * bleibt die Query, wie sie ist, und Better Auth lehnt ab.
+ */
+async function passkeyUserName(ctx: GenericEndpointContext) {
+  if (ctx.path !== "/passkey/generate-register-options") return;
+  const current = await getSessionFromCtx(ctx, { disableCookieCache: true, disableRefresh: true });
+  if (!current) return;
+  // hooks.before darf einen geänderten Kontext zurückgeben; Better Auth übernimmt ihn vor dem Endpunkt (api/dispatch)
+  return { context: { query: { ...ctx.query, name: current.user.email } } };
+}
+
 function authHooks(sso: boolean): Pick<BetterAuthOptions, "hooks" | "databaseHooks"> {
   return {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         await enforceMode(ctx);
         await prepareTwoFactor(ctx);
-        if (ctx.path === "/change-password") {
-          if (!passwordChangeTransaction() || ctx.body?.revokeOtherSessions !== true) {
-            throw forbidden("Beim Passwortwechsel müssen die anderen Sitzungen abgemeldet werden.");
-          }
-          const { currentPassword, newPassword } = ctx.body;
-          // Better Auth normalisiert beide Passwörter vor dem Hashen: https://github.com/better-auth/utils/blob/v0.5.1/src/password.node.ts
-          if (typeof currentPassword === "string" && typeof newPassword === "string" && currentPassword.normalize("NFKC") === newPassword.normalize("NFKC")) {
-            throw new APIError("BAD_REQUEST", { code: "PASSWORD_UNCHANGED", message: "Wähle ein anderes neues Passwort." });
-          }
-        }
+        if (ctx.path === "/change-password") checkPasswordChange(ctx);
         // Name und Bild ändert Haben nicht über Better Auth: das schriebe ohne Audit-Akteur und an der Rollenprüfung
         // vorbei, auch für die Steuerberatung, die nur lesen darf
         if (ctx.path === "/update-user") throw forbidden("Das Konto lässt sich hier nicht ändern.");
-        // Ein Konto legt nur an, wer den Einrichtungscode aus dem Server-Log (erstes Konto) oder eine gültige Einladung hat
-        if (ctx.path !== "/sign-up/email") return;
-        const invitation = ctx.headers?.get(INVITATION_HEADER);
-        if (invitation) {
-          if (!(await openInvitation(invitation))) throw forbidden("Die Einladung ist ungültig, abgelaufen oder schon eingelöst.");
-        } else if (!checkSetupCode(ctx.headers?.get("x-haben-setup-code"))) {
-          throw forbidden("Der Einrichtungscode stimmt nicht.");
-        }
+        checkPasskeyName(ctx);
+        if (ctx.path === "/sign-up/email") await checkSignUp(ctx);
+        return passkeyUserName(ctx);
       }),
     },
     databaseHooks: {

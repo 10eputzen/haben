@@ -46,6 +46,16 @@ async function passkeyLoginPruefen(page: Page) {
 }
 
 /** Im Passwort-Durchlauf nach dem Passwortwechsel: echter WebAuthn- und Authenticator-Ablauf über die Oberfläche. */
+/** Passkey in der Karte Passkeys hinzufügen: mit dem Vorschlag im Dialog oder mit `name` (#2301) */
+export async function passkeyHinzufuegen(page: Page, name?: string): Promise<void> {
+  const passkeys = page.getByRole("region", { name: "Passkeys" });
+  await passkeys.getByRole("button", { name: "Passkey hinzufügen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Passkey hinzufügen" });
+  if (name !== undefined) await dialog.getByLabel("Name").fill(name);
+  await dialog.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(passkeys.getByText("Passkey hinzugefügt.")).toBeVisible();
+}
+
 export async function authenticatorPruefen(page: Page, password: string) {
   // Eigener Testclient: Die vorangegangenen Passwortwechsel verbrauchen bereits die IP-Versuche.
   await page.context().setExtraHTTPHeaders({ "x-forwarded-for": "192.0.2.26" });
@@ -55,9 +65,7 @@ export async function authenticatorPruefen(page: Page, password: string) {
     options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true },
   });
   await gehe(page, "/einstellungen?bereich=sicherheit");
-  const passkeys = page.getByRole("region", { name: "Passkeys" });
-  await passkeys.getByRole("button", { name: "Passkey hinzufügen" }).click();
-  await expect(passkeys.getByText("Passkey hinzugefügt.")).toBeVisible();
+  await passkeyHinzufuegen(page);
   const card = page.getByRole("region", { name: "Authenticator-App", exact: true });
   await card.getByRole("button", { name: "Authenticator einrichten" }).click();
   await card.getByLabel("Passwort", { exact: true }).fill(password);

@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { authClient } from "../lib/auth-client.ts";
+import { suggestPasskeyName } from "../lib/passkey-name.ts";
 import { PASSWORT_MIN } from "../lib/passwort.ts";
 import { emailFehler, type FieldErrors } from "../lib/use-submit-check.ts";
 import { Field } from "./Field.tsx";
@@ -63,6 +65,12 @@ export function KontoFelder({ konto, onChange, error }: { konto: Konto; onChange
       </Field>
     </>
   );
+}
+
+/** Passkey aus dem Angebot: ohne eigenes Feld mit dem Namen aus dem Browser (#2301); umbenennen geht in der Karte Passkeys */
+export async function addSuggestedPasskey(): Promise<void> {
+  const result = await authClient.passkey.addPasskey({ name: suggestPasskeyName() });
+  if (result?.error) throw new Error(result.error.message);
 }
 
 /** Nach dem neuen Konto: Passkey anbieten; „Später“ führt ohne Passkey weiter nach `spaeter` */
