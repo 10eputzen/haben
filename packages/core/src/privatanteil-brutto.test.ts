@@ -178,5 +178,17 @@ describe("Privatanteil vom Brutto (Regel der Steuerberatung, #1975)", () => {
       expect(jeFuerSichGerundet(positionenAusSaetzen("telefon", 20, [{ taxRate: 1900, net: 4_000, tax: 760 }]), 20)).toBe(false);
       expect(jeFuerSichGerundet([{ category: "telefon", taxRate: 1900, net: 1_002, tax: 190 }], 0)).toBe(false);
     });
+
+    it("ein migrierter Beleg mit zwei Sätzen gilt als je für sich gerundet, auch wenn ein Satz bei beiden Rundungen gleich ist", () => {
+      // 19 %: 10,02 € + 1,90 € zu 25 %: A 2,51 € + 0,48 €, B2 2,50 € + 0,48 €; 7 %: 40,00 € + 2,80 €: beide 10,00 € + 0,70 €
+      const migriert = [
+        { category: "telefon", taxRate: 1900, net: 751, tax: 142 },
+        { category: PRIVATENTNAHME, taxRate: 1900, net: 251, tax: 48 },
+        { category: "telefon", taxRate: 700, net: 3_000, tax: 210 },
+        { category: PRIVATENTNAHME, taxRate: 700, net: 1_000, tax: 70 },
+      ];
+      expect(privatanteilDerPositionen(migriert, [25])).toBe(25);
+      expect(jeFuerSichGerundet(migriert, 25)).toBe(true);
+    });
   });
 });
