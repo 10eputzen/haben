@@ -1246,6 +1246,7 @@ test("Sammelrechnung des Dienstleisters: an der Gebührenzeile als bester Treffe
   await expect(vorschau.getByRole("img", { name: "Beleg etsy-gebuehren.jpg" })).toBeVisible();
   // Gleich wieder geöffnet, während sie noch hinausfährt: Enter direkt nach Escape öffnet sie wieder (Befund der Selbstprüfung)
   await page.keyboard.press("Escape");
+  await expect(vorschauKnopf).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(vorschau).toHaveJSProperty("open", true);
   await expect(vorschau.getByRole("img", { name: "Beleg etsy-gebuehren.jpg" })).toBeVisible();
