@@ -36,6 +36,7 @@ export const VAST_BELEGART_LABEL: Record<string, string> = {
   VaSt_FSA: "Freistellungsauftrag",
   VaSt_ZUS: "Zuschüsse nach § 10 Absatz 4b EStG",
   VaSt_GDB: "Bescheinigung über den Grad der Behinderung",
+  VaSt_ZUW: "Zuwendungsbestätigung",
 };
 
 export const vastBelegartLabel = (belegart: string) => VAST_BELEGART_LABEL[belegart] ?? belegart.replace(/^VaSt_/, "");

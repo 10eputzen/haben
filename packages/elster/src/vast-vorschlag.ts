@@ -7,14 +7,14 @@ import { type KrvBeitrag, krvBeitraege, krvOhneFeld, krvSumme } from "./vast-vor
 
 /*
  * Vorschläge für die Einkommensteuererklärung aus den Belegen der vorausgefüllten Steuererklärung (#1328), nach der
- * amtlichen Zuordnung: ERiC-Dokumentation 44.3.6.0, VaSt-Belege/Zuordnungsinformationen/ESt_<Jahr>/
- * Jahresdokumentation_VAST_Vorberechnungen_<Jahr>.ods (2022 bis 2025). Nur für Angaben, die Haben schon schreibt; alles
+ * amtlichen Zuordnung: ERiC-Dokumentation 44.3.6.0 und für 2026 45.2.6.0, VaSt-Belege/Zuordnungsinformationen/ESt_<Jahr>/
+ * Jahresdokumentation_VAST_Vorberechnungen_<Jahr>.ods (2022 bis 2026). Nur für Angaben, die Haben schon schreibt; alles
  * andere steht als Hinweis da. Die Zuordnung ist ein Vorschlag der Finanzverwaltung, Hersteller dürfen abweichen
- * (Entwicklerhandbuch S. 332, Fußnote 68); Abweichungen stehen an der jeweiligen Stelle.
+ * (Entwicklerhandbuch 44.3.6.0, S. 332, Fußnote 68); Abweichungen stehen an der jeweiligen Stelle.
  */
 
 /** Jahre mit amtlicher Zuordnung im ERiC-Paket */
-export const VAST_JAHRE = [2022, 2023, 2024, 2025] as const;
+export const VAST_JAHRE = [2022, 2023, 2024, 2025, 2026] as const;
 
 /** Ein gespeicherter Beleg (vast_belege) */
 export interface VastQuelle {
@@ -67,6 +67,8 @@ const LSTB_OHNE_FELD: Record<string, string> = {
   StFreiFahrtKAusw: "steuerfreie Fahrtkostenerstattung",
   StFreiVerpfleg: "steuerfreie Verpflegungszuschüsse",
   StFreiDopHaushalt: "steuerfreie Erstattungen bei doppelter Haushaltsführung",
+  // ab 2026 „Steuerfreibetrag Aktivrente“ mit eigenen Zeilen der Anlage N (Berechne_E0202002, E0201403)
+  Wert: "steuerfreie Einnahmen aus der Aktivrente",
 };
 
 const plus = (...werte: (Cents | undefined)[]): Cents | undefined =>
@@ -74,12 +76,20 @@ const plus = (...werte: (Cents | undefined)[]): Cents | undefined =>
 
 const ohneLeere = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, w]) => w !== undefined && w !== 0)) as T;
 
-/** Lohnsteuerbescheinigung → Spalte der Anlage N (VaSt_LStB - Regeln, Berechne_E0200204 … E0200604; Werte mit Cent) */
-function bescheinigung(root: XmlKnoten): EstLohnsteuerbescheinigung | null {
+/**
+ * Lohnsteuerbescheinigung → Spalte der Anlage N (VaSt_LStB - Regeln, Berechne_E0200204 … E0200604; Werte mit Cent), oder
+ * warum sie keine bekommt
+ */
+function bescheinigung(root: XmlKnoten, year: number): EstLohnsteuerbescheinigung | string {
   // Klasse im ersten ELStAM: 1–5 in die Spalten 1–5, 0 und 6 in die Spalte der Klasse 6 (Berechne_Klasse_1_5_Hilf)
   const klasse = wert(alle(root, "Besteuerungsmerkmal", "ELStAM")[0], "Steuerklasse", "Klasse");
-  if (klasse === undefined || !/^[0-6]$/.test(klasse)) return null;
+  if (klasse === undefined || !/^[0-6]$/.test(klasse))
+    return "ohne Steuerklasse, keine Spalte der Anlage N; Renten-, Kranken-, Pflege- und Arbeitslosenversicherung daraus fehlen im Vorschlag.";
   const g = alle(root, "Besteuerungsgrund")[0];
+  // Ab 2026 zählt eine Bescheinigung für den Arbeitslohn nur mit Bruttoarbeitslohn (Berechne_Platz_LStB_1_5_Arbeitslohn_PersonA)
+  // Die Beiträge zählen amtlich trotzdem (VaSt_LStB_Gesamt, Berechne_E2000401 u. a.), Haben führt sie aber nur über die Spalte
+  if (year >= 2026 && betrag(g, "BruttoArbLohn") === undefined)
+    return "ohne Bruttoarbeitslohn, keine Spalte der Anlage N; Renten-, Kranken-, Pflege- und Arbeitslosenversicherung daraus fehlen im Vorschlag.";
   const kirchensteuer = betrag(g, "ArbnKiSteuer");
   return {
     steuerklasse: (klasse === "0" ? 6 : Number(klasse)) as EstLohnsteuerbescheinigung["steuerklasse"],
@@ -152,14 +162,9 @@ function lohnsteuerbescheinigung(s: Sammlung, person: Person, q: VastQuelle, roo
   }
   const kirchensteuer = kirchensteuerLstb(g, s.year);
   if (kirchensteuer) s.kirchensteuer.push({ person, c: kirchensteuer, id: q.id });
-  const b = bescheinigung(root);
-  if (!b) {
-    s.vorschlag.hinweise.push(
-      `${vastBelegartLabel(q.belegart)} ${q.id}: ohne Steuerklasse, keine Spalte der Anlage N; Renten-, Kranken-, Pflege- und Arbeitslosenversicherung daraus fehlen im Vorschlag.`,
-    );
-    return;
-  }
-  eintrag(s.vorschlag.arbeitnehmer, person, () => []).push({ herkunft: q.id, bescheinigung: b });
+  const b = bescheinigung(root, s.year);
+  if (typeof b === "string") s.vorschlag.hinweise.push(`${vastBelegartLabel(q.belegart)} ${q.id}: ${b}`);
+  else eintrag(s.vorschlag.arbeitnehmer, person, () => []).push({ herkunft: q.id, bescheinigung: b });
   const ohneFeld = Object.entries(LSTB_OHNE_FELD).filter(([name]) => alle(g, name).length > 0 || wert(g, name) !== undefined);
   if (ohneFeld.length > 0) {
     s.vorschlag.hinweise.push(`${vastBelegartLabel(q.belegart)} ${q.id}: ${ohneFeld.map(([, label]) => label).join(", ")} übernimmt Haben noch nicht.`);

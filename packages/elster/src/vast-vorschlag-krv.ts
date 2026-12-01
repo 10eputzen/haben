@@ -4,7 +4,7 @@ import { alle, betrag, wert, type XmlKnoten } from "./vast-lesen.ts";
 
 /*
  * Kranken- und Pflegeversicherung aus VaSt_KRV (#1328), nach VAST_Vorberechnungen_<Jahr>.ods, Blatt „VaSt_KRV_Gesamt -
- * Regeln“ (gleich für 2022 bis 2025): je Person die Summe der Beträge nach Art, Beiträge aufgerundet, Erstattungen
+ * Regeln“ (gleich für 2022 bis 2026): je Person die Summe der Beträge nach Art, Beiträge aufgerundet, Erstattungen
  * abgerundet, über der Grenze kein Wert. Codes laut Schema: MerkmalBeitragArt 1 gesetzlich, 2 privat; BetragArt 01 Beitrag
  * ohne, 02 mit Anspruch auf Krankengeld, 05 Pflege, 06/07/10 Erstattungen, 15 bis 18 Zuschüsse und ihre Rückforderung;
  * MerkmalBeiTrag 1 Dritte, 2 unbekannt, 3 Versicherungsnehmer.
