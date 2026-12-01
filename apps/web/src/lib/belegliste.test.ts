@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BELEG_SUCHE_HOECHSTENS, beleglisteSchema, filterBelege, sortiere, sucheBelege } from "./belegliste.ts";
+import { formatEuro } from "@haben/core";
+import { BELEG_SUCHE_HOECHSTENS, belegZahlungAuskunft, beleglisteSchema, documentStatusText, filterBelege, sortiere, sucheBelege } from "./belegliste.ts";
 
 const documents = [
   { id: "a", status: "neu" as const },
@@ -95,5 +96,49 @@ describe("beleglisteSchema", () => {
 
   it("lehnt unbekannte Filter und Spalten weiter ab", () => {
     expect(beleglisteSchema.safeParse({ sort: "betrag" }).success).toBe(false);
+  });
+});
+
+describe("Zahlungsstand gebuchter Belege über das Geschäftskonto (#2187)", () => {
+  it("das Wort zeigt den Zahlungsstand; Storno und Ungebuchtes bleiben, wie sie sind", () => {
+    const gebucht = { status: "gebucht" as const, extractionStatus: "fertig" as const };
+    expect(documentStatusText({ ...gebucht, zahlung: { stand: "bezahlt" } })).toBe("Bezahlt");
+    expect(documentStatusText({ ...gebucht, zahlung: { stand: "teilbezahlt" } })).toBe("Teilbezahlt");
+    expect(documentStatusText({ ...gebucht, zahlung: { stand: "offen" } })).toBe("Offen");
+    expect(documentStatusText({ ...gebucht, zahlung: null })).toBe("Gebucht");
+    expect(documentStatusText({ ...gebucht, cancelled: true, zahlung: { stand: "offen" } })).toBe("Storniert");
+    expect(documentStatusText({ status: "neu", extractionStatus: "fertig", zahlung: { stand: "offen" } })).toBe("Zu prüfen");
+  });
+
+  it("Auskunft: am Tag der letzten Zahlung, Betrag von Brutto, fällig am", () => {
+    const z = { bezahlt: 10_000, brutto: 23_800, am: "2026-11-24", faellig: "2026-12-12" };
+    expect(belegZahlungAuskunft({ ...z, stand: "bezahlt" })).toBe("am 24.11.");
+    expect(belegZahlungAuskunft({ ...z, stand: "teilbezahlt" })).toBe(`${formatEuro(10_000)} von ${formatEuro(23_800)}`);
+    expect(belegZahlungAuskunft({ ...z, stand: "offen" })).toBe("fällig 12.12.");
+    expect(belegZahlungAuskunft({ ...z, stand: "offen", faellig: null })).toBeNull();
+  });
+
+  it("nach Status sortiert die Liste nach dem angezeigten Wort, auch dem Zahlungsstand", () => {
+    const zeile = (id: string, zahlung: { stand: "bezahlt" | "teilbezahlt" | "offen" } | null, cancelledOn: string | null = null) => ({
+      id,
+      status: "gebucht" as const,
+      extractionStatus: "fertig" as const,
+      cancelledOn,
+      zahlung,
+      supplierName: id,
+      filename: id,
+      category: null,
+      splitCount: 0,
+      gross: 100,
+      documentDate: null,
+    });
+    const rows = [
+      zeile("t", { stand: "teilbezahlt" }),
+      zeile("o", { stand: "offen" }),
+      zeile("g", null),
+      zeile("s", null, "2026-01-02"),
+      zeile("b", { stand: "bezahlt" }),
+    ];
+    expect(sortiere(rows, "status", "auf", "SKR03").map((r) => r.id)).toEqual(["b", "g", "o", "s", "t"]);
   });
 });

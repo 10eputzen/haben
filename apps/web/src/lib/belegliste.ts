@@ -1,5 +1,6 @@
-import { inCentRange, kategorieMitKonto, parseEuroSearchRange, type Kontenrahmen } from "@haben/core";
+import { type DocumentListStatus, formatEuro, inCentRange, kategorieMitKonto, parseEuroSearchRange, type Kontenrahmen } from "@haben/core";
 import { z } from "zod";
+import { formatDayMonth } from "./format.ts";
 
 /*
  * Filter, Suche und Sortierung der Belegliste. Der Server wendet sie an und schickt höchstens die Grenze an Zeilen (#2118);
@@ -31,11 +32,33 @@ export const beleglisteSchema = z.object({
 export type BelegAuswahl = z.output<typeof beleglisteSchema>;
 
 export type ExtractionStatus = "keine" | "wartet" | "laeuft" | "fertig" | "fehler";
-type Zustand = { status: "neu" | "gebucht"; extractionStatus: ExtractionStatus; cancelled?: boolean };
+/**
+ * Zahlungsstand eines gebuchten, nicht stornierten Belegs über das Geschäftskonto in der Belegliste (#2187), wie die
+ * Rechnungsliste: `bezahlt` aus Sicht des Belegs (die Abbuchung −119,00 bezahlt 119,00), `am` letzte Zahlung, Ausbuchung
+ * oder Verrechnung. Bar und privat Bezahltes hat keinen Stand, es ist mit dem Buchen bezahlt.
+ */
+export interface BelegZahlung {
+  stand: DocumentListStatus;
+  bezahlt: number;
+  brutto: number;
+  am: string | null;
+  faellig: string | null;
+}
+
+const ZAHLUNG_TEXT = { bezahlt: "Bezahlt", teilbezahlt: "Teilbezahlt", offen: "Offen" } as const satisfies Record<DocumentListStatus, string>;
+
+/** Auskunft unter dem Zahlungsstand, wie bei der Rechnung (invoiceStatusDetail) */
+export function belegZahlungAuskunft(z: BelegZahlung): string | null {
+  if (z.stand === "bezahlt") return z.am ? `am ${formatDayMonth(z.am)}` : null;
+  if (z.stand === "teilbezahlt") return `${formatEuro(z.bezahlt)} von ${formatEuro(z.brutto)}`;
+  return z.faellig ? `fällig ${formatDayMonth(z.faellig)}` : null;
+}
+
+type Zustand = { status: "neu" | "gebucht"; extractionStatus: ExtractionStatus; cancelled?: boolean; zahlung?: Pick<BelegZahlung, "stand"> | null };
 
 /** Das Wort des Status; die Belegliste sortiert nach demselben Text, den die Zelle zeigt */
-export function documentStatusText({ status, extractionStatus, cancelled = false }: Zustand): string {
-  if (status === "gebucht") return cancelled ? "Storniert" : "Gebucht";
+export function documentStatusText({ status, extractionStatus, cancelled = false, zahlung = null }: Zustand): string {
+  if (status === "gebucht") return cancelled ? "Storniert" : zahlung ? ZAHLUNG_TEXT[zahlung.stand] : "Gebucht";
   if (extractionStatus === "laeuft") return "Wird ausgelesen";
   if (extractionStatus === "wartet") return "Wartet auf Auslesung";
   return extractionStatus === "fehler" ? "Prüfen" : "Zu prüfen";

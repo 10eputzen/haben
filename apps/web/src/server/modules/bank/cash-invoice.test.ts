@@ -361,4 +361,15 @@ describe.skipIf(!testDatabaseUrl)("Bareinnahme auf eine Rechnung (Postgres)", ()
       /cash_entries_invoice_kind/,
     );
   }, 60_000);
+
+  it("„Bezahlt am …“ ohne stornierte Bareinnahme (#2187): Bareinnahme storniert, Rest erneut bar kassiert: „Bezahlt am …“ ist der Tag der gültigen Barzahlung", async () => {
+    await company("SKR03", "ist");
+    const invoice = await finalInvoice();
+    await cash.createCashInvoiceEntry(actor, { invoiceId: invoice.id, date: "2026-09-28", amount: 100_000 }, today);
+    // Rest mit falschem Datum erfasst (02.10.) und am 06.10. storniert; richtig kassiert wurde er am 01.10.
+    const falsch = await cash.createCashInvoiceEntry(actor, { invoiceId: invoice.id, date: "2026-10-02", amount: 376_000 }, today);
+    await cash.reverseCashEntry(actor, falsch.id, today);
+    await cash.createCashInvoiceEntry(actor, { invoiceId: invoice.id, date: "2026-10-01", amount: 376_000 }, today);
+    expect(await listed(invoice.id)).toMatchObject({ listStatus: "bezahlt", open: 0, settledOn: "2026-10-01" });
+  }, 60_000);
 });

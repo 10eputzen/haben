@@ -1,6 +1,10 @@
-import { documentStatusText, type ExtractionStatus } from "../lib/belegliste.ts";
+import { type BelegZahlung, belegZahlungAuskunft, documentStatusText, type ExtractionStatus } from "../lib/belegliste.ts";
 import { formatDayMonth } from "../lib/format.ts";
-import { Status } from "./Status.tsx";
+import type { DocumentListStatus } from "@haben/core";
+import { Status, type StatusLook } from "./Status.tsx";
+
+/** Zahlungsstand in der Belegliste wie in der Rechnungsliste (InvoiceStatus): Bezahlt grün, Teilbezahlt als Auskunft, Offen ruhig */
+const ZAHLUNG_LOOK: Record<DocumentListStatus, Omit<StatusLook, "text">> = { bezahlt: { tone: "ok" }, teilbezahlt: { tone: "info" }, offen: {} };
 
 export function DocumentStatus({
   status,
@@ -9,6 +13,7 @@ export function DocumentStatus({
   cancelledOn,
   lockedAt,
   uploadedAt,
+  zahlung = null,
 }: {
   status: "neu" | "gebucht";
   extractionStatus: ExtractionStatus;
@@ -18,11 +23,19 @@ export function DocumentStatus({
   cancelledOn?: string | null;
   lockedAt?: string | Date | null;
   uploadedAt?: string | Date | null;
+  /** Nur die Belegliste: Zahlungsstand gebuchter Belege über das Geschäftskonto (#2187) */
+  zahlung?: BelegZahlung | null;
 }) {
-  const text = documentStatusText({ status, extractionStatus, cancelled });
+  const text = documentStatusText({ status, extractionStatus, cancelled, zahlung });
   if (status === "gebucht" && cancelled)
     return (
       <Status tone="danger" detail={cancelledOn ? `am ${formatDayMonth(cancelledOn)}` : null}>
+        {text}
+      </Status>
+    );
+  if (status === "gebucht" && !cancelled && zahlung)
+    return (
+      <Status {...ZAHLUNG_LOOK[zahlung.stand]} detail={belegZahlungAuskunft(zahlung)}>
         {text}
       </Status>
     );

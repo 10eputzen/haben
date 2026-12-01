@@ -504,6 +504,29 @@ describe.skipIf(!testDatabaseUrl)("Bankabgleich (Postgres)", () => {
     expect((await invoices.invoiceSummary("2026-10-02")).openTotal).toBe(0);
   }, 30_000);
 
+  it("„Bezahlt am …“ nimmt aufgehobene Zuordnungen nicht mit: falscher Eingang zugeordnet und aufgehoben, dann der richtige (#2187)", async () => {
+    const { invoice } = await finalInvoice(100_000); // 1.190,00
+    await bank.importStatement(
+      actor,
+      {
+        bytes: dkbCsv([
+          incoming("05.10.26", "Nordwerk Software GmbH", "DE02100100100006820101", "Gutschrift Projekt X", "1.190,00"),
+          incoming("01.10.26", "Nordwerk Software GmbH", "DE02100100100006820101", `RE ${invoice.number}`, "1.190,00"),
+        ]),
+        filename: "a.csv",
+      },
+      null,
+    );
+    const [falsch] = await sql`select id from bank_transactions where booking_date = '2026-10-05'`;
+    const [richtig] = await sql`select id from bank_transactions where booking_date = '2026-10-01'`;
+    await bank.allocate(actor, { kind: "invoice", transactionId: falsch!.id, invoiceId: invoice.id, amount: 119_000 });
+    const [zuordnung] = await sql`select id from allocations where transaction_id = ${falsch!.id}`;
+    await bank.reverseAllocation(actor, zuordnung!.id as string, "2026-10-06");
+    await bank.allocate(actor, { kind: "invoice", transactionId: richtig!.id, invoiceId: invoice.id, amount: 119_000 });
+    const list = await invoices.listInvoices("2026-10-07");
+    expect(list.find((i) => i.id === invoice.id)).toMatchObject({ listStatus: "bezahlt", open: 0, settledOn: "2026-10-01" });
+  }, 30_000);
+
   it("Teilzahlung, Überzuordnung abgelehnt, Aufheben macht wieder offen", async () => {
     const { invoice } = await finalInvoice(400_000);
     await bank.importStatement(

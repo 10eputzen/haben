@@ -88,6 +88,17 @@ export function documentOpen(gross: Cents, paid: Cents): Cents {
   return 0 - gross - paid;
 }
 
+export type DocumentListStatus = "bezahlt" | "teilbezahlt" | "offen";
+
+/**
+ * Zahlungsstand eines gebuchten Belegs über das Geschäftskonto in der Belegliste (#2187), mit derselben Regel wie der
+ * Bankabgleich: `paid` wie bei documentOpen, also Zuordnungen, Ausbuchungen und Verrechnungen mit dem Vorzeichen des Kontos
+ */
+export function documentListStatus(gross: Cents, paid: Cents): DocumentListStatus {
+  if (documentOpen(gross, paid) === 0) return "bezahlt";
+  return paid === 0 ? "offen" : "teilbezahlt";
+}
+
 // Angebote -----------------------------------------------------------------------------------------------------
 
 export type QuoteStatus = "draft" | "final";
