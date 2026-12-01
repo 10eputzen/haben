@@ -16,7 +16,7 @@ import { ownAccounts } from "./accounts.ts";
 import type { AllocationInput, SplitInput } from "./allocation.ts";
 import { learnedDirectSuggestions } from "./learned-suggestions.ts";
 import { openItems } from "./offene-posten.ts";
-import { gebuehrPartnerLaden, listTransactions, UMSATZ_LISTENLIMIT } from "./transaction-list.ts";
+import { gebuehrPartnerLaden, listTransactions, UMSATZ_LISTENLIMIT, type UmsatzSuche } from "./transaction-list.ts";
 import { nachStatusSortieren, type UmsatzSortierung } from "./umsatzliste.ts";
 
 type Umsatz = Awaited<ReturnType<typeof listTransactions>>[number];
@@ -121,7 +121,7 @@ type UmsatzAuswahlFilter = Parameters<typeof listTransactions>[1] | "vorschlag";
  * Grenze kommen hinten die Partner von Zahlung und Gebühr hinzu, die dahinter liegen (#2248); die Liste hat dann mehr
  * als 500 Umsätze.
  */
-export async function umsatzauswahl(konten: readonly Konto[], filter: UmsatzAuswahlFilter, search: string, sortierung: UmsatzSortierung) {
+export async function umsatzauswahl(konten: readonly Konto[], filter: UmsatzAuswahlFilter, search: UmsatzSuche, sortierung: UmsatzSortierung) {
   const ids = konten.map((konto) => konto.id);
   const dienstleister = konten.filter((konto) => konto.purpose === "zahlungsdienstleister").map((konto) => konto.id);
   const proposalsOnly = filter === "vorschlag";

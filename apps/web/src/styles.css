@@ -617,6 +617,14 @@ select { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--
 .month-picker-cell.active:hover:not(:disabled) { background: var(--accent-hover); }
 .month-picker-cell:disabled { opacity: 0.4; cursor: not-allowed; }
 .month-picker-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+/* Zeitraum über Listen (#2330, `ZeitraumPicker`): Jahr, Quartale und Monate in vier Spalten, darunter von bis */
+.filter-leiste > .zeitraum-picker { width: 220px; }
+.zeitraum-popup { width: 300px; }
+.zeitraum-raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.zeitraum-monate { padding-top: 8px; border-top: 1px solid var(--line); }
+.zeitraum-eigener { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.zeitraum-eigener > .field { min-width: 0; }
+.zeitraum-eigener-aktionen { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
 /* Lange Texte wachsen mit dem Inhalt, wo der Browser das kann */
 textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .field input, select, textarea, .combobox input { transition: border-color var(--fade), box-shadow var(--fade); }
@@ -1381,6 +1389,7 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
   .filter-leiste > .filter-suche { flex-basis: 100%; max-width: none; }
   .filter-leiste > .field:not(.filter-suche) { flex: 1 1 0; min-width: 0; }
   .filter-leiste > .chip-row { flex-basis: 100%; }
+  .filter-leiste > .zeitraum-picker { flex-basis: 100%; width: auto; }
   .filter-zaehler { flex-basis: 100%; text-align: right; white-space: normal; }
 }
 .search-box { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font-size: 13px; color: var(--muted); min-width: 200px; }

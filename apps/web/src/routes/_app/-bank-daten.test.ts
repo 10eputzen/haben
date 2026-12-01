@@ -239,6 +239,8 @@ describe("Filterleiste der Umsatzliste (#1974)", () => {
     expect(filterGesetzt("offen", "Miete")).toBe(true);
     expect(filterGesetzt("alle", undefined)).toBe(true);
     expect(filterGesetzt("vorschlag", undefined)).toBe(true);
+    expect(filterGesetzt("offen", undefined, { bis: "2026-03-31" })).toBe(true);
+    expect(filterGesetzt("offen", undefined, {})).toBe(false);
   });
 });
 

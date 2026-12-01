@@ -17,6 +17,7 @@ import type { Kontokarte } from "../../lib/kontenkarten.ts";
 import { KontoVerbindenKopf, NameUndZweckDialog, useDateiImport } from "./-bank-konto.tsx";
 import { UMSATZ_SUCHE_MAX, UmsatzFilter } from "./-bank-filter.tsx";
 import { textInAdresse } from "../../components/ListenFilter.tsx";
+import { isoDatum } from "../../lib/listen-zeitraum.ts";
 import { AmazonAbrufStatus, useAmazonAbruf } from "../../components/AmazonAbruf.tsx";
 import { amazonSpEingerichtetFn } from "../../server/functions/amazon.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
@@ -35,6 +36,9 @@ const searchSchema = z.object({
   /** Sortierung der Umsatzliste: Spalte und Richtung (#681) */
   sort: z.optional(z.enum(["datum", "gegenpartei", "betrag", "status"])),
   dir: z.optional(z.enum(["auf", "ab"])),
+  /** Zeitraum nach Buchungsdatum (#2330) */
+  von: z.optional(isoDatum),
+  bis: z.optional(isoDatum),
   /** Ergebnis der Rückleitung von der Bank */
   abruf: z.optional(z.enum(["ok", "fehler"])),
   meldung: z.optional(z.string().check(z.maxLength(500))),
@@ -51,6 +55,8 @@ export const Route = createFileRoute("/_app/bank")({
     umsatz: search.umsatz,
     sort: search.sort,
     dir: search.dir,
+    von: search.von,
+    bis: search.bis,
   }),
   loader: async ({ deps }) => {
     const [overview, amazonAbruf] = await Promise.all([
@@ -62,6 +68,8 @@ export const Route = createFileRoute("/_app/bank")({
           umsatz: deps.umsatz,
           sort: deps.sort ?? "datum",
           dir: deps.dir ?? "ab",
+          von: deps.von,
+          bis: deps.bis,
         },
       }),
       // „Amazon Datenabruf“ nur mit eingerichtetem Zugang (#1947)

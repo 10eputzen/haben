@@ -79,7 +79,9 @@ test("Filterleiste: Suche vor den Chips, Zähler, Adresse und „Filter zurücks
   const suche = leiste.getByRole("searchbox", { name: "Umsätze durchsuchen" });
   await expect(suche).toHaveAttribute("placeholder", "Suchen: Name, Zweck oder Betrag");
   await expect(leiste.locator("> *").first()).toHaveClass(/filter-suche/);
-  await expect(leiste.locator("> *").nth(1)).toHaveAttribute("aria-label", "Filter");
+  // Dazwischen der Zeitraum (#2330)
+  await expect(leiste.locator("> *").nth(1)).toHaveClass(/zeitraum-picker/);
+  await expect(leiste.locator("> *").nth(2)).toHaveAttribute("aria-label", "Filter");
 
   // Ohne Suche zeigt „Alle“ jede Zeile; der Zähler nennt dieselbe Zahl
   const zeilen = page.locator(".tx-row");

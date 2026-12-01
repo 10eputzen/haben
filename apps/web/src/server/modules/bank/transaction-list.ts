@@ -1,7 +1,7 @@
 // Umsatzliste eines oder mehrerer Konten mit Filter, Suche und Sortierung
 
 import { ganzOffen, gebuehrReferenzen, zahlungsReferenz } from "@haben/core";
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { bankDuplicateConfirmedSql, bankDuplicatePendingSql, bankNeutralizedSql, bankOpenAmountSql as openAmountSql } from "../../db/bank-open.ts";
 import { STANDARD_SORTIERUNG, umsatzReihenfolge, type UmsatzSortierung } from "./umsatzliste.ts";
@@ -9,6 +9,9 @@ import { bankTransactionMatch } from "./search.ts";
 import { nichtPrivat, privat } from "./privat-kennzeichnung.ts";
 
 type TransactionFilter = "offen" | "zugeordnet" | "alle";
+
+/** Suchtext der Liste, auf der Bankseite mit Zeitraum nach Buchungsdatum (#2330), beide Tage eingeschlossen */
+export type UmsatzSuche = string | { text: string; von?: string | undefined; bis?: string | undefined };
 
 export const UMSATZ_LISTENLIMIT = 500;
 
@@ -28,10 +31,13 @@ export async function countOpenTransactions(accountId: string): Promise<number> 
 }
 
 /** Filter und Suche der Umsatzliste; mehrere Konten in „Alle Konten“ der Bankseite, wohin „Alle anzeigen“ der Schnellsuche führt (#617) */
-function bedingungen(accountIds: string | readonly string[], filter: TransactionFilter, search: string) {
+function bedingungen(accountIds: string | readonly string[], filter: TransactionFilter, suche: UmsatzSuche) {
+  const { text: search, von, bis } = typeof suche === "string" ? { text: suche } : suche;
   const conditions = [inArray(schema.bankTransactions.bankAccountId, typeof accountIds === "string" ? [accountIds] : [...accountIds])];
   if (filter === "offen") conditions.push(...offen());
   if (filter === "zugeordnet") conditions.push(sql`${openAmountSql} = 0`);
+  if (von) conditions.push(gte(schema.bankTransactions.bookingDate, von));
+  if (bis) conditions.push(lte(schema.bankTransactions.bookingDate, bis));
   if (search.trim()) {
     // Wie die Schnellsuche, dazu der Betrag als Text („19.9“ findet 19,90 €)
     conditions.push(
@@ -51,7 +57,7 @@ function bedingungen(accountIds: string | readonly string[], filter: Transaction
 export async function listenGrenze(
   accountIds: readonly string[],
   filter: TransactionFilter | "vorschlag",
-  search: string,
+  search: UmsatzSuche,
   geladen: number,
 ): Promise<{ treffer: number | null; partner: boolean } | null> {
   if (geladen < UMSATZ_LISTENLIMIT) return null;
@@ -88,7 +94,7 @@ const spalten = () => ({
 export async function listTransactions(
   accountIds: string | readonly string[],
   filter: TransactionFilter,
-  search: string,
+  search: UmsatzSuche,
   sortierung: UmsatzSortierung = STANDARD_SORTIERUNG,
   offset?: number,
   /** Nur diese Umsätze (Sammelbestätigung, #1440) */
@@ -119,7 +125,7 @@ export async function listTransactions(
 export async function gebuehrPartnerLaden(
   dienstleister: readonly string[],
   filter: TransactionFilter,
-  search: string,
+  search: UmsatzSuche,
   sortierung: UmsatzSortierung,
   geladen: readonly { id: string; bankAccountId: string; bankReference: string | null; amount: number; open: number }[],
 ) {

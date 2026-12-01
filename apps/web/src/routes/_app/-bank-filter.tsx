@@ -1,5 +1,6 @@
 import { getRouteApi, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { FilterLeiste, FilterSuche, useTextInAdresse } from "../../components/ListenFilter.tsx";
+import { ZeitraumPicker } from "../../components/ZeitraumPicker.tsx";
 import { suchziel } from "../../lib/suchziel.ts";
 import { bankStand, type Data, gezeigteKonten, umsatzZaehler } from "./-bank-daten.ts";
 
@@ -11,7 +12,7 @@ export const UMSATZ_SUCHE_MAX = 100;
 const FILTER = ["alle", "offen", "zugeordnet", "vorschlag"] as const;
 
 /**
- * Filter über der Umsatzliste (DESIGN.md › Filter über Listen): Suche, Chips und rechts der Zähler. Sie steht in der Karte
+ * Filter über der Umsatzliste (DESIGN.md › Filter über Listen): Suche, Chips, Zeitraum (#2330) und rechts der Zähler. Sie steht in der Karte
  * der Liste unter Weg und Stand des Kontos, weil rechts daneben die Zuordnung steht. Ohne Umsätze fehlt sie.
  */
 export function UmsatzFilter({ data, zeilen }: { data: Data; zeilen: number }) {
@@ -27,12 +28,13 @@ export function UmsatzFilter({ data, zeilen }: { data: Data; zeilen: number }) {
       <FilterLeiste label="Umsätze filtern" zaehler={umsatzZaehler(data, zeilen)}>
         {/* key: beim Kontowechsel leer neu aufsetzen, sonst trägt die Suche ins neue Konto */}
         <UmsatzSuche key={konto ?? ""} initial={search.suche ?? ""} />
+        <UmsatzZeitraum />
         <div role="group" aria-label="Filter" className="chip-row">
           {FILTER.map((f) => (
             <Link
               key={f}
               to="/bank"
-              search={{ konto, filter: f, suche: search.suche, sort: search.sort, dir: search.dir }}
+              search={{ konto, filter: f, suche: search.suche, sort: search.sort, dir: search.dir, von: search.von, bis: search.bis }}
               className={`chip${filter === f ? " active" : ""}`}
               aria-current={filter === f ? "page" : undefined}
             >
@@ -61,6 +63,18 @@ function UmsatzSuche({ initial }: { initial: string }) {
       placeholder="Suchen: Name, Zweck oder Betrag"
       value={wert}
       onChange={(neu) => setWert(neu.slice(0, UMSATZ_SUCHE_MAX))}
+    />
+  );
+}
+
+/** Zeitraum nach Buchungsdatum (#2330); der gewählte Umsatz gehört dann vielleicht nicht mehr zur Liste */
+function UmsatzZeitraum() {
+  const { von, bis } = bankRoute.useSearch();
+  const navigate = useNavigate({ from: "/bank" });
+  return (
+    <ZeitraumPicker
+      zeitraum={{ von, bis }}
+      onChange={(z) => void navigate({ search: (prev) => ({ ...prev, von: z.von, bis: z.bis, umsatz: undefined }), resetScroll: false })}
     />
   );
 }

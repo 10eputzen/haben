@@ -70,6 +70,7 @@ import { abrufUndKarten, kontenAngaben } from "./bank-karten.ts";
 import { authMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
 import { UserError } from "../errors.ts";
+import { zeitraumFelder } from "../../lib/listen-zeitraum.ts";
 
 export const getBankOverview = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -82,14 +83,16 @@ export const getBankOverview = createServerFn({ method: "GET" })
       umsatz: z.uuid().optional(),
       sort: z.enum(UMSATZ_SORTIERFELDER).default("datum"),
       dir: z.enum(SORTIERRICHTUNGEN).default("ab"),
+      ...zeitraumFelder,
     }),
   )
   .handler(async ({ data }) => {
+    const suche = { text: data.suche, von: data.von, bis: data.bis };
     const accounts = await listAccounts();
     // „Alle Konten“ erst ab zwei Konten; mit einem zeigt die Seite dieses
     const allAccounts = data.konto === "alle" && accounts.length > 1;
     const shown = allAccounts ? accounts : [accounts.find((a) => a.id === data.konto) ?? accounts[0]].filter((a) => a !== undefined);
-    const transactions = shown.length > 0 ? await umsatzauswahl(shown, data.filter, data.suche, { feld: data.sort, richtung: data.dir }) : [];
+    const transactions = shown.length > 0 ? await umsatzauswahl(shown, data.filter, suche, { feld: data.sort, richtung: data.dir }) : [];
     const dienstleister = new Set(accounts.filter((a) => a.purpose === "zahlungsdienstleister").map((a) => a.id));
     const selectedId = data.umsatz ?? vorauswahlUmsatz(transactions, dienstleister)?.id;
     const found = selectedId ? await transactionDetail(selectedId) : null;
@@ -110,7 +113,7 @@ export const getBankOverview = createServerFn({ method: "GET" })
       grenze: await listenGrenze(
         shown.map((a) => a.id),
         data.filter,
-        data.suche,
+        suche,
         transactions.length,
       ),
       detail: detail

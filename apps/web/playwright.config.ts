@@ -145,6 +145,7 @@ const gruppen: Record<(typeof MIT_DATEN)[number], { testMatch: string[]; grepInv
       "bestaetigung.spec.ts",
       "layouts.spec.ts",
       "liquiditaet.spec.ts",
+      "listen-zeitraum.spec.ts",
       "rechtsform.spec.ts",
     ],
     // Alle Tests der anderen Dateien bleiben, von barrierefreiheit.spec.ts nur BARRIEREFREIHEIT_2

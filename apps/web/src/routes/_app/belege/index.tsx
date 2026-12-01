@@ -6,6 +6,8 @@ import { Status } from "../../../components/Status.tsx";
 import { DocumentUpload } from "../../../components/DocumentUpload.tsx";
 import { BelegFilterChips, BelegeLeer, belegZaehler, filterName } from "../../../components/BelegeFilter.tsx";
 import { FilterLeiste, FilterSuche, grenzeText, textInAdresse } from "../../../components/ListenFilter.tsx";
+import { ZeitraumPicker } from "../../../components/ZeitraumPicker.tsx";
+import { isoDatum, zeitraumGesetzt } from "../../../lib/listen-zeitraum.ts";
 import { BELEG_FILTER, BELEG_SPALTEN, BELEG_SUCHE_HOECHSTENS, RICHTUNGEN, sucheBelege } from "../../../lib/belegliste.ts";
 import { offenerEntwurf, suchziel } from "../../../lib/suchziel.ts";
 import { formatDateTime } from "../../../lib/format.ts";
@@ -26,6 +28,9 @@ const adresse = z.object({
   /** Spaltenkopf sortiert; der Zustand steht im Link, damit er sich teilen lässt (#1112) */
   sort: z.optional(z.enum(BELEG_SPALTEN)),
   dir: z.optional(z.enum(RICHTUNGEN)),
+  /** Zeitraum nach Belegdatum (#2330) */
+  von: z.optional(isoDatum),
+  bis: z.optional(isoDatum),
   /** „Beleg hochladen“ aus der Schnellsuche (#1052): Fokus auf „Dateien auswählen“ */
   neu: neuParam,
 });
@@ -35,7 +40,7 @@ export const Route = createFileRoute("/_app/belege/")({
   // Filter, Suche und Sortierung wendet der Server an und schickt höchstens die Grenze an Zeilen (#2118). Die Suche fehlt
   // in den Deps, damit sie allein nicht neu lädt: Passen alle Belege des Filters unter die Grenze, schickt der Server sie
   // ohne Suche, und der Browser sucht darin. Sonst lädt `useBelegSuche` neu, und der Server sucht (#2243)
-  loaderDeps: ({ search: { status, sort, dir } }) => ({ status, sort, dir }),
+  loaderDeps: ({ search: { status, sort, dir, von, bis } }) => ({ status, sort, dir, von, bis }),
   loader: {
     handler: ({ deps, location }) => getDocuments({ data: { ...deps, suche: adresse.parse(location.search).suche } }),
     // Über der Grenze kann der Eintrag im Cache die Treffer einer anderen Suche halten: Beim Betreten wartet die Seite auf
@@ -131,7 +136,8 @@ function DocumentsPage() {
   const { documents, anzahl, suche: geladeneSuche, aiAvailable, inbox, queue } = Route.useLoaderData();
   const { user, kontenrahmen } = Route.useRouteContext();
   const inhaber = user.role === "inhaber";
-  const { suche, status: filter, sort, dir } = Route.useSearch();
+  const { suche, status: filter, sort, dir, von, bis } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const hochladen = useRef<HTMLButtonElement>(null);
   useNeuAusAdresse(() => hochladen.current?.focus());
   // Alle Treffer des Filters sind da: Die Suche filtert sie sofort im Browser, mit derselben Funktion wie der Server
@@ -178,6 +184,10 @@ function DocumentsPage() {
             onChange={setQuery}
             maxLength={BELEG_SUCHE_HOECHSTENS}
           />
+          <ZeitraumPicker
+            zeitraum={{ von, bis }}
+            onChange={(z) => void navigate({ search: (prev) => ({ ...prev, von: z.von, bis: z.bis }), resetScroll: false })}
+          />
           <BelegFilterChips openCount={anzahl.offen} keinBelegCount={anzahl.keinBeleg} filter={filter} />
         </FilterLeiste>
       )}
@@ -185,6 +195,10 @@ function DocumentsPage() {
       <section className="card" aria-label="Belegliste">
         {anzahl.alle === 0 ? (
           <BelegeLeer filter={undefined} inhaber={inhaber} hatPostfach={Boolean(inbox)} />
+        ) : anzahl.gefiltert === 0 && zeitraumGesetzt({ von, bis }) ? (
+          <p className="muted" style={{ margin: 0 }}>
+            Kein Beleg in diesem Zeitraum{filter ? ` unter „${filterName(filter)}“` : ""}. {zuruecksetzen}
+          </p>
         ) : anzahl.gefiltert === 0 ? (
           <BelegeLeer filter={filter} inhaber={inhaber} hatPostfach={Boolean(inbox)} zuruecksetzen={zuruecksetzen} />
         ) : shown.length === 0 ? (

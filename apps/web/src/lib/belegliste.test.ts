@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { formatEuro } from "@haben/core";
-import { BELEG_SUCHE_HOECHSTENS, belegZahlungAuskunft, beleglisteSchema, documentStatusText, filterBelege, sortiere, sucheBelege } from "./belegliste.ts";
+import {
+  BELEG_SUCHE_HOECHSTENS,
+  belegeImZeitraum,
+  belegZahlungAuskunft,
+  beleglisteSchema,
+  documentStatusText,
+  filterBelege,
+  sortiere,
+  sucheBelege,
+} from "./belegliste.ts";
 
 const documents = [
   { id: "a", status: "neu" as const },
@@ -46,6 +55,26 @@ describe("documentStatusText bei „kein Beleg“ (#2353)", () => {
     expect(documentStatusText({ status: "gebucht", extractionStatus: "fertig", keinBeleg: true })).toBe("Gebucht");
     expect(documentStatusText({ status: "neu", extractionStatus: "wartet", keinBeleg: true })).toBe("Wartet auf Auslesung");
     expect(documentStatusText({ status: "neu", extractionStatus: "fehler", keinBeleg: true })).toBe("Prüfen");
+  });
+});
+
+describe("belegeImZeitraum (#2330)", () => {
+  const belege = [
+    { id: "datum", documentDate: "2026-03-31", uploadedAt: "2026-05-02T10:00:00Z" },
+    { id: "ohne-datum", documentDate: null, uploadedAt: "2026-03-31T22:30:00Z" },
+    { id: "april", documentDate: "2026-04-01", uploadedAt: new Date("2026-04-02T08:00:00Z") },
+  ];
+  const ids = (von?: string, bis?: string) => belegeImZeitraum(belege, { von, bis }).map((b) => b.id);
+
+  it("nimmt das Belegdatum, ohne Belegdatum den Tag des Hochladens in Deutschland", () => {
+    // 31.03. 22:30 UTC ist in Deutschland schon der 1. April
+    expect(ids("2026-01-01", "2026-03-31")).toEqual(["datum"]);
+    expect(ids("2026-04-01", "2026-04-30")).toEqual(["ohne-datum", "april"]);
+  });
+
+  it("ohne Zeitraum alle, eine Grenze allein begrenzt nur auf einer Seite", () => {
+    expect(ids()).toEqual(["datum", "ohne-datum", "april"]);
+    expect(ids(undefined, "2026-03-31")).toEqual(["datum"]);
   });
 });
 
@@ -119,6 +148,8 @@ describe("beleglisteSchema", () => {
 
   it("lehnt unbekannte Filter und Spalten weiter ab", () => {
     expect(beleglisteSchema.safeParse({ sort: "betrag" }).success).toBe(false);
+    expect(beleglisteSchema.parse({ von: "2026-01-01", bis: "2026-03-31" })).toEqual({ von: "2026-01-01", bis: "2026-03-31" });
+    expect(beleglisteSchema.safeParse({ von: "1.1.2026" }).success).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
-import { type DocumentListStatus, formatEuro, inCentRange, kategorieMitKonto, parseEuroSearchRange, type Kontenrahmen } from "@haben/core";
+import { type DocumentListStatus, formatEuro, germanDay, inCentRange, kategorieMitKonto, parseEuroSearchRange, type Kontenrahmen } from "@haben/core";
 import { z } from "zod";
 import { formatDayMonth } from "./format.ts";
+import { imZeitraum, type ListenZeitraum, zeitraumFelder } from "./listen-zeitraum.ts";
 
 /*
  * Filter, Suche und Sortierung der Belegliste. Der Server wendet sie an und schickt höchstens die Grenze an Zeilen (#2118);
@@ -31,6 +32,8 @@ export const beleglisteSchema = z.object({
     .optional(),
   sort: z.enum(BELEG_SPALTEN).optional(),
   dir: z.enum(RICHTUNGEN).optional(),
+  /** Zeitraum nach Belegdatum (#2330), beide Tage eingeschlossen */
+  ...zeitraumFelder,
 });
 export type BelegAuswahl = z.output<typeof beleglisteSchema>;
 
@@ -80,6 +83,12 @@ export function filterBelege<T extends { status: "neu" | "gebucht"; keinBeleg?: 
   if (!filter) return documents;
   if (filter === "kein-beleg") return documents.filter((doc) => doc.status === "neu" && doc.keinBeleg === true);
   return documents.filter((doc) => doc.status === (filter === "pruefen" ? "neu" : "gebucht"));
+}
+
+/** Belege im Zeitraum (#2330) nach Belegdatum; ohne Belegdatum (noch nicht ausgelesen) zählt der Tag des Hochladens */
+export function belegeImZeitraum<T extends { documentDate: string | null; uploadedAt: Date | string }>(documents: T[], zeitraum: ListenZeitraum): T[] {
+  if (!zeitraum.von && !zeitraum.bis) return documents;
+  return documents.filter((doc) => imZeitraum(doc.documentDate ?? germanDay(new Date(doc.uploadedAt)), zeitraum));
 }
 
 /**

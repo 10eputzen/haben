@@ -1,6 +1,7 @@
 import { AUFLADUNG, type DirectBooking, type OffeneKorrektur, zahlungMitKorrektur, type ZahlungMitKorrektur } from "@haben/core";
 import { aufladungWahl, type KategorieWahl } from "../../components/KategorieFelder.tsx";
 import { grenzeText, zaehlerText } from "../../components/ListenFilter.tsx";
+import { type ListenZeitraum, zeitraumGesetzt } from "../../lib/listen-zeitraum.ts";
 import type { getBankOverview } from "../../server/functions/bank.ts";
 import { today as todayInGermany } from "../../server/today.ts";
 import type { AufzuhebendeZuordnung } from "../../components/ZuordnungAufheben.tsx";
@@ -203,9 +204,9 @@ export function umsatzZaehler(
   );
 }
 
-/** Weicht die Liste vom Start der Seite ab (Filter „Offen“, keine Suche)? Dann bietet die leere Liste „Filter zurücksetzen“ */
-export function filterGesetzt(filter: string | undefined, suche: string | undefined): boolean {
-  return (filter ?? "offen") !== "offen" || Boolean(suche);
+/** Weicht die Liste vom Start der Seite ab (Filter „Offen“, keine Suche, kein Zeitraum)? Dann bietet die leere Liste „Filter zurücksetzen“ */
+export function filterGesetzt(filter: string | undefined, suche: string | undefined, zeitraum: ListenZeitraum = {}): boolean {
+  return (filter ?? "offen") !== "offen" || Boolean(suche) || zeitraumGesetzt(zeitraum);
 }
 
 /** Zahl der offenen über der Liste (#1253), nicht im Filter „Offen“: Dort steht sie schon im Chip und im Zähler der Filterleiste */

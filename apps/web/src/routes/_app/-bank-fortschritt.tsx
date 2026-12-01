@@ -70,10 +70,10 @@ export function LeereListe({ data }: { data: Data }) {
     text && (
       <p className="muted" style={{ margin: 0, padding: "16px 20px" }}>
         {text}
-        {hatUmsaetze && filterGesetzt(search.filter, search.suche) && (
+        {hatUmsaetze && filterGesetzt(search.filter, search.suche, search) && (
           <>
             {" "}
-            <Link to="/bank" search={{ ...search, filter: undefined, suche: undefined, umsatz: undefined }}>
+            <Link to="/bank" search={{ ...search, filter: undefined, suche: undefined, von: undefined, bis: undefined, umsatz: undefined }}>
               Filter zurücksetzen
             </Link>
           </>
