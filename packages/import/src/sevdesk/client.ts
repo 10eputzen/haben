@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { parseContentDispositionFilename } from "../lexoffice/client.ts";
+import { backoff, parseRetryAfter, RETRY_STATUSES } from "../retry.ts";
 import { DATEV_EXPORT_QUERY } from "./datev-auftrag.ts";
 import { DATEV_EXPORT_MAX_BYTES, downloadDatevExport } from "./datev-download.ts";
 import { SevdeskApiError } from "./error.ts";
-import { backoff, parseRetryAfter, RETRY_STATUSES } from "../retry.ts";
+import { byParent } from "./nach-beleg.ts";
 import {
   listSchema,
   sevAccountingTypeSchema,
@@ -247,6 +248,20 @@ export class SevdeskClient {
   async orderRelatedObjects(orderId: string) {
     const data = await this.#json(`/Order/${enc(orderId)}/getRelatedObjects`, {}, sevRelatedObjectsResponseSchema);
     return data.objects;
+  }
+
+  /**
+   * Alle Positionen einer Belegart in einem Durchgang, nach Beleg: eine Anfrage je 100 Positionen statt einer je Beleg.
+   * Inhalt Feld für Feld wie beim Abruf je Beleg (Version 1.0 belegt, test-fixtures/sevdesk/…/positionen-massenabruf.json);
+   * `GET /InvoicePos` liefert auch die Positionen der Vorlagen wiederkehrender Rechnungen.
+   */
+  async allDocumentPositions(kind: "invoice" | "order" | "creditNote"): Promise<Map<string, SevDocumentPos[]>> {
+    const path = { invoice: "/InvoicePos", order: "/OrderPos", creditNote: "/CreditNotePos" }[kind];
+    return byParent(await this.#all(path, {}, sevDocumentPosSchema), kind);
+  }
+
+  async allVoucherPositions(): Promise<Map<string, SevVoucherPos[]>> {
+    return byParent(await this.#all("/VoucherPos", {}, sevVoucherPosSchema), "voucher");
   }
 
   async invoicePositions(invoiceId: string): Promise<SevDocumentPos[]> {
