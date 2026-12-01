@@ -94,7 +94,7 @@ export function ZuordnungenListe({
           </div>
         </div>
       ))}
-      {vorschau && <ZuordnungVorschau key={vorschau.lauf} offen={vorschau} onClose={() => setVorschau(null)} />}
+      {vorschau && <ZuordnungVorschau key={vorschau.lauf} offen={vorschau} onClose={() => setVorschau((akt) => (akt?.lauf === vorschau.lauf ? null : akt))} />}
     </div>
   );
 }
