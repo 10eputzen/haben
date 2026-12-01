@@ -190,6 +190,21 @@ describe.skipIf(!testDatabaseUrl)("Nur mit Passkey anmelden (Postgres)", () => {
     expect((await schalten("", false)).status).toBe(401);
   });
 
+  it("ändert das Passwort auch bei eingeschaltetem Schalter, der Schalter bleibt an (#2302)", async () => {
+    await addPasskeys(ownerId, 2);
+    const cookie = await session();
+    await database`update "user" set password_login_disabled_at = now() where id = ${ownerId}`;
+    const neu = "ein-neues-langes-testpasswort";
+    const geaendert = await request("/change-password", { currentPassword: password, newPassword: neu, revokeOtherSessions: true }, { cookie });
+    expect(geaendert.status).toBe(200);
+    expect(await disabledAt(ownerId)).not.toBeNull();
+    expect(await sessions(ownerId)).toBe(0);
+    // Das neue Passwort gilt erst nach dem Wiederzulassen
+    expect((await signIn(neu)).status).toBe(401);
+    await database`update "user" set password_login_disabled_at = null where id = ${ownerId}`;
+    expect((await signIn(neu)).status).toBe(200);
+  });
+
   it("entfernt einen Zugang samt Passkeys auch bei eingeschaltetem Schalter", async () => {
     await database`insert into "user"(id, name, email, role) values ('stb', 'Kanzlei', 'kanzlei@example.de', 'steuerberatung')`;
     await addPasskeys("stb", 2);

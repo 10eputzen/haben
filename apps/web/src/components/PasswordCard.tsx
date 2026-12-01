@@ -1,4 +1,5 @@
-import type { FormEvent } from "react";
+import { getRouteApi } from "@tanstack/react-router";
+import { type FormEvent, useId } from "react";
 import { authClient } from "../lib/auth-client.ts";
 import { PASSWORT_MIN } from "../lib/passwort.ts";
 import { useAction } from "../lib/use-action.ts";
@@ -13,8 +14,13 @@ const errorMessages: Partial<Record<string, string>> = {
   CREDENTIAL_ACCOUNT_NOT_FOUND: "Für dieses Konto ist kein Passwort hinterlegt.",
 };
 
+const app = getRouteApi("/_app");
+
 export function PasswordCard() {
   const { busy, notice, run } = useAction();
+  // „Nur mit Passkey anmelden“ (#2280): Der Wechsel geht weiter, das neue Passwort gilt aber erst nach dem Wiederzulassen (#2302)
+  const { nurPasskey } = app.useRouteContext().user;
+  const hinweisId = useId();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,6 +46,15 @@ export function PasswordCard() {
     <section className="card" aria-labelledby="password-heading">
       <h2 id="password-heading">Passwort ändern</h2>
       <p className="small muted">Beim Ändern des Passworts wirst du auf allen Geräten abgemeldet, auch in diesem Browser.</p>
+      {nurPasskey && (
+        // Ein Element: .banner ist ein Flex-Container und setzte Text und Hervorhebung sonst in Spalten
+        <div id={hinweisId} className="banner banner-info">
+          <span>
+            Die Anmeldung mit Passwort ist abgeschaltet. Das neue Passwort gilt erst, wenn du oben unter Passkeys <strong>Passwort wieder zulassen</strong>{" "}
+            wählst.
+          </span>
+        </div>
+      )}
       <form className="stack" method="post" onSubmit={onSubmit}>
         <Field label="Bisheriges Passwort">
           {(control) => <input {...control} name="currentPassword" type="password" autoComplete="current-password" required />}
@@ -51,7 +66,7 @@ export function PasswordCard() {
           {(control) => <input {...control} name="confirmPassword" type="password" autoComplete="new-password" required />}
         </Field>
         <div className="actions">
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button type="submit" className="btn btn-primary" disabled={busy} aria-describedby={nurPasskey ? hinweisId : undefined}>
             Passwort ändern
           </button>
         </div>
