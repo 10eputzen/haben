@@ -41,7 +41,8 @@ kommentier im Issue `/übernehmen`; dann ist es dir zugewiesen. Wie das genau ab
 - Mit KI-Werkzeugen zu arbeiten ist in Ordnung. Der Transparenz halber bitte kennzeichnen: `Co-Authored-By:` im
   Commit, eine Zeile wie „🤖 Generated with <Werkzeug>“ im Pull Request. Siehe
   [Mit KI-Werkzeugen](https://haben.app/mitwirken.html#mit-ki-werkzeugen).
-- Sprache: Deutsch für Kommentare, Doku, Commits und alles, was Nutzer sehen. Bezeichner bleiben Englisch.
+- Sprache: Deutsch für Kommentare, Doku, Commits und alles, was Nutzer sehen. Ein neuer Name folgt seinen Nachbarn
+  ([Konventionen](https://haben.app/entwicklung.html#konventionen), „Namen“).
 - Vor „Ready for review“ die erforderliche **Selbstprüfung** (mit KI-Agenten Skill `beitrag-pruefen`): passt die Änderung zu
   Haben, ist sie gegen die Quellen geprüft, die einfachste und beste Lösung, mit Tests und Doku? Das Ergebnis kommt als
   Kommentar in den Pull Request; ein Maintainer oder Collaborator prüft es nur nach
