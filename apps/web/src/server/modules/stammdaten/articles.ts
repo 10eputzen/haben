@@ -18,6 +18,9 @@ export const articleInputSchema = z.object({
   description: z.string().trim().min(1, "Bezeichnung fehlt").max(500),
   /** Text unter der Bezeichnung, mehrzeilig; geht beim Einfügen in den Text der Position */
   detail: z.string().trim().max(LINE_DETAIL_MAX).default(""),
+  /** Texte für Belege auf Englisch (#2150); leer = die deutschen */
+  descriptionEn: z.string().trim().max(500).default(""),
+  detailEn: z.string().trim().max(LINE_DETAIL_MAX).default(""),
   /** Feste oder eigene Einheit (#748); ob es sie gibt, prüft assertKnownUnit beim Speichern */
   unit: z.string().trim().min(1, "Einheit fehlt").max(UNIT_LABEL_MAX),
   unitPrice: inCents(z.int32()),
@@ -37,6 +40,8 @@ export const articlePatchSchema = articleInputSchema
   .extend({
     number: articleFields.number.unwrap(),
     detail: articleFields.detail.unwrap(),
+    descriptionEn: articleFields.descriptionEn.unwrap(),
+    detailEn: articleFields.detailEn.unwrap(),
     priceIncludesTax: articleFields.priceIncludesTax.unwrap(),
     arbeitskosten: articleFields.arbeitskosten.unwrap(),
     note: articleFields.note.unwrap(),

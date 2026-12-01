@@ -51,6 +51,37 @@ let nextKey = 1;
 /** Bezeichnungen vergleichen, ohne dass Zeilenumbrüche und doppelte Leerzeichen zählen */
 export const sameText = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
 
+/** Texte eines Artikels für die Sprache des Belegs (#2150): je Feld der englische, wenn es ihn gibt, sonst der deutsche */
+export function articleTexts(
+  article: { description: string; detail: string; descriptionEn: string; detailEn: string },
+  language: "de" | "en",
+): { description: string; detail: string } {
+  if (language === "de") return { description: article.description, detail: article.detail };
+  return { description: article.descriptionEn || article.description, detail: article.detailEn || article.detail };
+}
+
+type ArticleTextSource = Parameters<typeof articleTexts>[0] & { number: string };
+
+/**
+ * Sprache des Belegs wechseln (#2150): Eine Position, die noch genau die Nummer und den Text eines Artikels in der alten
+ * Sprache trägt, bekommt seinen Text in der neuen. Von Hand geänderte und freie Positionen bleiben, wie sie sind.
+ */
+export function linesInLanguage<L extends { itemNumber: string; description: string; detail: string }>(
+  lines: readonly L[],
+  articles: readonly ArticleTextSource[],
+  from: "de" | "en",
+  to: "de" | "en",
+): L[] {
+  if (from === to) return [...lines];
+  return lines.map((line) => {
+    const article = articles.find((a) => {
+      const texts = articleTexts(a, from);
+      return a.number === line.itemNumber && sameText(texts.description, line.description) && sameText(texts.detail, line.detail);
+    });
+    return article ? { ...line, ...articleTexts(article, to) } : line;
+  });
+}
+
 export function toLineState(line: EditorLine): LineState {
   return {
     key: nextKey++,

@@ -120,6 +120,8 @@ Ohne Artikelnummer bleibt die bisherige Dublettenregel über die Bezeichnung bes
 | Artikelnummer | Artikelnummer, Art.-Nr., Produktnummer | |
 | Bezeichnung | Bezeichnung, Titel, Artikelname, Name | Pflicht |
 | Beschreibung | Beschreibung, Langtext | Mehrzeilig, bis 2000 Zeichen; der Text zur Position |
+| Bezeichnung englisch | Bezeichnung englisch, Bezeichnung EN, Englische Bezeichnung | Für [Rechnungen auf Englisch](rechnungen.md#rechnungen-auf-englisch); leer ist die deutsche |
+| Beschreibung englisch | Beschreibung englisch, Beschreibung EN, Englische Beschreibung | Mehrzeilig, bis 2000 Zeichen; leer ist die deutsche |
 | Einheit | Einheit, Mengeneinheit | Std., Tag, Monat, Stk., Psch. oder km, auch ausgeschrieben („Stunde“, „Stück“, „pauschal“), oder eine [eigene Einheit](rechnungen.md#eigene-einheiten) mit ihrer Bezeichnung; eine neue legst du vor dem Import an. Leer ist Stück |
 | Nettopreis | Nettopreis, Preis netto, Einzelpreis, Preis | |
 | Bruttopreis | Bruttopreis, Preis brutto | Nur ohne Nettopreis: dann ein Artikel mit Endpreis |

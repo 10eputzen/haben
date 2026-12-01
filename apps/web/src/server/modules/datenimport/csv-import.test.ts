@@ -189,6 +189,25 @@ describe.skipIf(!testDatabaseUrl)("CSV-Import (Postgres)", () => {
     await expect(csv.runCsvImport(actor, file, update)).rejects.toThrow("Alle Zeilen sind Dubletten oder fehlerhaft");
   });
 
+  it("Artikel: Aktualisieren übernimmt die englischen Spalten und lässt sie ohne Spalte stehen (#2150)", async () => {
+    await sql`insert into articles (number, description, description_en, detail_en, unit, unit_price, tax_rate)
+      values ('A-1', 'Schulung', '', '', 'Std.', 9500, 1900), ('A-2', 'Beratung', 'Consulting', 'On site', 'Std.', 9500, 1900)`;
+    const update = options("artikel", { existingArticles: "aktualisieren" });
+    const mitEnglisch = bytes(
+      ["Artikelnummer;Bezeichnung;Bezeichnung englisch;Beschreibung englisch;Nettopreis;Steuersatz", "A-1;Schulung;Training;One day;95,00;19"].join("\n"),
+    );
+    const preview = await csv.previewCsvImport(mitEnglisch, update);
+    expect(preview.rows.map((row) => row.status)).toEqual(["geaendert"]);
+    await csv.runCsvImport(actor, mitEnglisch, update);
+    // Eine Datei ohne die englischen Spalten ändert sie nicht
+    await csv.runCsvImport(actor, bytes("Artikelnummer;Bezeichnung;Nettopreis;Steuersatz\nA-2;Beratung;99,00;19\n"), update);
+    const rows = await sql`select number, description_en, detail_en from articles order by number`;
+    expect(rows.map((row) => ({ ...row }))).toEqual([
+      { number: "A-1", description_en: "Training", detail_en: "One day" },
+      { number: "A-2", description_en: "Consulting", detail_en: "On site" },
+    ]);
+  });
+
   it("Artikel: ohne Nummer bleiben Dubletten, doppelte Nummern und fehlerhafte Zeilen unverändert", async () => {
     await sql`insert into articles (number, description, unit, unit_price, tax_rate) values ('A-1', 'Beratung', 'Std.', 100, 1900)`;
     const update = options("artikel", { existingArticles: "aktualisieren" });

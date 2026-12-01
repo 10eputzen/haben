@@ -2752,6 +2752,13 @@
       "when": 1796131234402,
       "tag": "0392_sevdesk_anfangsbestand_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 393,
+      "version": "7",
+      "when": 1796148525711,
+      "tag": "0393_artikel_englisch",
+      "breakpoints": true
     }
   ]
 }

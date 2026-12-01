@@ -10,6 +10,9 @@ export interface ArticleOption {
   description: string;
   /** Text unter der Bezeichnung, mehrzeilig */
   detail: string;
+  /** Texte für Belege auf Englisch (#2150); leer = die deutschen */
+  descriptionEn: string;
+  detailEn: string;
   unit: string;
   unitPrice: number;
   taxRate: number;

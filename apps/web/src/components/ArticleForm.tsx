@@ -62,6 +62,8 @@ export function ArticleForm({
         number: text("number"),
         description: text("description"),
         detail: text("detail"),
+        descriptionEn: text("descriptionEn"),
+        detailEn: text("detailEn"),
         unit: text("unit"),
         unitPrice: price,
         taxRate: Number(text("taxRate")) as 1900 | 700 | 0,
@@ -82,12 +84,7 @@ export function ArticleForm({
   const fields = (
     <>
       <div className="form-row cols-2">
-        <Field label="Bezeichnung" hint="So steht die Position auf Rechnung und Angebot, in einer Zeile." style={{ gridColumn: "1 / -1" }}>
-          {(control) => <input {...control} name="description" defaultValue={initial?.description ?? ""} maxLength={500} required autoFocus />}
-        </Field>
-        <Field label="Text zur Position (optional)" hint="Mehrzeilig darunter, etwa Leistungsumfang oder Konditionen." style={{ gridColumn: "1 / -1" }}>
-          {(control) => <FormattedTextarea {...control} name="detail" rows={3} defaultValue={initial?.detail ?? ""} maxLength={LINE_DETAIL_MAX} />}
-        </Field>
+        <ArticleTextFields initial={initial} article={article} />
         <Field label="Artikelnummer (optional)">
           {(control) => <input {...control} name="number" defaultValue={initial?.number ?? ""} maxLength={ITEM_NUMBER_MAX} />}
         </Field>
@@ -183,5 +180,25 @@ export function ArticleForm({
       {fields}
       <div className="actions">{buttons}</div>
     </form>
+  );
+}
+
+/** Bezeichnung und Text der Position, dazu beides für Belege auf Englisch (#2150) */
+function ArticleTextFields({ initial, article }: { initial: ArticlePrefill | Article | null | undefined; article: Article | null }) {
+  return (
+    <>
+      <Field label="Bezeichnung" hint="So steht die Position auf Rechnung und Angebot, in einer Zeile." style={{ gridColumn: "1 / -1" }}>
+        {(control) => <input {...control} name="description" defaultValue={initial?.description ?? ""} maxLength={500} required autoFocus />}
+      </Field>
+      <Field label="Text zur Position (optional)" hint="Mehrzeilig darunter, etwa Leistungsumfang oder Konditionen." style={{ gridColumn: "1 / -1" }}>
+        {(control) => <FormattedTextarea {...control} name="detail" rows={3} defaultValue={initial?.detail ?? ""} maxLength={LINE_DETAIL_MAX} />}
+      </Field>
+      <Field label="Auf Englisch (optional)" hint="Bezeichnung in Rechnungen und Angeboten auf Englisch. Leer: die deutsche." style={{ gridColumn: "1 / -1" }}>
+        {(control) => <input {...control} name="descriptionEn" lang="en" defaultValue={article?.descriptionEn ?? ""} maxLength={500} />}
+      </Field>
+      <Field label="Englischer Text (optional)" hint="Leer: der deutsche Text zur Position." style={{ gridColumn: "1 / -1" }}>
+        {(control) => <FormattedTextarea {...control} name="detailEn" lang="en" rows={3} defaultValue={article?.detailEn ?? ""} maxLength={LINE_DETAIL_MAX} />}
+      </Field>
+    </>
   );
 }

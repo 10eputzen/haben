@@ -1,6 +1,6 @@
 import { convertPrice, formatDecimal, parseEuro, type UnitLabel } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
-import { emptyLine, type LineState, type ParsedLine } from "../lib/editor-lines.ts";
+import { articleTexts, emptyLine, type LineState, type ParsedLine } from "../lib/editor-lines.ts";
 import { saveArticle } from "../server/functions/articles.ts";
 import type { ArticleOption } from "./ArticleCombobox.tsx";
 import type { InvoiceEditorFigures } from "./use-invoice-editor-figures.ts";
@@ -8,7 +8,7 @@ import type { InvoiceEditorFigures } from "./use-invoice-editor-figures.ts";
 // Positionen und Artikelkatalog: Artikel übernehmen, einfügen, neu anlegen und Positionen als Artikel speichern
 
 export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
-  const { grossPrices, reload, run, setConfirming, setConfirmingDelete, setDirty, setLines, setNewArticle, special } = editor;
+  const { grossPrices, language, reload, run, setConfirming, setConfirmingDelete, setDirty, setLines, setNewArticle, special } = editor;
   const storeArticle = useServerFn(saveArticle);
   /** Preis eines Artikels für diese Rechnung: netto oder brutto umgerechnet, wenn der Artikel anders gepflegt ist */
   function articlePrice(article: ArticleOption): string {
@@ -16,16 +16,17 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
     return formatDecimal(convertPrice(article.unitPrice, article.taxRate, article.priceIncludesTax ? "brutto" : "netto", grossPrices ? "brutto" : "netto"));
   }
 
-  /** Auswahl aus dem Katalog: Die Position übernimmt Text, Nummer, Einheit, Preis und Steuersatz und bleibt danach frei änderbar */
+  /** Auswahl aus dem Katalog: Die Position übernimmt Text in der Sprache des Belegs, Nummer, Einheit, Preis und Steuersatz und bleibt danach frei änderbar */
   function pickArticle(lineKey: number, article: ArticleOption) {
+    const { description, detail } = articleTexts(article, language);
     setLines((prev) =>
       prev.map((line) =>
         line.key === lineKey
           ? {
               ...line,
-              description: article.description,
+              description,
               // Ein Artikel ohne Text lässt einen schon eingegebenen Text der Position stehen
-              detail: article.detail || line.detail,
+              detail: detail || line.detail,
               // Die Position merkt sich die Nummer, nicht den Artikel (#388)
               itemNumber: article.number,
               unit: article.unit as UnitLabel,
@@ -85,8 +86,7 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
   function insertArticle(article: ArticleOption) {
     const line: LineState = {
       ...emptyLine(article.unit as UnitLabel, special ? 0 : (article.taxRate as 1900 | 700 | 0)),
-      description: article.description,
-      detail: article.detail,
+      ...articleTexts(article, language),
       itemNumber: article.number,
       unitPrice: articlePrice(article),
       arbeitskosten: article.arbeitskosten,

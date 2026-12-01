@@ -126,7 +126,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", () => 
     await sql`insert into contact_persons(contact_id, name, funktion, created_by) values (${KUNDE}, 'Jana Peters', 'Einkauf', 'test-user')`;
     await sql`insert into text_blocks(name, kind, text, contact_id) values ('Rahmenvertrag', 'kopf', 'Gemäß Rahmenvertrag RV-17 berechnen wir:', ${KUNDE})`;
     await sql`insert into units(label, code) values ('Lizenz', 'C62')`;
-    await sql`insert into articles(number, description, unit, unit_price, tax_rate) values ('L-1', 'Jahreslizenz', 'Lizenz', 49000, 1900)`;
+    await sql`insert into articles(number, description, description_en, detail_en, unit, unit_price, tax_rate) values ('L-1', 'Jahreslizenz', 'Annual licence', 'One seat', 'Lizenz', 49000, 1900)`;
     await sql`insert into own_accounts(kontenrahmen, account, name, parent_category, created_by) values ('SKR04', '6999', 'Software-Abos', 'software', 'test-user')`;
     await sql`insert into beleg_layouts(id, name, art, source, sha256, schema_version, packages)
       values (${LAYOUT}, 'Mein Layout', 'beleg', ${startvorlage("beleg")}, 'x', 1, '[]'::jsonb)`;
@@ -212,7 +212,9 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", () => 
       { contact_id: KUNDE, name: "Jana Peters", funktion: "Einkauf", created_by: actor },
     ]);
     expect((await sql`select contact_id from text_blocks`)[0]!.contact_id).toBe(KUNDE);
-    expect(await sql`select number, unit, unit_price from articles`).toEqual([{ number: "L-1", unit: "Lizenz", unit_price: 49000 }]);
+    expect(await sql`select number, unit, unit_price, description_en, detail_en from articles`).toEqual([
+      { number: "L-1", unit: "Lizenz", unit_price: 49000, description_en: "Annual licence", detail_en: "One seat" },
+    ]);
     expect(await sql`select kontenrahmen, account, name, created_by from own_accounts`).toEqual([
       { kontenrahmen: "SKR04", account: "6999", name: "Software-Abos", created_by: actor },
     ]);
@@ -644,6 +646,16 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", () => 
     expect(await sql`select name, mindestbestand, liquiditaet_lohn from company`).toEqual([
       { name: "Muster Design", mindestbestand: "500000", liquiditaet_lohn: null },
     ]);
+  });
+
+  it("liest eine Datei der Version 11: Artikel ohne englische Texte kommen ohne an (#2150)", async () => {
+    await testinstanz();
+    const zip = await exportierenUndNeu();
+    const { sha256: _, ...inhalt } = einstellungen(zip);
+    const articles = inhalt.articles.map(({ descriptionEn: _d, detailEn: _t, ...artikel }: Zeile) => artikel);
+    const alt = withChecksum({ ...inhalt, version: 11, articles });
+    await instanzwechsel.importSettings(actor, neuGepackt(unzipSync(zip), { "einstellungen.json": strToU8(JSON.stringify(alt)) }), HEUTE);
+    expect(await sql`select number, description_en, detail_en from articles`).toEqual([{ number: "L-1", description_en: "", detail_en: "" }]);
   });
 
   it("lehnt ein verändertes oder beschädigtes ZIP ab, bevor es etwas schreibt", async () => {

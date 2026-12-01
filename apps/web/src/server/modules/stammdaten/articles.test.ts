@@ -68,6 +68,26 @@ describe.skipIf(!testDatabaseUrl)("Artikelkatalog (Postgres)", () => {
     ).rejects.toThrow();
   });
 
+  it("speichert englische Bezeichnung und Beschreibung; PATCH lässt ausgelassene englische Texte stehen (#2150)", async () => {
+    const beratung = await articles.createArticle(actor, {
+      description: "Beratung",
+      detail: "Vor Ort",
+      descriptionEn: " Consulting ",
+      detailEn: "On site",
+      unit: "Std.",
+      unitPrice: 9_500,
+      taxRate: 1900,
+    });
+    expect(beratung).toMatchObject({ description: "Beratung", descriptionEn: "Consulting", detailEn: "On site" });
+    expect(await articles.patchArticle(actor, beratung.id, { unitPrice: 10_000 })).toMatchObject({ descriptionEn: "Consulting", detailEn: "On site" });
+    expect(await articles.patchArticle(actor, beratung.id, { detailEn: "" })).toMatchObject({ descriptionEn: "Consulting", detailEn: "" });
+    // Ohne Angabe bleiben die englischen Texte leer
+    expect(await articles.createArticle(actor, { description: "Workshop", unit: "Tag", unitPrice: 1, taxRate: 1900 })).toMatchObject({
+      descriptionEn: "",
+      detailEn: "",
+    });
+  });
+
   it("Migration 0089 teilt bisher mehrzeilige Artikel in Bezeichnung und Text", async () => {
     await sql`insert into articles (description, unit, unit_price, tax_rate) values
       (${"Website-Relaunch\r\nKonzeption, Design\nund Umsetzung\n"}, 'Std.', 100, 1900),

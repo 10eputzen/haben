@@ -716,6 +716,22 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       expect(patched).toMatchObject({ status: 200, json: { description: zweizeilig, note: "Regal B" } });
     });
 
+    it("liest und schreibt die englischen Texte, die englische Bezeichnung nur in einer Zeile (#2150)", async () => {
+      const schreiben = await token(["artikel:schreiben"]);
+      const created = await call(schreiben, "POST", "/artikel", { ...artikel, descriptionEn: "Mill", detailEn: "Beech wood\nspare parts" });
+      expect(created).toMatchObject({ status: 201, json: { descriptionEn: "Mill", detailEn: "Beech wood\nspare parts" } });
+      const path = `/artikel/${created.json!.id}`;
+      const rejected = { status: 400, json: { error: { code: "validation_failed", issues: [expect.objectContaining({ path: "descriptionEn" })] } } };
+      expect(await call(schreiben, "POST", "/artikel", { ...artikel, descriptionEn: "Mill\nBeech" })).toMatchObject(rejected);
+      expect(await call(schreiben, "PATCH", path, { descriptionEn: "Mill\u2028Beech" })).toMatchObject(rejected);
+      expect(await call(schreiben, "PATCH", path, { descriptionEn: "" })).toMatchObject({
+        status: 200,
+        json: { descriptionEn: "", detailEn: "Beech wood\nspare parts" },
+      });
+      // Ohne englische Texte wie bisher
+      expect((await call(schreiben, "POST", "/artikel", artikel)).json).toMatchObject({ descriptionEn: "", detailEn: "" });
+    });
+
     it("prüft Artikelrechte und ungültige Daten vor dem Schreiben", async () => {
       const lesen = await token(["artikel:lesen"]);
       const schreiben = await token(["artikel:schreiben"]);

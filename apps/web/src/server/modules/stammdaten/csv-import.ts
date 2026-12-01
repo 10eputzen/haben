@@ -118,6 +118,8 @@ function articleUpdateInput(input: z.output<typeof articleInputSchema>, mapping:
   return {
     description: input.description,
     ...(mapped("detail") ? { detail: input.detail } : {}),
+    ...(mapped("descriptionEn") ? { descriptionEn: input.descriptionEn } : {}),
+    ...(mapped("detailEn") ? { detailEn: input.detailEn } : {}),
     ...(mapped("unit") ? { unit: input.unit } : {}),
     ...(mapped("netPrice") || mapped("grossPrice") ? { unitPrice: input.unitPrice, priceIncludesTax: input.priceIncludesTax } : {}),
     taxRate: input.taxRate,
@@ -129,6 +131,8 @@ function changedArticleFields(input: z.output<typeof articlePatchSchema>, articl
   return [
     input.description !== undefined && input.description !== article.description && "Bezeichnung",
     input.detail !== undefined && input.detail !== article.detail && "Beschreibung",
+    input.descriptionEn !== undefined && input.descriptionEn !== article.descriptionEn && "Bezeichnung englisch",
+    input.detailEn !== undefined && input.detailEn !== article.detailEn && "Beschreibung englisch",
     input.unit !== undefined && input.unit !== article.unit && "Einheit",
     input.unitPrice !== undefined &&
       input.unitPrice !== article.unitPrice &&

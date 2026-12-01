@@ -43,11 +43,13 @@ export async function editorContext(kind: "rechnung" | "angebot") {
     /** Weitere Zahlungskonten (#1887) und die IBAN des Standards */
     bankverbindungen: bankverbindungen.map(({ id, bezeichnung, iban: kontoIban }) => ({ id, bezeichnung, iban: kontoIban })),
     standardIban: iban,
-    articles: articles.map(({ id, number, description, detail, unit, unitPrice, taxRate, priceIncludesTax, arbeitskosten }) => ({
+    articles: articles.map(({ id, number, description, detail, descriptionEn, detailEn, unit, unitPrice, taxRate, priceIncludesTax, arbeitskosten }) => ({
       id,
       number,
       description,
       detail,
+      descriptionEn,
+      detailEn,
       unit,
       unitPrice,
       taxRate,

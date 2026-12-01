@@ -210,6 +210,54 @@ test("Positionstext: ein einzeiliger Artikel lässt bei der Auswahl den eigenen 
   await expect(page.getByLabel("Text zu Position 1 (optional)")).toHaveValue("laut Bestellung 4500123456");
 });
 
+test("Artikel auf Englisch: Rechnung und Angebot auf Englisch nehmen die englischen Texte, sonst die deutschen (#2150)", async () => {
+  await go("/artikel");
+  await page.locator(".page-head").getByRole("button", { name: "Neuer Artikel" }).click();
+  const form = page.getByRole("form", { name: "Neuer Artikel" });
+  await form.getByLabel("Bezeichnung").fill("Schulung");
+  await form.getByLabel("Text zur Position (optional)").fill("Ein Tag vor Ort");
+  await form.getByLabel("Auf Englisch (optional)").fill("Training");
+  await form.getByLabel("Englischer Text (optional)").fill("One day on site");
+  await form.getByLabel("Preis (€)").fill("900,00");
+  await form.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Artikel angelegt." })).toBeVisible();
+
+  // Deutsche Rechnung: die deutschen Texte
+  await go("/rechnungen/neu");
+  await artikelEinfuegen(page, "Schulung");
+  await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Schulung");
+  await expect(page.getByLabel("Text zu Position 1 (optional)")).toHaveValue("Ein Tag vor Ort");
+  // Sprache danach wechseln: die unveränderte Position wechselt mit, eine geänderte bleibt
+  await artikelEinfuegen(page, "Schulung");
+  await page.getByLabel("Text zu Position 2 (optional)").fill("Zwei Tage vor Ort");
+  await page.getByLabel("Sprache").selectOption("en");
+  await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Training");
+  await expect(page.getByLabel("Text zu Position 1 (optional)")).toHaveValue("One day on site");
+  await expect(page.getByLabel("Beschreibung Position 2")).toHaveValue("Schulung");
+  await page.getByLabel("Sprache").selectOption("de");
+  await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Schulung");
+
+  // Englische Rechnung: die englischen Texte, über den Katalog wie über die Suche in der Position
+  await go("/rechnungen/neu");
+  await page.getByLabel("Sprache").selectOption("en");
+  await artikelEinfuegen(page, "Schulung");
+  await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Training");
+  await expect(page.getByLabel("Text zu Position 1 (optional)")).toHaveValue("One day on site");
+  // Steht so schon im Katalog
+  await expect(page.getByRole("button", { name: "Position 1 als Artikel speichern" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Position hinzufügen" }).click();
+  await artikelInPosition(page, 2, "Schulung");
+  await expect(page.getByLabel("Beschreibung Position 2")).toHaveValue("Training");
+  // Ohne englischen Text bleibt es deutsch
+  await artikelEinfuegen(page, "Beratung Softwarearchitektur");
+  await expect(page.getByLabel("Beschreibung Position 3")).toHaveValue("Beratung Softwarearchitektur");
+
+  await go("/angebote/neu");
+  await page.getByLabel("Sprache").selectOption("en");
+  await artikelEinfuegen(page, "Schulung");
+  await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Training");
+});
+
 test("Textbausteine: Kopftext für einen Kunden anlegen und im Rechnungseditor einfügen", async () => {
   await go("/textbausteine");
   await page.locator(".page-head").getByRole("button", { name: "Neuer Textbaustein" }).click();

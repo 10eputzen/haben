@@ -2155,6 +2155,9 @@ export const articles = pgTable(
     description: text("description").notNull(),
     /** Beschreibung unter der Bezeichnung, mehrzeilig; leer = keine */
     detail: text("detail").notNull().default(""),
+    /** Bezeichnung und Beschreibung für Belege auf Englisch (#2150); leer = die deutsche */
+    descriptionEn: text("description_en").notNull().default(""),
+    detailEn: text("detail_en").notNull().default(""),
     unit: text("unit").notNull(),
     unitPrice: integer("unit_price").$type<Cents>().notNull(),
     taxRate: smallint("tax_rate").$type<BasisPoints>().notNull(),

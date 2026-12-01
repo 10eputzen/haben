@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyLine, positionenFehler, positionsFehler } from "./editor-lines.ts";
+import { articleTexts, emptyLine, linesInLanguage, positionenFehler, positionsFehler } from "./editor-lines.ts";
 
 const zeile = (patch: Partial<ReturnType<typeof emptyLine>>) => ({ ...emptyLine("Std.", 1900), ...patch });
 const gueltig = { description: "Beratung", quantity: "2", unitPrice: "95,00" };
@@ -81,5 +81,45 @@ describe("positionenFehler", () => {
       [`pos-${zweite.key}-einzelpreis`]: null,
       [`pos-${zweite.key}-rabatt`]: null,
     });
+  });
+});
+
+describe("Artikeltexte nach der Sprache des Belegs (#2150)", () => {
+  const artikel = { description: "Beratung", detail: "Konzeption", descriptionEn: "Consulting", detailEn: "Concept" };
+
+  it("nimmt im englischen Beleg die englischen Texte, im deutschen die deutschen", () => {
+    expect(articleTexts(artikel, "en")).toEqual({ description: "Consulting", detail: "Concept" });
+    expect(articleTexts(artikel, "de")).toEqual({ description: "Beratung", detail: "Konzeption" });
+  });
+
+  it("nimmt je Feld den deutschen Text, wenn der englische leer ist", () => {
+    expect(articleTexts({ ...artikel, descriptionEn: "", detailEn: "" }, "en")).toEqual({ description: "Beratung", detail: "Konzeption" });
+    expect(articleTexts({ ...artikel, detailEn: "" }, "en")).toEqual({ description: "Consulting", detail: "Konzeption" });
+  });
+});
+
+describe("Sprache wechseln: Positionen aus dem Katalog nehmen die Texte der neuen Sprache (#2150)", () => {
+  const artikel = { number: "B-01", description: "Beratung", detail: "Konzeption", descriptionEn: "Consulting", detailEn: "Concept" };
+  const position = (patch: Partial<ReturnType<typeof emptyLine>>) => zeile({ itemNumber: "B-01", description: "Beratung", detail: "Konzeption", ...patch });
+
+  it("tauscht unveränderte Positionen hin und zurück, Menge und Preis bleiben", () => {
+    const [en] = linesInLanguage([position({ quantity: "3", unitPrice: "80,00" })], [artikel], "de", "en");
+    expect(en).toMatchObject({ description: "Consulting", detail: "Concept", quantity: "3", unitPrice: "80,00" });
+    expect(linesInLanguage([en!], [artikel], "en", "de")[0]).toMatchObject({ description: "Beratung", detail: "Konzeption" });
+  });
+
+  it("lässt geänderte Texte, andere Artikelnummern und freie Positionen stehen", () => {
+    const lines = [
+      position({ description: "Beratung vor Ort" }),
+      position({ detail: "laut Bestellung 4711" }),
+      position({ itemNumber: "B-02" }),
+      zeile({ description: "Fahrtkosten" }),
+    ];
+    expect(linesInLanguage(lines, [artikel], "de", "en")).toEqual(lines);
+  });
+
+  it("nimmt bei leerem englischem Text den deutschen", () => {
+    const ohne = { ...artikel, detailEn: "" };
+    expect(linesInLanguage([position({})], [ohne], "de", "en")[0]).toMatchObject({ description: "Consulting", detail: "Konzeption" });
   });
 });
