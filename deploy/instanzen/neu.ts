@@ -41,6 +41,11 @@ export function envFuer(vorlage: string, a: NeuAngaben): string {
   if (a.herstellerId !== undefined) werte.push(["ELSTER_HERSTELLER_ID", a.herstellerId]);
   if (a.firmenname !== undefined) werte.push(["HABEN_FIRMENNAME", a.firmenname, true]);
   if (a.ericHome !== undefined) werte.push(["ERIC_HOME", a.ericHome]);
+  const b = a.betreiber;
+  if (b?.name !== undefined) werte.push(["HABEN_BETREIBER_NAME", b.name.trim(), true]);
+  if (b?.supportUrl !== undefined) werte.push(["HABEN_BETREIBER_SUPPORT_URL", b.supportUrl, true]);
+  if (b?.impressumUrl !== undefined) werte.push(["HABEN_BETREIBER_IMPRESSUM_URL", b.impressumUrl, true]);
+  if (b?.datenschutzUrl !== undefined) werte.push(["HABEN_BETREIBER_DATENSCHUTZ_URL", b.datenschutzUrl, true]);
   if (a.sso) {
     werte.push(
       ["OIDC_ONLY", "true"],

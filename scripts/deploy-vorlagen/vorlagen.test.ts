@@ -66,6 +66,9 @@ const sso = [
   // Das Firmenportal (#504) gibt es nur mit SSO
   "HABEN_FIRMENPORTAL_URL",
 ];
+// Betreiber-Angaben (#949) gibt es für Instanzen, die jemand für andere betreibt: auf Compose und Coolify, nicht auf dem
+// eigenen NAS (Synology, TrueNAS) oder Unraid; wer sie dort braucht, ergänzt sie nach docs/installation-konfiguration.md
+const betreiber = ["HABEN_BETREIBER_NAME", "HABEN_BETREIBER_SUPPORT_URL", "HABEN_BETREIBER_IMPRESSUM_URL", "HABEN_BETREIBER_DATENSCHUTZ_URL"];
 // ERiC von Hand oder emuliert braucht eine Shell, der Kontoabruf eine eingehängte Schlüsseldatei, der Rest wird selten
 // gebraucht; wer das braucht, ergänzt es nach docs/installation-konfiguration.md
 const ohneShell = [
@@ -90,7 +93,7 @@ const vorlagen = [
     dienste: compose("deploy/synology/compose.yml"),
     // Setzt der Einstiegspunkt der App aus den erzeugten Schlüsseln
     ausSchluesseln: ["DATABASE_URL", "BETTER_AUTH_SECRET", "HABEN_ENCRYPTION_KEY"],
-    ausgelassen: [...sso, ...ohneShell],
+    ausgelassen: [...sso, ...betreiber, ...ohneShell],
     // Backup und Restore lesen diese Geheimnisse aus Dateien im Volume schluessel
     backupAlsDatei: { PGPASSWORD: "PGPASSFILE", RESTIC_PASSWORD: "RESTIC_PASSWORD_FILE" } as Record<string, string>,
   },
@@ -99,7 +102,7 @@ const vorlagen = [
     dienste: compose("deploy/truenas/compose.yml"),
     // Wie die Synology-Vorlage
     ausSchluesseln: ["DATABASE_URL", "BETTER_AUTH_SECRET", "HABEN_ENCRYPTION_KEY"],
-    ausgelassen: [...sso, ...ohneShell],
+    ausgelassen: [...sso, ...betreiber, ...ohneShell],
     backupAlsDatei: { PGPASSWORD: "PGPASSFILE", RESTIC_PASSWORD: "RESTIC_PASSWORD_FILE" } as Record<string, string>,
   },
   {
@@ -114,7 +117,7 @@ const vorlagen = [
     name: "deploy/unraid/*.xml",
     dienste: unraid(),
     ausSchluesseln: [],
-    ausgelassen: ohneShell,
+    ausgelassen: [...betreiber, ...ohneShell],
     backupAlsDatei: {} as Record<string, string>,
   },
 ];

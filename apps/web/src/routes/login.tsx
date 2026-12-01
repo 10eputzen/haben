@@ -7,6 +7,7 @@ import { authClient } from "../lib/auth-client.ts";
 import { errorMessage } from "../lib/format.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { AuthKarte } from "../components/AuthKarte.tsx";
+import { BetreiberAngaben } from "../components/BetreiberAngaben.tsx";
 import { Field } from "../components/Field.tsx";
 import { emailFehler, useSubmitCheck } from "../lib/use-submit-check.ts";
 import { weiterNachAnmeldung } from "../lib/weiter.ts";
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/login")({
     if (!state.initialized) throw redirect({ href: `/setup${location.searchStr}` });
     if (state.user) throw redirect({ to: "/" });
     // Nach „Nur mit Passkey anmelden“ (#2280) führt NurPasskey hierher; schon beim Server, damit nichts nachrückt
-    return { oidc: state.oidc, nurPasskeyHinweis: new URLSearchParams(location.searchStr).get("hinweis") === "nur-passkey" };
+    return { oidc: state.oidc, betreiber: state.betreiber, nurPasskeyHinweis: new URLSearchParams(location.searchStr).get("hinweis") === "nur-passkey" };
   },
   head: () => ({ meta: [{ title: "Anmelden · Haben" }] }),
   component: LoginPage,
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const router = useRouter();
-  const { oidc, nurPasskeyHinweis } = Route.useRouteContext();
+  const { oidc, betreiber, nurPasskeyHinweis } = Route.useRouteContext();
   const [error, setError] = useState<string | null>(null);
   const [challenge, setChallenge] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -146,6 +147,7 @@ function LoginPage() {
           {error}
         </p>
       )}
+      <BetreiberAngaben betreiber={betreiber} ort="anmeldung" />
     </AuthKarte>
   );
 }

@@ -203,6 +203,14 @@ export const ANDERE_FIRMEN = [
   { name: "Gebäudereinigungsgesellschaft Nordfriesland", url: "https://reinigung.example.de" },
 ];
 
+/** HABEN_BETREIBER_* im Durchlauf „firmen“ (#949): eine gehostete Instanz mit Name und den drei Links des Betreibers */
+export const BETREIBER = {
+  name: "Muster Hosting",
+  support: "https://hilfe.muster-hosting.example/support",
+  impressum: "https://muster-hosting.example/impressum",
+  datenschutz: "https://muster-hosting.example/datenschutz",
+};
+
 /** HABEN_FIRMEN für einen Server unter `eigene`: er selbst als „Studio Nord“ und die anderen */
 export const habenFirmen = (eigene: string, andere = ANDERE_FIRMEN) =>
   [{ name: "Studio Nord", url: eigene }, ...andere].map((firma) => `${firma.name}|${firma.url}`).join(";");

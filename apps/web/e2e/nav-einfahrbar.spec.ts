@@ -61,6 +61,9 @@ test("klappt am Desktop ein, bleibt beim Neuladen schmal und bedient Flyouts per
   await kontoBtn.click();
   await expect(kontoBtn).toHaveAttribute("aria-expanded", "true");
   await expect(nav(page).getByRole("button", { name: "Abmelden" })).toBeVisible();
+  // Ohne HABEN_BETREIBER_* (#949) steht nichts vom Betreiber im Menü, „Quellcode (AGPL)“ immer
+  await expect(nav(page).getByRole("link", { name: "Quellcode (AGPL)" })).toBeVisible();
+  await expect(nav(page).getByText("Betrieben von")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(kontoBtn).toHaveAttribute("aria-expanded", "false");
   await expect(kontoBtn).toBeFocused();

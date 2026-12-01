@@ -111,6 +111,62 @@ describe("neu", () => {
     expect(existsSync(join(t.basis, "firma3"))).toBe(false);
   });
 
+  it("setzt die Betreiber-Angaben (#949) nur auf ausdrückliche Angabe, jede für sich", async () => {
+    await t.lauf("neu", "firma1", "firma1.example.de");
+    const alle = await t.lauf(
+      "neu",
+      "firma2",
+      "firma2.example.de",
+      "--betreiber-name",
+      "Muster Hosting",
+      "--betreiber-support-url",
+      "https://muster-hosting.example/support",
+      "--betreiber-impressum-url",
+      "https://muster-hosting.example/impressum",
+      "--betreiber-datenschutz-url",
+      "https://muster-hosting.example/datenschutz?stand=2026#oben",
+    );
+    expect(alle.status).toBe(0);
+    await t.lauf("neu", "firma3", "firma3.example.de", "--betreiber-impressum-url", "https://muster-hosting.example/impressum");
+    const betreiber = (name: string) => [...env(name)].filter(([key]) => key.startsWith("HABEN_BETREIBER_"));
+    expect(betreiber("firma1")).toEqual([]);
+    expect(Object.fromEntries(betreiber("firma2"))).toEqual({
+      HABEN_BETREIBER_NAME: "Muster Hosting",
+      HABEN_BETREIBER_SUPPORT_URL: "https://muster-hosting.example/support",
+      HABEN_BETREIBER_IMPRESSUM_URL: "https://muster-hosting.example/impressum",
+      // # und ? stehen wörtlich in der .env: Compose liest einfache Anführungszeichen unverändert
+      HABEN_BETREIBER_DATENSCHUTZ_URL: "https://muster-hosting.example/datenschutz?stand=2026#oben",
+    });
+    expect(betreiber("firma3")).toEqual([["HABEN_BETREIBER_IMPRESSUM_URL", "https://muster-hosting.example/impressum"]]);
+    // Die Zeilen der Vorlage werden ersetzt, nicht noch einmal angehängt
+    expect(roh("firma2").match(/^HABEN_BETREIBER_NAME=/gm)).toHaveLength(1);
+  });
+
+  it.each([
+    ["--betreiber-support-url", "http://muster-hosting.example/support", "https://-Adresse"],
+    ["--betreiber-impressum-url", "muster-hosting.example/impressum", "https://-Adresse"],
+    ["--betreiber-datenschutz-url", "https://nutzer:passwort@muster-hosting.example/datenschutz", "https://-Adresse"],
+    ["--betreiber-support-url", "javascript:alert(1)", "https://-Adresse"],
+    ["--betreiber-support-url", "https://muster-hosting.example/it's", "darf weder"],
+    ["--betreiber-name", "M".repeat(81), "1 bis 80 Zeichen"],
+    ["--betreiber-name", "   ", "1 bis 80 Zeichen"],
+    ["--betreiber-name", "Müller's Hosting", "darf weder"],
+  ])("lehnt %s %s ab, bevor etwas angelegt ist", async (option, wert, meldung) => {
+    const r = await t.lauf("neu", "firma1", "firma1.example.de", option, wert);
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain(option);
+    expect(r.stderr).toContain(meldung);
+    expect(existsSync(join(t.basis, "firma1"))).toBe(false);
+    expect(t.docker.aufrufe).toEqual([]);
+  });
+
+  it("lehnt eine Betreiber-Adresse über 2000 Zeichen ab wie die App beim Start (.max(2000) in env.ts)", async () => {
+    const r = await t.lauf("neu", "firma1", "firma1.example.de", "--betreiber-support-url", `https://muster-hosting.example/${"a".repeat(2000)}`);
+    expect(r.status).not.toBe(0);
+    expect(r.stderr).toContain("höchstens 2000 Zeichen");
+    expect(existsSync(join(t.basis, "firma1"))).toBe(false);
+  });
+
   it("vergibt mit SSO eindeutige Gruppen je Instanz und übernimmt das Secret wörtlich", async () => {
     const sso = (name: string) => [
       "--sso",

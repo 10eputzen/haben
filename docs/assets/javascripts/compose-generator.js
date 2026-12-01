@@ -170,6 +170,15 @@ export const envBlocks = (cfg) => [
       ["HABEN_FIRMEN", ""],
     ],
   },
+  {
+    titel: "Betreiber für andere (Name und https://-Links; leer heißt nicht angezeigt)",
+    variablen: [
+      ["HABEN_BETREIBER_NAME", ""],
+      ["HABEN_BETREIBER_SUPPORT_URL", ""],
+      ["HABEN_BETREIBER_IMPRESSUM_URL", ""],
+      ["HABEN_BETREIBER_DATENSCHUTZ_URL", ""],
+    ],
+  },
   { titel: "Single Sign-on", variablen: oidcVariables(cfg) },
 ];
 

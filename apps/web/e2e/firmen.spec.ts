@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Locator, test, type Page } from "@playwright/test";
 import { type ChildProcess, spawn } from "node:child_process";
 import { ANONYMOUS } from "./daten.ts";
-import { ANDERE_FIRMEN, appDatabaseUrlFuer, FIRMEN_VIELE_PORT, habenFirmen } from "./durchlaeufe.ts";
+import { ANDERE_FIRMEN, appDatabaseUrlFuer, BETREIBER, FIRMEN_VIELE_PORT, habenFirmen } from "./durchlaeufe.ts";
 import { axeVerstoesse, durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
 import { serverEnvironment } from "./server-env.ts";
 
@@ -11,6 +11,8 @@ import { serverEnvironment } from "./server-env.ts";
  * klappt in der Navigation die Zeile „Firma wechseln“ auf und wechselt über einen Link; die eigene Firma steht nicht
  * in der Liste, die Steuerberatung hat die Zeile nicht. Der Name unter „Haben“ kommt aus den Firmendaten
  * (firmenname.spec.ts, dort auch: ohne HABEN_FIRMEN keine Zeile), nicht aus HABEN_FIRMEN.
+ * Dieser Durchlauf ist auch der einer gehosteten Instanz: Er hat HABEN_BETREIBER_* (#949), Name und Links stehen in
+ * Navigation und Anmeldeseite. Ohne die Variablen steht nichts davon da (nav-einfahrbar.spec.ts, anmelden.spec.ts).
  */
 
 test.describe.configure({ mode: "serial" });
@@ -242,6 +244,96 @@ test("am Handy bleibt die Leiste mit dem Firmennamen so hoch wie --nav-height", 
   await page.setViewportSize(DESKTOP);
   expect(variable).toBe(60);
   expect(hoehen).toEqual({ "375px": 60, "320px": 60 });
+});
+
+// Betreiber-Angaben (#949): „Betrieben von …“ und die drei Links, Quellcode (AGPL) bleibt daneben
+const BETREIBER_LINKS = [
+  ["Support", BETREIBER.support],
+  ["Impressum", BETREIBER.impressum],
+  ["Datenschutz", BETREIBER.datenschutz],
+] as const;
+
+async function betreiberPruefen(ort: Locator): Promise<void> {
+  // Navigation und Leiste stehen beide im DOM (NavVarianten), sichtbar ist nur eine
+  await expect(ort.getByText(`Betrieben von ${BETREIBER.name}`).locator("visible=true")).toHaveCount(1);
+  for (const [text, url] of BETREIBER_LINKS) {
+    // Der Hinweis für Screenreader gehört zum Namen des Links, wie bei „Dokumentation“ und den eigenen Seiten
+    const link = ort.getByRole("link", { name: `${text} (öffnet in neuem Tab)` });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", url);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noreferrer");
+  }
+}
+
+const quellcodeBleibt = (ort: Locator) =>
+  expect(ort.getByRole("link", { name: "Quellcode (AGPL)" })).toHaveAttribute("href", "https://github.com/Speicherstadt/haben");
+
+test("Betreiber: Name und Links stehen unten in der Navigation, hell und dunkel, Quellcode (AGPL) bleibt", async () => {
+  for (const modus of ["hell", "dunkel"]) {
+    await page.evaluate((m) => localStorage.setItem("haben-modus", m), modus);
+    await gehe(page, "/");
+    await betreiberPruefen(nav());
+    await quellcodeBleibt(nav());
+    expect(await axeVerstoesse(page), modus).toEqual([]);
+  }
+  await page.evaluate(() => localStorage.setItem("haben-modus", "hell"));
+});
+
+test("Betreiber: in der eingeklappten Leiste stehen sie im Menü „Konto & Darstellung“ und laufen nicht über", async () => {
+  await gehe(page, "/");
+  await nav().getByRole("button", { name: "Seitenleiste einklappen" }).click();
+  const konto = nav().getByRole("button", { name: /Konto & Darstellung/ });
+  await konto.click();
+  await betreiberPruefen(nav());
+  await quellcodeBleibt(nav());
+  const flyout = nav().locator(".nav-flyout:not([hidden])");
+  const [flaeche, fenster] = await Promise.all([flyout.boundingBox(), page.viewportSize()]);
+  expect(flaeche!.y).toBeGreaterThanOrEqual(0);
+  expect(flaeche!.y + flaeche!.height).toBeLessThanOrEqual(fenster!.height);
+  expect(await flyout.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await page.keyboard.press("Escape");
+  await nav().getByRole("button", { name: "Seitenleiste ausklappen" }).click();
+});
+
+test("Betreiber: am Handy im Menü mit Tippflächen von 44px und ohne waagrechtes Scrollen", async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await gehe(page, "/");
+  await nav().getByRole("button", { name: "Menü" }).click();
+  await betreiberPruefen(nav());
+  await quellcodeBleibt(nav());
+  for (const [text] of BETREIBER_LINKS) {
+    const link = nav().getByRole("link", { name: new RegExp(`^${text}`) });
+    await link.scrollIntoViewIfNeeded();
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await axeVerstoesse(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await nav().getByRole("button", { name: "Menü" }).click();
+  await page.setViewportSize(DESKTOP);
+});
+
+test("Betreiber: die Anmeldeseite zeigt Name und Links, hell und dunkel, am Handy ohne waagrechtes Scrollen", async ({ browser }) => {
+  const context = await browser.newContext({ ...ANONYMOUS, viewport: DESKTOP });
+  const login = await context.newPage();
+  try {
+    for (const [modus, viewport] of [
+      ["hell", DESKTOP],
+      ["dunkel", DESKTOP],
+      ["dunkel", { width: 375, height: 812 }],
+    ] as const) {
+      await login.setViewportSize(viewport);
+      await login.addInitScript((m) => localStorage.setItem("haben-modus", m), modus);
+      await gehe(login, "/login");
+      await betreiberPruefen(login.getByRole("main"));
+      // Sichtbar bleiben auch hier nur die Angaben aus den Variablen; der Quellcode-Link steht auf der Anmeldeseite nicht (eigene Entscheidung)
+      await expect(login.getByRole("link", { name: "Quellcode (AGPL)" })).toHaveCount(0);
+      expect(await axeVerstoesse(login), `${modus} ${viewport.width}`).toEqual([]);
+      expect(await login.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    }
+  } finally {
+    await context.close();
+  }
 });
 
 /*

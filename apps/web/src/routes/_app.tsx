@@ -25,6 +25,7 @@ function appKontext(state: AuthState, user: NonNullable<AuthState["user"]>) {
   return {
     user,
     oidc: state.oidc,
+    betreiber: state.betreiber,
     rechtsform: state.rechtsform ?? "einzelunternehmen",
     kontenrahmen: state.kontenrahmen ?? "SKR03",
     eigeneSeiten: state.eigeneSeiten,
@@ -203,7 +204,7 @@ function useMobileMenuEscape(menuOpen: boolean, paletteOpen: boolean, onClose: (
 }
 
 function AppLayout() {
-  const { user, rechtsform, eigeneSeiten, hatMitarbeiter, ausgeblendet, firmen, firmenportal, firma, oidc } = Route.useRouteContext();
+  const { user, rechtsform, eigeneSeiten, hatMitarbeiter, ausgeblendet, firmen, firmenportal, firma, oidc, betreiber } = Route.useRouteContext();
   const gesellschaft = isKapitalgesellschaft(rechtsform);
   const inhaber = user.role === "inhaber";
   const groups = inhaber ? NAV_GROUPS : STEUERBERATUNG_NAV;
@@ -284,6 +285,7 @@ function AppLayout() {
             firmenportal={firmenportal ?? null}
             sichtbareGruppen={sichtbareGruppen}
             eigeneSeiten={eigeneSeiten}
+            betreiber={betreiber}
             userName={user.name}
             userInitial={user.name.trim().charAt(0).toUpperCase() || "?"}
             userMeta={inhaber ? `Geschäftsjahr ${currentYear()}` : `${ROLLEN_LABEL[user.role]} · nur lesen`}

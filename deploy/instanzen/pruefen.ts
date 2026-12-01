@@ -18,6 +18,8 @@ export interface NeuAngaben {
   /** Eintrag in der Liste von firmen (HABEN_FIRMENNAME); ohne gilt der Name */
   firmenname?: string;
   ericHome?: string;
+  /** HABEN_BETREIBER_* (#949): wer die Instanz betreibt; jede Angabe für sich */
+  betreiber?: { name?: string; supportUrl?: string; impressumUrl?: string; datenschutzUrl?: string };
   eigenerProxy: boolean;
   starten: boolean;
   sso?: { issuer: string; clientId: string; clientSecret: string; anzeigename: string };
@@ -54,7 +56,32 @@ export function pruefeAngaben(a: NeuAngaben): void {
   if (a.herstellerId !== undefined && !/^\d{5}$/.test(a.herstellerId)) abbrechen("Die Hersteller-ID besteht aus fünf Ziffern.");
   if (a.firmenname !== undefined) pruefeFirmenname(a.firmenname, "--firmenname");
   if (a.ericHome !== undefined && !/^\/[A-Za-z0-9._/-]+$/.test(a.ericHome)) abbrechen("--eric-home braucht einen absoluten Pfad ohne Leerzeichen.");
+  if (a.betreiber) pruefeBetreiber(a.betreiber);
   if (a.sso) pruefeSso(a.sso);
+}
+
+/**
+ * Die Angaben des Betreibers, so streng wie die App beim Start (HABEN_BETREIBER_* in apps/web/src/server/env.ts), nur
+ * früher: Name 1 bis 80 Zeichen, Adressen nur mit https:// und ohne Zugangsdaten. Alles, was die .env nicht wörtlich
+ * aufnimmt, lehnt das Werkzeug ab, bevor es etwas anlegt.
+ */
+export function pruefeBetreiber(b: NonNullable<NeuAngaben["betreiber"]>): void {
+  if (b.name !== undefined) {
+    if (b.name.trim() === "" || b.name.trim().length > 80) abbrechen("--betreiber-name braucht 1 bis 80 Zeichen.");
+    pruefeWoertlich(b.name, "--betreiber-name");
+  }
+  const adressen: [string, string | undefined][] = [
+    ["--betreiber-support-url", b.supportUrl],
+    ["--betreiber-impressum-url", b.impressumUrl],
+    ["--betreiber-datenschutz-url", b.datenschutzUrl],
+  ];
+  for (const [option, adresse] of adressen) {
+    if (adresse === undefined) continue;
+    const url = URL.canParse(adresse) ? new URL(adresse) : undefined;
+    if (!adresse.startsWith("https://") || adresse.length > 2000 || !url || url.username || url.password || /\s/.test(adresse))
+      abbrechen(`${option} braucht eine https://-Adresse ohne Zugangsdaten und Leerzeichen, höchstens 2000 Zeichen: ${adresse.slice(0, 80)}`);
+    pruefeWoertlich(adresse, option);
+  }
 }
 
 /** Die Angaben zum Anmeldedienst, für neu und portal */

@@ -948,6 +948,10 @@ section.elster-zu { gap: 4px; }
 .auth-card h1 { font-size: 24px; }
 .auth-card p { margin: 0; }
 .auth-card ul { margin: 0; padding-left: 20px; }
+/* Betreiber der Instanz unter der Anmeldung (#949): Name, darunter die Links nebeneinander, am Handy umbrechend */
+.betreiber-anmeldung { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
+.betreiber-anmeldung p { flex-basis: 100%; }
+.betreiber-anmeldung a { padding-block: 4px; }
 
 /* Tabellenlisten */
 .table { display: flex; flex-direction: column; }

@@ -46,6 +46,12 @@ Braucht Bun, diesen Checkout und docker mit Compose 2.23 oder neuer.
 Optionen für neu (--oidc-… ohne --sso auch für das erste portal):
   --hersteller-id ID         ELSTER_HERSTELLER_ID setzen (sonst bleibt sie leer)
   --firmenname NAME          Eintrag dieser Instanz in der Liste von firmen (HABEN_FIRMENNAME, Vorgabe: <name>)
+  --betreiber-name NAME      HABEN_BETREIBER_NAME: „Betrieben von NAME“ in Navigation und Anmeldeseite
+  --betreiber-support-url URL
+  --betreiber-impressum-url URL
+  --betreiber-datenschutz-url URL
+                             HABEN_BETREIBER_SUPPORT_URL, _IMPRESSUM_URL, _DATENSCHUTZ_URL: Links dazu, nur
+                             https://; jede Angabe wirkt für sich, ohne alle bleibt die Oberfläche wie sonst
   --eric-home PFAD           von Hand entpacktes ERiC einbinden, das sich alle Instanzen teilen können
   --eigener-proxy            keinen gemeinsamen Caddy starten; das Netz haben-proxy-<name> der Instanz anlegen und
                              den Block für den vorhandenen Proxy ausgeben
@@ -66,6 +72,10 @@ const OPTIONEN = {
   help: { type: "boolean", short: "h" },
   "hersteller-id": { type: "string" },
   firmenname: { type: "string" },
+  "betreiber-name": { type: "string" },
+  "betreiber-support-url": { type: "string" },
+  "betreiber-impressum-url": { type: "string" },
+  "betreiber-datenschutz-url": { type: "string" },
   "eric-home": { type: "string" },
   "eigener-proxy": { type: "boolean" },
   sso: { type: "boolean" },
@@ -132,6 +142,17 @@ function portalAngaben(werte: Werte, positionen: string[], a: Abhaengigkeiten): 
   return { domain: positionen[0], sso: { issuer, clientId, clientSecret: clientSecret(werte, a), anzeigename: werte["oidc-name"] ?? "Authelia" } };
 }
 
+/** Die Betreiber-Angaben (#949); `undefined`, wenn keine Option gesetzt ist */
+function betreiberAus(werte: Werte): NeuAngaben["betreiber"] {
+  const betreiber = {
+    name: werte["betreiber-name"],
+    supportUrl: werte["betreiber-support-url"],
+    impressumUrl: werte["betreiber-impressum-url"],
+    datenschutzUrl: werte["betreiber-datenschutz-url"],
+  };
+  return Object.values(betreiber).some((wert) => wert !== undefined) ? betreiber : undefined;
+}
+
 function neuAngaben(werte: Werte, positionen: string[], a: Abhaengigkeiten): NeuAngaben {
   if (positionen.length !== 2) abbrechen("Aufruf: bun deploy/instanzen/haben-instanzen.ts neu <name> <domain> [Optionen]");
   const [name = "", domain = ""] = positionen;
@@ -149,6 +170,7 @@ function neuAngaben(werte: Werte, positionen: string[], a: Abhaengigkeiten): Neu
     herstellerId: werte["hersteller-id"],
     firmenname: werte.firmenname,
     ericHome: werte["eric-home"],
+    betreiber: betreiberAus(werte),
     eigenerProxy: werte["eigener-proxy"] === true,
     starten: werte["nicht-starten"] !== true,
     sso,
