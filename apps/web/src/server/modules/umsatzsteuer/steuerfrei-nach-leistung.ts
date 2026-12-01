@@ -143,7 +143,7 @@ export async function steuerfreiNachLeistung(
 ): Promise<{ kz43: Cents; kz48: Cents; revenue: RevenueSource[] }> {
   const ketten = await kettenNachLeistung(revenue, q);
   const ist = versteuerung === "ist";
-  // Zahlungen stehen unter den Quellen nur für Rechnungen eines Jahres nach Ist (vat-figures.ts), bei Soll also nur nach einem Wechsel
+  // Zahlungen stehen unter den Quellen nur für Rechnungen eines Jahres nach Ist (umsatz-quellen-zahlungen.ts), bei Soll also nur nach einem Wechsel
   const zahlung = (r: RevenueSource) => r.type === "payment" && steuerfrei(r.treatment) && ketten.has(r.invoiceId);
   // Steuerplan einer Anzahlung (bei Soll und Ist) und die Zahlungen auf Rechnungen
   const weg = (r: RevenueSource) => zahlung(r) || (steuerfrei(r.treatment) && r.type === "invoice" && ketten.get(r.invoiceId)?.anzahlung === true);
