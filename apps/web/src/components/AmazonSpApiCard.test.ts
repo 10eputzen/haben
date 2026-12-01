@@ -36,6 +36,7 @@ const abruf = (quelle: AmazonAbruf["quelle"]): AmazonAbruf => ({
   abbrechenAngefragt: false,
   start: vi.fn(),
   abbrechen: vi.fn(),
+  meldungenSchliessen: vi.fn(),
 });
 
 const render = (quelle: AmazonAbruf["quelle"]) =>

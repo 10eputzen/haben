@@ -187,9 +187,10 @@ const DATEIEN = ".csv,.xml,.txt,text/csv,application/xml,text/xml";
 /**
  * Import von Kontoauszügen (#1951): „Datei importieren“ im Kopf nimmt das Konto aus der Datei (IBAN); nennt sie keins,
  * fragt die Meldung danach. „Datei importieren“ im Menü einer Karte importiert in dieses Konto (oeffnenFuer). Die Seite
- * stellt `meldungen` unter die Kartenleiste.
+ * stellt `meldungen` unter die Kartenleiste. `beimSchliessen` läuft bei „Meldungen schließen“ mit, etwa damit der
+ * Amazon-Abruf, dessen Meldungen hier stehen, sie auch auf dem Server schließt (#2209).
  */
-export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "accountId">) {
+export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "accountId">, beimSchliessen?: () => void) {
   const router = useRouter();
   const importFiles = useServerFn(importStatements);
   const [busy, setBusy] = useState(false);
@@ -287,7 +288,10 @@ export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "ac
           setMessages(importMessages(result, file));
           void router.invalidate();
         }}
-        onClose={() => setMessages([])}
+        onClose={() => {
+          setMessages([]);
+          beimSchliessen?.();
+        }}
       />
     ),
   };

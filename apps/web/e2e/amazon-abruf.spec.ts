@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import postgres from "postgres";
 import { AMAZON_PORT, databaseUrlFuer } from "./durchlaeufe.ts";
 import { durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
+import { abgearbeitet } from "./warten.ts";
 
 /**
  * Amazon Datenabruf (#1947) in eigener, leerer Datenbank (Projekt „amazon-abruf“): Zugang unter Verbindungen prüfen und
@@ -23,6 +24,10 @@ let amazon: Server;
 /** Hält die Report-Dateien zurück, bis der Test sie freigibt, damit Fortschritt und gesperrter Knopf sichtbar sind */
 let tor: Promise<void> = Promise.resolve();
 let freigeben: (() => void) | null = null;
+/** Verweigert die Liste der Reports wie Amazon ohne Rolle (403), erst nach dem Tor, damit der Lauf sichtbar läuft (#2209) */
+let listeVerweigern = false;
+/** Wie oft die Attrappe eine Report-Datei oder eine verweigerte Liste beantwortet hat: zeigt, dass ein Lauf am Ende ist */
+let beantwortet = 0;
 
 const HEADER =
   "settlement-id\tsettlement-start-date\tsettlement-end-date\tdeposit-date\ttotal-amount\tcurrency\ttransaction-type\torder-id\tmerchant-order-id\tadjustment-id\tshipment-id\tmarketplace-name\tamount-type\tamount-description\tamount\tfulfillment-id\tposted-date\tposted-date-time\torder-item-code\tmerchant-order-item-id\tmerchant-adjustment-item-id\tsku\tquantity-purchased\tpromotion-id";
@@ -63,6 +68,13 @@ async function amazonAttrappe(): Promise<Server> {
       if (request.headers["x-amz-access-token"] !== "Atza|e2e" && url.pathname.startsWith("/reports/"))
         return json(403, { errors: [{ code: "Unauthorized" }] });
       if (url.pathname === "/reports/2021-06-30/reports") {
+        if (listeVerweigern) {
+          void tor.then(() => {
+            json(403, { errors: [{ code: "Unauthorized", message: "Access to requested resource is denied." }] });
+            beantwortet++;
+          });
+          return;
+        }
         return json(200, {
           reports: berichte.map((b, i) => ({
             reportId: b.reportId,
@@ -80,6 +92,7 @@ async function amazonAttrappe(): Promise<Server> {
         void tor.then(() => {
           response.writeHead(b ? 200 : 404, { "content-type": "text/plain; charset=UTF-8" });
           response.end(b?.text ?? "");
+          beantwortet++;
         });
         return;
       }
@@ -308,6 +321,98 @@ test("Dateiimport ohne Kontoangabe: der Marktplatz der Abrechnung wählt das Ama
   await expect(page.getByLabel("Konto", { exact: true })).toHaveCount(0);
 });
 
+test("Ein Dateiimport auf Bank ersetzt offene Amazon-Meldungen; das Nachfragen alle 5 s holt sie nicht zurück (#2209)", async () => {
+  // Die Meldungen des Abrufs an der Karte hat niemand geschlossen: Bank zeigt sie beim Öffnen
+  await gehe(page, "/bank");
+  const amazonMeldung = page.getByText("Amazon.de: 1 Abrechnung, 3 neue Umsätze");
+  await expect(amazonMeldung).toBeVisible();
+  await page.getByLabel("Kontoauszugsdateien").setInputFiles({ name: "amazon-settlement.txt", mimeType: "text/plain", buffer: Buffer.from(REPORT, "utf8") });
+  const importMeldung = page.getByText(/amazon-settlement\.txt: 0 neue Umsätze für Amazon\.de/);
+  await expect(importMeldung).toBeVisible();
+  // Die nächste Abfrage des Stands abwarten, dann sofort prüfen
+  await page.waitForResponse(
+    async (r) => new URL(r.url()).pathname.startsWith("/_serverFn/") && r.request().method() === "GET" && (await r.text()).includes("gestartet"),
+    { timeout: 10_000 },
+  );
+  await abgearbeitet(page);
+  await expect(importMeldung).toBeVisible();
+  await expect(amazonMeldung).toHaveCount(0);
+});
+
+/**
+ * Startet den Abruf an der Zeile unter Verbindungen, verlässt die Seite und lässt den Lauf auf einer Seite ohne Abruf
+ * enden. `antworten`: so viele Antworten der Attrappe hinter dem Tor braucht der Lauf bis zum Ende (eine verweigerte
+ * Liste fragt der Client nach neuer Anmeldung ein zweites Mal)
+ */
+async function abrufEndetOhneSeite(antworten = 1) {
+  await gehe(page, "/bank/verbindungen");
+  tor = new Promise<void>((resolve) => (freigeben = resolve));
+  try {
+    await reihe("Amazon.de").getByRole("button", { name: "Weitere Aktionen für Amazon.de" }).click();
+    await page.getByRole("menuitem", { name: "Amazon Datenabruf" }).click();
+    await expect(abrufbereich().getByRole("button", { name: "Abbrechen" })).toBeVisible();
+    // Einstellungen fragen den Stand des Abrufs nicht ab: niemand sieht das Ende mit
+    await gehe(page, "/einstellungen");
+    const vorher = beantwortet;
+    freigeben?.();
+    await expect.poll(() => beantwortet).toBeGreaterThanOrEqual(vorher + antworten);
+  } finally {
+    freigeben?.();
+  }
+}
+
+/** „Meldungen schließen“ und warten, bis der Server sie vergessen hat: Das Schließen dort wartet die Seite nicht ab */
+async function schliessenAufServer() {
+  const geschlossen = page.waitForResponse((r) => new URL(r.url()).pathname.startsWith("/_serverFn/") && r.request().method() === "POST", {
+    timeout: 10_000,
+  });
+  await abrufbereich().getByRole("button", { name: "Meldungen schließen" }).click();
+  await geschlossen;
+}
+
+test("Ein Abruf endet, während Verbindungen nicht offen ist: beim nächsten Öffnen stehen seine Meldungen oben, einmal (#2209)", async () => {
+  berichte.push({ reportId: "R-WEG", text: bericht("10000000101", "302-5") });
+  await abrufEndetOhneSeite();
+  await expect.poll(() => mitDatenbank((sql) => sql`select count(*)::int as n from bank_transactions`)).toEqual([{ n: 15 }]);
+  await gehe(page, "/bank/verbindungen");
+  const text = "Amazon.de: 1 Abrechnung, 3 neue Umsätze";
+  await expect(abrufbereich().getByText(text)).toBeVisible();
+  await expect(page.getByText(text)).toHaveCount(1);
+  // Jede Seite zeigt sie, bis jemand sie schließt; auf Bank stehen sie bei den Meldungen des Dateiimports
+  await gehe(page, "/bank");
+  await expect(abrufbereich().getByText(text)).toBeVisible();
+  // Auf Bank geschlossen kommen die Meldungen nicht wieder, auch nicht auf Verbindungen oder nach dem Neuladen
+  await schliessenAufServer();
+  await expect(page.getByText(text)).toHaveCount(0);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByText(text)).toHaveCount(0);
+  await gehe(page, "/bank/verbindungen");
+  await expect(page.getByText(text)).toHaveCount(0);
+});
+
+test("Ein Abruf, der mit Fehler endet, zeigt den Fehler auch nach dem Neuladen; ein neuer Start löst ihn ab (#2209)", async () => {
+  listeVerweigern = true;
+  try {
+    await abrufEndetOhneSeite(2);
+  } finally {
+    listeVerweigern = false;
+  }
+  await gehe(page, "/bank/verbindungen");
+  const fehler = abrufbereich().getByText(/Amazon verweigert den Zugriff auf die Settlement Reports/);
+  await expect(fehler).toBeVisible();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(fehler).toBeVisible();
+  // Ein neuer Start ersetzt die alten Meldungen; danach kommen sie auch nach dem Neuladen nicht wieder
+  await reihe("Amazon.de").getByRole("button", { name: "Weitere Aktionen für Amazon.de" }).click();
+  await page.getByRole("menuitem", { name: "Amazon Datenabruf" }).click();
+  await expect(abrufbereich().getByText(/Keine neuen Abrechnungen bei Amazon/)).toBeVisible();
+  await expect(fehler).toHaveCount(0);
+  await schliessenAufServer();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(fehler).toHaveCount(0);
+  await expect(page.getByText(/Keine neuen Abrechnungen bei Amazon/)).toHaveCount(0);
+});
+
 test("Zugang entfernen: Knopf und Menüpunkt verschwinden, Unterzeile „Amazon · Datei“, Umsätze bleiben", async () => {
   await gehe(page, "/bank/verbindungen");
   await karteOeffnen();
@@ -319,7 +424,7 @@ test("Zugang entfernen: Knopf und Menüpunkt verschwinden, Unterzeile „Amazon 
   await reihe("Amazon.de").getByRole("button", { name: "Weitere Aktionen für Amazon.de" }).click();
   await expect(page.getByRole("menuitem", { name: /Amazon Datenabruf/ })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  expect(await mitDatenbank((sql) => sql`select count(*)::int as n from bank_transactions`)).toEqual([{ n: 12 }]);
+  expect(await mitDatenbank((sql) => sql`select count(*)::int as n from bank_transactions`)).toEqual([{ n: 15 }]);
 });
 
 test("Einrichtung über die SP-API: legt das Konto an und führt zu Verbindungen › Amazon-Abrechnungen", async () => {

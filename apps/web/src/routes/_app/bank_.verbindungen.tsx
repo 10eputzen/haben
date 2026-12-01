@@ -69,6 +69,10 @@ function VerbindungenPage() {
   // Ohne Zugang und Amazon-Konto fragt die Seite nicht nach dem Stand; Fortschritt und Meldungen oben oder im Abschnitt
   const [amazonMeldungen, setAmazonMeldungen] = useState<ImportMessage[]>([]);
   const amazonAbruf = useAmazonAbruf(setAmazonMeldungen, data.amazon.configured && amazonKonten.size > 0);
+  const amazonMeldungenSchliessen = () => {
+    setAmazonMeldungen([]);
+    amazonAbruf.meldungenSchliessen();
+  };
   const [dialog, setDialog] = useState<{ art: "name" | "quelle" | "ausschliessen"; id: string } | null>(null);
   const [hinweis, setHinweis] = useState<Notice>(null);
   const [verbinden, setVerbinden] = useState<VerbindenDialog>(null);
@@ -127,7 +131,7 @@ function VerbindungenPage() {
       {datei.zielFeld}
       <section className="bank-abruf" aria-label="Automatischer Abruf">
         {abruf.bereich}
-        <AmazonAbrufOben abruf={amazonAbruf} meldungen={amazonMeldungen} onCloseMeldungen={() => setAmazonMeldungen([])} />
+        <AmazonAbrufOben abruf={amazonAbruf} meldungen={amazonMeldungen} onCloseMeldungen={amazonMeldungenSchliessen} />
         {datei.meldungen}
         <NoticeBanner notice={hinweis} />
       </section>
@@ -160,7 +164,7 @@ function VerbindungenPage() {
         amazon={data.amazon}
         abruf={amazonAbruf}
         meldungen={amazonMeldungen}
-        onCloseMeldungen={() => setAmazonMeldungen([])}
+        onCloseMeldungen={amazonMeldungenSchliessen}
       />
       <ExcludedAccounts accounts={data.excludedAccounts} />
 

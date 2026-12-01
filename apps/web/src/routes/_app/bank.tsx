@@ -112,7 +112,8 @@ function BankPage() {
     result: search.abruf ? { ok: search.abruf === "ok", message: search.meldung ?? "" } : null,
     von: "/bank",
   });
-  const datei = useDateiImport(data);
+  // Die Meldungen des Amazon-Abrufs stehen bei denen des Dateiimports; schließen schließt sie auch auf dem Server (#2209)
+  const datei = useDateiImport(data, () => amazon.meldungenSchliessen());
   useNeuAusAdresse(datei.fokussieren);
   // Ohne Zugang und Amazon-Konto fragt die Seite nicht nach dem Stand (#2042)
   const amazon = useAmazonAbruf(datei.setMessages, Boolean(data.amazonAbruf && data.accounts.some((a) => a.provider === "amazon")));
