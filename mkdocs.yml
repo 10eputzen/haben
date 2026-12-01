@@ -101,6 +101,8 @@ nav:
   - Umzug und Import:
       - Umzug aus Lexoffice: lexoffice.md
       - Umzug aus sevDesk: sevdesk.md
+      - sevDesk ohne REST-API: sevdesk-export.md
+      - Belege aus sevDesk: sevdesk-belege.md
       - Umzug aus FastBill: fastbill.md
       - Umzug aus BuchhaltungsButler: buchhaltungsbutler.md
       - Umzug aus Accountable: accountable.md
