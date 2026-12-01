@@ -21,6 +21,9 @@ export async function transactionAllocations(id: string) {
       documentId: schema.allocations.documentId,
       documentSupplier: schema.documents.supplierName,
       documentNumber: schema.documents.invoiceNumber,
+      /** Für die Vorschau unter „Zugeordnet“ (#2187) */
+      documentMimeType: schema.documents.mimeType,
+      documentFilename: schema.documents.filename,
       vatReturnId: schema.allocations.vatReturnId,
       taxType: schema.allocations.taxType,
       taxYear: schema.allocations.taxYear,

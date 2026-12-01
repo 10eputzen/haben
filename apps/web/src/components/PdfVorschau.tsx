@@ -19,8 +19,9 @@ function usePdfAnzeige(): boolean | null {
  * Gespeichertes PDF auf der Seite von Rechnung, Angebot und Beleg (#2113). Darunter „PDF öffnen“ in einem eigenen Tab, für
  * Browser, die eingebettet nur die erste Seite zeigen (Safari auf dem iPad); am Handy steht nur der Knopf. Ohne PDF-Anzeige
  * im Browser bliebe der Rahmen leer: dann eine Karte mit „PDF öffnen“ und kein Rahmen, der das PDF lädt. Herunterladen
- * steht im Seitenkopf aller drei Seiten. Bis der Browser das sagt, steht ein leerer Rahmen in derselben Größe da, damit nichts
- * springt.
+ * steht im Seitenkopf aller drei Seiten, nicht in der Vorschau unter „Zugeordnet“ auf der Bankseite (#2187): Dort führt
+ * der Text der Zuordnung auf die Seite von Rechnung oder Beleg. Bis der Browser das sagt, steht ein leerer Rahmen in
+ * derselben Größe da, damit nichts springt.
  */
 export function PdfVorschau({
   src,

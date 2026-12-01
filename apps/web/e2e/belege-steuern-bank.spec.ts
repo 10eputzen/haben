@@ -1239,6 +1239,21 @@ test("Sammelrechnung des Dienstleisters: an der Gebührenzeile als bester Treffe
   await page.waitForLoadState("networkidle");
   await expect(panel.getByText(/93,77/).first()).toBeVisible();
   await expect(panel.getByText("Beleg Etsy Ireland UC").first()).toBeVisible();
+  // Vorschau des Belegs auf der Bankseite: Escape schließt sie, der Umsatz bleibt gewählt (#2187, Schritt 3)
+  const vorschauKnopf = panel.getByRole("button", { name: `Vorschau: Beleg Etsy Ireland UC (ETSY-${year}-10)` });
+  await vorschauKnopf.click();
+  const vorschau = page.getByRole("dialog", { name: `Beleg Etsy Ireland UC (ETSY-${year}-10)` });
+  await expect(vorschau.getByRole("img", { name: "Beleg etsy-gebuehren.jpg" })).toBeVisible();
+  // Gleich wieder geöffnet, während sie noch hinausfährt: Enter direkt nach Escape öffnet sie wieder (Befund der Selbstprüfung)
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
+  await expect(vorschau).toHaveJSProperty("open", true);
+  await expect(vorschau.getByRole("img", { name: "Beleg etsy-gebuehren.jpg" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(vorschau).toBeHidden();
+  await expect(page).toHaveURL(/umsatz=/);
+  await expect(panel.getByText(/93,77/).first()).toBeVisible();
+  await expect(vorschauKnopf).toBeFocused();
   // Unter „Zugeordnet“ führt die Zuordnung zurück zum Beleg (#2187, Schritt 2)
   await panel.getByRole("link", { name: `Beleg Etsy Ireland UC (ETSY-${year}-10)` }).click();
   await page.waitForURL((url) => url.pathname === beleg);

@@ -52,4 +52,14 @@ describe("„Zugeordnet“ im Bankabgleich verlinkt Rechnung oder Beleg (#2187)"
     expect(html).toContain('<a href="/rechnungen/r1">Rechnung RE-2026-0001</a>');
     expect(html).toContain("line-through");
   });
+
+  it("Vorschau: Symbolknopf mit dem Text der Zuordnung, nur mit Rechnung oder Beleg (#2187)", () => {
+    const html = liste([
+      zuordnung({ id: "a1", documentId: "b1", documentSupplier: "Werkzeug Kontor KG", documentNumber: "WK-88213" }),
+      zuordnung({ id: "a2", kind: "privat", amount: -9_050 }),
+    ]);
+    expect(html).toContain('aria-label="Vorschau: Beleg Werkzeug Kontor KG (WK-88213)"');
+    expect(html.match(/aria-label="Vorschau/g)).toHaveLength(1);
+    expect(html).toContain('aria-haspopup="dialog"');
+  });
 });

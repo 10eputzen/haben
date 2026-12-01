@@ -374,7 +374,7 @@ Das Blatt setzt Typst aus derselben Vorlage wie das PDF (`RenderedSheet`), es gi
 
 ### Gespeichertes PDF
 
-Festgeschriebene Rechnung, Angebot und Beleg zeigen ihr gespeichertes PDF mit `PdfVorschau`: ein Rahmen und darunter **PDF öffnen** in einem eigenen Tab, für Browser, die eingebettet nur die erste Seite zeigen; am Handy nur der Knopf. Meldet der Browser `navigator.pdfViewerEnabled === false`, bliebe der Rahmen leer: Dann steht dort eine Karte mit einem Satz und **PDF öffnen**, und kein Rahmen lädt das PDF. Herunterladen steht im Seitenkopf der Seite, nicht in der Vorschau; eine neue Seite mit `PdfVorschau` braucht dort also einen Download.
+Festgeschriebene Rechnung, Angebot und Beleg zeigen ihr gespeichertes PDF mit `PdfVorschau`: ein Rahmen und darunter **PDF öffnen** in einem eigenen Tab, für Browser, die eingebettet nur die erste Seite zeigen; am Handy nur der Knopf. Meldet der Browser `navigator.pdfViewerEnabled === false`, bliebe der Rahmen leer: Dann steht dort eine Karte mit einem Satz und **PDF öffnen**, und kein Rahmen lädt das PDF. Herunterladen steht im Seitenkopf der Seite, nicht in der Vorschau; eine neue Seite mit `PdfVorschau` braucht dort also einen Download. Ausnahme ist die Vorschau unter **Zugeordnet** auf der Bankseite (`PreviewDialog` ohne Seitenkopf, #2187): Den Download hat die Seite von Rechnung oder Beleg, auf die der Text der Zuordnung verlinkt.
 
 ## Barrierefreiheit
 
