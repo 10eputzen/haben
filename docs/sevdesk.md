@@ -20,7 +20,7 @@ Abgerufene Belege landen im selben unveränderlichen Archiv wie die aus Lexoffic
 
 - Einen **API-Token** von sevDesk. Du findest ihn unter **Erweiterungen › Integrationen** im Bereich „API-Token für Integrationen“ (je nach Tarif auch unter **Erweiterungen › API**): **Einblenden** und mit deinem Passwort bestätigen ([sevDesk-Hilfe](https://hilfe.sevdesk.de/de/articles/9374740-wo-finde-ich-meinen-api-token-in-sevdesk)). Die REST-API gehört laut sevDesk erst ab dem Tarif **Buchhaltung Pro** dazu ([Preisseite](https://sevdesk.de/preise/), [sevDesk-Hilfe zur API](https://hilfe.sevdesk.de/de/articles/9374668-sevdesk-api), Stand November 2026); in kleineren Tarifen ist sie womöglich nicht nutzbar, siehe [Ohne REST-API](#ohne-rest-api).
 - Firmendaten, Kontenrahmen und Versteuerungsart (Ist oder Soll) sind in Haben eingerichtet, wie in sevDesk ([Einrichtung](einrichtung.md)).
-- Der Server braucht Zugriff auf `https://my.sevdesk.de`.
+- Der Server braucht Zugriff auf `https://my.sevdesk.de`; für den DATEV-Export über die API zusätzlich ausgehendes HTTPS zu AWS S3 (`*.s3.amazonaws.com` / `*.s3.<region>.amazonaws.com`).
 
 > [!IMPORTANT]
 > Mit dem API-Token lassen sich die Daten deines sevDesk-Kontos lesen und ändern. Entferne ihn nach dem Umzug in Haben (siehe [Vor der Kündigung](#vor-der-kündigung)); das löscht ihn nur in Haben, nicht in sevDesk.
@@ -207,6 +207,11 @@ Jede übernommene Anlage trägt in der Notiz Nummer und Kennung aus sevDesk. Ein
 
 Offene Posten, Exporte ablegen und Abgleich je Jahr funktionieren wie beim [Umzug aus Lexoffice](lexoffice.md#schritt-3-offene-posten-übernehmen). Unterschiede:
 
+- **DATEV-Export über die API:** Mit API-Token holt Haben den Export eines Geschäftsjahres auch direkt aus sevDesk, in der Karte **DATEV-Export übernehmen** („Aus sevDesk holen und prüfen“). Das Hochladen von Hand bleibt daneben möglich. Die ZIP-Datei geht denselben Weg wie ein Upload: [prüfen und übernehmen](sevdesk-export.md#export-übernehmen), mit ZIP-Datei und Buchungsstapel im Archiv. Belege legt sie nicht an, weil sie ohne Belegbilder kommt; die Belege kommen aus Schritt 2. Haben fragt den Export nach Belegdatum an (`exportByPaydate=false`), mit Einnahmen, Ausgaben, Zahlungen, Kasse und Anlagen (`scope` EXTCD) und mit festgeschriebenen Daten, laut [OpenAPI](https://api.sevdesk.de/openapi.yaml).
+    - Den Auftrag nimmt sevDesk nur als POST an (`/Export/createDatevCsvZipExportJob`). Er ist das Einzige, was Haben in sevDesk anlegt; alles andere liest Haben nur. Haben schreibt dabei nie fest (`enshrineDocuments=false`) und holt keine Belegbilder (die kommen aus Schritt 2). Fortschritt und Download sind Abfragen. Scheitert danach Fortschritt oder Download, setzt der nächste Versuch für dasselbe Jahr den Auftrag fort, statt einen zweiten anzulegen.
+    - Die ZIP-Datei lädt Haben nur vom Dateispeicher von sevDesk (AWS S3, über https) und ohne den API-Token, höchstens 100 MB.
+    - An einem echten Konto (Buchhaltungsversion 1.0) waren Belege, Rechnungen, Gutschriften und Bankumsätze nach dem Auftrag unverändert, festgeschrieben war nichts ([#472](https://github.com/Speicherstadt/haben/issues/472)).
+    - Lehnt sevDesk den Auftrag ab, etwa weil dort der Beginn des Wirtschaftsjahres fehlt, sagt Haben das und verweist auf den Upload; die Einstellung in sevDesk ändert Haben nicht.
 - sevDesk entfernt aus Belegnummern Zeichen, die im DATEV-Feld nicht erlaubt sind (etwa Punkt und Umlaute), und schreibt von längeren Nummern nur die letzten 36 ins Belegfeld 1 des DATEV-Exports. Der Abgleich „Jede Buchung mit Belegnummer findet ihren Beleg“ erkennt das.
 - In Zahlungsbuchungen steht im Belegfeld 1 oft eine interne Kennung von sevDesk (UUID). Sie ist keine Belegnummer und zählt im Abgleich unter „ohne Belegnummer“.
 
