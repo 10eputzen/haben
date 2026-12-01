@@ -115,7 +115,7 @@ test("findet eine Rechnung über den Text einer Position, zeigt die Stelle und d
 test("öffnet nicht über einem anderen bereits offenen Dialog", async ({ page }) => {
   await page.goto("/rechnungen/neu", { waitUntil: "networkidle" });
   await page.getByRole("combobox", { name: "Kunde", exact: true }).click();
-  await page.getByRole("listbox", { name: "Treffer" }).getByRole("option", { name: "Neuen Kontakt anlegen" }).click();
+  await page.getByRole("group", { name: "Aktionen", exact: true }).getByRole("button", { name: "Neuen Kunden anlegen" }).click();
   const kontaktDialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await expect(kontaktDialog).toBeVisible();
 

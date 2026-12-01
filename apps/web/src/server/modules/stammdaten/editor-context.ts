@@ -7,7 +7,7 @@ import { listBankverbindungen } from "./bankverbindungen.ts";
 import { backgroundInfo } from "./background.ts";
 import { letterIssues, loadCompany, sellerIssues } from "./company.ts";
 import { contactPersonOptions } from "./contact-persons.ts";
-import { listContacts } from "./contacts.ts";
+import { contactsLastUsed, listContacts } from "./contacts.ts";
 import { loadDesign } from "./letterhead.ts";
 import { logoInfo } from "./logo.ts";
 import { mandateOptions } from "./sepa-mandate.ts";
@@ -16,23 +16,26 @@ import { listUnits } from "./units.ts";
 
 /** Gemeinsame Daten für den Rechnungs- und den Angebotseditor, mit der letzten vergebenen Nummer je Jahr */
 export async function editorContext(kind: "rechnung" | "angebot") {
-  const [company, counters, contacts, articles, textBlocks, logo, background, design, mandates, contactPersons, units, bankverbindungen] = await Promise.all([
-    loadCompany(),
-    kind === "rechnung" ? db.select().from(schema.invoiceNumberCounters) : db.select().from(schema.quoteNumberCounters),
-    listContacts(),
-    listArticles(),
-    listTextBlocks(),
-    logoInfo(),
-    backgroundInfo(),
-    loadDesign(),
-    kind === "rechnung" ? mandateOptions(today()) : Promise.resolve([]),
-    contactPersonOptions(),
-    listUnits(),
-    listBankverbindungen(),
-  ]);
+  const [company, counters, contacts, lastUsed, articles, textBlocks, logo, background, design, mandates, contactPersons, units, bankverbindungen] =
+    await Promise.all([
+      loadCompany(),
+      kind === "rechnung" ? db.select().from(schema.invoiceNumberCounters) : db.select().from(schema.quoteNumberCounters),
+      listContacts(),
+      contactsLastUsed("kunde"),
+      listArticles(),
+      listTextBlocks(),
+      logoInfo(),
+      backgroundInfo(),
+      loadDesign(),
+      kind === "rechnung" ? mandateOptions(today()) : Promise.resolve([]),
+      contactPersonOptions(),
+      listUnits(),
+      listBankverbindungen(),
+    ]);
   const { name, strasse, plz, ort, email, telefon, steuernummer, ustId, iban, bic, bank, kontoinhaber } = company;
   return {
-    contacts,
+    /** Mit dem Zeitpunkt der letzten Rechnung oder des letzten Angebots für „Zuletzt verwendet“ in der Kundenauswahl */
+    contacts: contacts.map((contact) => ({ ...contact, lastUsed: lastUsed.get(contact.id) ?? null })),
     /** Gültige Lastschriftmandate je Kunde (#445), für die Zahlungsart der Rechnung */
     mandates,
     /** Ansprechpartner aller Kunden (#424), für die Auswahl unter „Kunde“ */

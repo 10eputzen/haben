@@ -538,9 +538,9 @@ code { overflow-wrap: anywhere; }
    Getönt ist dann nur, was die Maus überfährt; sonst sähen zwei Zeilen gleich aus. Ab der ersten Taste Tönung und Ring */
 .combobox .combobox-popup:not(.option-list-keyboard) .combobox-option.active:not(:hover) { background: transparent; }
 .combobox-option.selected[role="option"], .combobox-option.selected .option-list-name { font-weight: 600; }
-.combobox-create { position: sticky; bottom: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; font-weight: 500; background: var(--surface); }
-.combobox-option + .combobox-create { border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; }
 .combobox-meta { font-size: 12px; font-weight: 400; color: var(--muted); }
+/* Das Gesuchte im Namen (ContactCombobox): fett und unterstrichen statt farbig hinterlegt, damit es neben der aktiven Zeile und in beiden Themes lesbar bleibt */
+.combobox-option mark { font-weight: 600; color: inherit; background: transparent; text-decoration: underline 2px var(--accent); text-underline-offset: 2px; }
 .combobox-note { flex: none; margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .combobox-popup > .combobox-note:first-child { border-top: 0; }
 /* OptionList (OptionList.tsx): Gruppen, Beschreibung, gesperrte Einträge mit Grund, Haken und Fußzeile, für Combobox und Auswahl */
@@ -1640,6 +1640,10 @@ summary { cursor: pointer; min-height: 24px; }
 .form-dialog { --dialog-footer: 73px; --dialog-pad: 24px; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); overflow: hidden; }
 .form-dialog[open] { display: flex; flex-direction: column; }
 .form-dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+/* Meldung statt Formular, etwa wenn der Kontakt nicht lädt (EditContactDialog) */
+.form-dialog-message { display: flex; flex-direction: column; gap: 16px; padding: var(--dialog-pad); }
+/* Eine Meldung ist kein Formular: Kopf ohne Linie wie bei Rückfragen */
+.form-dialog:has(> .form-dialog-message) > h2 { border-bottom: 0; }
 .form-dialog > h2 { flex: none; padding: 20px 24px 16px; font-size: 24px; border-bottom: 1px solid var(--line); }
 .form-dialog > form { flex: 1 1 auto; min-height: 0; max-width: none; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 0 var(--dialog-pad); border: 0; border-radius: 0; background: none; box-shadow: none; scroll-padding-top: 16px; scroll-padding-bottom: calc(var(--dialog-footer) + 16px); }
 .form-dialog > form.form-card { gap: 0; }

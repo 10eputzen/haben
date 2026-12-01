@@ -104,4 +104,37 @@ describe("OptionList", () => {
     expect(html).not.toContain('role="listbox"');
     expect(html).toContain("<p>Keine Treffer</p>");
   });
+
+  it("zeichnet mit chunk nur das erste Stück und nennt die Stelle jeder Option in ihrer Gruppe", () => {
+    const items = (n: number, prefix: string) => Array.from({ length: n }, (_, i) => ({ key: `${prefix}${i}`, label: `${prefix} ${i}` }));
+    const groups = [
+      { key: "recent", title: "Zuletzt verwendet", items: items(2, "z") },
+      { key: "all", title: "Alle Kunden, A bis Z", items: items(10, "a") },
+      { key: "rest", title: "Weitere", items: items(3, "r") },
+    ];
+    const html = render(groups, { chunk: 4, active: 0 });
+    expect(html.match(/role="option"/g)).toHaveLength(4);
+    expect(html).toContain('id="l-0" role="option" tabindex="-1" aria-selected="true" aria-posinset="1" aria-setsize="2"');
+    expect(html).toContain('id="l-3" role="option" tabindex="-1" aria-selected="false" aria-posinset="2" aria-setsize="10"');
+    expect(html).not.toContain("Weitere");
+  });
+
+  it("zeichnet mit chunk bis zur aktiven Option, auch weit unten; die Aktionen behalten ihre Zeile nach allen Optionen", () => {
+    const items = Array.from({ length: 30 }, (_, i) => ({ key: `k${i}`, label: `Kunde ${i}` }));
+    const html = render([{ key: "g", items }], {
+      chunk: 5,
+      active: 17,
+      actions: [{ key: "new", label: "Neuen Kunden anlegen", icon: "plus", run: () => {} }],
+    });
+    expect(html.match(/role="option"/g)).toHaveLength(18);
+    expect(html).toContain('id="l-17" role="option"');
+    expect(html).toContain('id="l-30" type="button"');
+  });
+
+  it("zeichnet ohne chunk alles und ohne Stellenangabe", () => {
+    const items = Array.from({ length: 60 }, (_, i) => ({ key: `k${i}`, label: `Kunde ${i}` }));
+    const html = render([{ key: "g", items }]);
+    expect(html.match(/role="option"/g)).toHaveLength(60);
+    expect(html).not.toContain("aria-setsize");
+  });
 });

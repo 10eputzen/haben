@@ -349,7 +349,9 @@ test("Combobox Kunde: Fokusring am aktiven Treffer nur per Tastatur, nicht nach 
   expect(await ring()).toBe("none");
   // Noch ohne Taste ist der aktive Treffer der gewählte Kunde (fett) und ungetönt: Getönt ist nur, was die Maus überfährt
   const backgroundOf = (id: string) => page.locator(`[id="${id}"]`).evaluate((el) => getComputedStyle(el.closest(".combobox-option")!).backgroundColor);
-  const rows = page.getByRole("listbox", { name: "Treffer", exact: true }).getByRole("option");
+  // Zeilen der Liste samt der Aktion in der Fußzeile („Neuen Kunden anlegen“): Mit einem Kunden ist sie die zweite Zeile
+  const rows = page.locator(".combobox-popup .combobox-option");
+  expect(await rows.count()).toBeGreaterThan(1);
   const selected = (await field.getAttribute("aria-activedescendant"))!;
   const neighborId = (await rows.evaluateAll((total, active) => total.map((row) => row.id).filter((id) => id !== active), selected))[0]!;
   await page.locator(`[id="${neighborId}"]`).hover();
@@ -359,10 +361,8 @@ test("Combobox Kunde: Fokusring am aktiven Treffer nur per Tastatur, nicht nach 
   expect(await ring()).toBe("solid");
   // Überfährt die Maus einen anderen Treffer, bleibt der aktive bei der Tastatur (#359) und behält den Ring: Er zeigt, was
   // Enter übernimmt, die überfahrene Zeile ist nur getönt
-  const hitRows = page.getByRole("listbox", { name: "Treffer", exact: true }).getByRole("option");
-  expect(await hitRows.count()).toBeGreaterThan(1);
   const activeId = await field.getAttribute("aria-activedescendant");
-  const otherId = (await hitRows.evaluateAll((rows, active) => rows.map((row) => row.id).filter((id) => id !== active), activeId))[0];
+  const otherId = (await rows.evaluateAll((total, active) => total.map((row) => row.id).filter((id) => id !== active), activeId))[0];
   await page.locator(`[id="${otherId}"]`).hover();
   await expect(field).toHaveAttribute("aria-activedescendant", activeId!);
   expect(await ring()).toBe("solid");
@@ -382,7 +382,7 @@ test("Combobox Kunde: Fokusring am aktiven Treffer nur per Tastatur, nicht nach 
   await page.getByRole("heading", { level: 1 }).click();
   await field.click();
   const strangerId = (
-    await hitRows.evaluateAll((rows, active) => rows.map((row) => row.id).filter((id) => id !== active), await field.getAttribute("aria-activedescendant"))
+    await rows.evaluateAll((total, active) => total.map((row) => row.id).filter((id) => id !== active), await field.getAttribute("aria-activedescendant"))
   )[0];
   await page.locator(`[id="${strangerId}"]`).hover();
   await field.press("Tab");

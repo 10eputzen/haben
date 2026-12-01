@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { footerAction } from "./pick-option.ts";
 import { fristenOeffnen } from "./einrichtung.ts";
 import { ANONYMOUS, chunks, currentYear, fakeEigeneSeite, firstLink, SESSION, USER } from "./daten.ts";
 
@@ -744,7 +745,7 @@ test.describe("Touch-Ziele und Dialoge am Handy", () => {
     await open(page, "/rechnungen/neu");
     await rollenGeht(page);
     await page.getByRole("combobox", { name: "Kunde", exact: true }).click();
-    await page.getByRole("listbox", { name: "Treffer" }).getByRole("option", { name: "Neuen Kontakt anlegen" }).click();
+    await footerAction(page, "Neuen Kunden anlegen").click();
     const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
     await expect(dialog).toBeVisible();
     const formular = dialog.locator("form");

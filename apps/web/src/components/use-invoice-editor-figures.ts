@@ -15,7 +15,17 @@ export function useInvoiceEditorFigures(state: InvoiceEditorState) {
   const { contactId, contacts, markTouched, setAttempted } = state;
   const contact = contacts.find((c) => c.id === contactId) ?? null;
   const contactChoices: ContactChoice[] = useMemo(
-    () => contacts.map((c) => ({ id: c.id, name: c.name, ort: c.ort, nummer: c.kundennummer, ustId: c.ustId, isCustomer: c.isCustomer, isSupplier: false })),
+    () =>
+      contacts.map((c) => ({
+        id: c.id,
+        name: c.name,
+        ort: c.ort,
+        nummer: c.kundennummer,
+        ustId: c.ustId,
+        isCustomer: c.isCustomer,
+        isSupplier: false,
+        lastUsed: c.lastUsed ?? null,
+      })),
     [contacts],
   );
   const lineFigures = editorLines(state);

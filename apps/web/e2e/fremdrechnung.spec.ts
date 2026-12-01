@@ -9,6 +9,7 @@ import { day } from "./daten.ts";
 import { axeVerstoesse, CUSTOMERS, durchlaufSeite, einrichten, gehe, INVOICES, kontaktAnlegen, kundeWaehlen, rechnungFestschreiben } from "./einrichtung.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { datei, formularOeffnen, fremdesPdf } from "./fremdrechnung-formular.ts";
+import { serverAufrufe } from "./warten.ts";
 
 /**
  * Eigener Durchlauf zu #660: Ausgangsrechnungen, die ein anderes Programm geschrieben hat, als PDF hochladen und
@@ -95,6 +96,35 @@ test("Fehlt der Kunde, legt man ihn im Formular an und er ist gleich gewählt", 
   await page.getByRole("button", { name: "Übernehmen" }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Rechnung FS-1002" })).toBeVisible();
+});
+
+test("Den gewählten Kunden über den Stift bearbeiten übernimmt die Rechnung nicht mit, das Feld zeigt den geänderten Kunden", async () => {
+  await formularOeffnen(page);
+  await datei(page, "FS-1003.pdf", await fremdesPdf(page, "FS-1003"));
+  await angabenEintragen("FS-1003");
+  await kundeWaehlen(page, KUNDE);
+  // Der Dialog steht im Formular der Übernahme; sein Absenden darf nur den Kontakt speichern
+  const pencil = page.getByRole("button", { name: `${CUSTOMERS[0]!.name} bearbeiten` });
+  const dialog = page.getByRole("dialog", { name: "Kontakt bearbeiten" });
+  const customer = page.getByRole("combobox", { name: "Kunde", exact: true });
+  await pencil.click();
+  await dialog.getByLabel("Ort").fill("Altona");
+  const calls = serverAufrufe(page);
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  await calls.fertig();
+  await expect(page).toHaveURL(/\/rechnungen$/);
+  await expect(page.getByLabel("Rechnungsnummer")).toHaveValue("FS-1003");
+  // Das Formular hält seine Kunden selbst; der geänderte Ort steht trotzdem im Feld
+  await expect(customer).toHaveValue(`${CUSTOMERS[0]!.name} · Altona`);
+  // Zurück auf den Ort der Einrichtung, die folgenden Tests rechnen mit ihm
+  await pencil.click();
+  await dialog.getByLabel("Ort").fill(CUSTOMERS[0]!.city);
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(customer).toHaveValue(KUNDE);
+  await gehe(page, "/rechnungen");
+  await expect(page.getByRole("link", { name: /FS-1003/ })).toHaveCount(0);
 });
 
 test("E-Rechnung im PDF: Nummer, Datum, Betrag und Kunde kommen aus der Datei", async () => {

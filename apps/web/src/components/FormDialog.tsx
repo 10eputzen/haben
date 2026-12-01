@@ -31,7 +31,16 @@ function OpenFormDialog({ title, onClose, children }: { title: string; onClose: 
   }, []);
 
   return (
-    <dialog ref={ref} className="form-dialog" aria-labelledby="form-dialog-title" onClose={onClose} onFocus={fokusSichtbarHalten}>
+    <dialog
+      ref={ref}
+      className="form-dialog"
+      aria-labelledby="form-dialog-title"
+      onClose={onClose}
+      onFocus={fokusSichtbarHalten}
+      // React reicht das Absenden über das Portal an ein Formular weiter, in dem der Dialog im Baum steht (etwa der Stift der
+      // Kontaktauswahl im Beleg oder in der Fremdrechnung); dieses schickte sonst mit ab
+      onSubmit={(event) => event.stopPropagation()}
+    >
       <h2 id="form-dialog-title">{title}</h2>
       {children}
     </dialog>

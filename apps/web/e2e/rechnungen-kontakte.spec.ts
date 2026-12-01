@@ -26,7 +26,7 @@ import { receiptJpeg } from "./belegbild.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { eingabeNachAktion, fokusNachFehlschlag } from "./felder-sperre.ts";
 import { TAX_TREATMENTS } from "@haben/core";
-import { pickOption } from "./pick-option.ts";
+import { footerAction, pickOption } from "./pick-option.ts";
 
 /**
  * Abschnitt von rechnungen (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -855,7 +855,7 @@ test("Wiederkehrende Rechnung: Kunde suchen, ohne Kunde nicht speicherbar, neuen
 
   // Neuer Kunde mit dem getippten Namen, die Eingaben der Vorlage bleiben
   await kunde.fill("Vorlagenkunde GmbH");
-  await trefferliste(page).getByRole("option", { name: "„Vorlagenkunde GmbH“ als neuen Kunden anlegen" }).click();
+  await footerAction(page, "„Vorlagenkunde GmbH“ als neuen Kunden anlegen").click();
   const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await expect(dialog.getByLabel("Name oder Firma")).toHaveValue("Vorlagenkunde GmbH");
   await expect(dialog.getByLabel("Kunde", { exact: true })).toBeChecked();

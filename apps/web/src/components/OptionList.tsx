@@ -1,6 +1,7 @@
-import { type MouseEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, type UIEvent, useLayoutEffect, useRef, useState } from "react";
 import { type ListEvent, type ListState, listStep, type Row } from "../lib/option-list.ts";
 import { Icon, type IconName } from "./Icon.tsx";
+import { OptionActions } from "./OptionActions.tsx";
 
 /** Ein Eintrag der Liste */
 export interface OptionItem {
@@ -110,6 +111,10 @@ export function useOptionList({
  * es `undefined` zurück, gilt die Vorgabe (Bezeichnung und `meta`). Die Aktionen stehen in der Fußzeile, einer eigenen
  * Gruppe „Aktionen“ unter der Liste, keine Optionen: Enter nach einer Suche übernimmt so immer einen Treffer und legt nie
  * etwas an. Sie zählen als Zeilen nach den Optionen (`optionId(id, options + k)`), Pfeiltasten erreichen sie.
+ *
+ * Mit `chunk` zeichnet die Liste ihre Optionen stückweise: erst so viele, dann je ein Stück mehr, wenn sie ans Ende
+ * gerollt wird, und immer bis zur aktiven. Jede Option nennt dann ihre Stelle in der Gruppe (`aria-posinset`,
+ * `aria-setsize`), damit ein Screenreader die ganze Zahl ansagt, nicht nur die gezeichnete.
  */
 export function OptionList({
   id,
@@ -125,6 +130,7 @@ export function OptionList({
   empty,
   notes,
   actions = [],
+  chunk,
   className,
 }: {
   /** id der Liste; die Zeilen heißen `optionId(id, row)` */
@@ -147,16 +153,28 @@ export function OptionList({
   actions?: readonly OptionAction[];
   /** Die Tastatur hat den aktiven Eintrag angesteuert: Er trägt dann den Fokusring, mit der Maus nur die Tönung */
   keyboard?: boolean;
+  /** Zeilen je Stück; ohne zeichnet die Liste alle auf einmal */
+  chunk?: number;
   className?: string;
 }) {
+  const count = allItems(groups).length;
+  const [until, setUntil] = useState(chunk ?? Number.POSITIVE_INFINITY);
+  // Pfeiltasten und Pos1/Ende springen über das Gezeichnete hinaus: bis zur aktiven Option mitzeichnen
+  const visible = Math.max(until, active < count ? active + 1 : 0);
+  const loadMoreOnScroll = (event: UIEvent<HTMLElement>) => {
+    const list = event.currentTarget;
+    if (chunk && visible < count && list.scrollTop + list.clientHeight >= list.scrollHeight - 200) setUntil(visible + chunk);
+  };
   let row = 0;
-  const renderItem = (item: OptionItem) => {
+  const renderItem = (item: OptionItem, place: number, group: readonly OptionItem[]) => {
     const index = row++;
+    if (index >= visible) return null;
     return (
       <OptionRow
         key={item.key}
         rowId={optionId(id, index)}
         item={item}
+        place={chunk ? { posinset: place + 1, setsize: group.length } : undefined}
         active={index === active}
         checkmark={checkmark}
         renderLabel={renderLabel}
@@ -180,9 +198,14 @@ export function OptionList({
       {isEmpty ? (
         empty
       ) : (
-        <div id={id} role="listbox" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}>
-          {groups.map((group) =>
-            group.title ? (
+        <div id={id} role="listbox" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy} onScroll={chunk ? loadMoreOnScroll : undefined}>
+          {groups.map((group) => {
+            // Eine Gruppe, von der noch nichts gezeichnet ist, fehlt samt Überschrift
+            if (row >= visible) {
+              row += group.items.length;
+              return null;
+            }
+            return group.title ? (
               <div key={group.key} role="group" aria-labelledby={`${id}-${group.key}`} className="option-list-group">
                 <div id={`${id}-${group.key}`} role="presentation" className="option-list-title">
                   {group.title}
@@ -191,12 +214,21 @@ export function OptionList({
               </div>
             ) : (
               group.items.map(renderItem)
-            ),
-          )}
+            );
+          })}
         </div>
       )}
       {notes}
-      <OptionActions id={id} actions={actions} first={allItems(groups).length} active={active} onSelect={onSelect} onHover={onHover} />
+      <OptionActions
+        groupId={actionsId(id)}
+        rowId={(index) => optionId(id, index)}
+        actions={actions}
+        first={count}
+        active={active}
+        onSelect={onSelect}
+        // Wie die Zeilen: ein mousemove ohne Bewegung (Safari nach dem Rollen) zählt nicht
+        onHover={onHover && ((index, event) => pointerMoved(event) && onHover(index))}
+      />
     </div>
   );
 }
@@ -210,6 +242,7 @@ export function OptionList({
 export function OptionRow({
   rowId,
   item,
+  place,
   active,
   checkmark,
   renderLabel,
@@ -218,6 +251,8 @@ export function OptionRow({
 }: {
   rowId: string;
   item: OptionItem;
+  /** Stelle in der Gruppe, wenn die Liste nur einen Teil zeichnet */
+  place: { posinset: number; setsize: number } | undefined;
   active: boolean;
   checkmark: boolean;
   renderLabel: ((item: OptionItem, state: OptionRenderState) => ReactNode | undefined) | undefined;
@@ -243,6 +278,8 @@ export function OptionRow({
     // APG: aria-selected trägt der Eintrag, auf dem man steht; den übernommenen Wert zeigen Haken und Fettdruck (selected)
     "aria-selected": active,
     "aria-disabled": item.disabledReason != null ? true : undefined,
+    "aria-posinset": place?.posinset,
+    "aria-setsize": place?.setsize,
     "aria-describedby": [item.description != null && ids.description, item.disabledReason != null && ids.reason].filter(Boolean).join(" ") || undefined,
   } as const;
   const row = {
@@ -354,45 +391,4 @@ function usePosition() {
     };
   }, []);
   return { ref, position };
-}
-
-/** Die Fußzeile mit den Aktionen; die Zeilen zählen nach den Optionen weiter */
-function OptionActions({
-  id,
-  actions,
-  first,
-  active,
-  onSelect,
-  onHover,
-}: {
-  id: string;
-  actions: readonly OptionAction[];
-  first: number;
-  active: number;
-  onSelect: (row: number) => void;
-  onHover: ((row: number) => void) | undefined;
-}) {
-  if (actions.length === 0) return null;
-  return (
-    <div id={actionsId(id)} role="group" aria-label="Aktionen" className="option-list-footer">
-      {actions.map((action, k) => {
-        const index = first + k;
-        return (
-          // Den Fokus behält das Feld (aria-activedescendant); per Maus bleibt es ein Knopf
-          <button
-            key={action.key}
-            id={optionId(id, index)}
-            type="button"
-            tabIndex={-1}
-            className={index === active ? "combobox-option option-list-action active" : "combobox-option option-list-action"}
-            onClick={() => onSelect(index)}
-            onMouseMove={onHover && index !== active ? (event) => pointerMoved(event) && onHover(index) : undefined}
-          >
-            <Icon name={action.icon} size={16} />
-            <span>{action.label}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
 }

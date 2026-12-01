@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Locator, type Page } from "@playwright/test";
+import { footerAction } from "./pick-option.ts";
 import { day, USER, vorschauAnheften } from "./daten.ts";
 
 /**
@@ -125,12 +126,15 @@ export async function kontaktAnlegen(page: Page, kontakt: Kontakt): Promise<void
 /** Die Trefferliste eines Suchfelds (Combobox.tsx) */
 export const trefferliste = (page: Page) => page.getByRole("listbox", { name: "Treffer" });
 
-/** Kunden im Editor über die Suche wählen, Text wie im Feld: „Name · Ort“; ohne Text den ersten der Liste */
+/** Kunden im Editor über die Suche wählen, Text wie im Feld: „Name · Ort“; ohne Text den ersten von A bis Z */
 export async function kundeWaehlen(page: Page, kunde?: string): Promise<void> {
   const feld = page.getByRole("combobox", { name: "Kunde", exact: true });
   if (kunde === undefined) {
     await feld.click();
-    await trefferliste(page).getByRole("option").first().click();
+    // Unter „Zuletzt verwendet“ steht die ganze Liste unter eigener Überschrift; ohne zuletzt verwendete ohne Überschrift
+    await expect(trefferliste(page).getByRole("option").first()).toBeVisible();
+    const all = trefferliste(page).getByRole("group", { name: "Alle Kunden, A bis Z" });
+    await ((await all.count()) > 0 ? all : trefferliste(page)).getByRole("option").first().click();
     return;
   }
   await feld.fill(kunde.split(" · ")[0]!);
@@ -145,10 +149,10 @@ export async function landWaehlen(page: Page, code: string): Promise<void> {
   await expect(page.locator('input[name="land"]')).toHaveValue(code);
 }
 
-/** Dialog für einen neuen Kunden über den letzten Eintrag der Trefferliste öffnen */
+/** Dialog für einen neuen Kunden über die Aktion in der Fußzeile der Liste öffnen */
 export async function neuenKontaktOeffnen(page: Page): Promise<void> {
   await page.getByRole("combobox", { name: "Kunde", exact: true }).click();
-  await trefferliste(page).getByRole("option", { name: "Neuen Kontakt anlegen" }).click();
+  await footerAction(page, "Neuen Kunden anlegen").click();
 }
 
 /** Das Feld für den Lieferanten: am Beleg das eine Feld „Lieferant“, im Dauerbeleg die Suche „Aus den Kontakten“ */
@@ -164,16 +168,14 @@ export async function lieferantWaehlen(page: Page, name: string): Promise<void> 
 }
 
 /**
- * Dialog für einen neuen Lieferanten über den letzten Eintrag der Trefferliste öffnen; mit text als getipptem Namen. Ohne
+ * Dialog für einen neuen Lieferanten über die Aktion in der Fußzeile der Liste öffnen; mit text als getipptem Namen. Ohne
  * text bleibt stehen, was im Feld steht: am Beleg der Name („„Name“ als neuen Lieferanten anlegen“), sonst „Neuen Lieferanten anlegen“.
  */
 export async function neuenLieferantenOeffnen(page: Page, text?: string): Promise<void> {
   const feld = lieferantFeld(page);
   if (text === undefined) await feld.click();
   else await feld.fill(text);
-  await trefferliste(page)
-    .getByRole("option", { name: text === undefined ? /neuen Lieferanten anlegen/i : `„${text}“ als neuen Lieferanten anlegen` })
-    .click();
+  await footerAction(page, text === undefined ? /neuen Lieferanten anlegen/i : `„${text}“ als neuen Lieferanten anlegen`).click();
 }
 
 /** Klappt „Weitere Angaben“ am Beleg (USt-IdNr., Fällig am, Leistung, Währung, Notiz) oder am Kontakt (DATEV-Konten, Skonto, …) auf, wenn sie zu sind */
