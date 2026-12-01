@@ -515,16 +515,38 @@ code { overflow-wrap: anywhere; }
 .catalog-combobox { flex: 0 1 360px; }
 /* Kontofeld der manuellen Buchung: enge Zelle, die Liste breiter als das Feld, aber nie breiter als der Bildschirm */
 .account-combobox { min-width: 160px; }
-.account-combobox .combobox-popup { min-width: min(360px, calc(100vw - 32px)); right: auto; }
+.account-combobox .combobox-popup { min-width: min(360px, calc(100vw - 32px)); }
 /* In Tabellenzellen gilt sonst .report-table td input (auswertungen.css): Platz für den Pfeil, Fokusring auf dem Rahmen (DESIGN.md) */
 .report-table td .combobox input { padding: 0 var(--field-end) 0 12px; }
 .report-table td .combobox input:focus-visible { outline-offset: -1px; border-color: var(--accent); }
 /* Am Handy und Tablet steht die Zeile als Karte (stack-table): Feld und Liste so breit wie die Spalte des Werts */
-@media (max-width: 1024px) { .account-combobox { min-width: 0; } .account-combobox .combobox-popup { min-width: 0; right: 0; } }
-.combobox-popup { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; display: flex; flex-direction: column; max-height: min(320px, 50dvh); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+@media (max-width: 1024px) { .account-combobox { min-width: 0; } .account-combobox .combobox-popup { min-width: 0; } }
+/* Die offene Liste ist ein Popover in der obersten Ebene (OptionList.tsx, #2222): Kein rollender Bereich schneidet sie ab,
+   auch nicht das Formular eines Dialogs. Die Vorgaben des Browsers für [popover] (inset, margin, padding, Farben) gelten
+   hier nicht; ohne Anchor Positioning setzt lib/use-top-layer.ts Lage und Höhe am Element */
+.combobox-popup { position: fixed; inset: auto; margin: 0; padding: 0; flex-direction: column; max-height: min(320px, 50dvh); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 8px; color: inherit; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.combobox-popup:popover-open { display: flex; }
 .combobox-popup [role="listbox"] { padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
-/* Reicht der Platz unter dem Feld nicht, öffnet die Liste nach oben (OptionList.tsx) */
-.combobox-popup.above { top: auto; bottom: calc(100% + 4px); }
+/* Am Feld (anchor-name setzt lib/use-top-layer.ts): darunter, linksbündig, so breit wie das Feld oder breiter (min-width);
+   rechtsbündig (data-align="end"), wenn sie breiter ist und rechts nicht passt. Passt sie unten nicht ganz, steht sie
+   darüber; passt sie nirgends ganz, auf der Seite mit mehr Platz bis kurz vor den Fensterrand: --option-list-fill verlangt
+   dafür mindestens die Hälfte des Platzes neben dem Feld. Chrome probiert höchstens fünf Ausweichlagen und stürzt bei
+   „flip-block flip-inline“ ab, deshalb wählt die Seite das Skript. Ist vom Feld nichts mehr zu sehen, schließt
+   die Liste (lib/use-top-layer.ts) */
+@supports (anchor-name: --a) and (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) {
+  .combobox-popup {
+    position-area: block-end span-inline-end;
+    width: anchor-size(width);
+    margin: 4px 8px 4px 0;
+    position-try-fallbacks: flip-block, --option-list-fill, flip-block --option-list-fill;
+  }
+  .combobox-popup[data-align="end"] { position-area: block-end span-inline-start; margin: 4px 0 4px 8px; }
+}
+/* 2px mehr als die Ränder: Passte die Liste auf den Pixel genau, zählte Chrome die Rundung schon als Überlauf */
+@position-try --option-list-fill {
+  max-height: calc(100% - 10px);
+  min-height: calc((100dvh - anchor-size(height)) / 2 - 10px);
+}
 /* Steuersatz am Beleg (#696): schmales Feld, die Liste braucht Platz für Satz und Zeile darunter */
 .tax-rate-field .combobox-popup { min-width: 240px; }
 /* Das Merkmal „Eigener Satz, § 24 UStG“ bricht in der schmalen Spalte um, statt über das Feld daneben zu ragen */

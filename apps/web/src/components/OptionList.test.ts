@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import { type OptionGroup, OptionList } from "./OptionList.tsx";
 
 function render(groups: OptionGroup[], extra: Partial<Parameters<typeof OptionList>[0]> = {}) {
-  return renderToStaticMarkup(createElement(OptionList, { id: "l", label: "Umsatzsteuer Einträge", groups, active: 1, onSelect: () => {}, ...extra }));
+  return renderToStaticMarkup(
+    createElement(OptionList, { id: "l", label: "Umsatzsteuer Einträge", groups, active: 1, onSelect: () => {}, onOutOfView: () => {}, ...extra }),
+  );
 }
 
 describe("OptionList", () => {
