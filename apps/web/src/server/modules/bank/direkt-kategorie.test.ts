@@ -166,8 +166,9 @@ describe.skipIf(!testDatabaseUrl)("Direkt buchen mit Kategorie und Steuersatz (P
     await keineAbweichung(2026, 12);
     expect((await reports.euerForYear(2026)).einnahmen.find((l) => l.key === "einnahmenSteuerpflichtig")?.amount).toBe(80_00);
 
+    // Aufgehoben im November, festes Datum statt heute: Ab Dezember fiele die Gegenzeile sonst in einen anderen Monat
     const [first] = await sql`select id from allocations where amount = 10700`;
-    await bank.reverseAllocation(actor, first!.id);
+    await bank.reverseAllocation(actor, first!.id, "2026-11-30");
     expect(await salden()).toEqual({ "1800": -21_40, "3801": 1_40, "4300": 20_00 });
     const [reversal] = await sql`select category, tax_rate, amount from allocations where reverses_id = ${first!.id}`;
     expect(reversal).toMatchObject({ category: "erloese", tax_rate: 700, amount: -107_00 });
@@ -303,8 +304,9 @@ describe.skipIf(!testDatabaseUrl)("Direkt buchen mit Kategorie und Steuersatz (P
     expect(schadenersatz.map((b) => b.buKey ?? "")).toEqual(["", ""]);
 
     // Aufheben: Gegenzeile mit derselben Kategorie, das Konto geht auf die Rückforderung zurück
+    // Festes Datum im Januar statt heute: Ab 2027 fiele die Gegenzeile sonst nicht mehr in die EÜR 2026
     const [first] = await sql`select id from allocations where amount = 1250`;
-    await bank.reverseAllocation(actor, first!.id);
+    await bank.reverseAllocation(actor, first!.id, "2026-01-31");
     expect(await salden()).toEqual({ [konten.bank]: -4_20, [konten.konto]: 4_20 });
     const [reversal] = await sql`select category, tax_rate, amount from allocations where reverses_id = ${first!.id}`;
     expect(reversal).toMatchObject({ category: "nichtSteuerbar", tax_rate: 0, amount: -12_50 });

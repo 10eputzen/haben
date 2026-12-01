@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SESSION } from "./daten.ts";
+import { currentDay, SESSION } from "./daten.ts";
 import { axeVerstoesse } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
 
@@ -183,8 +183,9 @@ test.describe("Lohn in der Vorschau", () => {
   });
 
   test("Entwurf zählt erst mit „An“, mit Link in den Monat der Abrechnung; zurück auf Automatisch", async ({ page }) => {
-    const heute = new Date();
-    const monat = `${heute.toLocaleString("de-DE", { month: "long" })} ${heute.getFullYear()}`;
+    // Der laufende Monat in Deutschland wie auf dem Server; die Uhr des Testprozesses steht in der CI auf UTC
+    const [year, month] = currentDay().split("-").map(Number) as [number, number];
+    const monat = `${new Date(Date.UTC(year, month - 1, 1)).toLocaleString("de-DE", { month: "long", timeZone: "UTC" })} ${year}`;
     await page.goto("/auswertungen/liquiditaet?horizont=12m");
     const karte = page.getByRole("region", { name: "Lohn in der Vorschau" });
     const wahl = karte.getByLabel("Lohn in der Vorschau");
@@ -206,7 +207,7 @@ test.describe("Lohn in der Vorschau", () => {
     await expect(zeile).toContainText("501,28");
     expect(await axeVerstoesse(page)).toEqual([]);
     await lohn.click();
-    await expect(page).toHaveURL(new RegExp(`/lohn\\?jahr=${heute.getFullYear()}&monat=${heute.getMonth() + 1}$`));
+    await expect(page).toHaveURL(new RegExp(`/lohn\\?jahr=${year}&monat=${month}$`));
     await expect(page.getByRole("link", { name: "Jonas Aushilfe", exact: true })).toBeVisible();
 
     await page.goto("/auswertungen/liquiditaet?horizont=12m");
