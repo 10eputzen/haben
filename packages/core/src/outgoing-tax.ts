@@ -40,6 +40,7 @@ export function outgoingTaxDetailConflict(
  */
 export function outgoingTaxClassification(treatment: TaxTreatment, details: OutgoingTaxDetails | null | undefined): TurnoverClassification {
   if (details?.assetDisposal) return { kind: "asset_disposal" };
+  if (treatment === "nicht_steuerbar") return { kind: "not_turnover" };
   switch (treatment) {
     case "steuerfrei":
       return { kind: "section4", provision: details?.exemption ?? null, ancillary: details?.ancillary ?? null };

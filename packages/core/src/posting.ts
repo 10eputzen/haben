@@ -67,6 +67,7 @@ export const IG_ERWERB = {
 } as const;
 
 const TREATMENT_TAX_CODES = {
+  regulaer: null,
   reverse_charge: "RC",
   bauleistung_13b: "RC13bBau",
   drittland: "Drittland",
@@ -75,9 +76,10 @@ const TREATMENT_TAX_CODES = {
   ausfuhr: "Ausfuhr",
   steuerfrei: "Steuerfrei",
   kleinunternehmer: "KU",
-} as const;
+  nicht_steuerbar: null,
+} satisfies Record<TaxTreatment, TaxCode | null>;
 
-export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "regulaer"): TaxCode {
+export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "regulaer"): TaxCode | null {
   if (treatment !== "regulaer") {
     if (rate !== 0) throw new RangeError(`${treatment}: Steuersatz muss 0 % sein`);
     return TREATMENT_TAX_CODES[treatment];
@@ -120,6 +122,7 @@ function revenueAccount(kontenrahmen: Kontenrahmen, treatment: TaxTreatment, rat
   const verkauf = assetDisposal ? anlagenverkaufKonto(kontenrahmen, treatment, rate) : null;
   if (verkauf) return verkauf;
   const accounts = ACCOUNTS[kontenrahmen];
+  if (treatment === "nicht_steuerbar") return accounts.schadenersatz;
   return treatment === "regulaer" ? accounts.erloese[rate === 0 ? 0 : vatRate(rate)] : accounts.erloeseSonder[treatment];
 }
 

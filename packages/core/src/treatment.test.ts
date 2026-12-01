@@ -164,3 +164,15 @@ describe("kundenUstIdSperre", () => {
     expect(kundenUstIdSperre("ig_lieferung", "CHE123456789", true)).toMatch(/kein Länderkennzeichen/);
   });
 });
+
+describe("Nicht steuerbarer Schadensersatz", () => {
+  it("verwendet Kategorie O und einen eigenen Hinweis ohne Leistungsort", () => {
+    expect(TAX_TREATMENTS.nicht_steuerbar).toMatchObject({
+      category: "O",
+      reasonCode: "VATEX-EU-O",
+      note: expect.stringContaining("Kein Leistungsaustausch"),
+    });
+    expect(treatmentIssues("nicht_steuerbar", { rates: [0] })).toEqual([]);
+    expect(treatmentIssues("nicht_steuerbar", { rates: [1900] })).toContain("Bei der gewählten Umsatzsteuer müssen alle Positionen 0 % haben");
+  });
+});

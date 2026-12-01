@@ -663,3 +663,20 @@ describe("kategorieMitKonto (#1438)", () => {
     }
   });
 });
+
+describe("Nicht steuerbarer Schadensersatz als Ausgangsrechnung", () => {
+  it.each([
+    ["SKR03", "ist", "2742"],
+    ["SKR03", "soll", "2742"],
+    ["SKR04", "ist", "4970"],
+    ["SKR04", "soll", "4970"],
+  ] as const)("bucht im %s ohne Umsatzsteuerkennzahl auf das Schadensersatzkonto", (kr, mode, account) => {
+    const totals = computeInvoiceTotals([{ quantity: 1000, unitPrice: 25_000, taxRate: 0 }]);
+    const lines = invoicePosting(totals, kr, mode, "nicht_steuerbar");
+    expect(lines).toEqual([
+      { account: kr === "SKR03" ? "1400" : "1200", debit: 25_000, credit: 0, taxCode: null },
+      { account, debit: 0, credit: 25_000, taxCode: null },
+    ]);
+    expect(Object.values(kennzahlenAusJournal(kr, mode, [lines])).every((value) => value === 0)).toBe(true);
+  });
+});

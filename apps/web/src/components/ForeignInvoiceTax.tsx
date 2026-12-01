@@ -22,7 +22,9 @@ export const FOREIGN = new Set<TaxTreatment>(["reverse_charge", "drittland", "eu
  */
 function offeredTreatments(kleinunternehmer: boolean): TaxTreatment[] {
   const all = Object.keys(TAX_TREATMENTS) as TaxTreatment[];
-  return kleinunternehmer ? all.filter((key) => key === "kleinunternehmer" || FOREIGN.has(key)) : all.filter((key) => key !== "kleinunternehmer");
+  return kleinunternehmer
+    ? all.filter((key) => key === "kleinunternehmer" || key === "nicht_steuerbar" || FOREIGN.has(key))
+    : all.filter((key) => key !== "kleinunternehmer");
 }
 
 /**

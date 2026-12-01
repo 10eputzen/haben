@@ -263,11 +263,13 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   const field = page.getByRole("combobox", { name: "Umsatzsteuer", exact: true });
   const active = async () => page.locator(`[id="${await field.getAttribute("aria-activedescendant")}"]`);
   const expectActive = async (treatment: keyof typeof TAX_TREATMENTS) => expect(await active()).toHaveAccessibleName(TAX_TREATMENTS[treatment].label);
-  // Als Kleinunternehmer: Inland (kleinunternehmer, steuerfrei, gesperrt regulaer und bauleistung_13b),
+  // Als Kleinunternehmer: Inland (kleinunternehmer, nicht_steuerbar, steuerfrei, gesperrt regulaer und bauleistung_13b),
   // EU (reverse_charge, eu_sonstige, gesperrt ig_lieferung), außerhalb (drittland, gesperrt ausfuhr)
   await field.focus();
   await field.press("ArrowDown");
   await expectActive("kleinunternehmer");
+  await field.press("ArrowDown");
+  await expectActive("nicht_steuerbar");
   await field.press("ArrowDown");
   await expectActive("steuerfrei");
   await field.press("End");
@@ -283,6 +285,7 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   await field.press("Home");
   await expectActive("kleinunternehmer");
   await field.press("ArrowDown");
+  await field.press("ArrowDown");
   await field.press(" ");
   await expect(field).toHaveText(TAX_TREATMENTS.steuerfrei.label);
   await expect(field).toHaveAttribute("aria-expanded", "false");
@@ -290,13 +293,15 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   await field.press("ArrowUp");
   await expectActive("steuerfrei");
   await field.press("ArrowUp");
+  await expectActive("nicht_steuerbar");
+  await field.press("ArrowUp");
   await field.press("Alt+ArrowUp");
   await expect(field).toHaveText(TAX_TREATMENTS.kleinunternehmer.label);
   await expect(field).toHaveAttribute("aria-expanded", "false");
 
   // Über gesperrte Einträge und die Gruppengrenze hinweg
   await field.press("Enter");
-  for (const treatment of ["steuerfrei", "regulaer", "bauleistung_13b", "reverse_charge"] as const) {
+  for (const treatment of ["nicht_steuerbar", "steuerfrei", "regulaer", "bauleistung_13b", "reverse_charge"] as const) {
     await field.press("ArrowDown");
     await expectActive(treatment);
   }

@@ -4,12 +4,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { nurNetto, startZeilen, TaxSection, type TaxRow } from "./ForeignInvoiceTax.tsx";
 
-const render = (treatment: TaxTreatment, rows: TaxRow[]) =>
+const render = (treatment: TaxTreatment, rows: TaxRow[], kleinunternehmer = treatment === "kleinunternehmer") =>
   renderToStaticMarkup(
     createElement(TaxSection, {
       treatment,
       onTreatment: () => {},
-      kleinunternehmer: treatment === "kleinunternehmer",
+      kleinunternehmer,
       exemptionReason: "",
       onExemptionReason: () => {},
       foreignPlace: null,
@@ -31,6 +31,12 @@ describe("Steuer der hochgeladenen Ausgangsrechnung (#1880)", () => {
       expect(html).not.toContain("Steuer 1 (€)");
       expect(html).not.toContain("Weiteren Steuersatz");
     }
+  });
+
+  it.each([true, false])("bietet nicht steuerbaren Schadensersatz für Kleinunternehmer=%s an", (kleinunternehmer) => {
+    const html = render("nicht_steuerbar", [{ rate: "0", net: "500,00", tax: "0,00" }], kleinunternehmer);
+    expect(html).toContain('value="nicht_steuerbar"');
+    expect(html).toContain("Kein Leistungsaustausch");
   });
 
   it("regulär bleiben Steuersatz, Netto und Steuer je Zeile", () => {

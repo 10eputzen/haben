@@ -67,6 +67,7 @@ function invoicePayment(source: "bank" | "cash", payment: Payment, date: string,
       : null,
     label: invoice?.number ?? "Rechnungszahlung",
     invoiceId: payment.invoiceId ?? undefined,
+    ...(original?.taxTreatment === "nicht_steuerbar" ? { nonTaxableIncome: true as const } : {}),
   };
 }
 

@@ -281,6 +281,11 @@ export async function foreignInvoiceProposal(file: { bytes: Uint8Array; filename
   if (invoice.currency !== "EUR") warnings.push(`Die Rechnung lautet auf ${invoice.currency}; Haben übernimmt hier nur Rechnungen in Euro.`);
   if (invoice.typeCode === PREPAYMENT) warnings.push(PREPAYMENT_TEXT);
   const taxes = groupByRate(invoice.taxes.map((t) => ({ rate: t.rate, net: t.base, tax: t.tax })));
+  if (invoice.taxes.some((tax) => tax.category === "O") && invoice.taxes.some((tax) => tax.category !== "O")) {
+    warnings.push(
+      "Kategorie O darf nach EN 16931 nicht mit anderen Steuerkategorien kombiniert werden (BR-O-11 bis BR-O-14). Lass dir dafür eine eigene Rechnung ausstellen.",
+    );
+  }
   const buyerUst = invoice.buyer?.ustId?.replace(/\s/g, "").toUpperCase();
   const category = invoice.taxes.map((t) => TREATMENT_OF_CATEGORY[t.category]).find((t) => t !== undefined);
   // AE mit deutscher USt-IdNr. des Kunden: Bauleistung im Inland (§ 13b Abs. 5 UStG), nicht EU-Reverse-Charge (#1934)
@@ -332,6 +337,8 @@ export async function adoptForeignInvoiceFile(
 function xmlMismatch(invoice: IncomingInvoice, input: AdoptInput): string | null {
   if (invoice.number !== input.number) return `Nummer ${invoice.number} statt ${input.number}`;
   if (invoice.issueDate !== input.issueDate) return `Rechnungsdatum ${invoice.issueDate} statt ${input.issueDate}`;
+  if (invoice.taxes.some((tax) => tax.category === "O") && invoice.taxes.some((tax) => tax.category !== "O"))
+    return "Kategorie O darf nach EN 16931 nicht mit anderen Steuerkategorien kombiniert werden (BR-O-11 bis BR-O-14); lass dir dafür eine eigene Rechnung ausstellen";
   const given = groupByRate(input.taxes);
   const same = (x: { rate: number; net: number; tax: number }) => given.some((t) => t.rate === x.rate && t.net === x.net && t.tax === x.tax);
   const xmlTaxes = groupByRate(invoice.taxes.map((t) => ({ rate: t.rate, net: t.base, tax: t.tax })));
@@ -345,7 +352,7 @@ function xmlMismatch(invoice: IncomingInvoice, input: AdoptInput): string | null
  * Welche Behandlungen zur Steuerkategorie einer Zeile passen (EN 16931, UNCL 5305): S und Z sind regulär, E steuerfrei
  * oder § 19 UStG. Eine Rechnung mit S und E zugleich passt so zu keiner Behandlung; regulär zu 0 % gebucht stünde der
  * steuerfreie Teil in keiner Kennzahl statt in Kz 48 (§ 4 Nr. 8 bis 29 UStG). Andere Kategorien (L, M, B) bildet Haben nicht ab.
- * § 19 UStG: EN 16931 (UNCL 5305) sieht E vor, manche Erzeuger schreiben O; beides gilt als Kleinunternehmer.
+ * Kategorie O gilt bei Auslandsleistungen, § 19 und nicht steuerbarem Schadensersatz; der Nutzer bestätigt die passende Behandlung.
  */
 const TREATMENTS_OF_CATEGORY: Record<string, readonly TaxTreatment[]> = {
   S: ["regulaer"],
@@ -354,5 +361,5 @@ const TREATMENTS_OF_CATEGORY: Record<string, readonly TaxTreatment[]> = {
   AE: ["reverse_charge", "bauleistung_13b"],
   K: ["ig_lieferung"],
   G: ["ausfuhr"],
-  O: ["drittland", "eu_sonstige", "kleinunternehmer"],
+  O: ["drittland", "eu_sonstige", "kleinunternehmer", "nicht_steuerbar"],
 };

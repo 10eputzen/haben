@@ -32,7 +32,8 @@ test("Kleinunternehmer: § 19 oder Auslandsleistung mit Pflicht-Leistungsort; ü
   await formularOeffnen(page);
   await datei(page, "FS-2001.pdf", await fremdesPdf(page, "FS-2001"));
   const behandlung = page.getByLabel("Steuerbehandlung");
-  await expect(behandlung.locator("option")).toHaveCount(4);
+  await expect(behandlung.locator("option")).toHaveCount(5);
+  await expect(behandlung.locator("option[value=nicht_steuerbar]")).toHaveCount(1);
   await expect(behandlung.locator("option[value=regulaer]")).toHaveCount(0);
   await expect(behandlung.locator("option[value=steuerfrei]")).toHaveCount(0);
   await expect(behandlung).toHaveValue("kleinunternehmer");

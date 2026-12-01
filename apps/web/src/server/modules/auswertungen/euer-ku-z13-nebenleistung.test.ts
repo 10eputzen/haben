@@ -60,6 +60,20 @@ describe.skipIf(!testDatabaseUrl)("Belegte USt-Erstattungszinsen nachrichtlich i
     expect(await figures(2026)).toEqual({ z12: 1_200, z13: 1_200, z16: 0, z18: 5_000, gewinn: 6_200, gesamtumsatz: 0 });
   });
 
+  it("ordnet Zahlungen für nicht steuerbaren Schadensersatz der KU-Zeile 13 zu", async () => {
+    const f = await fixture();
+    const invoice = await f.invoice("nicht_steuerbar", 25_000, 0);
+    const transactionId = await f.transaction(25_000);
+    const kind = "invoice";
+    const [allocation] =
+      await sql`insert into allocations (transaction_id, invoice_id, kind, amount) values (${transactionId}, ${invoice}, ${kind}, 25000) returning id`;
+    await f.journal("allocation", allocation!.id as string, [
+      { account: "1200", debit: 25_000, credit: 0, taxCode: null },
+      { account: "2742", debit: 0, credit: 25_000, taxCode: null },
+    ]);
+    expect(await figures(2026)).toEqual({ z12: 25_000, z13: 25_000, z16: 0, z18: 0, gewinn: 25_000, gesamtumsatz: 0 });
+  });
+
   it("eine Aufhebung im Folgejahr verändert das vorher gespeicherte Vorjahresergebnis nicht", async () => {
     const f = await fixture();
     await interest(await f.transaction(1_200, "2026-12-30"));

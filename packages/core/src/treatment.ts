@@ -38,6 +38,12 @@ export const TAX_TREATMENTS = {
     reasonCode: "VATEX-EU-O",
     note: "Im Inland nicht steuerbare Leistung (Leistungsort im Drittland).",
   },
+  nicht_steuerbar: {
+    label: "Nicht steuerbar: Schadensersatz/Mahnkosten",
+    category: "O",
+    reasonCode: "VATEX-EU-O",
+    note: "Kein Leistungsaustausch, etwa echter Schadensersatz oder nachgewiesene Mahnkosten (Abschn. 1.3 UStAE).",
+  },
   // § 3a UStG: bestätigter ausländischer Leistungsort, keine Ableitung aus der Kundenanschrift.
   // Nur ohne auszuweisende ausländische Umsatzsteuer; EU-B2C ist kein B2B-Reverse-Charge.
   // https://www.gesetze-im-internet.de/ustg_1980/__3a.html

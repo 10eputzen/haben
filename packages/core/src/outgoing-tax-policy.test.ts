@@ -61,3 +61,16 @@ describe("Gemeinsame Regeln für Ausgangsbelege", () => {
     expect(outgoingTaxIssues(treatment, details({ foreignPlace: { country, noForeignVat: true } }), false).join(" ")).toContain("Leistungsort");
   });
 });
+
+describe("Nicht steuerbarer Schadensersatz", () => {
+  it("erlaubt die Behandlung mit und ohne Kleinunternehmerstatus ohne Ortsangaben", () => {
+    expect(outgoingTaxIssues("nicht_steuerbar", null, false)).toEqual([]);
+    expect(outgoingTaxIssues("nicht_steuerbar", null, true)).toEqual([]);
+  });
+
+  it("verlangt eine eigene Behandlung statt Anlagenverkauf", () => {
+    expect(outgoingTaxIssues("nicht_steuerbar", details({ assetDisposal: true }), false)).toEqual([
+      "Nicht steuerbarer Schadensersatz oder Mahnkosten können nicht zugleich als Anlagenverkauf erfasst werden; setze „Verkauf aus dem Anlagevermögen“ auf „Nein“",
+    ]);
+  });
+});
