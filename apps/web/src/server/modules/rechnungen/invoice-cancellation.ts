@@ -1,7 +1,8 @@
 import { discountFromColumns, negateDiscount } from "@haben/core";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { prepareCostCenterCodes } from "../kostenstellen/index.ts";
 import { lockInvoice } from "./advance-vat.ts";
 import { originalProblem } from "./correction-checks.ts";
 import type { LineInput } from "./draft-schema.ts";
@@ -114,6 +115,19 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
       .from(schema.invoices)
       .where(and(eq(schema.invoices.correctsId, id), eq(schema.invoices.kind, "korrektur"), eq(schema.invoices.status, "final")))
       .orderBy(asc(schema.invoices.issueDate), asc(schema.invoices.number));
+    const correctionLines = corrections.length
+      ? await tx
+          .select()
+          .from(schema.invoiceLines)
+          .where(
+            inArray(
+              schema.invoiceLines.invoiceId,
+              corrections.map((correction) => correction.id),
+            ),
+          )
+          .orderBy(asc(schema.invoiceLines.position))
+      : [];
+    await prepareCostCenterCodes(tx, [...lines, ...correctionLines]);
     // Kreis vor dem Entwurf, der schon einen Audit-Eintrag schreibt (number-counter.ts): derselbe, den das Festschreiben
     // des Entwurfs nimmt — der Kreis nach heutiger Einstellung, beim Zähler je Kunde der des Kunden jedes stornierten
     // Belegs (#1426). Das PDF entsteht hier nach dem Entwurf, also mit gesperrter Kette; ein Storno ist selten, der eine
@@ -154,12 +168,10 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
     };
     const storno = await stornoOf(invoice, lines);
     for (const correction of corrections) {
-      const correctionLines = await tx
-        .select()
-        .from(schema.invoiceLines)
-        .where(eq(schema.invoiceLines.invoiceId, correction.id))
-        .orderBy(asc(schema.invoiceLines.position));
-      await stornoOf(correction, correctionLines);
+      await stornoOf(
+        correction,
+        correctionLines.filter(({ invoiceId }) => invoiceId === correction.id),
+      );
     }
     return storno;
   });

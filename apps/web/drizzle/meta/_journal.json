@@ -2857,6 +2857,13 @@
       "when": 1796231338851,
       "tag": "0407_kostenstellen_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 408,
+      "version": "7",
+      "when": 1796236607905,
+      "tag": "0408_rechnungsposition_kostenstelle",
+      "breakpoints": true
     }
   ]
 }

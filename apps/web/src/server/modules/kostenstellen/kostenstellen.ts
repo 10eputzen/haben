@@ -25,6 +25,8 @@ export interface CostCenterCodes {
   kost2: string | null;
 }
 
+type CostCenterLookup = { allowArchived?: boolean; previous?: CostCenterAssignment };
+
 const t = schema.costCenters;
 const columns = { id: t.id, dimension: t.dimension, code: t.code, name: t.name, archivedAt: t.archivedAt };
 
@@ -81,20 +83,29 @@ export async function setCostCenterArchived(actor: string, id: string, archived:
 }
 
 /** Ist-Zuordnungen bleiben auflösbar. Bei einem neuen Bezug darf eine Kostenstelle nicht archiviert sein. */
-export async function loadCostCenterCodes(
-  q: Db | Tx,
+export async function loadCostCenterCodes(q: Db | Tx, assignment: CostCenterAssignment, options?: CostCenterLookup): Promise<CostCenterCodes> {
+  return (await prepareCostCenterCodes(q, [assignment]))(assignment, options);
+}
+
+/** Die verwendeten Kostenstellen geordnet und vor dem ersten Audit-Eintrag der Buchung sperren. */
+export async function prepareCostCenterCodes(q: Db | Tx, assignments: readonly CostCenterAssignment[]) {
+  const ids = [...new Set(assignments.flatMap(({ kost1Id, kost2Id }) => [kost1Id, kost2Id]).filter((id): id is string => id != null))];
+  const rows = ids.length ? await q.select(columns).from(t).where(inArray(t.id, ids)).orderBy(asc(t.id)).for("share") : [];
+  const centers = new Map(rows.map((center) => [center.id, center]));
+  return (assignment: CostCenterAssignment, options?: CostCenterLookup) => costCenterCodes(centers, assignment, options);
+}
+
+function costCenterCodes(
+  centers: ReadonlyMap<string, CostCenter>,
   { kost1Id, kost2Id }: CostCenterAssignment,
-  { allowArchived = false, previous }: { allowArchived?: boolean; previous?: CostCenterAssignment } = {},
-): Promise<CostCenterCodes> {
+  { allowArchived = false, previous }: CostCenterLookup = {},
+): CostCenterCodes {
   const codes: CostCenterCodes = { kost1: null, kost2: null };
-  const ids = [kost1Id, kost2Id].filter((id): id is string => id != null);
-  if (ids.length === 0) return codes;
-  const rows = await q.select(columns).from(t).where(inArray(t.id, ids)).orderBy(asc(t.id)).for("share");
   const assignments = { kost1: kost1Id, kost2: kost2Id };
   for (const dimension of COST_CENTER_DIMENSIONS) {
     const id = assignments[dimension];
     if (!id) continue;
-    const center = rows.find((row) => row.id === id);
+    const center = centers.get(id);
     if (!center) throw new CostCenterError("Kostenstelle nicht gefunden.");
     if (center.dimension !== dimension) throw new CostCenterError(`Die Kostenstelle gehört zu ${center.dimension.toUpperCase()}.`);
     if (center.archivedAt !== null && !allowArchived && previous?.[`${dimension}Id`] !== id)

@@ -71,7 +71,8 @@ describe.skipIf(!testDatabaseUrl)("Migration des Anzahlungs-Bilanzverfahrens: Al
           await sql`select (to_jsonb(c)-'ohne_vorsteuerabzug'-'archive_search'-'founded_on'-'invoice_counter_per_customer'-'quote_counter_per_customer'-'invoice_intro'-'quote_intro'-'extraction_paused'-'extraction_max_tokens_per_request'-'extraction_requests_per_minute'-'extraction_tokens_per_minute'-'extraction_max_parallel'-'mindestbestand'-'postanschrift_adresszusatz'-'postanschrift_strasse'-'postanschrift_plz'-'postanschrift_ort'-'zahlungssatz'-'schlusssatz_angebot'-'liquiditaet_lohn'-'weee_nummer')::text as bytes from company c order by id`,
         invoice:
           await sql`select (to_jsonb(i)-'advance_accounting'-'replaces_invoice_id'-'service_date'-'tax_details'-'paid_via'-'paid_on'-'reduction_rule'-'exempt_rule'-'number_contact_id'-'intro_vorlage'-'note_vorlage'-'bankverbindung_id'-'grouped_numbering')::text as bytes from invoices i order by id`,
-        invoiceLines: await sql`select (to_jsonb(l)-'arbeitskosten'-'heading'-'subtotal_after'-'hide_price')::text as bytes from invoice_lines l order by id`,
+        invoiceLines:
+          await sql`select (to_jsonb(l)-'arbeitskosten'-'heading'-'subtotal_after'-'hide_price'-'kost1_id'-'kost2_id')::text as bytes from invoice_lines l order by id`,
         invoiceTaxes: await sql`select to_jsonb(t)::text as bytes from invoice_taxes t order by invoice_id,rate`,
         entries: await sql`select to_jsonb(e)::text as bytes from journal_entries e order by id`,
         lines: await sql`select (to_jsonb(l)-'kost1'-'kost2'-'euer_gruppierung')::text as bytes from journal_lines l order by id`,
@@ -90,6 +91,7 @@ describe.skipIf(!testDatabaseUrl)("Migration des Anzahlungs-Bilanzverfahrens: Al
       await migrate(database, { migrationsFolder: MIGRATIONS });
       expect(await sql`select founded_on from company order by id`).toEqual([{ founded_on: null }]);
       expect(await snapshot()).toEqual(old);
+      expect(await sql`select distinct kost1_id, kost2_id from invoice_lines`).toEqual([{ kost1_id: null, kost2_id: null }]);
       expect(await sql`select distinct kost1, kost2, euer_gruppierung from journal_lines`).toEqual([{ kost1: null, kost2: null, euer_gruppierung: null }]);
       expect(await sql`select ohne_vorsteuerabzug from company where id=1`).toEqual([{ ohne_vorsteuerabzug: false }]);
       expect(await sql`select postanschrift_adresszusatz, postanschrift_strasse, postanschrift_plz, postanschrift_ort from company where id=1`).toEqual([
@@ -145,9 +147,12 @@ describe.skipIf(!testDatabaseUrl)("Migration des Anzahlungs-Bilanzverfahrens: Al
       expect(
         await sql`select (to_jsonb(i)-'advance_accounting'-'replaces_invoice_id'-'service_date'-'tax_details'-'paid_via'-'paid_on'-'reduction_rule'-'exempt_rule'-'number_contact_id'-'intro_vorlage'-'note_vorlage'-'bankverbindung_id'-'grouped_numbering')::text as bytes from invoices i order by id`,
       ).toEqual(old.invoice);
-      expect(await sql`select (to_jsonb(l)-'arbeitskosten'-'heading'-'subtotal_after'-'hide_price')::text as bytes from invoice_lines l order by id`).toEqual(
-        old.invoiceLines,
-      );
+      expect(
+        await sql`
+        select (to_jsonb(l)-'arbeitskosten'-'heading'-'subtotal_after'-'hide_price'-'kost1_id'-'kost2_id')::text as bytes
+        from invoice_lines l order by id
+      `,
+      ).toEqual(old.invoiceLines);
       expect(await sql`select to_jsonb(t)::text as bytes from invoice_taxes t order by invoice_id,rate`).toEqual(old.invoiceTaxes);
       expect(await sql`select to_jsonb(e)::text as bytes from journal_entries e where id=${entryId} order by id`).toEqual(old.entries);
       expect(

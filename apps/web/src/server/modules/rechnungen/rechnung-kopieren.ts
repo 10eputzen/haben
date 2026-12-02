@@ -1,4 +1,5 @@
 import { withActor } from "../../db/actor.ts";
+import { listCostCenters } from "../kostenstellen/index.ts";
 import { contactPersonProblem } from "../stammdaten/index.ts";
 import { draftInputOf } from "./external-reference.ts";
 import { InvoiceError } from "./invoice-error.ts";
@@ -31,8 +32,17 @@ export async function copyInvoice(actor: string, id: string, today: string, { re
   return withActor(actor, async (tx) => {
     await assertCustomer(tx, invoice.contactId);
     const personActive = (await contactPersonProblem(tx, invoice.contactId, invoice.contactPersonId)) === null;
+    const entwurf = draftInputOf(invoice, lines);
+    if (!replacement && entwurf.lines.some(({ kost1Id, kost2Id }) => kost1Id || kost2Id)) {
+      const aktiv = new Set((await listCostCenters(tx)).filter(({ archivedAt }) => archivedAt === null).map(({ id }) => id));
+      entwurf.lines = entwurf.lines.map((line) => ({
+        ...line,
+        kost1Id: line.kost1Id && aktiv.has(line.kost1Id) ? line.kost1Id : null,
+        kost2Id: line.kost2Id && aktiv.has(line.kost2Id) ? line.kost2Id : null,
+      }));
+    }
     const input = draftSchema.parse({
-      ...draftInputOf(invoice, lines),
+      ...entwurf,
       // Mit Platzhaltern, wie im Entwurf des Originals, nicht mit dessen Werten (#1334)
       ...mitVorlage(invoice),
       contactPersonId: personActive ? invoice.contactPersonId : null,

@@ -34,7 +34,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
   beforeEach(async () => {
     mcpServer.resetRateLimitForTests();
     await leeren(sql)`truncate mcp_calls, mcp_tokens, journal_lines, journal_entries, invoice_lines, invoice_taxes, invoices, invoice_number_counters,
-      contact_versions, contacts, articles, units, company cascade`;
+      contact_versions, contacts, articles, units, company, cost_centers cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, ust_id, bundesland, iban, bic, bank)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'DE123456789', 'BY',
               'DE89370400440532013000', 'COBADEFFXXX', 'Commerzbank')`;
@@ -318,6 +318,19 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
   });
 
   describe("Rechnungsentwürfe", () => {
+    it("erhält Kostenstellen bei einem Metadaten-PATCH und schützt sie beim Positionsersatz (#313)", async () => {
+      const t = await token(["rechnungen:entwuerfe"]);
+      const id = (await call(t, "POST", "/rechnungen", draft())).json!.id as string;
+      const { createCostCenter } = await import("../kostenstellen/index.ts");
+      const kost1Id = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT", name: "Projekt" });
+      await sql`update invoice_lines set kost1_id = ${kost1Id} where invoice_id = ${id}`;
+      expect((await call(t, "PATCH", `/rechnungen/${id}`, { note: "Neue Fußnote" })).status).toBe(200);
+      const ersetzt = await call(t, "PATCH", `/rechnungen/${id}`, { lines: draft().lines });
+      expect(ersetzt.status).toBe(422);
+      expect(ersetzt.json?.error?.message).toContain("REST-API überträgt keine Kostenstellen");
+      expect(await sql`select kost1_id from invoice_lines where invoice_id = ${id}`).toEqual([{ kost1_id: kost1Id }]);
+    });
+
     it("liest und setzt den Aufbewahrungshinweis; PATCH ohne Feld erhält die Auswahl und false schaltet sie aus", async () => {
       const t = await token(["rechnungen:entwuerfe"]);
       const created = await call(t, "POST", "/rechnungen", draft({ propertyRetention: true, note: "Freier Fußtext" }));

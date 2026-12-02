@@ -20,7 +20,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate seals, audit_log, company, invoices, invoice_number_counters, contacts, journal_entries cascade`;
+    await leeren(sql)`truncate seals, audit_log, company, invoices, invoice_number_counters, contacts, journal_entries, cost_centers cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, bundesland, iban, kontenrahmen, versteuerung)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '0941 1',
         '198/113/10010', 'BY', 'DE89370400440532013000', 'SKR03', 'soll')`;
@@ -60,6 +60,26 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     const draft = await invoices.createDraft(actor, input("2026-10-05"));
     return invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
   }
+
+  it("speichert, lädt und prüft die beiden Kostenstellen je Rechnungsposition (#313)", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const kost1Id = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT", name: "Projekt" });
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code: "001", name: "Standort" });
+    const eingabe = input("2026-10-05");
+    const zeile = { ...eingabe.lines[0]!, kost1Id, kost2Id };
+    const draft = await invoices.createDraft(actor, { ...eingabe, lines: [zeile] });
+    expect((await invoices.getInvoice(draft.id))?.lines).toMatchObject([{ kost1Id, kost2Id }]);
+    await setCostCenterArchived(actor, kost1Id, true);
+    await invoices.updateDraft(actor, draft.id, { ...eingabe, note: "Kundennotiz", lines: [zeile] });
+    expect((await invoices.getInvoice(draft.id))?.lines).toMatchObject([{ kost1Id, kost2Id }]);
+    const kopie = await invoices.copyInvoice(actor, draft.id, "2026-10-12");
+    expect((await invoices.getInvoice(kopie.id))?.lines).toMatchObject([{ kost1Id: null, kost2Id }]);
+    await expect(invoices.updateDraft(actor, draft.id, eingabe, { apiErsetztPositionen: true })).rejects.toThrow(/REST-API überträgt keine Kostenstellen/);
+    await expect(invoices.createDraft(actor, { ...eingabe, lines: [zeile] })).rejects.toThrow(/archiviert/);
+    const falscheDimension = { ...zeile, kost1Id: kost2Id, kost2Id: null };
+    await expect(invoices.updateDraft(actor, draft.id, { ...eingabe, lines: [falscheDimension] })).rejects.toThrow(/KOST2/);
+    expect((await invoices.getInvoice(draft.id))?.lines).toMatchObject([{ kost1Id, kost2Id }]);
+  });
 
   it("behält den Bezug bei normalen Änderungen und entfernt ihn bei ausdrücklichem Abwählen", async () => {
     const source = await original();
