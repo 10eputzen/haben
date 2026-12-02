@@ -39,6 +39,13 @@ Die Schriften stehen in `--sans` und `--mono`, die einheitliche Höhe von Eingab
 
 Beträge und Kennzahlen stehen in `--sans` mit gleich breiten Ziffern (`font-variant-numeric: tabular-nums`), damit sie bündig untereinander stehen: in Tabellen `.num`, im Fließtext `.amount`. Ein negativer Saldo oder Stand (Konto, Liquiditätsvorschau) steht in `.betrag-negativ`, der Farbe für Gefahr; positive Salden bleiben in der Schrift, eine eigene Klasse dafür gibt es nicht. Umsätze und Buchungen mit Minus bleiben schwarz: Eine Ausgabe ist kein Problem. `--mono` bleibt für Kennungen und Code wie IBAN, Token, Kennzahlen der Formulare und Eingaben, deren Zeichen man einzeln prüft.
 
+## Sprache und Umfang
+
+1. **Klartext zuerst.** Ein Hinweis nennt erst die Folge im Alltag, dann Fachbegriff, Paragraf oder den Link zur Doku. Kein Hinweis beginnt mit einem Paragrafen, und ein Fachbegriff ist beim ersten Auftreten erklärt. Vorbild ist „Senden ist noch nicht eingerichtet“ (`EricHinweis`, siehe Karten).
+2. **Seltenes eingeklappt.** Regel und Baustein `EinklappAbschnitt`: Felder.
+3. **Ein nächster Schritt je Seite.** Leerzustände: Seitenkopf, Absatz „Eine leere Liste …“.
+4. **Gleiche Muster an gleicher Stelle.** Eyebrow aus `menueGruppe`, Kopf und Leerzustand stehen unter Seitenkopf, die Filterleiste unter Filter über Listen.
+
 ## Komponenten
 
 ### Knöpfe
