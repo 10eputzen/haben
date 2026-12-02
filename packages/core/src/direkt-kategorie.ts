@@ -21,8 +21,8 @@ import {
  * oder Ausgabekategorie, nicht frei auf ein Konto mit Steuerschlüssel („Bewusst nicht“ in docs/roadmap.md). EÜR,
  * Voranmeldung und E-Bilanz hängen an den Kategorien und ihren Konten.
  *
- * - Einnahme (Erlöse): Die Umsatzsteuer entsteht mit der Leistung, nicht mit einer Rechnung (§ 13 Abs. 1 Nr. 1 UStG); an
- *   Privatkunden besteht keine Rechnungspflicht (§ 14 Abs. 2 Satz 1 Nr. 2 UStG). Haben bucht sie am Tag der Zahlung, bei
+ * - Einnahme (Erlöse): Die Umsatzsteuer entsteht bei Soll mit der Leistung (§ 13 Abs. 1 Nr. 1 Buchst. a UStG).
+ *   Rechnungspflicht an Privatkunden: § 14 Abs. 2 Satz 2 Nr. 3 UStG (steuerpflichtige Grundstücksleistungen). Haben bucht sie am Tag der Zahlung, bei
  *   Ist- wie bei Soll-Versteuerung: Ohne Rechnung kennt Haben keinen anderen Zeitpunkt, und eine vor der Leistung
  *   vereinnahmte Zahlung ist auch bei Soll im Monat der Zahlung zu versteuern (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG).
  *   Reverse Charge, innergemeinschaftliche Lieferungen und Ausfuhren bleiben im Rechnungsweg. Kleinunternehmer buchen ohne Steuer (§ 19 UStG).
