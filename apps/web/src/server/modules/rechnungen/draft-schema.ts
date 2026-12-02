@@ -36,6 +36,8 @@ export const draftSchema = z
     intro: z.string().max(2000).default(""),
     note: z.string().max(2000),
     propertyRetention: z.boolean().default(false),
+    /** Positionen gegliedert nummeriert (#2259): 1, 2.1, 2.2 ab Überschriften */
+    groupedNumbering: z.boolean().default(false),
     /** Bestellnummer des Kunden, eigene Auftragsnummer und Lieferschein (BT-13, BT-14, BT-16); leer = keine */
     ...referenceFieldsSchema,
     taxTreatment: z.enum(TAX_TREATMENT_KEYS).default("regulaer"),

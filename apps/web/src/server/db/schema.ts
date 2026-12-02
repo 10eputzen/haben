@@ -1596,6 +1596,8 @@ export const invoices = pgTable(
     noteVorlage: text("note_vorlage").notNull().default(""),
     /** Aufbewahrungshinweis für Grundstücksleistungen (§ 14 Abs. 4 Satz 1 Nr. 9 UStG), getrennt vom freien Fußtext */
     propertyRetention: boolean("property_retention").notNull().default(false),
+    /** Positionen gegliedert nummeriert (#2259): 1, 2.1, 2.2 ab Überschriften; aus = durchgehend 1, 2, 3 */
+    groupedNumbering: boolean("grouped_numbering").notNull().default(false),
     /**
      * Referenzen nach EN 16931 (#389), leer = keine: Bestellnummer des Kunden (BT-13), eigene Auftragsnummer (BT-14) und
      * Lieferschein (BT-16). Im XML an ihrem eigenen Feld, im PDF im Kopfblock.
@@ -1898,6 +1900,8 @@ export const quotes = pgTable(
     /** Einleitung und Hinweis mit Platzhaltern wie bei Rechnungen (#1334); Kopie, Rechnung und Auftragsbestätigung nehmen sie */
     introVorlage: text("intro_vorlage").notNull().default(""),
     noteVorlage: text("note_vorlage").notNull().default(""),
+    /** Positionen gegliedert nummeriert (#2259): 1, 2.1, 2.2 ab Überschriften; aus = durchgehend 1, 2, 3 */
+    groupedNumbering: boolean("grouped_numbering").notNull().default(false),
     /**
      * Referenzen nach EN 16931 (#389), leer = keine: Bestellnummer des Kunden (BT-13), eigene Auftragsnummer (BT-14) und
      * Lieferschein (BT-16). Gehen in die Rechnung aus dem Angebot über.
@@ -4723,6 +4727,8 @@ export const recurringInvoices = pgTable(
     intro: text("intro").notNull().default(""),
     note: text("note").notNull().default(""),
     propertyRetention: boolean("property_retention").notNull().default(false),
+    /** Positionen gegliedert nummeriert (#2259): 1, 2.1, 2.2 ab Überschriften; aus = durchgehend 1, 2, 3 */
+    groupedNumbering: boolean("grouped_numbering").notNull().default(false),
     taxTreatment: text("tax_treatment", { enum: TAX_TREATMENT_KEYS }).notNull().default("regulaer"),
     exemptionReason: text("exemption_reason").notNull().default(""),
     /** Vorlage und erzeugte Rechnungen verwenden dieselbe explizite Ausgangszuordnung. */

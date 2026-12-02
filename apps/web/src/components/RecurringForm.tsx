@@ -39,6 +39,8 @@ export type RecurringValues = {
   intro: string;
   note: string;
   propertyRetention: boolean;
+  /** Gegliederte Positionsnummern 1, 2.1, 2.2 (#2259) */
+  groupedNumbering: boolean;
   taxTreatment: TaxTreatment;
   exemptionReason: string;
   taxDetails: OutgoingTaxDetails | null;
@@ -143,6 +145,8 @@ export function RecurringForm({
             amountLabel={amountLabel}
             units={units}
             error={error}
+            grouped={v.groupedNumbering}
+            setGrouped={(groupedNumbering) => set({ groupedNumbering })}
             kopf={textBlock("Einleitung über den Positionen (optional)", "kopf", v.intro, "intro")}
             fuss={
               <>

@@ -1,4 +1,5 @@
 import { formatEuro, keepLayout, LINE_DESCRIPTION_MAX, priceBundles } from "@haben/core";
+import { useId } from "react";
 import type { ActionMenuItem } from "./MoreActionsMenu.tsx";
 
 // Gliederung einer Position (#2084): Überschrift davor, Zwischensumme danach, Preis ausgeblendet. Beträge und Steuer
@@ -89,4 +90,24 @@ export function LineHiddenPrice({ quote, alone }: { quote: boolean; alone: boole
     ? "Die E-Rechnung (XML) nennt ihren Betrag: Ihre Pauschale (bis zur nächsten Überschrift oder Zwischensumme, je Steuersatz) hat nur sie."
     : "Die E-Rechnung (XML) nennt nur die Pauschale der Positionen ohne Preis bis zur nächsten Überschrift oder Zwischensumme, je Steuersatz.";
   return <p className="line-note small muted">{quote ? "Preis ausgeblendet." : `Preis ausgeblendet. ${xml}`}</p>;
+}
+
+/**
+ * Schalter „gegliedert nummerieren“ (#2259), je Beleg; nur sichtbar, solange es eine Überschrift gibt. Aus bleibt es bei
+ * 1, 2, 3, damit Belege, die Überschriften nur zur Gliederung nutzen, ihre Nummern behalten.
+ */
+export function GroupedNumberingField({ lines, checked, onChange }: { lines: readonly LineLayoutState[]; checked: boolean; onChange: (on: boolean) => void }) {
+  const hintId = useId();
+  if (!lines.some((line) => line.heading?.trim())) return null;
+  return (
+    <div className="checkbox-hinted">
+      <label className="checkbox">
+        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} aria-describedby={hintId} />
+        Positionen nach Überschriften nummerieren (1, 2.1, 2.2)
+      </label>
+      <span id={hintId} className="field-hint">
+        Eine Überschrift beginnt eine Gruppe, ihre Zwischensumme schließt sie ab. Ohne Zwischensumme reicht die Gruppe bis zur nächsten Überschrift.
+      </span>
+    </div>
+  );
 }

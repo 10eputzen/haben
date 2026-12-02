@@ -73,6 +73,18 @@ describe.skipIf(!testDatabaseUrl)("Vorschau aus dem Formular (Postgres)", () => 
     expect(text((await preview.documentPreview(input())).text)).not.toMatch(/§\s*14b/);
   });
 
+  it("nummeriert Rechnung und Angebot gegliedert nur mit Schalter (#2259)", async () => {
+    const lines = [
+      { description: "Anfahrt", itemNumber: "", quantity: 1000, unit: "Psch.", unitPrice: 8000, taxRate: 1900 },
+      { description: "Konzept", itemNumber: "", quantity: 1000, unit: "Psch.", unitPrice: 80000, taxRate: 1900, heading: "Website" },
+    ];
+    for (const kind of ["rechnung", "angebot"] as const) {
+      const extra = { kind, lines, validUntil: kind === "angebot" ? "2026-11-30" : null };
+      expect(text((await preview.documentPreview(input({ ...extra, groupedNumbering: true }))).text)).toMatch(/2\.1\s+Konzept/);
+      expect(text((await preview.documentPreview(input(extra))).text)).not.toMatch(/2\.1\s+Konzept/);
+    }
+  });
+
   it("zeigt den Anteil der Arbeits-, Maschinen- und Fahrtkosten nur mit gekennzeichneter Position (#712)", async () => {
     const lines = [
       { description: "Rauchwarnmelder", itemNumber: "", quantity: 1000, unit: "Stk.", unitPrice: 3100, taxRate: 1900 },

@@ -1,5 +1,5 @@
 {
-  "id": "f214e925-32df-4206-97c7-082a3574bc12",
+  "id": "fe51c998-7b1e-4e62-a7fa-15fbc9639de3",
   "prevId": "781c0082-9b7e-4b74-aeb8-2ac49a0f4b6c",
   "version": "7",
   "dialect": "postgresql",
@@ -4980,12 +4980,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'DE'"
-        },
-        "vat_territory": {
-          "name": "vat_territory",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "email": {
           "name": "email",
@@ -11086,6 +11080,13 @@
         },
         "property_retention": {
           "name": "property_retention",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "grouped_numbering": {
+          "name": "grouped_numbering",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -17752,6 +17753,13 @@
           "notNull": true,
           "default": "''"
         },
+        "grouped_numbering": {
+          "name": "grouped_numbering",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "buyer_order_reference": {
           "name": "buyer_order_reference",
           "type": "text",
@@ -18512,6 +18520,13 @@
         },
         "property_retention": {
           "name": "property_retention",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "grouped_numbering": {
+          "name": "grouped_numbering",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,

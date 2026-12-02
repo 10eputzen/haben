@@ -56,6 +56,7 @@ const STEUERBERATUNG_LAEDT = [
   "mahnung/$id.ts",
   "rechnung/$id.$datei.ts",
   "rechnungsanhang/$id.ts",
+  "vorschaubild/$art.$id.ts",
 ];
 
 /** API-Routen ohne Sitzung: eigene Anmeldung (Better Auth), API-Token (MCP, REST), OAuth-Client (Registrierung, Token), geheimer Link (Kalender), eigenes Token (Metriken) oder öffentlicher Healthcheck */

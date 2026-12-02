@@ -191,6 +191,7 @@ export function documentFor(
     ...(invoice.intro ? { intro: invoice.intro } : {}),
     ...(invoice.note ? { note: invoice.note } : {}),
     ...(invoice.propertyRetention ? { propertyRetention: true } : {}),
+    ...(invoice.groupedNumbering ? { groupedNumbering: true } : {}),
     ...documentReferences(invoice),
     ...(invoice.taxTreatment !== "regulaer" ? { taxTreatment: invoice.taxTreatment } : {}),
     ...(invoice.taxDetails?.foreignPlace ? { foreignPlace: invoice.taxDetails.foreignPlace } : {}),

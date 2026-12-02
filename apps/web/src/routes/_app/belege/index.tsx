@@ -15,6 +15,7 @@ import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { useTextTreffer } from "../../../lib/use-text-treffer.ts";
 import { neuParam, useNeuAusAdresse } from "../../../lib/use-neu-aus-adresse.ts";
 import { getDocumentTextHits, getDocuments } from "../../../server/functions/documents.ts";
+import styles from "../../../styles/dokument-vorschau.css?url";
 import { auslesungAktiv } from "./-auslesung-aktiv.ts";
 import { AuslesungLeiste, useAuslesung } from "./-belege-auslesung.tsx";
 import { BelegTabelle } from "./-belege-tabelle.tsx";
@@ -47,7 +48,7 @@ export const Route = createFileRoute("/_app/belege/")({
     // die neue Liste, statt ihn bis dahin zu zeigen
     staleReloadMode: "blocking",
   },
-  head: () => ({ meta: [{ title: "Belege · Haben" }] }),
+  head: () => ({ meta: [{ title: "Belege · Haben" }], links: [{ rel: "stylesheet", href: styles }] }),
   component: DocumentsPage,
 });
 
@@ -206,7 +207,7 @@ function DocumentsPage() {
             Kein Beleg passt zu „{imBrowser ? query : geladeneSuche}“{filter ? ` unter „${filterName(filter)}“` : ""}. {zuruecksetzen}
           </p>
         ) : (
-          <BelegTabelle belege={shown} sort={sort} dir={dir ?? "ab"} kontenrahmen={kontenrahmen} auslesung={markieren ? auslesung : null} />
+          <BelegTabelle belege={shown} sort={sort} dir={dir ?? "ab"} kontenrahmen={kontenrahmen} auslesung={markieren ? auslesung : null} rolle={user.role} />
         )}
         {shown.length > 0 && documents.length < anzahl.treffer && (
           <p className="muted small" style={{ margin: "12px 0 0" }}>

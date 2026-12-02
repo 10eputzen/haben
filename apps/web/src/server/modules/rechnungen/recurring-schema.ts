@@ -15,6 +15,8 @@ export const recurringInputSchema = z.object({
   intro: z.string().max(2000).default(""),
   note: z.string().max(2000),
   propertyRetention: z.boolean().default(false),
+  /** Positionen gegliedert nummeriert (#2259); die REST-API setzt es nicht */
+  groupedNumbering: z.boolean().default(false),
   taxTreatment: z.enum(TAX_TREATMENT_KEYS),
   exemptionReason: z.string().trim().max(300),
   taxDetails: outgoingTaxDetailsSchema,
@@ -36,7 +38,7 @@ export const recurringInputSchema = z.object({
 export type RecurringInput = z.input<typeof recurringInputSchema>;
 
 export const recurringPatchSchema = recurringInputSchema
-  .omit({ active: true, mode: true, sendByMail: true })
+  .omit({ active: true, mode: true, sendByMail: true, groupedNumbering: true })
   .extend({
     intro: recurringInputSchema.shape.intro.removeDefault(),
     propertyRetention: recurringInputSchema.shape.propertyRetention.removeDefault(),

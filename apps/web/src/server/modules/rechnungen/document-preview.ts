@@ -118,6 +118,7 @@ export const documentPreviewSchema = z.object({
   intro: z.string().max(4000),
   note: z.string().max(4000),
   propertyRetention: z.boolean().default(false),
+  groupedNumbering: z.boolean().default(false),
   taxTreatment: z.enum(TAX_TREATMENT_KEYS),
   exemptionReason: z.string().max(600),
   // Unfertige Ortsangaben beim Tippen blockieren die reine Vorschau nicht; gespeichert wird hier nichts.
@@ -221,6 +222,7 @@ function invoiceDocument(
     ...(input.intro ? { intro: input.intro } : {}),
     ...(input.note ? { note: input.note } : {}),
     ...(input.propertyRetention ? { propertyRetention: true } : {}),
+    ...(input.groupedNumbering ? { groupedNumbering: true } : {}),
     ...(treatment !== "regulaer" ? { taxTreatment: treatment } : {}),
     ...(input.priceMode === "brutto" ? { priceMode: input.priceMode } : {}),
     ...(exemptionReason ? { exemptionReason } : {}),
@@ -271,6 +273,7 @@ function quoteDocument(input: Input, seller: Seller, buyer: Buyer, letterhead: L
     ...(input.taxTreatment !== "regulaer" ? { taxTreatment: input.taxTreatment } : {}),
     ...(exemptionReason ? { exemptionReason } : {}),
     ...(input.priceMode === "brutto" ? { priceMode: input.priceMode } : {}),
+    ...(input.groupedNumbering ? { groupedNumbering: true } : {}),
     language: input.language,
   };
 }

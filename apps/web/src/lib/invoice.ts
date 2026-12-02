@@ -78,3 +78,8 @@ export function customerDraft<S extends { days: number }, L, D extends { format:
     bankverbindungId: bankverbindungen.some((b) => b.id === contact.bankverbindungId) ? contact.bankverbindungId! : null,
   };
 }
+
+/** Ob Seite und Vorschaufenster einer festgeschriebenen Rechnung die Karte „Zahlungen“ zeigen: etwas gezahlt oder noch offen */
+export function zeigtZahlungskarte(kind: string, zahlungen: number, offen: number): boolean {
+  return zahlungen > 0 || (offen > 0 && kind !== "storno");
+}

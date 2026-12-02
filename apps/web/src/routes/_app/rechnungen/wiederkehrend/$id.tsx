@@ -75,6 +75,7 @@ function RecurringDetailPage() {
             intro: recurring.intro,
             note: recurring.note,
             propertyRetention: recurring.propertyRetention,
+            groupedNumbering: recurring.groupedNumbering,
             taxTreatment: recurring.taxTreatment as TaxTreatment,
             taxDetails: recurring.taxDetails,
             exemptionReason: recurring.exemptionReason,

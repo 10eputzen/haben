@@ -229,6 +229,7 @@ export function invoiceForDate(
     intro: fillPlaceholders(recurring.intro, reference),
     note: fillPlaceholders(recurring.note, reference),
     propertyRetention: recurring.propertyRetention,
+    groupedNumbering: recurring.groupedNumbering,
     taxTreatment: recurring.taxTreatment,
     exemptionReason: recurring.exemptionReason,
     taxDetails: recurring.taxDetails,

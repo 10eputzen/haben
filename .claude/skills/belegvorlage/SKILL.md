@@ -188,8 +188,8 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `itemNumbers` | `boolean` | ja |  | Spalte Artikelnummer zeigen |
 | `hideVatColumn` | `boolean` | nein |  | Spalte Steuersatz weglassen (ein einziger Satz, abgewählt); fehlt auf dem Lieferschein |
 | `lines` | `object[]` | ja | ja | Positionen |
-| `lines[].heading` | `string` | nein |  | Überschrift über der Position, als eigene Zeile davor; fehlt ohne |
-| `lines[].pos` | `string` | ja |  | Positionsnummer |
+| `lines[].heading` | `string` | nein |  | Überschrift über der Position, als eigene Zeile davor; gegliedert nummeriert mit der Nummer der Gruppe davor, z. B. „2. Website“; fehlt ohne |
+| `lines[].pos` | `string` | ja |  | Positionsnummer, gegliedert nummeriert z. B. „2.1“ |
 | `lines[].itemNumber` | `string` | ja |  | Artikelnummer; leer ohne |
 | `lines[].description` | `string` | ja | ja | Bezeichnung |
 | `lines[].detail` | `null \| string` | ja |  | Text zur Position ohne Auszeichnungszeichen; null ohne |

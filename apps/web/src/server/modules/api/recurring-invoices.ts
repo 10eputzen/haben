@@ -6,7 +6,8 @@ import type { ApiRoute } from "./routes.ts";
 import { requestSchemas, responseSchemas } from "./schemas.ts";
 
 const recurringCreateSchema = recurringInputSchema
-  .omit({ active: true, mode: true, sendByMail: true })
+  // Gegliederte Nummern (#2259) setzt nur die Oberfläche
+  .omit({ active: true, mode: true, sendByMail: true, groupedNumbering: true })
   .extend({
     format: recurringInputSchema.shape.format.optional(),
     paymentTermDays: recurringInputSchema.shape.paymentTermDays.optional(),

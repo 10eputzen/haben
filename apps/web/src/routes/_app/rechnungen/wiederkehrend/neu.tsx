@@ -44,6 +44,7 @@ function NewRecurringPage() {
           intro: "",
           note: "",
           propertyRetention: false,
+          groupedNumbering: false,
           taxTreatment: defaults.kleinunternehmer ? "kleinunternehmer" : "regulaer",
           taxDetails: null,
           exemptionReason: "",

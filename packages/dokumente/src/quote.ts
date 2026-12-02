@@ -1,6 +1,6 @@
 import {
+  groupedQuoteLineNumbers,
   planShareLabel,
-  quoteLineNumbers,
   type Discount,
   type InvoiceTotals,
   type PriceMode,
@@ -11,6 +11,7 @@ import {
 import { texts, type Language, type Texts } from "./i18n.ts";
 import { asDraft, documentPdfData, draftFilename, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, type DraftPdf } from "./pdf.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
+import { headingField } from "./positionen.ts";
 import type { Buyer, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
 
 /** Position im Angebot; optionale und alternative zählen nicht zur Summe (help.lexware.de, Artikel 547989) */
@@ -47,6 +48,8 @@ export interface QuoteDocument extends Letterhead {
   language?: Language;
   /** Bestellnummer des Kunden, eigene Auftragsnummer und Lieferschein; gehen in die Rechnung aus dem Angebot über */
   references?: OrderReferences;
+  /** Positionen gegliedert nummeriert (#2259); fehlt = durchgehend */
+  groupedNumbering?: boolean;
 }
 
 /** Leistungszeitraum, Kundennummer und Referenzen; auch für die Auftragsbestätigung */
@@ -81,17 +84,20 @@ export function planPdfData(doc: QuoteDocument, t: Texts) {
 
 /**
  * Nummer, Art und Kennzeichen optionaler und alternativer Positionen (#358): Alternativen tragen die Nummer ihrer
- * Hauptposition mit Buchstaben (1a, 1b); reguläre Positionen bleiben ohne `kind`
+ * Hauptposition mit Buchstaben (1a, 1b, gegliedert 2.1a); reguläre Positionen bleiben ohne `kind`
  */
 function quoteLineMarks(doc: QuoteDocument, t: Texts) {
-  const numbers = quoteLineNumbers(doc.lines.map((l) => l.kind ?? null));
+  const numbers = groupedQuoteLineNumbers(doc.lines, doc.groupedNumbering ?? false);
   return doc.lines.map((line, i) => {
-    if (!line.kind) return { pos: numbers[i]! };
+    // Gegliedert (#2259) zählt die Gruppe wie die Nummern ohne Alternativen: „2. Website“ über 2.1, 2.1a
+    const heading = headingField(line, line.kind === "alternative" ? undefined : numbers[i]);
+    if (!line.kind) return { pos: numbers[i]!, ...heading };
     const main = numbers[i]!.replace(/[a-z]$/, "");
     const optional = line.kind === "optional";
     // tag mit dem ganzen Satz für eigene Layouts nach v1, kindLabel kurz für die eingebauten mit notInTotal am Betrag
     return {
       pos: numbers[i]!,
+      ...heading,
       kind: line.kind,
       tag: optional ? t.optionalTag : t.alternativeTag(main),
       kindLabel: optional ? t.optionalLabel : t.alternativeLabel(main),

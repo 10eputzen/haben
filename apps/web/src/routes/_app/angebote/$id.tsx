@@ -45,6 +45,7 @@ function QuotePage() {
           taxDetails: quote.taxDetails,
           exemptionReason: quote.exemptionReason,
           priceMode: quote.priceMode,
+          groupedNumbering: quote.groupedNumbering,
           language: quote.language,
           discount: discountFromColumns(quote.discountPercent, quote.discountAmount),
           paymentPlan: quote.paymentPlan,

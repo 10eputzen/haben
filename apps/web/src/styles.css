@@ -1298,9 +1298,15 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 .line-row > .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(6.5em, 9em) minmax(0, 1fr) minmax(11em, 16em); }
 /* Griff zum Verschieben vorn in der Zeile (#358): Ziehen verschiebt, ein Klick öffnet „Nach oben“/„Nach unten“ (useSortableList) */
 .line-row > .line-title.with-griff { --griff-spalte: 40px; }
-/* Nummer im Angebot (1, 1a), wie die Spalte „Pos.“ im PDF (#358) */
-.line-row > .line-title.with-nummer { --nummer-spalte: 2em; }
-.line-number { align-self: center; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Nummer im Angebot (1, 1a) und gegliedert (2.1a, #2259), wie die Spalte „Pos.“ im PDF (#358) */
+.line-row > .line-title.with-nummer { --nummer-spalte: 3em; }
+.line-number { align-self: center; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Kopfzeile einer Gruppe (#2259): Griff, Nummer und Überschrift in einer Reihe; die Zwischensumme als letzte Zeile der Gruppe */
+.line-row.line-group-head { display: flex; align-items: center; gap: 8px; }
+.line-row.line-group-head > .line-number { width: 3em; flex-shrink: 0; }
+.line-row.line-group-head > .griff-platz { width: 40px; flex-shrink: 0; }
+.line-row.line-group-head > .line-heading { flex: 1; min-width: 0; }
+.line-row.line-subtotal-row { display: block; padding-top: 0; border-top: 0; }
 .btn.griff { cursor: grab; touch-action: none; color: var(--muted); }
 /* Ein Block (Hauptposition mit Alternativen) hält zwischen seinen Zeilen denselben Abstand wie die Karte zwischen ihren */
 .sortable-block { display: flex; flex-direction: column; gap: inherit; }

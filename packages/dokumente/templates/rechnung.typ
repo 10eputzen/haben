@@ -244,7 +244,8 @@
     let n = zeile.len()
     let ueberschrift = l.at("heading", default: none)
     let zwischen = l.at("subtotal", default: none)
-    (if ueberschrift != none { (table.cell(colspan: n, medium(ueberschrift)),) } else { () }) + zeile + (
+    // Mehr Luft darüber und keine Linie darunter: Die Überschrift beginnt ihre Gruppe (#2259)
+    (if ueberschrift != none { (table.cell(colspan: n, stroke: (bottom: none), pad(top: 3mm, medium(ueberschrift))),) } else { () }) + zeile + (
       if zwischen != none { ("", table.cell(colspan: n - 2, medium(zwischen.label)), medium(zwischen.value)) } else { () }
     )
   }).flatten()

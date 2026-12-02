@@ -2,21 +2,13 @@ import { continuesQuoteBlock, discountedLineAmount, formatEuro, ITEM_NUMBER_MAX,
 import type { ReactNode } from "react";
 import { articleTexts, type LineState, type PositionsFeld, positionsFehler, positionsSchluessel, sameText } from "../lib/editor-lines.ts";
 import { unitOptions } from "../lib/units.ts";
-import {
-  type Griff,
-  type SortableList as SortableListModel,
-  SortableBlock,
-  SortableList,
-  type SortableListBlock,
-  useSortableList,
-} from "../lib/use-sortable-list.tsx";
 import { ArbeitskostenField, LineArbeitskosten } from "./ArbeitskostenField.tsx";
 import { ArticleCombobox, CatalogCombobox } from "./ArticleCombobox.tsx";
 import { Field } from "./Field.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
-import { aloneInBundle, LineHeading, LineHiddenPrice, lineLayoutActions, LineSubtotal } from "./LineLayout.tsx";
+import { aloneInBundle, GroupedNumberingField, LineHiddenPrice, lineLayoutActions } from "./LineLayout.tsx";
 import {
   AlternativeHinzufuegen,
   canRemoveLine,
@@ -29,8 +21,8 @@ import {
   removeLine,
 } from "./AngebotsPositionen.tsx";
 import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
-import { PositionGriff } from "./PositionGriff.tsx";
 import { PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
+import { PositionsZeilen } from "./PositionsZeilen.tsx";
 import { PropertyRetentionField } from "./PropertyRetentionField.tsx";
 import { TextBlockField } from "./TextBlockField.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
@@ -47,14 +39,17 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
     discountIssue,
     discountText,
     editable,
+    groupedNumbering,
     grossPrices,
     insertArticle,
     intro,
     kindIssue,
+    lines,
     note,
     propertyRetention,
     quote,
     setDiscountText,
+    setGroupedNumbering,
     setIntro,
     setNote,
     setArbeitskostenAusweisen,
@@ -93,6 +88,7 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
         <PositionHinzufuegen editor={editor} />
         {articles.length > 0 && <CatalogCombobox articles={articles} onPick={insertArticle} />}
       </div>
+      <GroupedNumberingField lines={lines} checked={groupedNumbering} onChange={setGroupedNumbering} />
       <Field
         label="Gesamtrabatt (optional)"
         error={discountIssue}
@@ -135,59 +131,39 @@ const angebotsBlock = (list: LineState[], i: number) =>
     i,
   );
 
-/** Die Positionen, mit Griff zum Verschieben (useSortableList) */
+/** Die Positionen, mit Griff zum Verschieben; Überschrift und Zwischensumme als eigene Zeilen (PositionsZeilen) */
 function SortierbarePositionen({ editor }: { editor: InvoiceEditorModel }) {
-  const { lines, parsed, quote, setDirty, setLines } = editor;
+  const { groupedNumbering, lines, parsed, quote, setDirty, setLines, updateLine } = editor;
   // Zwischensummen wie auf dem Blatt (#2084); eine unvollständige Position macht ihre Summe unbestimmt (NaN, angezeigt als „–“)
   const subtotals = lineSubtotals(
     parsed,
     (p) => (p.valid ? discountedLineAmount(p) : Number.NaN),
     (p) => !quote || p.kind === null,
+    groupedNumbering,
   );
   const alone = aloneInBundle(parsed);
-  const nummern = positionNumbers(lines, quote);
-  const sortierung = useSortableList({
-    items: lines,
-    keyOf: (line) => line.key,
-    setItems: (update) => {
-      setLines(update);
-      setDirty(true);
-    },
-    continuesBlock: quote ? angebotsBlock : undefined,
-  });
+  const nummern = positionNumbers(lines, quote, groupedNumbering);
   return (
-    <SortableList list={sortierung}>
-      {sortierung.blocks.map((block) => (
-        <SortableBlock key={block.id} list={sortierung} block={block}>
-          {(griff) => [
-            ...lines
-              .slice(block.start, block.start + block.length)
-              .map((line, i) => (
-                <EditorLineRow
-                  key={line.key}
-                  editor={editor}
-                  line={line}
-                  index={block.start + i}
-                  subtotal={subtotals[block.start + i] ?? null}
-                  alone={alone.has(block.start + i)}
-                  nummer={nummern[block.start + i]!}
-                  griff={griffFuer(sortierung, block, i === 0 ? griff : null, nummern)}
-                />
-              )),
-            // Unter der letzten Alternative einer normalen Position (#358)
-            quote && lines[block.start]!.kind === null && (
-              <AlternativeHinzufuegen key="alternative" editor={editor} index={block.start} nummer={nummern[block.start]!} />
-            ),
-          ]}
-        </SortableBlock>
-      ))}
-    </SortableList>
+    <PositionsZeilen
+      lines={lines}
+      setLines={(update) => {
+        setLines(update);
+        setDirty(true);
+      }}
+      nummern={nummern}
+      grouped={groupedNumbering}
+      subtotals={subtotals}
+      continuesLine={quote ? angebotsBlock : undefined}
+      updateHeading={(key, heading) => updateLine(key, { heading })}
+      renderLine={(line, index, griff) => (
+        <EditorLineRow key={line.key} editor={editor} line={line} index={index} nummer={nummern[index]!} alone={alone.has(index)} griff={griff} />
+      )}
+      // Unter der letzten Alternative einer normalen Position (#358)
+      unterBlock={(index) =>
+        quote && lines[index]!.kind === null && <AlternativeHinzufuegen key="alternative" editor={editor} index={index} nummer={nummern[index]!} />
+      }
+    />
   );
-}
-
-/** Griff vorn in der Zeile; ohne, solange es nur einen Block gibt und nichts zu verschieben ist */
-function griffFuer(list: SortableListModel, block: SortableListBlock, griff: Griff | null, nummern: readonly string[]): ReactNode {
-  return list.blocks.length > 1 ? <PositionGriff list={list} block={block} griff={griff} nummern={nummern} /> : null;
 }
 
 /** Am Feld selbst, damit Screenreader ihn mit Einleitung und Hinweis vorlesen; die Liste steht unter den Positionen */
@@ -200,23 +176,14 @@ function zellenFehler(editor: InvoiceEditorModel, line: LineState) {
   return { meldung, zelle: (feld: PositionsFeld) => zellenAttribute(meldung, line.key, feld, editor.showError(line.key) && fehler[feld] !== null) };
 }
 
-function EditorLineRow(props: {
-  editor: InvoiceEditorModel;
-  line: LineState;
-  index: number;
-  nummer: string;
-  subtotal: number | null;
-  alone: boolean;
-  griff: ReactNode;
-}) {
-  const { editor, line, index, nummer, subtotal, alone, griff } = props;
+function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; index: number; nummer: string; alone: boolean; griff: ReactNode }) {
+  const { editor, line, index, nummer, alone, griff } = props;
   const { amountLabel, markTouched, parsed, quote, special, units, updateLine } = editor;
   const p = parsed[index]!;
   const { meldung, zelle } = zellenFehler(editor, line);
   return (
     <div className={quote && line.kind ? `line-row with-discount line-${line.kind}` : "line-row with-discount"} data-line-key={line.key}>
       {quote && <KindTag kind={line.kind} mainNumber={line.kind === "alternative" ? mainNumberOf(nummer) : null} />}
-      {line.heading !== null && <LineHeading nummer={nummer} value={line.heading} onChange={(heading) => updateLine(line.key, { heading })} />}
       <LineTitle editor={editor} line={line} nummer={nummer} beschreibung={zelle("beschreibung")} griff={griff} />
       <FormattedTextarea
         className="line-detail"
@@ -290,7 +257,6 @@ function EditorLineRow(props: {
       <LineActions editor={editor} line={line} index={index} nummer={nummer} p={p} />
       {line.hidePrice && <LineHiddenPrice quote={quote} alone={alone} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
-      {line.subtotalAfter && <LineSubtotal amount={subtotal} />}
     </div>
   );
 }
@@ -309,12 +275,13 @@ function LineTitle({
   beschreibung: ReturnType<typeof zellenAttribute>;
   griff: ReactNode;
 }) {
-  const { arbeitskostenAusweisen, articles, markTouched, openNewArticle, pickArticle, quote, updateLine } = editor;
-  const selects = [arbeitskostenAusweisen && "with-kind", griff && "with-griff", quote && "with-nummer"].filter(Boolean).join(" ");
+  const { arbeitskostenAusweisen, articles, markTouched, openNewArticle, pickArticle, updateLine } = editor;
+  // Nummer wie in der Spalte „Pos.“ auf dem Blatt: 3, im Angebot 1a, gegliedert 2.1 (#2259)
+  const selects = ["with-nummer", arbeitskostenAusweisen && "with-kind", griff && "with-griff"].filter(Boolean).join(" ");
   return (
     <div className={selects ? `line-title ${selects}` : "line-title"}>
       {griff}
-      {quote && <PositionsNummer nummer={nummer} />}
+      <PositionsNummer nummer={nummer} />
       <input
         className="line-item"
         placeholder="Art.-Nr."
@@ -391,7 +358,7 @@ function LineActions(props: { editor: InvoiceEditorModel; line: LineState; index
         label={`Mehr zu Position ${nummer}`}
         items={[
           ...lineLayoutActions(line, (patch) => updateLine(line.key, patch)),
-          ...(quote ? kindActions(editor, index, positionNumbers(lines, quote)) : []),
+          ...(quote ? kindActions(editor, index, positionNumbers(lines, quote, editor.groupedNumbering)) : []),
         ]}
         ghost
       />
