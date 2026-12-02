@@ -131,6 +131,8 @@ function draftInitial(data: Detail, invoice: Detail["invoice"]): InvoiceEditorPr
         unit: line.unit as UnitLabel,
         unitPrice: line.unitPrice,
         taxRate: line.taxRate as 1900 | 700 | 0,
+        kost1Id: line.kost1Id,
+        kost2Id: line.kost2Id,
         discount: discountFromColumns(line.discountPercent, line.discountAmount),
         arbeitskosten: line.arbeitskosten,
         heading: line.heading,

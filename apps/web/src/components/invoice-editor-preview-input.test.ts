@@ -47,6 +47,11 @@ const editor = (over: Record<string, unknown> = {}) =>
   }) as unknown as InvoiceEditorModel;
 
 describe("previewInput", () => {
+  it("sendet interne Kostenstellen nicht an die Dokumentvorschau (#313)", () => {
+    const result = previewInput(editor({ parsed: [{ description: "Beratung", kost1Id: "projekt", kost2Id: "standort" }] }));
+    expect(result.lines).toEqual([{ description: "Beratung" }]);
+  });
+
   it("nimmt das Datum der Vorlage, solange keins eingetragen ist, und Zahlungsziel nur bei gültigem Wert", () => {
     expect(previewInput(editor()).issueDate).toBe("2026-01-01");
     expect(previewInput(editor({ issueDate: "2026-01-05" })).issueDate).toBe("2026-01-05");

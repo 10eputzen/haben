@@ -60,7 +60,7 @@ export function previewInput(editor: InvoiceEditorModel): ComponentProps<typeof 
     contactPersonId: contactPersonId || null,
     bankverbindungId: lastschrift ? null : bankverbindungId || null,
     ...references,
-    lines: [...parsed, ...deductionPreview],
+    lines: [...parsed.map(({ kost1Id: _kost1, kost2Id: _kost2, ...line }) => line), ...deductionPreview],
     discount: discountIssue ? null : discount,
     plan: planIssue ? [] : plan.rows,
     intro,

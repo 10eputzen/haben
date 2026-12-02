@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ParsedLine } from "../lib/editor-lines.ts";
+import { parseLine, toLineState, type ParsedLine } from "../lib/editor-lines.ts";
 
 // Nur die Entwürfe, wie der Editor sie speichert: Server-Funktionen und Datenbank bleiben draußen
 vi.mock("../server/functions/invoices.ts", () => ({
@@ -46,6 +46,14 @@ const editor = (parsed: ParsedLine[], kind: "rechnung" | "angebot") =>
     deducted: [],
     plan: { rows: [] },
   }) as never;
+
+it("speichert KOST1 und KOST2 nach einer Textänderung nur in der Rechnung (#313)", () => {
+  const quelle = zeile("Beratung", { kost1Id: "projekt", kost2Id: "standort" });
+  const bearbeitet = parseLine({ ...toLineState({ ...quelle, taxRate: 1900, unit: "Psch." }), description: "Beratung vor Ort" });
+  expect(draftInput(editor([bearbeitet], "rechnung")).lines).toMatchObject([{ description: "Beratung vor Ort", kost1Id: "projekt", kost2Id: "standort" }]);
+  expect(quoteDraftInput(editor([bearbeitet], "angebot")).lines[0]).not.toHaveProperty("kost1Id");
+  expect(quoteDraftInput(editor([bearbeitet], "angebot")).lines[0]).not.toHaveProperty("kost2Id");
+});
 
 describe("Gliederung beim Speichern im Editor (#2084)", () => {
   // Pos. 1 hat noch keinen Preis und fällt beim Speichern weg; ihre Überschrift gehört dann über Pos. 2

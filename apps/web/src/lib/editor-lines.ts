@@ -29,6 +29,8 @@ export interface LineState {
   unit: string;
   unitPrice: string;
   taxRate: 1900 | 700 | 0;
+  kost1Id?: string | null;
+  kost2Id?: string | null;
   /** Positionsrabatt wie eingegeben, „10 %“ oder „50,00“ */
   discount: string;
   /** Nur im Angebot: optional oder Alternative zur Hauptposition davor */
@@ -92,6 +94,8 @@ export function toLineState(line: EditorLine): LineState {
     unit: line.unit,
     unitPrice: line.unitPrice === 0 ? "" : formatDecimal(line.unitPrice),
     taxRate: line.taxRate,
+    kost1Id: line.kost1Id,
+    kost2Id: line.kost2Id,
     discount: discountInput(line.discount),
     kind: line.kind ?? null,
     arbeitskosten: line.arbeitskosten ?? false,
@@ -122,6 +126,8 @@ export const emptyLine = (unit: string, taxRate: 1900 | 700 | 0): LineState => (
 export type ParsedLine = InvoiceLineInput & {
   detail: string;
   itemNumber: string;
+  kost1Id?: string | null;
+  kost2Id?: string | null;
   discount: Discount | null;
   kind: QuoteLineKind | null;
   arbeitskosten: boolean;
@@ -144,6 +150,8 @@ export function parseLine(line: LineState): ParsedLine {
     unit: line.unit,
     unitPrice: unitPrice ?? 0,
     taxRate: line.taxRate,
+    kost1Id: line.kost1Id,
+    kost2Id: line.kost2Id,
     discount: discount === "ungültig" ? null : discount,
     kind: line.kind,
     arbeitskosten: line.arbeitskosten,
