@@ -22,6 +22,8 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 10_000;
 const REQUEST_TIMEOUT_MS = 60_000;
 const MAX_RETRIES = 3;
+// Dieselbe Grenze wie beim Nachreichen einer Originaldatei in Haben.
+const MAX_PDF_BYTES = 20 * 1024 * 1024;
 
 export type PapierkramRecord = z.infer<typeof recordSchema>;
 
@@ -55,6 +57,33 @@ export function papierkramDomain(value: string): string | null {
 
 function idSegment(id: number): string {
   return String(idSchema.parse(id));
+}
+
+async function pdfBytes(response: Response, id: number, path: string): Promise<Uint8Array> {
+  if (response.status !== 200 || response.headers.has("content-range")) {
+    void response.body?.cancel().catch(() => undefined);
+    throw new PapierkramApiError(`Papierkram liefert für Beleg ${id} kein vollständiges PDF.`, response.status, path);
+  }
+  const tooLarge = () => new PapierkramApiError(`Das Papierkram-PDF für Beleg ${id} ist größer als 20 MB.`, response.status, path);
+  if (Number(response.headers.get("content-length")) > MAX_PDF_BYTES) {
+    void response.body?.cancel().catch(() => undefined);
+    throw tooLarge();
+  }
+  let size = 0;
+  const limited = response.body?.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, output) {
+        size += chunk.byteLength;
+        if (size > MAX_PDF_BYTES) throw tooLarge();
+        output.enqueue(chunk);
+      },
+    }),
+  );
+  const bytes = new Uint8Array(await new Response(limited).arrayBuffer());
+  if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
+    throw new PapierkramApiError(`Papierkram liefert für Beleg ${id} kein PDF.`, response.status, path);
+  }
+  return bytes;
 }
 
 export function createPapierkramClient(options: PapierkramClientOptions) {
@@ -136,10 +165,7 @@ export function createPapierkramClient(options: PapierkramClientOptions) {
   async function pdf(resource: PdfResource, id: number) {
     const path = `${resources[resource]}/${idSegment(id)}/pdf`;
     const response = await request(path, "application/pdf");
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
-      throw new PapierkramApiError(`Papierkram liefert für Beleg ${id} kein PDF.`, response.status, path);
-    }
+    const bytes = await pdfBytes(response, id, path);
     return { bytes, mimeType: "application/pdf", filename: parseContentDispositionFilename(response.headers.get("content-disposition") ?? "") };
   }
 

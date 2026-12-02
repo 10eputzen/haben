@@ -208,6 +208,24 @@ describe.skipIf(!testDatabaseUrl)("Papierkram-Umzug: Zugang, Kontakte und Rechnu
     expect(changed.mock.calls.some(([url]) => String(url).endsWith("/41/pdf"))).toBe(false);
   });
 
+  it.each([
+    [200, { "content-length": String(20 * 1024 * 1024 + 1) }, "größer als 20 MB"],
+    [206, { "content-range": "bytes 0-7/20" }, "kein vollständiges PDF"],
+  ] as const)("archiviert Rechnung und offenen Dateistand bei nicht verwendbarem PDF (HTTP %s)", async (status, headers, message) => {
+    const apiFetch = mockPapierkram();
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) =>
+      String(input).endsWith("/41/pdf") ? new Response("%PDF-1.4", { status, headers }) : apiFetch(input, init),
+    );
+    await papierkram.savePapierkramKey(ACTOR, login, fetch);
+    await papierkram.startPapierkramImport(ACTOR, { wait: true, fetch });
+    const [beleg] = await sql`select id from lexoffice_vouchers where source='papierkram' and number='RE-PK-1'`;
+    expect(await sql`select role from lexoffice_voucher_files where voucher_id=${beleg!.id}`).toEqual([]);
+    expect(await sql`select state, message from legacy_file_states where voucher_id=${beleg!.id}`).toEqual([
+      { state: "abruf_fehlgeschlagen", message: expect.stringContaining(message) },
+    ]);
+    expect(await papierkram.latestPapierkramImport()).toMatchObject({ status: "fertig", progress: { imported: 1, files: 0 } });
+  });
+
   it("ergänzt Papierkram-Originalanhänge ohne Änderung des Belegs und hält die gesonderte Prüfung fest", async () => {
     const fetch = mockPapierkram(false, "RE-PK-1", true);
     await papierkram.savePapierkramKey(ACTOR, login, fetch);

@@ -77,7 +77,6 @@ export async function importPapierkramEstimates(
 async function estimatePdf(client: PapierkramClient, id: number, number: string): Promise<LegacyOriginalFile[]> {
   try {
     const pdf = await client.pdf("estimates", id);
-    if (pdf.bytes.byteLength > 20 * 1024 * 1024) return [];
     return [
       {
         ...pdf,

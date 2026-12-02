@@ -69,7 +69,7 @@ async function fetchVoucherPdf(client: PapierkramClient, resource: Resource, raw
     return { file, reason: null };
   } catch (error) {
     // Ein nicht lieferbares PDF bleibt nachladbar. Netzwerk-, Anmelde- und Kontingentfehler sollen den Lauf pausieren.
-    if (!(error instanceof PapierkramApiError) || ![200, 404].includes(error.status)) throw error;
+    if (!(error instanceof PapierkramApiError) || (error.status !== 404 && (error.status < 200 || error.status >= 300))) throw error;
     return { file: null, reason: error.message };
   }
 }

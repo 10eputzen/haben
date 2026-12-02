@@ -113,4 +113,57 @@ describe("Papierkram-API (lesender Abruf)", () => {
     await expect(client.detail("invoices", 42)).rejects.toThrow("Beleg 42");
     await expect(client.pdf("invoices", 42)).rejects.toThrow("kein PDF");
   });
+
+  it("bricht ein angekündigt zu großes Original-PDF ab", async () => {
+    const body = new Response("%PDF-1.4", { headers: { "content-length": String(20 * 1024 * 1024 + 1) } });
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(body);
+    const client = createPapierkramClient({ domain, apiKey, fetch });
+    await expect(client.pdf("invoices", 42)).rejects.toThrow("20 MB");
+  });
+
+  it("stoppt ein Original-PDF ohne Längenangabe am Größenlimit", async () => {
+    const cancel = vi.fn();
+    const block = new Uint8Array(1024 * 1024);
+    block.set(new TextEncoder().encode("%PDF-1.4"));
+    let read = 0;
+    const body = new Response(
+      new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (read++ === 24) controller.close();
+          else controller.enqueue(block);
+        },
+        cancel,
+      }),
+    );
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(body);
+    const client = createPapierkramClient({ domain, apiKey, fetch });
+    const outcome = await client.pdf("estimates", 42).then(
+      () => "PDF geladen",
+      (error: Error) => error.message,
+    );
+    expect(outcome).toContain("20 MB");
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(read).toBeLessThan(24);
+  });
+
+  it("behandelt eine Teillieferung nicht als Original-PDF", async () => {
+    const body = new Response("%PDF-1.4", { status: 206, headers: { "content-range": "bytes 0-7/20" } });
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(body);
+    const client = createPapierkramClient({ domain, apiKey, fetch });
+    await expect(client.pdf("vouchers", 42)).rejects.toThrow("vollständiges PDF");
+  });
+
+  it("meldet den fehlenden Originalstand auch wenn das Abbrechen der Teillieferung fehlschlägt", async () => {
+    const body = new Response(
+      new ReadableStream<Uint8Array>({
+        cancel() {
+          throw new Error("Verbindung beendet");
+        },
+      }),
+      { status: 206 },
+    );
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(body);
+    const client = createPapierkramClient({ domain, apiKey, fetch });
+    await expect(client.pdf("vouchers", 42)).rejects.toMatchObject({ status: 206, message: expect.stringContaining("vollständiges PDF") });
+  });
 });
