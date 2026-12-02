@@ -11,6 +11,23 @@ const atPlace = (country: string, postalCode?: string): OutgoingTaxDetails => ({
 });
 
 describe("Ausdrücklich erfasster tatsächlicher Leistungsort im Sondergebiet", () => {
+  it("akzeptiert ausdrücklich angegebenes Helgoland ohne erkannte PLZ bei Ausfuhr und Drittland", () => {
+    const facts = { rates: [0], sellerUstId: "DE123456789", buyerCountry: "DE", buyerPostalCode: "", buyerVatTerritory: "helgoland" as const };
+    expect(treatmentIssues("ausfuhr", facts)).toEqual([]);
+    expect(treatmentIssues("drittland", facts)).toEqual([]);
+    expect(treatmentIssues("ausfuhr", { ...facts, buyerVatTerritory: undefined })).not.toEqual([]);
+  });
+
+  it("verwendet den bestätigten italienischen Luganer See ohne PLZ als tatsächlichen Drittlandsort", () => {
+    const foreignPlace = { country: "IT", noForeignVat: true, vatTerritory: "luganer-see" as const };
+    const details = { ...atPlace("IT"), foreignPlace };
+    const facts = { rates: [0], buyerCountry: "DE", buyerPostalCode: "10115", foreignPlace };
+    expect(treatmentIssues("drittland", facts)).toEqual([]);
+    expect(outgoingTaxIssues("drittland", details, false)).toEqual([]);
+    expect(outgoingTaxIssues("reverse_charge", details, false)).not.toEqual([]);
+    expect(outgoingTaxIssues("drittland", { ...details, foreignPlace: { ...foreignPlace, noForeignVat: false } }, false)).not.toEqual([]);
+  });
+
   it("verlangt auch bei Regelbesteuerung die Bestätigung der geänderten Sondergebiets-PLZ", () => {
     const details = atPlace("ES", "38002");
     details.foreignPlace!.noForeignVat = false;
