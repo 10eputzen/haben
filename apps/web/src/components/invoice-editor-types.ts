@@ -111,7 +111,6 @@ export type InvoiceEditorProps = {
   /** Für die Fälligkeit: Feiertage im Bundesland */
   bundesland: Bundesland | null;
   kleinunternehmer: boolean;
-  kapitalgesellschaft?: boolean;
   kostenstellen?: readonly KostenstellenWahlwert[];
   /** Artikelkatalog zum Einfügen von Positionen */
   articles?: ArticleOption[];

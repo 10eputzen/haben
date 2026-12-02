@@ -9,7 +9,6 @@ import {
   type Kontenrahmen,
   type PostingLine,
 } from "@haben/core";
-import { splitEntry } from "@haben/import";
 import { and, eq } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { type openBooks, post, reverseLinesIn } from "../buchhaltung/index.ts";
@@ -18,6 +17,7 @@ import { InvoiceError } from "./invoice-error.ts";
 import { normalReplacementId } from "./invoice-replacement.ts";
 import { invoicePostingMode, invoiceVatDate } from "./invoice-tax.ts";
 import type { Invoice } from "./invoices.ts";
+import { pruefeKostenstellenDatev } from "./rechnungs-kostenstellen.ts";
 
 /** Die Rechnung dokumentiert dieselbe Leistung. Nur die bereits gebuchten Zeilen ihres Papierstornos ausgleichen. */
 async function restorePaperCancellation(tx: Tx, books: Awaited<ReturnType<typeof openBooks>>, replacementId: string, replacedId: string, description: string) {
@@ -84,18 +84,13 @@ export async function postInvoice(
               : invoicePosting(totals, company.kontenrahmen, versteuerung, invoice.taxTreatment, assetDisposal, positionen, waehrung),
           },
         ];
+  if (bookings === null) return; // Normalrechnung einer GmbH/UG: withAdvanceVatChange hat die Bilanzbuchung übernommen.
   if (positionen && bookings.length === 0) {
     throw new InvoiceError("Diese Rechnung erzeugt keine Erlösbuchung mit Kostenstellen. Die Zuordnung kann noch nicht festgeschrieben werden.");
   }
   for (const { date, lines } of bookings) {
     if (!lines.length) continue;
-    if (lines.some((line) => line.kost1 || line.kost2)) {
-      try {
-        splitEntry({ date, description, lines, voucher: "", locked: false }, company.kontenrahmen);
-      } catch (error) {
-        throw new InvoiceError(error instanceof Error ? error.message : "Die Erlösaufteilung lässt sich nicht nach DATEV exportieren.");
-      }
-    }
+    pruefeKostenstellenDatev(date, description, lines, company.kontenrahmen);
     await post(tx, company, { date, description, sourceType: "invoice", sourceId: invoice.id, lines });
   }
 }

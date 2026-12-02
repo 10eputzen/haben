@@ -91,6 +91,23 @@ test("Einrichtung als GmbH mit SKR04", async () => {
   await expect(page.getByRole("heading", { name: /Einkommensteuererklärung/ })).toHaveCount(0);
 });
 
+test("Kostenstelle bei einer GmbH-Rechnung mit Leistungsdatum wählen (#313)", async () => {
+  await go("/einstellungen?bereich=konten");
+  const form = page.getByRole("form", { name: "Neue Kostenstelle" });
+  await form.getByLabel("Kennung").fill("PROJEKT_313");
+  await form.getByLabel("Name", { exact: true }).fill("Einrichtung");
+  await form.getByRole("button", { name: "Kostenstelle anlegen" }).click();
+  await expect(page.getByText("KOST1 · PROJEKT_313", { exact: true })).toBeVisible();
+
+  await go("/rechnungen/neu");
+  const kostenstelle = page.getByLabel("KOST1 · Position 1");
+  await expect(kostenstelle).toBeVisible();
+  await page.getByLabel("Leistung von").fill(currentDay());
+  await expect(kostenstelle).toBeVisible();
+  await kostenstelle.selectOption({ label: "PROJEKT_313 · Einrichtung" });
+  await expect(kostenstelle.locator("option:checked")).toHaveText("PROJEKT_313 · Einrichtung");
+});
+
 test("Manuelle Buchung: Konten nach Namen suchen, auswählen und leeren", async () => {
   await go("/buchungen/neu");
   await kontensuchePruefen(page);

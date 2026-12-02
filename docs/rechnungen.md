@@ -112,9 +112,9 @@ Die Einheiten gehen mit ihren UN/ECE-Codes ins XML (`HUR`, `DAY`, `MON`, `H87`, 
 
 Nach dem [Anlegen der Kostenstellen](buchhaltung.md#kostenstellen) kannst du beim Entwurf einer normalen Rechnung je Position **KOST1** und **KOST2** wählen. Die Auswahl bleibt optional. Haben verteilt die Nettoerlöse je Steuersatz auf die gewählten Kennungen im Journal und im DATEV-Buchungsstapel. Kostenstellen sind interne Angaben und bleiben aus PDF und E-Rechnung heraus.
 
-Korrektur, Storno und Rechnungsaustausch übernehmen die ursprüngliche Zuordnung. Skonto und Forderungsausfälle folgen den verbleibenden Erlösanteilen je Kostenstelle. Lassen sich diese nach einer Korrektur keinem Projekt eindeutig zuordnen, bleibt der Abzug für den betroffenen Steuersatz ohne Kostenstelle.
+Korrektur, Storno und Rechnungsaustausch übernehmen die ursprüngliche Zuordnung. Bei [Rechnungen einer GmbH oder UG mit Erlösabgrenzung](#vorauszahlung-auf-normale-rechnungen) stehen die Kostenstellen an der Erlösbuchung zum Leistungstag. Ein Zahlungseingang vor der Leistung erscheint zunächst als erhaltene Anzahlung ohne Kostenstelle.
 
-Die Auswahl steht für Abschlags- und Schlussrechnungen sowie für normale Inlandsrechnungen von GmbH und UG mit Leistungsdatum im Anzahlungsverfahren noch aus.
+Skonto und Forderungsausfälle folgen bei Rechnungen ohne Erlösabgrenzung den verbleibenden Erlösanteilen je Kostenstelle. Lassen sich diese nach einer Korrektur keinem Projekt eindeutig zuordnen, bleibt der Abzug für den betroffenen Steuersatz ohne Kostenstelle. Bei Rechnungen mit Erlösabgrenzung werden Skonto und Forderungsausfälle derzeit ohne Kostenstelle gebucht. Die Auswahl an Abschlags- und Schlussrechnungen steht noch aus.
 
 ### Überschriften, Zwischensummen und Paketpreise
 

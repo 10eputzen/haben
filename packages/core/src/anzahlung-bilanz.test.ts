@@ -53,6 +53,23 @@ describe("Differenz zweier Anzahlungspläne", () => {
     ]);
     expect(advanceBalanceDifference(before, before)).toEqual([]);
   });
+
+  it("bucht eine geänderte Kostenstelle auch bei unverändertem Kontosaldo um", () => {
+    const date = "2026-12-01";
+    const revenue = side("8400", 2_500, false, null);
+    const before = [{ date, lines: [{ ...revenue, kost1: "A", kost2: "1" }] }];
+    const after = [{ date, lines: [{ ...revenue, kost1: "A", kost2: "2" }] }];
+    expect(advanceBalanceDifference(before, after)).toEqual([
+      {
+        date,
+        lines: [
+          { ...side("8400", 2_500, true, null), kost1: "A", kost2: "1" },
+          { ...revenue, kost1: "A", kost2: "2" },
+        ],
+      },
+    ]);
+    expect(advanceBalanceDifference(after, after)).toEqual([]);
+  });
 });
 
 describe("Anzahlungsanforderung ohne Zahlung", () => {
@@ -60,6 +77,40 @@ describe("Anzahlungsanforderung ohne Zahlung", () => {
     expect(advanceBalancePlan(total, [], "SKR03")).toEqual([]);
     expect(advanceBalancePlan(total, [{ date: "2026-12-01", correction: negative(total) }], "SKR04")).toEqual([]);
   });
+});
+
+it("ordnet erst den realisierten Erlös und seine Entgeltkorrektur den Positionskostenstellen zu", () => {
+  const plan = advanceBalancePlan(
+    total,
+    [
+      { date: "2026-12-01", paid: [{ rate: 1900, base: 5_000, tax: 950 }] },
+      { date: "2027-01-15", performance: 1 },
+      {
+        date: "2027-02-01",
+        correction: [{ rate: 1900, base: -1_000, tax: -190 }],
+        correctionPositions: [{ taxRate: 1900, net: -1_000, kost2: "B" }],
+      },
+    ],
+    "SKR03",
+    "regulaer",
+    false,
+    [
+      { taxRate: 1900, net: 6_000, kost1: "A" },
+      { taxRate: 1900, net: 4_000, kost2: "B" },
+    ],
+  );
+  expect(plan.map(({ date, lines }) => ({ date, lines: lines.filter(({ kost1, kost2 }) => kost1 || kost2) }))).toEqual([
+    { date: "2026-12-01", lines: [] },
+    {
+      date: "2027-01-15",
+      lines: expect.arrayContaining([
+        { ...side("8400", 6_000, false, null), kost1: "A", kost2: null },
+        { ...side("8400", 4_000, false, null), kost1: null, kost2: "B" },
+      ]),
+    },
+    { date: "2027-02-01", lines: [{ ...side("8400", 1_000, true, null), kost1: null, kost2: "B" }] },
+  ]);
+  expect(balances(plan.flatMap(({ lines }) => lines))).toEqual({ "1400": 10_710, "1766": -1_710, "8400": -9_000 });
 });
 
 describe.each([

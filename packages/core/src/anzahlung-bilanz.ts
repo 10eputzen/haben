@@ -1,6 +1,7 @@
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import type { AdvanceVatEvent } from "./anzahlung-steuer.ts";
 import { totalsFromTaxes } from "./invoice.ts";
+import type { InvoiceRevenuePosition } from "./invoice-revenue.ts";
 import { ACCOUNTS, invoicePosting, invoiceWriteOffPosting, revenueTaxCode, side, type Kontenrahmen, type PostingLine, type TaxShare } from "./posting.ts";
 import type { TaxTreatment } from "./treatment.ts";
 import type { Cents } from "./money.ts";
@@ -61,6 +62,8 @@ export function advancePaymentDateProblem(
 export interface AdvanceBalanceEvent extends AdvanceVatEvent {
   /** Bei writtenOff erforderlich: Das normale Ausbuchungskonto wird bis zur Leistung neutralisiert. */
   kind?: "skonto" | "forderungsausfall";
+  /** Festgeschriebene Positionen der zugehörigen Entgeltkorrektur. */
+  correctionPositions?: readonly InvoiceRevenuePosition[];
 }
 
 export interface AdvanceBalanceChange {
@@ -88,7 +91,7 @@ export function advanceReportingPosting(shares: readonly TaxShare[], frame: Kont
 
 /** Datierte Differenz zweier eigener Abgrenzungspläne, ohne Rücklesen des Journals. */
 export function advanceBalanceDifference(before: readonly AdvanceBalanceChange[], after: readonly AdvanceBalanceChange[]): AdvanceBalanceChange[] {
-  const days = new Map<string, Map<string, number>>();
+  const days = new Map<string, Map<string, { account: string; kost1: string | null; kost2: string | null; amount: number }>>();
   for (const [changes, sign] of [
     [before, -1],
     [after, 1],
@@ -99,7 +102,12 @@ export function advanceBalanceDifference(before: readonly AdvanceBalanceChange[]
         accounts = new Map();
         days.set(date, accounts);
       }
-      for (const line of lines) accounts.set(line.account, (accounts.get(line.account) ?? 0) + sign * (line.debit - line.credit));
+      for (const line of lines) {
+        const { account, kost1 = null, kost2 = null } = line;
+        const key = JSON.stringify([account, kost1, kost2]);
+        const amount = (accounts.get(key)?.amount ?? 0) + sign * (line.debit - line.credit);
+        accounts.set(key, { account, kost1, kost2, amount });
+      }
     }
   }
   return [...days]
@@ -108,8 +116,11 @@ export function advanceBalanceDifference(before: readonly AdvanceBalanceChange[]
       date,
       lines: [...accounts]
         .sort(([a], [b]) => a.localeCompare(b))
-        .filter(([, amount]) => amount !== 0)
-        .map(([account, amount]) => side(account, amount, true, null)),
+        .filter(([, { amount }]) => amount !== 0)
+        .map(([, { account, kost1, kost2, amount }]) => ({
+          ...side(account, amount, true, null),
+          ...(kost1 !== null || kost2 !== null ? { kost1, kost2 } : {}),
+        })),
     }))
     .filter((change) => change.lines.length);
 }
@@ -128,6 +139,7 @@ export function advanceBalancePlan(
   kontenrahmen: Kontenrahmen,
   treatment: TaxTreatment = "regulaer",
   assetDisposal = false,
+  positions?: readonly InvoiceRevenuePosition[],
 ): AdvanceBalanceChange[] {
   const accounts = ACCOUNTS[kontenrahmen];
   const revenueAccounts = new Set<string>([
@@ -139,7 +151,7 @@ export function advanceBalancePlan(
   const byDate = new Map<string, AdvanceBalanceEvent[]>();
   for (const event of events) byDate.set(event.date, [...(byDate.get(event.date) ?? []), event]);
   const paid: TaxShare[] = [];
-  const amount = [...total];
+  const amounts = [{ shares: total, positions }];
   const writtenOff: { kind: "skonto" | "forderungsausfall"; shares: TaxShare[] }[] = [];
   let performed = false;
   let previous: PostingLine[] = [];
@@ -147,7 +159,7 @@ export function advanceBalancePlan(
   for (const [date, day] of [...byDate].sort(([a], [b]) => a.localeCompare(b))) {
     for (const event of day) {
       paid.push(...(event.paid ?? []));
-      amount.push(...(event.correction ?? []));
+      if (event.correction?.length) amounts.push({ shares: event.correction, positions: event.correctionPositions });
       performed ||= event.performance === 1;
       if (event.writtenOff?.length) {
         if (event.kind !== "skonto" && event.kind !== "forderungsausfall")
@@ -155,8 +167,13 @@ export function advanceBalancePlan(
         writtenOff.push({ kind: event.kind, shares: event.writtenOff });
       }
     }
-    const target = invoicePosting(totalsFromTaxes(performed ? amount : paid), kontenrahmen, "ist", treatment, assetDisposal).map((line) =>
-      side(!performed && revenueAccounts.has(line.account) ? accounts.erhalteneAnzahlungen : line.account, line.debit - line.credit, true, null),
+    const target = (performed ? amounts : [{ shares: paid, positions: undefined }]).flatMap(({ shares, positions }) =>
+      invoicePosting(totalsFromTaxes([...shares]), kontenrahmen, "ist", treatment, assetDisposal, positions).map(
+        ({ account, debit, credit, kost1, kost2 }) => ({
+          ...side(!performed && revenueAccounts.has(account) ? accounts.erhalteneAnzahlungen : account, debit - credit, true, null),
+          ...(kost1 || kost2 ? { kost1, kost2 } : {}),
+        }),
+      ),
     );
     if (!performed) {
       for (const { kind, shares } of writtenOff) {

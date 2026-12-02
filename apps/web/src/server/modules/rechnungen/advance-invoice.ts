@@ -58,7 +58,7 @@ export async function advanceInvoicePosting(
     const [company] = await tx.select({ rechtsform: schema.company.rechtsform }).from(schema.company).where(eq(schema.company.id, 1));
     // GmbH/UG: Der Plan ersetzt die gesamte Normalbuchung. EÜR: bestehende Netto-/Zahlungsanteile behalten,
     // nur die Steuerfälligkeit übernimmt derselbe Plan (§ 11 EStG, § 13 UStG).
-    if (isKapitalgesellschaft(company!.rechtsform)) return [];
+    if (isKapitalgesellschaft(company!.rechtsform)) return null;
     return [{ date: await invoiceVatDate(invoice, tx), lines: invoicePosting(totals, frame, "ist", invoice.taxTreatment, assetDisposal, positionen) }];
   }
   if (original.advanceType === "anzahlung" || invoice.replacesInvoiceId || (invoice.kind === "storno" && original.variant === "schluss")) return [];

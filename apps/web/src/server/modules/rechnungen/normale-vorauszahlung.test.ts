@@ -63,7 +63,7 @@ describe.skipIf(!testDatabaseUrl)("Vorauszahlung auf normale EUR-Inlandsrechnung
     ).id;
   });
 
-  async function invoice(serviceFrom = "2026-01-20", serviceTo: string | null = null, issueDate = "2026-01-20") {
+  async function invoice(serviceFrom = "2026-01-20", serviceTo: string | null = null, issueDate = "2026-01-20", kost2Id?: string) {
     const draft = await invoices.createDraft(actor, {
       contactId,
       issueDate,
@@ -72,7 +72,7 @@ describe.skipIf(!testDatabaseUrl)("Vorauszahlung auf normale EUR-Inlandsrechnung
       paymentTermDays: 14,
       format: "zugferd",
       note: "Vereinbarte vollständige Softwareeinrichtung am angegebenen Leistungstag",
-      lines: [{ description: "Softwareeinrichtung", quantity: 1000, unit: "Psch.", unitPrice: 70_000, taxRate: 1900 }],
+      lines: [{ description: "Softwareeinrichtung", quantity: 1000, unit: "Psch.", unitPrice: 70_000, taxRate: 1900, kost2Id }],
     });
     return invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
   }
@@ -105,6 +105,55 @@ describe.skipIf(!testDatabaseUrl)("Vorauszahlung auf normale EUR-Inlandsrechnung
     expect.soft(figures, `USt ${year}-${month}`).toMatchObject({ kz81: base, tax81: amount });
     expect.soft((await reports.vatAbgleich({ year, month })).zeilen.filter((row) => row.journal !== row.quelle)).toEqual([]);
   }
+
+  it("übernimmt KOST1 und KOST2 erst bei der Leistung und gibt sie an DATEV weiter", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    await leeren(sql)`truncate cost_centers cascade`;
+    await sql`update company set datev_berater_nr = '12345', datev_mandant_nr = '10001'`;
+    const kost1Id = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT_A", name: "Projekt A" });
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code: "PROJEKT_B", name: "Projekt B" });
+    const draft = await invoices.createDraft(actor, {
+      contactId,
+      issueDate: "2025-12-01",
+      serviceFrom: "2026-01-20",
+      serviceTo: null,
+      paymentTermDays: 14,
+      format: "zugferd",
+      note: "Vereinbarte vollständige Softwareeinrichtung am angegebenen Leistungstag",
+      lines: [
+        { description: "Einrichtung A", quantity: 1000, unit: "Psch.", unitPrice: 6_000, taxRate: 1900, kost1Id },
+        { description: "Einrichtung B", quantity: 1000, unit: "Psch.", unitPrice: 4_000, taxRate: 1900, kost2Id },
+      ],
+    });
+    const finalized = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    await pay(finalized.id, "bar", "2025-12-17", 5_950);
+    expect(
+      await sql`select e.date::text, l.account, l.credit, l.kost1, l.kost2 from journal_entries e join journal_lines l on l.entry_id = e.id
+      where l.kost1 is not null or l.kost2 is not null order by l.credit desc`,
+    ).toEqual([
+      { date: "2026-01-20", account: "8400", credit: 6_000, kost1: "PROJEKT_A", kost2: null },
+      { date: "2026-01-20", account: "8400", credit: 4_000, kost1: null, kost2: "PROJEKT_B" },
+    ]);
+    const { bytes } = await reports.datevExport(2026);
+    const bookings = parseDatevBuchungsstapel(bytes).bookings;
+    expect(bookings).toEqual(
+      expect.arrayContaining([expect.objectContaining({ costCenter1: "PROJEKT_A" }), expect.objectContaining({ costCenter2: "PROJEKT_B" })]),
+    );
+    await tax(2025, 12, 5_000, 950);
+    await tax(2026, 1, 5_000, 950);
+
+    await setCostCenterArchived(actor, kost1Id, true);
+    await invoices.cancelInvoice(actor, finalized.id, "2025-12-20");
+    expect(
+      await sql`select e.date::text, l.debit, l.kost1, l.kost2 from journal_entries e join journal_lines l on l.entry_id = e.id
+      where l.debit > 0 and (l.kost1 is not null or l.kost2 is not null) order by l.debit desc`,
+    ).toEqual([
+      { date: "2026-01-20", debit: 6_000, kost1: "PROJEKT_A", kost2: null },
+      { date: "2026-01-20", debit: 4_000, kost1: null, kost2: "PROJEKT_B" },
+    ]);
+    await tax(2025, 12, 5_000, 950);
+    await tax(2026, 1, 0, 0);
+  });
 
   const cases = [
     { form: "gmbh", frame: "SKR03", mode: "soll", via: "bank", paid: 83_300 },
@@ -291,10 +340,16 @@ describe.skipIf(!testDatabaseUrl)("Vorauszahlung auf normale EUR-Inlandsrechnung
   }, 15_000);
 
   it("eine datierte Entgeltkorrektur nach Leistung hält vereinnahmte Umsatzsteuer bis zur Rückgewähr", async () => {
-    const finalized = await invoice();
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code: "KORREKTUR", name: "Projekt für die Korrektur" });
+    const finalized = await invoice("2026-01-20", null, "2026-01-20", kost2Id);
     await pay(finalized.id, "bank", "2025-12-13", 11_900);
     const draft = await invoices.createCorrection(actor, finalized.id, "2026-01-25");
     const correction = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    expect(
+      await sql`select e.date::text, l.debit from journal_entries e join journal_lines l on l.entry_id = e.id
+      where l.account = '8400' and l.kost2 = 'KORREKTUR' and l.debit > 0`,
+    ).toEqual([{ date: "2026-01-25", debit: 70_000 }]);
     await tax(2025, 12, 10_000, 1_900);
     await tax(2026, 1, 0, 0);
     expect.soft((await reports.openPositions("2026-01-31")).advanceRefunds).toMatchObject([{ open: -11_900 }]);

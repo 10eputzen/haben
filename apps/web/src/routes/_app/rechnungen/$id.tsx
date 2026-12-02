@@ -46,7 +46,6 @@ function InvoicePage() {
           replaces={data.replaces}
           bundesland={data.bundesland}
           kleinunternehmer={data.kleinunternehmer}
-          kapitalgesellschaft={data.kapitalgesellschaft}
           kostenstellen={data.kostenstellen}
           companySkonto={data.companySkonto}
           mandates={data.mandates}

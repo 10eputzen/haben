@@ -1,6 +1,8 @@
-import { invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition, type InvoiceTotals } from "@haben/core";
-import { and, asc, eq, isNotNull, or } from "drizzle-orm";
-import { schema, type Tx } from "../../db/index.ts";
+import { invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition, type InvoiceTotals, type Kontenrahmen, type PostingLine } from "@haben/core";
+import { splitEntry } from "@haben/import";
+import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { schema, type Db, type Tx } from "../../db/index.ts";
 import { prepareCostCenterCodes, type CostCenterAssignment } from "../kostenstellen/index.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
@@ -30,6 +32,36 @@ export async function hatRechnungskostenstellen(tx: Tx, rechnungId: string): Pro
     .where(and(eq(zeilen.invoiceId, rechnungId), or(isNotNull(zeilen.kost1Id), isNotNull(zeilen.kost2Id))))
     .limit(1);
   return Boolean(zuordnung);
+}
+
+/** Die Bilanzabgrenzung liest nur festgeschriebene Positionen und unveränderliche Kennungen, auch für archivierte Kostenstellen. */
+export async function gebuchteErloesPositionen(q: Db | Tx, invoiceIds: string[]): Promise<Map<string, InvoiceRevenuePosition[]>> {
+  const zeilen = schema.invoiceLines;
+  const kost1 = alias(schema.costCenters, "kost1");
+  const kost2 = alias(schema.costCenters, "kost2");
+  const rows = await q
+    .select({ invoiceId: zeilen.invoiceId, net: zeilen.net, taxRate: zeilen.taxRate, kost1: kost1.code, kost2: kost2.code })
+    .from(zeilen)
+    .leftJoin(kost1, eq(kost1.id, zeilen.kost1Id))
+    .leftJoin(kost2, eq(kost2.id, zeilen.kost2Id))
+    .where(inArray(zeilen.invoiceId, invoiceIds))
+    .orderBy(asc(zeilen.position));
+  const grouped = new Map<string, InvoiceRevenuePosition[]>();
+  for (const { invoiceId, ...position } of rows) {
+    const positions = grouped.get(invoiceId);
+    if (positions) positions.push(position);
+    else grouped.set(invoiceId, [position]);
+  }
+  return grouped;
+}
+
+export function pruefeKostenstellenDatev(date: string, description: string, lines: PostingLine[], kontenrahmen: Kontenrahmen): void {
+  if (!lines.some((line) => line.kost1 || line.kost2)) return;
+  try {
+    splitEntry({ date, description, lines, voucher: "", locked: false }, kontenrahmen);
+  } catch (error) {
+    throw new InvoiceError(error instanceof Error ? error.message : "Die Erlösaufteilung lässt sich nicht nach DATEV exportieren.");
+  }
 }
 
 /** Beim reinen Austausch wird das ursprüngliche Journal wiederhergestellt. Die Erlöszuordnung bleibt gleich. */

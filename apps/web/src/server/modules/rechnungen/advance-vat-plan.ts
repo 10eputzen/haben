@@ -9,6 +9,7 @@ import {
   type AdvanceBalanceEvent,
   type AdvanceVatEvent,
   type AdvanceVatChange,
+  type InvoiceRevenuePosition,
   type TaxShare,
 } from "@haben/core";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -16,6 +17,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { invoiceTotalsById } from "./invoice-taxes.ts";
 import { invoiceTaxReader } from "./invoice-tax.ts";
 import { UserError } from "../../errors.ts";
+import { gebuchteErloesPositionen } from "./rechnungs-kostenstellen.ts";
 
 type Invoice = typeof schema.invoices.$inferSelect;
 
@@ -73,7 +75,12 @@ export async function paymentEvents(invoices: Invoice[], q: Db | Tx): Promise<Ad
  * Storno und Korrektur der Kette. Gekennzeichnete halten bereits vereinnahmte Steuer bis zur Rückzahlung; ein Storno
  * einer Korrektur ohne Kennzeichen nimmt nur deren Anspruch zurück, nicht die Minderung anderer Korrekturen.
  */
-export function correctionEvents(original: Invoice, invoices: Invoice[], totals: Map<string, { taxes: TaxShare[] }>): AdvanceVatEvent[] {
+export function correctionEvents(
+  original: Invoice,
+  invoices: Invoice[],
+  totals: Map<string, { taxes: TaxShare[] }>,
+  positionen?: ReadonlyMap<string, InvoiceRevenuePosition[]>,
+): AdvanceBalanceEvent[] {
   const byId = new Map(invoices.map((i) => [i.id, i]));
   return invoices
     .filter((invoice) => invoice.kind !== "rechnung" && !ausAltprogramm(invoice))
@@ -84,6 +91,7 @@ export function correctionEvents(original: Invoice, invoices: Invoice[], totals:
       return {
         date: invoice.issueDate,
         correction: taxes,
+        ...(positionen ? { correctionPositions: positionen.get(invoice.id) } : {}),
         ...(invoice.reductionRule === "rueckgewaehr" && claimOf === null ? { untilRefund: true } : {}),
         ...(claimOf ? { legacyClaim: { id: claimOf, shares: negate(taxes) } } : {}),
       };
@@ -205,11 +213,19 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
         balance: performed,
       }
     : await performanceEvents(original, q, taxes);
-  events.push(...correctionEvents(original, corrections, totals));
   const [company] = await q
     .select({ kontenrahmen: schema.company.kontenrahmen, rechtsform: schema.company.rechtsform })
     .from(schema.company)
     .where(eq(schema.company.id, 1));
+  const bilanz = original.advanceAccounting === "deferred" && isKapitalgesellschaft(company!.rechtsform);
+  const positionen =
+    normal && bilanz
+      ? await gebuchteErloesPositionen(
+          q,
+          invoices.map((i) => i.id),
+        )
+      : undefined;
+  events.push(...correctionEvents(original, corrections, totals, positionen));
   // Sonderumsätze verwenden denselben Plan, aber keine Zahlungsereignisse (§ 18b UStG).
   const special = original.advanceAccounting === "deferred" && ["reverse_charge", "ig_lieferung", "drittland"].includes(original.taxTreatment);
   const changes = advanceUsesPayments(original.taxTreatment)
@@ -226,16 +242,16 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
     invoiceIds: new Set(invoices.map((i) => i.id)),
     changes,
     postingChanges: special ? advanceVatDifference(normalWriteOffs, changes) : changes,
-    balanceChanges:
-      original.advanceAccounting === "deferred" && isKapitalgesellschaft(company!.rechtsform)
-        ? advanceBalancePlan(
-            total,
-            [...events, ...performance.balance],
-            company!.kontenrahmen,
-            original.taxTreatment,
-            original.taxDetails?.assetDisposal ?? false,
-          )
-        : [],
+    balanceChanges: bilanz
+      ? advanceBalancePlan(
+          total,
+          [...events, ...performance.balance],
+          company!.kontenrahmen,
+          original.taxTreatment,
+          original.taxDetails?.assetDisposal ?? false,
+          positionen?.get(original.id),
+        )
+      : [],
   };
 }
 

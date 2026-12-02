@@ -11,6 +11,7 @@ import { schema, type Tx } from "../../db/index.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
 import { loadAdvanceVatPlan, ausAltprogramm, refundOnly } from "./advance-vat-plan.ts";
 import { invoiceTaxReader } from "./invoice-tax.ts";
+import { pruefeKostenstellenDatev } from "./rechnungs-kostenstellen.ts";
 
 type Invoice = typeof schema.invoices.$inferSelect;
 
@@ -112,6 +113,7 @@ export async function withAdvanceVatChange<T>(tx: Tx, invoiceId: string | null, 
     const balanceDescription =
       kind === "rechnung" && variant === null && advanceType === null ? `Erlösabgrenzung Rechnung ${number}` : `Bilanzierung Anzahlung ${number}`;
     for (const { date, lines } of balanceChanges) {
+      pruefeKostenstellenDatev(date, balanceDescription, lines, books.kontenrahmen);
       await post(tx, books, {
         date,
         description: balanceDescription,
