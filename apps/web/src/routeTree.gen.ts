@@ -134,6 +134,7 @@ import { Route as ApiEntwurfRechnungIdRouteImport } from './routes/api/entwurf/r
 import { Route as ApiLohnAbrechnungIdRouteImport } from './routes/api/lohn/abrechnung.$id'
 import { Route as ApiRechnungIdDateiRouteImport } from './routes/api/rechnung/$id.$datei'
 import { Route as ApiSteuerbescheinigungIdNrRouteImport } from './routes/api/steuerbescheinigung/$id.$nr'
+import { Route as ApiVorschaubildArtIdRouteImport } from './routes/api/vorschaubild/$art.$id'
 import { Route as ApiLohnBescheinigungIdJahrRouteImport } from './routes/api/lohn/bescheinigung.$id.$jahr'
 import { Route as ApiLohnLohnkontoIdJahrFormatRouteImport } from './routes/api/lohn/lohnkonto.$id.$jahr.$format'
 
@@ -780,6 +781,11 @@ const ApiSteuerbescheinigungIdNrRoute =
     path: '/api/steuerbescheinigung/$id/$nr',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiVorschaubildArtIdRoute = ApiVorschaubildArtIdRouteImport.update({
+  id: '/api/vorschaubild/$art/$id',
+  path: '/api/vorschaubild/$art/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLohnBescheinigungIdJahrRoute =
   ApiLohnBescheinigungIdJahrRouteImport.update({
     id: '/api/lohn/bescheinigung/$id/$jahr',
@@ -915,6 +921,7 @@ export interface FileRoutesByFullPath {
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
+  '/api/vorschaubild/$art/$id': typeof ApiVorschaubildArtIdRoute
   '/lohn/anmeldung/': typeof AppLohnAnmeldungIndexRoute
   '/rechnungen/mahnwesen/': typeof AppRechnungenMahnwesenIndexRoute
   '/rechnungen/wiederkehrend/': typeof AppRechnungenWiederkehrendIndexRoute
@@ -1043,6 +1050,7 @@ export interface FileRoutesByTo {
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
+  '/api/vorschaubild/$art/$id': typeof ApiVorschaubildArtIdRoute
   '/lohn/anmeldung': typeof AppLohnAnmeldungIndexRoute
   '/rechnungen/mahnwesen': typeof AppRechnungenMahnwesenIndexRoute
   '/rechnungen/wiederkehrend': typeof AppRechnungenWiederkehrendIndexRoute
@@ -1173,6 +1181,7 @@ export interface FileRoutesById {
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
+  '/api/vorschaubild/$art/$id': typeof ApiVorschaubildArtIdRoute
   '/_app/lohn/anmeldung/': typeof AppLohnAnmeldungIndexRoute
   '/_app/rechnungen/mahnwesen/': typeof AppRechnungenMahnwesenIndexRoute
   '/_app/rechnungen/wiederkehrend/': typeof AppRechnungenWiederkehrendIndexRoute
@@ -1303,6 +1312,7 @@ export interface FileRouteTypes {
     | '/api/lohn/abrechnung/$id'
     | '/api/rechnung/$id/$datei'
     | '/api/steuerbescheinigung/$id/$nr'
+    | '/api/vorschaubild/$art/$id'
     | '/lohn/anmeldung/'
     | '/rechnungen/mahnwesen/'
     | '/rechnungen/wiederkehrend/'
@@ -1431,6 +1441,7 @@ export interface FileRouteTypes {
     | '/api/lohn/abrechnung/$id'
     | '/api/rechnung/$id/$datei'
     | '/api/steuerbescheinigung/$id/$nr'
+    | '/api/vorschaubild/$art/$id'
     | '/lohn/anmeldung'
     | '/rechnungen/mahnwesen'
     | '/rechnungen/wiederkehrend'
@@ -1560,6 +1571,7 @@ export interface FileRouteTypes {
     | '/api/lohn/abrechnung/$id'
     | '/api/rechnung/$id/$datei'
     | '/api/steuerbescheinigung/$id/$nr'
+    | '/api/vorschaubild/$art/$id'
     | '/_app/lohn/anmeldung/'
     | '/_app/rechnungen/mahnwesen/'
     | '/_app/rechnungen/wiederkehrend/'
@@ -1625,6 +1637,7 @@ export interface RootRouteChildren {
   ApiLohnAbrechnungIdRoute: typeof ApiLohnAbrechnungIdRoute
   ApiRechnungIdDateiRoute: typeof ApiRechnungIdDateiRoute
   ApiSteuerbescheinigungIdNrRoute: typeof ApiSteuerbescheinigungIdNrRoute
+  ApiVorschaubildArtIdRoute: typeof ApiVorschaubildArtIdRoute
   ApiLohnBescheinigungIdJahrRoute: typeof ApiLohnBescheinigungIdJahrRoute
   ApiLohnLohnkontoIdJahrFormatRoute: typeof ApiLohnLohnkontoIdJahrFormatRoute
 }
@@ -2506,6 +2519,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSteuerbescheinigungIdNrRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/vorschaubild/$art/$id': {
+      id: '/api/vorschaubild/$art/$id'
+      path: '/api/vorschaubild/$art/$id'
+      fullPath: '/api/vorschaubild/$art/$id'
+      preLoaderRoute: typeof ApiVorschaubildArtIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/lohn/bescheinigung/$id/$jahr': {
       id: '/api/lohn/bescheinigung/$id/$jahr'
       path: '/api/lohn/bescheinigung/$id/$jahr'
@@ -2741,6 +2761,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLohnAbrechnungIdRoute: ApiLohnAbrechnungIdRoute,
   ApiRechnungIdDateiRoute: ApiRechnungIdDateiRoute,
   ApiSteuerbescheinigungIdNrRoute: ApiSteuerbescheinigungIdNrRoute,
+  ApiVorschaubildArtIdRoute: ApiVorschaubildArtIdRoute,
   ApiLohnBescheinigungIdJahrRoute: ApiLohnBescheinigungIdJahrRoute,
   ApiLohnLohnkontoIdJahrFormatRoute: ApiLohnLohnkontoIdJahrFormatRoute,
 }

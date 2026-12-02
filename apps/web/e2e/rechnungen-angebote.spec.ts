@@ -1463,6 +1463,29 @@ test("PDF-Vorschau: ohne PDF-Anzeige im Browser eine Karte statt des leeren Rahm
   }
 });
 
+test("Vorschaufenster eines Stornos: keine Karte „Zahlungen“ mit dem Weg in den Bankabgleich, wie auf seiner Seite (#2253)", async () => {
+  await rechnungFestschreiben(page, {
+    customer: "Nordwerk Software GmbH · Hamburg",
+    date: currentDay(),
+    lines: [["Beratung für das Vorschaufenster", "1", "100,00"]],
+    gross: "119,00",
+  });
+  await page.getByRole("button", { name: "Stornieren", exact: true }).click();
+  await bestaetigen(page, "Stornieren");
+  const titel = page.getByRole("heading", { level: 1, name: /^Stornorechnung/ });
+  await expect(titel).toBeVisible();
+  const nummer = (await titel.textContent())!.trim().split(" ")[1]!;
+  await expect(page.getByRole("region", { name: "Zahlungen" })).toHaveCount(0);
+
+  await go("/rechnungen");
+  await page.getByRole("button", { name: `Vorschau von Nordwerk Software GmbH, ${nummer}` }).click();
+  const fenster = page.getByRole("dialog");
+  // Erst wenn der Steuersatz da ist, sind die Angaben geladen
+  await expect(fenster.getByRole("region", { name: "Rechnungsdaten" })).toContainText("19 %");
+  await expect(fenster.getByRole("region", { name: "Zahlungen" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+});
+
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
 });

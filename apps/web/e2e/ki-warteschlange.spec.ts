@@ -193,3 +193,21 @@ test("Markierte neu auslesen in der Reihenfolge der Liste; Anhalten wartet den l
   await expect(zeile("Lieferant 1")).toContainText("Zu prüfen");
   expect(anfragen).toEqual([3, 2, 1, 2, 3, 1]);
 });
+
+test("Das offene Fenster zeigt nach der Auslesung auch den Steuersatz des neuen Stands (#2253)", async () => {
+  await gehe(page, "/belege");
+  festhalten = true;
+  await page.locator("input[type=file][multiple]").setInputFiles([foto(4)]);
+  await expect(zeile("beleg-4.jpg")).toContainText("Wird ausgelesen");
+  await page.getByRole("button", { name: "Vorschau von beleg-4.jpg, beleg-4.jpg" }).click();
+  const angaben = page.getByRole("dialog").getByRole("region", { name: "Belegdaten" });
+  const steuersatz = angaben.locator("dt:text-is('Steuersatz') + dd");
+  await expect(steuersatz).toHaveText("–");
+
+  festhalten = false;
+  for (const freigeben of festgehalten.splice(0)) freigeben();
+  // Die Liste frischt sich auf, solange gelesen wird; Brutto kommt aus ihrer Zeile
+  await expect(angaben).toContainText("11,90");
+  await expect(steuersatz).toHaveText("19 %");
+  await page.keyboard.press("Escape");
+});

@@ -12,6 +12,16 @@ export const hasPdftotext = (() => {
   }
 })();
 
+/** Ob pdftoppm (poppler-utils, im Image enthalten) da ist; ohne fallen die Tests mit Seitenbildern aus */
+export const hasPdftoppm = (() => {
+  try {
+    execFileSync("pdftoppm", ["-v"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
 /** Kleinstes PDF mit Textschicht, je Eintrag eine Seite (Helvetica, Latin-1-Text); leere Einträge sind Seiten ohne Text */
 export function textPdf(pages: string[]): Uint8Array {
   const objects: string[] = [];
