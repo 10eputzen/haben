@@ -7,6 +7,8 @@ import { today } from "../src/server/today.ts";
 
 /** Das Konto aus der Einrichtung in app.spec.ts */
 export const USER = { name: "Max Mustermann", email: "max@example.com", password: "ein-sehr-langes-e2e-passwort" };
+/** Titel der Übersicht für USER: der Gruß nach Tageszeit mit Vornamen (lib/begruessung.ts) */
+export const UEBERSICHT_TITEL = /^(Guten Morgen, |Hallo, |Guten Abend, |Hallo, Nachteule )Max$/;
 
 /**
  * Die Sitzung von USER am Ende von app.spec.ts. Playwright leert test-results vor jedem Lauf; der Punkt

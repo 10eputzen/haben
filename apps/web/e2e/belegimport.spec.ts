@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
-import { currentDay } from "./daten.ts";
+import { currentDay, UEBERSICHT_TITEL } from "./daten.ts";
 import { einrichten, gehe, kontaktAnlegen, kundeWaehlen } from "./einrichtung.ts";
 
 /**
@@ -109,7 +109,7 @@ test("Kleinunternehmer-Ersteinrichtung: Übersicht ohne reguläre UStVA-Aufforde
           localStorage.setItem("haben-modus", value);
           document.documentElement.dataset.mode = value === "dunkel" ? "dark" : "light";
         }, modus);
-        await expect(page.getByRole("heading", { name: "Übersicht", exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: UEBERSICHT_TITEL, level: 1 })).toBeVisible();
         await expect(page.getByRole("link", { name: /^Voranmeldung / })).toHaveCount(0);
         await expect(page.getByText(/^Voranmeldung .* senden$/)).toHaveCount(0);
         await expect(page.getByText(/^USt-Zahllast /)).toHaveCount(0);

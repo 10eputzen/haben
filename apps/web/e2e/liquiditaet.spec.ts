@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { currentDay, SESSION } from "./daten.ts";
+import { currentDay, SESSION, UEBERSICHT_TITEL } from "./daten.ts";
 import { axeVerstoesse } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
 
@@ -132,7 +132,7 @@ test.describe("Mindestbestand", () => {
     await expect(karte.getByText("Mindestbestand entfernt.")).toBeVisible();
     await expect(page.locator(".chart .grenze")).toHaveCount(0);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Übersicht");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(UEBERSICHT_TITEL);
     await expect(page.getByText(/Kontostand unterschreitet Mindestbestand/)).toHaveCount(0);
   });
 

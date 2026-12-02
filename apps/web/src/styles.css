@@ -428,6 +428,15 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
   .page-head > .actions, .page-head > .stack > .actions { justify-content: flex-end; }
 }
 .page-head .eyebrow { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+/* Satz unter dem Gruß der Übersicht, am Desktop unter dem Kopf, am Handy darin (DESIGN.md, Seitenkopf). Nur eine
+   Fassung ist sichtbar; display: none nimmt die andere auch Screenreadern. */
+.begruessung { margin: 0; font-size: 14px; color: var(--muted); }
+.begruessung-fluss { margin-top: -12px; }
+.begruessung-kopf { display: none; margin-top: 4px; }
+@media (max-width: 720px) {
+  .begruessung-kopf { display: block; }
+  .begruessung-fluss { display: none; }
+}
 /* Überschrift einer Formularkarte (legend) mit einer Auskunft rechts, etwa „mit KI ausgelesen am 05.11.“; float, damit
    die legend wie ein Block in der Karte steht statt im Rahmen des fieldset */
 .card-legend { float: left; width: 100%; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; padding: 0; font-size: 16px; font-weight: 600; }

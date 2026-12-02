@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { SESSION } from "./daten.ts";
+import { SESSION, UEBERSICHT_TITEL } from "./daten.ts";
 import { HANDY } from "./kopfzeile.ts";
 import { abgearbeitet } from "./warten.ts";
 
@@ -28,7 +28,7 @@ async function anhalten(page: Page): Promise<() => Promise<void>> {
 test("Handy: nach dem Klick im Menü steht die Ladeansicht statt der alten Seite", async ({ page }) => {
   await page.setViewportSize(HANDY);
   await page.goto("/", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { name: "Übersicht", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: UEBERSICHT_TITEL, level: 1 })).toBeVisible();
 
   await page.getByRole("button", { name: "Menü" }).click();
   const weiter = await anhalten(page);
@@ -36,7 +36,7 @@ test("Handy: nach dem Klick im Menü steht die Ladeansicht statt der alten Seite
   await link.click();
 
   await expect(page.locator("#inhalt").getByRole("status")).toContainText("Seite wird geladen");
-  await expect(page.getByRole("heading", { name: "Übersicht", level: 1 })).toBeHidden();
+  await expect(page.getByRole("heading", { name: UEBERSICHT_TITEL, level: 1 })).toBeHidden();
   // Die Navigation markiert das Ziel schon, während die Seite lädt; der Link ist erst im wieder geöffneten Menü sichtbar
   await page.getByRole("button", { name: "Menü" }).click();
   await expect(link).toHaveAttribute("aria-current", "page");

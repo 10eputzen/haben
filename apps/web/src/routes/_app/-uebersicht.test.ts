@@ -19,7 +19,7 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({
     options,
     useLoaderData: () => state.data,
-    useRouteContext: () => ({ einrichtung: state.einrichtung }),
+    useRouteContext: () => ({ einrichtung: state.einrichtung, user: { name: "Max Mustermann", role: "inhaber" } }),
   }),
   // Die Seite nutzt den Router nur zum Neuladen nach dem Abhaken eines Bescheids
   useRouter: () => ({ invalidate: async () => undefined }),
@@ -224,6 +224,17 @@ describe("Übersicht: Aufbau", () => {
   beforeEach(() => {
     state.data = fixture();
     state.einrichtung = null;
+  });
+
+  it("grüßt im Titel mit dem Vornamen, der Satz steht im Kopf vor den Aktionen (Handy) und unter dem Kopf (Desktop)", () => {
+    const html = render();
+    expect(html).toMatch(/<h1>(Guten Morgen, |Hallo, |Guten Abend, |Hallo, Nachteule )Max<\/h1>/);
+    expect(html).not.toContain("<h1>Übersicht</h1>");
+    const kopf = html.indexOf('class="begruessung begruessung-kopf"');
+    const aktionen = html.indexOf('class="actions"');
+    expect(kopf).toBeGreaterThan(html.indexOf("</h1>"));
+    expect(kopf).toBeLessThan(aktionen);
+    expect(html.indexOf('class="begruessung begruessung-fluss"')).toBeGreaterThan(aktionen);
   });
 
   it("zeigt die drei dringendsten Aufgaben, den Rest unter „Weitere (n)“, und das vor den Kennzahlen", () => {

@@ -234,6 +234,8 @@ Der Eyebrow über dem Titel einer Seite in einer Menügruppe ist der Name dieser
 
 Ein Fachbegriff, der Orientierung gibt, steht nicht im Eyebrow, sondern in einem Satz unter dem Kopf (`<p className="muted small">`); eine längere Einleitung, die es auf einer Seite schon gibt, bleibt, und der Begriff steht dann in ihrem ersten Satz oder in einem eigenen davor.
 
+Der Titel der Übersicht ist ein Gruß nach Tageszeit mit Vornamen, darunter ein ermutigender Satz in `--muted` (`.begruessung`, `lib/begruessung.ts`). Am Desktop steht der Satz unter dem Kopf und scrollt mit, damit der stehende Kopf nicht höher wird; am Handy steht er im Kopf zwischen Gruß und Knöpfen, weil er sonst unter ihnen stünde. Er ermutigt nur, ohne Zahlen, Fristen oder Mahnungen: Was ansteht, sagt „Zu erledigen“. Im Tab und in der Navigation heißt die Seite „Übersicht“.
+
 Eine leere Liste, die man von Hand füllt, nennt kurz, was hier entsteht:
 
 - Hat der Seitenkopf einen Knopf zum Anlegen, steht derselbe Knopf noch einmal im Leerzustand, nur für den, der ihn im Kopf sieht, und nicht, wenn ein Filter (Rolle, Archiv, Suche) die Liste leert; Jahr und Monat zählen nicht als Filter.
