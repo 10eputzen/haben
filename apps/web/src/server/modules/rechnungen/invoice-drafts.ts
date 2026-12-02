@@ -243,17 +243,21 @@ export async function lockDraft(tx: Tx, id: string): Promise<Invoice> {
   return invoice;
 }
 
-export async function updateDraft(actor: string, id: string, proposed: DraftInput, { apiErsetztPositionen = false } = {}) {
+export async function updateDraft(actor: string, id: string, proposed: DraftInput, options: { apiPositionen?: "ersetzen" | "beibehalten" } = {}) {
   return withActor(actor, async (tx) => {
     const quoteIds = await lockQuotes(tx, await quotesTouching(tx, [id, proposed.replacesInvoiceId], [proposed.quoteId]));
     const draft = await lockDraft(tx, id);
-    if (apiErsetztPositionen && (await hatRechnungskostenstellen(tx, id))) {
+    if (options.apiPositionen === "ersetzen" && (await hatRechnungskostenstellen(tx, id))) {
       throw new InvoiceError("Die REST-API überträgt keine Kostenstellen. Bearbeite die Positionen dieses Entwurfs in Haben.");
     }
     const replacesInvoiceId = proposed.replacesInvoiceId === undefined ? draft.replacesInvoiceId : proposed.replacesInvoiceId;
     await assertQuotesLocked(tx, quoteIds, [id, replacesInvoiceId], [proposed.quoteId]);
     const quoteId = await lockDraftReferences(tx, { ...proposed, replacesInvoiceId }, id, draft.kind);
-    const input = { ...proposed, quoteId, replacesInvoiceId };
+    const positionen =
+      options.apiPositionen === "beibehalten"
+        ? await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, id)).orderBy(asc(schema.invoiceLines.position))
+        : undefined;
+    const input = { ...proposed, quoteId, replacesInvoiceId, lines: positionen?.filter((line) => !line.deductionOf).map(lineInputOf) ?? proposed.lines };
     // Nur ein neuer Kunde wird geprüft: ein Kontakt, der inzwischen kein Kunde mehr ist, bleibt an der Rechnung
     if (input.contactId !== draft.contactId) {
       const entriesProblem = await customerChangeProblem(tx, id, input.contactId);

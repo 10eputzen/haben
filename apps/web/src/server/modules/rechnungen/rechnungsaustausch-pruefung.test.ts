@@ -74,11 +74,29 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     expect((await invoices.getInvoice(draft.id))?.lines).toMatchObject([{ kost1Id, kost2Id }]);
     const kopie = await invoices.copyInvoice(actor, draft.id, "2026-10-12");
     expect((await invoices.getInvoice(kopie.id))?.lines).toMatchObject([{ kost1Id: null, kost2Id }]);
-    await expect(invoices.updateDraft(actor, draft.id, eingabe, { apiErsetztPositionen: true })).rejects.toThrow(/REST-API überträgt keine Kostenstellen/);
+    await expect(invoices.updateDraft(actor, draft.id, eingabe, { apiPositionen: "ersetzen" })).rejects.toThrow(/REST-API überträgt keine Kostenstellen/);
     await expect(invoices.createDraft(actor, { ...eingabe, lines: [zeile] })).rejects.toThrow(/archiviert/);
     const falscheDimension = { ...zeile, kost1Id: kost2Id, kost2Id: null };
     await expect(invoices.updateDraft(actor, draft.id, { ...eingabe, lines: [falscheDimension] })).rejects.toThrow(/KOST2/);
     expect((await invoices.getInvoice(draft.id))?.lines).toMatchObject([{ kost1Id, kost2Id }]);
+  });
+
+  it("behält inzwischen gespeicherte Zuordnungen bei einem reinen Metadaten-PATCH (#313)", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const kost1Id = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT", name: "Projekt" });
+    const alterStand = input("2026-10-05");
+    const draft = await invoices.createDraft(actor, alterStand);
+    // Die Oberfläche wurde gespeichert, nachdem der API-Handler seinen Ausgangsstand geladen hat.
+    const aktuellePosition = { ...alterStand.lines[0]!, kost1Id, description: "Beratung und Einrichtung" };
+    await invoices.updateDraft(actor, draft.id, { ...alterStand, lines: [aktuellePosition] });
+
+    await invoices.updateDraft(actor, draft.id, { ...alterStand, note: "Neue Notiz" }, { apiPositionen: "beibehalten" });
+
+    const gespeichert = await invoices.getInvoice(draft.id);
+    expect(gespeichert).toMatchObject({
+      invoice: { note: "Neue Notiz" },
+      lines: [{ kost1Id, description: aktuellePosition.description }],
+    });
   });
 
   it("behält den Bezug bei normalen Änderungen und entfernt ihn bei ausdrücklichem Abwählen", async () => {

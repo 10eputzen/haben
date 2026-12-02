@@ -247,7 +247,7 @@ export async function updateInvoiceHandler(request: ApiRequest): Promise<ApiResu
   if ("failure" in input) return input.failure;
   const problem = (await contactProblem(input.data.contactId)) ?? (await lastschriftProblem(input.data));
   if (problem) return problem;
-  await updateDraft(request.actor, invoice.id, input.data, { apiErsetztPositionen: "lines" in body });
+  await updateDraft(request.actor, invoice.id, input.data, { apiPositionen: "lines" in body ? "ersetzen" : "beibehalten" });
   return respondWith(invoice.id, request);
 }
 
