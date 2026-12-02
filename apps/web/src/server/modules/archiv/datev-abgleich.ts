@@ -1,6 +1,13 @@
 import { sql } from "drizzle-orm";
 import { ohneJit } from "../../db/ohne-jit.ts";
-import { datevFieldWithoutNumber, datevInternalId, datevOpenBooking, type DatevBookingFields } from "./datev-belegnummer.ts";
+import {
+  datevBelegnummern,
+  datevInternalId,
+  datevNormalisierteNummer,
+  datevOhneBelegnummer,
+  datevOpenBooking,
+  type DatevBookingFields,
+} from "./datev-belegnummer.ts";
 
 /** Felder einer Buchung des DATEV-Stapels unter dem Alias `b`, wie Abgleich und Liste sie prüfen (#1355) */
 const STACK_FIELDS: DatevBookingFields = {
@@ -24,23 +31,17 @@ export interface DatevBookingCounts {
  * interne Kennung von sevDesk oder ein Belegfeld ohne eine einzige Ziffer (#1355). Ein Belegfeld ohne Ziffer zählt dabei
  * wie ein leeres Feld und ist kein offener Punkt.
  *
- * Ohne JIT: Die Filter fragen je Zeile Belege und Kontoart ab, die geschätzten Kosten liegen weit über der Ausführung
+ * Ohne JIT: Die Filter prüfen je Zeile Beleglinks und Kontoart, die geschätzten Kosten liegen weit über der Ausführung
  * (docs/entwicklung.md, „Abgleich je Jahr“).
  */
 export async function datevBookingCounts(kontenrahmen: "SKR03" | "SKR04"): Promise<Map<number, DatevBookingCounts>> {
-  const open = datevOpenBooking(STACK_FIELDS, kontenrahmen);
-  const fieldWithoutNumber = datevFieldWithoutNumber(STACK_FIELDS, kontenrahmen);
   const rows = await ohneJit((tx) =>
     tx.execute<{
       year: number;
       total: number;
       unmatched: number;
       without_number: number;
-    }>(sql`
-    select extract(year from b.date)::int as year, count(*)::int as total,
-      count(*) filter (where b.voucher_field1 <> '' and ${open} and not ${fieldWithoutNumber})::int as unmatched,
-      count(*) filter (where b.voucher_field1 = '' or ${datevInternalId("b.voucher_field1")} or ${fieldWithoutNumber})::int as without_number
-    from datev_bookings b group by 1`),
+    }>(datevBookingCountsSql(kontenrahmen)),
   );
   return new Map(
     rows.map((row) => [
@@ -52,6 +53,23 @@ export async function datevBookingCounts(kontenrahmen: "SKR03" | "SKR04"): Promi
       },
     ]),
   );
+}
+
+export function datevBookingCountsSql(kontenrahmen: "SKR03" | "SKR04") {
+  const nummerGefunden = sql<boolean>`nummern.schluessel is not null`;
+  const offen = datevOpenBooking(STACK_FIELDS, kontenrahmen, nummerGefunden);
+  const interneKennung = datevInternalId(STACK_FIELDS.number, nummerGefunden);
+  const keineNummer = datevOhneBelegnummer(STACK_FIELDS.number);
+  return sql`
+    with nummern as (${datevBelegnummern()}), einordnung as (
+      select extract(year from b.date)::int as year, b.voucher_field1 = '' as leer,
+        ${offen} as offen, ${interneKennung} as intern, ${keineNummer} as keine_nummer
+      from datev_bookings b left join nummern on nummern.schluessel = ${datevNormalisierteNummer(STACK_FIELDS.number)}
+    )
+    select year, count(*)::int as total,
+      count(*) filter (where not leer and offen and not keine_nummer)::int as unmatched,
+      count(*) filter (where leer or intern or (offen and keine_nummer))::int as without_number
+    from einordnung group by year`;
 }
 
 /**
