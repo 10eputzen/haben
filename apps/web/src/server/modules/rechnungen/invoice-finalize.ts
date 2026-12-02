@@ -254,7 +254,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const counter = await peekNumber(tx, "rechnung", circle, numberContactId);
   const number = await documentNumber(tx, "rechnung", company.invoiceNumberFormat, invoice.issueDate, counter, buyer.kundennummer);
   const totals = recalculated?.totals ?? (await invoiceTotalsById([id], tx)).get(id)!;
-  const erloesPositionen = await kostenstellenAbzuege(tx, zuordnungen, totals);
+  const erloesPositionen = await kostenstellenAbzuege(tx, zuordnungen, totals, invoice.priceMode === "brutto" ? lines : undefined);
   const waehrung =
     erloesPositionen && invoice.currency !== "EUR" && invoice.exchangeRate
       ? { kurs: invoice.exchangeRate, original: (recalculated?.documentTotals ?? (await invoiceDocumentTotals(id, tx))).taxes }

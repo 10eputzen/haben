@@ -1,6 +1,9 @@
 import {
   distribute,
+  discountedLineAmount,
+  discountFromColumns,
   invoiceRevenueShares,
+  netOf,
   type Erloeswaehrung,
   type InvoiceRevenuePosition,
   type InvoiceTotals,
@@ -44,33 +47,95 @@ export async function kostenstellenAbzuege(
   tx: Tx,
   positionen: InvoiceRevenuePosition[] | undefined,
   summen: InvoiceTotals,
+  bruttozeilen?: readonly InvoiceLine[],
 ): Promise<InvoiceRevenuePosition[] | undefined> {
   if (!positionen) return undefined;
   const ids = deductionIds(positionen);
   if (!ids.length) return positionen;
   const t = schema.invoices;
-  const teilleistungen = await tx.select({ advanceType: t.advanceType }).from(t).where(inArray(t.id, ids));
+  const teilleistungen = await tx.select({ id: t.id, advanceType: t.advanceType, priceMode: t.priceMode }).from(t).where(inArray(t.id, ids));
   if (teilleistungen.length !== ids.length || teilleistungen.some(({ advanceType }) => advanceType !== "teilleistung")) {
     throw new InvoiceError("Kostenstellen an Schlussrechnungen mit einer abgezogenen Anzahlungsanforderung werden noch nicht unterstützt.");
   }
   const gebucht = await gebuchteErloesPositionen(tx, ids);
   const steuern = await invoiceTotalsById(ids, tx);
-  const aufteilungen = new Map(ids.map((id) => [id, invoiceRevenueShares(gebucht.get(id) ?? [], steuern.get(id)!.taxes)]));
-  const erloese = positionen.flatMap((zeile) => {
-    const teile = zeile.deductionOf ? aufteilungen.get(zeile.deductionOf)?.get(zeile.taxRate) : undefined;
+  const aufteilungen = new Map(
+    teilleistungen.map(({ id, priceMode }) => {
+      const positionen = gebucht.get(id) ?? [];
+      const taxes = steuern.get(id)!.taxes;
+      const brutto = Boolean(bruttozeilen && priceMode === "brutto");
+      return [id, { brutto, anteile: brutto ? bruttoAbschlagsanteile(positionen, taxes) : invoiceRevenueShares(positionen, taxes) }];
+    }),
+  );
+  const nettoJeZeile = bruttozeilen ? positionen.map((zeile, i) => ({ ...zeile, net: nettoBruttozeile(bruttozeilen[i]!) })) : positionen;
+  const erloese = nettoJeZeile.flatMap((zeile) => {
+    const aufteilung = zeile.deductionOf ? aufteilungen.get(zeile.deductionOf) : undefined;
+    const teile = aufteilung?.anteile.get(zeile.taxRate);
     if (!teile?.some(({ kost1, kost2 }) => kost1 || kost2)) return [zeile];
     const gewichte = teile.map(({ betrag }) => betrag);
     const basis = gewichte.reduce((summe, betrag) => summe + betrag, 0);
     if (!basis) return [zeile];
     const vorzeichen = Math.sign(zeile.net) * Math.sign(basis);
-    const rundung = distribute(zeile.net - vorzeichen * basis, gewichte);
-    return teile.map(({ kost1, kost2, betrag }, i) => ({ ...zeile, net: vorzeichen * betrag + rundung[i]!, kost1, kost2 }));
+    const rundung = aufteilung?.brutto ? [] : distribute(zeile.net - vorzeichen * basis, gewichte);
+    return teile.map(({ kost1, kost2, betrag }, i) => ({ ...zeile, net: vorzeichen * betrag + (rundung[i] ?? 0), kost1, kost2 }));
   });
+  if (bruttozeilen) erloese.push(...bruttorundungSchlussrest(positionen, erloese, ids[0]!));
   const jeSatz = invoiceRevenueShares(erloese, summen.taxes);
   if (summen.taxes.some(({ rate, base }) => jeSatz.get(rate)?.some(({ betrag }) => betrag * Math.sign(base) <= 0))) {
     throw new InvoiceError("Der Abzug übersteigt den Betrag einer Kostenstelle. Ordne die Gesamtleistung derselben Kostenstelle wie die Teilleistung zu.");
   }
   return erloese;
+}
+
+type Bruttozeile = Pick<InvoiceLine, "quantity" | "unitPrice" | "taxRate" | "discountPercent" | "discountAmount">;
+
+function nettoBruttozeile(zeile: Bruttozeile): number {
+  const betrag = discountedLineAmount({ ...zeile, discount: discountFromColumns(zeile.discountPercent, zeile.discountAmount) });
+  return netOf(betrag, zeile.taxRate, "brutto");
+}
+
+/** Die Rundung des Abschlags ist schon gebucht. Für den Schlussrest vergleichen wir die Einzelnettos beider Belege vor Rundung. */
+function bruttoAbschlagsanteile(positionen: readonly GebuchteErloesPosition[], steuern: InvoiceTotals["taxes"]) {
+  const rundung = new Map<number, number>();
+  const netto = positionen.map(({ einzelnetto, ...zeile }) => {
+    rundung.set(zeile.taxRate, (rundung.get(zeile.taxRate) ?? 0) + zeile.net - einzelnetto);
+    return { ...zeile, net: einzelnetto };
+  });
+  return invoiceRevenueShares(
+    netto,
+    steuern.map(({ rate, base, tax }) => ({ rate, base: base - (rundung.get(rate) ?? 0), tax })),
+  );
+}
+
+/** Die Bruttorundung je Steuersatz betrifft den offenen Nettoerlös. Vollständig abgezogene Kostenstellen bleiben ausgeglichen. */
+function bruttorundungSchlussrest(
+  gespeichert: readonly InvoiceRevenuePosition[],
+  mitAbzuegen: readonly InvoiceRevenuePosition[],
+  deductionOf: string,
+): InvoiceRevenuePosition[] {
+  const summen = new Map<number, { rate: number; base: number; tax: 0; rundung: number }>();
+  for (const { taxRate, net } of gespeichert) {
+    const summe = summen.get(taxRate) ?? { rate: taxRate, base: 0, tax: 0, rundung: 0 };
+    summe.rundung += net;
+    summen.set(taxRate, summe);
+  }
+  for (const { taxRate, net } of mitAbzuegen) {
+    const summe = summen.get(taxRate)!;
+    summe.base += net;
+    summe.rundung -= net;
+  }
+  const anteile = invoiceRevenueShares(mitAbzuegen, [...summen.values()]);
+  return [...summen.values()].flatMap(({ rate, base, rundung }) => {
+    if (!rundung) return [];
+    const rest = anteile.get(rate)?.filter(({ betrag }) => Math.sign(betrag) === Math.sign(base)) ?? [];
+    if (!rest.length) return [{ taxRate: rate, net: rundung, deductionOf }];
+    const rundungen = distribute(
+      rundung,
+      rest.map(({ betrag }) => betrag),
+    );
+    // Wie die Abzugszeilen zählt die Rundung nicht zur Grundlage des Gesamtrabatts.
+    return rest.map(({ kost1, kost2 }, i) => ({ taxRate: rate, net: rundungen[i]!, kost1, kost2, deductionOf }));
+  });
 }
 
 export async function hatRechnungskostenstellen(tx: Tx, rechnungId: string): Promise<boolean> {
@@ -83,20 +148,34 @@ export async function hatRechnungskostenstellen(tx: Tx, rechnungId: string): Pro
   return Boolean(zuordnung);
 }
 
+type GebuchteErloesPosition = InvoiceRevenuePosition & { einzelnetto: number };
+
 /** Die Bilanzabgrenzung liest nur festgeschriebene Positionen und unveränderliche Kennungen, auch für archivierte Kostenstellen. */
-export async function gebuchteErloesPositionen(q: Db | Tx, invoiceIds: string[]): Promise<Map<string, InvoiceRevenuePosition[]>> {
+export async function gebuchteErloesPositionen(q: Db | Tx, invoiceIds: string[]): Promise<Map<string, GebuchteErloesPosition[]>> {
   const zeilen = schema.invoiceLines;
   const kost1 = alias(schema.costCenters, "kost1");
   const kost2 = alias(schema.costCenters, "kost2");
   const rows = await q
-    .select({ invoiceId: zeilen.invoiceId, net: zeilen.net, taxRate: zeilen.taxRate, kost1: kost1.code, kost2: kost2.code })
+    .select({
+      invoiceId: zeilen.invoiceId,
+      net: zeilen.net,
+      taxRate: zeilen.taxRate,
+      kost1: kost1.code,
+      kost2: kost2.code,
+      quantity: zeilen.quantity,
+      unitPrice: zeilen.unitPrice,
+      discountPercent: zeilen.discountPercent,
+      discountAmount: zeilen.discountAmount,
+    })
     .from(zeilen)
     .leftJoin(kost1, eq(kost1.id, zeilen.kost1Id))
     .leftJoin(kost2, eq(kost2.id, zeilen.kost2Id))
     .where(inArray(zeilen.invoiceId, invoiceIds))
     .orderBy(asc(zeilen.position));
-  const grouped = new Map<string, InvoiceRevenuePosition[]>();
-  for (const { invoiceId, ...position } of rows) {
+  const grouped = new Map<string, GebuchteErloesPosition[]>();
+  for (const row of rows) {
+    const { invoiceId, net, taxRate, kost1, kost2 } = row;
+    const position = { net, taxRate, kost1, kost2, einzelnetto: nettoBruttozeile(row) };
     const positions = grouped.get(invoiceId);
     if (positions) positions.push(position);
     else grouped.set(invoiceId, [position]);
