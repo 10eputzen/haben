@@ -109,7 +109,8 @@ test("Kostenstelle bei einer GmbH-Rechnung mit Leistungsdatum wählen (#313)", a
 
   await go("/rechnungen/neu");
   await page.getByLabel("Rechnungsart").selectOption("abschlag");
-  await expect(kostenstelle).toHaveCount(0);
+  await expect(kostenstelle).toBeVisible();
+  await kostenstelle.selectOption({ label: "PROJEKT_313 · Einrichtung" });
   await page.getByRole("checkbox", { name: "Teilleistung bereits erbracht" }).check();
   await expect(kostenstelle).toBeVisible();
   await kostenstelle.selectOption({ label: "PROJEKT_313 · Einrichtung" });

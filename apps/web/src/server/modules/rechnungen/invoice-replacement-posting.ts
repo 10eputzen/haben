@@ -84,10 +84,7 @@ export async function postInvoice(
               : invoicePosting(totals, company.kontenrahmen, versteuerung, invoice.taxTreatment, assetDisposal, positionen, waehrung),
           },
         ];
-  if (bookings === null) return; // Normalrechnung einer GmbH/UG: withAdvanceVatChange hat die Bilanzbuchung übernommen.
-  if (positionen && bookings.length === 0) {
-    throw new InvoiceError("Diese Rechnung erzeugt keine Erlösbuchung mit Kostenstellen. Die Zuordnung kann noch nicht festgeschrieben werden.");
-  }
+  if (bookings === null) return; // Abgrenzung, Papierstorno und Ersatz werden ohne weitere Erlösbuchung verarbeitet.
   for (const { date, lines } of bookings) {
     if (!lines.length) continue;
     pruefeKostenstellenDatev(date, description, lines, company.kontenrahmen);

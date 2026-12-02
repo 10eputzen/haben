@@ -219,7 +219,7 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
     .where(eq(schema.company.id, 1));
   const bilanz = original.advanceAccounting === "deferred" && isKapitalgesellschaft(company!.rechtsform);
   const positionen =
-    normal && bilanz
+    bilanz && (normal || original.advanceType === "anzahlung")
       ? await gebuchteErloesPositionen(
           q,
           invoices.map((i) => i.id),

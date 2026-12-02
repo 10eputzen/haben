@@ -264,11 +264,9 @@ function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; ind
 }
 
 function PositionKostenstellen({ editor, line, nummer }: { editor: InvoiceEditorModel; line: LineState; nummer: string }) {
-  const { abschlaege, advanceType, deducts, kostenstellen, kind, replaces, updateLine, variant } = editor;
+  const { kostenstellen, kind, replaces, updateLine } = editor;
   if (kind === "angebot" || !kostenstellen.length) return null;
-  const schlussOhneAnzahlung = variant === "schluss" && deducts.every((id) => abschlaege.some((a) => a.id === id && a.advanceType === "teilleistung"));
-  const neueZuordnung =
-    kind === "rechnung" && !replaces && (variant === null || (variant === "abschlag" && advanceType === "teilleistung") || schlussOhneAnzahlung);
+  const neueZuordnung = kind === "rechnung" && !replaces;
   const options = kostenstellen.filter(({ id, archivedAt }) => id === line.kost1Id || id === line.kost2Id || (neueZuordnung && !archivedAt));
   if (!options.length) return null;
   return (

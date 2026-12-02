@@ -61,9 +61,9 @@ export async function advanceInvoicePosting(
     if (isKapitalgesellschaft(company!.rechtsform)) return null;
     return [{ date: await invoiceVatDate(invoice, tx), lines: invoicePosting(totals, frame, "ist", invoice.taxTreatment, assetDisposal, positionen) }];
   }
-  if (original.advanceType === "anzahlung" || invoice.replacesInvoiceId || (invoice.kind === "storno" && original.variant === "schluss")) return [];
+  if (original.advanceType === "anzahlung" || invoice.replacesInvoiceId || (invoice.kind === "storno" && original.variant === "schluss")) return null;
   const lines = invoicePosting(totals, frame, await invoicePostingMode(invoice, tx), invoice.taxTreatment, assetDisposal, positionen);
-  if (!lines.length) return [];
+  if (!lines.length) return null;
   const date = invoice.kind === "rechnung" ? (invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate) : invoice.issueDate;
   const reporting = advanceReportingPosting(totals.taxes, frame, invoice.taxTreatment);
   // Erlös und Meldung können unterschiedliche Monate haben (IGL, § 18b UStG). Der bestehende Steuerleser bestimmt

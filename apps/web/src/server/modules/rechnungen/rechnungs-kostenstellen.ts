@@ -18,13 +18,7 @@ import { prepareCostCenterCodes, type CostCenterAssignment } from "../kostenstel
 import { deductionIds } from "./advance-deductions.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
-import type { Invoice, InvoiceLine } from "./invoices.ts";
-
-export function pruefeKostenstellenBelegart(beleg: Pick<Invoice, "variant" | "advanceType">): void {
-  if (beleg.variant === "abschlag" && beleg.advanceType !== "teilleistung") {
-    throw new InvoiceError("Kostenstellen an Anzahlungsanforderungen werden noch nicht unterstützt.");
-  }
-}
+import type { InvoiceLine } from "./invoices.ts";
 
 /** Die Buchung übernimmt feste Kennungen und die für die Festschreibung berechneten Nettobeträge. */
 export async function kostenstellenErloesPositionen(
@@ -42,7 +36,7 @@ export async function kostenstellenErloesPositionen(
   }));
 }
 
-/** Die Abzugszeilen bleiben auf dem Beleg unverändert. Im Journal mindern sie dieselben Kostenstellen wie die erbrachte Teilleistung. */
+/** Die Abzugszeilen bleiben auf dem Beleg unverändert. Im Journal mindern sie dieselben Kostenstellen wie der abgezogene Abschlag. */
 export async function kostenstellenAbzuege(
   tx: Tx,
   positionen: InvoiceRevenuePosition[] | undefined,
@@ -53,14 +47,11 @@ export async function kostenstellenAbzuege(
   const ids = deductionIds(positionen);
   if (!ids.length) return positionen;
   const t = schema.invoices;
-  const teilleistungen = await tx.select({ id: t.id, advanceType: t.advanceType, priceMode: t.priceMode }).from(t).where(inArray(t.id, ids));
-  if (teilleistungen.length !== ids.length || teilleistungen.some(({ advanceType }) => advanceType !== "teilleistung")) {
-    throw new InvoiceError("Kostenstellen an Schlussrechnungen mit einer abgezogenen Anzahlungsanforderung werden noch nicht unterstützt.");
-  }
+  const abschlaege = await tx.select({ id: t.id, priceMode: t.priceMode }).from(t).where(inArray(t.id, ids));
   const gebucht = await gebuchteErloesPositionen(tx, ids);
   const steuern = await invoiceTotalsById(ids, tx);
   const aufteilungen = new Map(
-    teilleistungen.map(({ id, priceMode }) => {
+    abschlaege.map(({ id, priceMode }) => {
       const positionen = gebucht.get(id) ?? [];
       const taxes = steuern.get(id)!.taxes;
       const brutto = Boolean(bruttozeilen && priceMode === "brutto");
@@ -82,7 +73,7 @@ export async function kostenstellenAbzuege(
   if (bruttozeilen) erloese.push(...bruttorundungSchlussrest(positionen, erloese, ids[0]!));
   const jeSatz = invoiceRevenueShares(erloese, summen.taxes);
   if (summen.taxes.some(({ rate, base }) => jeSatz.get(rate)?.some(({ betrag }) => betrag * Math.sign(base) <= 0))) {
-    throw new InvoiceError("Der Abzug übersteigt den Betrag einer Kostenstelle. Ordne die Gesamtleistung derselben Kostenstelle wie die Teilleistung zu.");
+    throw new InvoiceError("Der Abzug übersteigt den Betrag einer Kostenstelle. Ordne die Gesamtleistung derselben Kostenstelle wie den Abschlag zu.");
   }
   return erloese;
 }
@@ -160,6 +151,7 @@ export async function gebuchteErloesPositionen(q: Db | Tx, invoiceIds: string[])
       invoiceId: zeilen.invoiceId,
       net: zeilen.net,
       taxRate: zeilen.taxRate,
+      deductionOf: zeilen.deductionOf,
       kost1: kost1.code,
       kost2: kost2.code,
       quantity: zeilen.quantity,
@@ -174,8 +166,8 @@ export async function gebuchteErloesPositionen(q: Db | Tx, invoiceIds: string[])
     .orderBy(asc(zeilen.position));
   const grouped = new Map<string, GebuchteErloesPosition[]>();
   for (const row of rows) {
-    const { invoiceId, net, taxRate, kost1, kost2 } = row;
-    const position = { net, taxRate, kost1, kost2, einzelnetto: nettoBruttozeile(row) };
+    const { invoiceId, net, taxRate, kost1, kost2, deductionOf } = row;
+    const position = { net, taxRate, kost1, kost2, deductionOf, einzelnetto: nettoBruttozeile(row) };
     const positions = grouped.get(invoiceId);
     if (positions) positions.push(position);
     else grouped.set(invoiceId, [position]);
@@ -195,16 +187,23 @@ export function pruefeKostenstellenDatev(date: string, description: string, line
 /** Beim reinen Austausch wird das ursprüngliche Journal wiederhergestellt. Die Erlöszuordnung bleibt gleich. */
 export async function pruefeErsatzKostenstellen(
   tx: Tx,
-  original: Invoice,
+  originalId: string,
   positionen: readonly InvoiceRevenuePosition[] | undefined,
   summen: InvoiceTotals,
   waehrung?: Erloeswaehrung,
 ): Promise<void> {
+  const [original] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, originalId));
+  if (!original) throw new InvoiceError("Die ersetzte Rechnung fehlt.");
+  const gebucht = (await gebuchteErloesPositionen(tx, [original.id])).get(original.id);
+  const zuordnungen = gebucht?.some(({ kost1, kost2 }) => kost1 || kost2) ? gebucht : undefined;
+  if (!zuordnungen && !positionen) return;
   const zeilen = schema.invoiceLines;
-  const originalZeilen = await tx.select().from(zeilen).where(eq(zeilen.invoiceId, original.id)).orderBy(asc(zeilen.position));
-  const altePositionen = await kostenstellenErloesPositionen(tx, originalZeilen);
-  if (!altePositionen && !positionen) return;
   const originalSummen = (await invoiceTotalsById([original.id], tx)).get(original.id)!;
+  const bruttozeilen =
+    original.variant === "schluss" && original.priceMode === "brutto" && zuordnungen
+      ? await tx.select().from(zeilen).where(eq(zeilen.invoiceId, original.id)).orderBy(asc(zeilen.position))
+      : undefined;
+  const altePositionen = await kostenstellenAbzuege(tx, zuordnungen, originalSummen, bruttozeilen);
   const altWaehrung =
     original.currency !== "EUR" && original.exchangeRate
       ? { kurs: original.exchangeRate, original: (await invoiceDocumentTotals(original.id, tx)).taxes }
