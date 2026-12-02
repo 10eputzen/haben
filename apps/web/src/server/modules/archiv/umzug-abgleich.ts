@@ -43,7 +43,8 @@ async function reconciliationData() {
   // schätzen. Summen und Steuer kommen für diese Jahre aus dem DATEV-Buchungsstapel desselben Exports. Ebenso die Belege aus
   // der Export-ZIP von sevDesk: Darlehen, Privates, Steuern und Zinsen stehen dort als Beleg ohne Kategorie (#1105).
   const figures = classified.filter((v) => !ARCHIVE_ONLY_SOURCES.has(v.source));
-  const businessRows = figures.filter((v) => !v.neutral);
+  // Papierkram liefert stornierte Originale und Belege ohne verlässliche Steueraufteilung zur Archivierung.
+  const businessRows = figures.filter((v) => !v.neutral && (v.source !== "papierkram" || (v.status !== "voided" && (v.taxes.length > 0 || v.gross === 0))));
   const bookingRows = await datevBookingCounts(company.kontenrahmen);
   const files = await db.select({ kind: schema.archiveFiles.kind, year: schema.archiveFiles.year }).from(schema.archiveFiles);
   // Protokolle der aus sevDesk übernommenen Voranmeldungen zählen wie abgelegte ELSTER-Protokolle (#472)

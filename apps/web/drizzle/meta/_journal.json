@@ -2836,6 +2836,20 @@
       "when": 1796208851085,
       "tag": "0404_mahngebuehr_verzugszins_gezahlt",
       "breakpoints": true
+    },
+    {
+      "idx": 405,
+      "version": "7",
+      "when": 1796224428550,
+      "tag": "0405_papierkram",
+      "breakpoints": true
+    },
+    {
+      "idx": 406,
+      "version": "7",
+      "when": 1796224432840,
+      "tag": "0406_papierkram_trigger",
+      "breakpoints": true
     }
   ]
 }
