@@ -71,6 +71,7 @@ export {
   savePapierkramKey,
   startPapierkramImport,
 } from "./papierkram.ts";
+export { attachPapierkramOriginal } from "./papierkram-originale.ts";
 export { fastbillArticlesCsv } from "./fastbill-artikel.ts";
 export { fastbillDatevYears } from "./fastbill-datev.ts";
 export { archiveUpload } from "./archiv-upload.ts";

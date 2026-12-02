@@ -32,8 +32,8 @@ const PAYMENT_STATUS: Record<string, string> = {
 function LegacyVoucherPage() {
   const { voucher, files, dunnings, fileState } = Route.useLoaderData();
   // Die eigene Datei vor der Datei einer Vorlage, auch wenn sie erst später nachgeladen wurde
-  const [selected, setSelected] = useState(files.find((f) => f.role === "pdf")?.id ?? files.find((f) => f.role === "anhang")?.id ?? files[0]?.id ?? null);
-  const file = files.find((f) => f.id === selected) ?? null;
+  const [selection, setSelected] = useState<string | null>(null);
+  const file = files.find((f) => f.id === selection) ?? files.find((f) => f.role === "pdf") ?? files.find((f) => f.role === "anhang") ?? files[0] ?? null;
   const src = file ? `/api/altbeleg/${file.id}` : null;
   const source = legacySource(voucher.source, voucher.sourceName);
   const reloadIssue = fileState.status === "anhang_fehlt" || !file ? fileState.reloadIssue : null;
@@ -52,14 +52,14 @@ function LegacyVoucherPage() {
       </div>
       <div className="grid-main">
         <section className="card stack" aria-label="Datei">
-          {files.length > 1 && selected && (
+          {files.length > 1 && file && (
             <Optionsfelder
               label="Angezeigte Datei"
               options={files.map((f) => ({
                 value: f.id,
                 label: `${f.role === "xml" ? "E-Rechnung (XML)" : f.role === "vorlage" ? `${f.filename} (aus der Vorlage)` : f.filename}${f.reloadedAt && f.role !== "vorlage" ? " (nachgeladen)" : ""}`,
               }))}
-              value={selected}
+              value={file.id}
               onChange={setSelected}
             />
           )}

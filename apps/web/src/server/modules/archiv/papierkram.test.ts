@@ -1,119 +1,18 @@
+import { readFile } from "node:fs/promises";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { DOMAIN, KEY, mockPapierkram } from "../../../test-fixtures/papierkram.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
-const DOMAIN = "testfirma";
-const KEY = "papierkram-test-token";
 const ACTOR = "papierkram-test";
 const login = { domain: DOMAIN, apiKey: KEY };
-const companies = [
-  {
-    id: 11,
-    name: "Nordlicht GmbH",
-    contact_type: "customer",
-    customer_no: "K-16",
-    postal_street: "Hafen 7",
-    postal_zip: "28195",
-    postal_city: "Bremen",
-    postal_country: "Deutschland",
-  },
-  { id: 12, name: "Werkstatt Beispiel", contact_type: "supplier", supplier_no: "L-9", physical_country: "Österreich", record_state: "archived" },
-];
-
-function mockPapierkram(pdfMissing = false, number = "RE-PK-1", expense = false) {
-  return vi.fn<typeof globalThis.fetch>(async (input, init) => {
-    const url = new URL(String(input));
-    expect(url.host).toBe("testfirma.papierkram.de");
-    expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${KEY}`);
-    const page = (entries: object[]) => Response.json({ type: "list", page: 1, has_more: false, entries });
-    switch (url.pathname) {
-      case "/api/v1/info":
-        return Response.json({ api: { version: "1.0.0" } });
-      case "/api/v1/contact/companies":
-        return page(companies);
-      case "/api/v1/contact/companies/11/persons":
-        return page([{ id: 21, first_name: "Helene", last_name: "Beispiel", email: "helene@example.org", position: "Einkauf" }]);
-      case "/api/v1/contact/companies/12/persons":
-        return page([]);
-      case "/api/v1/income/invoices":
-        return page([
-          { id: 41, state: "paid", invoice_no: "RE-PK-1" },
-          { id: 42, state: "draft" },
-        ]);
-      case "/api/v1/income/invoices/41":
-        return Response.json({
-          id: 41,
-          type: "invoice",
-          invoice_no: number,
-          state: "paid",
-          paid_at_date: "2025-11-12",
-          document_date: "2025-10-11",
-          total_net: 100,
-          total_vat: 19,
-          total_gross: 119,
-          outstanding_amount: "119.00",
-          down_payment_total_gross: 0,
-          customer: { id: 11, name: "Nordlicht GmbH" },
-          line_items: [{ type_of: "position", vat_rate: "19 %", total_net: 100, total_vat: 19, total_gross: 119 }],
-        });
-      case "/api/v1/income/invoices/41/pdf":
-        return pdfMissing ? new Response(null, { status: 404 }) : new Response("%PDF-1.4", { headers: { "Content-Type": "application/pdf" } });
-      case "/api/v1/expense/vouchers":
-        return page(expense ? [{ id: 71, state: "paid", voucher_no: "AUS-PK-1" }] : []);
-      case "/api/v1/expense/vouchers/71":
-        return Response.json({
-          id: 71,
-          type: "expense_voucher",
-          voucher_no: "AUS-PK-1",
-          state: "paid",
-          document_date: "2025-11-06",
-          amount: 58.85,
-          provenance: "domestic",
-          entertainment_reason: "Projektbesprechung",
-          creditor: { id: 12, name: "Werkstatt Beispiel" },
-          line_items: [
-            { name: "Getränke", amount: 13.96, vat_rate: "19%" },
-            { name: "Speisen", amount: 44.89, vat_rate: "7%" },
-          ],
-          documents: [{ id: 73, type: "document", uri: "https://beispiel.invalid/beleg.jpg" }],
-        });
-      case "/api/v1/expense/vouchers/71/pdf":
-        return new Response("%PDF-1.4", { headers: { "Content-Type": "application/pdf" } });
-      case "/api/v1/income/estimates":
-        return page([]);
-      case "/api/v1/banking/bank_connections":
-        return page([{ id: 51, name: "Testkonto" }]);
-      case "/api/v1/banking/bank_connections/51":
-        return Response.json({ id: 51, name: "Testkonto", account_type: "bank", iban: "DE89 3704 0044 0532 0130 00" });
-      case "/api/v1/banking/transactions":
-        expect(url.searchParams.get("bank_connection_id")).toBe("51");
-        return page([
-          {
-            id: 61,
-            state: "cleared",
-            value: 1293.61,
-            currency: "EUR",
-            bdate: "2025-11-24T00:00:00+01:00",
-            valuta: "2025-11-24T00:00:00+01:00",
-            bank_connection: { id: 51 },
-            usage: "Beispiel",
-            from: { name: "Musterkunde" },
-            saldo: { value: 10346 },
-          },
-          {
-            id: 62,
-            state: "imported",
-            value: -3.92,
-            currency: "EUR",
-            bdate: "2025-11-10T00:00:00+01:00",
-            valuta: "2025-11-09T00:00:00+01:00",
-            bank_connection: { id: 51 },
-          },
-        ]);
-      default:
-        return new Response(null, { status: 404 });
-    }
+const eInvoiceFixture = new URL("../../../../../../packages/erechnung/test-fixtures/lesen/ubl-default-ns.xml", import.meta.url);
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
   });
+  return { promise, resolve };
 }
 
 describe.skipIf(!testDatabaseUrl)("Papierkram-Umzug: Zugang, Kontakte und Rechnungen (Postgres)", () => {
@@ -307,6 +206,82 @@ describe.skipIf(!testDatabaseUrl)("Papierkram-Umzug: Zugang, Kontakte und Rechnu
     });
     expect(await sql`select number from lexoffice_vouchers where source = 'papierkram'`).toEqual([{ number: "RE-PK-1" }]);
     expect(changed.mock.calls.some(([url]) => String(url).endsWith("/41/pdf"))).toBe(false);
+  });
+
+  it("ergänzt Papierkram-Originalanhänge ohne Änderung des Belegs und hält die gesonderte Prüfung fest", async () => {
+    const fetch = mockPapierkram(false, "RE-PK-1", true);
+    await papierkram.savePapierkramKey(ACTOR, login, fetch);
+    await papierkram.startPapierkramImport(ACTOR, { wait: true, fetch });
+    const [beleg] = await sql`select id, raw, payment, gross from lexoffice_vouchers where type='purchaseinvoice' and source='papierkram'`;
+    const { attachPapierkramOriginal } = await import("./papierkram-originale.ts");
+    const { latestFileStates, takeoverFileIssue } = await import("./dateistand.ts");
+    const state = async () => (await latestFileStates([beleg!.id])).get(beleg!.id);
+    expect(takeoverFileIssue("anhang_fehlt", "papierkram")).toContain("Originalanhänge");
+    const pdf = { filename: "Bewirtungsbeleg.pdf", bytes: new TextEncoder().encode("%PDF-1.7 Testoriginal") };
+
+    await expect(attachPapierkramOriginal(ACTOR, beleg!.id, pdf, false)).resolves.toEqual({ added: true, complete: false });
+    expect(await state()).toBe("anhang_fehlt");
+    await expect(attachPapierkramOriginal(ACTOR, beleg!.id, pdf, true)).resolves.toEqual({ added: false, complete: true });
+    expect(await state()).toBe("nachgeladen");
+    expect(await sql`select id, raw, payment, gross from lexoffice_vouchers where id=${beleg!.id}`).toEqual([beleg]);
+    expect(await sql`select filename from lexoffice_voucher_files where voucher_id=${beleg!.id} and filename=${pdf.filename}`).toHaveLength(1);
+    expect(await sql`select state, created_by, import_id from legacy_file_states where voucher_id=${beleg!.id} and state='nachgeladen'`).toEqual([
+      { state: "nachgeladen", created_by: ACTOR, import_id: null },
+    ]);
+    expect(await sql`select count(*)::int as anzahl from journal_entries`).toEqual([{ anzahl: 0 }]);
+  });
+
+  it("schließt einen fehlenden Ausgangsbeleg erst ab, wenn das Original-PDF hinterlegt ist", async () => {
+    const fetch = mockPapierkram(true);
+    await papierkram.savePapierkramKey(ACTOR, login, fetch);
+    await papierkram.startPapierkramImport(ACTOR, { wait: true, fetch });
+    const [beleg] = await sql`select id from lexoffice_vouchers where source='papierkram'`;
+    const { attachPapierkramOriginal } = await import("./papierkram-originale.ts");
+    const { loadFile, sha256Of } = await import("../../storage.ts");
+    const text = (value: string) => new TextEncoder().encode(value);
+    await expect(attachPapierkramOriginal(ACTOR, beleg!.id, null, true)).rejects.toThrow("Original-PDF");
+    await expect(attachPapierkramOriginal(ACTOR, beleg!.id, { filename: "blind.pdf", bytes: text("kein PDF") }, true)).rejects.toThrow("Original");
+    const xml = { filename: "original.xml", bytes: await readFile(eInvoiceFixture) };
+    await expect(attachPapierkramOriginal(ACTOR, beleg!.id, xml, true)).rejects.toThrow("Original-PDF");
+    await expect(loadFile(sha256Of(xml.bytes))).rejects.toThrow();
+    expect(await sql`select state from legacy_file_states where voucher_id=${beleg!.id}`).toEqual([{ state: "abruf_fehlgeschlagen" }]);
+    const pdf = { filename: "original.pdf", bytes: text("%PDF-1.7 Original") };
+    await expect(attachPapierkramOriginal(ACTOR, beleg!.id, pdf, true)).resolves.toEqual({ added: true, complete: true });
+    await expect(attachPapierkramOriginal(ACTOR, beleg!.id, pdf, true)).resolves.toEqual({ added: false, complete: true });
+  });
+
+  it("akzeptiert ein originales E-Rechnungs-XML als Eingangsbeleg und beendet den parallelen PDF-Nachladelauf ohne zusätzliche Datei", async () => {
+    const apiFetch = mockPapierkram(false, "RE-PK-1", true);
+    const isExpensePdf = (input: unknown) => String(input).endsWith("/71/pdf");
+    const noPdf = vi.fn<typeof fetch>(async (input, init) => (isExpensePdf(input) ? new Response(null, { status: 404 }) : apiFetch(input, init)));
+    await papierkram.savePapierkramKey(ACTOR, login, noPdf);
+    await papierkram.startPapierkramImport(ACTOR, { wait: true, fetch: noPdf });
+    const [beleg] = await sql`select id from lexoffice_vouchers where source='papierkram' and direction='ausgabe'`;
+    const requested = deferred();
+    const allowed = deferred();
+    const paused = vi.fn<typeof fetch>(async (input, init) => {
+      if (isExpensePdf(input)) {
+        requested.resolve();
+        await allowed.promise;
+      }
+      return apiFetch(input, init);
+    });
+    const retry = papierkram.startPapierkramImport(ACTOR, { wait: true, fetch: paused });
+    const { attachPapierkramOriginal } = await import("./papierkram-originale.ts");
+    try {
+      await Promise.race([
+        requested.promise,
+        retry.then(() => {
+          throw new Error("Abruf hat das PDF nicht angefordert");
+        }),
+      ]);
+      const upload = { filename: "original.xml", bytes: await readFile(eInvoiceFixture) };
+      await expect(attachPapierkramOriginal(ACTOR, beleg!.id, upload, true)).resolves.toEqual({ added: true, complete: true });
+    } finally {
+      allowed.resolve();
+      await retry;
+    }
+    expect(await sql`select role, filename from lexoffice_voucher_files where voucher_id=${beleg!.id}`).toEqual([{ role: "xml", filename: "original.xml" }]);
   });
 
   it("archiviert einen Ausgabebeleg mit mehreren Steuersätzen, lässt Zahlung und weitere Originale prüfbar", async () => {

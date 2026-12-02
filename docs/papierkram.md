@@ -16,6 +16,10 @@ Kontakte findest du unter **Kontakte**, Ausgangsrechnungen und Eingangsbelege im
 
 Lade in Papierkram unter **Einstellungen › Export** die Jahres-ZIP herunter und prüfe fehlende Originaldateien und Anhänge daran. Für die Übernahme offener Posten braucht jede Zahlung einen Nachweis mit Datum, Betrag und Bezug zum Beleg. Prüfe dafür die Zahlungsbuchungen im Bank- oder Kassenkontenblatt. Fasst das Kontenblatt mehrere Zahlungen zusammen, prüfe die einzelnen Zahlungen anhand der Originalunterlagen. [Datenexport aus Papierkram](https://www.papierkram.de/hilfe/datenexport/) · [Kontenblätter aus Papierkram exportieren](https://www.papierkram.de/hilfe/summen-und-saldenliste/#kontenblatter-exportieren)
 
+Wenn ein Abruf fehlgeschlagen ist oder Originalanhänge zu prüfen sind, öffne den Papierkram-Beleg unter **Archiv › Belege**. Entpacke die Jahres-ZIP und wähle unter **Dateistand** die passende **Originaldatei**. Mit **Dateistand speichern** ergänzt du jeweils eine Datei bis 20 MB.
+
+Für den Abschluss braucht eine Ausgangsrechnung ihr Original-PDF. Bei einem Eingangsbeleg genügt als Original auch ein Bild oder eine lesbare E-Rechnungs-XML. Markiere **Alle Originaldateien mit Papierkram abgeglichen** nach der Sichtprüfung und speichere den Dateistand. Bereits vorhandene Dateien musst du dabei nicht erneut hochladen. Der Dateiverlauf hält die Bestätigung mit Namen und Zeitpunkt fest.
+
 ## Laufender Bankabgleich
 
 Im **Abgleich je Jahr** siehst du die archivierten Bewegungen pro Quellkonto und Währung. Vergleiche Anzahl, Zuflüsse und Abflüsse mit deinen Unterlagen. Die Summen sind Bewegungen im Archiv und kein Kontostand oder Vollständigkeitsnachweis.

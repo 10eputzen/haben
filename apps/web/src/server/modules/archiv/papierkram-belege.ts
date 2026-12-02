@@ -2,10 +2,10 @@ import { isDeepStrictEqual } from "node:util";
 import { mapPapierkramExpense, mapPapierkramInvoice, PapierkramApiError, type PapierkramClient, type PapierkramRecord } from "@haben/import";
 import { and, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import type { LegacyPayment, LexofficeImportProgress } from "../../db/schema.ts";
 import { UserError } from "../../errors.ts";
-import { recordFileState } from "./dateistand.ts";
+import { latestFileStates, recordFileState } from "./dateistand.ts";
 import { attachVoucherFiles, type LegacyOriginalFile, storeLegacyVoucher } from "./legacy-store.ts";
 import { papierkramContactId } from "./papierkram-kontakte.ts";
 import { fallbackName } from "./umzug-gemeinsam.ts";
@@ -74,13 +74,17 @@ async function fetchVoucherPdf(client: PapierkramClient, resource: Resource, raw
   }
 }
 
-async function retryVoucherPdf(actor: string, importId: string, client: PapierkramClient, resource: Resource, raw: PapierkramRecord, voucherId: string) {
-  const [present] = await db
+async function canRetryVoucherPdf(voucherId: string, query: Tx | typeof db = db) {
+  const [present] = await query
     .select({ id: schema.lexofficeVoucherFiles.id })
     .from(schema.lexofficeVoucherFiles)
     .where(and(eq(schema.lexofficeVoucherFiles.voucherId, voucherId), eq(schema.lexofficeVoucherFiles.role, "pdf")))
     .limit(1);
-  if (present) return 0;
+  return !present && (await latestFileStates([voucherId], query)).get(voucherId) !== "nachgeladen";
+}
+
+async function retryVoucherPdf(actor: string, importId: string, client: PapierkramClient, resource: Resource, raw: PapierkramRecord, voucherId: string) {
+  if (!(await canRetryVoucherPdf(voucherId))) return 0;
   const [archived] = await db
     .select({ raw: schema.lexofficeVouchers.raw, number: schema.lexofficeVouchers.number })
     .from(schema.lexofficeVouchers)
@@ -95,6 +99,8 @@ async function retryVoucherPdf(actor: string, importId: string, client: Papierkr
   const { file } = await fetchVoucherPdf(client, resource, raw, archived.number);
   if (!file) return 0;
   return withActor(actor, async (tx) => {
+    await tx.select({ id: schema.lexofficeVouchers.id }).from(schema.lexofficeVouchers).where(eq(schema.lexofficeVouchers.id, voucherId)).for("update");
+    if (!(await canRetryVoucherPdf(voucherId, tx))) return 0;
     const files = await attachVoucherFiles(tx, voucherId, [file]);
     if (files && !unverifiedAttachments(resource, current))
       await recordFileState(
