@@ -265,6 +265,36 @@ describe.skipIf(!testDatabaseUrl)("Papierkram-Umzug: Zugang, Kontakte und Rechnu
     expect(csv).toContain("-3,92");
   });
 
+  it("zeigt Bankbewegungen im Jahresabgleich je Währung, auch für ein Jahr ohne Belege", async () => {
+    const fetch = mockPapierkram();
+    await papierkram.savePapierkramKey(ACTOR, login, fetch);
+    const importId = await papierkram.startPapierkramImport(ACTOR, { wait: true, fetch });
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', ${ACTOR}, true)`;
+      await tx`insert into legacy_bank_transactions (import_id, source, external_id, account_id, account_kind, currency, date, amount, status, raw)
+        values
+          (${importId}, 'papierkram', 'usd-1', 'zweites-konto', 'bank', 'USD', '2025-01-03', 2500, 'cleared', '{}'),
+          (${importId}, 'papierkram', 'eur-2', 'zweites-konto', 'bank', 'EUR', '2025-02-25', 600, 'cleared', '{}'),
+          (${importId}, 'papierkram', 'eur-2024', 'zweites-konto', 'bank', 'EUR', '2024-12-31', -333, 'imported', '{}'),
+          (${importId}, 'sevdesk', 'nicht-papierkram', 'anderes-quellkonto', 'bank', 'EUR', '2025-10-13', 999, '50', '{}')`;
+    });
+
+    const { reconciliation } = await import("./umzug-abgleich.ts");
+    const { years } = await reconciliation();
+    expect(years.find((y) => y.year === 2025)).toMatchObject({
+      papierkramBank: [
+        { accountId: "papierkram/testfirma/account/51", accountName: "Testkonto", currency: "EUR", count: 2, incoming: 129361, outgoing: 392 },
+        { accountId: "zweites-konto", accountName: null, currency: "EUR", count: 1, incoming: 600, outgoing: 0 },
+        { accountId: "zweites-konto", accountName: null, currency: "USD", count: 1, incoming: 2500, outgoing: 0 },
+      ],
+    });
+    expect(years.find((y) => y.year === 2024)).toMatchObject({
+      papierkramBank: [{ accountId: "zweites-konto", currency: "EUR", count: 1, incoming: 0, outgoing: 333 }],
+      einnahmen: { count: 0, gross: 0 },
+      ausgaben: { count: 0, gross: 0 },
+    });
+  });
+
   it("hängt kein PDF der inzwischen geänderten Rechnung an die frühere Archivkopie", async () => {
     const missing = mockPapierkram(true);
     await papierkram.savePapierkramKey(ACTOR, login, missing);

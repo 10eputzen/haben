@@ -1,8 +1,9 @@
 import { compactIban, isValidIban } from "@haben/core";
 import { apiBetragInCent, parseDate, type PapierkramClient, type PapierkramRecord } from "@haben/import";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
-import { schema } from "../../db/index.ts";
+import { db, schema } from "../../db/index.ts";
 import type { LexofficeImportProgress } from "../../db/schema.ts";
 
 const bank = schema.legacyBankTransactions;
@@ -25,6 +26,25 @@ const txSchema = z.object({
 });
 
 type BankRow = typeof bank.$inferInsert;
+
+/** Bewegungen im Archiv, ohne Aussage über Kontostand oder Vollständigkeit des Zeitraums. */
+export function papierkramBankSums() {
+  const year = sql<number>`extract(year from ${bank.date})::int`;
+  return db
+    .select({
+      year,
+      accountId: bank.accountId,
+      accountName: sql<string | null>`max(${bank.accountName})`,
+      currency: bank.currency,
+      count: sql<number>`count(*)`.mapWith(Number),
+      incoming: sql<number>`coalesce(sum(${bank.amount}) filter (where ${bank.amount} > 0), 0)`.mapWith(Number),
+      outgoing: sql<number>`-coalesce(sum(${bank.amount}) filter (where ${bank.amount} < 0), 0)`.mapWith(Number),
+    })
+    .from(bank)
+    .where(eq(bank.source, "papierkram"))
+    .groupBy(year, bank.accountId, bank.currency)
+    .orderBy(year, bank.accountId, bank.currency);
+}
 
 function iban(value: unknown): string | null {
   const clean = typeof value === "string" ? compactIban(value) : "";

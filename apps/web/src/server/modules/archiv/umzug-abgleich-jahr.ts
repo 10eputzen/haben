@@ -58,6 +58,7 @@ export function abgleichJahr(year: number, d: ReconciliationData) {
   const checks = jahresPruefungen(year, d, { vouchers, yearRows, fileStatuses, sevdeskExport });
   return {
     year,
+    papierkramBank: d.papierkramBank.filter((row) => row.year === year),
     einnahmen: summen.einnahmen,
     ausgaben: summen.ausgaben,
     /** Weder Einnahme noch Ausgabe, je Art: zum Vergleich sichtbar statt still weggelassen */

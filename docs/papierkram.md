@@ -12,4 +12,14 @@ description: Kontakte, Belege, Angebote und Bankumsätze aus Papierkram in Haben
 
 Kontakte findest du unter **Kontakte**, Ausgangsrechnungen und Eingangsbelege im **Archiv**, Angebote unter **Auftragsdokumente**. Die Bankumsätze des Altbestands liegen im Jahresarchiv unter `lexoffice/bankumsaetze.csv`. Tage, für die Haben das Konto bereits selbst führt, stehen im Bankteil des Jahresarchivs.
 
-Prüfe die Vollständigkeit der Originaldateien direkt in Papierkram und sichere fehlende Anhänge. Zahlungsdaten für die Übernahme offener Posten brauchen einen Nachweis, etwa den Kontoauszug. Für den laufenden Bankabgleich importierst du den Kontoauszug unter **Bank**. Stelle Papierkram erst ab, wenn du den Bestand und die weitere Bearbeitung der offenen Posten geprüft hast.
+## Originaldateien und Zahlungen prüfen
+
+Lade in Papierkram unter **Einstellungen › Export** die Jahres-ZIP herunter und prüfe fehlende Originaldateien und Anhänge daran. Für die Übernahme offener Posten braucht jede Zahlung einen Nachweis mit Datum, Betrag und Bezug zum Beleg. Prüfe dafür die Zahlungsbuchungen im Bank- oder Kassenkontenblatt. Fasst das Kontenblatt mehrere Zahlungen zusammen, prüfe die einzelnen Zahlungen anhand der Originalunterlagen. [Datenexport aus Papierkram](https://www.papierkram.de/hilfe/datenexport/) · [Kontenblätter aus Papierkram exportieren](https://www.papierkram.de/hilfe/summen-und-saldenliste/#kontenblatter-exportieren)
+
+## Laufender Bankabgleich
+
+Im **Abgleich je Jahr** siehst du die archivierten Bewegungen pro Quellkonto und Währung. Vergleiche Anzahl, Zuflüsse und Abflüsse mit deinen Unterlagen. Die Summen sind Bewegungen im Archiv und kein Kontostand oder Vollständigkeitsnachweis.
+
+Für den laufenden Abgleich wählst du in Haben unter **Bank** das entsprechende Konto und importierst einen Originalauszug der Bank, möglichst CAMT.053. Prüfe, dass der Zeitraum zusammenhängend ist und sich mit bereits importierten Auszügen nicht überschneidet. Vor dem ersten automatischen Abruf wählst du unter **Umsätze abrufen ab** den Tag nach dem letzten Tag, den der importierte Auszug abdeckt. [Bankimport in Haben](bank.md#so-gehst-du-vor) · [Beginn des Bankabrufs](bank.md#welche-umsätze-abgerufen-werden)
+
+Stelle Papierkram erst ab, wenn du die Originale, den Bankbestand und die weitere Bearbeitung der offenen Posten geprüft hast.
