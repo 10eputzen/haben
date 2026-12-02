@@ -9,11 +9,11 @@ import { naheJahre } from "../../lib/jahre.ts";
 import type { getKostenstellenBericht } from "../../server/functions/reports.ts";
 
 type Bericht = Awaited<ReturnType<typeof getKostenstellenBericht>>;
-type Suche = { kostenstellen: "ja"; jahr: number; monat?: number };
+type Suche = { kostenstellen: "ja"; jahr: number; monat?: number; dimension: Bericht["dimension"] };
 
 export function KostenstellenAnsicht({ data, jahr, monat, kost, seite }: { data: Bericht; jahr: number; monat?: number; kost?: string; seite: number }) {
   const navigate = useNavigate();
-  const suche = { kostenstellen: "ja" as const, jahr, monat };
+  const suche: Suche = { kostenstellen: "ja", jahr, monat, dimension: data.dimension };
   const auswahl = data.gruppen.find((g) => (g.code ?? "") === kost);
   return (
     <>
@@ -25,6 +25,18 @@ export function KostenstellenAnsicht({ data, jahr, monat, kost, seite }: { data:
           <h1>Kostenstellen</h1>
         </div>
         <div className="actions">
+          <Field label="Kostenstellenfeld" hideLabel>
+            {(control) => (
+              <select
+                {...control}
+                value={data.dimension}
+                onChange={(e) => void navigate({ to: "/auswertungen", search: { ...suche, dimension: e.target.value === "kost2" ? "kost2" : "kost1" } })}
+              >
+                <option value="kost1">KOST1</option>
+                <option value="kost2">KOST2</option>
+              </select>
+            )}
+          </Field>
           <JahrAuswahl jahr={jahr} jahre={naheJahre(jahr)} onWahl={(neu) => void navigate({ to: "/auswertungen", search: { ...suche, jahr: neu, kost } })} />
           <Field label="Zeitraum" hideLabel>
             {(control) => (
@@ -53,16 +65,17 @@ export function KostenstellenAnsicht({ data, jahr, monat, kost, seite }: { data:
 function KostenstellenSummen({ gruppen, suche, kost }: { gruppen: Bericht["gruppen"]; suche: Suche; kost?: string }) {
   return (
     <section className="card" aria-labelledby="kostenstellen-summen">
-      <h2 id="kostenstellen-summen">Gebuchte Kosten</h2>
-      <p className="muted small">
-        Nach Buchungsdatum, einschließlich Abschreibungen und Gegenbuchungen. Zahlungen auf bereits gebuchte Belege bleiben ohne zusätzliche Kosten.
-      </p>
+      <h2 id="kostenstellen-summen">Gebuchte Erlöse und Aufwendungen</h2>
+      <p className="muted small">Nach Buchungsdatum, einschließlich Abschreibungen und Gegenbuchungen.</p>
       <ScrollTable className="report-table">
         <thead>
           <tr>
             <th scope="col">Kostenstelle</th>
             <th scope="col" className="amount">
-              Betrag
+              Erlöse
+            </th>
+            <th scope="col" className="amount">
+              Aufwendungen
             </th>
           </tr>
         </thead>
@@ -74,6 +87,7 @@ function KostenstellenSummen({ gruppen, suche, kost }: { gruppen: Bericht["grupp
                   {g.code ? `${g.code} · ${g.name}` : g.name}
                 </Link>
               </td>
+              <td className="amount">{formatEuro(g.erloese)}</td>
               <td className="amount">{formatEuro(g.betrag)}</td>
             </tr>
           ))}
@@ -111,7 +125,11 @@ function KostenstellenBuchungen({ data, name, suche, kost, seite }: { data: Beri
                   </BuchungLink>
                 </td>
                 <td>{b.konto}</td>
-                <td className="amount">{formatEuro(b.soll - b.haben)}</td>
+                <td className="amount">
+                  {formatEuro(b.betrag)}
+                  <br />
+                  <small className="muted">{b.art === "erloes" ? "Erlös" : "Aufwand"}</small>
+                </td>
               </tr>
             ))}
           </tbody>

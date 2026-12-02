@@ -34,11 +34,12 @@ export const getKostenstellenBericht = createServerFn({ method: "GET" })
     z.object({
       year: yearSchema,
       monat: z.number().int().min(1).max(12).optional(),
+      dimension: z.enum(["kost1", "kost2"]).optional(),
       kost: z.string().max(36).optional(),
       seite: z.number().int().min(1).max(100_000).default(1),
     }),
   )
   .handler(({ data }) => {
     const zeitraum = data.monat ? bwaZeitraum("monat", data.year, data.monat) : bwaZeitraum("jahr", data.year);
-    return kostenstellenBericht({ ...zeitraum, kostenstelle: data.kost, seite: data.seite });
+    return kostenstellenBericht({ ...zeitraum, dimension: data.dimension, kostenstelle: data.kost, seite: data.seite });
   });

@@ -23,6 +23,7 @@ export const Route = createFileRoute("/_app/auswertungen")({
     stichtag: z.optional(z.literal("31.12.")),
     kostenstellen: z.optional(z.literal("ja")),
     monat: z.optional(z.int().check(z.minimum(1), z.maximum(12))),
+    dimension: z.optional(z.enum(["kost1", "kost2"])),
     kost: z.optional(z.string().check(z.maxLength(36))),
     seite: z.optional(z.int().check(z.minimum(1), z.maximum(100_000))),
   }),
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/_app/auswertungen")({
   loader: async ({ deps }) => {
     const year = deps.jahr ?? currentYear();
     if (deps.kostenstellen) {
-      const data = await getKostenstellenBericht({ data: { year, monat: deps.monat, kost: deps.kost, seite: deps.seite ?? 1 } });
+      const data = await getKostenstellenBericht({ data: { year, monat: deps.monat, dimension: deps.dimension, kost: deps.kost, seite: deps.seite ?? 1 } });
       return { kostenstellen: data, bericht: null };
     }
     return { kostenstellen: null, bericht: await getReports({ data: { year, stichtag: deps.stichtag } }) };

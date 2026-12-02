@@ -71,12 +71,35 @@ test("KOST1 und KOST2 aus den Einstellungen gelangen über den Rechnungseditor i
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
 
   const sql = postgres(databaseUrlFuer("rechnungen"), { max: 1 });
+  let datum = "";
   try {
-    const zeilen = await sql`select l.kost1, l.kost2, l.credit from journal_lines l join journal_entries e on e.id = l.entry_id
+    const zeilen = await sql`select l.kost1, l.kost2, l.credit, e.date::text from journal_lines l join journal_entries e on e.id = l.entry_id
       where e.source_type = 'invoice' and e.source_id = ${id} and l.kost1 is not null`;
-    expect(zeilen).toEqual([{ kost1: "PROJEKT", kost2: "001", credit: 10_000 }]);
+    expect(zeilen).toEqual([{ kost1: "PROJEKT", kost2: "001", credit: 10_000, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }]);
+    datum = zeilen[0]!.date;
   } finally {
     await sql.end();
   }
+  const jahr = datum.slice(0, 4);
+  const monat = String(Number(datum.slice(5, 7)));
+  await gehe(page, `/auswertungen?kostenstellen=ja&jahr=${jahr}&monat=${monat}&kost=PROJEKT`);
+  const summen = page.getByRole("region", { name: "Gebuchte Erlöse und Aufwendungen" });
+  await expect(summen.getByRole("row", { name: /PROJEKT · Projekt/ })).toContainText(/100,00/);
+  await expect(page.getByRole("heading", { name: "Buchungen · Projekt" })).toBeVisible();
+  const kostenstellenfeld = page.getByLabel("Kostenstellenfeld");
+  await expect(kostenstellenfeld).toHaveValue("kost1");
+  await kostenstellenfeld.selectOption("kost2");
+  await expect(page).toHaveURL((url) => url.searchParams.get("jahr") === jahr && url.searchParams.get("monat") === monat && !url.searchParams.has("kost"));
+  await expect(summen.getByRole("row", { name: /001 · Standort/ })).toContainText(/100,00/);
+  await summen.getByRole("link", { name: "001 · Standort" }).click();
+  const buchungen = page.getByRole("region", { name: "Buchungen · Standort" });
+  const journal = buchungen.getByRole("link", { name: /Rechnung/ });
+  await expect(journal).toBeVisible();
+  await expect(buchungen.getByRole("row", { name: /Rechnung/ })).toContainText(/100,00/);
+  await journal.click();
+  await expect(page).toHaveURL((url) => url.pathname === "/buchungen" && url.hash.startsWith("#buchung-"));
+  await page.goBack();
+  await expect(kostenstellenfeld).toHaveValue("kost2");
+  await expect(buchungen).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

@@ -3,6 +3,7 @@ import {
   ASSET_ACCOUNTS,
   depreciationAccount,
   entnahmePosting,
+  istAnlagenabgangKonto,
   isKapitalgesellschaft,
   privateUsePosting,
   restbuchwertKonto,
@@ -138,7 +139,14 @@ async function bookPrivateUse(tx: Tx, books: Books, asset: Asset, privateUse: No
 async function bookWithdrawal(tx: Tx, books: Books, asset: Asset, withdrawal: NonNullable<YearPlan["withdrawal"]>, restbuchwert: number) {
   const lines = entnahmePosting(withdrawal.umsatz, withdrawal.value, restbuchwert, books.kontenrahmen);
   if (lines.length === 0) return null;
-  return post(tx, books, { date: withdrawal.date, description: `Entnahme · ${asset.name}`, sourceType: "asset", sourceId: asset.id, lines });
+  const kostenstellen = await loadCostCenterCodes(tx, asset, { allowArchived: true });
+  return post(tx, books, {
+    date: withdrawal.date,
+    description: `Entnahme · ${asset.name}`,
+    sourceType: "asset",
+    sourceId: asset.id,
+    lines: lines.map((zeile) => (istAnlagenabgangKonto(books.kontenrahmen, zeile.account) ? { ...zeile, ...kostenstellen } : zeile)),
+  });
 }
 
 /** Eine Anlage im Jahr: Eröffnung, AfA und Abgang, Privatnutzung, Entnahme, dann die Zeile in asset_depreciations */

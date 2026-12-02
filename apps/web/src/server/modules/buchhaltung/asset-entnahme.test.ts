@@ -154,4 +154,42 @@ describe.skipIf(!testDatabaseUrl)("Entnahme einer Anlage (Postgres)", () => {
       assets.updateAsset(actor, asset.id, { name: "Kamera", disposalDate: "2026-10-15", disposalWithdrawal: { value: 80_000, inputVat: true } }),
     ).rejects.toThrow("nur im Einzelunternehmen");
   });
+
+  it.each([
+    ["SKR03", "2315", "4830"],
+    ["SKR04", "4855", "6220"],
+  ] as const)("ordnet den Restbuchwert bei Entnahme mit Buchgewinn der Kostenstelle zu (%s)", async (rahmen, konto, afa) => {
+    await firma(rahmen, "soll");
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const { kostenstellenBericht } = await import("../auswertungen/kostenstellen-bericht.ts");
+    const code = `REST_${rahmen}`;
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code, name: `Kamera ${rahmen}` });
+    const asset = await assets.createAsset(actor, { ...kamera, kost2Id, disposalDate: "2026-10-15", disposalWithdrawal: { value: 80_000, inputVat: true } });
+    await assets.bookDepreciation(actor, 2026, "2026-12-05");
+    const journal = await sql`select l.account, l.debit, l.kost2 from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_id = ${asset.id} and l.kost2 = ${code} and l.debit > 0 order by l.debit desc`;
+    expect(journal).toEqual([
+      { account: konto, debit: 70_000, kost2: code },
+      { account: afa, debit: 50_000, kost2: code },
+    ]);
+    const bericht = await kostenstellenBericht({ von: "2026-10-01", bis: "2026-10-31", dimension: "kost2", kostenstelle: code, seite: 1 });
+    expect(bericht.gruppen.find((g) => g.code === code)?.betrag).toBe(120_000);
+    expect(bericht.buchungen).toEqual(expect.arrayContaining([expect.objectContaining({ konto, art: "aufwand", betrag: 70_000 })]));
+  });
+
+  it.each([
+    ["SKR03", "8820"],
+    ["SKR04", "4845"],
+  ] as const)("ordnet Entnahmeerlöse derselben Kostenstelle wie den Anlagenabgang zu (%s)", async (rahmen, konto) => {
+    await firma(rahmen, "soll");
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const { kostenstellenBericht } = await import("../auswertungen/kostenstellen-bericht.ts");
+    const code = `ENTN_${rahmen}`;
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code, name: `Kamera ${rahmen}` });
+    await assets.createAsset(actor, { ...kamera, kost2Id, disposalDate: "2026-10-15", disposalWithdrawal: { value: 80_000, inputVat: true } });
+    await assets.bookDepreciation(actor, 2026, "2026-12-05");
+    const bericht = await kostenstellenBericht({ von: "2026-10-01", bis: "2026-10-31", dimension: "kost2", kostenstelle: code, seite: 1 });
+    expect(bericht.gruppen.find((g) => g.code === code)?.erloese).toBe(80_000);
+    expect(bericht.buchungen).toEqual(expect.arrayContaining([expect.objectContaining({ konto, art: "erloes", betrag: 80_000 })]));
+  });
 });

@@ -321,10 +321,10 @@ Für [Rechnungspositionen](rechnungen.md#kostenstellen-an-rechnungspositionen) s
 Wenn entgegengesetzte Beträge für einen DATEV-Satz unterschiedliche Kostenstellen tragen würden, bleibt der Beleg
 als Entwurf offen. Korrigiere in diesem Fall die Zuordnung vor dem Buchen.
 
-Unter **Auswertungen › Kostenstellen** siehst du gebuchte Aufwendungen nach KOST1 je Jahr oder Monat und gelangst von der
-Kostenstelle zur Journalbuchung. Die Ansicht umfasst auch Abschreibungen und weist „Ohne Kostenstelle“ getrennt aus.
-Erlöse und Zuordnungen zu KOST2 findest du im Journal und im DATEV-Buchungsstapel.
-Die Summen folgen dem Buchungsdatum. Die EÜR berechnet ihre Werte weiterhin nach Zu- und Abfluss.
+Unter **Auswertungen › Kostenstellen** wählst du KOST1 oder KOST2 und siehst gebuchte Erlöse und Aufwendungen für ein Jahr
+oder einen Monat. Über die Kostenstelle gelangst du zu den einzelnen Journalbuchungen. Buchungen ohne Zuordnung im
+gewählten Feld stehen unter „Ohne Kostenstelle“. Gewährtes Skonto mindert die Erlöse, Forderungsausfälle und Abschreibungen stehen bei
+den Aufwendungen. Die Auswertung folgt dem Buchungsdatum. Die EÜR berechnet ihre Werte nach Zu- und Abfluss.
 
 ## Buchungssätze
 
