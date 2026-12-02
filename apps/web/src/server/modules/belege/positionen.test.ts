@@ -153,6 +153,36 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
     ]);
   });
 
+  it.each(["kost1", "kost2"] as const)("lässt einen Konflikt in %s als Entwurf offen (#313)", async (dimension) => {
+    await reset("SKR03", "soll");
+    await sql`update company set datev_berater_nr = '29098', datev_mandant_nr = '55003' where id = 1`;
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const a = await createCostCenter(actor, { dimension, code: "MIX_A", name: "Aufwand" });
+    const b = await createCostCenter(actor, { dimension, code: "MIX_B", name: "Minderung" });
+    const feld = `${dimension}Id` as const;
+    const amounts = [
+      { taxRate: 1900, net: 10_000, tax: 1_900 },
+      { taxRate: 700, net: -9_000, tax: -630 },
+    ];
+    const positions = [
+      { category: "kfzBetrieb", taxRate: 1900, net: 10_000, [feld]: a },
+      { category: "buero", taxRate: 700, net: -9_000, [feld]: b },
+    ];
+    const konflikt = await beleg({ amounts, positions });
+    await expect(documents.bookDocument(actor, konflikt)).rejects.toThrow(`Verschiedene ${dimension.toUpperCase()}-Kennungen`);
+    expect(await salden(konflikt)).toEqual({});
+    expect((await documents.getDocument(konflikt))!.positionen.map((line) => line[feld])).toEqual([a, b]);
+    const mitGleicherKostenstelle = await beleg({ amounts, positions: positions.map((line) => ({ ...line, [feld]: a })) });
+    await documents.bookDocument(actor, mitGleicherKostenstelle);
+    expect(await salden(mitGleicherKostenstelle)).toMatchObject({ 4530: 10_000, 4930: -9_000, 1600: -2_270 });
+
+    const { datevExport } = await import("../auswertungen/datev-export.ts");
+    const { parseDatevBuchungsstapel } = await import("@haben/import");
+    const { bookings } = parseDatevBuchungsstapel((await datevExport(2026)).bytes);
+    const kostenstelle = dimension === "kost1" ? { costCenter1: "MIX_A" } : { costCenter2: "MIX_A" };
+    expect(bookings).toContainEqual(expect.objectContaining({ account: "4530", contraAccount: "4930", amount: 9_000, ...kostenstelle }));
+  });
+
   it("ändert die Rundung des abziehbaren Bewirtungsaufwands durch Kostenstellen nicht (#313)", async () => {
     await reset("SKR03", "ist");
     const { euerForYear } = await import("../auswertungen/reports.ts");

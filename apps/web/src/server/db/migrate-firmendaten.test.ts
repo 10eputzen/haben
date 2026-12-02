@@ -52,7 +52,7 @@ describe.skipIf(!testDatabaseUrl)("Firmendaten-Bestätigung bei einer bestehende
         company: await sql`select to_jsonb(company) - 'invoice_intro' - 'quote_intro' as value from company`,
         audit: await sql`select * from audit_log order by seq`,
         entries: await sql`select * from journal_entries order by id`,
-        lines: await sql`select * from journal_lines order by id`,
+        lines: await sql`select to_jsonb(l) as value from journal_lines l order by id`,
       };
       const original = before.audit.find((row) => row.table_name === "company" && row.action === "INSERT")!;
       expect(original.actor).toBe("system:setup");
@@ -104,7 +104,8 @@ describe.skipIf(!testDatabaseUrl)("Firmendaten-Bestätigung bei einer bestehende
         ["audit_hash_since", "INSERT"],
       ]);
       expect(await sql`select * from journal_entries order by id`).toEqual(before.entries);
-      expect(await sql`select * from journal_lines order by id`).toEqual(before.lines);
+      expect(await sql`select to_jsonb(l)-'kost1'-'kost2'-'euer_gruppierung' as value from journal_lines l order by id`).toEqual(before.lines);
+      expect(await sql`select distinct kost1, kost2, euer_gruppierung from journal_lines`).toEqual([{ kost1: null, kost2: null, euer_gruppierung: null }]);
 
       const company = await import("../modules/stammdaten/company.ts");
       const guard = await import("../modules/auswertungen/settings-guard.ts");

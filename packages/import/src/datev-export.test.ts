@@ -152,6 +152,20 @@ describe("DATEV-Buchungsstapel", () => {
     ]);
   });
 
+  it("paart gleich hohe Beträge mit Kostenstellen unabhängig von der Lesereihenfolge (#313)", () => {
+    const [rechnung] = entries;
+    const lines = [
+      { account: "1400", debit: 100, credit: 0, kost1: "A" },
+      { account: "1401", debit: 100, credit: 0, kost1: "B" },
+      { account: "4530", debit: 0, credit: 100, kost1: "B" },
+      { account: "4530", debit: 0, credit: 100, kost1: "A" },
+    ];
+    const vorwaerts = splitEntry({ ...rechnung!, lines }, "SKR03");
+    const rueckwaerts = splitEntry({ ...rechnung!, lines: [...lines].reverse() }, "SKR03");
+    expect(vorwaerts).toEqual(rueckwaerts);
+    expect(vorwaerts.map(({ kost1 }) => kost1)).toEqual(["A", "B"]);
+  });
+
   it("schreibt Formatversion 13 mit 125 Spalten in Kopf, Überschrift und jeder Zeile", () => {
     // Version 13 ergänzt nach „Land“ (Spalte 120) Abrechnungsreferenz bis Abw. Skontokonto
     expect(DATEV_COLUMNS.length).toBe(125);

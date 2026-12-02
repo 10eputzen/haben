@@ -10,8 +10,10 @@ import {
   buchungstagBeleg,
   steuerWartetAufAusfuehrung,
 } from "@haben/core";
+import { splitEntry } from "@haben/import";
 import type { schema, Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { post } from "../buchhaltung/index.ts";
 import { loadCostCenterCodes } from "../kostenstellen/index.ts";
 import { belegKategorie, einzigePosition, istEntnahme, privatteil, sperreKostenstellen, type Belegposition } from "./positionen.ts";
 import { splitBookingIssues, splitLines } from "./splits.ts";
@@ -25,6 +27,18 @@ import { splitBookingIssues, splitLines } from "./splits.ts";
 type Document = typeof schema.documents.$inferSelect;
 type Amount = { taxRate: number; net: number; tax: number; vorsteuerAnteil?: number | null };
 type Kostenstellen = Pick<PostingLine, "kost1" | "kost2">;
+
+/** Den Beleg erst festschreiben, wenn seine Kostenstellen in den DATEV-Buchungssatz passen. */
+export async function bucheBelegzeilen(tx: Tx, firma: Parameters<typeof post>[1], buchung: Parameters<typeof post>[2]): Promise<string> {
+  if (buchung.lines.some((zeile) => zeile.kost1 || zeile.kost2)) {
+    try {
+      splitEntry({ ...buchung, voucher: "", locked: false }, firma.kontenrahmen);
+    } catch (error) {
+      throw new UserError(error instanceof Error ? error.message : "Die Aufteilung mit Kostenstellen lässt sich nicht nach DATEV exportieren.");
+    }
+  }
+  return post(tx, firma, buchung);
+}
 
 /** Die Kennungen der gespeicherten betrieblichen Zuordnungen beim Buchen in die Journalzeilen übernehmen. */
 export async function kostenstellenDerPositionen(tx: Tx, positionen: readonly Belegposition[]): Promise<ReadonlyMap<Belegposition, Kostenstellen>> {

@@ -27,7 +27,7 @@ import { documentOwnAccountProblems, loadOwnAccountNumbers } from "../eigene-kon
 import { contactRoleProblem, loadCompany } from "../stammdaten/index.ts";
 import { addDocumentCashEntry, lockCash } from "../bank/index.ts";
 import { isReadOnly, withActor } from "../../db/actor.ts";
-import { datumGesperrt, openBooks, periodReported, post } from "../buchhaltung/index.ts";
+import { datumGesperrt, openBooks, periodReported } from "../buchhaltung/index.ts";
 import { freigabeAmAusfuehrung } from "../umsatzsteuer/index.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { fileInUse } from "../../db/file-in-use.ts";
@@ -46,7 +46,15 @@ import { textebeneNachUpload } from "./textebene.ts";
 import { supplierCategory, supplierPayment } from "./vorschlaege.ts";
 import { splitInputSchema } from "./splits.ts";
 import { euroAmounts } from "./belegbetraege.ts";
-import { belegBuchungstag, belegSummen, belegZeilen, kostenstellenDerPositionen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
+import {
+  belegBuchungstag,
+  belegSummen,
+  belegZeilen,
+  bucheBelegzeilen,
+  kostenstellenDerPositionen,
+  totalsOf,
+  leistungNochNichtAusgefuehrt,
+} from "./belegbuchung.ts";
 import { betraegeDerEingabe, positionenDerEingabe } from "./beleg-eingabe.ts";
 import { pruefeBelegKostenstellen } from "./beleg-kostenstellen.ts";
 import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
@@ -704,7 +712,7 @@ export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
   const wieBank = getrennt ? { ...doc, payment: "bank" as const } : doc;
   const kostenstellen = await kostenstellenDerPositionen(tx, positionen);
   const lines = belegZeilen(wieBank, wirksameBetraege, positionen, company, vorsteuerAnteil, await loadOwnAccountNumbers(tx), kostenstellen);
-  const entryId = await post(tx, company, {
+  const entryId = await bucheBelegzeilen(tx, company, {
     date: buchungstag,
     description: `Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
     sourceType: "document",

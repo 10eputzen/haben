@@ -95,8 +95,11 @@ export function splitEntry(entry: DatevExportEntry, kontenrahmen: DatevExportHea
   const sumDebit = debits.reduce((s, l) => s + l.rest, 0);
   const sumCredit = credits.reduce((s, l) => s + l.rest, 0);
   if (sumDebit !== sumCredit) throw new Error(`Buchung „${entry.description}“ ist nicht ausgeglichen (${sumDebit} ≠ ${sumCredit}).`);
-  debits.sort((a, b) => b.rest - a.rest);
-  credits.sort((a, b) => b.rest - a.rest);
+  // Gleiche Beträge mit verschiedenen Kennungen müssen beim Probeexport und beim späteren Export gleich gepaart werden.
+  const reihenfolge = (a: (typeof debits)[number], b: (typeof debits)[number]) =>
+    b.rest - a.rest || (a.kost1 ?? "").localeCompare(b.kost1 ?? "") || (a.kost2 ?? "").localeCompare(b.kost2 ?? "");
+  debits.sort(reihenfolge);
+  credits.sort(reihenfolge);
   const automatic = DATEV_AUTOMATIC_ACCOUNTS[kontenrahmen];
   const rows: DatevBookingRow[] = [];
   let d = 0;
