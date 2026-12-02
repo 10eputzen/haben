@@ -4,19 +4,26 @@ import { ausbuchbarerRest } from "./ausbuchbarer-rest.ts";
 import { restMixeNachKorrekturen } from "./offene-posten.ts";
 import { BankError } from "./bank-error.ts";
 import {
+  ACCOUNTS,
+  heutigesKonto,
   type Kontenrahmen,
   documentOpen,
   formatEuro,
   type InvoiceTotals,
   exchangeDifferencePosting,
   invoiceWriteOffPosting,
+  istAnlagenabgangKonto,
+  istRechnungsErloesKonto,
+  type KostenstellenBetrag,
   WRITE_OFF_KINDS,
   invoiceOpen,
   type PostingLine,
   type TaxShare,
+  type TaxCode,
   inCents,
 } from "@haben/core";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { splitEntry } from "@haben/import";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { belegKategorieSql } from "../../db/beleg-kategorie.ts";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -183,6 +190,7 @@ async function rechnungAusbuchen(
     await invoicePostingMode(invoice, tx),
     invoice.taxTreatment,
     taxShares,
+    korrekturen.length === 0 ? await kostenstellenAusErlosbuchung(tx, invoice.id) : undefined,
   );
   return {
     amount,
@@ -190,6 +198,54 @@ async function rechnungAusbuchen(
     description: `${WRITE_OFF_KINDS[input.kind]} · Rechnung ${invoice.number}`,
     target: { invoiceId: invoice.id, documentId: null, taxShares, taxSharesInvoiceId: invoice.id },
   };
+}
+
+/** Die gebuchten Nettoanteile abzüglich früherer Ausbuchungen und ihrer Aufhebungen. */
+async function kostenstellenAusErlosbuchung(tx: Tx, invoiceId: string): Promise<Map<TaxCode | null, KostenstellenBetrag[]> | undefined> {
+  const { journalEntries: e, journalLines: l, invoiceSettlements, writeOffs } = schema;
+  const rows = await tx
+    .select({ line: l, rahmen: e.kontenrahmen })
+    .from(e)
+    .innerJoin(l, eq(l.entryId, e.id))
+    .where(and(eq(e.sourceType, "invoice"), eq(e.sourceId, invoiceId)))
+    .orderBy(asc(l.taxCode), asc(l.kost1), asc(l.kost2));
+  if (!rows.some(({ line }) => line.kost1 || line.kost2)) return;
+  // Eine bereits verrechnete Korrektur taucht nicht mehr unter den offenen Korrekturen auf.
+  const [verrechnet] = await tx
+    .select({ invoiceId: invoiceSettlements.invoiceId })
+    .from(invoiceSettlements)
+    .where(eq(invoiceSettlements.invoiceId, invoiceId))
+    .groupBy(invoiceSettlements.invoiceId)
+    .having(sql`sum(${invoiceSettlements.amount}) <> 0`);
+  if (verrechnet) return;
+  const ausbuchungen = await tx
+    .select({ line: l, rahmen: e.kontenrahmen })
+    .from(writeOffs)
+    .innerJoin(e, and(eq(e.sourceType, "ausbuchung"), eq(e.sourceId, writeOffs.id)))
+    .innerJoin(l, eq(l.entryId, e.id))
+    .where(and(eq(writeOffs.invoiceId, invoiceId), inArray(writeOffs.kind, ["skonto", "forderungsausfall"])));
+  const grundlagen = new Map<TaxCode | null, Map<string, KostenstellenBetrag>>();
+  function add(line: typeof l.$inferSelect) {
+    const { credit, debit, taxCode, kost1, kost2 } = line;
+    const code = taxCode as TaxCode | null;
+    const teile = grundlagen.get(code) ?? new Map<string, KostenstellenBetrag>();
+    const key = JSON.stringify([kost1, kost2]);
+    const betrag = (teile.get(key)?.betrag ?? 0) + credit - debit;
+    teile.set(key, { betrag, kost1, kost2 });
+    grundlagen.set(code, teile);
+  }
+  for (const { line, rahmen } of rows) {
+    const frame = rahmen as Kontenrahmen;
+    const { account } = line;
+    if (istRechnungsErloesKonto(frame, account) || istAnlagenabgangKonto(frame, account) || account === ACCOUNTS[frame].schadenersatz) add(line);
+  }
+  for (const { line, rahmen } of ausbuchungen) {
+    const frame = rahmen as Kontenrahmen;
+    const konten = ACCOUNTS[frame];
+    const konto = heutigesKonto(frame, line.account);
+    if (konto === konten.skontiGewaehrt || konto === konten.forderungsverluste) add(line);
+  }
+  return new Map(Array.from(grundlagen, ([code, teile]) => [code, [...teile.values()]]));
 }
 
 /**
@@ -226,6 +282,13 @@ export async function bookWriteOff(
   } else if (input.kind === "skontoErhalten") ausbuchung = await skontoErhalten(tx, company, input);
   else ausbuchung = await rechnungAusbuchen(tx, company, input, vorgabe?.taxShares);
   const { amount, lines, description, target } = ausbuchung;
+  if (lines.some((line) => line.kost1 || line.kost2)) {
+    try {
+      splitEntry({ date: input.date, description, lines, voucher: "", locked: false }, company.kontenrahmen);
+    } catch (error) {
+      throw new BankError(error instanceof Error ? error.message : "Die Ausbuchung mit Kostenstellen lässt sich nicht nach DATEV exportieren.");
+    }
+  }
   const [row] = await insertWriteOff(tx, {
     kind: input.kind,
     ...target,
@@ -310,7 +373,16 @@ export async function reverseWriteOffRow(tx: Tx, row: typeof schema.writeOffs.$i
       lines: reverseLinesIn(
         entry.kontenrahmen as Kontenrahmen,
         books.kontenrahmen,
-        lines.map((l) => ({ account: l.account, debit: l.debit, credit: l.credit, taxCode: l.taxCode as PostingLine["taxCode"], basis: l.basis })),
+        lines.map(({ account, debit, credit, taxCode, basis, kost1, kost2, euerGruppierung }) => ({
+          account,
+          debit,
+          credit,
+          taxCode: taxCode as PostingLine["taxCode"],
+          basis,
+          kost1,
+          kost2,
+          euerGruppierung,
+        })),
       ),
       reversesId: entry.id,
     });

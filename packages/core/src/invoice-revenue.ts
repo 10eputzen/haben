@@ -3,6 +3,7 @@ import type { BasisPoints, Cents } from "./money.ts";
 import { distribute } from "./rabatt.ts";
 
 type Kostenstellen = { kost1?: string | null; kost2?: string | null };
+export type KostenstellenBetrag = Kostenstellen & { betrag: Cents };
 
 /** Positionsnetto in EUR-Cent nach Positionsrabatt, vor Gesamtrabatt. */
 export interface InvoiceRevenuePosition extends Kostenstellen {
@@ -36,8 +37,8 @@ function gruppiere(positionen: readonly InvoiceRevenuePosition[]) {
   return saetze;
 }
 
-/** Bei gleichgerichteten Grundlagen darf der Rabatt keine Kostenstelle über ihren Betrag hinaus mindern. */
-function verteileRabatt(rabatt: Cents, grundlagen: Cents[]): Cents[] {
+/** Bei gleichgerichteten Grundlagen darf der Abzug keine Kostenstelle über ihren Betrag hinaus mindern. */
+export function verteileErloesabzug(rabatt: Cents, grundlagen: Cents[]): Cents[] {
   const vorzeichen = Math.sign(rabatt);
   const summe = grundlagen.reduce((sum, basis) => sum + basis, 0);
   if (rabatt === 0 || grundlagen.some((basis) => basis * vorzeichen < 0) || Math.abs(summe) < Math.abs(rabatt)) {
@@ -63,7 +64,7 @@ export function invoiceRevenueShares(positionen: readonly InvoiceRevenuePosition
     const gruppen = [...(saetze.get(rate)?.values() ?? [])];
     saetze.delete(rate);
     const nettoVorRabatt = gruppen.reduce((sum, teil) => sum + teil.net, 0);
-    const rabatte = verteileRabatt(
+    const rabatte = verteileErloesabzug(
       nettoVorRabatt - base,
       gruppen.map((teil) => teil.rabattbasis),
     );

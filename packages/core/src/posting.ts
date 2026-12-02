@@ -1,7 +1,7 @@
 import type { BasisPoints, Cents } from "./money.ts";
 import type { InvoiceTotals, TaxRate } from "./invoice.ts";
-import { invoiceRevenueShares, type InvoiceRevenuePosition } from "./invoice-revenue.ts";
-export { invoiceRevenueShares, type InvoiceRevenuePosition } from "./invoice-revenue.ts";
+import { invoiceRevenueShares, verteileErloesabzug, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
+export { invoiceRevenueShares, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
 import type { TaxTreatment } from "./treatment.ts";
 import { anlagenverkaufKonto } from "./anlagenverkauf.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";
@@ -299,13 +299,30 @@ export function invoiceWriteOffPosting(
   versteuerung: Versteuerung,
   treatment: TaxTreatment = "regulaer",
   shares: TaxShare[] = paidTaxShares(totals, amount),
+  kostenstellen?: ReadonlyMap<TaxCode | null, readonly KostenstellenBetrag[]>,
 ): PostingLine[] {
   const accounts = ACCOUNTS[kontenrahmen];
   const expense = kind === "skonto" ? accounts.skontiGewaehrt : accounts.forderungsverluste;
   const lines: PostingLine[] = [side(accounts.forderungen, amount, false, null)];
-  for (const { rate, base, tax } of shares) {
+  for (const [index, { rate, base, tax }] of shares.entries()) {
     const code = revenueTaxCode(rate, treatment);
-    if (base !== 0) lines.push(side(expense, base, true, code));
+    if (base !== 0) {
+      const grundlagen = kostenstellen?.get(code);
+      if (grundlagen?.some(({ kost1, kost2 }) => kost1 || kost2) && grundlagen.reduce((sum, { betrag }) => sum + betrag, 0) !== 0) {
+        const abzug = verteileErloesabzug(
+          base,
+          grundlagen.map(({ betrag }) => betrag),
+        );
+        lines.push(
+          ...grundlagen.map(({ kost1, kost2 }, i) => ({
+            ...side(expense, abzug[i]!, true, code),
+            kost1,
+            kost2,
+            euerGruppierung: index,
+          })),
+        );
+      } else lines.push(side(expense, base, true, code));
+    }
     if (tax !== 0) lines.push(side((versteuerung === "ist" ? accounts.ustNichtFaellig : accounts.ust)[vatRate(rate)], tax, true, code));
   }
   return lines.filter((line) => line.debit !== 0 || line.credit !== 0);

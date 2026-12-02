@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { today } from "../../today.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
+import type { DraftInput } from "../rechnungen/index.ts";
 
 /*
  * Aufhebung einer Bank-Zuordnung trägt ihr eigenes Datum (#782): Die Gegenbuchung wirkt am Tag, an dem die Aufhebung
@@ -47,7 +48,7 @@ describe.skipIf(!testDatabaseUrl)("Aufhebung einer Zuordnung am Tag der Aufhebun
   beforeEach(async () => {
     await leeren(sql)`truncate document_settlements, document_cancellations, write_offs, allocations, bank_transactions, bank_imports, bank_accounts,
       journal_lines, journal_entries, document_amounts, documents, invoice_lines, invoices, invoice_number_counters,
-      contact_versions, contacts, vat_returns, year_closings, company cascade`;
+      contact_versions, contacts, vat_returns, year_closings, company, cost_centers cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '+49 941 1', '198/113/10010',
               'DE123456789', 'BY', 'DE89370400440532013000', 'ist', 'SKR03')`;
@@ -58,7 +59,9 @@ describe.skipIf(!testDatabaseUrl)("Aufhebung einer Zuordnung am Tag der Aufhebun
   }
 
   /** Ausgangsrechnung über 1.190,00 € brutto, im März festgeschrieben */
-  async function marchInvoice() {
+  async function marchInvoice(
+    lines: DraftInput["lines"] = [{ description: "Leistungen Februar", quantity: 1000, unit: "Psch.", unitPrice: 100_000, taxRate: 1900 }],
+  ) {
     const contact = await contacts.createContact(actor, {
       kundennummer: "",
       name: "Nordwerk Software GmbH",
@@ -80,10 +83,67 @@ describe.skipIf(!testDatabaseUrl)("Aufhebung einer Zuordnung am Tag der Aufhebun
       paymentTermDays: 14,
       format: "zugferd",
       note: "",
-      lines: [{ description: "Leistungen Februar", quantity: 1000, unit: "Psch.", unitPrice: 100_000, taxRate: 1900 }],
+      lines,
     });
     return invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
   }
+
+  it("verteilt gewährtes Skonto auf die gebuchten Kostenstellen und übernimmt sie bei der Aufhebung (#313)", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT", name: "Projekt" });
+    const standort = await createCostCenter(actor, { dimension: "kost2", code: "001", name: "Standort" });
+    const position = { quantity: 1000, unit: "Psch.", taxRate: 1900 } as const;
+    const invoice = await marchInvoice([
+      { ...position, description: "Projekt", unitPrice: 60_000, kost1Id: projekt, kost2Id: standort },
+      { ...position, description: "Beratung", unitPrice: 40_000 },
+    ]);
+    await setCostCenterArchived(actor, projekt, true);
+    await bank.writeOff(actor, { kind: "skonto", invoiceId: invoice.id, date: "2026-03-20", amount: 2_380 });
+    const [skonto] = await sql<{ id: string }[]>`select id from write_offs where invoice_id = ${invoice.id}`;
+    await bank.reverseWriteOff(actor, skonto!.id, "2026-07-10");
+
+    expect(
+      await sql`select e.date, l.debit, l.credit, l.kost1, l.kost2 from journal_lines l
+      join journal_entries e on e.id = l.entry_id
+      where e.source_type = 'ausbuchung' and l.kost1 is not null order by e.date`,
+    ).toEqual([
+      { date: "2026-03-20", debit: 1_200, credit: 0, kost1: "PROJEKT", kost2: "001" },
+      { date: "2026-07-10", debit: 0, credit: 1_200, kost1: "PROJEKT", kost2: "001" },
+    ]);
+    await sql`update company set datev_berater_nr = '29098', datev_mandant_nr = '55003'`;
+    const { datevExport } = await import("../auswertungen/datev-export.ts");
+    const { parseDatevBuchungsstapel } = await import("@haben/import");
+    const { bookings } = parseDatevBuchungsstapel((await datevExport(2026)).bytes);
+    const skonti = bookings.filter((b) => b.account === "8730" || b.contraAccount === "8730");
+    expect(skonti.map((b) => [b.date, b.amount, b.costCenter1, b.costCenter2]).sort()).toEqual([
+      ["2026-03-20", 1_200, "PROJEKT", "001"],
+      ["2026-03-20", 800, "", ""],
+      ["2026-07-10", 1_200, "PROJEKT", "001"],
+      ["2026-07-10", 800, "", ""],
+    ]);
+  });
+
+  it("verteilt zwei Teil-Ausbuchungen ohne denselben Rundungscent doppelt abzuziehen (#313)", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const erste = await createCostCenter(actor, { dimension: "kost1", code: "A", name: "Projekt A" });
+    const zweite = await createCostCenter(actor, { dimension: "kost1", code: "B", name: "Projekt B" });
+    const position = { quantity: 1000, unit: "Psch.", unitPrice: 1, taxRate: 0 } as const;
+    const invoice = await marchInvoice([
+      { ...position, description: "Projekt A", kost1Id: erste },
+      { ...position, description: "Projekt B", kost1Id: zweite },
+    ]);
+
+    await bank.writeOff(actor, { kind: "skonto", invoiceId: invoice.id, date: "2026-03-20", amount: 1 });
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: invoice.id, date: "2026-03-21", amount: 1 });
+    expect(
+      await sql`select l.kost1, sum(l.debit - l.credit)::int as abzug from journal_lines l
+      join journal_entries e on e.id = l.entry_id
+      where e.source_type = 'ausbuchung' and l.kost1 is not null group by l.kost1 order by l.kost1`,
+    ).toEqual([
+      { kost1: "A", abzug: 1 },
+      { kost1: "B", abzug: 1 },
+    ]);
+  });
 
   /** Zahlungseingang im März, dem Umsatz zugeordnet; gibt die Zuordnung zurück */
   async function marchPayment(invoiceId: string, amount = 119_000) {
