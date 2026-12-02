@@ -3346,6 +3346,9 @@ export const allocationKindEnum = pgEnum("allocation_kind", [
   "spende",
   // Aufladung eines Guthabens: Ausgabe ohne Vorsteuer auf eine Pflicht-Kostenkategorie (#1356)
   "aufladung",
+  // An Lieferanten gezahlte Mahngebühren und Verzugszinsen: Aufwand ohne Vorsteuer (#610)
+  "mahngebuehrGezahlt",
+  "verzugszinsGezahlt",
 ]);
 
 /**

@@ -66,10 +66,18 @@ export type EuerPayment =
     }
   | {
       /**
-       * Umsatzsteuer an das Finanzamt bzw. Erstattung, Gebühren, Mahnerlöse, betriebliche Zinserträge, Kursdifferenz bei
-       * Fremdwährung (Gewinn positiv); Vorzeichen wie auf dem Konto
+       * Umsatzsteuer an das Finanzamt bzw. Erstattung, Gebühren, Mahnerlöse, an Lieferanten gezahlte Mahngebühren und
+       * Verzugszinsen, betriebliche Zinserträge, Kursdifferenz bei Fremdwährung (Gewinn positiv); Vorzeichen wie auf dem Konto
        */
-      kind: "ustVorauszahlung" | "sondervorauszahlung" | "gebuehren" | "mahnerloes" | "zinsertrag" | "kursdifferenz";
+      kind:
+        | "ustVorauszahlung"
+        | "sondervorauszahlung"
+        | "gebuehren"
+        | "mahnerloes"
+        | "mahngebuehrGezahlt"
+        | "verzugszinsGezahlt"
+        | "zinsertrag"
+        | "kursdifferenz";
       date: string;
       amount: Cents;
       /** Richtung der ursprünglichen USt-Zuordnung, auch wenn nur ihre Gegenzeile in dieses Jahr fällt; sonst nach Vorzeichen */

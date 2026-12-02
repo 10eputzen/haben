@@ -194,6 +194,8 @@ describe.skipIf(!testDatabaseUrl)("Vorschläge bestätigen: Rechnung, Beleg, ein
     ["gebuehren", "-4,90", -4_90, "Beispielbank AG"],
     ["zinsertrag", "12,30", 12_30, "Beispielbank AG"],
     ["mahnerloes", "15,00", 15_00, "Zahlungsverzug Kunde GmbH"],
+    ["mahngebuehrGezahlt", "-3,00", -3_00, "Codewerk Lizenzen GmbH"],
+    ["verzugszinsGezahlt", "-1,25", -1_25, "Codewerk Lizenzen GmbH"],
   ] as const)("%s: gelernt, bestätigen bucht wie Zuordnen von Hand (SKR03, soll)", async (kind, betrag, cents, name) => {
     await firma("SKR03", "soll");
     await bank.importStatement(
