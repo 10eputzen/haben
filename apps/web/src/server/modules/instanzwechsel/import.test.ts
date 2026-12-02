@@ -1,5 +1,6 @@
 import { designWithDefaults } from "@haben/core";
 import { startvorlage } from "@haben/dokumente";
+import { testschrift } from "@haben/dokumente/testschrift";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -13,6 +14,7 @@ const KUNDE = "0b6a1c1e-5d7e-4f0a-9a43-1f2d3c4b5a60";
 const LIEFERANT = "5a2b8c4d-1e3f-4a5b-8c6d-7e8f9a0b1c2d";
 const NORD = "3c1d2e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 const LAYOUT = "4f1e2d3c-6b5a-4978-8a1b-2c3d4e5f6a70";
+const SCHRIFT = testschrift();
 const PNG = new Uint8Array(readFileSync(new URL("../../../../public/icon-192.png", import.meta.url)));
 const PDF = new TextEncoder().encode("%PDF-1.7\nAllgemeine Geschäftsbedingungen\n%%EOF\n");
 const HEUTE = "2026-12-20";
@@ -102,7 +104,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", () => 
     leeren(
       sql,
     )`truncate company, einrichtung, bankverbindungen, contacts, contact_persons, text_blocks, articles, units, own_accounts, beleg_layouts, letterhead_profiles,
-      company_logo, letterhead_background, quote_default_attachments, custom_pages, procedure_details, invoice_number_counters, quote_number_counters,
+      company_logo, letterhead_background, custom_fonts, quote_default_attachments, custom_pages, procedure_details, invoice_number_counters, quote_number_counters,
       mail_settings cascade`;
 
   beforeEach(async () => {
@@ -134,6 +136,8 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", () => 
     await sql`insert into letterhead_profiles(name, is_default, settings)
       values ('Standard', true, ${JSON.stringify({ accent: "#1F6FEB", font: "plex-sans", accentFromLayout: false, layouts: { rechnung: { kind: "eigen", id: LAYOUT } } })}::jsonb)`;
     await sql`insert into company_logo(id, logo, format, sha256) values (1, ${Buffer.from(PNG)}, 'png', 'x')`;
+    await sql`insert into custom_fonts(family, style, filename, font, sha256, embedding_restricted)
+      values ('Testschrift A', 'Regular', 'Haus schrift.ttf', ${Buffer.from(SCHRIFT)}, 'x', false)`;
     const sha256 = await storage.storeFile(PDF);
     await sql`insert into quote_default_attachments(filename, mime_type, sha256, size) values ('AGB.pdf', 'application/pdf', ${sha256}, ${PDF.length})`;
     await sql`insert into custom_pages(name, url) values ('Wiki', 'https://wiki.example.org/')`;
@@ -288,7 +292,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", () => 
     expect(fertig).toBe(true);
   });
 
-  it("übernimmt Logo, Layout samt Zuordnung, Standardanhang und E-Mail-Vorlagen, ohne den Zugang zu ändern", async () => {
+  it("übernimmt Logo, Schriften, Layout samt Zuordnung, Standardanhang und E-Mail-Vorlagen, ohne den Zugang zu ändern", async () => {
     await testinstanz();
     const text = await exportierenUndNeu();
     await mailEinrichten();
@@ -298,6 +302,10 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", () => 
     const [logo] = await sql`select logo, sha256 from company_logo`;
     expect(new Uint8Array(logo!.logo)).toEqual(PNG);
     expect(logo!.sha256).toBe(createHash("sha256").update(PNG).digest("hex"));
+    const [schrift] = await sql`select family, style, filename, font, sha256 from custom_fonts`;
+    expect(schrift).toMatchObject({ family: "Testschrift A", style: "Regular", filename: "Haus schrift.ttf" });
+    expect(new Uint8Array(schrift!.font)).toEqual(SCHRIFT);
+    expect(schrift!.sha256).toBe(createHash("sha256").update(SCHRIFT).digest("hex"));
     expect(await sql`select id, name, approved_sha256 from beleg_layouts`).toEqual([{ id: LAYOUT, name: "Mein Layout", approved_sha256: null }]);
     const [profil] = await sql`select settings from letterhead_profiles where is_default`;
     expect(profil!.settings).toMatchObject({ accent: "#1F6FEB", layouts: { rechnung: { kind: "eigen", id: LAYOUT }, mahnung: { kind: "eingebaut" } } });

@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { LetterheadDesign } from "@haben/core";
 import { formatDate } from "../lib/format.ts";
 import { useAction } from "../lib/use-action.ts";
+import { fehlendeSchriftenText } from "../lib/schriften-meldungen.ts";
+import { EigeneSchriften, type FontRow } from "./EigeneSchriften.tsx";
 import { EingebauteLayouts } from "./EingebauteLayouts.tsx";
 import { LayoutOptionsSections } from "./LayoutOptionFields.tsx";
 import { LayoutZuordnung } from "./LayoutZuordnung.tsx";
@@ -52,11 +54,17 @@ const ART_LABEL = { beleg: "Belege", mahnung: "Mahnungen" } as const;
 const DOWNLOAD = "/api/belegvorlagen";
 export const LAYOUTS_DOCS = "https://haben.app/belegvorlagen.html";
 
+/** Meldung nach dem Prüfen; fehlt eine Schrift, ist sie ein Hinweis statt eines Erfolgs (#1376) */
+const saveNotice = (text: string, missingFonts: string[]) => {
+  const fehlt = fehlendeSchriftenText(missingFonts);
+  return fehlt ? { tone: "info" as const, text: `${text} ${fehlt}` } : { tone: "ok" as const, text };
+};
+
 /** Datei als Text lesen; Typst-Vorlagen sind UTF-8 */
 const readText = (file: File) => file.text();
 
 /** Welches Layout welche Belegart bekommt, die eigenen Layouts und was man zum Schreiben eines Layouts braucht */
-export function LayoutsCard({ design, layouts }: { design: LetterheadDesign; layouts: LayoutRow[] }) {
+export function LayoutsCard({ design, layouts, fonts }: { design: LetterheadDesign; layouts: LayoutRow[]; fonts: FontRow[] }) {
   return (
     <section className="card" aria-labelledby="layouts-heading">
       <h2 id="layouts-heading">Layouts</h2>
@@ -68,6 +76,7 @@ export function LayoutsCard({ design, layouts }: { design: LetterheadDesign; lay
       <LayoutOptionsSections design={design} />
       <OwnLayouts layouts={layouts} />
       <LayoutUpload />
+      <EigeneSchriften fonts={fonts} />
       <section aria-labelledby="layout-hilfe-heading">
         <h3 id="layout-hilfe-heading">Eigenes Layout erstellen</h3>
         <p className="small muted" style={{ margin: "0 0 8px" }}>
@@ -104,19 +113,23 @@ function OwnLayouts({ layouts }: { layouts: LayoutRow[] }) {
   const replace = useServerFn(replaceLayout);
   const remove = useServerFn(removeLayout);
   const reload = useServerFn(reloadLayoutPackages);
-  const { busy, notice, run } = useAction();
+  const { busy, notice, setNotice, run } = useAction();
   const [deleting, setDeleting] = useState<LayoutRow | null>(null);
   const [approving, setApproving] = useState<{ id: string; name: string; source: string; packages: string[] } | null>(null);
 
-  const replaceWith = (layout: { id: string; name: string }, source: string, approve?: string[]) =>
-    run(async () => {
+  const replaceWith = async (layout: { id: string; name: string }, source: string, approve?: string[]) => {
+    let missing: string[] = [];
+    const ok = await run(async () => {
       const result = await replace({ data: { id: layout.id, source, ...(approve ? { approve } : {}) } });
       if ("needsApproval" in result) {
         setApproving({ ...layout, source, packages: result.needsApproval });
         throw new Error("Das Layout braucht Pakete. Bestätige sie, damit Haben es prüfen kann.");
       }
+      missing = result.missingFonts;
       await router.invalidate();
-    }, `„${layout.name}“ geprüft und ersetzt.`);
+    });
+    if (ok) setNotice(saveNotice(`„${layout.name}“ geprüft und ersetzt.`, missing));
+  };
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
 
   if (layouts.length === 0) return <p className="small muted">Noch keine eigenen Layouts.</p>;
@@ -240,7 +253,7 @@ function OwnLayouts({ layouts }: { layouts: LayoutRow[] }) {
 function LayoutUpload() {
   const router = useRouter();
   const upload = useServerFn(uploadLayout);
-  const { busy, notice, run } = useAction();
+  const { busy, notice, setNotice, run } = useAction();
   const [name, setName] = useState("");
   const [art, setArt] = useState<"beleg" | "mahnung">("beleg");
   const [file, setFile] = useState<File | null>(null);
@@ -252,18 +265,22 @@ function LayoutUpload() {
     file: file ? null : "Wähle die Typst-Datei.",
   });
 
-  const send = (source: string, approve?: string[]) =>
-    run(async () => {
+  const send = async (source: string, approve?: string[]) => {
+    let missing: string[] = [];
+    const ok = await run(async () => {
       const result = await upload({ data: { name, art, source, ...(approve ? { approve } : {}) } });
       if ("needsApproval" in result) {
         setApproving({ source, packages: result.needsApproval });
         throw new Error("Das Layout braucht Pakete. Bestätige sie, damit Haben es prüfen kann.");
       }
+      missing = result.missingFonts;
       setName("");
       setFile(null);
       setSaved((n) => n + 1);
       await router.invalidate();
-    }, "Geprüft und gespeichert. Ordne es oben einer Belegart zu, damit es gilt.");
+    });
+    if (ok) setNotice(saveNotice("Geprüft und gespeichert. Ordne es oben einer Belegart zu, damit es gilt.", missing));
+  };
 
   return (
     <form

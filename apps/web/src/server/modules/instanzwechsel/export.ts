@@ -23,6 +23,9 @@ export function settingsExportFilename(now = new Date()): string {
 /** Dateiname eines Standardanhangs im ZIP: Nummer vorn, damit gleiche Namen nicht zusammenfallen */
 const anhangPfad = (nummer: number, filename: string) => `standardanhaenge/${nummer}-${filename.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80)}`;
 
+/** Dateiname einer eigenen Schrift im ZIP, wie bei den Standardanhängen mit Nummer vorn */
+const schriftPfad = (nummer: number, filename: string) => `schriften/${nummer}-${filename.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80)}`;
+
 export async function exportSettingsZip(now = new Date()): Promise<Uint8Array> {
   const { datei, dateien } = await exportSettings(now);
   return settingsZip(datei, dateien, now);
@@ -46,6 +49,7 @@ export async function exportSettings(now = new Date()) {
       const profile = await tx.select(auswahl(f.letterheadProfiles)).from(schema.letterheadProfiles).orderBy(asc(schema.letterheadProfiles.name));
       const [logo] = await tx.select(auswahl(f.companyLogo)).from(schema.companyLogo);
       const [briefpapier] = await tx.select(auswahl(f.letterheadBackground)).from(schema.letterheadBackground);
+      const schriften = await tx.select(auswahl(f.customFonts)).from(schema.customFonts).orderBy(asc(schema.customFonts.filename), asc(schema.customFonts.id));
       const layouts = await tx.select(auswahl(f.belegLayouts)).from(schema.belegLayouts).orderBy(asc(schema.belegLayouts.name));
       const units = await tx.select(auswahl(f.units)).from(schema.units).orderBy(asc(schema.units.label));
       const articles = await tx.select(auswahl(f.articles)).from(schema.articles).orderBy(asc(schema.articles.description), asc(schema.articles.id));
@@ -81,6 +85,7 @@ export async function exportSettings(now = new Date()) {
         letterheadProfiles: profile,
         logo: logo ? { format: logo.format, ...ablegen(`logo.${logo.format}`, logo.logo) } : null,
         background: briefpapier ? { format: briefpapier.format, ...ablegen(`briefpapier.${briefpapier.format}`, briefpapier.background) } : null,
+        fonts: schriften.map(({ filename, font }, i) => ({ filename, ...ablegen(schriftPfad(i + 1, filename), font) })),
         layouts,
         units,
         articles,

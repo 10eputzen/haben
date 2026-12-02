@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { unzipSync } from "fflate";
+import { TESTSCHRIFT_FAMILIE, testschrift } from "@haben/dokumente/testschrift";
 import { paketArchiv } from "../src/server/modules/stammdaten/test-paket.ts";
 import { SESSION } from "./daten.ts";
 import { LAYOUT_PAKETE_PORT } from "./durchlaeufe.ts";
@@ -134,6 +135,80 @@ test("Hochladen, dem Angebot zuordnen, in der Vorschau sehen und löschen", asyn
     await expect(karte(page).getByText("Rotes Angebot", { exact: true })).toHaveCount(0);
   }
   await expect(await layoutFuer(page, "Angebot")).toHaveValue("eingebaut:klar");
+  await page.context().close();
+});
+
+test("Eigene Schrift (#1376): Layout vor der Schrift mit Hinweis, Schrift mit Lizenz hochladen, vor dem Löschen das Layout nennen", async ({ browser }) => {
+  const page = await einstellungen(browser);
+  await datei(page, "Hausschrift", `${await startvorlage(page)}\n#set text(font: "${TESTSCHRIFT_FAMILIE}")\n`);
+  await expect(meldung(page)).toContainText("„testschrift a“, die nicht hochgeladen ist");
+  const auswahl = await layoutFuer(page, "Angebot");
+  const vorschau = async () => {
+    await page.goto("/angebote/neu");
+    await page.waitForLoadState("networkidle");
+    await page.locator(".main > .page-head").getByRole("button", { name: "Vorschau", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Vorschau" });
+    await expect(dialog.locator(".sheet-page img").first()).toBeVisible();
+    return dialog;
+  };
+  const schriften = () => karte(page).getByRole("region", { name: "Eigene Schriften" });
+  try {
+    await auswahl.selectOption({ label: "Hausschrift" });
+    await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
+    await expect((await vorschau()).locator(".banner-warn")).toContainText("„testschrift a“");
+
+    await page.goto("/einstellungen?bereich=gestaltung");
+    await page.waitForLoadState("networkidle");
+    await schriften()
+      .getByLabel("Schriftdateien")
+      .setInputFiles([
+        { name: "Testschrift-Regular.ttf", mimeType: "font/ttf", buffer: Buffer.from(testschrift()) },
+        { name: "Testschrift-Italic.ttf", mimeType: "font/ttf", buffer: Buffer.from(testschrift({ schnitt: "Italic" })) },
+        { name: "Testschrift-SemiBold.ttf", mimeType: "font/ttf", buffer: Buffer.from(testschrift({ schnitt: "SemiBold" })) },
+        { name: "kaputt.ttf", mimeType: "font/ttf", buffer: Buffer.from("keine Schrift") },
+      ]);
+    // Ohne Bestätigung der Lizenz lädt Haben nichts hoch
+    await schriften().getByRole("button", { name: "Schriften hochladen" }).click();
+    await expect(schriften().getByText("Bestätige die Lizenz")).toBeVisible();
+    await schriften().getByLabel("Die Lizenz der Schriften erlaubt das Einbetten in PDF-Dokumente").check();
+    await schriften().getByRole("button", { name: "Schriften hochladen" }).click();
+    // Mehrere Schnitte auf einmal; eine kaputte Datei hält die anderen nicht auf
+    const nachHochladen = schriften().locator(".banner").last();
+    await expect(nachHochladen).toContainText("Hochgeladen: Testschrift A Regular, Testschrift A Italic, Testschrift A SmBld SemiBold");
+    await expect(nachHochladen).toContainText("Nicht hochgeladen: kaputt.ttf");
+    await expect(schriften().getByRole("listitem").filter({ hasText: "Testschrift-Italic.ttf" })).toBeVisible();
+    // Ohne Italic findet das Layout die Familie weiter; die Rückfrage beim Löschen von Regular nennt es deshalb erst danach
+    await schriften().getByRole("listitem").filter({ hasText: "Testschrift-Italic.ttf" }).getByRole("button", { name: "Löschen" }).click();
+    await page
+      .getByRole("dialog", { name: /Schrift „Testschrift A Italic“ löschen\?/ })
+      .getByRole("button", { name: "Schrift löschen" })
+      .click();
+    await expect(schriften().getByRole("listitem").filter({ hasText: "Testschrift-Italic.ttf" })).toHaveCount(0);
+
+    const dialog = await vorschau();
+    await expect(dialog.locator(".sheet-page img").first()).toBeVisible();
+    await expect(dialog.locator(".banner-warn")).toHaveCount(0);
+
+    await page.goto("/einstellungen?bereich=gestaltung");
+    await page.waitForLoadState("networkidle");
+    // Zum Schluss alle auf einmal; die Rückfrage nennt das Layout, das die Familie dann nicht mehr fände
+    await schriften()
+      .getByRole("button", { name: /^Alle \d+ Schriften löschen$/ })
+      .click();
+    const rueckfrage = page.getByRole("dialog", { name: /^Alle \d+ Schriften löschen\?$/ });
+    await expect(rueckfrage).toContainText("„Hausschrift“");
+    await rueckfrage.getByRole("button", { name: "Alle Schriften löschen" }).click();
+    await expect(schriften().getByText("Noch keine eigenen Schriften.")).toBeVisible();
+  } finally {
+    await page.goto("/einstellungen?bereich=gestaltung");
+    await page.waitForLoadState("networkidle");
+    await karte(page).getByRole("listitem").filter({ hasText: "Hausschrift" }).getByRole("button", { name: "Löschen" }).click();
+    await page
+      .getByRole("dialog", { name: /Layout „Hausschrift“ löschen\?/ })
+      .getByRole("button", { name: "Layout löschen" })
+      .click();
+    await expect(karte(page).getByText("Hausschrift", { exact: true })).toHaveCount(0);
+  }
   await page.context().close();
 });
 

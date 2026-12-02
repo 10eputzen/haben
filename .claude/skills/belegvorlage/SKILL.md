@@ -22,7 +22,7 @@ Es gibt zwei Arten mit eigenen Feldern: **Beleg** (Rechnung, Storno, Korrektur, 
 
 ## Schriften
 
-Nur diese Schriften sind eingebettet; andere fehlen auf dem Server, und PDF/A verlangt eingebettete Schriften. Die in der Gestaltung gewählte steht in `d.font`:
+Eingebaut sind diese Schriften; andere fehlen auf dem Server, außer eigenen (unten), und PDF/A verlangt eingebettete Schriften. Die in der Gestaltung gewählte steht in `d.font`:
 
 - „IBM Plex Sans“, dazu „IBM Plex Sans Medm“ (500) und „IBM Plex Sans SmBld“ (600), normal und kursiv
 - „IBM Plex Serif“, dazu „IBM Plex Serif Medm“ (500) und „IBM Plex Serif SmBld“ (600), normal und kursiv
@@ -34,6 +34,8 @@ Nur diese Schriften sind eingebettet; andere fehlen auf dem Server, und PDF/A ve
 - „Literata“, Gewichte 400, 500 und 600, normal und kursiv
 - „Lora“, Gewichte 400, 500 und 600, normal und kursiv
 - „Nunito Sans“, Gewichte 400, 500 und 600, normal und kursiv
+
+Dazu kommen eigene Schriften, die jemand unter Einstellungen › Beleggestaltung › Layouts › Eigene Schriften hochgeladen hat (OTF oder TTF je Schnitt). Nenne sie mit dem Familiennamen, den Haben in der Liste der Schriften zeigt (so findet Typst sie), etwa `#set text(font: "Hausschrift")`. Fehlt eine Familie, setzt Typst eine Ersatzschrift, und Haben nennt sie nach dem Hochladen oder Ersetzen des Layouts und über der Vorschau. Für alle Fälle eine eingebaute dahinter: `font: ("Hausschrift", d.font.regular)`.
 
 ## Dateien und Pakete
 

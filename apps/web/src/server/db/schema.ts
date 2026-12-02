@@ -2074,6 +2074,27 @@ export const companyLogo = pgTable(
   (t) => [check("company_logo_single", sql`${t.id} = 1`)],
 );
 
+/**
+ * Eigene Schriften für eigene Layouts (#1376), OTF oder TTF je Schnitt. Die Vorlage nennt sie über family; die Datei steht
+ * wie Logo und Briefpapier nicht im Änderungsprotokoll, nur dass und wann sie kam oder ging.
+ */
+export const customFonts = pgTable(
+  "custom_fonts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Familie und Schnitt aus der Tabelle „name“ der Datei, zur Anzeige */
+    family: text("family").notNull(),
+    style: text("style").notNull(),
+    filename: text("filename").notNull(),
+    font: bytea("font").notNull(),
+    sha256: text("sha256").notNull(),
+    /** fsType der Datei schränkt das Einbetten ein (nur Bitmap, nur ganz); hochgeladen wurde sie mit Bestätigung der Lizenz */
+    embeddingRestricted: boolean("embedding_restricted").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("custom_fonts_sha256").on(t.sha256)],
+);
+
 /** Briefpapier als Bild hinter Rechnungen, Angeboten und Mahnungen; höchstens eine Zeile */
 export const letterheadBackground = pgTable(
   "letterhead_background",

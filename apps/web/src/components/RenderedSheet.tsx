@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { type SheetRenderer, useRenderedSheet } from "../lib/use-rendered-sheet.ts";
+import { fehlendeSchriftenText } from "../lib/schriften-meldungen.ts";
 
 /** Das echte Blatt aus Typst: dieselbe Vorlage wie das PDF, Seite für Seite aus einem gemeinsamen Bild geschnitten */
 export function RenderedSheet<I>({
@@ -40,6 +41,11 @@ export function RenderedSheet<I>({
         </div>
       )}
       {note}
+      {sheet && sheet.missingFonts.length > 0 && (
+        <div className="banner banner-warn" role="status">
+          {fehlendeSchriftenText(sheet.missingFonts)}
+        </div>
+      )}
       {sheet ? (
         Array.from({ length: sheet.pages }, (_, page) => (
           <div key={page} className="sheet-page" style={{ aspectRatio: `${sheet.width} / ${sheet.height}` }}>

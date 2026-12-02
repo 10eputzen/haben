@@ -125,6 +125,14 @@ export const FELDER = {
     sha256: "Ergibt sich aus der Datei",
     createdAt: ANGELEGT,
   }),
+  customFonts: felder(schema.customFonts, ["filename", "font"], {
+    id: "Bekommt in der neuen Instanz eine neue ID; nichts verweist darauf",
+    family: "Ergibt sich aus der Datei",
+    style: "Ergibt sich aus der Datei",
+    sha256: "Ergibt sich aus der Datei",
+    embeddingRestricted: "Ergibt sich aus der Datei",
+    createdAt: ANGELEGT,
+  }),
   belegLayouts: felder(schema.belegLayouts, ["id", "name", "art", "source", "schemaVersion", "packages"], {
     sha256: "Ergibt sich aus dem Quelltext",
     approvedSha256: "Ergibt sich beim Import aus dem Quelltext; die Pakete lädt man in der neuen Instanz auf Klick nach, wie nach einem Restore",

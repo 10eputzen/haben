@@ -17,7 +17,8 @@ export {
   type DraftPdf,
 } from "./pdf.ts";
 export { createRenderClient, packageCacheRoot, type RenderClient } from "./render-client.ts";
-export type { RenderedSheet, RenderJob } from "./render-protocol.ts";
+export type { RenderedSheet, RenderFont, RenderJob } from "./render-protocol.ts";
+export { SchriftFehler, schriftInfo, type SchriftInfo } from "./schrift-info.ts";
 export { dunningSheetText, type DunningSheetData, sheetText, type SheetData, type SheetTextPart } from "./sheet-text.ts";
 export { BEISPIEL_PNG, layoutBeispiele, type LayoutBeispiel } from "./layout-beispiele.ts";
 export {

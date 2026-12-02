@@ -876,6 +876,20 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.custom_fonts",
+      "name": "custom_fonts_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER custom_fonts_audit AFTER INSERT OR DELETE OR UPDATE ON public.custom_fonts FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.custom_fonts",
+      "name": "custom_fonts_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER custom_fonts_no_truncate BEFORE TRUNCATE ON public.custom_fonts FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.custom_pages",
       "name": "custom_pages_audit",
       "enabled": "O",
@@ -3797,8 +3811,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "ca61c25fdd488fdc68b07ab7b112ff4ba1a56a77d82ce13526dc9591b5469bbc",
-      "definitionHash": "a6fdaa41d9ee095cbd487f4be13003660ff7fc7a361210dccdb9258f834983ef"
+      "sourceHash": "84e8b763d0b053530024af810bef89be693aefe9ff847236edfacd83e7a66add",
+      "definitionHash": "bb09c06eb6f247901f4ee132902235ea16c5e77311db191f54c3f8ff2a70b26c"
     },
     {
       "name": "public.haben_audit_omitted_sha256(rec anyelement)",

@@ -19,9 +19,12 @@ const FONTS = FONT_FILES.map((file) => join(PACKAGE_DIR, "fonts", file));
 
 let compiler: NodeCompiler | undefined;
 
-/** Compiler mit den Schriften der Belege; Typst liest nur Dateien unter workspace */
-export function createCompiler(workspace: string): NodeCompiler {
-  return NodeCompiler.create({ workspace, fontArgs: [{ fontBlobs: FONTS.map((path) => readFileSync(path)) }] });
+/** Compiler mit den Schriften der Belege und eigenen (#1376); Typst liest nur Dateien unter workspace */
+export function createCompiler(workspace: string, eigene: readonly Uint8Array[] = []): NodeCompiler {
+  return NodeCompiler.create({
+    workspace,
+    fontArgs: [{ fontBlobs: [...FONTS.map((path) => readFileSync(path)), ...eigene.map((bytes) => Buffer.from(bytes))] }],
+  });
 }
 
 export function getCompiler(): NodeCompiler {

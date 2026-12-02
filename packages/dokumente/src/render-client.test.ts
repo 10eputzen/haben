@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { pdfData, templateInputs } from "./pdf.ts";
 import { createRenderClient, renderWorkerEnv } from "./render-client.ts";
 import { sampleDocument } from "./samples.ts";
+import { TESTSCHRIFT_FAMILIE, testschrift } from "./testschrift.ts";
 import { PACKAGE_DIR } from "./typst-compiler.ts";
 
 const templates = join(PACKAGE_DIR, "templates");
@@ -78,6 +79,24 @@ describe("Render-Prozess", () => {
     await expect(client.render(vorlage("paket.typ", '#import "@preview/cetz:0.3.4"'))).rejects.toThrow();
     expect(Date.now() - started).toBeLessThan(2_500);
   });
+
+  it("setzt mit eigenen Schriften aus dem Auftrag und meldet Familien, die fehlen (#1376)", async () => {
+    const fonts = [{ sha256: "testschrift-regular", base64: Buffer.from(testschrift()).toString("base64") }];
+    const job = vorlage("schrift.typ", `#set text(font: "${TESTSCHRIFT_FAMILIE}")\nHallo\n#text(font: "Gibtsnicht")[Fehlt]`);
+    const pdf = await client.renderPdf({ ...job, fonts }, "2026-10-02");
+    expect(Buffer.from(pdf).toString("latin1")).toMatch(/\/BaseFont\s*\/[A-Z]{6}\+Testschrift/);
+    expect((await client.render({ ...job, fonts })).missingFonts).toEqual(["gibtsnicht"]);
+    // Ohne die Schrift im Auftrag kennt der Prozess sie nicht, auch wenn er sie vorher bekommen hat
+    expect((await client.render(job)).missingFonts).toEqual(["testschrift a", "gibtsnicht"]);
+  });
+
+  it("schickt eigene Schriften nach einem Neustart des Prozesses wieder mit", async () => {
+    const fonts = [{ sha256: "testschrift-neustart", base64: Buffer.from(testschrift()).toString("base64") }];
+    const job = { ...vorlage("neustart.typ", `#set text(font: "${TESTSCHRIFT_FAMILIE}")\nHallo`), fonts };
+    expect((await client.render(job)).missingFonts).toEqual([]);
+    await expect(client.render(vorlage("lang3.typ", "#{ for i in range(4000000000) { } }"))).rejects.toThrow(/Zeitlimit/);
+    expect((await client.render(job)).missingFonts).toEqual([]);
+  }, 15_000);
 
   it("meldet einen Fehler in der Vorlage, ohne den Prozess zu verlieren", async () => {
     await expect(client.render(vorlage("kaputt.typ", "#nichtda"))).rejects.toThrow(/nichtda/);

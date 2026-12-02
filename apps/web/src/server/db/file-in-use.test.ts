@@ -13,6 +13,7 @@ const OHNE_DATEI: Record<string, string> = {
   "beleg_layouts.sha256": "Typst-Quelltext steht in der Tabelle",
   "beleg_layouts.approved_sha256": "Freigabe des Quelltexts",
   "company_logo.sha256": "Bild steht in der Tabelle (bytea)",
+  "custom_fonts.sha256": "Schriftdatei steht in der Tabelle (bytea)",
   "dunnings.pdf_sha256": "PDF steht in der Tabelle (bytea)",
   "invoices.pdf_sha256": "PDF steht in der Tabelle (bytea)",
   "invoices.xml_sha256": "XML steht in der Tabelle",

@@ -105,6 +105,18 @@ export {
 export { AccentColorError, loadDesign, loadLetterhead, lockFooter, saveAccentColor, saveDesign } from "./letterhead.ts";
 export { loadLogo, logoInfo, MAX_LOGO_BYTES, removeLogo, saveLogo } from "./logo.ts";
 export {
+  type CustomFont,
+  fontsForRender,
+  layoutsNeedingFonts,
+  listFonts,
+  MAX_FONT_BYTES,
+  MAX_FONTS,
+  putFont,
+  removeAllFonts,
+  removeFont,
+  saveFont,
+} from "./schriften.ts";
+export {
   loadNavMark,
   NavMarkError,
   navMarkSchema,

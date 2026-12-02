@@ -70,6 +70,8 @@ export function createRenderClient({
   let running: (Pending & { id: number; timer: NodeJS.Timeout }) | undefined;
   let idleTimer: NodeJS.Timeout | undefined;
   let nextId = 1;
+  /** Eigene Schriften, die der laufende Prozess schon hat; ein neuer Prozess bekommt sie wieder ganz */
+  let sentFonts = new Set<string>();
 
   const stop = () => {
     child?.kill("SIGKILL");
@@ -106,6 +108,7 @@ export function createRenderClient({
     };
     started.on("exit", gone);
     started.on("error", gone);
+    sentFonts = new Set();
     return started;
   };
 
@@ -126,7 +129,9 @@ export function createRenderClient({
       finish((p) => p.reject(new Error(`Das Rendern hat das Zeitlimit von ${timeoutMs / 1000} Sekunden überschritten.`)));
     }, timeoutMs);
     running = { ...pending, id, timer };
-    const request: RenderRequest = { ...pending.job, id };
+    const fonts = (pending.job.fonts ?? []).map(({ sha256, base64 }) => (sentFonts.has(sha256) ? { sha256 } : { sha256, base64 }));
+    for (const { sha256 } of fonts) sentFonts.add(sha256);
+    const request: RenderRequest = { ...pending.job, id, fonts };
     child.send(request);
   }
 

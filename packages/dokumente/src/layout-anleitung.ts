@@ -122,9 +122,11 @@ Es gibt zwei Arten mit eigenen Feldern: **Beleg** (Rechnung, Storno, Korrektur, 
 
 ## Schriften
 
-Nur diese Schriften sind eingebettet; andere fehlen auf dem Server, und PDF/A verlangt eingebettete Schriften. Die in der Gestaltung gewählte steht in \`d.font\`:
+Eingebaut sind diese Schriften; andere fehlen auf dem Server, außer eigenen (unten), und PDF/A verlangt eingebettete Schriften. Die in der Gestaltung gewählte steht in \`d.font\`:
 
 ${schriften()}
+
+Dazu kommen eigene Schriften, die jemand unter Einstellungen › Beleggestaltung › Layouts › Eigene Schriften hochgeladen hat (OTF oder TTF je Schnitt). Nenne sie mit dem Familiennamen, den Haben in der Liste der Schriften zeigt (so findet Typst sie), etwa \`#set text(font: "Hausschrift")\`. Fehlt eine Familie, setzt Typst eine Ersatzschrift, und Haben nennt sie nach dem Hochladen oder Ersetzen des Layouts und über der Vorschau. Für alle Fälle eine eingebaute dahinter: \`font: ("Hausschrift", d.font.regular)\`.
 
 ## Dateien und Pakete
 

@@ -28,4 +28,5 @@ export const SETTINGS_EXPORT_FORMAT = "haben-einstellungen";
 // keine (companySchema in stammdaten/company.ts).
 // 14: Herkunft aus dem Umzug aus MOCO am Kontakt (mocoId). Eine ältere Datei hat keine; ihre Kontakte bekommen keine
 // (kontaktZusatzSchema in stammdaten/uebernahme.ts).
-export const SETTINGS_EXPORT_VERSION = 14;
+// 15: eigene Schriften für eigene Layouts (#1376). Eine ältere Datei hat keine.
+export const SETTINGS_EXPORT_VERSION = 15;

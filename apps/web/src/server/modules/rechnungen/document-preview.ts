@@ -43,6 +43,7 @@ import {
   customLayoutFor,
   mitEingebautemLayout,
   customLayoutJob,
+  fontsForRender,
   dataForVersion,
   ansprechpartnerSnapshot,
   contactPersonProblem,
@@ -329,11 +330,13 @@ export async function renderPreview(
 ): Promise<DocumentPreview> {
   const layout = await customLayoutFor(type);
   const job = layout
-    ? await customLayoutJob(layout, dataForVersion(layout.schemaVersion, templateInputs(sheet, letterhead)), letterhead)
+    ? await customLayoutJob(layout, dataForVersion(layout.schemaVersion, templateInputs(sheet, letterhead)), letterhead, await fontsForRender())
     : renderJob(template === "mahnung.typ" ? "mahnung" : "beleg", sheet, await mitEingebautemLayout(type, letterhead, layoutOptions));
   try {
     const renderer = layout ? await rendererFor(layout) : layoutRenderer;
-    return { ...(await renderer.render(job)), text: text() };
+    const sheet = await renderer.render(job);
+    // Fehlende Schriften zählen nur bei eigenen Layouts (#1376); die eingebauten bringen ihre Schriften mit
+    return { ...sheet, missingFonts: layout ? sheet.missingFonts : [], text: text() };
   } catch (error) {
     if (layout) throw new DocumentPreviewError(`Das Layout „${layout.name}“ ließ sich nicht setzen: ${typstMeldung(error)}`);
     throw new DocumentPreviewError(
