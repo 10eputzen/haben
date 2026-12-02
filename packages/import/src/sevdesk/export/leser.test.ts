@@ -174,3 +174,51 @@ describe("Gutschriften aus Version 2.0 (Honorar und Provision)", () => {
     expect(ohne.hints).toContainEqual(expect.stringContaining("Rechnungsausgang, gebucht auf Aufwandskonto 3100; Richtung prüfen"));
   });
 });
+
+describe("Mehrdeutige Dateireferenzen im Export", () => {
+  const stack = fixture("buchhaltung-2.0/extf-buchungsstapel-auszug.csv");
+  const baseXml = new TextDecoder().decode(fixture("buchhaltung-2.0/document-rechnungsausgang.xml"));
+  const rechnungDatei = "2024-01-15_Rechnung_XX-1111111111_00000000000000000000000000000000.pdf";
+
+  it("markiert einen Eintrag mit mehreren Dateinamen in document.xml als mehrdeutig", () => {
+    const mitZweiDateien = baseXml.replace(
+      `<extension name="${rechnungDatei}" xsi:type="File"/>`,
+      `<extension name="${rechnungDatei}" xsi:type="File"/><extension name="zweites.pdf" xsi:type="File"/>`,
+    );
+    expect(mitZweiDateien).not.toBe(baseXml);
+    const data = read({
+      [`EXTF_Buchungsstapel_${ZEITRAUM}.csv`]: stack,
+      [`DATEV_Rechnungsausgang_${ZEITRAUM}.zip`]: zip({
+        "document.xml": strToU8(mitZweiDateien),
+        [rechnungDatei]: pdfBytes(rechnungDatei),
+        "zweites.pdf": pdfBytes("zweites.pdf"),
+      }),
+    });
+    expect(data.ambiguousFiles?.has(guid(1))).toBe(true);
+    expect(data.ambiguousFiles?.has(guid(3))).toBe(false);
+  });
+
+  it("markiert doppelte Dateinamen in Unterordnern einer inneren ZIP als mehrdeutig", () => {
+    const data = read({
+      [`EXTF_Buchungsstapel_${ZEITRAUM}.csv`]: stack,
+      [`DATEV_Rechnungsausgang_${ZEITRAUM}.zip`]: zip({
+        "document.xml": strToU8(baseXml),
+        [`a/${rechnungDatei}`]: pdfBytes("a"),
+        [`b/${rechnungDatei}`]: pdfBytes("b"),
+      }),
+    });
+    expect(data.ambiguousFiles?.has(guid(1))).toBe(true);
+  });
+
+  it("markiert Einträge bei mehr als einer document.xml in der inneren ZIP als mehrdeutig", () => {
+    const data = read({
+      [`EXTF_Buchungsstapel_${ZEITRAUM}.csv`]: stack,
+      [`DATEV_Rechnungsausgang_${ZEITRAUM}.zip`]: zip({
+        "a/document.xml": strToU8(baseXml),
+        "b/document.xml": strToU8(baseXml),
+        [rechnungDatei]: pdfBytes(rechnungDatei),
+      }),
+    });
+    expect(data.ambiguousFiles?.has(guid(1))).toBe(true);
+  });
+});

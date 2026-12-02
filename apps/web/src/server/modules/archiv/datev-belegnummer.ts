@@ -7,7 +7,8 @@ const BELEGFELD_LENGTH = 36;
 const UUID_PATTERN = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
 
 /** Die Belegnummer ohne Leerraum und unabhängig von Groß- und Kleinschreibung. */
-export const datevNormalisierteNummer = (feld: string) => sql<string>`lower(regexp_replace(${sql.raw(feld)}, '\\s+', '', 'g'))`;
+export const datevNormalisierteNummer = (feld: string | SQL) =>
+  sql<string>`lower(regexp_replace(${typeof feld === "string" ? sql.raw(feld) : feld}, '\\s+', '', 'g'))`;
 
 function sevdeskNummern(alias: string) {
   const number = sql.raw(`${alias}.number`);
@@ -30,7 +31,7 @@ function sevdeskNummern(alias: string) {
  */
 export function truncatedNumberMatches(alias: string, value: SQL): SQL<boolean> {
   const table = sql.raw(alias);
-  const wanted = sql`lower(regexp_replace(${value}, '\\s+', '', 'g'))`;
+  const wanted = datevNormalisierteNummer(value);
   const nummer = sevdeskNummern(alias);
   return sql<boolean>`(${table}.source = 'sevdesk' and (
     ${nummer.erlaubteZeichen} = ${wanted} or (${nummer.lang} and (
@@ -50,10 +51,17 @@ export function datevBelegnummern() {
     where v.number <> '' and schluessel is not null`;
 }
 
+/** Derselbe Nummernvergleich für den DATEV-Abgleich und den Nachtrag eines sevDesk-Belegbildes. */
+export function datevVoucherNumberMatches(alias: string, value: SQL): SQL<boolean> {
+  const table = sql.raw(alias);
+  return sql<boolean>`(${table}.number <> '' and (
+    ${datevNormalisierteNummer(sql`${table}.number`)} = ${datevNormalisierteNummer(value)}
+    or ${truncatedNumberMatches(alias, value)}))`;
+}
+
 /** Gibt es zur Belegnummer der Buchung einen Beleg? Ohne Leerzeichen, Groß-/Kleinschreibung egal. */
 export function datevVoucherFound(field: string): SQL<boolean> {
-  const exact = sql`${datevNormalisierteNummer("v.number")} = ${datevNormalisierteNummer(field)}`;
-  return sql<boolean>`exists (select 1 from lexoffice_vouchers v where v.number <> '' and (${exact} or ${truncatedNumberMatches("v", sql.raw(field))}))`;
+  return sql<boolean>`exists (select 1 from lexoffice_vouchers v where ${datevVoucherNumberMatches("v", sql.raw(field))})`;
 }
 
 /** Die GUID aus einem Beleglink `BEDI "<guid>"`, sonst null */

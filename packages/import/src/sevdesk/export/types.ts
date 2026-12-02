@@ -31,6 +31,7 @@ export interface SevExportDocument {
   /** Aus `type`, sonst aus dem Namen der inneren ZIP; null, wenn beides fehlt */
   direction: SevExportDirection | null;
   /** `<extension name="…">` */
+  ambiguousFile?: true;
   fileName: string;
   /** Pfad der inneren ZIP in der Export-ZIP */
   archive: string;
@@ -108,6 +109,8 @@ export interface SevExport {
   documents: SevExportDocument[];
   /** Belegdatei je GUID; eine Datei darf unter mehreren GUIDs stehen */
   files: Map<string, SevExportFile>;
+  /** Bildreferenzen, die für einen Nachtrag an API-Belege nicht eindeutig genug sind. */
+  ambiguousFiles?: ReadonlySet<string>;
   hints: string[];
 }
 

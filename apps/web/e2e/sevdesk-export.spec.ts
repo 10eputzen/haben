@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { beleglinkZip20, fixture, innerZip, unmaskedStack10, zip } from "../../../packages/import/src/sevdesk/export/testzip.ts";
+import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { bestaetigen, durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
 
 /**
@@ -15,6 +16,67 @@ function exportZip(): Buffer {
       [`EXTF_GP_Stamm_${zeitraum}.csv`]: fixture("buchhaltung-1.0/extf-gp-stamm.csv"),
       [`DATEV_Rechnungsausgang_${zeitraum}.zip`]: innerZip(fixture("buchhaltung-1.0/document-rechnungsausgang.xml")),
       [`DATEV_Rechnungseingang_${zeitraum}.zip`]: innerZip(fixture("buchhaltung-1.0/document-rechnungseingang.xml")),
+    }),
+  );
+}
+
+async function vorhandenenApiBelegAnlegen() {
+  const lauf = "sevdesk-export";
+  const url = databaseUrlFuer(lauf);
+  if (!new URL(url).pathname.endsWith("sevdesk_export_e2e")) throw new Error("Eigene E2E-Datenbank fehlt.");
+  Object.assign(process.env, {
+    DATABASE_URL: url,
+    BETTER_AUTH_URL: `http://localhost:${portFuer(lauf)}`,
+    BETTER_AUTH_SECRET: "e2e-geheimnis-mindestens-zweiunddreissig-zeichen",
+    HABEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+  });
+  const { closeDatabase, schema } = await import("../src/server/db/index.ts");
+  const { withActor } = await import("../src/server/db/actor.ts");
+  const { storeLegacyVoucher } = await import("../src/server/modules/archiv/index.ts");
+  try {
+    return await withActor("system:sevdesk-export-e2e", async (tx) => {
+      const [run] = await tx
+        .insert(schema.lexofficeImports)
+        .values({
+          source: "sevdesk",
+          status: "fertig",
+          progress: { phase: "fertig", contacts: 0, contactsLinked: 0, listed: 1, imported: 1, skipped: 0, files: 0, failed: [] },
+        })
+        .returning();
+      const row = await storeLegacyVoucher(
+        tx,
+        {
+          source: "sevdesk",
+          importId: run!.id,
+          lexofficeId: "invoice/1107",
+          type: "invoice",
+          direction: "einnahme",
+          number: "XX-1111111122",
+          date: "2026-01-01",
+          status: "paid",
+          contactName: "Beispielkunde GmbH",
+          net: 8403,
+          tax: 1597,
+          gross: 10000,
+          taxes: [],
+          categories: [],
+          raw: {},
+        },
+        [],
+      );
+      return row!.id;
+    });
+  } finally {
+    await closeDatabase();
+  }
+}
+
+function einBild2026(): Buffer {
+  const first = Buffer.from(fixture("buchhaltung-2.0/extf-buchungsstapel-beleglink.csv")).toString("latin1").split("\n").slice(0, 3).join("\n");
+  return Buffer.from(
+    zip({
+      "EXTF_Buchungsstapel_2026.csv": Buffer.from(first, "latin1"),
+      "DATEV_Rechnungsausgang_2026.zip": innerZip(fixture("buchhaltung-2.0/document-rechnungsausgang-beleglink.xml")),
     }),
   );
 }
@@ -65,5 +127,23 @@ test("sevDesk ohne API: Export prüfen, übernehmen und Beleg mit Belegbild im A
   await page.getByRole("link", { name: /XX-1111-11-1111/ }).click();
   await expect(page.getByRole("heading", { name: "XX-1111-11-1111" })).toBeVisible();
   await expect(page.getByTitle(/Datei 2024-01-15_Rechnung_XX-1111-11-1111/)).toBeVisible();
+  const apiBeleg = await vorhandenenApiBelegAnlegen();
+  await gehe(page, `/archiv/beleg/${apiBeleg}`);
+  await expect(page.getByRole("link", { name: /herunterladen/ })).toHaveCount(0);
+
+  await gehe(page, "/archiv");
+  await page.getByRole("radio", { name: "sevDesk", exact: true }).check();
+  await card.getByLabel("Export-ZIP").setInputFiles({ name: "DATEV-Belegbild-2026.zip", mimeType: "application/zip", buffer: einBild2026() });
+  await card.getByRole("button", { name: "Hochladen und prüfen" }).click();
+  await expect(card.getByText("Ein Belegbild aus dem DATEV-Export wird an einen vorhandenen API-Beleg angehängt.")).toBeVisible();
+  await card.getByRole("button", { name: "Übernehmen", exact: true }).click();
+  await bestaetigen(page, "Übernehmen");
+  await expect(card.getByText("Ein Belegbild aus dem DATEV-Export wurde an einen vorhandenen API-Beleg angehängt.")).toBeVisible({ timeout: 60_000 });
+  await gehe(page, `/archiv/beleg/${apiBeleg}`);
+  await expect(page.getByText("Belegbild aus dem DATEV-Export von sevDesk.", { exact: true })).toBeVisible();
+  const link = page.getByRole("link", { name: /herunterladen/ });
+  const datei = await page.request.get((await link.getAttribute("href"))!);
+  expect(datei.ok()).toBe(true);
+  expect((await datei.body()).subarray(0, 5).toString()).toBe("%PDF-");
   expect(pageErrors).toEqual([]);
 });

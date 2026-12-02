@@ -3976,6 +3976,8 @@ export type SevdeskExportProgress = {
   apiYears: number[];
   /** Belege in diesen Jahren */
   inApiYears: number;
+  /** Geplante bzw. tatsächlich angehängte DATEV-Belegbilder für vorhandene API-Belege. */
+  ergaenzteApiDateien?: number;
   /** Über die API geholt, ohne Belegbilder: nur ZIP-Datei und Buchungsstapel, keine Belege (#472) */
   nurStapel?: boolean;
   /** SHA-256 der geprüften ZIP-Datei; Übernehmen nimmt nur genau diese Vorschau */
@@ -4538,7 +4540,7 @@ export const lexofficeVoucherFiles = pgTable(
     voucherId: uuid("voucher_id")
       .notNull()
       .references(() => lexofficeVouchers.id),
-    role: text("role", { enum: ["pdf", "xml", "anhang", "vorlage"] }).notNull(),
+    role: text("role", { enum: ["pdf", "xml", "anhang", "vorlage", "datev-export"] }).notNull(),
     lexofficeFileId: text("lexoffice_file_id"),
     filename: text("filename").notNull(),
     mimeType: text("mime_type").notNull(),
@@ -4585,7 +4587,7 @@ export const legacyFileStates = pgTable(
     importId: uuid("import_id").references(() => lexofficeImports.id),
     state: text("state", { enum: LEGACY_FILE_STATES }).notNull(),
     /** Welche Datei: pdf, xml, anhang (Datei eines Belegs) oder vorlage (Datei der Vorlage eines wiederkehrenden Belegs, #472) */
-    role: text("role", { enum: ["pdf", "xml", "anhang", "vorlage"] }),
+    role: text("role", { enum: ["pdf", "xml", "anhang", "vorlage", "datev-export"] }),
     /** Kennung der Datei in der Quelle (sevDesk: Document-ID), soweit bekannt */
     sourceFileId: text("source_file_id"),
     /** Fehlergrund bzw. Herkunft der Bestätigung */

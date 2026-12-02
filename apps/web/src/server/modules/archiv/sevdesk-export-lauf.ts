@@ -6,6 +6,8 @@ import type { LexofficeImportProgress, SevdeskExportProgress } from "../../db/sc
 import { sha256Of, sniff, storeFile } from "../../storage.ts";
 import { storeDatevBookings } from "./accountable-import.ts";
 import { progressMessage } from "./umzug-gemeinsam.ts";
+import { recordFileState } from "./dateistand.ts";
+import { sevdeskApiYears, sevdeskExportErgaenzung, sevdeskExportHinweise } from "./sevdesk-export-ergaenzung.ts";
 import { sevdeskExportNeedsFile } from "./sevdesk-export-abgleich.ts";
 import type { StagedSevdeskExport } from "./sevdesk-export.ts";
 
@@ -20,13 +22,14 @@ import type { StagedSevdeskExport } from "./sevdesk-export.ts";
  *    Datum, Personenkonto und Kontoart; dazu die Datei in lexoffice_voucher_files. Ein zweiter Lauf überspringt
  *    Bekanntes und hängt höchstens eine fehlende Datei an.
  * 3. Jahre, die schon Belege aus der API haben, bekommen keine Belege aus dem Export: Die API kennt Positionen und
- *    Zahlungen, der Export nicht, und beide zusammen zählten jeden Beleg doppelt.
+ *    Zahlungen, der Export nicht, und beide zusammen zählten jeden Beleg doppelt. Fehlende eindeutige Bilder werden angehängt.
  *
  * Offene Posten legt der Lauf nicht an: Der Export kennt keinen Zahlungsstand je Beleg (legacy-open.ts lässt die Quelle aus).
  */
 
 export async function runSevdeskExportImport(
   tx: Tx,
+  actor: string,
   importId: string,
   upload: StagedSevdeskExport,
   progress: LexofficeImportProgress,
@@ -51,8 +54,11 @@ export async function runSevdeskExportImport(
   await save(true);
 
   // 2. Belege
-  const apiYears = new Set(result.apiYears);
   const exp = upload.export;
+  result.apiYears = await sevdeskApiYears(tx);
+  const apiYears = new Set(result.apiYears);
+  result.inApiYears = exp.vouchers.filter((x) => apiYears.has(Number(x.date.slice(0, 4)))).length;
+  if (!result.nurStapel) await ergaenzeApiDateien(tx, actor, importId, upload, progress, cancelled);
   for (const voucher of exp.vouchers) {
     if (cancelled()) throw new Error("Abgebrochen.");
     const archive = archiveVoucherOf(exp, voucher);
@@ -80,6 +86,34 @@ export async function runSevdeskExportImport(
   }
   result.note = noteFor(result);
   await save(true);
+}
+
+/** Ein Datei- und ein Dateistand-Eintrag, zusammen im selben Importlauf; die Archivkopie des API-Belegs bleibt erhalten. */
+async function ergaenzeApiDateien(
+  tx: Tx,
+  actor: string,
+  importId: string,
+  upload: StagedSevdeskExport,
+  progress: LexofficeImportProgress,
+  cancelled: () => boolean,
+) {
+  const result = progress.sevdeskExport!;
+  const exp = upload.export;
+  const { bilder, hinweise } = await sevdeskExportErgaenzung(tx, exp, result.apiYears);
+  Object.assign(result, sevdeskExportHinweise(exp.hints, hinweise), { ergaenzteApiDateien: 0 });
+  for (const { voucherId, verweis, file } of bilder) {
+    if (cancelled()) throw new Error("Abgebrochen.");
+    const sha256 = await storeFile(file.bytes);
+    if (!(await appendBelegbild(tx, voucherId, file, sha256, "datev-export"))) continue;
+    await recordFileState(
+      tx,
+      voucherId,
+      { state: "nachgeladen", role: "datev-export", sourceFileId: verweis.guid, message: "Belegbild aus dem DATEV-Export von sevDesk." },
+      { actor, importId },
+    );
+    result.ergaenzteApiDateien! += 1;
+    progress.files += 1;
+  }
 }
 
 /** Sätze für die Oberfläche: was schon da war und was nicht angelegt wurde */
@@ -246,11 +280,21 @@ async function storeVoucher(
       .returning({ id: schema.lexofficeVouchers.id });
   }
   if (!file || !sha256) return { created, fileAdded: false };
+  return { created, fileAdded: await appendBelegbild(tx, row!.id, file, sha256, "pdf") };
+}
+
+async function appendBelegbild(
+  tx: Tx,
+  voucherId: string,
+  file: { fileName: string; bytes: Uint8Array },
+  sha256: string,
+  role: "pdf" | "datev-export",
+): Promise<boolean> {
   const added = await tx
     .insert(schema.lexofficeVoucherFiles)
     .values({
-      voucherId: row!.id,
-      role: "pdf",
+      voucherId,
+      role,
       lexofficeFileId: null,
       filename: file.fileName.slice(0, 200),
       mimeType: sniff(file.bytes)?.mimeType ?? "application/octet-stream",
@@ -259,5 +303,5 @@ async function storeVoucher(
     })
     .onConflictDoNothing({ target: [schema.lexofficeVoucherFiles.voucherId, schema.lexofficeVoucherFiles.sha256] })
     .returning({ id: schema.lexofficeVoucherFiles.id });
-  return { created, fileAdded: added.length > 0 };
+  return added.length > 0;
 }

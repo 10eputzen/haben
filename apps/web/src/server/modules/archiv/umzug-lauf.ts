@@ -1,7 +1,7 @@
 import { and, desc, eq, lt } from "drizzle-orm";
 import { LEGACY_SOURCE } from "../../../lib/altbestand.ts";
 
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Db, type Tx } from "../../db/index.ts";
 
 import type { LegacySource, LexofficeImportProgress } from "../../db/schema.ts";
 
@@ -81,9 +81,15 @@ export async function refreshImportRuns() {
   for (const source of Object.keys(LEGACY_SOURCE) as LegacySource[]) await latestImportFor(source);
 }
 
-export async function finish(id: string, progress: LexofficeImportProgress, status: "fertig" | "fehler" | "abgebrochen", error: string | null) {
+export async function finish(
+  id: string,
+  progress: LexofficeImportProgress,
+  status: "fertig" | "fehler" | "abgebrochen",
+  error: string | null,
+  q: Db | Tx = db,
+) {
   progress.phase = "fertig";
-  await db
+  await q
     .update(schema.lexofficeImports)
     .set({ status, error, progress, updatedAt: new Date(), finishedAt: new Date() })
     .where(eq(schema.lexofficeImports.id, id));

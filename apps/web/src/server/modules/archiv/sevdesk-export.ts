@@ -10,6 +10,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { finish } from "./umzug-lauf.ts";
 import { progressMessage } from "./umzug-gemeinsam.ts";
 import { sevdeskExportNeedsFile } from "./sevdesk-export-abgleich.ts";
+import { sevdeskApiYears, sevdeskExportErgaenzung, sevdeskExportHinweise } from "./sevdesk-export-ergaenzung.ts";
 import { runSevdeskExportImport } from "./sevdesk-export-lauf.ts";
 
 /*
@@ -27,7 +28,6 @@ export class SevdeskExportError extends UserError {}
 export const MAX_SEVDESK_EXPORT_SIZE = 100 * 1024 * 1024;
 
 const SOURCE = "sevdesk-export" as const;
-const HINT_LIMIT = 50;
 
 export interface StagedSevdeskExport {
   filename: string;
@@ -42,15 +42,9 @@ export const stagedSevdeskExport = () => staged;
 
 /** Läufe, die gerade im Prozess laufen; nach einem Neustart des Servers gelten sie als abgebrochen */
 const running = runningUploadsFor("sevdesk-export");
-const cancelledSevdeskExport = new Set<string>();
+const laufzustand = new Map<string, "abbrechbar" | "abgebrochen" | "abschluss">();
 
-/** Jahre mit Belegen aus der API von sevDesk */
-export async function sevdeskApiYears(): Promise<number[]> {
-  const rows = await db.execute<{ year: number }>(
-    sql`select distinct extract(year from date)::int as year from lexoffice_vouchers where source = 'sevdesk' order by 1`,
-  );
-  return [...rows].map((r) => Number(r.year));
-}
+export { sevdeskApiYears } from "./sevdesk-export-ergaenzung.ts";
 
 /** Je Stapel: schon im Archiv, Zeitraum von einem anderen Stapel belegt, oder neu */
 async function stackStates(exp: SevExport): Promise<SevdeskExportProgress["stacks"]> {
@@ -84,13 +78,14 @@ async function stackStates(exp: SevExport): Promise<SevdeskExportProgress["stack
 }
 
 /** Was der Upload enthält und was der Lauf damit macht; liest nur. */
-async function analysisOf(bytes: Uint8Array, filename: string, exp: SevExport): Promise<SevdeskExportProgress> {
+async function analysisOf(bytes: Uint8Array, filename: string, exp: SevExport, nurStapel: boolean): Promise<SevdeskExportProgress> {
   const apiYears = await sevdeskApiYears();
   const [zip] = await db
     .select({ id: schema.archiveFiles.id })
     .from(schema.archiveFiles)
     .where(eq(schema.archiveFiles.sha256, sha256Of(bytes)));
   const v = exp.vouchers;
+  const ergaenzung = nurStapel ? null : await sevdeskExportErgaenzung(db, exp, apiYears);
   return {
     filename,
     size: bytes.byteLength,
@@ -105,8 +100,8 @@ async function analysisOf(bytes: Uint8Array, filename: string, exp: SevExport): 
     inApiYears: v.filter((x) => apiYears.includes(Number(x.date.slice(0, 4)))).length,
     zipArchived: Boolean(zip),
     stacks: await stackStates(exp),
-    hints: exp.hints.slice(0, HINT_LIMIT),
-    hintCount: exp.hints.length,
+    ...(ergaenzung ? { ergaenzteApiDateien: ergaenzung.bilder.length } : {}),
+    ...sevdeskExportHinweise(exp.hints, ergaenzung?.hinweise ?? []),
   };
 }
 
@@ -125,7 +120,11 @@ export async function analyseSevdeskExport(bytes: Uint8Array, filename: string, 
   if (result.export.vouchers.length === 0 && result.export.stacks.every((s) => s.stack.bookings.length === 0)) {
     throw new SevdeskExportError("Der Export enthält keine Buchungen.");
   }
-  const analysis = { ...(await analysisOf(bytes, filename, result.export)), ...(options.nurStapel ? { nurStapel: true } : {}), pruefsumme: sha256Of(bytes) };
+  const analysis = {
+    ...(await analysisOf(bytes, filename, result.export, options.nurStapel ?? false)),
+    ...(options.nurStapel ? { nurStapel: true } : {}),
+    pruefsumme: sha256Of(bytes),
+  };
   staged = { filename, bytes, export: result.export, analysis };
   return analysis;
 }
@@ -175,25 +174,43 @@ export async function startSevdeskExportImport(actor: string, options: { wait?: 
   });
   const id = row!.id;
   running.add(id);
-  cancelledSevdeskExport.delete(id);
-  // Eine Transaktion je Lauf, wie bei Accountable: Scheitert er, ist nichts angelegt, und ein neuer Lauf nimmt alles mit
-  const job = withActor(actor, (tx) => runSevdeskExportImport(tx, id, upload, progress, () => cancelledSevdeskExport.has(id)))
-    .then(() => finish(id, progress, "fertig", null))
+  laufzustand.set(id, "abbrechbar");
+  const cancelled = () => laufzustand.get(id) === "abgebrochen";
+  // Das fertige Ergebnis wird gemeinsam mit den Archivdaten gespeichert.
+  const job = withActor(actor, async (tx) => {
+    await runSevdeskExportImport(tx, actor, id, upload, progress, cancelled);
+    if (cancelled()) throw new Error("Abgebrochen.");
+    await finish(id, progress, "fertig", null, tx);
+    if (cancelled()) throw new Error("Abgebrochen.");
+    laufzustand.set(id, "abschluss");
+  })
     .catch((error: unknown) => {
-      const stopped = cancelledSevdeskExport.has(id);
+      // Datenbankänderungen im Lauf wurden zurückgerollt. Hinweise bleiben für die Diagnose sichtbar.
+      progress.imported = 0;
+      progress.skipped = 0;
+      progress.files = 0;
+      if (progress.sevdeskExport) {
+        progress.sevdeskExport.ergaenzteApiDateien = 0;
+        delete progress.sevdeskExport.archivedFileId;
+        delete progress.sevdeskExport.stackFileIds;
+        delete progress.sevdeskExport.note;
+      }
+      const stopped = cancelled();
+      laufzustand.set(id, "abschluss");
       return finish(id, progress, stopped ? "abgebrochen" : "fehler", stopped ? "Abgebrochen." : progressMessage(error));
     })
     .catch((error: unknown) => console.error("sevDesk-Export: Abschluss nicht gespeichert", error))
     .finally(() => {
       running.delete(id);
-      cancelledSevdeskExport.delete(id);
+      laufzustand.delete(id);
     });
   if (options.wait) await job;
   return id;
 }
 
 export function cancelSevdeskExportImport(id: string): boolean {
-  if (!running.has(id)) return false;
-  cancelledSevdeskExport.add(id);
+  const state = laufzustand.get(id);
+  if (state === undefined || state === "abschluss") return false;
+  laufzustand.set(id, "abgebrochen");
   return true;
 }

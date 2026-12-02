@@ -155,7 +155,11 @@ async function itemsAt(cutoff: string): Promise<OpenLegacyItem[]> {
     .filter((c) => (c.state.open > 0 || c.state.issue) && (c.takenOver || LISTED_TYPES.has(c.voucher.type)));
   if (candidates.length === 0) return [];
   const files = await db
-    .selectDistinct({ voucherId: schema.lexofficeVoucherFiles.voucherId })
+    .selectDistinct({
+      voucherId: schema.lexofficeVoucherFiles.voucherId,
+      role: schema.lexofficeVoucherFiles.role,
+      mimeType: schema.lexofficeVoucherFiles.mimeType,
+    })
     .from(schema.lexofficeVoucherFiles)
     .where(
       and(
@@ -163,10 +167,11 @@ async function itemsAt(cutoff: string): Promise<OpenLegacyItem[]> {
           schema.lexofficeVoucherFiles.voucherId,
           candidates.map((c) => c.voucher.id),
         ),
-        inArray(schema.lexofficeVoucherFiles.role, ["pdf", "anhang", "vorlage"]),
+        inArray(schema.lexofficeVoucherFiles.role, ["pdf", "anhang", "vorlage", "datev-export"]),
       ),
     );
-  const withFile = new Set(files.map((f) => f.voucherId));
+  const withFile = new Set(files.filter((f) => f.role !== "datev-export" || f.mimeType === "application/pdf").map((f) => f.voucherId));
+  const withDatevImage = new Set(files.filter((f) => f.role === "datev-export" && f.mimeType.startsWith("image/")).map((f) => f.voucherId));
   const fileStates = await latestFileStates(candidates.map((c) => c.voucher.id));
   const accountKindsOf = await accountKindsLookup(candidates.map((c) => c.voucher));
   const { rechtsform } = await loadCompany();
@@ -197,7 +202,7 @@ async function itemsAt(cutoff: string): Promise<OpenLegacyItem[]> {
       blockerFor(v, {
         state,
         cutoff,
-        hasPdf: withFile.has(v.id),
+        hasPdf: withFile.has(v.id) || (v.direction === "ausgabe" && withDatevImage.has(v.id)),
         fileState: fileStates.get(v.id) ?? null,
         accountKinds: accountKindsOf(v),
         rechtsform,

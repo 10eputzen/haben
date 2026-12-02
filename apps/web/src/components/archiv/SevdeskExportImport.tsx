@@ -130,7 +130,8 @@ export function SevdeskExportImport({ initial, api }: { initial: Run | null; api
             ? [
                 { label: "Jahr", value: analysis.years.join(", ") || "–" },
                 { label: "Belege", value: String(analysis.nurStapel ? 0 : analysis.vouchers - analysis.inApiYears) },
-                { label: "Belegbilder", value: String(analysis.withFile) },
+                { label: "Belegbilder im Export", value: String(analysis.withFile) },
+                ...(analysis.ergaenzteApiDateien ? [{ label: "Bilder an vorhandene API-Belege", value: String(analysis.ergaenzteApiDateien) }] : []),
               ]
             : []
         }
@@ -211,24 +212,36 @@ function Facts({ analysis }: { analysis: Analysis }) {
         {analysis.nurStapel && <li>Über die API geholt, ohne Belegbilder: Belege legt Haben hier nicht an, die kommen aus Schritt 2.</li>}
         {!analysis.nurStapel && analysis.inApiYears > 0 && (
           <li>
-            {analysis.inApiYears} Belege in {analysis.apiYears.join(", ")} nicht übernommen: Für diese Jahre gibt es Belege aus der API.
+            {analysis.inApiYears} Belege in {analysis.apiYears.join(", ")} werden nicht neu angelegt. Für diese Jahre gibt es bereits API-Belege.
+          </li>
+        )}
+        {(analysis.ergaenzteApiDateien ?? 0) > 0 && (
+          <li>
+            {analysis.ergaenzteApiDateien === 1
+              ? "Ein Belegbild aus dem DATEV-Export wird an einen vorhandenen API-Beleg angehängt."
+              : `${analysis.ergaenzteApiDateien} Belegbilder aus dem DATEV-Export werden an vorhandene API-Belege angehängt.`}
           </li>
         )}
         {analysis.otherAccounts > 0 && (
           <li>{analysis.otherAccounts} Belege auf Konten wie Darlehen, Privat, Steuern oder Zinsen; sie zählen nicht als Einnahme oder Ausgabe.</li>
         )}
       </ul>
-      {analysis.hintCount > 0 && (
-        <details>
-          <summary className="small">{analysis.hintCount} Hinweise aus dem Export</summary>
-          <ul className="small" style={{ margin: "8px 0 0", paddingLeft: 20 }}>
-            {analysis.hints.map((hint) => (
-              <li key={hint}>{hint}</li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <ExportHinweise analysis={analysis} />
     </div>
+  );
+}
+
+function ExportHinweise({ analysis }: { analysis: Analysis }) {
+  if (analysis.hintCount === 0) return null;
+  return (
+    <details>
+      <summary className="small">{analysis.hintCount} Hinweise zum DATEV-Export</summary>
+      <ul className="small" style={{ margin: "8px 0 0", paddingLeft: 20 }}>
+        {analysis.hints.map((hint) => (
+          <li key={hint}>{hint}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -249,6 +262,14 @@ function RunState({ run, onCancel, busy }: { run: Run; onCancel: () => void; bus
           {run.sevdeskExport.note}
         </p>
       )}
+      {run.status === "fertig" && (run.sevdeskExport?.ergaenzteApiDateien ?? 0) > 0 && (
+        <p className="small muted" style={{ margin: 0 }}>
+          {run.sevdeskExport?.ergaenzteApiDateien === 1
+            ? "Ein Belegbild aus dem DATEV-Export wurde an einen vorhandenen API-Beleg angehängt."
+            : `${run.sevdeskExport?.ergaenzteApiDateien} Belegbilder aus dem DATEV-Export wurden an vorhandene API-Belege angehängt.`}
+        </p>
+      )}
+      {run.status === "fertig" && run.sevdeskExport && <ExportHinweise analysis={run.sevdeskExport} />}
       {run.error && (
         <div className="banner banner-danger" role="alert">
           {run.error}
