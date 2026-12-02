@@ -8,6 +8,7 @@ import {
   type InvoiceRevenuePosition,
   type InvoiceTotals,
   type Kontenrahmen,
+  type KostenstellenBetrag,
   type PostingLine,
 } from "@haben/core";
 import { splitEntry } from "@haben/import";
@@ -195,15 +196,9 @@ export async function pruefeErsatzKostenstellen(
   const [original] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, originalId));
   if (!original) throw new InvoiceError("Die ersetzte Rechnung fehlt.");
   const gebucht = (await gebuchteErloesPositionen(tx, [original.id])).get(original.id);
-  const zuordnungen = gebucht?.some(({ kost1, kost2 }) => kost1 || kost2) ? gebucht : undefined;
-  if (!zuordnungen && !positionen) return;
-  const zeilen = schema.invoiceLines;
+  if (!positionen && !gebucht?.some(({ kost1, kost2 }) => kost1 || kost2)) return;
   const originalSummen = (await invoiceTotalsById([original.id], tx)).get(original.id)!;
-  const bruttozeilen =
-    original.variant === "schluss" && original.priceMode === "brutto" && zuordnungen
-      ? await tx.select().from(zeilen).where(eq(zeilen.invoiceId, original.id)).orderBy(asc(zeilen.position))
-      : undefined;
-  const altePositionen = await kostenstellenAbzuege(tx, zuordnungen, originalSummen, bruttozeilen);
+  const altePositionen = await gebuchtePositionenMitAbzuegen(tx, original, originalSummen, gebucht);
   const altWaehrung =
     original.currency !== "EUR" && original.exchangeRate
       ? { kurs: original.exchangeRate, original: (await invoiceDocumentTotals(original.id, tx)).taxes }
@@ -211,6 +206,38 @@ export async function pruefeErsatzKostenstellen(
   if (zugeordneteErloese(altePositionen, originalSummen, altWaehrung) !== zugeordneteErloese(positionen, summen, waehrung)) {
     throw new InvoiceError("Die Erlöse je Kostenstelle müssen beim Rechnungsaustausch unverändert bleiben.");
   }
+}
+
+/** Die Bilanzabgrenzung bucht ohne Steuerschlüssel. Den Nettoanteil je Satz liefert dort der versiegelte Belegstand. */
+export async function kostenstellenAusBelegstand(tx: Tx, ids: string[]): Promise<Map<string, Map<number, KostenstellenBetrag[]>>> {
+  const t = schema.invoices;
+  const belege = await tx.select({ id: t.id, priceMode: t.priceMode }).from(t).where(inArray(t.id, ids));
+  const gebucht = await gebuchteErloesPositionen(tx, ids);
+  const summen = await invoiceTotalsById(ids, tx);
+  const erloese = await Promise.all(
+    belege.map(async (beleg) => {
+      const totals = summen.get(beleg.id)!;
+      const positionen = await gebuchtePositionenMitAbzuegen(tx, beleg, totals, gebucht.get(beleg.id));
+      const anteile = positionen ? invoiceRevenueShares(positionen, totals.taxes) : new Map(totals.taxes.map(({ rate, base }) => [rate, [{ betrag: base }]]));
+      return [beleg.id, anteile] as const;
+    }),
+  );
+  return new Map(erloese);
+}
+
+async function gebuchtePositionenMitAbzuegen(
+  tx: Tx,
+  beleg: { id: string; priceMode: string },
+  summen: InvoiceTotals,
+  gebucht?: GebuchteErloesPosition[],
+): Promise<InvoiceRevenuePosition[] | undefined> {
+  if (!gebucht?.some(({ kost1, kost2 }) => kost1 || kost2)) return undefined;
+  const zeilen = schema.invoiceLines;
+  const bruttozeilen =
+    beleg.priceMode === "brutto" && gebucht.some(({ deductionOf }) => deductionOf)
+      ? await tx.select().from(zeilen).where(eq(zeilen.invoiceId, beleg.id)).orderBy(asc(zeilen.position))
+      : undefined;
+  return kostenstellenAbzuege(tx, gebucht, summen, bruttozeilen);
 }
 
 function zugeordneteErloese(positionen: readonly InvoiceRevenuePosition[] | undefined, summen: InvoiceTotals, waehrung?: Erloeswaehrung): string {

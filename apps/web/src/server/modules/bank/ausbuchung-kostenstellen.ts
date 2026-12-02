@@ -13,7 +13,7 @@ import {
 } from "@haben/core";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
-import { invoiceTotalsById, verrechnetJeGegenrechnung, verrechnungsZeilen } from "../rechnungen/index.ts";
+import { invoiceTotalsById, kostenstellenAusBelegstand, verrechnetJeGegenrechnung, verrechnungsZeilen } from "../rechnungen/index.ts";
 import { offenerTeil } from "./offene-posten.ts";
 
 type Grundlagen = Map<TaxCode | null, Map<string, KostenstellenBetrag>>;
@@ -48,6 +48,17 @@ async function erloese(tx: Tx, ids: string[]): Promise<Map<string, Grundlagen>> 
     basis.set(id, grundlagen);
   }
   return basis;
+}
+
+async function erloeseMitAbgrenzung(tx: Tx, ids: string[], treatment: TaxTreatment): Promise<Map<string, Grundlagen>> {
+  const belege = await kostenstellenAusBelegstand(tx, ids);
+  return new Map(
+    Array.from(belege, ([id, anteile]) => {
+      const grundlagen: Grundlagen = new Map();
+      for (const [rate, teile] of anteile) for (const teil of teile) add(grundlagen, revenueTaxCode(rate, treatment), teil);
+      return [id, grundlagen];
+    }),
+  );
 }
 
 /** Offene und verrechnete Teile derselben Korrektur pro Satz zusammennehmen, dann den Nettoanteil einmal aufteilen. */
@@ -90,10 +101,12 @@ export async function kostenstellenAusErlosbuchung(
   invoiceId: string,
   treatment: TaxTreatment,
   korrekturen: readonly { id: string; open: number }[],
+  abgegrenzt: boolean,
 ): Promise<Map<TaxCode | null, KostenstellenBetrag[]> | undefined> {
   const offen = new Map(korrekturen.map(({ id, open }) => [id, open]));
   const verrechnet = verrechnetJeGegenrechnung(await verrechnungsZeilen([invoiceId], tx));
-  const buchungen = await erloese(tx, [invoiceId, ...new Set([...offen.keys(), ...verrechnet.keys()])]);
+  const ids = [...new Set([invoiceId, ...offen.keys(), ...verrechnet.keys()])];
+  const buchungen = abgegrenzt ? await erloeseMitAbgrenzung(tx, ids, treatment) : await erloese(tx, ids);
   const basis = buchungen.get(invoiceId);
   if (!basis || ![...buchungen.values()].some((gruppen) => [...gruppen.values()].some((teile) => [...teile.values()].some((t) => t.kost1 || t.kost2)))) return;
   await zieheKorrekturenAb(tx, basis, buchungen, offen, verrechnet, treatment);

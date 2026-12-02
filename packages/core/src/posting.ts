@@ -273,7 +273,7 @@ export function paymentProviderAccount(kontenrahmen: Kontenrahmen, index: number
   return `${kontenrahmen === "SKR03" ? "136" : "146"}${index}`;
 }
 
-export { invoiceWriteOffPosting, WRITE_OFF_KINDS, type WriteOffKind } from "./invoice-write-off.ts";
+export { invoiceWriteOffPosting, teileAusbuchungNachKostenstellen, WRITE_OFF_KINDS, type WriteOffKind, type WriteOffTaxShare } from "./invoice-write-off.ts";
 export { documentWriteOffPosting } from "./document-write-off.ts";
 
 /**

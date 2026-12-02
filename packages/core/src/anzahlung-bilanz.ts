@@ -6,6 +6,7 @@ import { ACCOUNTS, invoicePosting, invoiceWriteOffPosting, revenueTaxCode, side,
 import type { TaxTreatment } from "./treatment.ts";
 import type { Cents } from "./money.ts";
 import type { Versteuerung } from "./posting.ts";
+import type { WriteOffTaxShare } from "./invoice-write-off.ts";
 
 /**
  * Neue Bilanz-Schlussketten unterstützen Zahlungen vor Leistung noch nicht. Eine Anforderung ist dafür
@@ -64,6 +65,8 @@ export interface AdvanceBalanceEvent extends AdvanceVatEvent {
   kind?: "skonto" | "forderungsausfall";
   /** Festgeschriebene Positionen der zugehörigen Entgeltkorrektur. */
   correctionPositions?: readonly InvoiceRevenuePosition[];
+  /** Exakte Buchungsanteile mit Kostenstellen, sofern beim Ausbuchen festgehalten. */
+  bookedWriteOff?: WriteOffTaxShare[];
 }
 
 export interface AdvanceBalanceChange {
@@ -152,7 +155,7 @@ export function advanceBalancePlan(
   for (const event of events) byDate.set(event.date, [...(byDate.get(event.date) ?? []), event]);
   const paid: TaxShare[] = [];
   const amounts = [{ shares: total, positions }];
-  const writtenOff: { kind: "skonto" | "forderungsausfall"; shares: TaxShare[] }[] = [];
+  const writtenOff: { kind: "skonto" | "forderungsausfall"; shares: WriteOffTaxShare[] }[] = [];
   let performed = false;
   let previous: PostingLine[] = [];
   const changes: AdvanceBalanceChange[] = [];
@@ -164,7 +167,7 @@ export function advanceBalancePlan(
       if (event.writtenOff?.length) {
         if (event.kind !== "skonto" && event.kind !== "forderungsausfall")
           throw new RangeError("Ausbuchung der Anzahlung benötigt Skonto oder Forderungsausfall.");
-        writtenOff.push({ kind: event.kind, shares: event.writtenOff });
+        writtenOff.push({ kind: event.kind, shares: event.bookedWriteOff ?? event.writtenOff });
       }
     }
     const target = (performed ? amounts : [{ shares: paid, positions: undefined }]).flatMap(({ shares, positions }) =>
@@ -179,9 +182,10 @@ export function advanceBalancePlan(
       for (const { kind, shares } of writtenOff) {
         const totals = totalsFromTaxes(shares);
         target.push(
-          ...invoiceWriteOffPosting(kind, totals, totals.gross, kontenrahmen, "ist", treatment, shares).map((line) =>
-            side(line.account, line.debit - line.credit, false, null),
-          ),
+          ...invoiceWriteOffPosting(kind, totals, totals.gross, kontenrahmen, "ist", treatment, shares).map(({ account, debit, credit, kost1, kost2 }) => ({
+            ...side(account, debit - credit, false, null),
+            ...(kost1 || kost2 ? { kost1, kost2 } : {}),
+          })),
         );
       }
     }

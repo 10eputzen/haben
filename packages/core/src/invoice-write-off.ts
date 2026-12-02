@@ -19,6 +19,32 @@ export const WRITE_OFF_KINDS = {
 
 export type WriteOffKind = keyof typeof WRITE_OFF_KINDS;
 
+/** Die bereits gebuchte Nettoaufteilung. Sie gilt auch für Neutralisierung und Aufhebung. */
+export interface WriteOffTaxShare extends TaxShare {
+  kostenstellen?: KostenstellenBetrag[];
+}
+
+export function teileAusbuchungNachKostenstellen(
+  shares: WriteOffTaxShare[],
+  treatment: TaxTreatment,
+  kostenstellen?: ReadonlyMap<TaxCode | null, readonly KostenstellenBetrag[]>,
+): WriteOffTaxShare[] {
+  if (!kostenstellen) return shares;
+  return shares.map((share) => {
+    const { rate, base } = share;
+    const grundlagen = kostenstellen.get(revenueTaxCode(rate, treatment));
+    // Nach Korrekturen können Restgewichte gegenläufig sein. Ein solcher Anteil bleibt unzugeordnet.
+    if (!base || !grundlagen?.some(({ kost1, kost2, betrag }) => (kost1 || kost2) && betrag !== 0) || grundlagen.some(({ betrag }) => betrag * base < 0)) {
+      return share;
+    }
+    const abzug = verteileErloesabzug(
+      base,
+      grundlagen.map(({ betrag }) => betrag),
+    );
+    return { ...share, kostenstellen: grundlagen.map(({ kost1, kost2 }, i) => ({ kost1, kost2, betrag: abzug[i]! })) };
+  });
+}
+
 /**
  * Rest einer Rechnung ausbuchen, amount mit dem Vorzeichen einer Zahlung (Rechnung positiv): Erlösschmälerung
  * bzw. Forderungsverlust und Umsatzsteuer an Forderungen, je Steuersatz anteilig wie bei einer Teilzahlung.
@@ -32,26 +58,19 @@ export function invoiceWriteOffPosting(
   kontenrahmen: Kontenrahmen,
   versteuerung: Versteuerung,
   treatment: TaxTreatment = "regulaer",
-  shares: TaxShare[] = paidTaxShares(totals, amount),
+  shares: WriteOffTaxShare[] = paidTaxShares(totals, amount),
   kostenstellen?: ReadonlyMap<TaxCode | null, readonly KostenstellenBetrag[]>,
 ): PostingLine[] {
   const accounts = ACCOUNTS[kontenrahmen];
   const expense = kind === "skonto" ? accounts.skontiGewaehrt : accounts.forderungsverluste;
   const lines: PostingLine[] = [side(accounts.forderungen, amount, false, null)];
-  for (const [index, { rate, base, tax }] of shares.entries()) {
+  for (const [index, { rate, base, tax, kostenstellen: abzug }] of teileAusbuchungNachKostenstellen(shares, treatment, kostenstellen).entries()) {
     const code = revenueTaxCode(rate, treatment);
     if (base !== 0) {
-      const grundlagen = kostenstellen?.get(code);
-      // Nach einer nicht zugeordneten Korrektur können die Restgewichte gegenläufig sein.
-      // Der Abzug bleibt dann ohne Kostenstelle, statt dort einen umgekehrten Abzug zu erzeugen.
-      if (grundlagen?.some(({ kost1, kost2, betrag }) => (kost1 || kost2) && betrag !== 0) && grundlagen.every(({ betrag }) => betrag * base >= 0)) {
-        const abzug = verteileErloesabzug(
-          base,
-          grundlagen.map(({ betrag }) => betrag),
-        );
+      if (abzug) {
         lines.push(
-          ...grundlagen.map(({ kost1, kost2 }, i) => ({
-            ...side(expense, abzug[i]!, true, code),
+          ...abzug.map(({ kost1, kost2, betrag }) => ({
+            ...side(expense, betrag, true, code),
             kost1,
             kost2,
             euerGruppierung: index,

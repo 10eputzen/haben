@@ -161,6 +161,87 @@ describe.skipIf(!testDatabaseUrl)("Vorauszahlung auf normale EUR-Inlandsrechnung
     { form: "ug", frame: "SKR04", mode: "soll", via: "bank", paid: 11_900 },
     { form: "gmbh", frame: "SKR03", mode: "ist", via: "bar", paid: 11_900 },
   ] as const;
+
+  it("spiegelt Skonto vor Leistung und seine Aufhebung in den ursprünglichen Kostenstellen", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    await leeren(sql)`truncate cost_centers cascade`;
+    await sql`update company set datev_berater_nr = '12345', datev_mandant_nr = '10001'`;
+    const kost1Id = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT_A", name: "Projekt A" });
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code: "PROJEKT_B", name: "Projekt B" });
+    const input = {
+      contactId,
+      issueDate: "2025-12-01",
+      serviceFrom: "2026-01-20",
+      serviceTo: null,
+      paymentTermDays: 14,
+      format: "zugferd" as const,
+      note: "",
+      lines: [
+        { description: "Einrichtung A", quantity: 1000, unit: "Psch." as const, unitPrice: 6_000, taxRate: 1900 as const, kost1Id },
+        { description: "Einrichtung B", quantity: 1000, unit: "Psch." as const, unitPrice: 4_000, taxRate: 1900 as const, kost2Id },
+      ],
+    };
+    const draft = await invoices.createDraft(actor, input);
+    const invoice = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    await bank.writeOff(actor, { kind: "skonto", invoiceId: invoice.id, date: "2025-12-20", amount: 1_190 });
+    const [skonto] = await bank.listWriteOffs({ invoiceId: invoice.id });
+    expect(skonto?.taxShares).toMatchObject([
+      {
+        rate: 1900,
+        base: 1_000,
+        tax: 190,
+        kostenstellen: [
+          { kost1: "PROJEKT_A", betrag: 600 },
+          { kost2: "PROJEKT_B", betrag: 400 },
+        ],
+      },
+    ]);
+    const konto = ACCOUNTS.SKR03.skontiGewaehrt;
+    const kostenstellen = () => sql`select e.date::text, e.source_type, l.debit - l.credit as netto, l.kost1, l.kost2
+      from journal_lines l join journal_entries e on e.id = l.entry_id where l.account = ${konto}
+      order by e.date, e.source_type, l.kost1 nulls last`;
+    const aufteilung = [
+      { netto: 600, kost1: "PROJEKT_A", kost2: null },
+      { netto: 400, kost1: null, kost2: "PROJEKT_B" },
+    ];
+    expect(await kostenstellen()).toEqual([
+      ...aufteilung.map((r) => ({ ...r, date: "2025-12-20", source_type: "ausbuchung" })),
+      ...aufteilung.map((r) => ({ ...r, netto: -r.netto, date: "2025-12-20", source_type: "invoice" })),
+      ...aufteilung.map((r) => ({ ...r, date: "2026-01-20", source_type: "invoice" })),
+    ]);
+
+    const korrektur = await invoices.createCorrection(actor, invoice.id, "2026-01-25");
+    await invoices.updateDraft(actor, korrektur.id, { ...input, issueDate: "2026-01-25", lines: [{ ...input.lines[1]!, unitPrice: -2_000 }] });
+    await invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand);
+    await bank.reverseWriteOff(actor, skonto!.id, "2026-02-01");
+    const [aufhebung] = await sql`select tax_shares from write_offs where reverses_id = ${skonto!.id}`;
+    expect(aufhebung?.tax_shares).toMatchObject([
+      {
+        rate: 1900,
+        base: -1_000,
+        tax: -190,
+        kostenstellen: [
+          { kost1: "PROJEKT_A", betrag: -600 },
+          { kost2: "PROJEKT_B", betrag: -400 },
+        ],
+      },
+    ]);
+    expect((await kostenstellen()).slice(-2)).toEqual(aufteilung.map((r) => ({ ...r, netto: -r.netto, date: "2026-02-01", source_type: "ausbuchung" })));
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: invoice.id, date: "2026-02-02", amount: 1_190 });
+    expect(
+      await sql`select l.debit, l.kost1, l.kost2 from journal_lines l join journal_entries e on e.id = l.entry_id
+      where l.account = ${ACCOUNTS.SKR03.forderungsverluste} order by l.kost1 nulls last`,
+    ).toEqual([
+      { debit: 750, kost1: "PROJEKT_A", kost2: null },
+      { debit: 250, kost1: null, kost2: "PROJEKT_B" },
+    ]);
+    const { bytes } = await reports.datevExport(2026);
+    const zeilen = parseDatevBuchungsstapel(bytes).bookings.filter((r) => r.account === konto || r.contraAccount === konto);
+    expect(zeilen).toEqual(
+      expect.arrayContaining([expect.objectContaining({ costCenter1: "PROJEKT_A" }), expect.objectContaining({ costCenter2: "PROJEKT_B" })]),
+    );
+    expect((await reports.checkIntegrity("2026-03-01")).problems).toEqual([]);
+  });
   for (const { form, frame, mode, via, paid } of cases) {
     it(`${form}, ${frame}, ${mode}, ${via}, ${paid / 100} €: Zahlung im Dezember, Erlös im Januar, Steuer insgesamt genau einmal`, async () => {
       await sql`update company set rechtsform = ${form}, kontenrahmen = ${frame}, versteuerung = ${mode}`;

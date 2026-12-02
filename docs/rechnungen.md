@@ -116,7 +116,7 @@ In einer Schlussrechnung ordnest du die Positionen der Gesamtleistung zu. Haben 
 
 Korrektur, Storno und Rechnungsaustausch übernehmen die ursprüngliche Zuordnung. Bei [Rechnungen einer GmbH oder UG mit Erlösabgrenzung](#vorauszahlung-auf-normale-rechnungen) stehen die Kostenstellen an der Erlösbuchung zum Leistungstag. Ein Zahlungseingang vor der Leistung erscheint zunächst als erhaltene Anzahlung ohne Kostenstelle. Im Bilanzverfahren gelangen die Kennungen einer Anzahlungsanforderung erst mit der Schlussleistung ins Journal. Beim reinen Austausch einer Schlussrechnung bleibt die gebuchte Erlösaufteilung je Kostenstelle bestehen. Bei EÜR stehen die Kennungen bereits an der Journalbuchung zur festgeschriebenen Anzahlungsanforderung. Für die EÜR zählt der Zahlungseingang.
 
-Skonto und Forderungsausfälle folgen bei Rechnungen ohne Erlösabgrenzung den verbleibenden Erlösanteilen je Kostenstelle. Lassen sich diese nach einer Korrektur keinem Projekt eindeutig zuordnen, bleibt der Abzug für den betroffenen Steuersatz ohne Kostenstelle. Bei Rechnungen mit Erlösabgrenzung werden Skonto und Forderungsausfälle derzeit ohne Kostenstelle gebucht.
+Skonto und Forderungsausfälle folgen den verbleibenden Erlösanteilen je Kostenstelle. Lassen sich diese nach einer Korrektur keinem Projekt eindeutig zuordnen, bleibt der Abzug für den betroffenen Steuersatz ohne Kostenstelle. Bei Rechnungen mit Erlösabgrenzung gleicht Haben eine vor der Leistung gebuchte Ausbuchung mit derselben Kostenstellenaufteilung aus. Die Minderung wird am Leistungstag wirksam. Hebst du eine Ausbuchung später auf, verwendet die Gegenbuchung dieselben Beträge je Kostenstelle wie die ursprüngliche Ausbuchung.
 
 ### Überschriften, Zwischensummen und Paketpreise
 

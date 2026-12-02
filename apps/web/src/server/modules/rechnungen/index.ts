@@ -63,6 +63,7 @@ export { rebuildInvoiceLines, type RebuiltInvoice } from "./positionen-nachbilde
 export { createTakenOverInvoice, type TakenOverInvoice } from "./rechnung-uebernehmen.ts";
 export { copyInvoice } from "./rechnung-kopieren.ts";
 export { correctionBasis, invoiceDocumentTotals, invoiceTotalsById, storeInvoiceTaxes } from "./invoice-taxes.ts";
+export { kostenstellenAusBelegstand } from "./rechnungs-kostenstellen.ts";
 export {
   invoiceTaxReader,
   invoiceTaxYear,

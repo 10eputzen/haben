@@ -52,7 +52,7 @@ export async function paymentEvents(invoices: Invoice[], q: Db | Tx): Promise<Ad
     invoice_id: string;
     date: string;
     amount: number;
-    tax_shares: typeof schema.allocations.$inferSelect.taxShares;
+    tax_shares: typeof schema.writeOffs.$inferSelect.taxShares;
     tax_shares_invoice_id: string | null;
     source: "payment" | "write_off" | "settlement";
     kind: "skonto" | "forderungsausfall" | null;
@@ -63,11 +63,14 @@ export async function paymentEvents(invoices: Invoice[], q: Db | Tx): Promise<Ad
     union all select invoice_id, date::text, amount, tax_shares, tax_shares_invoice_id, 'write_off', kind from write_offs where invoice_id in ${ids}
     union all select invoice_id, date::text, amount, null, null, 'settlement', null from invoice_settlements where invoice_id in ${ids}`);
   return [...rows].flatMap((r) => {
-    const shares = recordedTaxShares(totals.get(r.invoice_id)!, r.amount, r.tax_shares_invoice_id === r.invoice_id ? r.tax_shares : null);
+    const stored = r.tax_shares_invoice_id === r.invoice_id ? r.tax_shares : null;
+    const shares = recordedTaxShares(totals.get(r.invoice_id)!, r.amount, stored);
     // Rückzahlung oder Verrechnung einer Korrektur ohne Kennzeichen tilgt deren Anspruch; Verrechnen ist kein Zufluss.
     const claim = legacy(byId.get(r.invoice_id)!) ? { legacyClaim: { id: r.invoice_id, shares } } : {};
     if (r.source === "settlement") return Object.keys(claim).length ? [{ date: r.date, ...claim }] : [];
-    return [{ date: r.date, ...(r.kind ? { kind: r.kind } : {}), [r.source === "write_off" ? "writtenOff" : "paid"]: shares, ...claim }];
+    if (r.source !== "write_off") return [{ date: r.date, paid: shares, ...claim }];
+    const bookedWriteOff = stored?.some(({ kostenstellen }) => kostenstellen) ? stored : undefined;
+    return [{ date: r.date, ...(r.kind ? { kind: r.kind } : {}), writtenOff: shares, bookedWriteOff, ...claim }];
   });
 }
 

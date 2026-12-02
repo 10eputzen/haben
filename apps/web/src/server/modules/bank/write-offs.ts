@@ -14,6 +14,8 @@ import {
   invoiceOpen,
   type PostingLine,
   type TaxShare,
+  type WriteOffTaxShare,
+  teileAusbuchungNachKostenstellen,
   inCents,
 } from "@haben/core";
 import { splitEntry } from "@haben/import";
@@ -29,7 +31,7 @@ import { belegSkontoPosting } from "./skonto-vorsteuer.ts";
 import { hatEntnahmezeile, skontoMoeglich } from "./skonto-moeglich.ts";
 import { vorsteuerAusgleich } from "./vorsteuer-ausgleich.ts";
 import { assertNotCancelled } from "./payment-booking.ts";
-import { invoiceTaxShares, negatedShares, settledOn } from "./settled-amounts.ts";
+import { invoiceTaxShares, settledOn } from "./settled-amounts.ts";
 import { kostenstellenAusErlosbuchung } from "./ausbuchung-kostenstellen.ts";
 
 export const writeOffSchema = z.discriminatedUnion("kind", [
@@ -47,7 +49,7 @@ interface Ausbuchung {
   amount: number;
   lines: PostingLine[];
   description: string;
-  target: { invoiceId: string | null; documentId: string | null; taxShares?: TaxShare[]; taxSharesInvoiceId?: string };
+  target: { invoiceId: string | null; documentId: string | null; taxShares?: WriteOffTaxShare[]; taxSharesInvoiceId?: string };
 }
 
 /** Kursdifferenz auf eine Rechnung in Fremdwährung: der ganze offene Rest */
@@ -176,7 +178,9 @@ async function rechnungAusbuchen(
   if (vorgegebeneAnteile && vorgegebeneAnteile.reduce((sum, s) => sum + s.base + s.tax, 0) !== amount) {
     throw new Error(`Vorgegebene Steueranteile ergeben nicht den ausgebuchten Betrag von Rechnung ${invoice.number}.`);
   }
-  const taxShares = vorgegebeneAnteile ?? (await invoiceTaxShares(tx, invoice.id, await restNachKorrekturen(tx, invoice.id, totals, korrekturen), amount));
+  const anteile = vorgegebeneAnteile ?? (await invoiceTaxShares(tx, invoice.id, await restNachKorrekturen(tx, invoice.id, totals, korrekturen), amount));
+  const grundlage = await kostenstellenAusErlosbuchung(tx, invoice.id, invoice.taxTreatment, korrekturen, invoice.advanceAccounting === "deferred");
+  const taxShares = teileAusbuchungNachKostenstellen(anteile, invoice.taxTreatment, grundlage);
   const lines = invoiceWriteOffPosting(
     input.kind,
     totals,
@@ -185,7 +189,6 @@ async function rechnungAusbuchen(
     await invoicePostingMode(invoice, tx),
     invoice.taxTreatment,
     taxShares,
-    await kostenstellenAusErlosbuchung(tx, invoice.id, invoice.taxTreatment, korrekturen),
   );
   return {
     amount,
@@ -307,7 +310,13 @@ export async function reverseWriteOffRow(tx: Tx, row: typeof schema.writeOffs.$i
     transactionId: row.transactionId,
     cashEntryId: row.cashEntryId,
     reversesId: row.id,
-    taxShares: negatedShares(row.taxShares),
+    taxShares:
+      row.taxShares?.map(({ rate, base, tax, kostenstellen }) => ({
+        rate,
+        base: -base,
+        tax: -tax,
+        ...(kostenstellen ? { kostenstellen: kostenstellen.map(({ betrag, ...kennung }) => ({ ...kennung, betrag: -betrag })) } : {}),
+      })) ?? null,
     taxSharesInvoiceId: row.taxSharesInvoiceId,
   });
   if (entry) {

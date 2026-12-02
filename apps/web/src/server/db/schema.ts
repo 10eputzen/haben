@@ -56,6 +56,7 @@ import {
   type MailTemplates,
   type SkontoStufe,
   type TaxShare,
+  type WriteOffTaxShare,
   type DirektKategorie,
   BESCHAEFTIGUNGSARTEN,
   KONFESSIONEN,
@@ -3558,8 +3559,8 @@ export const writeOffs = pgTable(
     /** Ebenso bei einer Bareinnahme: die Zeile im Kassenbuch; wird mit deren Storno aufgehoben */
     cashEntryId: uuid("cash_entry_id").references(() => cashEntries.id),
     reversesId: uuid("reverses_id"),
-    /** Rechnung: Netto und Steuer je Satz, wie gebucht, und für welche Rechnung (wie bei allocations) */
-    taxShares: jsonb("tax_shares").$type<TaxShare[]>(),
+    /** Rechnung: Netto, Steuer und gegebenenfalls gebuchte Kostenstellen je Satz */
+    taxShares: jsonb("tax_shares").$type<WriteOffTaxShare[]>(),
     taxSharesInvoiceId: uuid("tax_shares_invoice_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
