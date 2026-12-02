@@ -14,6 +14,9 @@ import {
   splitEmails,
   telefonProblem,
   inCents,
+  VAT_TERRITORIES,
+  vatTerritoriesFor,
+  type VatTerritory,
 } from "@haben/core";
 import { and, asc, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -47,6 +50,10 @@ export const contactSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Z]{2}$/, "Ländercode wie DE"),
+  vatTerritory: z
+    .enum(Object.keys(VAT_TERRITORIES) as VatTerritory[])
+    .nullable()
+    .optional(),
   /** Eine oder mehrere Adressen, durch Komma getrennt (z. B. Rechnungseingang und Freigeber); gespeichert mit „, “ */
   email: z
     .string()
@@ -275,6 +282,9 @@ function clean(input: ContactInput) {
   const isCustomer = input.isCustomer ?? true;
   const isSupplier = input.isSupplier ?? false;
   if (!isCustomer && !isSupplier) throw new ContactError("Ein Kontakt ist Kunde oder Lieferant oder beides.");
+  if (input.vatTerritory && !vatTerritoriesFor(input.land).includes(input.vatTerritory)) {
+    throw new ContactError("Das Umsatzsteuer-Sondergebiet passt nicht zum Land.", { felder: ["vatTerritory"] });
+  }
   for (const rolle of ["debitor", "kreditor"] as const) {
     const nr = input[`${rolle}Nr`];
     const problem = nr == null ? null : personenkontoProblem(rolle, nr);
@@ -363,6 +373,9 @@ export async function updateContact(actor: string, id: string, input: ContactInp
         kundennummer: schema.contacts.kundennummer,
         plz: schema.contacts.plz,
         land: schema.contacts.land,
+        ort: schema.contacts.ort,
+        strasse: schema.contacts.strasse,
+        adresszusatz: schema.contacts.adresszusatz,
         debitorNr: schema.contacts.debitorNr,
         kreditorNr: schema.contacts.kreditorNr,
       })
@@ -370,6 +383,16 @@ export async function updateContact(actor: string, id: string, input: ContactInp
       .where(eq(schema.contacts.id, id));
     if (!current) throw new ContactError("Kontakt nicht gefunden.");
     assertPlz(input, current);
+    if (
+      values.vatTerritory === undefined &&
+      (current.land !== values.land ||
+        current.plz !== values.plz ||
+        current.ort !== values.ort ||
+        current.strasse !== values.strasse ||
+        current.adresszusatz !== (values.adresszusatz ?? ""))
+    ) {
+      values.vatTerritory = null;
+    }
     await assertBankverbindungWaehlbar(tx, values.bankverbindungId);
     if (current.kundennummer !== values.kundennummer && (await customerNumberLocked(tx, id))) {
       throw new ContactError(

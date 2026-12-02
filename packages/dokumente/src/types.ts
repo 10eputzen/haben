@@ -10,6 +10,7 @@ import type {
   PriceMode,
   SkontoStufe,
   TaxTreatment,
+  VatTerritory,
 } from "@haben/core";
 
 /** Rechnung, Stornorechnung oder Rechnungskorrektur (Gutschrift) */
@@ -61,6 +62,8 @@ export interface Ansprechpartner {
 
 export interface Buyer extends Address {
   name: string;
+  /** Bestätigtes Umsatzsteuer-Sondergebiet im Käuferstand, nur für interne Steuerprüfungen. */
+  vatTerritory?: VatTerritory;
   email?: string;
   ustId?: string;
   ansprechpartner?: Ansprechpartner;

@@ -21,7 +21,7 @@ export function outgoingTaxIssues(treatment: TaxTreatment, details: OutgoingTaxD
   const issues: string[] = [];
   const place = details?.foreignPlace;
   // Nur der ausdrücklich erfasste tatsächliche Ort zählt hier, niemals die Anschrift des Kunden.
-  const territory = vatTerritory(place?.country, place?.postalCode);
+  const territory = vatTerritory(place?.country, place?.postalCode, place?.vatTerritory);
   const euForeignPlace = place && place.country !== "DE" && inEuVatArea(place.country) && !territory;
   const foreignConfirmed = Boolean(
     place && /^[A-Z]{2}$/.test(place.country) && (place.country !== "DE" || (treatment === "drittland" && territory)) && place.noForeignVat,

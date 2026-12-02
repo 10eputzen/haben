@@ -1,6 +1,6 @@
 import type { BasisPoints } from "./money.ts";
 import type { OutgoingTaxDetails } from "./outgoing-tax.ts";
-import { vatTerritory } from "./vat-territories.ts";
+import { vatTerritory, type VatTerritory } from "./vat-territories.ts";
 import { isValidGermanUstId, normalizeUstId, ustIdAufbauProblem, ustIdProblem } from "./zm.ts";
 
 /**
@@ -154,6 +154,7 @@ export function treatmentIssues(
     buyerUstId?: string;
     buyerCountry?: string;
     buyerPostalCode?: string;
+    buyerVatTerritory?: VatTerritory | null;
     foreignPlace?: OutgoingTaxDetails["foreignPlace"];
     exemptionReason?: string | null;
     /** Storno oder Korrektur: übernimmt die USt-IdNr. der festgeschriebenen Rechnung, die sich nicht mehr berichtigen lässt */
@@ -166,7 +167,7 @@ export function treatmentIssues(
   const country = input.buyerCountry?.toUpperCase();
   // Die Sondergebiets-PLZ öffnet den Drittlandweg. Für EU-Behandlungen gelten die bisherigen Länderprüfungen.
   // Der unverbindliche Hinweis steht getrennt von diesen Pflichtprüfungen im Kontakt und im Entwurf.
-  const territory = vatTerritory(country, input.buyerPostalCode);
+  const territory = vatTerritory(country, input.buyerPostalCode, input.buyerVatTerritory);
   if (treatment === "reverse_charge") {
     if (!input.sellerUstId?.trim()) issues.push("Reverse Charge braucht deine USt-IdNr. in den Firmendaten");
     // § 14a Abs. 1 Satz 3 UStG: die USt-IdNr. des Leistungsempfängers auf der Rechnung; die Leistung geht mit Art S und der
@@ -221,7 +222,9 @@ export function treatmentIssues(
   }
   const place = input.foreignPlace;
   const actualForeignPlace =
-    place?.noForeignVat && /^[A-Z]{2}$/.test(place.country) && (!inEuVatArea(place.country) || vatTerritory(place.country, place.postalCode));
+    place?.noForeignVat &&
+    /^[A-Z]{2}$/.test(place.country) &&
+    (!inEuVatArea(place.country) || vatTerritory(place.country, place.postalCode, place.vatTerritory));
   if (treatment === "drittland" && country === "DE" && !territory && !actualForeignPlace) {
     issues.push("Der Kunde sitzt in Deutschland; die Leistung ist im Inland steuerbar");
   }
