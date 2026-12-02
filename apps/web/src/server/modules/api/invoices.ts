@@ -1,6 +1,8 @@
+import { invoiceDueDate } from "@haben/core";
 import type { z } from "zod";
 import {
   createDraftForReference,
+  findInvoiceByReference,
   createDraft,
   defaultSkonto,
   deleteDraft,
@@ -13,7 +15,7 @@ import {
   type Invoice,
   type InvoiceLine,
 } from "../rechnungen/index.ts";
-import { getContact, loadCompany, type Contact } from "../stammdaten/index.ts";
+import { getContact, listMandates, loadCompany, type Contact } from "../stammdaten/index.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { draftCreateSchema, draftPatchSchema, invoiceQuerySchema, type invoiceSchema, type invoiceSummarySchema } from "./schemas.ts";
 
@@ -59,6 +61,7 @@ function invoiceOut(row: ListRow, invoice: Invoice, lines: InvoiceLine[], baseUr
     serviceTo: invoice.serviceTo,
     paymentTermDays: invoice.paymentTermDays,
     paymentMethod: invoice.paymentMethod,
+    sepaMandateId: invoice.sepaMandateId,
     paidVia: invoice.paidVia,
     paidOn: invoice.paidOn,
     skonto: invoice.skonto,
@@ -132,6 +135,31 @@ function isEuro(currency: unknown): boolean {
   );
 }
 
+/**
+ * Lastschrift wie im Editor: Skonto geht nicht zusammen mit Lastschrift (directDebitIssues); ohne `sepaMandateId` gilt das
+ * einzige Mandat des Kunden, das am Einzugstag (Fälligkeit) gültig ist. Ob ein genanntes Mandat zum Kunden gehört, prüft
+ * das Modul beim Schreiben (draftMandateProblem).
+ */
+async function lastschriftProblem(input: z.output<typeof draftSchema>): Promise<ApiResult | null> {
+  if (input.paymentMethod !== "lastschrift") return null;
+  if (input.skonto?.length) return fail("unprocessable", "Skonto und Lastschrift gehen nicht zusammen: eingezogen wird der volle Betrag.");
+  if (input.sepaMandateId) return null;
+  if (!input.contactId) return fail("unprocessable", "Für die Lastschrift fehlt der Kunde (contactId).");
+  const dueDate = invoiceDueDate(input.issueDate, input.paymentTermDays, (await loadCompany()).bundesland);
+  const valid = (await listMandates(input.contactId, dueDate)).filter((mandate) => mandate.status.art === "gueltig");
+  const day = dueDate.split("-").reverse().join(".");
+  if (valid.length === 0)
+    return fail("unprocessable", `Der Kunde hat am Einzugstag ${day} kein gültiges Lastschriftmandat. Lege es in Haben an oder nenne sepaMandateId.`);
+  if (valid.length > 1) {
+    return fail(
+      "unprocessable",
+      `Der Kunde hat am Einzugstag ${day} mehrere gültige Lastschriftmandate. Nenne sepaMandateId (${valid.map((m) => m.id).join(", ")}).`,
+    );
+  }
+  input.sepaMandateId = valid[0]!.id;
+  return null;
+}
+
 /** Vorgaben eines Kunden wie im Rechnungseditor (chooseContact): sein Format, mit Leitweg-ID XRechnung, und seine Sprache */
 function contactDefaults(contact: Contact | undefined): { format?: NonNullable<Contact["defaultFormat"]>; language?: Contact["language"] } {
   if (!contact) return {};
@@ -170,12 +198,20 @@ export async function createInvoiceHandler(request: ApiRequest): Promise<ApiResu
   const contact = shape.data.contactId ? (await getContact(shape.data.contactId))?.contact : undefined;
   const { externalSource, externalId, ...fields } = request.body as Record<string, unknown>;
   const merged = { ...(await newDraftDefaults(request.today)), ...contactDefaults(contact), ...fields };
-  // Skonto ohne Angabe wie im Editor: vom Kunden, sonst aus den Firmendaten, passend zum Zahlungsziel; in Fremdwährung keins
-  if (!("skonto" in fields)) merged.skonto = isEuro(fields.currency) ? defaultSkonto(await loadCompany(), contact, merged.paymentTermDays) : [];
+  // Skonto ohne Angabe wie im Editor: vom Kunden, sonst aus den Firmendaten, passend zum Zahlungsziel; in Fremdwährung und bei Lastschrift keins
+  if (!("skonto" in fields))
+    merged.skonto =
+      isEuro(fields.currency) && fields.paymentMethod !== "lastschrift" ? defaultSkonto(await loadCompany(), contact, merged.paymentTermDays) : [];
   const input = validate(draftSchema, merged);
   if ("failure" in input) return input.failure;
   const reference =
     shape.data.externalSource && shape.data.externalId ? { externalSource: shape.data.externalSource, externalId: shape.data.externalId } : null;
+  if (reference) {
+    const existing = await findInvoiceByReference(reference);
+    if (existing) return respondWith(existing.id, request, 200, { Location: `/api/v1/rechnungen/${existing.id}` });
+  }
+  const directDebit = await lastschriftProblem(input.data);
+  if (directDebit) return directDebit;
   const { invoice, created } = reference
     ? await createDraftForReference(request.actor, input.data, reference)
     : { invoice: await createDraft(request.actor, input.data), created: true };
@@ -199,14 +235,17 @@ export async function updateInvoiceHandler(request: ApiRequest): Promise<ApiResu
   // die API selbst setzt keine
   // Ebenso die Bankverbindung (#1887): Ohne Angabe gilt dann die Vorgabe des neuen Kunden (bankverbindungFuerEntwurf)
   if ("contactId" in body && body.contactId !== invoice.contactId) Object.assign(merged, { contactPersonId: null, bankverbindungId: undefined });
+  // Das Mandat gehört zu einem Kunden: Wechselt er, gilt ohne Angabe wieder dessen einziges gültiges Mandat
+  if ("contactId" in body && body.contactId !== invoice.contactId && !("sepaMandateId" in body)) merged.sepaMandateId = null;
   // Ohne Angabe passt sich das Skonto an wie beim Anlegen, damit ein Client ohne Skonto Zahlungsziel und Währung ändern
-  // kann: Fristen über das neue Zahlungsziel hinaus entfallen, in Fremdwährung keins
+  // kann: Fristen über das neue Zahlungsziel hinaus entfallen, in Fremdwährung und bei Lastschrift keins
   if (!("skonto" in body)) {
-    merged.skonto = isEuro(merged.currency) ? (merged.skonto ?? []).filter((s) => s.days <= Number(merged.paymentTermDays)) : [];
+    merged.skonto =
+      isEuro(merged.currency) && merged.paymentMethod !== "lastschrift" ? (merged.skonto ?? []).filter((s) => s.days <= Number(merged.paymentTermDays)) : [];
   }
   const input = validate(draftSchema, merged);
   if ("failure" in input) return input.failure;
-  const problem = await contactProblem(input.data.contactId);
+  const problem = (await contactProblem(input.data.contactId)) ?? (await lastschriftProblem(input.data));
   if (problem) return problem;
   await updateDraft(request.actor, invoice.id, input.data);
   return respondWith(invoice.id, request);

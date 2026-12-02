@@ -181,7 +181,12 @@ const draftApiFields = {
   serviceTo: draftFields.serviceTo,
   replacesInvoiceId: draftFields.replacesInvoiceId.describe("Rechnungsaustausch: UUID der bereits stornierten Rechnung; null entfernt den Bezug"),
   paymentTermDays: draftFields.paymentTermDays.describe("Zahlungsziel in Tagen, Vorgabe aus den Firmendaten"),
-  paymentMethod: z.enum(["ueberweisung", "bereits_bezahlt"]).describe("Zahlungsart; bereits_bezahlt erfordert paidVia und paidOn"),
+  paymentMethod: z
+    .enum(INVOICE_PAYMENT_METHODS)
+    .describe("Zahlungsart; bereits_bezahlt erfordert paidVia und paidOn, lastschrift ein Mandat des Kunden und kein Skonto"),
+  sepaMandateId: draftFields.sepaMandateId.describe(
+    "Bei lastschrift: Mandat des Kunden; ohne Angabe das einzige am Fälligkeitstag gültige Mandat des Kunden, bei keinem oder mehreren 422",
+  ),
   paidVia: draftFields.paidVia.describe("Bei bereits_bezahlt: Zahlungsdienstleister (z. B. eBay) oder bar"),
   paidOn: draftFields.paidOn.describe("Bei bereits_bezahlt: Zahlungsdatum JJJJ-MM-TT, auch vor dem Rechnungsdatum"),
   skonto: draftFields.skonto.describe(
@@ -275,6 +280,7 @@ export const invoiceSchema = z
     serviceTo: isoDate.nullable(),
     paymentTermDays: z.number().int(),
     paymentMethod: z.enum(INVOICE_PAYMENT_METHODS),
+    sepaMandateId: z.uuid().nullable().describe("Bei lastschrift: das Mandat, sonst null"),
     paidVia: z.string().nullable(),
     paidOn: isoDate.nullable(),
     skonto: z

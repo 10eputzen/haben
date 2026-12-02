@@ -383,6 +383,120 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       expect(await rechnungen.cancelInvoice(actor, final.id, today)).toMatchObject({ kind: "storno", paidOn: null, paidVia: null });
     }, 30_000);
 
+    describe("Lastschrift (#2350)", () => {
+      const mandat = (contactId: string, reference: string, overrides: Record<string, unknown> = {}) =>
+        stammdaten.createMandate(
+          actor,
+          contactId,
+          {
+            reference,
+            signedOn: `${year - 1}-01-15`,
+            scheme: "CORE",
+            firstSequence: "FRST",
+            debtorName: "Musterkunde",
+            debtorIban: "DE02120300000000202051",
+            ...overrides,
+          },
+          today,
+        );
+      const kontakt = async (t: string, name = "Musterkunde") =>
+        (await call(t, "POST", "/kontakte", { name, strasse: "Teststraße 1", plz: "93047", ort: "Regensburg" })).json!.id as string;
+
+      it("nimmt ohne sepaMandateId das einzige gültige Mandat, PATCH wechselt zurück und hält das Skonto leer", async () => {
+        const t = await token(["rechnungen:entwuerfe", "kontakte:schreiben"]);
+        const contactId = await kontakt(t);
+        await mandat(contactId, "MANDAT-1");
+        const created = await call(t, "POST", "/rechnungen", draft({ contactId, paymentMethod: "lastschrift" }));
+        expect(created.status).toBe(201);
+        const invoice = schemas.invoiceSchema.parse(created.json);
+        const [row] = await sql`select id from sepa_mandates where contact_id = ${contactId}`;
+        expect(invoice).toMatchObject({ paymentMethod: "lastschrift", sepaMandateId: row!.id, skonto: [] });
+        const url = `/rechnungen/${invoice.id}`;
+        expect((await call(t, "PATCH", url, { paymentTermDays: 30 })).json).toMatchObject({ paymentMethod: "lastschrift", sepaMandateId: row!.id, skonto: [] });
+        expect((await call(t, "PATCH", url, { paymentMethod: "ueberweisung" })).json).toMatchObject({ paymentMethod: "ueberweisung", sepaMandateId: null });
+        expect((await call(t, "PATCH", url, { paymentMethod: "lastschrift" })).json).toMatchObject({ paymentMethod: "lastschrift", sepaMandateId: row!.id });
+      });
+
+      it("lehnt ab: kein Mandat, mehrere Mandate, fremdes Mandat, Skonto, kein Kunde", async () => {
+        const t = await token(["rechnungen:entwuerfe", "kontakte:schreiben"]);
+        const contactId = await kontakt(t);
+        const other = await kontakt(t, "Andere Kundin");
+        const lastschrift = { contactId, paymentMethod: "lastschrift" };
+
+        const none = await call(t, "POST", "/rechnungen", draft(lastschrift));
+        expect(none.status).toBe(422);
+        expect(none.json!.error!.message).toMatch(/kein gültiges Lastschriftmandat/);
+
+        const first = await mandat(contactId, "MANDAT-1");
+        await mandat(contactId, "MANDAT-2", { signedOn: `${year - 1}-02-01` });
+        const many = await call(t, "POST", "/rechnungen", draft(lastschrift));
+        expect(many.status).toBe(422);
+        expect(many.json!.error!.message).toMatch(/mehrere gültige Lastschriftmandate/);
+        expect((await call(t, "POST", "/rechnungen", draft({ ...lastschrift, sepaMandateId: first }))).json).toMatchObject({ sepaMandateId: first });
+
+        const foreign = await call(t, "POST", "/rechnungen", draft({ contactId: other, paymentMethod: "lastschrift", sepaMandateId: first }));
+        expect(foreign.status).toBe(422);
+        expect(foreign.json!.error!.message).toBe("Das Mandat gehört zu einem anderen Kunden.");
+
+        const skonto = await call(t, "POST", "/rechnungen", draft({ ...lastschrift, sepaMandateId: first, skonto: [{ days: 7, percent: 200 }] }));
+        expect(skonto.status).toBe(422);
+        expect(skonto.json!.error!.message).toMatch(/Skonto und Lastschrift/);
+
+        const noContact = await call(t, "POST", "/rechnungen", draft({ paymentMethod: "lastschrift" }));
+        expect(noContact.status).toBe(422);
+      });
+
+      it("PATCH mit anderem Kunden nimmt dessen Mandat", async () => {
+        const t = await token(["rechnungen:entwuerfe", "kontakte:schreiben"]);
+        const a = await kontakt(t);
+        const b = await kontakt(t, "Zweite Kundin");
+        await mandat(a, "MANDAT-A");
+        const mandatB = await mandat(b, "MANDAT-B", { debtorIban: "DE89370400440532013000" });
+        const invoice = schemas.invoiceSchema.parse((await call(t, "POST", "/rechnungen", draft({ contactId: a, paymentMethod: "lastschrift" }))).json);
+        const patched = await call(t, "PATCH", `/rechnungen/${invoice.id}`, { contactId: b });
+        expect(patched.json).toMatchObject({ contactId: b, sepaMandateId: mandatB });
+      });
+
+      it("idempotenter Wiederholungsaufruf mit externalSource/externalId liefert 200 auch nach Mandatsänderung", async () => {
+        const t = await token(["rechnungen:entwuerfe", "kontakte:schreiben"]);
+        const contactId = await kontakt(t);
+        await mandat(contactId, "MANDAT-IDEM-1");
+        const payload = draft({ contactId, paymentMethod: "lastschrift", externalSource: "shop", externalId: "order-42" });
+        const first = await call(t, "POST", "/rechnungen", payload);
+        expect(first.status).toBe(201);
+        await mandat(contactId, "MANDAT-IDEM-2", { signedOn: `${year - 1}-02-01` });
+        const second = await call(t, "POST", "/rechnungen", payload);
+        expect(second.status).toBe(200);
+        expect(second.json!.id).toBe(first.json!.id);
+      });
+
+      it("lässt Standard-Skonto bei POST weg und räumt bestehendes Skonto bei PATCH auf Lastschrift leer", async () => {
+        const t = await token(["rechnungen:entwuerfe", "kontakte:schreiben"]);
+        const contactId = (
+          await call(t, "POST", "/kontakte", {
+            name: "Skonto-Kundin",
+            strasse: "Teststraße 1",
+            plz: "93047",
+            ort: "Regensburg",
+            skonto: [{ days: 7, percent: 200 }],
+          })
+        ).json!.id as string;
+        await mandat(contactId, "MANDAT-SKONTO");
+
+        const direct = await call(t, "POST", "/rechnungen", draft({ contactId, paymentMethod: "lastschrift" }));
+        expect(direct.status).toBe(201);
+        expect(direct.json).toMatchObject({ paymentMethod: "lastschrift", skonto: [] });
+
+        const transfer = await call(t, "POST", "/rechnungen", draft({ contactId, paymentMethod: "ueberweisung" }));
+        expect(transfer.status).toBe(201);
+        expect(transfer.json!.skonto).toEqual([{ days: 7, percent: 200 }]);
+
+        const switched = await call(t, "PATCH", `/rechnungen/${transfer.json!.id}`, { paymentMethod: "lastschrift" });
+        expect(switched.status).toBe(200);
+        expect(switched.json).toMatchObject({ paymentMethod: "lastschrift", skonto: [] });
+      });
+    });
+
     it("liest und schreibt Bestell-, Auftrags- und Lieferscheinnummer; PATCH ohne sie behält sie (#389)", async () => {
       const t = await token(["rechnungen:entwuerfe"]);
       const refs = { buyerOrderReference: "4500012345", sellerOrderReference: "etsy-1001", despatchAdviceReference: "LS-0815" };
