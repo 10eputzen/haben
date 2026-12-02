@@ -7,7 +7,7 @@ import { DarlehenFelder } from "../../components/DarlehenFelder.tsx";
 import { DauerbelegVorschlaege } from "../../components/DauerbelegVorschlaege.tsx";
 import { Field } from "../../components/Field.tsx";
 import { KlaerungHinweis } from "../../components/ImportKonflikt.tsx";
-import { DirektKategorieFelder } from "../../components/KategorieFelder.tsx";
+import { DirektKategorieFelder, kategorieAngabe } from "../../components/KategorieFelder.tsx";
 import { Kuerzel } from "../../components/Kuerzel.tsx";
 import { LastschriftVorschlag } from "../../components/LastschriftVorschlag.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
@@ -190,7 +190,7 @@ function Auswahl({ z }: { z: Zuordnung }) {
       )}
       {mode === "direct" && directKind === "kategorie" && (
         <BuchungsVorschlag
-          wahl={wahl.kategorie}
+          wahl={kategorieAngabe(wahl.kategorie, optionen.kategorieOptionen.ownAccounts ?? [])}
           amount={wahl.signedAmount}
           kontenrahmen={kontenrahmen}
           jahr={Number(buchungstag(z.detail.reassignment, wahl.signedAmount, z.reassignment, tx.bookingDate).slice(0, 4))}

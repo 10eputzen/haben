@@ -72,7 +72,13 @@ function useWahl(detail: Detail, { directKinds, steuerOptionen, darlehenOptionen
   const [steuer, setSteuer] = useState<SteuerWahl>(() => steuerWahlFuer(steuerOptionen, tx.bookingDate));
   const [darlehen, setDarlehen] = useState<DarlehenWahl>(() => darlehenWahlFuer(darlehenOptionen, tx.amount));
   // Aus früheren Direktbuchungen derselben Gegenpartei gelernt (#295), sonst nach Richtung
-  const [kategorie, setKategorie] = useState<KategorieWahl>(() => direct?.kategorie ?? kategorieWahlFuer(kategorieOptionen, tx.amount));
+  // Ein gelernter Vorschlag bringt sein eigenes Aufwandskonto aufgelöst mit (#270); die Wahl führt es als ID
+  const [kategorie, setKategorie] = useState<KategorieWahl>(() => {
+    const gelernt = direct?.kategorie;
+    return gelernt
+      ? { kategorie: gelernt.kategorie, steuersatz: gelernt.steuersatz, ownAccountId: gelernt.ownAccount?.id }
+      : kategorieWahlFuer(kategorieOptionen, tx.amount);
+  });
   const [amount, setAmount] = useState(formatDecimal(Math.abs(best?.amount ?? tx.open)));
   const parsedAmount = parseEuro(amount);
   const signedAmount = parsedAmount === null ? null : Math.sign(tx.amount) * Math.abs(parsedAmount);

@@ -94,6 +94,8 @@ export type Zuordnungsziel = {
   loanPart?: DarlehenTeil;
   category?: DirektKategorie;
   taxRate?: number;
+  /** Eigenes Aufwandskonto der Ausgabe (#270); leer heißt Konto der Kategorie */
+  ownAccountId?: string | null;
   directDebitItemId?: string;
 };
 

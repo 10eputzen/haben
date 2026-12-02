@@ -1,19 +1,39 @@
-import { AUFLADUNG, formatEuro, kategorieAnteil, kategorieArt, type DirektKategorie } from "@haben/core";
+import { AUFLADUNG, formatEuro, kategorieAnteil, kategorieArt, type DirektKategorie, type KategorieAngabe } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { Field } from "./Field.tsx";
 import { CategoryCombobox } from "./CategoryCombobox.tsx";
+import { EigenesKontoWahl, passendesKonto, type OwnAccountChoice } from "./EigenesKontoWahl.tsx";
 import { gruppeVon, kategorieRang } from "./KategorieGruppen.ts";
 
 /** Kategorie und Steuersatz eines direkt gebuchten Bankumsatzes (packages/core/src/direkt-kategorie.ts) */
 export interface KategorieWahl {
   kategorie: DirektKategorie;
   steuersatz: number;
+  /** Eigenes Aufwandskonto der Ausgabe (#270); weggelassen heißt Konto der Kategorie. Als ID, aufgelöst wird beim Anzeigen */
+  ownAccountId?: string;
 }
 
 export interface KategorieOptionen {
   kategorien: { value: DirektKategorie; label: string; art: "einnahme" | "ausgabe" }[];
   /** Stand heute; ob am Tag der Zahlung, prüft der Server */
   kleinunternehmer: boolean;
+  /** Eigene Aufwandskonten der Firma (#270); fehlt die Liste, bleibt es beim Konto der Kategorie */
+  ownAccounts?: OwnAccountChoice[];
+}
+
+/**
+ * Die aufgelöste Angabe zu einer Wahl (#270): Der Kern und die Buchungsvorschau brauchen Nummer und Name des eigenen
+ * Kontos, nicht nur die ID. Ohne passendes Konto bleibt es bei der Angabe ohne eigenes Konto.
+ */
+export function kategorieAngabe(wahl: KategorieWahl, accounts: readonly OwnAccountChoice[]): KategorieAngabe {
+  const konto = wahl.ownAccountId ? accounts.find((a) => a.id === wahl.ownAccountId) : undefined;
+  return konto
+    ? {
+        kategorie: wahl.kategorie,
+        steuersatz: wahl.steuersatz,
+        ownAccount: { id: konto.id, account: konto.account, name: konto.name, parentCategory: konto.parentCategory },
+      }
+    : { kategorie: wahl.kategorie, steuersatz: wahl.steuersatz };
 }
 
 // Erlöse mit 19 % vorbelegt, als Kleinunternehmer ohne; nicht steuerbare Einnahme und Ausgaben immer ohne (#1131)
@@ -73,7 +93,10 @@ export function KategorieFelder({
                 // Ein geleertes Feld lässt die bisherige Kategorie stehen: gebucht wird immer auf eine
                 if (wert === "") return;
                 const kategorie = wert as DirektKategorie;
-                onChange({ kategorie, steuersatz: steuersatzFuer(options, kategorie) });
+                // Das eigene Aufwandskonto (#270) bleibt nur, wenn es zur neuen Kategorie passt; sonst still das Konto der
+                // Kategorie, statt eine Angabe zu behalten, die der Server ablehnen würde
+                const ownAccountId = passendesKonto(options.ownAccounts ?? [], kategorie, value.ownAccountId ?? "") || undefined;
+                onChange({ kategorie, steuersatz: steuersatzFuer(options, kategorie), ownAccountId });
               }}
               required
             />
@@ -91,6 +114,15 @@ export function KategorieFelder({
           </Field>
         )}
       </div>
+      {!einnahme && (
+        <EigenesKontoWahl
+          accounts={options.ownAccounts ?? []}
+          category={value.kategorie}
+          value={value.ownAccountId ?? ""}
+          onChange={(id) => onChange({ ...value, ownAccountId: id || undefined })}
+          style={{ maxWidth: 320 }}
+        />
+      )}
       <span className="small muted">
         {!einnahme ? (
           <>
@@ -116,6 +148,7 @@ export function KategorieFelder({
  * lesen beide hier.
  */
 export function aufladungWahl(wahl: KategorieWahl): KategorieWahl {
+  // Ohne ownAccountId: Eine Aufladung trägt kein eigenes Aufwandskonto (#270), ein geleertes Feld bleibt geleert
   return { kategorie: kategorieArt(wahl.kategorie) === "ausgabe" ? wahl.kategorie : "sonstiges", steuersatz: 0 };
 }
 
@@ -142,7 +175,8 @@ export function AufladungFelder({
   amount: number | null;
   onChange: (wahl: KategorieWahl) => void;
 }) {
-  const ausgaben = { ...options, kategorien: options.kategorien.filter((k) => k.art === "ausgabe") };
+  // Ohne eigene Aufwandskonten: Eine Aufladung bucht auf das Konto ihrer Kategorie, der Server lehnt ein Konto ab (#270)
+  const ausgaben = { ...options, kategorien: options.kategorien.filter((k) => k.art === "ausgabe"), ownAccounts: [] };
   return (
     <>
       <KategorieFelder options={ausgaben} value={aufladungWahl(value)} amount={amount} onChange={onChange} />

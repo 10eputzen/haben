@@ -32,11 +32,17 @@ export async function transactionAllocations(id: string) {
       loanPart: schema.allocations.loanPart,
       category: schema.allocations.category,
       taxRate: schema.allocations.taxRate,
+      /** Eigenes Aufwandskonto der Zuordnung (#270): Nummer und Name stehen in own_accounts, darum der Join */
+      ownAccountId: schema.allocations.ownAccountId,
+      ownAccountNumber: schema.ownAccounts.account,
+      ownAccountName: schema.ownAccounts.name,
+      ownAccountParent: schema.ownAccounts.parentCategory,
     })
     .from(schema.allocations)
     .leftJoin(schema.invoices, eq(schema.invoices.id, schema.allocations.invoiceId))
     .leftJoin(schema.documents, eq(schema.documents.id, schema.allocations.documentId))
     .leftJoin(schema.loans, eq(schema.loans.id, schema.allocations.loanId))
+    .leftJoin(schema.ownAccounts, eq(schema.ownAccounts.id, schema.allocations.ownAccountId))
     .where(eq(schema.allocations.transactionId, id))
     // Teile einer Aufteilung haben denselben Zeitstempel (eine Transaktion): Erlös vor Gebühr, damit die Reihenfolge feststeht
     .orderBy(asc(schema.allocations.createdAt), desc(schema.allocations.amount), asc(schema.allocations.id));
@@ -57,6 +63,19 @@ export async function transactionAllocations(id: string) {
       vatReturnLabel: a.vatReturnId ? (vatLabels.get(a.vatReturnId) ?? null) : null,
       steuerLabel: a.taxType && a.taxYear !== null && a.taxItem ? steuerzahlungText({ art: a.taxType, jahr: a.taxYear, posten: a.taxItem }, a.amount) : null,
       darlehenLabel: a.loanName && a.loanPart ? darlehenText(a.loanName, a.loanPart) : null,
-      kategorieLabel: a.category && a.taxRate !== null ? kategorieAnzeige({ kategorie: a.category, steuersatz: a.taxRate }, kontenrahmen) : null,
+      kategorieLabel:
+        a.category && a.taxRate !== null
+          ? kategorieAnzeige(
+              {
+                kategorie: a.category,
+                steuersatz: a.taxRate,
+                ownAccount:
+                  a.ownAccountId && a.ownAccountNumber !== null
+                    ? { id: a.ownAccountId, account: a.ownAccountNumber, name: a.ownAccountName ?? "", parentCategory: a.ownAccountParent ?? "" }
+                    : null,
+              },
+              kontenrahmen,
+            )
+          : null,
     }));
 }

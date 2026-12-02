@@ -1,19 +1,18 @@
 import {
   direktBuchungenFuerKonto,
-  direktKategorienFuerKonto,
   directBookingLabel,
   STEUER_POSTEN,
   STEUER_POSTEN_KEYS,
   DARLEHEN_TEILE,
   DARLEHEN_TEIL_KEYS,
   formatEuro,
-  kategorienMitKonto,
   STEUERARTEN,
   steuerartenFor,
   vorauswahlUmsatz,
 } from "@haben/core";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { storePayoutView } from "../modules/stores/index.ts";
+import { zuordnungAuswahl } from "./bank-zuordnung.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
@@ -136,8 +135,7 @@ export const getBankOverview = createServerFn({ method: "GET" })
       /** Steuerzahlung: Steuerarten der Rechtsform und Teile (Steuer, Zinsen, Zuschläge) */
       steuerarten: steuerartenFor((await loadCompany()).rechtsform).map((value) => ({ value, label: STEUERARTEN[value] })),
       steuerPosten: STEUER_POSTEN_KEYS.map((value) => ({ value, label: STEUER_POSTEN[value] })),
-      /** Direkt buchen auf eine Kategorie: Einnahmen und die Ausgabekategorien, die ohne Beleg gehen (#324) */
-      kategorien: kategorienMitKonto(direktKategorienFuerKonto(account?.purpose ?? "geschaeft"), (await loadCompany()).kontenrahmen),
+      ...(await zuordnungAuswahl(account?.purpose ?? "geschaeft")),
       ...(({ kleinunternehmer, kontenrahmen }) => ({ kleinunternehmer, kontenrahmen }))(await loadCompany()),
       /** Darlehen mit Bestand und die Teile einer Rate */
       loans: (await listLoans()).map((l) => ({ value: l.id, label: `${l.name} · Bestand ${formatEuro(l.balance)}` })),

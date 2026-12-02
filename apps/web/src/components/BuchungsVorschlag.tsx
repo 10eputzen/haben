@@ -1,8 +1,8 @@
-import { formatEuro, kategorieFehler, kategorieVorschlag, type Kontenrahmen } from "@haben/core";
-import type { KategorieWahl } from "./KategorieFelder.tsx";
+import { formatEuro, kategorieFehler, kategorieVorschlag, type KategorieAngabe, type Kontenrahmen } from "@haben/core";
 
 interface Props {
-  wahl: KategorieWahl;
+  /** Die aufgelöste Angabe (#270): mit eigenem Aufwandskonto samt Nummer und Name, nicht nur der ID */
+  wahl: KategorieAngabe;
   amount: number | null;
   kontenrahmen: Kontenrahmen;
   /** Jahr des Buchungstags: Das Konto richtet sich nach dem Buchungsjahr */

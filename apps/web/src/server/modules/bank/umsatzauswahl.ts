@@ -1,7 +1,7 @@
 import {
   aufKontoAngeboten,
   directBookingLabel,
-  kategorieText,
+  kategorieAnzeige,
   mitGebuehrPartnern,
   type AccountPurpose,
   type DirectSuggestion,
@@ -35,6 +35,7 @@ function bestaetigungFuer(
   direkt: DirectSuggestion | null,
   gelernt: DirectSuggestion | undefined,
   rechtsform: Parameters<typeof directBookingLabel>[1],
+  kontenrahmen: Parameters<typeof kategorieAnzeige>[1],
   zahlungsdienstleister: boolean,
 ): Bestaetigung | null {
   const transactionId = row.id;
@@ -62,7 +63,15 @@ function bestaetigungFuer(
   const art = direkt ?? gelernt;
   if (!art || art.requiresCounterpart) return null;
   if (art.kind === "kategorie") {
-    return art.kategorie ? { input: { kind: "kategorie", transactionId, amount, kategorie: art.kategorie }, text: kategorieText(art.kategorie) } : null;
+    // Das gelernte eigene Aufwandskonto (#270) ging sonst unterwegs verloren: Die Buchung braucht die ID, nicht die Angabe
+    if (!art.kategorie) return null;
+    const { kategorie, steuersatz, ownAccount } = art.kategorie;
+    return {
+      input: { kind: "kategorie", transactionId, amount, kategorie: { kategorie, steuersatz, ownAccountId: ownAccount?.id } },
+      // Mit dem eigenen Aufwandskonto (#270) zeigt die Zeile dessen Nummer und Namen, nicht die Kategorie:
+      // bestätigt wird genau das, was dasteht
+      text: kategorieAnzeige(art.kategorie, kontenrahmen),
+    };
   }
   const kind = EINFACHE_ARTEN.find((k) => k === art.kind);
   if (!kind) return null;
@@ -78,7 +87,7 @@ export async function mitHinweisen(
 ) {
   const lohnsteuer = await lstaZahlbetraege();
   const learned = await learnedDirectSuggestions(umsatze.filter((row) => !row.duplicatePending && row.open !== 0 && row.open === row.amount));
-  const { rechtsform } = await loadCompany();
+  const { rechtsform, kontenrahmen } = await loadCompany();
   return umsatze.map((row) => {
     if (row.duplicateConfirmed) return { ...row, suggestion: null, bestaetigung: null, hint: "bestaetigteDublette" as const };
     if (row.duplicatePending) return { ...row, suggestion: null, bestaetigung: null, hint: "dublette" as const };
@@ -98,7 +107,9 @@ export async function mitHinweisen(
     const previous = learned.get(row.id);
     const hasSuggestion = !!match || (direct !== null && !direct.requiresCounterpart) || (previous !== undefined && aufKontoAngeboten(previous.kind, purpose));
     const gelerntErlaubt = previous !== undefined && aufKontoAngeboten(previous.kind, purpose) ? previous : undefined;
-    const bestaetigung = hasSuggestion ? bestaetigungFuer(row, match, direct, gelerntErlaubt, rechtsform, purpose === "zahlungsdienstleister") : null;
+    const bestaetigung = hasSuggestion
+      ? bestaetigungFuer(row, match, direct, gelerntErlaubt, rechtsform, kontenrahmen, purpose === "zahlungsdienstleister")
+      : null;
     return {
       ...row,
       bestaetigung,

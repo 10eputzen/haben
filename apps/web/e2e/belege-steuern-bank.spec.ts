@@ -1446,6 +1446,60 @@ test("Direkt buchen: Mahngebühren an Lieferanten (gezahlt) sind Aufwand ohne Vo
   }
 });
 
+test("Direkt buchen auf ein eigenes Aufwandskonto: die Auswahl nennt Nummer und Name, gebucht wird darauf (#270)", async () => {
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    const [{ kontenrahmen }] = await sql<{ kontenrahmen: string }[]>`select kontenrahmen from company`;
+    // 4950 ist im SKR03 das Systemkonto für Rechts- und Beratungskosten; 4985 ist frei
+    const nummer = kontenrahmen === "SKR03" ? "4985" : "6985";
+    // Das Anlegen eigener Konten ist in belege-steuern-belege.spec.ts im Browser geprüft; hier zählt der Bankdialog
+    await sql`delete from own_accounts where account = ${nummer}`;
+    await sql`insert into own_accounts (kontenrahmen, account, name, parent_category, created_by)
+      values (${kontenrahmen}, ${nummer}, 'Werkstattbedarf', 'telefon', 'e2e')`;
+
+    const zeile = (empfaenger: string, zweck: string, betrag: string) =>
+      [dkb(day(0)), dkb(day(0)), "Gebucht", empfaenger, empfaenger, zweck]
+        .concat(["Ausgang", "", betrag, "", "", ""])
+        .map((v) => `"${v}"`)
+        .join(";");
+    const csv =
+      "\ufeff" +
+      `"Girokonto";"DE45 1203 0000 1234 5678 90"\n""\n` +
+      `"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n` +
+      `${zeile("Werkzeug Weber", "Ersatzteil Werkstatt", "-12,40")}\n`;
+    await go("/bank");
+    await page
+      .locator('input[type=file][aria-label="Kontoauszugsdateien"]')
+      .setInputFiles([{ name: "eigenes-konto.csv", mimeType: "text/csv", buffer: Buffer.from(csv) }]);
+    // Im CI-Durchlauf steht die Liste auf einem anderen Konto als dem, in das der Import ging;
+    // die Meldung nennt das Girokonto, also dort nachsehen.
+    await page
+      .getByRole("link", { name: /^Girokonto/ })
+      .first()
+      .click();
+    await page.waitForLoadState("networkidle");
+    const umsatz = page.getByRole("link", { name: /Werkzeug Weber/ }).first();
+    await expect(umsatz).toBeVisible({ timeout: 30_000 });
+    await umsatz.click();
+    await page.waitForLoadState("networkidle");
+
+    const panel = page.getByRole("complementary", { name: "Zuordnung" });
+    await expect(panel.getByRole("heading", { name: "Werkzeug Weber" })).toBeVisible();
+    if (await panel.getByRole("button", { name: "Direkt buchen" }).isVisible()) await panel.getByRole("button", { name: "Direkt buchen" }).click();
+    await panel.getByLabel("Buchen als").selectOption("kategorie");
+    await waehleKategorie(panel.getByRole("combobox", { name: "Kategorie", exact: true }), "telefon");
+    // Leer heißt das Konto der Kategorie; gewählt trägt die Aufwandszeile die eigene Nummer
+    await expect(panel.getByLabel("Eigenes Konto")).toHaveValue("");
+    await panel.getByLabel("Eigenes Konto").selectOption({ label: `${nummer} Werkstattbedarf` });
+    await panel.getByRole("button", { name: "Buchen", exact: true }).click();
+    await page.waitForLoadState("networkidle");
+    // Die Zuordnung nennt das gebuchte Konto, nicht nur die Kategorie
+    await expect(panel.getByText(new RegExp(`Direkt: ${nummer} · Werkstattbedarf`))).toBeVisible();
+  } finally {
+    await sql.end();
+  }
+});
+
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
 });

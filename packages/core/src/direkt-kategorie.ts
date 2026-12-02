@@ -48,11 +48,28 @@ export const DIREKT_AUSGABE_KATEGORIEN = kategorienMit("direkt");
 
 export type DirektKategorie = EinnahmeKategorie | ExpenseCategory;
 
+/**
+ * Ein eigenes Aufwandskonto (#270), aufgelöst: Die ID ist die Heimat für den Vorschlagsweg (die Historie gruppiert
+ * darüber), Nummer, Elternkategorie und Name kommen mit, weil Anzeige und Prüfung sie brauchen — `ACCOUNT_NAMES` kennt
+ * eigene Konten nicht. Aufgelöst wird dort, wo Datenbankzugriff ist, nicht im Kern.
+ */
+export interface EigenesKonto {
+  id: string;
+  account: string;
+  parentCategory: string;
+  name: string;
+}
+
 /** Kategorie und Steuersatz einer Direktbuchung; gespeichert an der Zuordnung (allocations.category, tax_rate) */
 export interface KategorieAngabe {
   kategorie: DirektKategorie;
   /** Basispunkte; Erlöse 1900 oder 700, als Kleinunternehmer 0; nicht steuerbare Einnahme und Ausgaben immer 0 */
   steuersatz: BasisPoints;
+  /**
+   * Nur bei Ausgaben: das eigene Aufwandskonto, dessen Nummer die Aufwandszeile trägt (#270). Leer heißt Konto der
+   * Kategorie. Einnahmen und die Aufladung eines Guthabens tragen keines.
+   */
+  ownAccount?: EigenesKonto | null;
 }
 
 export const DIREKT_STEUERSAETZE = [1900, 700] as const;
@@ -81,6 +98,7 @@ export function direktKategorienFuer(): { value: DirektKategorie; label: string;
 export function kategorieFehler(angabe: KategorieAngabe, kleinunternehmer: boolean): string | null {
   const art = kategorieArt(angabe.kategorie);
   if (art === null) return "Diese Kategorie gibt es nicht.";
+  if (angabe.ownAccount && art !== "ausgabe") return "Ein eigenes Aufwandskonto gibt es nur bei Ausgaben.";
   if (art === "ausgabe") {
     // Kontoführung und Gebühren hat unter „Direkt buchen“ einen eigenen Eintrag, alle anderen ohne `direkt` brauchen den Beleg
     if (angabe.kategorie === "geldverkehr") return "Bankgebühren bitte als „Kontoführung und Bankgebühren“ buchen.";
@@ -110,6 +128,11 @@ export function kategorieAnteil(angabe: KategorieAngabe, amount: Cents): { base:
   return { base: amount - tax, tax };
 }
 
+/** Das Aufwandskonto einer Ausgabe: das eigene, wenn eines gewählt ist, sonst das Konto der Kategorie */
+export function aufwandskonto(angabe: KategorieAngabe, kontenrahmen: Kontenrahmen): string {
+  return angabe.ownAccount?.account ?? EXPENSE_CATEGORIES[angabe.kategorie as ExpenseCategory][kontenrahmen];
+}
+
 /**
  * Buchung eines Teils eines Bankumsatzes auf eine Kategorie (amount wie auf dem Konto, Eingang positiv). Einnahme: Bank
  * an Erlöse und Umsatzsteuer, die mit der Zahlung fällig ist (kein „nicht fällig“, auch bei Ist); Kleinunternehmer auf
@@ -123,7 +146,8 @@ export function kategoriePosting(angabe: KategorieAngabe, amount: Cents, kontenr
   if (fehler) throw new RangeError(fehler);
   const lines: PostingLine[] = [side(accounts.bank, amount, true, null)];
   if (!istEinnahme(angabe.kategorie)) {
-    lines.push(side(EXPENSE_CATEGORIES[angabe.kategorie][kontenrahmen], -amount, true, "keineVSt"));
+    // Das eigene Aufwandskonto ersetzt nur die Kontonummer; Betrag und fehlende Vorsteuer bleiben wie bei der Kategorie
+    lines.push(side(aufwandskonto(angabe, kontenrahmen), -amount, true, "keineVSt"));
   } else if (angabe.kategorie === "nichtSteuerbar") {
     lines.push(side(accounts.schadenersatz, amount, false, null));
   } else if (angabe.steuersatz === 0) {
@@ -166,6 +190,7 @@ export const AUFLADUNG = {
 /** Was eine Aufladung verhindert; null = buchbar. Sie ist immer eine Ausgabe und trägt nie einen Steuersatz. */
 export function aufladungFehler(angabe: KategorieAngabe): string | null {
   if (kategorieArt(angabe.kategorie) !== "ausgabe") return "Eine Aufladung ist eine Ausgabe; bitte eine Ausgabekategorie wählen.";
+  if (angabe.ownAccount) return "Eine Aufladung bucht auf das Konto ihrer Kategorie; ein eigenes Aufwandskonto gibt es hier nicht.";
   if (angabe.steuersatz !== 0) {
     return "Eine Aufladung trägt keine Vorsteuer, weil sie selbst nicht der Umsatzsteuer unterliegt (§ 3 Abs. 15 UStG); sie entsteht erst mit der Rechnung über die Leistung (§ 15 Abs. 1 Satz 1 Nr. 1 Satz 2 UStG).";
   }
@@ -181,7 +206,9 @@ export function aufladungPosting(angabe: KategorieAngabe, amount: Cents, kontenr
 
 /** Wie `kategorieText`, nur für die Oberfläche: Ausgaben mit der Nummer des Kontos („6805 · Telefon“, #1438); der Buchungstext bleibt bei `kategorieText` */
 export function kategorieAnzeige(angabe: KategorieAngabe, kontenrahmen: Kontenrahmen): string {
-  return istEinnahme(angabe.kategorie) ? kategorieText(angabe) : kategorieMitKonto(kontenrahmen, angabe.kategorie);
+  if (istEinnahme(angabe.kategorie)) return kategorieText(angabe);
+  // Ein eigenes Konto steht nicht im Kontenplan: Nummer und Name kommen aus der aufgelösten Angabe (#270)
+  return angabe.ownAccount ? `${angabe.ownAccount.account} · ${angabe.ownAccount.name}` : kategorieMitKonto(kontenrahmen, angabe.kategorie);
 }
 
 /** Die Kategorien der Auswahl „Direkt buchen“ mit der Nummer des Kontos vor der Bezeichnung der Ausgaben (#1438); Einnahmen bleiben ohne */
@@ -208,15 +235,16 @@ const STEUER_ANZEIGE: Partial<Record<string, string>> = { USt19: "19 %", USt7: "
  */
 export function kategorieVorschlag(angabe: KategorieAngabe, amount: Cents, kontenrahmen: Kontenrahmen, jahr: number): VorschlagZeile[] {
   const bank = ACCOUNTS[kontenrahmen].bank;
-  const aufwandskonto = istEinnahme(angabe.kategorie) ? null : EXPENSE_CATEGORIES[angabe.kategorie as ExpenseCategory][kontenrahmen];
+  const aufwand = istEinnahme(angabe.kategorie) ? null : aufwandskonto(angabe, kontenrahmen);
   return kategoriePosting(angabe, amount, kontenrahmen)
     .filter((line) => line.account !== bank)
     .map((line) => {
       const konto = kontoImBuchungsjahr(kontenrahmen, line.account, jahr, "allocation");
       return {
         konto,
-        // Das Aufwandskonto einer Kategorie steht nicht in ACCOUNT_NAMES; dort gilt die Bezeichnung der Kategorie
-        kontoName: ACCOUNT_NAMES[kontenrahmen][konto] ?? (aufwandskonto === line.account ? kategorieText(angabe) : ""),
+        // Das Aufwandskonto einer Kategorie steht nicht in ACCOUNT_NAMES; dort gilt die Bezeichnung der Kategorie,
+        // bei einem eigenen Aufwandskonto sein Name (#270)
+        kontoName: ACCOUNT_NAMES[kontenrahmen][konto] ?? (aufwand === line.account ? (angabe.ownAccount?.name ?? kategorieText(angabe)) : ""),
         betrag: line.credit - line.debit,
         steuer: (line.taxCode && STEUER_ANZEIGE[line.taxCode]) || "ohne",
       };
