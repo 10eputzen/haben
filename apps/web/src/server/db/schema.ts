@@ -3992,6 +3992,10 @@ export type LexofficeImportProgress = {
   sevdeskFiles?: { ohneDatei: number; abrufFehlgeschlagen: number; anhangFehlt: number; nachgeladen: number };
   /** sevDesk: Bankumsätze aller Konten ins Archiv (legacy_bank_transactions), neu und schon früher abgerufen (#472) */
   sevdeskBank?: { imported: number; known: number; accounts: number };
+  /** sevDesk: Einträge je Liste (Tags, Zuordnungen, eigene Kontaktfelder) in sevdesk_list_snapshots (#2377, #2378) */
+  sevdeskLists?: Partial<Record<SevdeskListEndpoint, number>>;
+  /** sevDesk: Verlauf (GET /Feed) in legacy_feed_entries, neue Fassungen und schon archivierte (#2378) */
+  sevdeskFeed?: { imported: number; known: number; notes: number };
   /** sevDesk: Debitor- und Kreditornummern an Kontakten: übernommen, schon gleich, nicht übernommen, zu gelöschten und zu nicht übernommenen Kontakten (#472) */
   sevdeskPersonenkonten?: { uebernommen: number; vorhanden: number; abweichend: number; ohneKontakt: number; nichtInHaben: number };
 };
@@ -4371,6 +4375,64 @@ export const bankOpeningBalances = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("bank_opening_balances_account").on(t.bankAccountId, t.cutoff), check("bank_opening_balances_kind", sql`${t.kind} in ('confirmed', 'set')`)],
+);
+
+/** Listen aus sevDesk, die Haben nur archiviert (#2377, #2378) */
+export const SEVDESK_LIST_ENDPOINTS = ["Tag", "TagRelation", "ContactCustomField", "ContactCustomFieldSetting"] as const;
+export type SevdeskListEndpoint = (typeof SEVDESK_LIST_ENDPOINTS)[number];
+
+/**
+ * Antwort einer Liste aus sevDesk je Abruf, unverändert: Tags mit ihren Zuordnungen an Belege, Aufträge und Kontakte und
+ * die eigenen Kontaktfelder. Haben hat dafür noch keine Funktion; ein späteres Feature zieht sie über die Kennung in sevDesk
+ * nach (`contacts.sevdesk_id`, `lexoffice_vouchers.lexoffice_id`). Gelesen wird der jüngste Abruf. Nur anhängen.
+ */
+export const sevdeskListSnapshots = pgTable(
+  "sevdesk_list_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    importId: uuid("import_id")
+      .notNull()
+      .references(() => lexofficeImports.id),
+    endpoint: text("endpoint", { enum: SEVDESK_LIST_ENDPOINTS }).notNull(),
+    raw: jsonb("raw").$type<Record<string, unknown>[]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("sevdesk_list_snapshots_import_endpoint").on(t.importId, t.endpoint)],
+);
+
+/**
+ * Verlauf eines Objekts in der bisherigen Buchhaltung (sevDesk: GET /Feed, nicht in der OpenAPI): Notizen von Personen
+ * (`type_id` 1) und Einträge des Systems, an Kontakten, Belegen, Rechnungen, Aufträgen, Gutschriften und Artikeln. Nur
+ * anhängen; eine später bearbeitete Notiz kommt als weitere Fassung an, die frühere bleibt (#2378).
+ */
+export const legacyFeedEntries = pgTable(
+  "legacy_feed_entries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    importId: uuid("import_id")
+      .notNull()
+      .references(() => lexofficeImports.id),
+    source: text("source", { enum: LEGACY_SOURCES }).notNull(),
+    /** Kennung des Eintrags in der Quelle */
+    externalId: text("external_id").notNull(),
+    /** Stand des Eintrags in der Quelle (`update`); je Stand eine Zeile */
+    sourceUpdated: text("source_updated").notNull(),
+    /** Objekt in der Quelle, etwa Contact oder Voucher, mit seiner Kennung */
+    objectName: text("object_name").notNull(),
+    objectId: text("object_id").notNull(),
+    /** Art des Eintrags in der Quelle; in sevDesk 1 = Notiz */
+    typeId: text("type_id").notNull(),
+    /** Tag des Eintrags in der Quelle */
+    date: date("date", { mode: "string" }),
+    text: text("text"),
+    raw: jsonb("raw").$type<Record<string, unknown>>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("legacy_feed_entries_source_external_version").on(t.source, t.externalId, t.sourceUpdated),
+    index("legacy_feed_entries_object").on(t.source, t.objectName, t.objectId),
+    index("legacy_feed_entries_date").on(t.date),
+  ],
 );
 
 /**

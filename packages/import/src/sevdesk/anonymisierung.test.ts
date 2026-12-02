@@ -114,6 +114,9 @@ const STEUERARTEN_SEVDESK = mit(
   "Innergemeinschaftliche Lieferungen 19%",
 );
 
+/** Verlauf (GET /Feed): sevDesk schreibt bei Einträgen ohne Text "null" */
+const VERLAUF_TEXT = mit("null");
+
 /** Bei diesen Objekten ist `name` ein Name aus dem Kontenrahmen von sevDesk und bleibt */
 const NAME_FREI = new Set(["AccountingType", "AccountDatev", "AccountCategory", "AccountDatevCategory", "AccountingChart", "TaxRule", "Category", "Unity"]);
 
@@ -143,7 +146,11 @@ function pruefeJson(datei: string, wert: unknown): string[] {
           : nurAnon
         : feld === "text" && objekt.objectName === "TaxSet"
           ? STEUERARTEN_SEVDESK
-          : FELDER[feld];
+          : feld === "text" && objekt.objectName === "Feed"
+            ? VERLAUF_TEXT
+            : (feld === "value" || feld === "identifier") && objekt.objectName?.toString().startsWith("ContactCustomField")
+              ? nurAnon
+              : FELDER[feld];
     return erlaubt && !(typeof inhalt === "string" && erlaubt.has(inhalt)) ? [`${datei}: ${feld} = ${String(inhalt)}`] : [];
   });
 }

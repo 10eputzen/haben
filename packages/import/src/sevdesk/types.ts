@@ -10,12 +10,12 @@ import { z } from "zod";
  *   Beides wird akzeptiert; umgerechnet wird erst in map.ts.
  */
 
-const str = z.string().nullish();
+export const str = z.string().nullish();
 const numeric = z.union([z.string(), z.number()]).nullish();
-const id = z.union([z.string(), z.number()]);
+export const id = z.union([z.string(), z.number()]);
 
 /** Verweis auf ein anderes Objekt: { id, objectName } */
-const ref = z.looseObject({ id, objectName: str }).nullish();
+export const ref = z.looseObject({ id, objectName: str }).nullish();
 /**
  * Buchungskonto in Buchhaltungsversion 2.0: in Positionen ganz, mit `number` (SKR04) und `number03` (SKR03), sonst nur
  * Verweis. Die OpenAPI nennt `number03` nicht; belegt an echten Antworten aus beiden Kontenrahmen, dort ist

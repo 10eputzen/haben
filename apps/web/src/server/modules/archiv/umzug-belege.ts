@@ -1,3 +1,4 @@
+import { sevObjectKeyOfVoucher } from "@haben/import";
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import type { LegacyFileState, LegacySource } from "../../db/schema.ts";
@@ -21,6 +22,7 @@ import { archivPdfIds } from "./search.ts";
 import { ohneSevdeskExportBelegbildSql } from "./sevdesk-export-abgleich.ts";
 import { loadSevdeskAccountCategories, sevdeskCategories, sevdeskPositionAccounts } from "./sevdesk-kategorie.ts";
 import { accountingTypeDecidable, accountingTypeIssue } from "./sevdesk-kontoart.ts";
+import { legacyTagsOf } from "./sevdesk-zusatzdaten.ts";
 
 /** Buchung ohne Beleg aus der Sicherung der Web-Oberfläche: hat keine Datei und braucht keine */
 export const WITHOUT_RECEIPT = sql<boolean>`coalesce((lexoffice_vouchers.raw->>'ohneBeleg')::boolean, false)`;
@@ -140,6 +142,9 @@ export async function legacyVoucherDetail(id: string) {
     .orderBy(schema.lexofficeVoucherFiles.createdAt, schema.lexofficeVoucherFiles.id);
   // Mahnstufen der Rechnung aus der Quelle; nur Archiv, ohne Wirkung auf Betrag und Zahlungsstand
   const dunnings = voucher.direction === "einnahme" ? await legacyDunningsFor([voucher.lexofficeId]) : [];
+  // Tags aus sevDesk, nur zum Lesen (#2377)
+  const tagKey = voucher.source === "sevdesk" ? sevObjectKeyOfVoucher(voucher.lexofficeId) : null;
+  const tags = tagKey ? await legacyTagsOf(tagKey.slice(0, tagKey.indexOf("/")), tagKey.slice(tagKey.indexOf("/") + 1)) : [];
   const { positionAccounts, rawQuelle, ...shown } = voucher;
   const fileState = await legacyVoucherFileState(shown, files.length, rawQuelle);
   const categories = positionAccounts ? sevdeskCategories(voucher.categories, positionAccounts, await loadSevdeskAccountCategories()) : voucher.categories;
@@ -155,6 +160,7 @@ export async function legacyVoucherDetail(id: string) {
       paymentHistoryIssue: paymentHistoryIssue(voucher),
       accountingTypeIssue: accountingTypeIssue(voucher.accountingType),
       accountingTypeDecidable: accountingTypeDecidable(voucher.accountingType),
+      tags,
     },
     // Von einem späteren Abruf angehängt: Zeitpunkt des Stands „nachgeladen“ zu Rolle und Quell-ID der Datei
     files: files.map((f) => ({

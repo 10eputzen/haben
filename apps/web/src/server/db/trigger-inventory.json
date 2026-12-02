@@ -1947,6 +1947,27 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.legacy_feed_entries",
+      "name": "legacy_feed_entries_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER legacy_feed_entries_append_only BEFORE DELETE OR UPDATE ON public.legacy_feed_entries FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.legacy_feed_entries",
+      "name": "legacy_feed_entries_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER legacy_feed_entries_audit AFTER INSERT ON public.legacy_feed_entries FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.legacy_feed_entries",
+      "name": "legacy_feed_entries_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER legacy_feed_entries_no_truncate BEFORE TRUNCATE ON public.legacy_feed_entries FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.legacy_file_states",
       "name": "legacy_file_states_append_only",
       "enabled": "O",
@@ -3067,6 +3088,27 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.sevdesk_list_snapshots",
+      "name": "sevdesk_list_snapshots_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER sevdesk_list_snapshots_append_only BEFORE DELETE OR UPDATE ON public.sevdesk_list_snapshots FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.sevdesk_list_snapshots",
+      "name": "sevdesk_list_snapshots_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER sevdesk_list_snapshots_audit AFTER INSERT ON public.sevdesk_list_snapshots FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.sevdesk_list_snapshots",
+      "name": "sevdesk_list_snapshots_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER sevdesk_list_snapshots_no_truncate BEFORE TRUNCATE ON public.sevdesk_list_snapshots FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.sevdesk_recurring_templates",
       "name": "sevdesk_recurring_templates_audit",
       "enabled": "O",
@@ -3757,8 +3799,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "0a3b6b51217233d2722cf3a8e02689976f48d289a92c2dcf9d7230312d341cb2",
-      "definitionHash": "c646d493fdccdfb3c5b55b84cf84fb5a0371837ee42978616284816749b441c7"
+      "sourceHash": "0504b2b67c9454d0187904ef89803d60dc77dc76efc8fa5cabc1427bd04b81fe",
+      "definitionHash": "d1c53be834d4c93de0d575530db6304aa26ca7a53e4dfcd3ddcb4a3b0990192b"
     },
     {
       "name": "public.haben_bank_duplicate(umsatz_id uuid)",

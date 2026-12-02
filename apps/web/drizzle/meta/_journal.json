@@ -2780,6 +2780,20 @@
       "when": 1796196588538,
       "tag": "0396_reserved_ledger_accounts_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 397,
+      "version": "7",
+      "when": 1796197623605,
+      "tag": "0397_sevdesk_tags_verlauf",
+      "breakpoints": true
+    },
+    {
+      "idx": 398,
+      "version": "7",
+      "when": 1796197635341,
+      "tag": "0398_sevdesk_tags_verlauf_trigger",
+      "breakpoints": true
     }
   ]
 }

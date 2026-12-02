@@ -142,6 +142,12 @@ function LegacyVoucherPage() {
               </dd>
             </dl>
             {voucher.categories.length > 0 && <div className="small muted">Kategorie: {voucher.categories.map((c) => c.name || c.categoryId).join(", ")}</div>}
+            {/* Tags aus sevDesk, nur zum Lesen, bis Haben eigene hat (#2377) */}
+            {voucher.tags.length > 0 && (
+              <div className="small muted">
+                Tags in {source.name}: {voucher.tags.join(", ")}
+              </div>
+            )}
             {voucher.remark && (
               <p className="small" style={{ margin: 0 }}>
                 {voucher.remark}
