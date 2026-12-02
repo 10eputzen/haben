@@ -406,10 +406,15 @@ test("Positionsgruppen: Gruppe am Griff der Überschrift verschieben, Zwischensu
   await expect(page.locator(".line-subtotal")).toContainText("800,00");
 
   // Ziehen am Griff der Überschrift: Schon beim Ziehen hängt die ganze Gruppe am Griff, mit Position und Zwischensumme
-  // Die Maus erreicht nur, was im Fenster steht
-  await page.getByRole("button", { name: "Gruppe „Website“ verschieben" }).scrollIntoViewIfNeeded();
+  // Die Maus erreicht nur, was im Fenster steht. Am Rand des Fensters scrollt dnd-kit beim Ziehen selbst, unter dem
+  // festen Seitenkopf läge das Ziel sogar verdeckt: Beide Griffe kommen deshalb mit Abstand zu den Rändern ins Bild
+  const fenster = page.viewportSize()!;
+  await page.setViewportSize({ width: fenster.width, height: 1400 });
+  const hosting = page.getByRole("button", { name: "Gruppe „Hosting“ verschieben" });
+  await hosting.scrollIntoViewIfNeeded();
+  await page.evaluate((y) => window.scrollBy(0, y - 400), (await hosting.boundingBox())!.y);
   const von = (await page.getByRole("button", { name: "Gruppe „Website“ verschieben" }).boundingBox())!;
-  const nach = (await page.getByRole("button", { name: "Gruppe „Hosting“ verschieben" }).boundingBox())!;
+  const nach = (await hosting.boundingBox())!;
   await page.mouse.move(von.x + von.width / 2, von.y + von.height / 2);
   await page.mouse.down();
   await page.mouse.move(von.x + von.width / 2, von.y + von.height / 2 - 10, { steps: 3 });
@@ -418,6 +423,7 @@ test("Positionsgruppen: Gruppe am Griff der Überschrift verschieben, Zwischensu
   await expect(gezogen.locator(".line-subtotal")).toBeVisible();
   await page.mouse.move(nach.x + nach.width / 2, nach.y + nach.height / 2 - 20, { steps: 15 });
   await page.mouse.up();
+  await page.setViewportSize(fenster);
   // Hosting hat keine Zwischensumme und reicht jetzt bis zum Ende: Design gehört dazu
   expect(await reihenfolge()).toEqual(["Anfahrt", "Konzept", "Server", "Reisekosten", "Design"]);
   expect(await nummern()).toEqual(["1", "2.1", "3.1", "3.2", "3.3"]);
