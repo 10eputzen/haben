@@ -38,7 +38,7 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
   const serviceHint = serviceHintState({ kind, variant, advanceType, currency: currencyCode, taxTreatment });
   const serviceHintFor = serviceHintIds(serviceHint);
   const territoryHintId = useId();
-  const territoryDescription = editable && vatTerritory(contact?.land, contact?.plz) ? territoryHintId : undefined;
+  const territoryDescription = editable && vatTerritory(contact?.land, contact?.plz, contact?.vatTerritory) ? territoryHintId : undefined;
   return (
     <section className="card" aria-label={quote ? "Angebotsdaten" : "Rechnungsdaten"}>
       <div className="form-grid">

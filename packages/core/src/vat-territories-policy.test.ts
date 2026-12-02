@@ -125,4 +125,11 @@ describe("Ausdrücklich erfasster tatsächlicher Leistungsort im Sondergebiet", 
     expect(outgoingTaxDetailConflict("drittland", atPlace("ES", "38001"), atPlace("ES", "38001"))).toBeNull();
     expect(outgoingTaxDetailConflict("drittland", atPlace("ES", "38001"), atPlace("ES"))).toBeNull();
   });
+
+  it("gleicht ein anhand der PLZ erkanntes Gebiet mit einer manuellen Gebietsangabe ab", () => {
+    const detected = atPlace("ES", "38001");
+    const entered = { ...atPlace("ES"), foreignPlace: { country: "ES", vatTerritory: "ceuta", noForeignVat: true } } satisfies OutgoingTaxDetails;
+    expect(outgoingTaxDetailConflict("drittland", detected, entered)).toBe("foreignPlace");
+    expect(outgoingTaxDetailConflict("drittland", detected, { ...entered, foreignPlace: { ...entered.foreignPlace, vatTerritory: "kanaren" } })).toBeNull();
+  });
 });

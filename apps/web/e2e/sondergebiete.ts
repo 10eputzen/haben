@@ -102,3 +102,59 @@ export async function sondergebietsLeistungsortPruefen(page: Page) {
     await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.drittland.label);
   }
 }
+
+export async function manuelleSondergebietePruefen(page: Page) {
+  const name = `Inselhandel ${crypto.randomUUID().slice(0, 8)}`;
+  await gehe(page, "/kontakte/neu");
+  await page.getByLabel("Name oder Firma").fill(name);
+  const postalCode = page.getByLabel("PLZ", { exact: true });
+  await postalCode.fill("27499");
+  await page.getByLabel("Ort", { exact: true }).fill("Helgoland");
+  await page.getByLabel("Umsatzsteuerliches Sondergebiet", { exact: true }).selectOption({ label: "Helgoland" });
+  const bestaetigung = page.getByLabel("Sondergebiet bestätigen", { exact: true });
+  const speichern = page.getByRole("button", { name: "Kontakt anlegen", exact: true });
+  await speichern.click();
+  await expect(bestaetigung).toBeFocused();
+  await expect(bestaetigung).toHaveAttribute("aria-invalid", "true");
+  await bestaetigung.selectOption({ label: "Die Anschrift liegt im gewählten Sondergebiet" });
+  await postalCode.fill("");
+  await expect(bestaetigung).toHaveValue("");
+  await postalCode.fill("27499");
+  await bestaetigung.selectOption({ label: "Die Anschrift liegt im gewählten Sondergebiet" });
+  await speichern.click();
+  await expect(page.getByRole("heading", { name: "Versionen" })).toBeVisible();
+  await expect(bestaetigung).toHaveValue("ja");
+  await expect(postalCode).toHaveAccessibleDescription(/Ausdrücklich angegeben und bestätigt/);
+
+  for (const route of ["/rechnungen/neu", "/angebote/neu"]) {
+    await gehe(page, route);
+    const treatment = page.getByLabel("Umsatzsteuer", { exact: true });
+    await pickOption(treatment, TAX_TREATMENTS.drittland.label);
+    await kundeWaehlen(page, `${name} · Helgoland`);
+    await expect(treatment).toHaveAccessibleDescription(/Helgoland.*Ausdrücklich angegeben und bestätigt/);
+    await expect(treatment).toHaveText(TAX_TREATMENTS.drittland.label);
+
+    const land = page.getByLabel("Land des tatsächlichen Leistungsorts");
+    const gebiet = page.getByLabel("Umsatzsteuerliches Sondergebiet des Leistungsorts");
+    const bestaetigung = page.getByLabel("Ausländische Umsatzsteuer", { exact: true });
+    await land.fill("IT");
+    await gebiet.selectOption({ label: "Luganer See (italienischer Teil)" });
+    await expect(bestaetigung).toHaveValue("");
+    await bestaetigung.selectOption("bestaetigt");
+    await expect(land).toHaveAccessibleDescription(/Luganer See.*Ausdrücklich angegeben und bestätigt/);
+    await gebiet.selectOption({ label: "Livigno / Trepalle" });
+    await expect(bestaetigung).toHaveValue("");
+    await gebiet.selectOption({ label: "Luganer See (italienischer Teil)" });
+    await bestaetigung.selectOption("bestaetigt");
+
+    await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Beispielleistung am Luganer See");
+    await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
+    await page.getByLabel(/Einzelpreis Position 1/).fill("100,00");
+    await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+    await page.waitForURL(/\/[0-9a-f-]{36}$/);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(gebiet).toHaveValue("luganer-see");
+    await expect(bestaetigung).toHaveValue("bestaetigt");
+    await expect(land).toHaveAccessibleDescription(/Luganer See.*Ausdrücklich angegeben und bestätigt/);
+  }
+}

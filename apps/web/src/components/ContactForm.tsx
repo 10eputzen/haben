@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { amountError, evatrPruefbar, parseEuro, parsePersonenkonto, plzProblem } from "@haben/core";
+import { amountError, evatrPruefbar, parseEuro, parsePersonenkonto, vatTerritoriesFor } from "@haben/core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { UstIdHinweis } from "./UstIdHinweis.tsx";
 import { saveContact } from "../server/functions/contacts.ts";
@@ -11,7 +11,7 @@ import { ContactWeitereAngaben, feldFehler, weitereAngabenFeld } from "./Contact
 import { parseSkontoRows, type SkontoRow, toSkontoRows } from "./SkontoFields.tsx";
 import { useAction } from "../lib/use-action.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
-import { ContactAddressFields } from "./ContactAddressFields.tsx";
+import { ContactAddressFields, useContactAddress } from "./ContactAddressFields.tsx";
 import type { BankverbindungOption } from "./BankverbindungField.tsx";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 
@@ -85,10 +85,8 @@ export function ContactForm({
   const [skontoRows, setSkontoRows] = useState(() => toSkontoRows(contact?.skonto ?? []));
   const [weitereOffen, setWeitereOffen] = useState(false);
   const initial = initialValues(contact, prefill);
-  // PLZ und Land hier, weil die Prüfung beim Speichern beide braucht (#914)
-  const [plz, setPlz] = useState(initial.plz);
-  const [land, setLand] = useState(initial.land);
-  const pruefung = useSubmitCheck({ plz: plzFehler(contact, land, plz) });
+  const address = useContactAddress(initial, contact);
+  const pruefung = useSubmitCheck({ plz: address.plzProblem, vatTerritory: address.bestaetigungsProblem });
   const { busy, notice, form, onSubmit } = useKontaktSpeichern({ contact, onSaved, onUpdated, ownSkonto, skontoRows, setWeitereOffen, check: pruefung.check });
 
   return (
@@ -105,7 +103,7 @@ export function ContactForm({
           was man bis dahin tippt, ginge verloren (#1824) */}
       <fieldset className="fieldset-plain" disabled={busy}>
         <ContactBasics initial={initial} isNew={!contact} nextNumber={nextNumber} />
-        <ContactAddressFields initial={initial} plz={plz} onPlz={setPlz} land={land} onLand={setLand} plzFehler={pruefung.error("plz")} />
+        <ContactAddressFields initial={initial} address={address} plzFehler={pruefung.error("plz")} bestaetigungsFehler={pruefung.error("vatTerritory")} />
         <ContactTax initial={initial} ustId={ustId} onUstId={setUstId} ibanSuggestion={ibanSuggestion} />
         <ContactInvoices initial={initial} />
         <ContactWeitereAngaben
@@ -233,12 +231,6 @@ function useKontaktSpeichern({
   return { busy, notice, form, onSubmit };
 }
 
-/** Wie der Server (assertPlz): Eine gespeicherte PLZ, die nicht passt, hält das Speichern anderer Felder nicht auf (#914) */
-function plzFehler(contact: Contact | null, land: string, plz: string): string | null {
-  if (contact && contact.plz === plz.trim() && contact.land === land) return null;
-  return plzProblem(land, plz);
-}
-
 /** Die Eingaben des Formulars, wie sie gespeichert werden, oder der erste Fehler, den schon der Browser erkennt */
 function kontaktEingaben(form: FormData, ownSkonto: boolean, skontoRows: SkontoRow[]): ContactInput | Error {
   const text = (name: keyof ContactInput) => String(form.get(name) ?? "").trim();
@@ -249,13 +241,15 @@ function kontaktEingaben(form: FormData, ownSkonto: boolean, skontoRows: SkontoR
   const debitor = parsePersonenkonto("debitor", text("debitorNr"));
   const kreditor = parsePersonenkonto("kreditor", text("kreditorNr"));
   const rate = text("hourlyRateCents") === "" ? null : parseEuro(text("hourlyRateCents"));
+  const fields = textFields(text);
   if (!isCustomer && !isSupplier) return new Error("Ein Kontakt ist Kunde oder Lieferant oder beides.");
   if (!debitor.ok) return feldFehler("debitorNr", debitor.error);
   if (!kreditor.ok) return feldFehler("kreditorNr", kreditor.error);
   if (text("hourlyRateCents") !== "" && (rate === null || rate < 0)) return feldFehler("hourlyRateCents", amountError("den Stundensatz", 9_500));
   if (ownSkonto && !skonto.valid) return feldFehler("skonto", "Skonto: je Stufe einen Satz (z. B. 2) und eine Frist in Tagen angeben.");
   return {
-    ...textFields(text),
+    ...fields,
+    vatTerritory: form.get("vatTerritoryConfirmed") === "ja" ? (vatTerritoriesFor(fields.land).find((id) => id === text("vatTerritory")) ?? null) : null,
     defaultFormat: format ? (format as ContactInput["defaultFormat"]) : null,
     language: text("language") === "en" ? "en" : "de",
     skonto: ownSkonto ? skonto.stufen : null,

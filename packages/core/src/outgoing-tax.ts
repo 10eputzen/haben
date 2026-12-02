@@ -24,14 +24,18 @@ export function outgoingTaxDetailConflict(
     (treatment === "reverse_charge" || treatment === "drittland" || treatment === "eu_sonstige") &&
     first?.foreignPlace &&
     second?.foreignPlace &&
-    (first.foreignPlace.country !== second.foreignPlace.country ||
-      (first.foreignPlace.vatTerritory && second.foreignPlace.vatTerritory && first.foreignPlace.vatTerritory !== second.foreignPlace.vatTerritory) ||
-      (first.foreignPlace.postalCode &&
-        second.foreignPlace.postalCode &&
-        first.foreignPlace.postalCode.replace(/\s/g, "") !== second.foreignPlace.postalCode.replace(/\s/g, "")))
+    foreignPlacesDiffer(first.foreignPlace, second.foreignPlace)
   )
     return "foreignPlace";
   return null;
+}
+
+function foreignPlacesDiffer(first: NonNullable<OutgoingTaxDetails["foreignPlace"]>, second: NonNullable<OutgoingTaxDetails["foreignPlace"]>): boolean {
+  if (first.country !== second.country) return true;
+  const firstTerritory = vatTerritory(first.country, first.postalCode, first.vatTerritory);
+  const secondTerritory = vatTerritory(second.country, second.postalCode, second.vatTerritory);
+  if (firstTerritory && secondTerritory && firstTerritory !== secondTerritory) return true;
+  return Boolean(first.postalCode && second.postalCode && first.postalCode.replace(/\s/g, "") !== second.postalCode.replace(/\s/g, ""));
 }
 
 /**

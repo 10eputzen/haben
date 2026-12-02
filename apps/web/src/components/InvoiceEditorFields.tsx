@@ -212,7 +212,9 @@ export function InvoiceTaxFields({ editor, territoryDescription }: { editor: Inv
   } = editor;
   return (
     <>
-      {territoryDescription && <VatTerritoryHint id={territoryDescription} country={contact?.land} postalCode={contact?.plz} />}
+      {territoryDescription && (
+        <VatTerritoryHint id={territoryDescription} country={contact?.land} postalCode={contact?.plz} confirmed={contact?.vatTerritory} />
+      )}
       <OutgoingTaxFields
         describedBy={territoryDescription}
         treatment={taxTreatment}

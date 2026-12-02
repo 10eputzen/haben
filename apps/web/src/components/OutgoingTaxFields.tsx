@@ -1,8 +1,7 @@
-import { outgoingTaxIssues, section4Note, TAX_TREATMENTS, vatTerritory, type OutgoingTaxDetails, type TaxTreatment } from "@haben/core";
-import { useId } from "react";
+import { outgoingTaxIssues, section4Note, TAX_TREATMENTS, type OutgoingTaxDetails, type TaxTreatment } from "@haben/core";
 import { Select, type SelectGroup } from "./Select.tsx";
 import { Field } from "./Field.tsx";
-import { VatTerritoryHint } from "./VatTerritoryHint.tsx";
+import { ForeignTaxFields } from "./ForeignTaxFields.tsx";
 
 export const EMPTY_DETAILS: OutgoingTaxDetails = { exemption: null, ancillary: null, foreignPlace: null, assetDisposal: false };
 const KU_TREATMENTS: TaxTreatment[] = ["kleinunternehmer", "steuerfrei", "reverse_charge", "drittland", "eu_sonstige", "nicht_steuerbar"];
@@ -206,89 +205,6 @@ function ExemptionFields({
       {!provision && (
         <p className="field-hint" style={{ margin: 0 }}>
           Gesamtumsatz: Vorschrift ungeklärt. Ein bisheriger Befreiungstext wird nicht automatisch zugeordnet.
-        </p>
-      )}
-    </>
-  );
-}
-
-/** Tatsächlicher Leistungsort einer Auslandsleistung; auch die Übernahme einer Fremdrechnung fragt ihn so ab (#1392) */
-export function ForeignTaxFields({
-  values,
-  disabled,
-  update,
-  treatment,
-  kleinunternehmer,
-}: DetailsProps & Pick<TaxFieldsProps, "treatment" | "kleinunternehmer">) {
-  const required = kleinunternehmer || treatment === "eu_sonstige";
-  const hintId = useId();
-  const hasPostalCode = ["DE", "ES", "IT", "GR"].includes(values.foreignPlace?.country ?? "");
-  const territory = vatTerritory(values.foreignPlace?.country, values.foreignPlace?.postalCode);
-  const describedBy = hasPostalCode && territory ? hintId : undefined;
-  return (
-    <>
-      <Field
-        label="Land des tatsächlichen Leistungsorts"
-        describedBy={describedBy}
-        hint="Ländercode, z. B. AT oder CH. Der Leistungsort folgt der Leistung; die Kundenanschrift allein genügt nicht (§ 3a UStG)."
-      >
-        {(control) => (
-          <input
-            {...control}
-            value={values.foreignPlace?.country ?? ""}
-            onChange={(event) => update({ foreignPlace: { country: event.target.value.toUpperCase(), noForeignVat: false } })}
-            maxLength={2}
-            pattern="[A-Z]{2}"
-            placeholder={treatment === "drittland" ? "CH" : "AT"}
-            disabled={disabled}
-            required={required}
-          />
-        )}
-      </Field>
-      {hasPostalCode && (
-        <>
-          <Field
-            label="PLZ des tatsächlichen Leistungsorts (optional)"
-            describedBy={describedBy}
-            hint="Bei einem umsatzsteuerlichen Sondergebiet selbst eintragen. Die Kundenanschrift wird nicht übernommen; danach die ausländische Behandlung erneut bestätigen."
-          >
-            {(control) => (
-              <input
-                {...control}
-                value={values.foreignPlace?.postalCode ?? ""}
-                onChange={(event) => update({ foreignPlace: { country: values.foreignPlace!.country, postalCode: event.target.value, noForeignVat: false } })}
-                maxLength={20}
-                disabled={disabled}
-              />
-            )}
-          </Field>
-          <VatTerritoryHint id={hintId} country={values.foreignPlace?.country} postalCode={values.foreignPlace?.postalCode} />
-        </>
-      )}
-      <Field
-        label="Ausländische Umsatzsteuer"
-        hint="Leistungsort und ausländische Behandlung sind geprüft. Ausländische Steuersätze, OSS und das besondere EU-Kleinunternehmerverfahren sind nicht enthalten."
-      >
-        {(control) => (
-          <select
-            {...control}
-            value={values.foreignPlace?.noForeignVat ? "bestaetigt" : ""}
-            disabled={disabled}
-            required={required || (treatment === "drittland" && Boolean(territory))}
-            onChange={(event) =>
-              update({
-                foreignPlace: { ...values.foreignPlace, country: values.foreignPlace?.country ?? "", noForeignVat: event.target.value === "bestaetigt" },
-              })
-            }
-          >
-            <option value="">Behandlung noch nicht bestätigt</option>
-            <option value="bestaetigt">Geprüft: keine ausländische Umsatzsteuer auszuweisen</option>
-          </select>
-        )}
-      </Field>
-      {!values.foreignPlace && (
-        <p className="field-hint" style={{ margin: 0 }}>
-          Gesamtumsatz: Leistungsort ungeklärt.
         </p>
       )}
     </>

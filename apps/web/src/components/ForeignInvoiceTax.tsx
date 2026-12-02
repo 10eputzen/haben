@@ -1,6 +1,7 @@
 import { formatDecimal, type OutgoingTaxDetails, parseEuro, TAX_TREATMENTS, type TaxTreatment } from "@haben/core";
 import { Field } from "./Field.tsx";
-import { EMPTY_DETAILS, ForeignTaxFields, treatmentHint } from "./OutgoingTaxFields.tsx";
+import { ForeignTaxFields } from "./ForeignTaxFields.tsx";
+import { EMPTY_DETAILS, treatmentHint } from "./OutgoingTaxFields.tsx";
 
 /** Steuer der übernommenen Fremdrechnung (#660): Behandlung, Leistungsort im Ausland (#1392), Netto und Steuer je Satz */
 

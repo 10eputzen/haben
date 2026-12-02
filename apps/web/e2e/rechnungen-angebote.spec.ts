@@ -5,7 +5,7 @@ import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { statusBleibtSichtbar } from "./kopfzeile.ts";
 import { axeVerstoesse, bestaetigen, durchlaufSeite, gehe, kundeWaehlen, ohneAxeVerstoesse, rechnungFestschreiben, ueberSchnellsuche } from "./einrichtung.ts";
 import { abzugEinspielen } from "./abzug.ts";
-import { sondergebietePruefen, sondergebietsLeistungsortPruefen } from "./sondergebiete.ts";
+import { manuelleSondergebietePruefen, sondergebietePruefen, sondergebietsLeistungsortPruefen } from "./sondergebiete.ts";
 import { eingabeNachAktion, fokusNachFehlschlag, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
 
 /**
@@ -1387,6 +1387,10 @@ test("Sondergebiete: Hinweis ohne stille Änderung in Kontakt, Rechnung und Ange
 
 test("Sondergebiete: tatsächlichen Leistungsort in Rechnung, Angebot und Serie selbst bestätigen (#1046)", async () => {
   await sondergebietsLeistungsortPruefen(page);
+});
+
+test("Sondergebiete: Anschrift und Leistungsort ohne erkannte PLZ ausdrücklich bestätigen (#2392)", async () => {
+  await manuelleSondergebietePruefen(page);
 });
 
 test("PDF-Vorschau: ohne PDF-Anzeige im Browser eine Karte statt des leeren Rahmens, „PDF öffnen“ auch am Desktop (#2113)", async ({ browser }) => {

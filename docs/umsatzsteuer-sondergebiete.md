@@ -1,6 +1,6 @@
 ---
 title: "Umsatzsteuerliche Sondergebiete"
-description: "PLZ-Hinweise für umsatzsteuerliche Sondergebiete, ihre Grenzen und die Prüfung beim Schreiben einer Rechnung."
+description: "PLZ-Hinweise und bestätigte Gebietsangaben für umsatzsteuerliche Sondergebiete in Kontakten und Belegen."
 ---
 
 # Umsatzsteuerliche Sondergebiete
@@ -22,4 +22,10 @@ Die PLZ kann fehlen oder falsch sein: Der Hinweis stellt eine gewählte Behandlu
 
 Trägst du ein erkanntes Sondergebiet ausdrücklich als tatsächlichen Leistungsort ein, weist Haben die Behandlungen **EU, Reverse Charge** und **Leistungsort EU** als widersprüchlich zurück.
 
-Die Erkennung deckt nicht jede Anschrift ab. Helgoland nennt auch Postfächer mit weiteren PLZ; eine vollständige amtliche Liste liegt der Erkennung nicht zugrunde. Für die italienischen Seegewässer gibt es keine belegte eigene PLZ-Regel; 22061 erkennt Campione, nicht den gesamten See. Bei nicht erkannten Anschriften und tatsächlichen Leistungsorten bleibt die bisherige Länderprüfung bestehen; sie kann eine Drittlandbehandlung weiterhin ablehnen. Eine ausdrücklich bestätigte manuelle Gebietsangabe bietet Haben noch nicht an. Freizonen, Watten sowie Schiffe und Luftfahrzeuge außerhalb eines Zollgebiets nach § 1 Abs. 2 UStG sind ebenfalls nicht aus der Kundenanschrift ableitbar.
+## Sondergebiet ausdrücklich angeben
+
+Wenn die PLZ das Gebiet nicht erkennen lässt, kannst du es am Kontakt oder beim tatsächlichen Leistungsort eines Belegs passend zum Land auswählen und bestätigen. Das hilft etwa bei einer Helgoländer Postfachanschrift oder bei einer Leistung im italienischen Teil des Luganer Sees. Der Hinweis unterscheidet erkannte und ausdrücklich bestätigte Angaben. Änderst du die Anschrift, das Land oder das Gebiet, bestätige die Angabe erneut.
+
+Die bestätigte Angabe fließt in die Prüfung der von dir gewählten Steuerbehandlung ein. Für eine Ausfuhr verwendet Haben die Kundenanschrift als Warenziel. Bei Dienstleistungen kann ein ausdrücklich erfasster tatsächlicher Leistungsort davon abweichen. Die Bestätigung am Leistungsort umfasst die Behandlung ohne auszuweisende ausländische Umsatzsteuer.
+
+Freizonen, Watten sowie Schiffe und Luftfahrzeuge außerhalb eines Zollgebiets nach § 1 Abs. 2 UStG sind aus der Kundenanschrift allein nicht ableitbar.

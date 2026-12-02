@@ -26,6 +26,14 @@ const selectable = (kleinunternehmer: boolean) => options(kleinunternehmer).flat
 const disabledReason = (kleinunternehmer: boolean) => options(kleinunternehmer).flatMap((option) => (option.disabledReason ? [option.value] : []));
 
 describe("Gemeinsame Steuerfelder der Ausgangsbelege", () => {
+  it("bietet für Italien ein bestätigbares Sondergebiet ohne eigene PLZ an", () => {
+    const html = render({ treatment: "drittland", details: { ...details, foreignPlace: { country: "IT", noForeignVat: false } } });
+    expect(html).toContain("Umsatzsteuerliches Sondergebiet des Leistungsorts");
+    expect(html).toMatch(/<option[^>]*>[^<]*Luganer See/);
+    expect(html).toContain("Behandlung noch nicht bestätigt");
+    expect(html).not.toContain("Helgoland");
+  });
+
   it("erfasst den tatsächlichen Sondergebiets-Leistungsort gesondert von der Kundenanschrift", () => {
     const html = render({ treatment: "drittland", details: { ...details, foreignPlace: { country: "DE", postalCode: "27498", noForeignVat: true } } });
     expect(html).toContain("PLZ des tatsächlichen Leistungsorts (optional)");
