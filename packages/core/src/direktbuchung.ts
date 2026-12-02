@@ -16,6 +16,10 @@ export const DIRECT_BOOKINGS = {
   sondervorauszahlung: "Sondervorauszahlung (Dauerfristverlängerung)",
   gebuehren: "Kontoführung und Bankgebühren",
   mahnerloes: "Mahngebühren und Verzugszinsen (vom Kunden)",
+  // Gezahlt an einen Lieferanten: Aufwand ohne Vorsteuer, getrennt von den Erlösen „vom Kunden“; die Zinsen eigens, weil sie
+  // in der EÜR unter den Schuldzinsen stehen und die Gebühren unter den übrigen Betriebsausgaben
+  mahngebuehrGezahlt: "Mahngebühren an Lieferanten (gezahlt)",
+  verzugszinsGezahlt: "Verzugszinsen an Lieferanten (gezahlt)",
   // Bruttozins; einbehaltene Kapitalertragsteuer als eigener Teil einer Aufteilung (Steuerzahlung, steuerzahlung.ts)
   zinsertrag: "Zinserträge (Guthabenzinsen auf ein betriebliches Konto)",
   kapest: "Kapitalertragsteuer an das Finanzamt (Ausschüttung)",
@@ -57,6 +61,8 @@ export const DIRECT_BOOKING_TEXT = {
   sondervorauszahlung: "USt-Sondervorauszahlung",
   gebuehren: "Bankgebühren",
   mahnerloes: "Mahngebühren und Zinsen",
+  mahngebuehrGezahlt: "Mahngebühren (gezahlt)",
+  verzugszinsGezahlt: "Verzugszinsen (gezahlt)",
   zinsertrag: "Zinserträge",
   kapest: "Kapitalertragsteuer",
   lohn: "Lohn/Gehalt",
@@ -79,6 +85,22 @@ export function directBookingsFor(rechtsform: Rechtsform): DirectBooking[] {
   return (Object.keys(DIRECT_BOOKINGS) as DirectBooking[]).filter((kind) => (kind === "kapest" ? gmbh : kind === "spende" ? !gmbh : true));
 }
 
+/** Schlüssel in ACCOUNTS, hinter dem genau eine Kontonummer steht (nicht je Steuersatz oder Behandlung) */
+type EinKonto = { [K in keyof (typeof ACCOUNTS)["SKR03"]]: (typeof ACCOUNTS)["SKR03"][K] extends string ? K : never }[keyof (typeof ACCOUNTS)["SKR03"]];
+
+/** Gegenkonto der Buchungen mit einem festen Konto; Kontoführung („gebuehren“) bucht auf die Nebenkosten des Geldverkehrs */
+const GEGENKONTO: Partial<Record<DirectBooking, EinKonto>> = {
+  kapest: "kapestEinbehalt",
+  spende: "spenden",
+  geldtransit: "geldtransit",
+  ustVorauszahlung: "ustVorauszahlung",
+  sondervorauszahlung: "sondervorauszahlung",
+  mahnerloes: "mahnerloes",
+  mahngebuehrGezahlt: "mahngebuehrGezahlt",
+  verzugszinsGezahlt: "verzugszinsGezahlt",
+  zinsertrag: "zinsertraege",
+};
+
 export function directPosting(kind: DirectBooking, amount: Cents, kontenrahmen: Kontenrahmen, rechtsform: Rechtsform): PostingLine[] {
   const accounts = ACCOUNTS[kontenrahmen];
   if (!directBookingsFor(rechtsform).includes(kind)) {
@@ -86,23 +108,9 @@ export function directPosting(kind: DirectBooking, amount: Cents, kontenrahmen: 
   }
   const counter = isLohnZahlung(kind)
     ? lohnZahlungKonto(kind, kontenrahmen)
-    : kind === "kapest"
-      ? accounts.kapestEinbehalt
-      : kind === "privat"
-        ? ownerAccount(kontenrahmen, rechtsform, amount < 0 ? "entnahme" : "einlage")
-        : kind === "spende"
-          ? accounts.spenden
-          : kind === "geldtransit"
-            ? accounts.geldtransit
-            : kind === "ustVorauszahlung"
-              ? accounts.ustVorauszahlung
-              : kind === "sondervorauszahlung"
-                ? accounts.sondervorauszahlung
-                : kind === "mahnerloes"
-                  ? accounts.mahnerloes
-                  : kind === "zinsertrag"
-                    ? accounts.zinsertraege
-                    : accounts.nebenkostenGeldverkehr;
+    : kind === "privat"
+      ? ownerAccount(kontenrahmen, rechtsform, amount < 0 ? "entnahme" : "einlage")
+      : accounts[GEGENKONTO[kind] ?? "nebenkostenGeldverkehr"];
   return [side(accounts.bank, amount, true, null), side(counter, amount, false, null)].filter((line) => line.debit !== 0 || line.credit !== 0);
 }
 

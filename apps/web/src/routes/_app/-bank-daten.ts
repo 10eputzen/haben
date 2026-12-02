@@ -22,6 +22,8 @@ export const KIND_LABEL = {
   sondervorauszahlung: "Sondervorauszahlung",
   gebuehren: "Bankgebühren",
   mahnerloes: "Mahngebühren und Zinsen",
+  mahngebuehrGezahlt: "Mahngebühren an Lieferanten",
+  verzugszinsGezahlt: "Verzugszinsen an Lieferanten",
   kursdifferenz: "Kursdifferenz",
   kapest: "Kapitalertragsteuer",
   lohn: "Lohn/Gehalt",

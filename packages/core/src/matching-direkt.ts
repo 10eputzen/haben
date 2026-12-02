@@ -82,6 +82,8 @@ export interface DirectSuggestion {
     | "sondervorauszahlung"
     | "gebuehren"
     | "mahnerloes"
+    | "mahngebuehrGezahlt"
+    | "verzugszinsGezahlt"
     | "lohnsteuer"
     | "zinsertrag"
     | "kategorie"
@@ -234,7 +236,17 @@ export interface LearnedBooking {
  * wissen oder was eine Angabe braucht, die sich je Zahlung ändert (Steuerart und Jahr, Teil einer Darlehensrate, die
  * offene Lohnverbindlichkeit).
  */
-const LEARNED_KINDS = new Set(["privat", "spende", "gebuehren", "mahnerloes", "zinsertrag", "kategorie", "aufladung"]);
+const LEARNED_KINDS = new Set([
+  "privat",
+  "spende",
+  "gebuehren",
+  "mahnerloes",
+  "mahngebuehrGezahlt",
+  "verzugszinsGezahlt",
+  "zinsertrag",
+  "kategorie",
+  "aufladung",
+]);
 
 /** „2026-09-30“ → „30.09.2026“; `last` kann ein Zeitstempel sein, gezählt wird der Tag */
 const tagText = (iso: string) => iso.slice(0, 10).split("-").reverse().join(".");

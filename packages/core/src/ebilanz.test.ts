@@ -93,6 +93,11 @@ describe("ebilanzPosition", () => {
     // Bauleistung, für die der Kunde die Steuer schuldet (#1934): eigene Position der Taxonomie
     ["SKR03", "8337", -1_000, "is.netIncome.regular.operatingTC.grossTradingProfit.totalOutput.netSales.grossSales.UStG13b"],
     ["SKR04", "4337", -1_000, "is.netIncome.regular.operatingTC.grossTradingProfit.totalOutput.netSales.grossSales.UStG13b"],
+    // An Lieferanten gezahlte Mahngebühren und Verzugszinsen (#610): Sonstiger Aufwand bzw. regelmäßige Zinsaufwendungen
+    ["SKR03", "4900", 300, "is.netIncome.regular.operatingTC.otherCost.miscellaneous"],
+    ["SKR04", "6300", 300, "is.netIncome.regular.operatingTC.otherCost.miscellaneous"],
+    ["SKR03", "2110", 1_875, "is.netIncome.regular.fin.netInterest.expenses.regularInterest.other"],
+    ["SKR04", "7310", 1_875, "is.netIncome.regular.fin.netInterest.expenses.regularInterest.other"],
     // Anlagevermögen ohne Anlagenspiegel und Steuern ohne Art: keine
     ["SKR04", "0010", 1, null],
     ["SKR04", "7640", 1, null],

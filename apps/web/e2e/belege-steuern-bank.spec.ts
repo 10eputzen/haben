@@ -1412,6 +1412,40 @@ test("Wiederzuordnung: je Teil die aufgehobene Zuordnung wählen (#1454)", async
   }
 });
 
+test("Direkt buchen: Mahngebühren an Lieferanten (gezahlt) sind Aufwand ohne Vorsteuer (#610)", async () => {
+  const buchungstag = dkb(day(-20));
+  const zweck = "Mahngebühr zur Rechnung des Lieferanten";
+  const csv = [
+    '"Girokonto";"DE45 1203 0000 1234 5678 90"',
+    '""',
+    '"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"',
+    [buchungstag, buchungstag, "Gebucht", "Mustermann IT", "Codewerk Lizenzen GmbH", zweck, "Ausgang", "", "-3,00", "", "", ""]
+      .map((wert) => `"${wert}"`)
+      .join(";"),
+  ].join("\n");
+  await go("/bank");
+  await page.getByLabel("Kontoauszugsdateien").setInputFiles({ name: "mahngebuehr-lieferant.csv", mimeType: "text/csv", buffer: Buffer.from(`\ufeff${csv}`) });
+  await expect(page.getByText(/mahngebuehr-lieferant\.csv: 1 neue Umsätze/)).toBeVisible();
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    const [umsatz] = await sql<{ id: string; bank_account_id: string }[]>`select id, bank_account_id from bank_transactions where purpose = ${zweck}`;
+    await go(`/bank?${new URLSearchParams({ filter: "alle", konto: umsatz!.bank_account_id, umsatz: umsatz!.id, suche: zweck })}`);
+    const panel = page.getByRole("complementary", { name: "Zuordnung" });
+    const direkt = panel.getByRole("button", { name: "Direkt buchen", exact: true });
+    if (await direkt.isVisible()) await direkt.click();
+    await panel.getByLabel("Buchen als").selectOption("mahngebuehrGezahlt");
+    await panel.getByRole("button", { name: "Buchen", exact: true }).click();
+    await expect(panel.getByRole("button", { name: "Aufheben", exact: true })).toHaveCount(1);
+    const zeilen = await sql<{ debit: number; credit: number; beschreibung: string }[]>`
+      select l.debit, l.credit, e.description as beschreibung from journal_lines l
+      join journal_entries e on e.id = l.entry_id join allocations a on a.id = e.source_id
+      where e.source_type = 'allocation' and a.transaction_id = ${umsatz!.id} and a.kind = 'mahngebuehrGezahlt' and l.account in ('4900', '6300')`;
+    expect(zeilen).toEqual([{ debit: 300, credit: 0, beschreibung: "Codewerk Lizenzen GmbH · Mahngebühren (gezahlt)" }]);
+  } finally {
+    await sql.end();
+  }
+});
+
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
 });

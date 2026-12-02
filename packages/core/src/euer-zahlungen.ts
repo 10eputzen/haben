@@ -206,6 +206,16 @@ export function computeEuer(
         s.add("ausgabe:geldverkehr", -p.sum);
         s.monthlyOut[month]! -= p.sum;
         break;
+      // Aufwand ohne Vorsteuer, kein Entgelt für eine Leistung; eine Erstattung (Eingang) mindert ihn. Gebühren: Sonstiger
+      // Aufwand, Verzugszinsen: übrige Schuldzinsen (§ 4 Abs. 4a EStG, Zeile 56 der Anleitung zur Anlage EÜR 2025)
+      case "mahngebuehrGezahlt":
+        s.add("ausgabe:sonstiges", -p.sum);
+        s.monthlyOut[month]! -= p.sum;
+        break;
+      case "verzugszinsGezahlt":
+        s.add("schuldzinsen", -p.sum);
+        s.monthlyOut[month]! -= p.sum;
+        break;
       case "pauschale":
         s.add(`pauschale:${p.art}`, p.sum);
         s.monthlyOut[month]! += p.sum;

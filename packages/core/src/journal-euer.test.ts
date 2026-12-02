@@ -184,6 +184,11 @@ describe.each(KONTENRAHMEN)("EÜR-Zeilen aus dem Journal wie computeEuer (%s)", 
     it.each([
       ["gebuehren", -1_234],
       ["mahnerloes", 500],
+      // An Lieferanten gezahlt (#610): Aufwand ohne Vorsteuer, eine Erstattung mindert ihn
+      ["mahngebuehrGezahlt", -300],
+      ["mahngebuehrGezahlt", 300],
+      ["verzugszinsGezahlt", -1_875],
+      ["verzugszinsGezahlt", 1_875],
       ["zinsertrag", 321],
       ["ustVorauszahlung", -123_456],
       ["ustVorauszahlung", 50_000],

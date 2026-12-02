@@ -206,6 +206,25 @@ describe.skipIf(!testDatabaseUrl)("Privatkonto: jede Buchungsart gegen Entnahme 
     ]);
   });
 
+  it("Mahngebühr und Verzugszinsen an Lieferanten, mit privatem Geld bezahlt, buchen als Aufwand gegen die Privateinlage (#610)", async () => {
+    await firma();
+    const privat = await konto("privat");
+    const mahnung = await umsatz(privat, "2026-11-12", -3_00, "Lieferant Beispiel");
+    const zins = await umsatz(privat, "2026-11-12", -1_25, "Lieferant Beispiel");
+
+    await bank.allocate(actor, { kind: "mahngebuehrGezahlt", transactionId: mahnung, amount: -3_00 });
+    await bank.allocate(actor, { kind: "verzugszinsGezahlt", transactionId: zins, amount: -1_25 });
+
+    expect(await zeilen(mahnung)).toEqual([
+      { account: "1890", debit: 0, credit: 3_00 },
+      { account: "4900", debit: 3_00, credit: 0 },
+    ]);
+    expect(await zeilen(zins)).toEqual([
+      { account: "1890", debit: 0, credit: 1_25 },
+      { account: "2110", debit: 1_25, credit: 0 },
+    ]);
+  });
+
   it("Kontoführung und Zinsen bleiben auf dem privaten Konto gesperrt", async () => {
     await firma();
     const privat = await konto("privat");

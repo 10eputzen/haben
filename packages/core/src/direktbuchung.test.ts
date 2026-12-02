@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { directBookingText } from "./direktbuchung.ts";
+import { DARLEHEN_KONTEN } from "./darlehen.ts";
+import { DIRECT_BOOKING_TEXT, DIRECT_BOOKINGS, directBookingLabel, directBookingsFor, directBookingText, directPosting } from "./direktbuchung.ts";
+import { ACCOUNTS, EXPENSE_CATEGORIES } from "./kontenplan.ts";
 
 describe("Buchungstext einer Buchung ohne Beleg", () => {
   it("Gegenseite · Kurzform der Art; ohne Gegenseite „Bankumsatz“", () => {
@@ -12,5 +14,57 @@ describe("Buchungstext einer Buchung ohne Beleg", () => {
     expect(directBookingText("privat", "gmbh", "Max Muster")).toBe("Max Muster · Gesellschafter (Verrechnungskonto)");
     expect(directBookingText("privat", "ug", "")).toBe("Bankumsatz · Gesellschafter (Verrechnungskonto)");
     expect(directBookingText("geldtransit", "ug", "Steuerkonto")).toBe("Steuerkonto · Geldtransit");
+  });
+});
+
+describe("Mahngebühren und Verzugszinsen an Lieferanten (#610)", () => {
+  const ARTEN = ["mahngebuehrGezahlt", "verzugszinsGezahlt"] as const;
+
+  it.each([
+    ["SKR03", "mahngebuehrGezahlt", "4900"],
+    ["SKR04", "mahngebuehrGezahlt", "6300"],
+    ["SKR03", "verzugszinsGezahlt", "2110"],
+    ["SKR04", "verzugszinsGezahlt", "7310"],
+  ] as const)("%s, %s: Aufwand auf %s, keine Vorsteuerzeile", (kontenrahmen, kind, konto) => {
+    for (const rechtsform of ["einzelunternehmen", "gmbh"] as const) {
+      const bank = ACCOUNTS[kontenrahmen].bank;
+      expect(directPosting(kind, -300, kontenrahmen, rechtsform)).toEqual([
+        { account: bank, debit: 0, credit: 300, taxCode: null },
+        { account: konto, debit: 300, credit: 0, taxCode: null },
+      ]);
+      // Eine Erstattung (Eingang) mindert den Aufwand
+      expect(directPosting(kind, 300, kontenrahmen, rechtsform)).toEqual([
+        { account: bank, debit: 300, credit: 0, taxCode: null },
+        { account: konto, debit: 0, credit: 300, taxCode: null },
+      ]);
+    }
+  });
+
+  it("die Konten sind die vorhandenen: Verzugszinsen wie Zinsen für kurzfristige Verbindlichkeiten, Mahngebühren wie „Sonstiger Aufwand“", () => {
+    for (const kontenrahmen of ["SKR03", "SKR04"] as const) {
+      expect(ACCOUNTS[kontenrahmen].verzugszinsGezahlt).toBe(DARLEHEN_KONTEN[kontenrahmen].zinsenKurzfristig);
+      expect(ACCOUNTS[kontenrahmen].mahngebuehrGezahlt).toBe(EXPENSE_CATEGORIES.sonstiges[kontenrahmen]);
+    }
+  });
+
+  it("die Bezeichnungen grenzen sich von „(vom Kunden)“ ab und stehen in jeder Rechtsform zur Wahl", () => {
+    expect(DIRECT_BOOKINGS.mahnerloes).toContain("vom Kunden");
+    for (const kind of ARTEN) {
+      expect(DIRECT_BOOKINGS[kind]).toContain("an Lieferanten");
+      expect(DIRECT_BOOKINGS[kind]).not.toContain("vom Kunden");
+      expect(directBookingLabel(kind, "einzelunternehmen")).toBe(DIRECT_BOOKINGS[kind]);
+      for (const rechtsform of ["einzelunternehmen", "gmbh", "ug"] as const) expect(directBookingsFor(rechtsform)).toContain(kind);
+    }
+    expect(directBookingText("mahngebuehrGezahlt", "einzelunternehmen", "Codewerk GmbH")).toBe("Codewerk GmbH · Mahngebühren (gezahlt)");
+    expect(directBookingText("verzugszinsGezahlt", "gmbh", "")).toBe("Bankumsatz · Verzugszinsen (gezahlt)");
+  });
+
+  it("Gegenprobe: „mahnerloes“ bucht unverändert auf das Ertragskonto", () => {
+    expect(directPosting("mahnerloes", 500, "SKR03", "einzelunternehmen")).toEqual([
+      { account: "1200", debit: 500, credit: 0, taxCode: null },
+      { account: "2650", debit: 0, credit: 500, taxCode: null },
+    ]);
+    expect(directPosting("mahnerloes", 500, "SKR04", "einzelunternehmen").map((l) => l.account)).toEqual(["1800", "7100"]);
+    expect(DIRECT_BOOKING_TEXT.mahnerloes).toBe("Mahngebühren und Zinsen");
   });
 });

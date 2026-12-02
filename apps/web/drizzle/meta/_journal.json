@@ -2833,8 +2833,15 @@
     {
       "idx": 404,
       "version": "7",
-      "when": 1796208913339,
-      "tag": "0404_manuelles_umsatzsteuer_sondergebiet",
+      "when": 1796208851085,
+      "tag": "0404_mahngebuehr_verzugszins_gezahlt",
+      "breakpoints": true
+    },
+    {
+      "idx": 405,
+      "version": "7",
+      "when": 1796210316576,
+      "tag": "0405_manuelles_umsatzsteuer_sondergebiet",
       "breakpoints": true
     }
   ]
