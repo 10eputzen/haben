@@ -32,6 +32,7 @@ const DUNNING_TEMPLATE = join(PACKAGE_DIR, "templates", "mahnung.typ");
 const STEUERBESCHEINIGUNG_TEMPLATE = join(PACKAGE_DIR, "templates", "steuerbescheinigung.typ");
 const HINTERLEGUNG_TEMPLATE = join(PACKAGE_DIR, "templates", "hinterlegung.typ");
 const USTID_BESTAETIGUNG_TEMPLATE = join(PACKAGE_DIR, "templates", "ustid-bestaetigung.typ");
+const STUNDENNACHWEIS_TEMPLATE = join(PACKAGE_DIR, "templates", "stundennachweis.typ");
 /** Spaltenköpfe und Seitenzahl für das Template; bei Bruttopreisen steht in der letzten Spalte der Bruttobetrag */
 export function templateLabels(t: Texts, gross = false) {
   return {
@@ -235,6 +236,11 @@ export function renderSteuerbescheinigungPdf(data: object, date: string, letterh
 /** Bilanz zur Hinterlegung als PDF/A-3b, ohne Logo und Akzentfarbe; die Daten kommen aus hinterlegungPdfData */
 export function renderHinterlegungPdf(data: object, date: string): Uint8Array {
   return compilePdf(HINTERLEGUNG_TEMPLATE, data, date, "Bilanz-PDF", {});
+}
+
+/** Stundennachweis zu einer Rechnung als PDF/A-3b mit dem Logo des Briefkopfs; die Daten kommen aus timesheetPdfData (#417) */
+export function renderStundennachweisPdf(data: object, date: string, letterhead: Letterhead): Uint8Array {
+  return compilePdf(STUNDENNACHWEIS_TEMPLATE, data, date, "Stundennachweis", letterhead);
 }
 
 /** Antwort des BZSt zu einer USt-IdNr. als PDF/A-3b, ohne Logo; die Daten kommen aus ustidBestaetigungPdfData */

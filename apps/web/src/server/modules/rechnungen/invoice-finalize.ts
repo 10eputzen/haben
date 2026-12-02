@@ -1,5 +1,5 @@
 import { formatRateMonth, lineAmount, outgoingTaxIssues, rateMonth } from "@haben/core";
-import { buildEInvoice, validateForFormat, type Buyer } from "@haben/dokumente";
+import { validateForFormat, type Buyer } from "@haben/dokumente";
 import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import type { UmsatzgrenzeBestaetigung } from "../../../lib/kleinunternehmer.ts";
@@ -7,7 +7,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { openBooks } from "../buchhaltung/index.ts";
-import { ansprechpartnerSnapshot, type Contact, loadCompany, loadLetterhead, loadUnitCodes, sellerIssues, withCustomLayout } from "../stammdaten/index.ts";
+import { ansprechpartnerSnapshot, type Contact, loadCompany, loadUnitCodes, sellerIssues } from "../stammdaten/index.ts";
 import { deductedRefs, deductionIds, deductionProblems, openAbschlaege } from "./advance-deductions.ts";
 import { advanceProcedure } from "./advance-procedure.ts";
 import { withAdvanceVatChange } from "./advance-vat.ts";
@@ -16,7 +16,7 @@ import { originalProblem, reductionProblem } from "./correction-checks.ts";
 import { applyRateToDraft, serviceDate } from "./draft-rate.ts";
 import { buyerFrom, buyerIssues, documentFor, draftSeller, invoiceTitle, numberedBuyer } from "./invoice-document.ts";
 import { lockDraft } from "./invoice-drafts.ts";
-import { correctionRecalculation, storeCorrectionRecalculation, withRecalculatedNets } from "./korrektur-neuberechnung.ts";
+import { correctionRecalculation, storeCorrectionRecalculation } from "./korrektur-neuberechnung.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { loadReplacement, normalReplacementId, replacementPerformanceDate, replacementProblem } from "./invoice-replacement.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
@@ -25,6 +25,8 @@ import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
 import { getInvoice, type Invoice, type InvoiceLine } from "./invoices.ts";
 import { directDebitFor, directDebitIssues } from "./lastschrift.ts";
 import { serviceEntryCustomerIssues } from "./leistungen-kunde.ts";
+import { attachTimesheet, timesheetIssues } from "./stundennachweis.ts";
+import { renderFinal } from "./invoice-finalize-render.ts";
 import { assertNumberingCurrent, circleContact, circleFor, customerNumberConflict, documentNumber, peekNumber, takeInvoiceNumber } from "./number-counter.ts";
 import { assertQuotesLocked, billsWholeQuote, lockQuotes, quotesTouching, syncQuoteBilling } from "./quote-billing.ts";
 import { pruefeUmsatzgrenze, type UmsatzStand } from "./umsatzgrenze.ts";
@@ -89,6 +91,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
   if (invoice.quoteId) issues.push(...(await quoteIssues(invoice, invoice.quoteId, lines, q)));
   if (invoice.currency !== "EUR") issues.push(...currencyIssues(invoice, lines, company));
   issues.push(...(await directDebitIssues(invoice, company, q)), ...(await serviceEntryCustomerIssues(q, id, invoice.contactId)));
+  issues.push(...(await timesheetIssues(q, id, lines)));
   if (contact && issues.length === 0) {
     const preview = rechnungMitPlatzhaltern(
       documentFor(
@@ -247,30 +250,21 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const number = await documentNumber(tx, "rechnung", company.invoiceNumberFormat, invoice.issueDate, counter, buyer.kundennummer);
   const totals = recalculated?.totals ?? (await invoiceTotalsById([id], tx)).get(id)!;
   await pruefeUmsatzgrenze(tx, invoice, totals.net, company.foundedOn, umsatzStand, bestaetigt);
-  // Platzhalter in Einleitung und Hinweis (#1334) mit Nummer und Beträgen auflösen; so stehen sie auch in der Rechnung
-  const doc = rechnungMitPlatzhaltern(
-    documentFor(
-      invoice,
-      withRecalculatedNets(lines, recalculated),
-      recalculated?.documentTotals ?? (await invoiceDocumentTotals(id, tx)),
-      totals,
-      seller,
-      buyer,
-      number,
-      documentReference(corrects ?? replacement),
-      await deductedRefs(lines, tx),
-      await directDebitFor(invoice, company, tx),
-      await loadUnitCodes(tx),
-    ),
+  const { doc, rendered, nachweis } = await renderFinal(tx, invoice, lines, recalculated, totals, {
+    seller,
+    buyer,
+    number,
+    reference: documentReference(corrects ?? replacement),
     company,
-  );
-  const rendered = await withCustomLayout("rechnung", await loadLetterhead(), (letterhead) => buildEInvoice({ ...doc, ...letterhead }));
+  });
   const now = new Date();
 
   if (recalculated) await storeCorrectionRecalculation(tx, invoice, corrects!, recalculated);
   await takeInvoiceNumber(tx, circle, counter, number, numberContactId);
   const used = { format: company.invoiceNumberFormat, date: invoice.issueDate, year: circle, contactId: numberContactId };
   await assertNumberingCurrent(tx, "rechnung", used, invoice.contactId!);
+  // Vor dem Statuswechsel: danach sperrt die Datenbank die Anhänge (invoice_attachments_locked)
+  await attachTimesheet(tx, id, nachweis);
   const [finalized] = await withAdvanceVatChange(tx, id, () =>
     tx
       .update(schema.invoices)

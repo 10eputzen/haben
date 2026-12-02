@@ -24,7 +24,7 @@ Eine Buchung entsteht aus einem Eintrag nicht: Er ist die Grundlage, aus der die
 | Nicht abrechenbar | Erfasst, kommt aber nie in einen Rechnungsentwurf, etwa interne Zeit. Der Eintrag zählt in der Liste mit seiner Dauer, aber ohne Betrag. |
 | Projekt | Optional, freier Text zum Gruppieren und Filtern. Haben hat keine Projektverwaltung: keine Budgets und keine eigenen Sätze je Projekt, siehe [Roadmap](roadmap.md#bewusst-nicht). |
 | Stundensatz | Optional. Ohne Angabe nimmt Haben den Satz des Kunden, siehe unten. |
-| Tätigkeit | Optional. Steht später auf der Rechnung. |
+| Tätigkeit | Optional. Steht später im [Stundennachweis](#stundennachweis) zur Rechnung. |
 
 Die Liste zeigt die neuesten Arbeitstage zuerst und lässt sich nach Kunde, Zeitraum, Projekt und Tätigkeit eingrenzen; Projekt und Tätigkeit suchen einen Teil des Textes, ohne auf Groß- und Kleinschreibung zu achten. Je Eintrag stehen Kunde und Tätigkeit in einer Zeile, darunter Projekt und „nicht abrechenbar“; weicht die abrechenbare Dauer ab, steht sie als „abr.“ unter der Dauer. Unter der Liste stehen Anzahl, Stunden und Summe der Einträge im Filter; ein Eintrag ohne Stundensatz zählt in der Summe nicht mit. Einträge lassen sich ändern und löschen, solange sie auf keiner Rechnung stehen; sonst fehlen die Knöpfe. Jede Änderung steht im Änderungsprotokoll. Der Filter **Stand** zeigt offene, abgerechnete und nicht abrechenbare Einträge. Bei [eingeschaltetem Bereich](einrichtung.md#bereiche-ausblenden) erreichst du die Einträge eines Kunden auch von seiner Kontaktseite mit **Zeiteinträge** ([Kontakte](kontakte.md#rechnungen-und-belege-am-kontakt)).
 
@@ -60,7 +60,13 @@ Was in den Entwurf kommt:
 - **Leistungszeitraum** vom ersten bis zum letzten Arbeitstag der Einträge, Rechnungsdatum heute, Steuersatz und Zahlungsziel wie bei einem neuen Entwurf. Format (bei einer Leitweg-ID XRechnung), Sprache und Skonto übernimmt Haben vom Kunden, wie im Rechnungseditor.
 - Fehlt bei einem Eintrag der Stundensatz, legt Haben nichts an: Trage ihn am Eintrag oder im Kontakt ein.
 
-Die Einzelaufstellung (Tag, Dauer, Tätigkeit) steht noch nicht auf der Rechnung selbst; in Haben zeigt der Entwurf und die festgeschriebene Rechnung unter **Enthaltene Leistungen**, aus welchen Einträgen sie entstanden ist.
+In Haben zeigen der Entwurf und die festgeschriebene Rechnung unter **Enthaltene Leistungen**, aus welchen Einträgen sie entstanden ist.
+
+### Stundennachweis
+
+Beim Festschreiben hängt Haben den Stundennachweis als PDF an die Rechnung (`Stundennachweis-<Rechnungsnummer>.pdf`, auf Englisch `Timesheet-…`): je Eintrag Datum, Projekt, Tätigkeit und abrechenbare Dauer, darunter die Summe in Stunden und Minuten und als Menge wie in der Position; bei verschiedenen Stundensätzen auch Satz und Summe je Satz. Kopf mit Rechnungsnummer, Kunde und Leistungszeitraum, in der Sprache der Rechnung. Logo, Schrift, Farbe und Fußzeile kommen aus der [Beleggestaltung](beleggestaltung.md), Briefpapier und Layout der Rechnung nicht. Er steht danach unter **Anhänge**, gesperrt wie die Rechnung, und beim Versand wählst du wie bei jedem [Anhang](rechnungen.md#zusätzliche-anhänge), ob er mitgeht.
+
+Festschreiben geht nicht, solange Stunden oder Satz einer Position nicht mehr zu den Einträgen passen, etwa nach einer Änderung im Entwurf, oder schon zehn Anhänge an der Rechnung hängen. Eine Rechnungskorrektur übernimmt den Nachweis mit den übrigen Anhängen.
 
 ### Nicht zweimal abrechnen
 
@@ -70,7 +76,3 @@ Die Einzelaufstellung (Tag, Dauer, Tätigkeit) steht noch nicht auf der Rechnung
 - Mit der **festgeschriebenen** Rechnung ist er gesperrt: Dauer, Satz, Kunde, Tag, Text und die Verknüpfung ändern sich nicht mehr, auch nicht über die API.
 - Ein **Storno** der Rechnung macht die Einträge wieder offen und änderbar; sie lassen sich auf eine neue Rechnung abrechnen. Eine **Korrektur** gibt sie nicht frei.
 - Eine Zeiterfassung, die einen schon abgerechneten Eintrag erneut schickt, ändert ihn nicht und bekommt trotzdem `200`.
-
-## Was noch nicht geht
-
-Die Einzelaufstellung (Tag, Dauer, Tätigkeit) als Anlage zur Rechnung für den Kunden gibt es noch nicht. Bis dahin steht auf der Rechnung nur die Summe je Stundensatz.

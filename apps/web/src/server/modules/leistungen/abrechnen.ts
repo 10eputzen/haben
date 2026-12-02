@@ -1,4 +1,4 @@
-import { type BillingPreview, billingPreview, type OffeneLeistung } from "@haben/core";
+import { type BillingPreview, billingPreview, type OffeneLeistung, SERVICE_UNIT } from "@haben/core";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { einzigerAnsprechpartner } from "../../../lib/invoice.ts";
@@ -114,7 +114,7 @@ export async function billServiceEntries(actor: string, input: BillingInput, tod
         description: "Leistungen",
         detail: line.projects.length > 0 ? `Projekt: ${line.projects.join(", ")}` : "",
         quantity: line.quantity,
-        unit: "Std.",
+        unit: SERVICE_UNIT,
         unitPrice: line.rateCents,
         taxRate,
         discount: null,

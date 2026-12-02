@@ -598,7 +598,7 @@ test("Leistungen: Eintrag mit eigenem Stundensatz anlegen, ändern, nach Kunde f
   await expect(page.getByText("Hier stehen deine Zeiteinträge je Kunde.")).toBeVisible();
 });
 
-test("Leistungen abrechnen: Filter und Kästchen, Vorschau, Rechnungsentwurf nur mit den gewählten Einträgen, nicht zweimal abrechenbar (#417, #1933)", async () => {
+test("Leistungen abrechnen: Filter und Kästchen, Vorschau, Rechnungsentwurf nur mit den gewählten Einträgen, nicht zweimal abrechenbar, Stundennachweis als Anhang (#417, #1933)", async () => {
   await go("/leistungen");
   const eintraege: [string, string, string, boolean][] = [
     ["1:30", "Konzept Datenmodell", "Relaunch Shop", false],
@@ -686,6 +686,19 @@ test("Leistungen abrechnen: Filter und Kästchen, Vorschau, Rechnungsentwurf nur
   await expect(zweites).toContainText("2 Einträge gewählt, 3:00 Std., zusammen 285,00");
   await zweites.getByRole("button", { name: "Rechnungsentwurf anlegen" }).click();
   await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}/);
+
+  // Festgeschrieben hängt der Stundennachweis als PDF an, gesperrt wie die Rechnung (#417); die Wahl beim Versand prüft
+  // der Test „Anhänge an der Rechnung“, den Nachweis darin stundennachweis.test.ts
+  await page.getByRole("button", { name: "Festschreiben" }).click();
+  await bestaetigen(page, "Festschreiben");
+  await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
+  const nummer = (await page.getByRole("heading", { level: 1 }).textContent())!.replace("Rechnung ", "").trim();
+  const datei = `Stundennachweis-${nummer.replace(/[\\/:*?"<>|\s]+/g, "-")}.pdf`;
+  const anhaenge = page.getByRole("region", { name: "Anhänge" });
+  await expect(anhaenge.getByRole("link", { name: datei, exact: true })).toBeVisible();
+  await expect(anhaenge.getByRole("button", { name: /entfernen/ })).toHaveCount(0);
+  const pdf = await page.request.get((await anhaenge.getByRole("link", { name: `${datei} herunterladen` }).getAttribute("href"))!);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
   await go("/leistungen");
   await page.getByRole("button", { name: "Abrechnen", exact: true }).click();
   await filter.getByLabel("Kunde").selectOption({ label: "Rheinpixel GmbH" });

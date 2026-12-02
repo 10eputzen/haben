@@ -12,7 +12,7 @@ import { lockDraft } from "./invoice-drafts.ts";
  */
 
 export type InvoiceAttachment = Attachment;
-export { attachmentFileIssue, attachmentFileProblem, attachmentFilename, removeFiles, unusedFiles } from "./attachment-store.ts";
+export { attachmentFileIssue, attachmentFileProblem, attachmentFilename, removeFiles, storeAttachmentFile, unusedFiles } from "./attachment-store.ts";
 
 const store = attachmentStore({
   table: schema.invoiceAttachments,
@@ -33,3 +33,5 @@ export const attachmentFiles = store.files;
 export const attachmentsForMail = store.forMail;
 /** Übernimmt die Anhänge einer Rechnung in den Entwurf ihrer Rechnungskorrektur, in dessen Transaktion (#2166) */
 export const copyInvoiceAttachments = store.copy;
+/** Hängt Dateien, die schon im Speicher liegen, in einer laufenden Transaktion an (Stundennachweis beim Festschreiben, #417) */
+export const attachStoredToInvoice = store.attachStored;
