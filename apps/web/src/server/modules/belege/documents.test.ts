@@ -473,7 +473,27 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
     });
     const doc = (await documents.getDocument(id))!;
     // § 13b Abs. 1 UStG gilt nur für sonstige Leistungen (Kz 46/47); Waren gehören in Kz 89/93 (§ 1a UStG)
-    expect(documents.bookingIssues(doc.document, doc.amounts, today(), doc.positionen)).toContain("§ 13b gilt nicht für Wareneinkäufe");
+    expect(documents.bookingIssues(doc.document, doc.amounts, today(), doc.positionen)).toContain("Bei Wareneinkäufen gilt § 13b nicht");
+  });
+
+  it("nennt bei § 13b und Anlagegut zuerst die Sache, dann den Paragrafen (#1253)", async () => {
+    const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([...JPEG, 44]), filename: "anlage-13b.jpg" });
+    await documents.updateDocument(actor, id, {
+      supplierName: "Software Ltd.",
+      supplierUstId: "IE1234567T",
+      invoiceNumber: "IE-2026-1",
+      documentDate: "2026-09-30",
+      dueDate: null,
+      category: "anlage",
+      payment: "bank",
+      note: "",
+      reverseCharge: "eu",
+      currency: "EUR",
+      exchangeRate: null,
+      amounts: [{ taxRate: 1900, net: 10_000, tax: 1_900 }],
+    });
+    const doc = (await documents.getDocument(id))!;
+    expect(documents.bookingIssues(doc.document, doc.amounts, today(), doc.positionen)).toContain("Bei Anlagegütern wird § 13b nicht unterstützt");
   });
 
   it("nennt das Feld eines Hinweises vor dem Buchen, auch wenn der Server das Buchen ablehnt (#1253)", async () => {

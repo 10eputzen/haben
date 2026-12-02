@@ -78,7 +78,7 @@ export function splitBookingIssues(
     issues.push("Einen Privatanteil gibt es nur im Einzelunternehmen");
   if (doc.reverseCharge === "ig_erwerb") issues.push("Innergemeinschaftlicher Erwerb mit Aufteilung wird nicht unterstützt");
   // § 13b Abs. 1 und Abs. 2 Nr. 1 UStG: nur sonstige Leistungen und Werklieferungen, wie ohne Aufteilung (bookingIssues)
-  else if (doc.reverseCharge && splits.some((s) => s.category === "wareneinkauf")) issues.push("§ 13b gilt nicht für Wareneinkäufe");
+  else if (doc.reverseCharge && splits.some((s) => s.category === "wareneinkauf")) issues.push("Bei Wareneinkäufen gilt § 13b nicht");
   if (doc.privateShare > 0) issues.push("Ein Privatanteil mit Aufteilung wird nicht unterstützt");
   if (doc.currency !== "EUR") issues.push("Fremdwährung mit Aufteilung wird nicht unterstützt");
   return [...issues, ...splitIssues(splitLines(splits), amounts)];

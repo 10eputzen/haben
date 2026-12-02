@@ -144,6 +144,12 @@ describe("Gemeinsame Steuerfelder der Ausgangsbelege", () => {
     expect(disabledReason(false)).toEqual(["kleinunternehmer"]);
   });
 
+  it("nennt in der Auswahl der Befreiungsvorschrift zuerst die Sache, dann den Paragrafen (#1253)", () => {
+    const html = render({ treatment: "steuerfrei", details });
+    expect(html).toContain('<option value="14a">Heilbehandlung (§ 4 Nr. 14 Buchst. a UStG)</option>');
+    expect(html).toContain('<option value="21">Unterricht und Bildung (§ 4 Nr. 21 UStG)</option>');
+  });
+
   it.each([{ number: "14", letter: "a" }, { number: "21" }])("zeigt die ausdrücklich gewählte Vorschrift %j als festen Belegtext", (exemption) => {
     const html = render({ treatment: "steuerfrei", details: { ...details, exemption }, exemptionReason: "Alter Text" });
     expect(html).toContain(`value="${section4Note(exemption)}"`);

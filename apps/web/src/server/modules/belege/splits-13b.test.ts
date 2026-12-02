@@ -339,7 +339,7 @@ describe.skipIf(!testDatabaseUrl)("§ 13b mit Aufteilung (Postgres)", () => {
         { category: "werbung", taxRate: 1900, net: 5_000 },
       ],
     });
-    await expect(documents.bookDocument(actor, ware)).rejects.toThrow(/§ 13b gilt nicht für Wareneinkäufe/);
+    await expect(documents.bookDocument(actor, ware)).rejects.toThrow(/Bei Wareneinkäufen gilt § 13b nicht/);
     expect(await sql`select count(*)::int as n from journal_entries`).toEqual([{ n: 0 }]);
   });
 });
