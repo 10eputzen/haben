@@ -1,5 +1,5 @@
 import { PSP_FORMATS, type ParsedStatement } from "@haben/import";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { accountForIban, normalizeIban } from "./accounts.ts";
 import { BankError, KontoWaehlenError } from "./bank-error.ts";
@@ -60,7 +60,7 @@ export async function importAccount(tx: Tx, statement: ParsedStatement, filename
 }
 
 /**
- * Amazon-Abrechnung ohne Kontoangabe: Der Marktplatz steht in der Datei, also im einzigen Amazon-Konto dieses Marktplatzes
+ * Amazon-Abrechnung ohne Kontoangabe: Der Marktplatz steht in der Datei, also im einzigen aktiven Amazon-Konto dieses Marktplatzes
  * (#1947), wie beim Abruf über die SP-API. Ohne Marktplatz oder bei mehreren Konten bleibt die Wahl beim Menschen.
  */
 async function amazonKontoFuerMarktplatz(tx: Tx, filename: string, marketplace: string | undefined) {
@@ -72,6 +72,7 @@ async function amazonKontoFuerMarktplatz(tx: Tx, filename: string, marketplace: 
       and(
         eq(schema.bankAccounts.purpose, "zahlungsdienstleister"),
         eq(schema.bankAccounts.provider, "amazon"),
+        isNull(schema.bankAccounts.excludedAt),
         sql`lower(${schema.bankAccounts.marketplace}) = lower(${marketplace})`,
       ),
     );

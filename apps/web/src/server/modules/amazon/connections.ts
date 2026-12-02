@@ -1,5 +1,5 @@
 import { AmazonSpApiError, AmazonSpClient, type AmazonSpClientOptions } from "@haben/import";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { decrypt, encrypt } from "../../crypto.ts";
 import { withActor } from "../../db/actor.ts";
@@ -102,7 +102,7 @@ export async function amazonSpSummary() {
     db
       .select({ id: schema.bankAccounts.id })
       .from(schema.bankAccounts)
-      .where(and(eq(schema.bankAccounts.purpose, "zahlungsdienstleister"), eq(schema.bankAccounts.provider, "amazon"))),
+      .where(and(eq(schema.bankAccounts.purpose, "zahlungsdienstleister"), eq(schema.bankAccounts.provider, "amazon"), isNull(schema.bankAccounts.excludedAt))),
   ]);
   return { configured: row !== null, keyHint: row?.keyHint ?? "", updatedAt: row?.updatedAt ?? null, konten: konten.length };
 }
