@@ -1,5 +1,6 @@
 import type { BasisPoints, Cents } from "./money.ts";
 import type { InvoiceTotals, TaxRate } from "./invoice.ts";
+import { invoiceRevenueShares, type InvoiceRevenuePosition } from "./invoice-revenue.ts";
 import type { TaxTreatment } from "./treatment.ts";
 import { anlagenverkaufKonto } from "./anlagenverkauf.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";
@@ -148,13 +149,22 @@ export function invoicePosting(
   versteuerung: Versteuerung,
   treatment: TaxTreatment = "regulaer",
   assetDisposal = false,
+  positionen?: readonly InvoiceRevenuePosition[],
 ): PostingLine[] {
   const accounts = ACCOUNTS[kontenrahmen];
   const lines: PostingLine[] = [side(accounts.forderungen, totals.gross, true, null)];
-  for (const { rate, base, tax } of totals.taxes) {
+  const kostenstellen = positionen?.some(({ kost1, kost2 }) => kost1 || kost2) ? invoiceRevenueShares(positionen, totals.taxes) : undefined;
+  for (const [index, { rate, base, tax }] of totals.taxes.entries()) {
     const code = revenueTaxCode(rate, treatment);
     const revenue = revenueAccount(kontenrahmen, treatment, rate, assetDisposal);
-    if (base !== 0) lines.push(side(revenue, base, false, code));
+    const erloese = kostenstellen?.get(rate) ?? [{ betrag: base }];
+    lines.push(
+      ...erloese.map(({ betrag, ...kennung }) => ({
+        ...side(revenue, betrag, false, code),
+        ...kennung,
+        ...(erloese.length > 1 ? { euerGruppierung: index } : {}),
+      })),
+    );
     if (tax !== 0) {
       const taxAccounts = versteuerung === "ist" ? accounts.ustNichtFaellig : accounts.ust;
       lines.push(side(taxAccounts[vatRate(rate)], tax, false, code));

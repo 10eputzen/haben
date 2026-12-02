@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kennzahlenAusJournal } from "./journal-kennzahlen.ts";
-import { computeInvoiceTotals } from "./invoice.ts";
+import { computeInvoice, computeInvoiceTotals } from "./invoice.ts";
 import {
   ACCOUNT_NAMES,
   ACCOUNTS,
@@ -68,6 +68,110 @@ describe("invoicePosting", () => {
     expect(lines[0]).toEqual({ account: "1400", debit: 0, credit: 119_000, taxCode: null });
     expect(lines[1]).toMatchObject({ account: "8400", debit: 100_000, credit: 0 });
     expect(balanced(lines)).toBe(true);
+  });
+
+  it("verteilt Erlöse je Steuersatz und Kostenstelle, ohne die Steuer zu runden (#313)", () => {
+    const positionen = [
+      { quantity: 1000, unitPrice: 6_000, taxRate: 1900, kost1: "A", kost2: "001" },
+      { quantity: 1000, unitPrice: 4_000, taxRate: 1900, kost1: "B" },
+      { quantity: 1000, unitPrice: 2_000, taxRate: 700 },
+    ];
+    const discount = { kind: "betrag", value: 1 } as const;
+    const { totals, lineNets } = computeInvoice(positionen, "netto", discount);
+    const lines = invoicePosting(
+      totals,
+      "SKR03",
+      "soll",
+      "regulaer",
+      false,
+      positionen.map((line, i) => ({ ...line, net: lineNets[i]! })),
+    );
+    expect(lines).toEqual([
+      { account: "1400", debit: 14_039, credit: 0, taxCode: null },
+      { account: "8400", debit: 0, credit: 5_999, taxCode: "USt19", kost1: "A", kost2: "001", euerGruppierung: 0 },
+      { account: "8400", debit: 0, credit: 4_000, taxCode: "USt19", kost1: "B", euerGruppierung: 0 },
+      { account: "1776", debit: 0, credit: 1_900, taxCode: "USt19" },
+      { account: "8300", debit: 0, credit: 2_000, taxCode: "USt7" },
+      { account: "1771", debit: 0, credit: 140, taxCode: "USt7" },
+    ]);
+    expect(balanced(lines)).toBe(true);
+    expect(kennzahlenAusJournal("SKR03", "soll", [lines])).toEqual(kennzahlenAusJournal("SKR03", "soll", [invoicePosting(totals, "SKR03", "soll")]));
+  });
+
+  it("verteilt den Bruttorabatt für Rechnung und Storno centgenau entgegengesetzt (#313)", () => {
+    const positionen = [
+      { quantity: 1000, unitPrice: 119, taxRate: 1900, kost1: "A" },
+      { quantity: 1000, unitPrice: 238, taxRate: 1900, kost1: "B" },
+    ];
+    const buchung = (vorzeichen: 1 | -1) => {
+      const eingabe = positionen.map((line) => ({ ...line, unitPrice: line.unitPrice * vorzeichen }));
+      const { totals, lineNets } = computeInvoice(eingabe, "brutto", { kind: "betrag", value: vorzeichen });
+      return invoicePosting(
+        totals,
+        "SKR04",
+        "ist",
+        "regulaer",
+        false,
+        eingabe.map((line, i) => ({ ...line, net: lineNets[i]! })),
+      );
+    };
+    const rechnung = buchung(1);
+    expect(rechnung.map(({ account, debit, credit, kost1 }) => [account, debit, credit, kost1])).toEqual([
+      ["1200", 356, 0, undefined],
+      ["4400", 0, 100, "A"],
+      ["4400", 0, 199, "B"],
+      ["3816", 0, 57, undefined],
+    ]);
+    expect(buchung(-1)).toEqual(rechnung.map((line) => ({ ...line, debit: line.credit, credit: line.debit })));
+  });
+
+  it("lässt einen Anzahlungsabzug außerhalb der Verteilung des Gesamtrabatts (#313)", () => {
+    const positionen = [
+      { quantity: 1000, unitPrice: 1000, taxRate: 1900, kost1: "A" },
+      { quantity: 1000, unitPrice: -300, taxRate: 1900, deductionOf: "anzahlung" },
+      { quantity: 1000, unitPrice: 400, taxRate: 1900, kost1: "B" },
+    ];
+    const { totals, lineNets } = computeInvoice(positionen, "netto", { kind: "betrag", value: 140 });
+    const lines = invoicePosting(
+      totals,
+      "SKR03",
+      "soll",
+      "regulaer",
+      false,
+      positionen.map((line, i) => ({ ...line, net: lineNets[i]! })),
+    );
+    expect(lines.filter(({ account }) => account === "8400").map(({ debit, credit, kost1 }) => [credit - debit, kost1])).toEqual([
+      [900, "A"],
+      [-300, undefined],
+      [360, "B"],
+    ]);
+    expect(balanced(lines)).toBe(true);
+  });
+
+  it("erhält gegenläufige Nettoerlöse unterschiedlicher Kostenstellen bei einer Nullsumme (#313)", () => {
+    const positionen = [
+      { taxRate: 0, net: 1_000, kost1: "A" },
+      { taxRate: 0, net: -1_000, kost1: "B" },
+    ];
+    const totals = computeInvoiceTotals(positionen.map((line) => ({ ...line, quantity: 1000, unitPrice: line.net })));
+    const lines = invoicePosting(totals, "SKR04", "soll", "kleinunternehmer", false, positionen);
+    expect(lines.map(({ debit, credit, kost1 }) => [credit - debit, kost1])).toEqual([
+      [1_000, "A"],
+      [-1_000, "B"],
+    ]);
+    expect(balanced(lines)).toBe(true);
+  });
+
+  it.each([2, 3])("ein Gesamtrabatt von %i Cent überkorrigiert keine der fünf Ein-Cent-Kostenstellen (#313)", (rabatt) => {
+    const buchung = (vorzeichen: 1 | -1) => {
+      const positionen = ["A", "B", "C", "D", "E"].map((kost1) => ({ quantity: 1000, unitPrice: vorzeichen, taxRate: 700, kost1, net: vorzeichen }));
+      const totals = computeInvoiceTotals(positionen, "netto", { kind: "betrag", value: rabatt * vorzeichen });
+      return invoicePosting(totals, "SKR04", "soll", "regulaer", false, positionen);
+    };
+    const rechnung = buchung(1);
+    expect(rechnung.filter(({ kost1 }) => kost1).map(({ debit, credit }) => credit - debit)).toEqual(Array(5 - rabatt).fill(1));
+    expect(buchung(-1)).toEqual(rechnung.map((line) => ({ ...line, debit: line.credit, credit: line.debit })));
+    expect(balanced(rechnung)).toBe(true);
   });
 });
 

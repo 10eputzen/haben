@@ -166,6 +166,29 @@ describe("DATEV-Buchungsstapel", () => {
     expect(vorwaerts.map(({ kost1 }) => kost1)).toEqual(["A", "B"]);
   });
 
+  it("exportiert zwei Kostenstellen derselben Rechnungsbuchung und ihres Stornos getrennt (#313)", () => {
+    const positionen = [
+      { taxRate: 1900, net: 6_000, kost1: "A", kost2: "001" },
+      { taxRate: 1900, net: 4_000, kost1: "B" },
+    ];
+    const totals = computeInvoiceTotals(positionen.map((line) => ({ ...line, quantity: 1000, unitPrice: line.net })));
+    const lines = invoicePosting(totals, "SKR03", "ist", "regulaer", false, positionen);
+    const [rechnung] = entries;
+    const storno = lines.map((line) => ({ ...line, debit: line.credit, credit: line.debit }));
+    const { bytes } = buildDatevBuchungsstapel(header, [
+      { ...rechnung!, lines },
+      { ...rechnung!, lines: storno },
+    ]);
+    expect(parseDatevBuchungsstapel(bytes).bookings.map((b) => [b.account, b.contraAccount, b.amount, b.buKey, b.costCenter1, b.costCenter2])).toEqual([
+      ["1400", "8400", 6_000, "40", "A", "001"],
+      ["1400", "8400", 4_000, "40", "B", ""],
+      ["1400", "1766", 1_900, "", "", ""],
+      ["8400", "1400", 6_000, "40", "A", "001"],
+      ["8400", "1400", 4_000, "40", "B", ""],
+      ["1766", "1400", 1_900, "", "", ""],
+    ]);
+  });
+
   it("schreibt Formatversion 13 mit 125 Spalten in Kopf, Überschrift und jeder Zeile", () => {
     // Version 13 ergänzt nach „Land“ (Spalte 120) Abrechnungsreferenz bis Abw. Skontokonto
     expect(DATEV_COLUMNS.length).toBe(125);
