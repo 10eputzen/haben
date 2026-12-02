@@ -186,7 +186,7 @@ test("Rechnung mit Positions- und Gesamtrabatt in der Vorschau", async () => {
 
 /** Bezeichnungen der Positionen von oben nach unten */
 async function reihenfolge(): Promise<string[]> {
-  return page.getByLabel(/^Beschreibung Position \d+[a-z]?$/).evaluateAll((felder) => felder.map((f) => (f as HTMLInputElement).value));
+  return page.getByLabel(/^Beschreibung Position \d+(\.\d+)?[a-z]?$/).evaluateAll((felder) => felder.map((f) => (f as HTMLInputElement).value));
 }
 
 /** Griff am Knopf fassen und mit der Maus bis unter das Ziel ziehen (dnd-kit startet erst nach 4 px Weg) */
@@ -336,6 +336,123 @@ test("Positionen verschieben in der Rechnung und der wiederkehrenden Rechnung (#
     await ziehen("Position 1 verschieben", "Position 3 verschieben");
     expect(await reihenfolge(), pfad).toEqual(["Schulung", "Umsetzung", "Konzept"]);
   }
+});
+
+test("Positionsgruppen: Gruppe am Griff der Überschrift verschieben, Zwischensumme als Ende, Nummern 2.1 (#2259)", async () => {
+  await go("/rechnungen/neu");
+  await kundeWaehlen(page);
+  const positionen: [string, string, string?, boolean?][] = [
+    ["Anfahrt", "80"],
+    ["Konzept", "800", "Website"],
+    ["Design", "1300", undefined, true],
+    ["Reisekosten", "120"],
+    ["Server", "300", "Hosting"],
+  ];
+  const schalter = page.getByLabel("Positionen nach Überschriften nummerieren (1, 2.1, 2.2)");
+  for (const [i, [text, preis, ueberschrift, zwischensumme]] of positionen.entries()) {
+    const n = i + 1;
+    if (n > 1) await page.getByRole("button", { name: "Position hinzufügen" }).click();
+    await page.getByLabel(`Beschreibung Position ${n}`).fill(text);
+    await page.getByLabel(new RegExp(`Einzelpreis Position ${n}`)).fill(preis);
+    if (ueberschrift) {
+      // Der Haken erscheint erst mit einer Überschrift
+      if (n === 2) await expect(schalter).toHaveCount(0);
+      await page.getByRole("button", { name: `Mehr zu Position ${n}` }).click();
+      await page.getByRole("menuitem", { name: "Überschrift davor" }).click();
+      await page.getByLabel(`Überschrift über Position ${n}`).fill(ueberschrift);
+    }
+    if (zwischensumme) {
+      await page.getByRole("button", { name: `Mehr zu Position ${n}` }).click();
+      await page.getByRole("menuitem", { name: "Zwischensumme danach" }).click();
+    }
+  }
+  const nummern = () => page.locator(".line-title .line-number").allTextContents();
+  // Ohne Haken durchgezählt wie die Spalte „Pos.“ auf dem Blatt
+  expect(await nummern()).toEqual(["1", "2", "3", "4", "5"]);
+  await schalter.check();
+  expect(await nummern()).toEqual(["1", "2.1", "2.2", "3", "4.1"]);
+  const vorschau = page.getByLabel("Vorschau der Rechnung");
+  await expect(vorschau).toContainText("2. Website");
+  // Die Zwischensumme zählt ab der Überschrift: 800 + 1.300
+  await expect(vorschau).toContainText(/Zwischensumme:\s*2\.100,00\s€/);
+
+  // Die Gruppe Hosting springt am Griff ihrer Überschrift über Reisekosten, als Ganzes. Ohne Zwischensumme reicht sie
+  // bis zur nächsten Überschrift: Reisekosten steht jetzt unter ihr und gehört dazu
+  await page.getByRole("button", { name: "Gruppe „Hosting“ verschieben" }).click();
+  await page.getByRole("menuitem", { name: "Nach oben" }).click();
+  expect(await reihenfolge()).toEqual(["Anfahrt", "Konzept", "Design", "Server", "Reisekosten"]);
+  expect(await nummern()).toEqual(["1", "2.1", "2.2", "3.1", "3.2"]);
+  await expect(page.getByText("Gruppe verschoben, beginnt jetzt bei Position 4 von 5")).toHaveAttribute("aria-live", "polite");
+  // Ein zweites Mal nach oben springt sie über die ganze Gruppe Website, nicht in sie hinein
+  await page.getByRole("button", { name: "Gruppe „Hosting“ verschieben" }).click();
+  await page.getByRole("menuitem", { name: "Nach oben" }).click();
+  expect(await reihenfolge()).toEqual(["Anfahrt", "Server", "Reisekosten", "Konzept", "Design"]);
+  expect(await nummern()).toEqual(["1", "2.1", "2.2", "3.1", "3.2"]);
+  // Und zurück mit „Nach unten“: wieder über die ganze Gruppe Website; als letzte Gruppe geht es nicht weiter nach unten
+  await page.getByRole("button", { name: "Gruppe „Hosting“ verschieben" }).click();
+  await page.getByRole("menuitem", { name: "Nach unten" }).click();
+  expect(await reihenfolge()).toEqual(["Anfahrt", "Konzept", "Design", "Server", "Reisekosten"]);
+  await page.getByRole("button", { name: "Gruppe „Hosting“ verschieben" }).click();
+  await expect(page.getByRole("menuitem", { name: "Nach unten" })).toBeDisabled();
+  await page.getByRole("menuitem", { name: "Nach oben" }).click();
+  expect(await reihenfolge()).toEqual(["Anfahrt", "Server", "Reisekosten", "Konzept", "Design"]);
+
+  // Design hinter die Zwischensumme: steht wieder oben, die Zwischensumme bleibt am Ende der Gruppe Website. Der Griff
+  // heißt nach der gegliederten Nummer
+  await page.getByRole("button", { name: "Position 3.2 verschieben" }).click();
+  await page.getByRole("menuitem", { name: "Nach unten" }).click();
+  expect(await reihenfolge()).toEqual(["Anfahrt", "Server", "Reisekosten", "Konzept", "Design"]);
+  expect(await nummern()).toEqual(["1", "2.1", "2.2", "3.1", "4"]);
+  await expect(page.locator(".line-subtotal")).toContainText("800,00");
+
+  // Ziehen am Griff der Überschrift: Schon beim Ziehen hängt die ganze Gruppe am Griff, mit Position und Zwischensumme
+  // Die Maus erreicht nur, was im Fenster steht
+  await page.getByRole("button", { name: "Gruppe „Website“ verschieben" }).scrollIntoViewIfNeeded();
+  const von = (await page.getByRole("button", { name: "Gruppe „Website“ verschieben" }).boundingBox())!;
+  const nach = (await page.getByRole("button", { name: "Gruppe „Hosting“ verschieben" }).boundingBox())!;
+  await page.mouse.move(von.x + von.width / 2, von.y + von.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(von.x + von.width / 2, von.y + von.height / 2 - 10, { steps: 3 });
+  const gezogen = page.locator(".sortable-block.dragging");
+  await expect(gezogen.getByLabel("Beschreibung Position 3.1")).toHaveValue("Konzept");
+  await expect(gezogen.locator(".line-subtotal")).toBeVisible();
+  await page.mouse.move(nach.x + nach.width / 2, nach.y + nach.height / 2 - 20, { steps: 15 });
+  await page.mouse.up();
+  // Hosting hat keine Zwischensumme und reicht jetzt bis zum Ende: Design gehört dazu
+  expect(await reihenfolge()).toEqual(["Anfahrt", "Konzept", "Server", "Reisekosten", "Design"]);
+  expect(await nummern()).toEqual(["1", "2.1", "3.1", "3.2", "3.3"]);
+
+  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  await expect(schalter).toBeChecked();
+  expect(await nummern()).toEqual(["1", "2.1", "3.1", "3.2", "3.3"]);
+  await ohneAxeVerstoesse(page, [new URL(page.url()).pathname]);
+  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await bestaetigen(page, "Entwurf löschen");
+});
+
+test("Positionsgruppen: Alternative bleibt bei ihrer Hauptposition, auch wenn diese eine Zwischensumme hat (#2259, #358)", async () => {
+  await go("/angebote/neu");
+  await kundeWaehlen(page);
+  await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Website");
+  await page.getByLabel("Einzelpreis Position 1 in Euro", { exact: true }).fill("800");
+  await page.getByRole("button", { name: "Mehr zu Position 1" }).click();
+  await page.getByRole("menuitem", { name: "Zwischensumme danach" }).click();
+  await page.getByRole("button", { name: "Alternative hinzufügen zu Position 1" }).click();
+  await page.getByLabel("Beschreibung Position 1a", { exact: true }).fill("Website günstig");
+  await page.getByLabel("Einzelpreis Position 1a in Euro", { exact: true }).fill("500");
+  await page.getByRole("button", { name: "Position hinzufügen" }).click();
+  await page.getByLabel("Beschreibung Position 2", { exact: true }).fill("Hosting");
+  await page.getByLabel("Einzelpreis Position 2 in Euro", { exact: true }).fill("300");
+  expect(await reihenfolge()).toEqual(["Website", "Website günstig", "Hosting"]);
+  // Wie ohne Zwischensumme: Hauptposition und Alternative haben einen Griff zusammen
+  await expect(page.getByRole("button", { name: "Position 1a verschieben" })).toHaveCount(0);
+  // Hosting nach oben springt über Website samt Alternative, nicht zwischen beide
+  await page.getByRole("button", { name: "Position 2 verschieben" }).click();
+  await page.getByRole("menuitem", { name: "Nach oben" }).click();
+  expect(await reihenfolge()).toEqual(["Hosting", "Website", "Website günstig"]);
 });
 
 test("Rechnung per E-Mail: Zugang einrichten, Vorlage, Fehler im Protokoll", async () => {

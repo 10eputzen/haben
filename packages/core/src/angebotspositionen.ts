@@ -10,6 +10,9 @@
  * Positionen entfallen, gewählte stehen dort als normale Positionen.
  */
 
+import type { LineLayout } from "./gliederung.ts";
+import { positionNumbers } from "./positionsgruppen.ts";
+
 export const QUOTE_LINE_KINDS = ["optional", "alternative"] as const;
 
 /** null = normale Position, die zur Summe zählt */
@@ -73,6 +76,24 @@ export function quoteLineNumbers(kinds: Kinds, mainNumbers?: readonly string[]):
     } else numbers.push(`${numbers[main]}${String.fromCharCode(97 + letters++)}`);
   });
   return numbers;
+}
+
+/**
+ * Nummern im Angebot, auf Wunsch gegliedert (#2259): Die Hauptpositionen zählen nach Gruppen (2.1), ihre Alternativen
+ * hängen den Buchstaben an (2.1a). Eine Zwischensumme hinter der letzten Alternative schließt die Gruppe ihrer Hauptposition.
+ */
+export function groupedQuoteLineNumbers(
+  lines: readonly { kind?: QuoteLineKind | null; heading?: string | null; subtotalAfter?: boolean }[],
+  grouped: boolean,
+): string[] {
+  const kinds = lines.map((l) => l.kind ?? null);
+  if (!grouped) return quoteLineNumbers(kinds);
+  const mains: LineLayout[] = [];
+  lines.forEach((line, i) => {
+    if (mainIndex(kinds, i) === null) mains.push({ heading: line.heading ?? "", subtotalAfter: line.subtotalAfter ?? false });
+    else if (line.subtotalAfter) mains.at(-1)!.subtotalAfter = true;
+  });
+  return quoteLineNumbers(kinds, positionNumbers(mains, true));
 }
 
 /** Stelle für eine neue Alternative zur Position `index`: hinter deren letzter Alternative */

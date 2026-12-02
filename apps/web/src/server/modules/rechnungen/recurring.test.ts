@@ -80,6 +80,13 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen (Postgres)", () => 
     expect(rows.map((row) => row.property_retention)).toEqual([true, false]);
   });
 
+  it("übernimmt gegliederte Positionsnummern aus der Vorlage in die Rechnung (#2259)", async () => {
+    const created = await recurring.createRecurring(actor, template({ groupedNumbering: true, nextDate: "2026-09-30", endDate: "2026-09-30" }));
+    expect(created).toMatchObject({ groupedNumbering: true });
+    expect((await recurring.runDueRecurring("2026-09-30", kleinunternehmerStand)).created).toBe(1);
+    expect((await sql`select grouped_numbering from invoices`).map((row) => row.grouped_numbering)).toEqual([true]);
+  });
+
   it("übernimmt den Text zur Position mit Platzhaltern in die Rechnung", async () => {
     const lines = [{ ...template().lines[0]!, detail: "Leistungszeitraum {zeitraum}\nlaut Wartungsvertrag" }];
     await recurring.createRecurring(actor, template({ lines, nextDate: "2026-09-30", endDate: "2026-09-30" }));

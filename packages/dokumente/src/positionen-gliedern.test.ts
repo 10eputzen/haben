@@ -13,6 +13,7 @@ import { type QuoteDocument, quotePdfData } from "./quote.ts";
 import { sampleBuyer, sampleDocument, sampleSeller } from "./samples.ts";
 import { compileWith, createCompiler, getCompiler, PACKAGE_DIR } from "./typst-compiler.ts";
 import { type SheetData, sheetText } from "./sheet-text.ts";
+import { templateInputs } from "./vorlage-eingaben.ts";
 import type { InvoiceDocument, InvoiceFormat } from "./types.ts";
 import { buildEInvoice } from "./xml.ts";
 
@@ -250,5 +251,14 @@ describe.skipIf(!hasPoppler)("Eigenes Layout nach Feldvertrag v1", () => {
     } finally {
       for (const datei of dateien) typst.unmapShadow(datei);
     }
+  });
+  it("zeigt gegliederte Nummern ohne Änderung an der Vorlage (#2259)", () => {
+    // Paket Website: 1.1 bis 1.3 mit Zwischensumme, Zusätzlich: 2.1; die eingefrorene Vorlage druckt keine Überschriften
+    const data = templateInputs(pdfData({ ...gegliedert(rechnung()), groupedNumbering: true }), {});
+    const vorlage = join(PACKAGE_DIR, "templates", "kompatibel", "v1", "rechnung.typ");
+    const text = pdfText(compileWith(createCompiler(dirname(vorlage)), vorlage, data, "2026-10-02", "Probe"));
+    expect(text).toMatch(/1\.1\s+Konzept/);
+    expect(text).toMatch(/1\.3\s+Umsetzung/);
+    expect(text).toMatch(/2\.1\s+Schulung/);
   });
 });

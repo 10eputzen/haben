@@ -68,8 +68,10 @@ interface DeliverySource {
   buyer: Buyer;
   contactId: string | null;
   language: "de" | "en";
-  /** heading: Überschrift über der Position wie auf Rechnung und Angebot (#2084) */
-  lines: { description: string; detail: string; itemNumber: string; quantity: number; unit: string; heading: string }[];
+  /** Gegliederte Nummern (#2259) wie im Beleg, aus dem der Lieferschein kommt */
+  groupedNumbering: boolean;
+  /** heading und subtotalAfter: Gliederung wie auf Rechnung und Angebot (#2084); die Zwischensumme schließt eine Gruppe (#2259) */
+  lines: { description: string; detail: string; itemNumber: string; quantity: number; unit: string; heading: string; subtotalAfter: boolean }[];
   /** Bestellnummer des Kunden und eigene Auftragsnummer; die Lieferscheinnummer nennt der Lieferschein nicht noch einmal */
   references: OrderReferences;
 }
@@ -88,6 +90,7 @@ async function deliverySource(source: "angebot" | "rechnung", id: string): Promi
       buyer: quote.buyer,
       contactId: quote.contactId,
       language: quote.language,
+      groupedNumbering: quote.groupedNumbering,
       lines: orderLines(lines, choices),
       references: orderReferencesOf(quote),
     };
@@ -107,6 +110,7 @@ async function deliverySource(source: "angebot" | "rechnung", id: string): Promi
     buyer: invoice.buyer,
     contactId: invoice.contactId,
     language: invoice.language,
+    groupedNumbering: invoice.groupedNumbering,
     // Abzüge einer Schlussrechnung sind keine Lieferung
     lines: lines.filter((l) => !l.deductionOf),
     references: orderReferencesOf(invoice),
@@ -134,6 +138,7 @@ export async function deliveryNotePdf(source: "angebot" | "rechnung", id: string
       seller,
       buyer,
       language: base.language,
+      ...(base.groupedNumbering ? { groupedNumbering: true } : {}),
       references: base.references,
       ...(fuss ? { note: fuss } : {}),
       lines: base.lines.map((l, i) => ({
@@ -142,6 +147,8 @@ export async function deliveryNotePdf(source: "angebot" | "rechnung", id: string
         ...(l.detail ? { detail: l.detail } : {}),
         ...(l.itemNumber ? { itemNumber: l.itemNumber } : {}),
         heading: l.heading,
+        // Ohne Preise steht keine Zwischensumme da, sie schließt aber die Gruppe der gegliederten Nummern
+        subtotalAfter: l.subtotalAfter,
         quantity: l.quantity,
         unit: l.unit as UnitLabel,
       })),

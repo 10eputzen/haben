@@ -103,6 +103,7 @@ export function draftInputOf(invoice: Invoice, lines: InvoiceLine[]): DraftInput
     intro: invoice.intro,
     note: invoice.note,
     propertyRetention: invoice.propertyRetention,
+    groupedNumbering: invoice.groupedNumbering,
     buyerOrderReference: invoice.buyerOrderReference,
     sellerOrderReference: invoice.sellerOrderReference,
     despatchAdviceReference: invoice.despatchAdviceReference,

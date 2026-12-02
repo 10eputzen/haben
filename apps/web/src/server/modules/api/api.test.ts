@@ -335,6 +335,16 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       expect((await call(t, "PATCH", `/rechnungen/${id}`, { propertyRetention: "true" })).status).toBe(400);
     });
 
+    it("kennt keine gegliederten Nummern (#2259), erhält aber den Schalter aus Haben bei PATCH", async () => {
+      const t = await token(["rechnungen:entwuerfe"]);
+      expect((await call(t, "POST", "/rechnungen", draft({ groupedNumbering: true }))).status).toBe(400);
+      const id = (await call(t, "POST", "/rechnungen", draft())).json!.id as string;
+      await sql`update invoices set grouped_numbering = true where id = ${id}`;
+      expect((await call(t, "PATCH", `/rechnungen/${id}`, { note: "Anderer Fußtext" })).status).toBe(200);
+      expect((await sql`select grouped_numbering from invoices where id = ${id}`)[0]!.grouped_numbering).toBe(true);
+      expect((await call(t, "PATCH", `/rechnungen/${id}`, { groupedNumbering: false })).status).toBe(400);
+    });
+
     it("legt einen Entwurf mit Vorgaben aus den Firmendaten an; Beträge in Cent", async () => {
       const t = await token(["rechnungen:entwuerfe"]);
       const created = await call(t, "POST", "/rechnungen", draft());

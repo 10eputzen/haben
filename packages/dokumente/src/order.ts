@@ -1,7 +1,7 @@
 import { texts, type Language } from "./i18n.ts";
 import { recipientLines, senderLine } from "./anschrift.ts";
 import { belegText, footerData, itemNumberColumn, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, templateLabels } from "./pdf.ts";
-import { headingField } from "./positionen.ts";
+import { headingField, lineNumbers } from "./positionen.ts";
 import { quoteDetails, quotePdfData, type QuoteDocument } from "./quote.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
 import type { Buyer, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
@@ -42,7 +42,9 @@ export interface DeliveryNoteDocument extends Letterhead {
   seller: Seller;
   buyer: Buyer;
   /** heading: Überschrift wie auf Rechnung und Angebot; Zwischensummen gibt es ohne Preise nicht (#2084) */
-  lines: Pick<InvoiceDocumentLine, "position" | "itemNumber" | "description" | "detail" | "quantity" | "unit" | "heading">[];
+  lines: Pick<InvoiceDocumentLine, "position" | "itemNumber" | "description" | "detail" | "quantity" | "unit" | "heading" | "subtotalAfter">[];
+  /** Nummern wie auf Angebot bzw. Rechnung (#2259); fehlt = durchgehend */
+  groupedNumbering?: boolean;
   note?: string;
   language?: Language;
   /** Bestellnummer des Kunden und eigene Auftragsnummer aus Rechnung bzw. Angebot */
@@ -53,6 +55,7 @@ export interface DeliveryNoteDocument extends Letterhead {
 export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
   const { seller, buyer } = doc;
   const t = texts(doc.language);
+  const numbers = lineNumbers(doc.lines, doc.groupedNumbering);
   const meta: MetaZeile[] = [
     { label: t.date_, value: t.date(doc.date) },
     // Wie auf Rechnung und Angebot: bei mehreren Tagen der Zeitraum, sonst der eine Tag
@@ -74,9 +77,9 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
     meta,
     noPrices: true,
     ...itemNumberColumn(doc.lines, doc.options),
-    lines: doc.lines.map((line) => ({
-      ...headingField(line),
-      pos: String(line.position),
+    lines: doc.lines.map((line, i) => ({
+      ...headingField(line, numbers[i]),
+      pos: numbers[i]!,
       itemNumber: line.itemNumber?.trim() ?? "",
       description: line.description,
       // Wie auf Rechnung und Angebot: der Text unter der Bezeichnung beschreibt, was geliefert wird

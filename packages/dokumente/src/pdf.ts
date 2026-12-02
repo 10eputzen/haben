@@ -78,7 +78,10 @@ export function itemNumberColumn(lines: Pick<InvoiceDocumentLine, "itemNumber">[
  * Positionen, die in Zwischensummen zählen (im Angebot ohne optionale und alternative).
  */
 export function documentPdfData<L extends InvoiceDocumentLine>(
-  doc: Pick<InvoiceDocument, "seller" | "buyer" | "totals" | "taxTreatment" | "exemptionReason" | "intro" | "note" | "priceMode" | "discount" | "options"> & {
+  doc: Pick<
+    InvoiceDocument,
+    "seller" | "buyer" | "totals" | "taxTreatment" | "exemptionReason" | "intro" | "note" | "priceMode" | "discount" | "options" | "groupedNumbering"
+  > & {
     lines: L[];
   },
   t: Texts,
@@ -106,7 +109,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
     senderLine: senderLine(seller),
     recipient: recipientLines(buyer, t),
     ...itemNumberColumn(doc.lines, doc.options),
-    lines: sheetLines(doc.lines, t, { gross, treatment, counts }),
+    lines: sheetLines(doc.lines, t, { gross, treatment, counts, grouped: doc.groupedNumbering }),
     totalRows: [...documentDiscountRows(doc, gross, t), ...(gross ? [] : [{ label: t.totalNet, value: t.money(doc.totals.net) }, ...taxRows])],
     included: gross ? { label: t.included, rows: includedRows } : null,
     grossLabel: (label: string) => (gross ? t.inclVat(label) : label),

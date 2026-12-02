@@ -2,6 +2,7 @@ import {
   formatDecimal,
   formatEuro,
   formatQuantity,
+  groupedQuoteLineNumbers,
   ITEM_NUMBER_MAX,
   LINE_DETAIL_MAX,
   lineAmount,
@@ -13,15 +14,15 @@ import {
 import type { ReactNode } from "react";
 import { positionsSchluessel } from "../lib/editor-lines.ts";
 import { unitOptions } from "../lib/units.ts";
-import { SortableBlock, SortableList, useSortableList } from "../lib/use-sortable-list.tsx";
 import { ArbeitskostenField, LineArbeitskosten, useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
-import { aloneInBundle, LineHeading, LineHiddenPrice, lineLayoutActions, type LineLayoutState, LineSubtotal } from "./LineLayout.tsx";
+import { aloneInBundle, GroupedNumberingField, LineHiddenPrice, lineLayoutActions, type LineLayoutState } from "./LineLayout.tsx";
+import { PositionsNummer } from "./AngebotsPositionen.tsx";
 import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
-import { PositionGriff } from "./PositionGriff.tsx";
 import { type PositionsMeldung, PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
+import { PositionsZeilen } from "./PositionsZeilen.tsx";
 
 /* Positionen einer Vorlage für wiederkehrende Rechnungen (RecurringForm.tsx) */
 
@@ -124,6 +125,8 @@ type RowProps = {
   line: LineState;
   parsed: ParsedLine;
   index: number;
+  /** Nummer wie auf dem Blatt, gegliedert 2.1 (#2259) */
+  nummer: string;
   special: boolean;
   amountLabel: string;
   units: readonly string[];
@@ -135,8 +138,6 @@ type RowProps = {
   griff: ReactNode;
   /** Auswahl „Material oder Arbeit“ zeigen (§ 35a EStG) */
   arbeitskosten: boolean;
-  /** Zwischensumme nach der Position (#2084), NaN solange eine Position davor unvollständig ist; fehlt = keine */
-  subtotal?: number | null;
   /** In der E-Rechnung allein in ihrer Pauschale (#2084) */
   alone?: boolean;
   update: (patch: Partial<LineState>) => void;
@@ -145,20 +146,21 @@ type RowProps = {
 
 function LineTitle({
   line,
-  index,
+  nummer,
   update,
   arbeitskosten,
   meldung,
   griff,
-}: Pick<RowProps, "line" | "index" | "update" | "arbeitskosten" | "meldung" | "griff">) {
-  const klassen = ["line-title", arbeitskosten && "with-kind", griff && "with-griff"].filter(Boolean).join(" ");
+}: Pick<RowProps, "line" | "nummer" | "update" | "arbeitskosten" | "meldung" | "griff">) {
+  const klassen = ["line-title", "with-nummer", arbeitskosten && "with-kind", griff && "with-griff"].filter(Boolean).join(" ");
   return (
     <div className={klassen}>
       {griff}
+      <PositionsNummer nummer={nummer} />
       <input
         className="line-item"
         placeholder="Art.-Nr."
-        aria-label={`Artikelnummer Position ${index + 1} (optional)`}
+        aria-label={`Artikelnummer Position ${nummer} (optional)`}
         value={line.itemNumber}
         maxLength={ITEM_NUMBER_MAX}
         autoComplete="off"
@@ -166,25 +168,25 @@ function LineTitle({
       />
       <input
         className="line-desc"
-        placeholder={`Beschreibung Position ${index + 1}, z. B. Wartung {monat} {jahr}`}
-        aria-label={`Beschreibung Position ${index + 1}`}
+        placeholder={`Beschreibung Position ${nummer}, z. B. Wartung {monat} {jahr}`}
+        aria-label={`Beschreibung Position ${nummer}`}
         value={line.description}
         onChange={(e) => update({ description: e.target.value })}
         {...zellenAttribute(meldung, line.key, "beschreibung")}
       />
-      {arbeitskosten && <LineArbeitskosten nummer={String(index + 1)} value={line.arbeitskosten} onChange={(value) => update({ arbeitskosten: value })} />}
+      {arbeitskosten && <LineArbeitskosten nummer={nummer} value={line.arbeitskosten} onChange={(value) => update({ arbeitskosten: value })} />}
     </div>
   );
 }
 
-function LineNumbers({ line, index, special, units, update, meldung }: Pick<RowProps, "line" | "index" | "special" | "units" | "update" | "meldung">) {
+function LineNumbers({ line, nummer, special, units, update, meldung }: Pick<RowProps, "line" | "nummer" | "special" | "units" | "update" | "meldung">) {
   return (
     <>
       <LineCell label="Menge">
         <input
           className="num"
           inputMode="decimal"
-          aria-label={`Menge Position ${index + 1}`}
+          aria-label={`Menge Position ${nummer}`}
           value={line.quantity}
           onChange={(e) => update({ quantity: e.target.value })}
           {...zellenAttribute(meldung, line.key, "menge")}
@@ -192,7 +194,7 @@ function LineNumbers({ line, index, special, units, update, meldung }: Pick<RowP
       </LineCell>
       <LineCell label="Einheit">
         {/* biome-ignore lint/plugin: Zeile einer Positionstabelle: Spaltenkopf und aria-label benennen die Zelle, ein Feldname je Zelle gäbe jeder Zeile eine Hülle `.field` */}
-        <select aria-label={`Einheit Position ${index + 1}`} value={line.unit} onChange={(e) => update({ unit: e.target.value })}>
+        <select aria-label={`Einheit Position ${nummer}`} value={line.unit} onChange={(e) => update({ unit: e.target.value })}>
           {unitOptions(units, line.unit).map((unit) => (
             <option key={unit}>{unit}</option>
           ))}
@@ -202,7 +204,7 @@ function LineNumbers({ line, index, special, units, update, meldung }: Pick<RowP
         <input
           className="num"
           inputMode="decimal"
-          aria-label={`Einzelpreis Position ${index + 1} in Euro`}
+          aria-label={`Einzelpreis Position ${nummer} in Euro`}
           value={line.unitPrice}
           placeholder="0,00"
           onChange={(e) => update({ unitPrice: e.target.value })}
@@ -212,7 +214,7 @@ function LineNumbers({ line, index, special, units, update, meldung }: Pick<RowP
       <LineCell label="USt">
         {/* biome-ignore lint/plugin: Zeile einer Positionstabelle: Spaltenkopf und aria-label benennen die Zelle, ein Feldname je Zelle gäbe jeder Zeile eine Hülle `.field` */}
         <select
-          aria-label={`Steuersatz Position ${index + 1}`}
+          aria-label={`Steuersatz Position ${nummer}`}
           value={special ? 0 : line.taxRate}
           disabled={special}
           onChange={(e) => update({ taxRate: Number(e.target.value) as Rate })}
@@ -227,16 +229,15 @@ function LineNumbers({ line, index, special, units, update, meldung }: Pick<RowP
 }
 
 export function RecurringLineRow(props: RowProps) {
-  const { line, parsed: p, index, amountLabel, arbeitskosten, meldung, removable, subtotal, alone, update, remove } = props;
+  const { line, parsed: p, nummer, amountLabel, meldung, removable, alone, update, remove } = props;
   return (
     <div className="line-row">
-      {line.heading !== null && <LineHeading nummer={String(index + 1)} value={line.heading} onChange={(heading) => update({ heading })} />}
-      <LineTitle line={line} index={index} update={update} arbeitskosten={arbeitskosten} meldung={meldung} griff={props.griff} />
+      <LineTitle {...props} />
       <FormattedTextarea
         className="line-detail"
         rows={line.detail ? Math.min(6, line.detail.split("\n").length) : 1}
         placeholder="Text zur Position (optional, mehrzeilig)"
-        aria-label={`Text zu Position ${index + 1} (optional)`}
+        aria-label={`Text zu Position ${nummer} (optional)`}
         value={line.detail}
         maxLength={LINE_DETAIL_MAX}
         onChange={(e) => update({ detail: e.target.value })}
@@ -245,15 +246,14 @@ export function RecurringLineRow(props: RowProps) {
       <LineAmount label={amountLabel}>{p.valid ? formatEuro(lineAmount(p.quantity, p.unitPrice)) : "–"}</LineAmount>
       <div className="line-actions">
         {removable && (
-          <button type="button" className="btn btn-ghost btn-icon btn-danger" aria-label={`Position ${index + 1} entfernen`} onClick={remove}>
+          <button type="button" className="btn btn-ghost btn-icon btn-danger" aria-label={`Position ${nummer} entfernen`} onClick={remove}>
             <Icon name="close" size={16} />
           </button>
         )}
-        <MoreActionsMenu label={`Mehr zu Position ${index + 1}`} items={lineLayoutActions(line, update)} ghost />
+        <MoreActionsMenu label={`Mehr zu Position ${nummer}`} items={lineLayoutActions(line, update)} ghost />
       </div>
       {line.hidePrice && <LineHiddenPrice quote={false} alone={alone ?? false} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
-      {line.subtotalAfter && <LineSubtotal amount={subtotal ?? null} />}
     </div>
   );
 }
@@ -270,15 +270,18 @@ export function RecurringPositions(props: {
   kopf: ReactNode;
   /** Hinweis und Eigentumsvorbehalt unter den Positionen */
   fuss: ReactNode;
+  /** Gegliedert nummeriert (#2259) */
+  grouped: boolean;
+  setGrouped: (on: boolean) => void;
 }) {
   const { lines, setLines } = props;
   const updateLine = (key: number, patch: Partial<LineState>) => setLines((prev) => prev.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   // § 35a EStG (#712), dieselbe Regel wie im Rechnungseditor
   const [arbeitskosten, setArbeitskosten] = useArbeitskostenSchalter(lines, setLines);
   // Zwischensummen wie auf dem Blatt (#2084); eine unvollständige Position macht ihre Summe unbestimmt (NaN, angezeigt als „–“)
-  const subtotals = lineSubtotals(props.parsed, (p) => (p.valid ? lineAmount(p.quantity, p.unitPrice) : Number.NaN));
+  const subtotals = lineSubtotals(props.parsed, (p) => (p.valid ? lineAmount(p.quantity, p.unitPrice) : Number.NaN), undefined, props.grouped);
   const alone = aloneInBundle(props.parsed);
-  const sortierung = useSortableList({ items: lines, keyOf: (line) => line.key, setItems: setLines });
+  const nummern = groupedQuoteLineNumbers(lines, props.grouped);
   return (
     <section className="card" aria-labelledby="recurring-lines">
       <h2 id="recurring-lines">Positionen</h2>
@@ -291,39 +294,39 @@ export function RecurringPositions(props: {
         <div className="num">{props.amountLabel}</div>
         <div />
       </div>
-      <SortableList list={sortierung}>
-        {sortierung.blocks.map((block) => {
-          const index = block.start;
-          const line = lines[index]!;
-          return (
-            <SortableBlock key={block.id} list={sortierung} block={block}>
-              {(griff) => (
-                <RecurringLineRow
-                  line={line}
-                  parsed={props.parsed[index]!}
-                  index={index}
-                  special={props.special}
-                  amountLabel={props.amountLabel}
-                  units={props.units}
-                  meldung={(feld) => props.error(positionsSchluessel(line.key, feld))}
-                  removable={lines.length > 1}
-                  griff={lines.length > 1 ? <PositionGriff list={sortierung} block={block} griff={griff} /> : null}
-                  arbeitskosten={arbeitskosten}
-                  subtotal={subtotals[index] ?? null}
-                  alone={alone.has(index)}
-                  update={(patch) => updateLine(line.key, patch)}
-                  remove={() => setLines((prev) => prev.filter((l) => l.key !== line.key))}
-                />
-              )}
-            </SortableBlock>
-          );
-        })}
-      </SortableList>
+      <PositionsZeilen
+        lines={lines}
+        setLines={setLines}
+        nummern={nummern}
+        grouped={props.grouped}
+        subtotals={subtotals}
+        updateHeading={(key, heading) => updateLine(key, { heading })}
+        renderLine={(line, index, griff) => (
+          <RecurringLineRow
+            key={line.key}
+            line={line}
+            parsed={props.parsed[index]!}
+            index={index}
+            nummer={nummern[index]!}
+            special={props.special}
+            amountLabel={props.amountLabel}
+            units={props.units}
+            meldung={(feld) => props.error(positionsSchluessel(line.key, feld))}
+            removable={lines.length > 1}
+            griff={griff}
+            arbeitskosten={arbeitskosten}
+            alone={alone.has(index)}
+            update={(patch) => updateLine(line.key, patch)}
+            remove={() => setLines((prev) => prev.filter((l) => l.key !== line.key))}
+          />
+        )}
+      />
       <div className="actions">
         <button type="button" className="btn btn-dashed" onClick={() => setLines((prev) => [...prev, newLine(prev.at(-1))])}>
           <Icon name="plus" size={16} /> Position hinzufügen
         </button>
       </div>
+      <GroupedNumberingField lines={lines} checked={props.grouped} onChange={props.setGrouped} />
       {props.fuss}
       <ArbeitskostenField checked={arbeitskosten} onChange={setArbeitskosten} />
       <p className="small muted" style={{ margin: 0 }}>

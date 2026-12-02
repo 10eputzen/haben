@@ -126,7 +126,7 @@ async function invoiceEditorContext() {
   return {
     ...context,
     abschlaege: abschlaege.map(
-      ({ id, contactId, quoteId, number, issueDate, gross, rates, taxTreatment, taxDetails, exemptionReason, priceMode, propertyRetention }) => ({
+      ({
         id,
         contactId,
         quoteId,
@@ -139,6 +139,21 @@ async function invoiceEditorContext() {
         exemptionReason,
         priceMode,
         propertyRetention,
+        groupedNumbering,
+      }) => ({
+        id,
+        contactId,
+        quoteId,
+        number,
+        issueDate,
+        gross,
+        rates,
+        taxTreatment,
+        taxDetails,
+        exemptionReason,
+        priceMode,
+        propertyRetention,
+        groupedNumbering,
       }),
     ),
     lastFinalized,

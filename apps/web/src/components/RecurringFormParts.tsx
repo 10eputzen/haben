@@ -35,6 +35,7 @@ export type FormState = {
   intro: string;
   note: string;
   propertyRetention: boolean;
+  groupedNumbering: boolean;
   taxTreatment: TaxTreatment;
   exemptionReason: string;
   taxDetails: OutgoingTaxDetails | null;

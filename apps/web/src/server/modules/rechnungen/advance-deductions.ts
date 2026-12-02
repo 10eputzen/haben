@@ -63,6 +63,7 @@ export async function openAbschlaege(exceptInvoiceId: string | null = null, q: D
     issueDate: r.issueDate,
     advanceType: r.advanceType,
     propertyRetention: r.propertyRetention,
+    groupedNumbering: r.groupedNumbering,
     taxTreatment: r.taxTreatment,
     exemptionReason: r.exemptionReason,
     taxDetails: r.taxDetails,

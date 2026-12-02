@@ -24,7 +24,7 @@ function invoiceLine(line: EInvoiceLine, sign: number, grossPrices: boolean, cur
   // Eine Pauschale (#2084) bringt ihre Beschreibung schon als reinen Text mit
   const description = line.plainDetail ?? (line.detail?.trim() ? plainFormattedText(line.detail.trim()) : "");
   return {
-    "cbc:ID": String(line.position),
+    "cbc:ID": line.lineId,
     "cbc:InvoicedQuantity": quantity(qty),
     "cbc:InvoicedQuantity@unitCode": unitCodeOf(line)!,
     "cbc:LineExtensionAmount": amount(net),
@@ -83,7 +83,7 @@ export function toEInvoiceData(doc: InvoiceDocument): Invoice {
   const grossPrices = doc.priceMode === "brutto";
   const priceMode = grossPrices ? "brutto" : "netto";
   // Positionen mit ausgeblendetem Preis als Pauschale je Block und Satz (#2084); Summen und Abzüge aus den Positionen wie gespeichert
-  const lines = eInvoiceLines(doc.lines, texts(doc.language)).map((line) => invoiceLine(line, sign, grossPrices, currency, doc));
+  const lines = eInvoiceLines(doc.lines, texts(doc.language), doc.groupedNumbering).map((line) => invoiceLine(line, sign, grossPrices, currency, doc));
   // Gesamtrabatt je Steuersatz (BG-20), abgeleitet aus Zeilennetto und Steuerzeilen wie gespeichert
   const allowances = doc.discount ? documentAllowances(doc.lines, doc.totals, priceMode).filter((a) => a.net !== 0) : [];
   const allowanceTotal = allowances.reduce((s, a) => s + a.net, 0);

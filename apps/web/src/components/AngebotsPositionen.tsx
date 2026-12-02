@@ -4,8 +4,8 @@ import {
   canOfferAsOptional,
   canRemoveQuoteLine,
   followingAlternatives,
+  groupedQuoteLineNumbers,
   type QuoteLineKind,
-  quoteLineNumbers,
   withoutQuoteLine,
   withQuoteLineKind,
 } from "@haben/core";
@@ -25,9 +25,9 @@ type Editor = Pick<InvoiceEditorModel, "lines" | "setLines" | "setDirty" | "spec
 const kindsOf = (lines: readonly LineState[]) => lines.map((l) => l.kind);
 const withKinds = (lines: LineState[], kinds: readonly (QuoteLineKind | null)[]) => lines.map((l, i) => (l.kind === kinds[i] ? l : { ...l, kind: kinds[i]! }));
 
-/** Nummern der Positionen wie auf dem Blatt; außerhalb des Angebots fortlaufend */
-export function positionNumbers(lines: readonly LineState[], quote: boolean): string[] {
-  return quote ? quoteLineNumbers(kindsOf(lines)) : lines.map((_, i) => String(i + 1));
+/** Nummern der Positionen wie auf dem Blatt: im Angebot mit 1a, gegliedert 2.1 (#2259) */
+export function positionNumbers(lines: readonly LineState[], quote: boolean, grouped: boolean): string[] {
+  return groupedQuoteLineNumbers(quote ? lines : lines.map((l) => ({ ...l, kind: null })), grouped);
 }
 
 function newLine(editor: Editor, kind: QuoteLineKind | null, like: LineState | undefined): LineState {
