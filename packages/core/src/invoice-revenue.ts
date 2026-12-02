@@ -1,3 +1,4 @@
+import { foreignToEuro } from "./currency.ts";
 import type { TaxBreakdown } from "./invoice.ts";
 import type { BasisPoints, Cents } from "./money.ts";
 import { distribute } from "./rabatt.ts";
@@ -5,11 +6,16 @@ import { distribute } from "./rabatt.ts";
 type Kostenstellen = { kost1?: string | null; kost2?: string | null };
 export type KostenstellenBetrag = Kostenstellen & { betrag: Cents };
 
-/** Positionsnetto in EUR-Cent nach Positionsrabatt, vor Gesamtrabatt. */
+/** Positionsnetto in der Währung der Rechnung, nach Positionsrabatt und vor Gesamtrabatt. */
 export interface InvoiceRevenuePosition extends Kostenstellen {
   taxRate: BasisPoints;
   net: Cents;
   deductionOf?: string | null;
+}
+
+export interface Erloeswaehrung {
+  kurs: string;
+  original: readonly TaxBreakdown[];
 }
 
 interface Kostenstellenerloes extends Kostenstellen {
@@ -44,8 +50,13 @@ export function verteileErloesabzug(rabatt: Cents, grundlagen: Cents[]): Cents[]
   if (rabatt === 0 || grundlagen.some((basis) => basis * vorzeichen < 0) || Math.abs(summe) < Math.abs(rabatt)) {
     return distribute(rabatt, grundlagen);
   }
-  const gesamt = BigInt(Math.abs(summe));
-  const abzug = BigInt(Math.abs(rabatt));
+  return verteileGleichgerichtet(rabatt, grundlagen);
+}
+
+function verteileGleichgerichtet(ziel: Cents, grundlagen: Cents[]): Cents[] {
+  const vorzeichen = Math.sign(ziel);
+  const gesamt = grundlagen.reduce((summe, basis) => summe + BigInt(Math.abs(basis)), 0n);
+  const abzug = BigInt(Math.abs(ziel));
   let laufendeBasis = 0n;
   let bisher = 0n;
   return grundlagen.map((basis) => {
@@ -58,9 +69,13 @@ export function verteileErloesabzug(rabatt: Cents, grundlagen: Cents[]): Cents[]
 }
 
 /** Teilt nur das gebuchte Netto auf. Bemessungsgrundlage und Steuer des Satzes kommen aus den Belegsummen. */
-export function invoiceRevenueShares(positionen: readonly InvoiceRevenuePosition[], steuern: readonly TaxBreakdown[]) {
+export function invoiceRevenueShares(
+  positionen: readonly InvoiceRevenuePosition[],
+  steuern: readonly TaxBreakdown[],
+  waehrung?: Erloeswaehrung,
+): Map<BasisPoints, KostenstellenBetrag[]> {
   const saetze = gruppiere(positionen);
-  const teile = steuern.map(({ rate, base }) => {
+  const teile = (waehrung?.original ?? steuern).map(({ rate, base }) => {
     const gruppen = [...(saetze.get(rate)?.values() ?? [])];
     saetze.delete(rate);
     const nettoVorRabatt = gruppen.reduce((sum, teil) => sum + teil.net, 0);
@@ -78,5 +93,34 @@ export function invoiceRevenueShares(positionen: readonly InvoiceRevenuePosition
     return [rate, erloese] as const;
   });
   if (saetze.size) throw new RangeError("Die Rechnungspositionen enthalten einen Steuersatz ohne Belegsumme.");
-  return new Map(teile);
+  const jeSatz = new Map(teile);
+  if (!waehrung) return jeSatz;
+  return new Map(steuern.map(({ rate, base }) => [rate, erloeseInEuro(jeSatz.get(rate) ?? [], waehrung.kurs, base)]));
+}
+
+/** Kumuliert je Satz umrechnen und einen Korrektur-Rundungsrest auflösen. */
+function erloeseInEuro(teile: readonly KostenstellenBetrag[], kurs: string, euroBasis: Cents): KostenstellenBetrag[] {
+  let laufend = 0;
+  let euro = 0;
+  const erloese = teile.map((teil) => {
+    laufend += teil.betrag;
+    const naechster = foreignToEuro(laufend, kurs);
+    const betrag = naechster - euro;
+    euro = naechster;
+    return { ...teil, betrag };
+  });
+  const differenz = euroBasis - euro;
+  if (differenz && laufend !== 0 && teile.every(({ betrag }) => Math.sign(betrag) === Math.sign(laufend))) {
+    // Bei einer gleichgerichteten Korrektur darf die Differenz keinen gegenläufigen Erlös erzeugen.
+    const verteilt = verteileGleichgerichtet(
+      euroBasis,
+      teile.map(({ betrag }) => betrag),
+    );
+    return teile.flatMap((teil, i) => (verteilt[i] === 0 ? [] : [{ ...teil, betrag: verteilt[i]! }]));
+  }
+  if (differenz && teile.length) {
+    const groesster = teile.reduce((best, teil, i) => (Math.abs(teil.betrag) > Math.abs(teile[best]!.betrag) ? i : best), 0);
+    erloese[groesster]!.betrag += differenz;
+  } else if (differenz) erloese.push({ betrag: differenz });
+  return erloese.filter(({ betrag }) => betrag !== 0);
 }

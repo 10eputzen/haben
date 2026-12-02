@@ -1,10 +1,10 @@
-import { invoiceRevenueShares, type InvoiceRevenuePosition, type InvoiceTotals } from "@haben/core";
+import { invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition, type InvoiceTotals } from "@haben/core";
 import { and, asc, eq, isNotNull, or } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { prepareCostCenterCodes, type CostCenterAssignment } from "../kostenstellen/index.ts";
 import { InvoiceError } from "./invoice-error.ts";
-import { invoiceTotalsById } from "./invoice-taxes.ts";
-import type { InvoiceLine } from "./invoices.ts";
+import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
+import type { Invoice, InvoiceLine } from "./invoices.ts";
 
 /** Die Buchung übernimmt feste Kennungen und die für die Festschreibung berechneten Nettobeträge. */
 export async function kostenstellenErloesPositionen(
@@ -35,23 +35,28 @@ export async function hatRechnungskostenstellen(tx: Tx, rechnungId: string): Pro
 /** Beim reinen Austausch wird das ursprüngliche Journal wiederhergestellt. Die Erlöszuordnung bleibt gleich. */
 export async function pruefeErsatzKostenstellen(
   tx: Tx,
-  originalId: string,
+  original: Invoice,
   positionen: readonly InvoiceRevenuePosition[] | undefined,
   summen: InvoiceTotals,
+  waehrung?: Erloeswaehrung,
 ): Promise<void> {
   const zeilen = schema.invoiceLines;
-  const original = await tx.select().from(zeilen).where(eq(zeilen.invoiceId, originalId)).orderBy(asc(zeilen.position));
-  const altePositionen = await kostenstellenErloesPositionen(tx, original);
+  const originalZeilen = await tx.select().from(zeilen).where(eq(zeilen.invoiceId, original.id)).orderBy(asc(zeilen.position));
+  const altePositionen = await kostenstellenErloesPositionen(tx, originalZeilen);
   if (!altePositionen && !positionen) return;
-  const originalSummen = (await invoiceTotalsById([originalId], tx)).get(originalId)!;
-  if (zugeordneteErloese(altePositionen, originalSummen) !== zugeordneteErloese(positionen, summen)) {
+  const originalSummen = (await invoiceTotalsById([original.id], tx)).get(original.id)!;
+  const altWaehrung =
+    original.currency !== "EUR" && original.exchangeRate
+      ? { kurs: original.exchangeRate, original: (await invoiceDocumentTotals(original.id, tx)).taxes }
+      : undefined;
+  if (zugeordneteErloese(altePositionen, originalSummen, altWaehrung) !== zugeordneteErloese(positionen, summen, waehrung)) {
     throw new InvoiceError("Die Erlöse je Kostenstelle müssen beim Rechnungsaustausch unverändert bleiben.");
   }
 }
 
-function zugeordneteErloese(positionen: readonly InvoiceRevenuePosition[] | undefined, summen: InvoiceTotals): string {
+function zugeordneteErloese(positionen: readonly InvoiceRevenuePosition[] | undefined, summen: InvoiceTotals, waehrung?: Erloeswaehrung): string {
   if (!positionen) return "[]";
-  const anteile = Array.from(invoiceRevenueShares(positionen, summen.taxes), ([satz, erloese]) =>
+  const anteile = Array.from(invoiceRevenueShares(positionen, summen.taxes, waehrung), ([satz, erloese]) =>
     erloese.flatMap(({ kost1, kost2, betrag }) => (kost1 || kost2 ? [JSON.stringify([satz, kost1 ?? null, kost2 ?? null, betrag])] : [])),
   );
   return JSON.stringify(anteile.flat().sort());

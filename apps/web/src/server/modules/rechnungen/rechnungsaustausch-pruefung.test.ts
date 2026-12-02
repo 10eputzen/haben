@@ -156,6 +156,35 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     ).toEqual([{ credit: 6_000, kost1: "PROJEKT", kost2: "001" }]);
   });
 
+  it("rechnet die Kostenstellen einer USD-Rechnung ohne zusätzlichen Euro-Rundungscent um (#313)", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const erste = await createCostCenter(actor, { dimension: "kost1", code: "A", name: "Projekt A" });
+    const zweite = await createCostCenter(actor, { dimension: "kost1", code: "B", name: "Projekt B" });
+    const eingabe = input("2026-10-05");
+    const position = eingabe.lines[0]!;
+    const draft = await invoices.createDraft(actor, {
+      ...eingabe,
+      currency: "USD",
+      exchangeRate: "2",
+      lines: [
+        { ...position, unitPrice: 6_001, kost1Id: erste },
+        { ...position, unitPrice: 4_001, kost1Id: zweite },
+      ],
+    });
+    const final = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    expect(final).toMatchObject({ currency: "USD", net: 5_001, tax: 950, gross: 5_951 });
+    const storno = await invoices.cancelInvoice(actor, final.id, "2026-10-12");
+    expect(
+      await sql`select e.date, l.debit, l.credit, l.kost1 from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_id in (${final.id}, ${storno.id}) and l.account = '8400' order by e.date, l.kost1`,
+    ).toEqual([
+      { date: "2026-10-05", debit: 0, credit: 3_001, kost1: "A" },
+      { date: "2026-10-05", debit: 0, credit: 2_000, kost1: "B" },
+      { date: "2026-10-12", debit: 3_001, credit: 0, kost1: "A" },
+      { date: "2026-10-12", debit: 2_000, credit: 0, kost1: "B" },
+    ]);
+  });
+
   it("behält den Bezug bei normalen Änderungen und entfernt ihn bei ausdrücklichem Abwählen", async () => {
     const source = await original();
     const draft = await invoices.createDraft(actor, input("2026-12-15", { replacesInvoiceId: source.id }));

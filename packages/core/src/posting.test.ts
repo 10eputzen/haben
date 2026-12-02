@@ -162,6 +162,14 @@ describe("invoicePosting", () => {
     expect(balanced(lines)).toBe(true);
   });
 
+  it("verteilt den Euro-Rundungsrest einer negativen Fremdwährungskorrektur ohne positiven Erlös (#313)", () => {
+    const positionen = ["A", "B", "C", "D", "E"].map((kost1) => ({ taxRate: 0, net: -1, kost1 }));
+    const totals = { net: -1, tax: 0, gross: -1, taxes: [{ rate: 0, base: -1, tax: 0 }] };
+    const lines = invoicePosting(totals, "SKR03", "soll", "regulaer", false, positionen, { kurs: "3", original: [{ rate: 0, base: -5, tax: 0 }] });
+    expect(lines.filter(({ kost1 }) => kost1)).toMatchObject([{ debit: 1, credit: 0 }]);
+    expect(balanced(lines)).toBe(true);
+  });
+
   it.each([2, 3])("ein Gesamtrabatt von %i Cent überkorrigiert keine der fünf Ein-Cent-Kostenstellen (#313)", (rabatt) => {
     const buchung = (vorzeichen: 1 | -1) => {
       const positionen = ["A", "B", "C", "D", "E"].map((kost1) => ({ quantity: 1000, unitPrice: vorzeichen, taxRate: 700, kost1, net: vorzeichen }));

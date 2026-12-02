@@ -1,7 +1,7 @@
 import type { BasisPoints, Cents } from "./money.ts";
 import type { InvoiceTotals, TaxRate } from "./invoice.ts";
-import { invoiceRevenueShares, verteileErloesabzug, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
-export { invoiceRevenueShares, verteileErloesabzug, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
+import { invoiceRevenueShares, verteileErloesabzug, type Erloeswaehrung, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
+export { invoiceRevenueShares, verteileErloesabzug, type Erloeswaehrung, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
 import type { TaxTreatment } from "./treatment.ts";
 import { anlagenverkaufKonto } from "./anlagenverkauf.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";
@@ -151,10 +151,11 @@ export function invoicePosting(
   treatment: TaxTreatment = "regulaer",
   assetDisposal = false,
   positionen?: readonly InvoiceRevenuePosition[],
+  waehrung?: Erloeswaehrung,
 ): PostingLine[] {
   const accounts = ACCOUNTS[kontenrahmen];
   const lines: PostingLine[] = [side(accounts.forderungen, totals.gross, true, null)];
-  const kostenstellen = positionen?.some(({ kost1, kost2 }) => kost1 || kost2) ? invoiceRevenueShares(positionen, totals.taxes) : undefined;
+  const kostenstellen = positionen?.some(({ kost1, kost2 }) => kost1 || kost2) ? invoiceRevenueShares(positionen, totals.taxes, waehrung) : undefined;
   for (const [index, { rate, base, tax }] of totals.taxes.entries()) {
     const code = revenueTaxCode(rate, treatment);
     const revenue = revenueAccount(kontenrahmen, treatment, rate, assetDisposal);

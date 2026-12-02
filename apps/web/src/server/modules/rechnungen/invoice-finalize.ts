@@ -20,7 +20,7 @@ import { correctionRecalculation, storeCorrectionRecalculation } from "./korrekt
 import { InvoiceError } from "./invoice-error.ts";
 import { loadReplacement, normalReplacementId, replacementPerformanceDate, replacementProblem } from "./invoice-replacement.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
-import { hatRechnungskostenstellen, kostenstellenErloesPositionen, pruefeErsatzKostenstellen } from "./rechnungs-kostenstellen.ts";
+import { kostenstellenErloesPositionen, pruefeErsatzKostenstellen } from "./rechnungs-kostenstellen.ts";
 import { exemptRule, invoiceVatDate } from "./invoice-tax.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
 import { getInvoice, type Invoice, type InvoiceLine } from "./invoices.ts";
@@ -217,9 +217,9 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const quoteIds = await lockQuotes(tx, await quotesTouching(tx, [id, peek?.correctsId]));
   let invoice = await lockDraft(tx, id);
   await assertQuotesLocked(tx, quoteIds, [id, invoice.correctsId]);
-  if (invoice.currency !== "EUR" && (await hatRechnungskostenstellen(tx, id))) {
-    throw new InvoiceError("Die Zuordnung von Kostenstellen zu Fremdwährungsrechnungen wird noch nicht unterstützt.");
-  }
+  const lines = await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, id)).orderBy(asc(schema.invoiceLines.position));
+  // Die Kursübernahme schreibt Steuerzeilen. Ihre Audit-Sperre folgt erst nach den Kostenstellen-Sperren.
+  if (invoice.currency !== "EUR" && !invoice.correctsId && !invoice.replacesInvoiceId) await kostenstellenErloesPositionen(tx, lines);
   // Inzwischen veröffentlichten Kurs übernehmen, bevor geprüft wird
   if (await applyRateToDraft(tx, invoice)) invoice = await lockDraft(tx, id);
   // Nur bereits festgeschriebene Altabschläge behalten ihr Verfahren; offene Altentwürfe erhalten die neue Vorgabe.
@@ -228,7 +228,6 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const issues = await finalizeIssues(id, tx);
   if (issues.length > 0) throw new InvoiceError(`Noch nicht bereit: ${issues.join(", ")}.`);
   const company = await openBooks(tx);
-  const lines = await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, id)).orderBy(asc(schema.invoiceLines.position));
   const [contact] = await tx.select().from(schema.contacts).where(eq(schema.contacts.id, invoice.contactId!));
 
   const { corrects, replacement, prepared } = await prepareReferences(tx, invoice, lines, company);
@@ -257,7 +256,11 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const counter = await peekNumber(tx, "rechnung", circle, numberContactId);
   const number = await documentNumber(tx, "rechnung", company.invoiceNumberFormat, invoice.issueDate, counter, buyer.kundennummer);
   const totals = recalculated?.totals ?? (await invoiceTotalsById([id], tx)).get(id)!;
-  if (replacement) await pruefeErsatzKostenstellen(tx, replacement.id, erloesPositionen, totals);
+  const waehrung =
+    erloesPositionen && invoice.currency !== "EUR" && invoice.exchangeRate
+      ? { kurs: invoice.exchangeRate, original: (recalculated?.documentTotals ?? (await invoiceDocumentTotals(id, tx))).taxes }
+      : undefined;
+  if (replacement) await pruefeErsatzKostenstellen(tx, replacement, erloesPositionen, totals, waehrung);
   await pruefeUmsatzgrenze(tx, invoice, totals.net, company.foundedOn, umsatzStand, bestaetigt);
   const { doc, rendered, nachweis } = await renderFinal(tx, invoice, lines, recalculated, totals, {
     seller,
@@ -306,7 +309,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
       .returning(),
   );
 
-  await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${buyer.name}`, erloesPositionen);
+  await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${buyer.name}`, erloesPositionen, waehrung);
   // Festgeschrieben bzw. storniert: welche Rechnung das Angebot abrechnet, kann sich damit ändern
   await syncQuoteBilling(tx, quoteIds);
 

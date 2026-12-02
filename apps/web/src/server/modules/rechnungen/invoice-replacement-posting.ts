@@ -3,6 +3,7 @@ import {
   istAnlagenabgangKonto,
   istRechnungsErloesKonto,
   legacyCorrectionPosting,
+  type Erloeswaehrung,
   type InvoiceRevenuePosition,
   type InvoiceTotals,
   type Kontenrahmen,
@@ -61,6 +62,7 @@ export async function postInvoice(
   corrects: Invoice | undefined,
   description: string,
   positionen?: readonly InvoiceRevenuePosition[],
+  waehrung?: Erloeswaehrung,
 ): Promise<void> {
   const replacedId = normalReplacementId(invoice);
   if (replacedId) return restorePaperCancellation(tx, company, invoice.id, replacedId, description);
@@ -79,7 +81,7 @@ export async function postInvoice(
             // Übernommene Erlöse stehen in den alten Büchern; auch spätere Korrektur-Stornos folgen deren Ursprung.
             lines: altUebernahme
               ? legacyCorrectionPosting(totals, company.kontenrahmen, versteuerung)
-              : invoicePosting(totals, company.kontenrahmen, versteuerung, invoice.taxTreatment, assetDisposal, positionen),
+              : invoicePosting(totals, company.kontenrahmen, versteuerung, invoice.taxTreatment, assetDisposal, positionen, waehrung),
           },
         ];
   if (positionen && bookings.length === 0) {
