@@ -569,9 +569,11 @@ html:has(.combobox-popup:popover-open) { scroll-padding-block: 0; }
    bleibt es bei der Tönung, sonst gäbe es zwei Markierungen; der Ring erreicht 3 : 1 (theme-kontrast.test.ts) */
 .combobox-option.active { background: var(--accent-tint); }
 .option-list-keyboard .combobox-option.active { outline: 2px solid var(--accent); outline-offset: -2px; }
-/* Combobox nach einem Klick ins Feld, noch ohne Taste: Der aktive Treffer ist der gewählte Wert (fett), Enter ändert nichts.
-   Getönt ist dann nur, was die Maus überfährt; sonst sähen zwei Zeilen gleich aus. Ab der ersten Taste Tönung und Ring */
-.combobox .combobox-popup:not(.option-list-keyboard) .combobox-option.active:not(:hover) { background: transparent; }
+/* Combobox und Auswahl ohne Tastatur: Ist der aktive Eintrag der gewählte Wert (fett, in der Auswahl mit Haken), ändert
+   Enter nichts, und getönt ist nur, was die Maus überfährt; sonst sähen nach dem Öffnen per Klick zwei Zeilen gleich aus.
+   Jeder andere aktive Eintrag bleibt getönt, auch wenn die Maus die Liste verlässt: Enter und in der Auswahl Tab
+   übernähmen ihn, wenn er wählbar ist. Per Tastatur Tönung und Ring */
+:is(.combobox, .select) .combobox-popup:not(.option-list-keyboard) .combobox-option.active.selected:not(:hover) { background: transparent; }
 .combobox-option.selected[role="option"], .combobox-option.selected .option-list-name { font-weight: 600; }
 .combobox-meta { font-size: 12px; font-weight: 400; color: var(--muted); }
 /* Das Gesuchte im Namen (ContactCombobox): fett und unterstrichen statt farbig hinterlegt, damit es neben der aktiven Zeile und in beiden Themes lesbar bleibt */

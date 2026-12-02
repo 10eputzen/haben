@@ -344,9 +344,51 @@ test("Auswahl Umsatzsteuer: Fokusring am aktiven Eintrag nur per Tastatur, mit d
   await field.press("ArrowDown");
   expect(await ring()).toBe("solid 2px -2px none");
   await field.press("Escape");
-  // Mit der Maus geöffnet: nur die Tönung
+  // Mit der Maus geöffnet: kein Ring
   await field.click();
   expect(await ring()).toMatch(/^none \S+ \S+ none$/);
+  await field.press("Escape");
+});
+
+test("Auswahl Umsatzsteuer: Nach dem Öffnen per Klick ist der gewählte Eintrag ungetönt, ab der ersten Taste getönt mit Ring", async () => {
+  await newDraft(editors[0]);
+  const field = page.getByRole("combobox", { name: "Umsatzsteuer", exact: true });
+  const optionList = page.getByRole("listbox", { name: "Umsatzsteuer Einträge", exact: true });
+  const look = async (row?: Locator) =>
+    (row ?? page.locator(`[id="${await field.getAttribute("aria-activedescendant")}"]`)).evaluate((el) => {
+      const style = getComputedStyle(el.closest(".combobox-option")!);
+      return { background: style.backgroundColor, outline: style.outlineStyle };
+    });
+  const untinted = "rgba(0, 0, 0, 0)";
+  // Per Klick geöffnet steht die Liste beim gewählten Eintrag: Haken und Fettdruck zeigen ihn, keine Tönung wie in der Combobox
+  await field.click();
+  await expect(optionList).toBeVisible();
+  const selectedRow = optionList.locator(".combobox-option.selected");
+  await expect(selectedRow).toHaveClass(/\bactive\b/);
+  expect(await look(selectedRow)).toEqual({ background: untinted, outline: "none" });
+  // Die erste Taste tönt den aktiven Eintrag und gibt ihm den Fokusring
+  await field.press("ArrowDown");
+  const keyboard = await look();
+  expect(keyboard.background).not.toBe(untinted);
+  expect(keyboard.outline).toBe("solid");
+  // Bewegt sich danach die Maus neben den Zeilen, endet der Ring, die Tönung bleibt: Enter übernähme die Zeile
+  const box = (await field.boundingBox())!;
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await page.mouse.move(box.x + 30, box.y + box.height / 2);
+  expect((await look()).background).not.toBe(untinted);
+  // Die Fläche beim Überfahren bleibt, und der überfahrene Eintrag bleibt getönt, wenn die Maus die Liste verlässt:
+  // Enter und Tab übernähmen ihn
+  const hovered = optionList.locator(".combobox-option").filter({ hasText: TAX_TREATMENTS.steuerfrei.label });
+  await hovered.hover();
+  expect((await look(hovered)).background).not.toBe(untinted);
+  await page.mouse.move(box.x + 10, box.y + box.height / 2);
+  await expect(hovered).toHaveClass(/\bactive\b/);
+  expect((await look(hovered)).background).not.toBe(untinted);
+  await field.press("Escape");
+  // Per Tastatur geöffnet: getönt wie bisher
+  await field.press("ArrowDown");
+  await expect(optionList).toBeVisible();
+  expect((await look()).background).not.toBe(untinted);
   await field.press("Escape");
 });
 
