@@ -163,6 +163,8 @@ Die Gruppe **Aktionen** ([Suchen](docs/suche.md#aktionen), `lib/aktionen.ts`) st
 
 Die Kennzahlenreihe zeigt nur Zahlen, unter dem Wert klein eine Zeile Auskunft. Bei den Quoten der BWA (`BwaKennzahlen.tsx`) sagt sie, was durch was geteilt ist; mit Vergleich steht darüber der Wert im Vergleichszeitraum.
 
+Auf Auswertungen steht das Ergebnis in einem Satz über der Reihe (`.ergebnis-satz`). Einnahmen und Ausgaben stehen netto, die Gewinn-Karte nennt die Bruttosummen, aus denen sie sich ergibt; brutto steht nicht gleichrangig daneben.
+
 Auf der Übersicht steht „Zu erledigen“ vor der Reihe: Fristen der nächsten zwei Wochen zuerst (auch überfällige), die früheste vorn; eine überfällige Frist der Seite Fristen steht mit ihrem Titel und führt zu ihrer Seite, mehrere sind ein Eintrag „n Fristen überfällig“ mit der ältesten und Link auf `/fristen`, dann Warnung vor Hinweis vor Anstehendem; offen stehen die drei dringendsten, der Rest zugeklappt unter „Weitere (n)“. Die Reihe entfällt, solange keine Zahlen da sind (`ohneKennzahlen`). Fehlt „Letzte Voranmeldungen“, nimmt „Letzte Rechnungen“ die ganze Breite (`.uebersicht-listen`).
 
 ### Status

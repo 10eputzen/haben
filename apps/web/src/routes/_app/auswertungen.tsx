@@ -11,6 +11,7 @@ import { ERSTES_JAHR, LETZTES_JAHR } from "../../lib/jahre.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { StandHinweis, StandSchalter } from "../../components/StandSchalter.tsx";
 import { AdvanceOpenTables, OpenTable } from "./-auswertungen-offen.tsx";
+import { ergebnisSatz } from "./-auswertungen-satz.ts";
 import { EuerCard, MonthlyChart } from "./-auswertungen-teile.tsx";
 
 export const Route = createFileRoute("/_app/auswertungen")({
@@ -82,27 +83,46 @@ function ReportsPage() {
 
       {stichtag && <StandHinweis year={year} />}
 
+      <p className="ergebnis-satz">
+        {ergebnisSatz({
+          jahr: year,
+          aktuellesJahr: heute,
+          gewinn: euer.gewinn,
+          totalEinnahmen: euer.totalEinnahmen,
+          totalAusgaben: euer.totalAusgaben,
+          gesellschaft,
+        })}
+      </p>
+
       <div className="grid-4">
         <div className="card">
           <div className="kpi-label">Einnahmen {year} (netto)</div>
           <div className="kpi-value">{formatEuro(netIn)}</div>
-          <div className="small muted">brutto mit USt {formatEuro(euer.totalEinnahmen)}</div>
+          <div className="small muted">ohne Umsatzsteuer</div>
         </div>
         <div className="card">
           <div className="kpi-label">Ausgaben {year} (netto)</div>
           <div className="kpi-value">{formatEuro(netOut)}</div>
-          <div className="small muted">brutto mit Vorsteuer und USt {formatEuro(euer.totalAusgaben)}</div>
+          <div className="small muted">ohne Vorsteuer und Umsatzsteuer</div>
         </div>
+        {/* Der Gewinn rechnet brutto, die Karten daneben zeigen netto: Die Zeile unter dem Gewinn nennt die Summen, aus denen er sich ergibt */}
         <div className="card">
           <div className="kpi-label">
-            {gesellschaft ? (euer.gewinn >= 0 ? "Überschuss nach Zahlung" : "Fehlbetrag nach Zahlung") : euer.gewinn >= 0 ? "Gewinn" : "Verlust"} {year}
+            {gesellschaft ? (euer.gewinn >= 0 ? "Überschuss" : "Fehlbetrag") : euer.gewinn >= 0 ? "Gewinn" : "Verlust"} {year}
           </div>
           <div className="kpi-value">{formatEuro(euer.gewinn)}</div>
           <div className="small muted">
             {gesellschaft ? (
-              <>Einnahmen minus Ausgaben; den Gewinn zeigt der {inhaber ? <Link to="/abschluss">Jahresabschluss</Link> : "Jahresabschluss"}</>
+              <>
+                Brutto: <span className="amount">{formatEuro(euer.totalEinnahmen)}</span> Einnahmen minus{" "}
+                <span className="amount">{formatEuro(euer.totalAusgaben)}</span> Ausgaben; den Gewinn zeigt der{" "}
+                {inhaber ? <Link to="/abschluss">Jahresabschluss</Link> : "Jahresabschluss"}
+              </>
             ) : (
-              "Einnahmen minus Ausgaben mit Umsatzsteuer (EÜR)"
+              <>
+                Brutto: <span className="amount">{formatEuro(euer.totalEinnahmen)}</span> Einnahmen minus{" "}
+                <span className="amount">{formatEuro(euer.totalAusgaben)}</span> Ausgaben (EÜR)
+              </>
             )}
           </div>
         </div>

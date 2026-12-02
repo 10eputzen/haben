@@ -32,6 +32,8 @@
 .tt-out { background: var(--series-out); }
 
 .chart-table summary { cursor: pointer; font-size: 13px; color: var(--link); min-height: 32px; display: flex; align-items: center; }
+/* Leitsatz der Seite (#1253): größer als der Fließtext, reiner Text ohne hervorgehobenen Betrag */
+.ergebnis-satz { margin: 0; max-width: 760px; font-size: 18px; font-weight: 500; line-height: 24px; color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .report-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .report-table th, .report-table td { text-align: left; font-weight: 400; padding: 10px 8px; border-top: 1px solid var(--line-soft); vertical-align: baseline; }
