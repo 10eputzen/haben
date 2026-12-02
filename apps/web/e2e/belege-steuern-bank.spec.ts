@@ -913,6 +913,8 @@ test("Steuerfreie Erlöse mit Befreiungsvorschrift und Leistungsdatum direkt buc
   const hilfsumsatz = panel.getByLabel("Hilfsumsatz (§ 19 Abs. 2 UStG)", { exact: true });
   await expect(hilfsumsatz).toBeFocused();
   await expect(hilfsumsatz).toHaveAttribute("aria-invalid", "true");
+  await hilfsumsatz.click();
+  await panel.getByRole("option", { name: "Nein", exact: true }).click();
   await befreien.fill("14");
   const vorschlag = panel.getByRole("table", { name: "Buchungsvorschlag" });
   await expect(vorschlag.getByRole("row")).toHaveCount(2);

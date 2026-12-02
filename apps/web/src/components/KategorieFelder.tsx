@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Field } from "./Field.tsx";
 import { CategoryCombobox } from "./CategoryCombobox.tsx";
 import { gruppeVon, kategorieRang } from "./KategorieGruppen.ts";
+import { Select } from "./Select.tsx";
 
 /** Steuerangaben eines direkt gebuchten Bankumsatzes, bei § 4 mit Leistungstag */
 export interface KategorieWahl extends KategorieAngabe {
@@ -174,16 +175,16 @@ function SteuerfreieEinnahmeFelder({
         {brauchtHilfsumsatz && (
           <Field label="Hilfsumsatz (§ 19 Abs. 2 UStG)" error={hilfsumsatzFehler}>
             {(control) => (
-              <select
+              <Select
                 {...control}
-                value={value.ancillary == null ? "" : value.ancillary ? "ja" : "nein"}
+                value={value.ancillary == null ? null : value.ancillary ? "ja" : "nein"}
                 required
-                onChange={(event) => onChange({ ...value, ancillary: event.target.value ? event.target.value === "ja" : null })}
-              >
-                <option value="">Bitte wählen</option>
-                <option value="nein">Nein</option>
-                <option value="ja">Ja</option>
-              </select>
+                onChange={(angabe) => onChange({ ...value, ancillary: angabe === "ja" })}
+                options={[
+                  { value: "nein", label: "Nein" },
+                  { value: "ja", label: "Ja" },
+                ]}
+              />
             )}
           </Field>
         )}
