@@ -18,6 +18,11 @@ const connection = schema.papierkramConnection;
 
 export const latestPapierkramImport = () => latestImportFor(SOURCE);
 
+export async function papierkramMigration() {
+  const [papierkramConnection, papierkramImport] = await Promise.all([papierkramConnectionStatus(), latestPapierkramImport()]);
+  return { papierkramConnection, papierkramImport };
+}
+
 export async function papierkramConnectionStatus() {
   const [stored] = await db.select({ domain: connection.domain, createdAt: connection.createdAt }).from(connection).where(eq(connection.id, 1));
   return stored ?? null;

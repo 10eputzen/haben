@@ -53,7 +53,7 @@ import {
   fastbillUsage,
   latestFastbillImport,
 } from "../modules/archiv/index.ts";
-import { latestMocoImport, mocoConnectionStatus } from "../modules/archiv/index.ts";
+import { latestMocoImport, mocoConnectionStatus, papierkramMigration } from "../modules/archiv/index.ts";
 import { bbSummary, latestBuchhaltungsbutlerImport, MAX_BB_EXPORT_SIZE, previewBbExport, startBuchhaltungsbutlerImport } from "../modules/archiv/index.ts";
 import { latestSevdeskExportImport, openingBalanceOverview } from "../modules/archiv/index.ts";
 import { latestWisoImport, MAX_WISO_CSV_SIZE, previewWisoCsv, startWisoImport, wisoSummary } from "../modules/archiv/index.ts";
@@ -90,6 +90,7 @@ export const getMigration = createServerFn({ method: "GET" })
       openingBalances,
       mocoConnection,
       mocoImport,
+      papierkram,
     ] = await Promise.all([
       connectionStatus(),
       reconciliation(),
@@ -111,6 +112,7 @@ export const getMigration = createServerFn({ method: "GET" })
       openingBalanceOverview(data.stichtag),
       mocoConnectionStatus(),
       latestMocoImport(),
+      papierkramMigration(),
     ]);
     return {
       connection,
@@ -126,6 +128,7 @@ export const getMigration = createServerFn({ method: "GET" })
       fastbillDatevYears: fastbillDatev,
       mocoConnection,
       mocoImport,
+      ...papierkram,
       bbImport,
       wisoImport,
       accountableImport,

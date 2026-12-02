@@ -15,6 +15,7 @@ import {
 } from "../../server/functions/archive.ts";
 import { startFastbillImport } from "../../server/functions/fastbill.ts";
 import { startMocoImport } from "../../server/functions/moco.ts";
+import { startPapierkramImport } from "../../server/functions/papierkram.ts";
 import { getImportStatus } from "../../server/functions/umzug-status.ts";
 import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { Icon } from "../Icon.tsx";
@@ -32,12 +33,17 @@ const PHASES = { kontakte: "Kontakte", liste: "Belegliste", belege: "Belege und 
 export function ImportCard({ source, connected, initial }: { source: ConnectedSource | "accountable"; connected: boolean; initial: ImportRow | null }) {
   const router = useRouter();
   const config = SOURCES[source];
-  const startLexoffice = useServerFn(startLexofficeImport);
-  const startSevdesk = useServerFn(startSevdeskImport);
-  const startFastbill = useServerFn(startFastbillImport);
-  const startMoco = useServerFn(startMocoImport);
+  const startImport = useServerFn(
+    {
+      lexoffice: startLexofficeImport,
+      sevdesk: startSevdeskImport,
+      fastbill: startFastbillImport,
+      moco: startMocoImport,
+      papierkram: startPapierkramImport,
+      accountable: startAccountableImport,
+    }[source],
+  );
   const uploadAccountable = useServerFn(uploadAccountableExport);
-  const startAccountable = useServerFn(startAccountableImport);
   const cancelAccountable = useServerFn(cancelAccountableImport);
   const pollStatus = useServerFn(getImportStatus);
   const pollAccountable = useServerFn(getAccountableStatus);
@@ -68,17 +74,10 @@ export function ImportCard({ source, connected, initial }: { source: ConnectedSo
 
   const onStart = () =>
     action.run(async () => {
-      const started =
-        source === "sevdesk"
-          ? await startSevdesk()
-          : source === "fastbill"
-            ? await startFastbill()
-            : source === "moco"
-              ? await startMoco()
-              : source === "accountable"
-                ? await startAccountable()
-                : await startLexoffice();
-      setRun(await poll(started.id));
+      const started = await startImport();
+      const next = await poll(started.id);
+      setRun(next);
+      if (next && next.status !== "laeuft") await router.invalidate();
     });
 
   /** Accountable hat keine API: Der Export wird hier hochgeladen, danach läuft der Abruf wie bei den anderen */
@@ -92,7 +91,7 @@ export function ImportCard({ source, connected, initial }: { source: ConnectedSo
         const form = new FormData();
         form.append("files", file);
         await uploadAccountable({ data: form });
-        const { id } = await startAccountable();
+        const { id } = await startImport();
         const next = await poll(id);
         setRun(next);
         if (next && next.status !== "laeuft") await router.invalidate();
@@ -210,6 +209,18 @@ function ImportProgress({
           <strong>{progress.files}</strong>
         </div>
         {source === "sevdesk" && progress.sevdeskFiles && <SevdeskFileFacts files={progress.sevdeskFiles} />}
+        {progress.papierkramEstimates && (
+          <div>
+            <span className="small muted">Angebote im Archiv</span>
+            <strong>{progress.papierkramEstimates.imported + progress.papierkramEstimates.known}</strong>
+          </div>
+        )}
+        {progress.papierkramBank && (
+          <div>
+            <span className="small muted">Bankumsätze im Archiv</span>
+            <strong>{progress.papierkramBank.imported + progress.papierkramBank.known}</strong>
+          </div>
+        )}
         {(progress.recurring ?? 0) > 0 && (
           <div>
             <span className="small muted">Dauerbelege angehalten</span>

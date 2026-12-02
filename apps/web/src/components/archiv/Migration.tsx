@@ -18,6 +18,7 @@ function startSource(data: MigrationData): Source {
   if (data.sevdeskConnection || data.sevdeskImport || data.sevdeskExportImport) return "sevdesk";
   if (data.fastbillConnection || data.fastbillImport) return "fastbill";
   if (data.mocoConnection || data.mocoImport) return "moco";
+  if (data.papierkramConnection || data.papierkramImport) return "papierkram";
   if (data.accountableImport) return "accountable";
   if (data.bbImport) return "buchhaltungsbutler";
   if (data.wisoImport) return "wiso";
@@ -47,8 +48,9 @@ export function Migration({ data }: { data: MigrationData }) {
         </p>
       )}
       <div className="banner banner-info" role="note">
-        Haben übernimmt alle Jahre aus {config.product}, damit du nach der Kündigung jede Frage des Finanzamts aus Haben beantworten kannst. Kündige erst, wenn
-        der Abgleich unten für jedes Jahr aufgeht. Alles, was hier landet, ist danach unveränderlich.
+        {source === "papierkram"
+          ? "Sichere deine Daten aus Papierkram und prüfe sie anhand der Originalunterlagen. Bankumsätze landen im Archiv. Offene Posten und fehlende Dateien prüfst du vor dem Umstieg."
+          : `Haben übernimmt alle Jahre aus ${config.product}, damit du nach der Kündigung jede Frage des Finanzamts aus Haben beantworten kannst. Kündige erst, wenn der Abgleich unten für jedes Jahr aufgeht. Alles, was hier landet, ist danach unveränderlich.`}
       </div>
       <Optionsfelder
         label="Bisherige Buchhaltung"
@@ -67,6 +69,7 @@ export function Migration({ data }: { data: MigrationData }) {
             data.sevdeskExportImport ||
             data.fastbillImport ||
             data.mocoImport ||
+            data.papierkramImport ||
             data.accountableImport ||
             data.bbImport ||
             data.wisoImport ||
@@ -102,10 +105,12 @@ export function Migration({ data }: { data: MigrationData }) {
               Noch nichts übernommen. Der Abgleich erscheint, sobald die ersten Daten aus Schritt 2 oder {assets ? 5 : 4} da sind.
             </p>
           ) : (
-            <div className={ready ? "banner banner-ok" : "banner banner-info"} role="status">
-              {ready
-                ? `Alle Prüfungen sind erfüllt. Vergleiche noch die Summen und die Umsatzsteuer je Monat mit ${config.product}, dann kannst du kündigen.`
-                : "Noch nicht alles beisammen. Offene Punkte stehen bei den Jahren unten."}
+            <div className={ready && source !== "papierkram" ? "banner banner-ok" : "banner banner-info"} role="status">
+              {source === "papierkram"
+                ? "Vergleiche Anzahl, Beträge und Umsatzsteuer mit den Originalunterlagen. Prüfe auch fehlende Anhänge und Zahlungsstände."
+                : ready
+                  ? `Alle Prüfungen sind erfüllt. Vergleiche noch die Summen und die Umsatzsteuer je Monat mit ${config.product}, dann kannst du kündigen.`
+                  : "Noch nicht alles beisammen. Offene Punkte stehen bei den Jahren unten."}
             </div>
           )}
           {data.versteuerungHinweis && (
