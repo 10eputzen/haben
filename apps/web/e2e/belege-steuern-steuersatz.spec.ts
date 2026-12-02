@@ -313,6 +313,16 @@ test("Belegkopf: „Nächster“ bleibt oben rechts, auch mit „Vorschau“ im 
   expect(schmal!.y + schmal!.height).toBeLessThanOrEqual(speichern!.y);
   expect(schmal!.width).toBeLessThan(60);
   await expect(naechster).toHaveAttribute("title", "Nächster Beleg (J)");
+  // „…“ sitzt am Dateinamen; die Zeile darüber schneidet den Fokusring des Links „Belege“ nicht ab
+  await expect(kopf.locator(".eyebrow")).toHaveCSS("overflow", "visible");
+  // 721 bis 860 px: Bricht das Blättern unter einen langen Titel, steht es mittig
+  await page.setViewportSize({ width: 800, height: 900 });
+  await kopf.locator("h1").evaluate((h) => {
+    h.textContent = "Hetzner Online GmbH Rechenzentrum Falkenstein";
+  });
+  const gruppe = (await kopf.getByRole("group", { name: "Zwischen Belegen wechseln" }).boundingBox())!;
+  const breit = (await kopf.boundingBox())!;
+  expect(Math.abs(gruppe.x - breit.x - (breit.x + breit.width - gruppe.x - gruppe.width))).toBeLessThanOrEqual(2);
   await belegLoeschen(page);
   await gehe(page, "/belege");
   const erster = await page

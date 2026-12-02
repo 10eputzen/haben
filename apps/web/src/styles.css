@@ -1404,7 +1404,14 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 /* Kopf der Belegansicht: Titel links, rechts oben das Blättern, darunter die Aktionen. „Nächster“ steht so immer am
    rechten Rand, gleich wie lang der Lieferant heißt und ob die Vorschau angeheftet ist (#1975) */
 .beleg-head-title { min-width: 0; }
-.beleg-head .eyebrow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* „…“ nur am Dateinamen: overflow an der ganzen Zeile schnitte den Fokusring des Links „Belege“ ab */
+.beleg-head .eyebrow { display: flex; gap: 0.3em; white-space: nowrap; }
+.beleg-head-file { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Bricht das Blättern unter den Titel, steht es mittig; bis 720 px gilt das Raster weiter unten */
+@media (max-width: 860px) {
+  .beleg-head { align-items: flex-end; }
+  .beleg-head > .doc-nav { align-self: flex-end; margin-inline: auto; }
+}
 @media (min-width: 861px) {
   .beleg-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title nav" "title actions"; align-items: end; gap: 8px 24px; }
   .beleg-head > .beleg-head-title { grid-area: title; }

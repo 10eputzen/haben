@@ -43,7 +43,7 @@ export function BelegHead({
     <div className="page-head beleg-head">
       <div className="beleg-head-title">
         <div className="eyebrow">
-          <Link to="/belege">Belege</Link> › {doc.filename}
+          <Link to="/belege">Belege</Link> <span className="beleg-head-file">› {doc.filename}</span>
         </div>
         {/* Status neben dem Titel wie bei Rechnung und Angebot (DESIGN.md › Seitenkopf); am Handy bricht er darunter */}
         <div className="title-with-status">
