@@ -54,7 +54,7 @@ async function flaggedChain(tx: Tx, originalId: string): Promise<boolean> {
 }
 
 /** Vor dem ersten Audit-Schreibzugriff; Zahlungen und Schlussrechnung rechnen unter derselben Rechnungssperre. */
-async function lockAdvanceVat(tx: Tx, invoiceId: string): Promise<void> {
+export async function lockAdvanceVat(tx: Tx, invoiceId: string): Promise<void> {
   const originals = await affectedAdvances(tx, invoiceId);
   if (!originals.length) return;
   await tx

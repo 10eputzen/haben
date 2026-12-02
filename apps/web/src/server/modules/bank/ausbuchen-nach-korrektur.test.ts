@@ -1,3 +1,4 @@
+import { sql as query } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 import {
@@ -32,6 +33,107 @@ describe.skipIf(!testDatabaseUrl)("Ausbuchen nach einer Rechnungskorrektur (Post
     return r;
   }
   const ausgebucht = async (id: string) => (await gebuchteAnteile(u, id)).amount;
+
+  it("lässt Skonto ohne Kostenstelle, wenn die Korrektur keinem der Projekte zugeordnet ist (#313)", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const erste = await createCostCenter(actor, { dimension: "kost1", code: "A", name: "Projekt A" });
+    const zweite = await createCostCenter(actor, { dimension: "kost1", code: "B", name: "Projekt B" });
+    const r = await rechnung(u, [
+      { netto: 6_000, satz: 1900, kost1Id: erste },
+      { netto: 4_000, satz: 1900, kost1Id: zweite },
+    ]);
+    await korrektur(u, r.id, [{ netto: -5_000, satz: 1900 }], { datum: "2026-09-10" });
+
+    await u.bank.writeOff(actor, { kind: "skonto", invoiceId: r.id, date: "2026-10-15", amount: 595 });
+
+    expect(
+      await u.sql`select l.kost1, l.debit, l.credit from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_type = 'ausbuchung' and l.account = '8730'`,
+    ).toEqual([{ kost1: null, debit: 500, credit: 0 }]);
+    expect((await gebuchteAnteile(u, r.id)).shares.get(1900)).toEqual({ base: 500, tax: 95 });
+  });
+
+  it("liest die Skontobasis erst nach einer parallel aufgehobenen Erstattung (#313)", async () => {
+    const { withActor } = await import("../../db/actor.ts");
+    const { reverseAllocationIn } = await import("./allocation-reversal.ts");
+    const r = await rechnung(u, [{ netto: 10_000, satz: 1900 }]);
+    const k = await korrektur(u, r.id, [{ netto: -5_000, satz: 1900 }], { datum: "2026-09-10" });
+    const erstattung = await umsatz(u, -1_190, "2026-09-15");
+    await u.bank.allocate(actor, { kind: "invoice", invoiceId: k.id, transactionId: erstattung, amount: -1_190 });
+    const [allocation] = await u.sql<{ id: string }[]>`select id from allocations where transaction_id = ${erstattung}`;
+    const eingang = await umsatz(u, 5_355, "2026-09-23");
+    let buchen: Promise<void> | undefined;
+    try {
+      await withActor(actor, async (tx) => {
+        const [backend] = await tx.execute<{ pid: number }>(query`select pg_backend_pid() as pid`);
+        await reverseAllocationIn(tx, allocation!.id, "2026-09-22");
+        buchen = u.bank.allocateWithRest(actor, {
+          transactionId: eingang,
+          target: { kind: "invoice", invoiceId: r.id },
+          rest: "skonto",
+          korrekturen: [k.id],
+        });
+        void buchen.catch(() => {});
+        await expect
+          .poll(
+            async () => {
+              const [wartet] = await u.sql<{ blockiert: boolean }[]>`select exists (
+            select 1 from pg_stat_activity where ${backend!.pid}::int = any(pg_blocking_pids(pid))
+          ) as blockiert`;
+              return wartet?.blockiert;
+            },
+            { timeout: 5_000 },
+          )
+          .toBe(true);
+      });
+      await buchen;
+    } finally {
+      await buchen?.catch(() => {});
+    }
+
+    expect(await gebuchteAnteile(u, r.id)).toMatchObject({ amount: 595 });
+    expect((await gebuchteAnteile(u, r.id)).shares.get(1900)).toEqual({ base: 500, tax: 95 });
+    expect((await u.bank.ausbuchbarerRest(k.id)).offen).toBe(0);
+  }, 20_000);
+
+  it("sperrt bei einer Verrechnung erst das steuerliche Original und dann Ersatzrechnung und Korrektur (#313)", async () => {
+    const original = await rechnung(u, [{ netto: 10_000, satz: 1900 }]);
+    await u.invoices.cancelInvoice(actor, original.id, "2026-09-03");
+    const draft = await u.invoices.copyInvoice(actor, original.id, "2026-09-04", { replacement: true });
+    const ersatz = await u.invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    const k = await korrektur(u, ersatz.id, [{ netto: -5_000, satz: 1900 }], { datum: "2026-09-10" });
+    let verrechnung: ReturnType<typeof u.invoices.settleInvoices> | undefined;
+    try {
+      await u.sql.begin(async (tx) => {
+        await tx`select id from invoices where id = ${original.id} for update`;
+        const [backend] = await tx<{ pid: number }[]>`select pg_backend_pid() as pid`;
+        verrechnung = u.invoices.settleInvoices(actor, {
+          invoiceId: ersatz.id,
+          counterInvoiceId: k.id,
+          amount: 2_380,
+          date: "2026-09-15",
+          note: "Projektminderung",
+        });
+        void verrechnung.catch(() => {});
+        await expect
+          .poll(
+            async () => {
+              const [wartet] = await tx<{ blockiert: boolean }[]>`select exists (
+            select 1 from pg_stat_activity where ${backend!.pid}::int = any(pg_blocking_pids(pid))
+          ) as blockiert`;
+              return wartet?.blockiert;
+            },
+            { timeout: 5_000 },
+          )
+          .toBe(true);
+        const frei = await tx`select id from invoices where id in (${ersatz.id}, ${k.id}) for update nowait`;
+        expect(frei).toHaveLength(2);
+      });
+      await expect(verrechnung).resolves.toMatchObject({ amount: 2_380 });
+    } finally {
+      await verrechnung?.catch(() => {});
+    }
+  }, 20_000);
 
   it.each([
     { verrechnet: 0, erstattet: 0, skonto: 595, projektA: 100, steuer: 95 },

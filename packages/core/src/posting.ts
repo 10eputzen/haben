@@ -309,7 +309,9 @@ export function invoiceWriteOffPosting(
     const code = revenueTaxCode(rate, treatment);
     if (base !== 0) {
       const grundlagen = kostenstellen?.get(code);
-      if (grundlagen?.some(({ kost1, kost2 }) => kost1 || kost2) && grundlagen.reduce((sum, { betrag }) => sum + betrag, 0) !== 0) {
+      // Nach einer nicht zugeordneten Korrektur können die Restgewichte gegenläufig sein.
+      // Der Abzug bleibt dann ohne Kostenstelle, statt dort einen umgekehrten Abzug zu erzeugen.
+      if (grundlagen?.some(({ kost1, kost2, betrag }) => (kost1 || kost2) && betrag !== 0) && grundlagen.every(({ betrag }) => betrag * base >= 0)) {
         const abzug = verteileErloesabzug(
           base,
           grundlagen.map(({ betrag }) => betrag),

@@ -8,7 +8,7 @@ import { UserError } from "../../errors.ts";
 import { today } from "../../today.ts";
 import { openBooks, post, reverseLinesIn } from "../buchhaltung/index.ts";
 import { listInvoices } from "./invoices.ts";
-import { withAdvanceVatChange } from "./advance-vat.ts";
+import { lockAdvanceVat, withAdvanceVatChange } from "./advance-vat.ts";
 
 /*
  * Verrechnung einer Ausgangsrechnung mit ihrer Kundenkorrektur ohne Zahlung (#877, zweite Stufe aus #274).
@@ -91,19 +91,20 @@ export async function settleInvoices(actor: string, input: InvoiceSettlementInpu
   const parsed = invoiceSettlementSchema.parse(input);
   if (parsed.invoiceId === parsed.counterInvoiceId) throw new InvoiceSettlementError("Eine Rechnung lässt sich nicht mit sich selbst verrechnen.");
   return withActor(actor, async (tx) => {
-    // Sperre wie beim Bankabgleich, beide Zeilen in fester Reihenfolge: Zwei gleichzeitige Verrechnungen könnten denselben
-    // Rest sonst zweimal verbrauchen, und zwei Aufrufe mit vertauschten Rollen blockierten sich gegenseitig.
-    const gesperrt = new Map<string, Awaited<ReturnType<typeof rechnung>>>();
-    for (const id of [parsed.invoiceId, parsed.counterInvoiceId].sort()) gesperrt.set(id, await rechnung(tx, id, true));
-    const a = gesperrt.get(parsed.invoiceId)!;
-    const b = gesperrt.get(parsed.counterInvoiceId)!;
+    const a = await rechnung(tx, parsed.invoiceId);
+    const b = await rechnung(tx, parsed.counterInvoiceId);
     // Reihenfolge unabhängig davon, von welcher Seite aus verrechnet wird
-    const [ziel, korrektur] = a.kind === "korrektur" ? [b, a] : [a, b];
-    if (ziel.kind !== "rechnung" || korrektur.kind !== "korrektur" || korrektur.correctsId !== ziel.id) {
+    const [zielBezug, korrekturBezug] = a.kind === "korrektur" ? [b, a] : [a, b];
+    if (zielBezug.kind !== "rechnung" || korrekturBezug.kind !== "korrektur" || korrekturBezug.correctsId !== zielBezug.id) {
       throw new InvoiceSettlementError(
         "Verrechnet werden eine Ausgangsrechnung und ihre eigene Kundenkorrektur; eine Korrektur einer anderen Rechnung oder ein zweiter Beleg gehört nicht dazu.",
       );
     }
+    // Bei Ersatzrechnungen kann das steuerliche Original vor beiden Belegen liegen.
+    await lockAdvanceVat(tx, korrekturBezug.id);
+    // Wie beim Bankabgleich zuerst die Rechnung sperren und dann die Korrektur.
+    const ziel = await rechnung(tx, zielBezug.id, true);
+    const korrektur = await rechnung(tx, korrekturBezug.id, true);
     for (const r of [ziel, korrektur]) {
       if (r.status !== "final") {
         throw new InvoiceSettlementError(
@@ -217,10 +218,19 @@ export async function reverseInvoiceSettlement(actor: string, id: string, date: 
   const parsed = invoiceSettlementReversalSchema.parse({ id, date, note });
   return withActor(actor, async (tx) => {
     const [gefunden] = await tx
-      .select({ settlementId: schema.invoiceSettlements.settlementId })
+      .select({
+        settlementId: schema.invoiceSettlements.settlementId,
+        invoiceId: schema.invoiceSettlements.invoiceId,
+        counterInvoiceId: schema.invoiceSettlements.counterInvoiceId,
+        amount: schema.invoiceSettlements.amount,
+        reversesId: schema.invoiceSettlements.reversesId,
+      })
       .from(schema.invoiceSettlements)
       .where(eq(schema.invoiceSettlements.id, parsed.id));
     if (!gefunden) throw new InvoiceSettlementError("Verrechnung nicht gefunden.");
+    if (gefunden.reversesId) throw new InvoiceSettlementError("Diese Zeile ist bereits eine Gegenzeile.");
+    await lockAdvanceVat(tx, gefunden.amount > 0 ? gefunden.counterInvoiceId : gefunden.invoiceId);
+    await rechnung(tx, gefunden.amount > 0 ? gefunden.invoiceId : gefunden.counterInvoiceId, true);
     const paar = await tx
       .select()
       .from(schema.invoiceSettlements)
@@ -229,7 +239,6 @@ export async function reverseInvoiceSettlement(actor: string, id: string, date: 
       .for("update");
     const row = paar.find((r) => r.id === parsed.id);
     if (!row) throw new InvoiceSettlementError("Verrechnung nicht gefunden.");
-    if (row.reversesId) throw new InvoiceSettlementError("Diese Zeile ist bereits eine Gegenzeile.");
     const partner = paar.find((r) => r.id !== row.id && r.reversesId === null);
     if (!partner) throw new InvoiceSettlementError("Zu dieser Verrechnung fehlt die zweite Zeile; sie lässt sich nicht aufheben.");
     const [already] = await tx

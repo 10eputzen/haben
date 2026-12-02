@@ -3,11 +3,12 @@
 import { randomUUID } from "node:crypto";
 import { BankError } from "./bank-error.ts";
 import { documentOpen, invoiceOpen, paidTaxShares } from "@haben/core";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { openBooks } from "../buchhaltung/index.ts";
 import { schema, type Tx } from "../../db/index.ts";
+import { lockAdvanceVat, lockInvoice } from "../rechnungen/index.ts";
 import { bookPart, type Part } from "./allocation.ts";
 import { type LockedTransaction, lockTransaction } from "./payment-booking.ts";
 import { settledOn } from "./settled-amounts.ts";
@@ -88,7 +89,22 @@ async function allocateWithCorrectionsAndSkonto(
   reassignsId?: string | null,
 ) {
   if (bank.amount <= 0) throw new BankError("Korrekturen und Skonto gibt es nur bei einem Zahlungseingang.");
-  const [invoice] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, invoiceId));
+  const [korrektur] = await tx
+    .select({ id: schema.invoices.id })
+    .from(schema.invoices)
+    .where(
+      and(
+        eq(schema.invoices.correctsId, invoiceId),
+        eq(schema.invoices.kind, "korrektur"),
+        eq(schema.invoices.status, "final"),
+        inArray(schema.invoices.id, [...korrekturen]),
+      ),
+    )
+    .limit(1);
+  // Erstattungen auf eine Korrektur sperren zuerst das steuerliche Original, auch beim Rechnungsaustausch.
+  if (korrektur) await lockAdvanceVat(tx, korrektur.id);
+  // Erst unter der Rechnungssperre die offenen Teile lesen.
+  const invoice = await lockInvoice(tx, invoiceId);
   if (invoice?.kind !== "rechnung" || invoice.status !== "final") throw new BankError("Rechnung nicht zuordenbar.");
   // Wie im Abgleich (skontoNachKorrektur): Skonto nur auf die noch ganz offene Rechnung
   if ((await settledOn(tx, "invoice_id", invoice.id)) !== 0)
