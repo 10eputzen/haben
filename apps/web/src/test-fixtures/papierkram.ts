@@ -69,8 +69,8 @@ export function mockPapierkram(pdfMissing = false, number = "RE-PK-1", expense =
           entertainment_reason: "Projektbesprechung",
           creditor: { id: 12, name: "Werkstatt Beispiel" },
           line_items: [
-            { name: "Getränke", amount: 13.96, vat_rate: "19%" },
-            { name: "Speisen", amount: 44.89, vat_rate: "7%" },
+            { name: "Getränke", category: "Bewirtungskosten", amount: 13.96, vat_rate: "19%" },
+            { name: "Speisen", category: "Bewirtungskosten", amount: 44.89, vat_rate: "7%" },
           ],
           documents: [{ id: 73, type: "document", uri: "https://beispiel.invalid/beleg.jpg" }],
         });

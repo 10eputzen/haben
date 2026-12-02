@@ -12,6 +12,8 @@ description: Kontakte, Belege, Angebote und Bankumsätze aus Papierkram in Haben
 
 Kontakte findest du unter **Kontakte**, Ausgangsrechnungen und Eingangsbelege im **Archiv**, Angebote unter **Auftragsdokumente**. Die Bankumsätze des Altbestands liegen im Jahresarchiv unter `lexoffice/bankumsaetze.csv`. Tage, für die Haben das Konto bereits selbst führt, stehen im Bankteil des Jahresarchivs.
 
+Öffne unter **Archiv › Belege** einen Papierkram-Ausgabebeleg. Unter **Positionen aus Papierkram** siehst du die Bezeichnung, die Quellkategorie, den Steuersatz und den Bruttobetrag je Position, soweit sie vorliegen.
+
 ## Originaldateien und Zahlungen prüfen
 
 Lade in Papierkram unter **Einstellungen › Export** die Jahres-ZIP herunter und prüfe fehlende Originaldateien und Anhänge daran. Für die Übernahme offener Posten braucht jede Zahlung einen Nachweis mit Datum, Betrag und Bezug zum Beleg. Prüfe dafür die Zahlungsbuchungen im Bank- oder Kassenkontenblatt. Fasst das Kontenblatt mehrere Zahlungen zusammen, prüfe die einzelnen Zahlungen anhand der Originalunterlagen. [Datenexport aus Papierkram](https://www.papierkram.de/hilfe/datenexport/) · [Kontenblätter aus Papierkram exportieren](https://www.papierkram.de/hilfe/summen-und-saldenliste/#kontenblatter-exportieren)

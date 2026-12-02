@@ -1,10 +1,11 @@
-import { formatEuro } from "@haben/core";
+import { formatDecimal, formatEuro } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AccountingTypeDecision } from "../../../components/archiv/AccountingTypeDecision.tsx";
 import { FileStateCard, MissingFileBanner } from "../../../components/archiv/Dateistand.tsx";
 import { LEGACY_TYPES } from "../../../components/archiv/LegacyVouchers.tsx";
 import { Optionsfelder } from "../../../components/Optionsfelder.tsx";
+import { ScrollBox } from "../../../components/ScrollTable.tsx";
 import { legacySource } from "../../../lib/altbestand.ts";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { getLegacyVoucher } from "../../../server/functions/archive.ts";
@@ -30,7 +31,7 @@ const PAYMENT_STATUS: Record<string, string> = {
 };
 
 function LegacyVoucherPage() {
-  const { voucher, files, dunnings, fileState } = Route.useLoaderData();
+  const { voucher, files, dunnings, fileState, papierkramPositions } = Route.useLoaderData();
   // Die eigene Datei vor der Datei einer Vorlage, auch wenn sie erst später nachgeladen wurde
   const [selection, setSelected] = useState<string | null>(null);
   const file = files.find((f) => f.id === selection) ?? files.find((f) => f.role === "pdf") ?? files.find((f) => f.role === "anhang") ?? files[0] ?? null;
@@ -142,6 +143,7 @@ function LegacyVoucherPage() {
               </dd>
             </dl>
             {voucher.categories.length > 0 && <div className="small muted">Kategorie: {voucher.categories.map((c) => c.name || c.categoryId).join(", ")}</div>}
+            {papierkramPositions.length > 0 && <PapierkramExpensePositions positions={papierkramPositions} currency={voucher.currency} />}
             {/* Tags aus sevDesk, nur zum Lesen, bis Haben eigene hat (#2377) */}
             {voucher.tags.length > 0 && (
               <div className="small muted">
@@ -221,6 +223,46 @@ function LegacyVoucherPage() {
         </div>
       </div>
     </>
+  );
+}
+
+function PapierkramExpensePositions({
+  positions,
+  currency,
+}: {
+  positions: Awaited<ReturnType<typeof getLegacyVoucher>>["papierkramPositions"];
+  currency: string;
+}) {
+  const label = "Positionen aus Papierkram";
+  return (
+    <ScrollBox label={label}>
+      <table className="data-table" aria-label={label}>
+        <caption className="small muted" style={{ textAlign: "left", captionSide: "top" }}>
+          {label}
+        </caption>
+        <thead>
+          <tr>
+            <th>Position und Kategorie</th>
+            <th className="num">USt-Satz</th>
+            <th className="num">Brutto</th>
+          </tr>
+        </thead>
+        <tbody>
+          {positions.map((position, index) => (
+            <tr key={index}>
+              <td style={{ overflowWrap: "anywhere" }}>
+                {position.name || "–"}
+                {position.category && <div className="small muted">{position.category}</div>}
+              </td>
+              <td className="num">{position.rate === null ? "–" : `${(position.rate / 100).toLocaleString("de-DE")} %`}</td>
+              <td className="num">
+                {position.gross === null ? "–" : currency === "EUR" ? formatEuro(position.gross) : `${formatDecimal(position.gross)} ${currency}`}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollBox>
   );
 }
 

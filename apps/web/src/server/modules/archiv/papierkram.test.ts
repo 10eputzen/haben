@@ -301,8 +301,42 @@ describe.skipIf(!testDatabaseUrl)("Papierkram-Umzug: Zugang, Kontakte und Rechnu
       raw: { state: "paid", entertainment_reason: "Projektbesprechung", documents: [{ id: 73, type: "document", uri: "https://beispiel.invalid/beleg.jpg" }] },
     });
     expect(await sql`select role from lexoffice_voucher_files where voucher_id = ${row!.id}`).toEqual([{ role: "pdf" }]);
+    const { legacyVoucherDetail } = await import("./umzug-belege.ts");
+    const detail = await legacyVoucherDetail(row!.id);
+    expect(detail?.papierkramPositions).toEqual([
+      { name: "Getränke", category: "Bewirtungskosten", gross: 1396, rate: 1900 },
+      { name: "Speisen", category: "Bewirtungskosten", gross: 4489, rate: 700 },
+    ]);
+    expect(detail?.voucher.categories).toEqual([]);
+    expect(detail?.voucher.paymentHistoryIssue).toContain("keine Einzelzahlungen");
     expect(await sql`select state from legacy_file_states where voucher_id = ${row!.id}`).toEqual([{ state: "anhang_fehlt" }]);
     expect(await sql`select count(*)::int as anzahl from legacy_voucher_payments`).toEqual([{ anzahl: 0 }]);
     expect(fetch.mock.calls.some(([url]) => String(url).includes("beispiel.invalid"))).toBe(false);
+  });
+
+  it("zeigt lesbare Positionsdaten ohne Scheinpositionen oder erfundene Steueraufteilung", async () => {
+    const fetch = mockPapierkram(false, "RE-PK-1", true);
+    const mixed = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const response = await fetch(input, init);
+      if (!String(input).endsWith("/expense/vouchers/71")) return response;
+      const raw = (await response.json()) as { line_items: unknown[] };
+      return Response.json({
+        ...raw,
+        line_items: [null, 42, {}, { vat_rate: "0%", amount: 0 }, { name: "Ungeklärter Satz", amount: 10, vat_rate: "999%" }, ...raw.line_items],
+      });
+    });
+    await papierkram.savePapierkramKey(ACTOR, login, mixed);
+    await papierkram.startPapierkramImport(ACTOR, { wait: true, fetch: mixed });
+    const [row] = await sql`select id from lexoffice_vouchers where source='papierkram' and direction='ausgabe'`;
+    const { legacyVoucherDetail } = await import("./umzug-belege.ts");
+    const detail = await legacyVoucherDetail(row!.id);
+    expect(detail?.papierkramPositions).toEqual([
+      { name: null, category: null, gross: 0, rate: 0 },
+      { name: "Ungeklärter Satz", category: null, gross: 1000, rate: null },
+      { name: "Getränke", category: "Bewirtungskosten", gross: 1396, rate: 1900 },
+      { name: "Speisen", category: "Bewirtungskosten", gross: 4489, rate: 700 },
+    ]);
+    expect(detail?.voucher.taxes).toEqual([]);
+    expect(detail?.voucher.categories).toEqual([]);
   });
 });

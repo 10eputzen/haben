@@ -59,6 +59,10 @@ function readPosition(raw: unknown): ExpensePosition {
   return { name: name ?? null, category: category ?? null, gross: amount ?? null, rate: rate != null && rate <= 10_000 ? rate : null };
 }
 
+export function readPapierkramExpensePositions(lines: unknown): ExpensePosition[] {
+  return Array.isArray(lines) ? lines.map(readPosition) : [];
+}
+
 function readTaxes(gross: Cents, positions: ExpensePosition[]): LegacyVoucher["taxes"] | null {
   const taxes: LegacyVoucher["taxes"] = [];
   let totalGross = 0;
@@ -92,7 +96,7 @@ export function mapPapierkramExpense(record: PapierkramRecord): PapierkramMapped
   const parsed = expense.safeParse(record);
   if (!parsed.success) throw new Error(`Papierkram-Ausgabebeleg ${record.id} enthält ungültige Belegdaten.`);
   const e = parsed.data;
-  const positions = (e.line_items ?? []).map(readPosition);
+  const positions = readPapierkramExpensePositions(e.line_items);
   // Bei anderer oder fehlender Herkunft ist die Einordnung als inländische Vorsteuer nicht belegt.
   const taxes = e.provenance === "domestic" ? readTaxes(e.amount, positions) : null;
   const tax = taxes?.reduce((sum, bucket) => sum + bucket.tax, 0) ?? 0;
