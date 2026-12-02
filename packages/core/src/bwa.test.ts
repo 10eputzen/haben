@@ -189,6 +189,9 @@ describe("Form 43 bleibt für Kategorien und Pauschalen, wie sie vor der Form 01
     "ausgabe:berufsgenossenschaft": "personal",
     "ausgabe:versorgungskassen": "personal",
     "ausgabe:sonstiges": "verschiedeneKosten",
+    // Neu mit #2363, nach dem Konto (4965/6840 in den sonstigen betrieblichen Aufwendungen, bwa-kostenart.ts)
+    "ausgabe:geraeteMiete": "verschiedeneKosten",
+    "ausgabe:geraeteLeasing": "verschiedeneKosten",
     "ausgabe:anlage": "verschiedeneKosten",
     "ausgabe:einfuhrumsatzsteuer": "verschiedeneKosten",
     // Die Entnahme steht nie in der EÜR (journal-euer.ts); als Kategorie fällt sie unter die verschiedenen Kosten (#1975)

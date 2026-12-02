@@ -40,6 +40,13 @@ describe.skipIf(!testDatabaseUrl)("Kontenkollisionen in der Integritätsprüfung
     expect(await sql`select id from journal_entries`).toEqual([]);
   });
 
+  it("meldet eine gesperrte Nummer, die wie das Konto der Elternkategorie zählt, nur unter einer anderen Elternkategorie (#2363)", async () => {
+    // 4810/6498 „Mietleasing … technische Anlagen und Maschinen“: unter Leasing für Geräte frei, unter Software belegt
+    await sql`insert into own_accounts (kontenrahmen, account, name, parent_category, created_by)
+      values ('SKR03', '4810', 'Leasing Maschinen', 'geraeteLeasing', 'test-user'), ('SKR04', '6498', 'Leasing Maschinen', 'software', 'test-user')`;
+    expect((await integrity.checkIntegrity()).accountCollisions).toEqual([{ kontenrahmen: "SKR04", account: "6498", name: "Leasing Maschinen" }]);
+  });
+
   it("meldet keine freien eigenen Konten und auch keinen leeren Bestand als Kollision", async () => {
     expect((await integrity.checkIntegrity()).accountCollisions).toEqual([]);
     await sql`insert into own_accounts (kontenrahmen, account, name, parent_category, created_by)

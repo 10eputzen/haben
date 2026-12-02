@@ -190,6 +190,8 @@ const alleEuerFelder: EuerFigures = {
   sonderAfa: 20_000,
   // Zeilen 39 und 48 (#312)
   miete: 1_200_000,
+  // Kz 222 (#2363): Pfad und Reihenfolge von E6004304 prüft hier ERiC gegen das Schema E77
+  mieteLeasing: 18_000,
   erhaltung: 30_000,
   steuerpflichtig: 8_000_000,
   steuerfrei: 1_000_000,

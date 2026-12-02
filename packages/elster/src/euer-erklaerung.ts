@@ -127,7 +127,8 @@ function sonstigeUnbeschraenkt(f: EuerFigures): XmlNode {
       sumNode("Auswertstaetigkeit", kz("reisekosten"), f.reisekosten),
       sumNode("Fortbildung", kz("fortbildung"), f.fortbildung),
       sumNode("Rechtsberatung_StB_Buchf", kz("beratung"), f.beratung),
-      // Zeile 48; im Schema nach Miete/Leasing beweglicher Wirtschaftsgüter, vor den Beiträgen
+      // Zeilen 47 und 48; im Schema nach der Rechtsberatung, vor den Beiträgen
+      sumNode("Miete_Leasing_bewegl_WG", kz("mieteLeasing"), f.mieteLeasing),
       sumNode("Erhaltungsaufwand", kz("erhaltung"), f.erhaltung),
       sumNode("Beitrag_Gebuehr_Abgabe_Versicherung", kz("beitraegeVersicherungen"), f.beitraegeVersicherungen),
       sumNode("EDV", kz("edv"), f.edv),

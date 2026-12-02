@@ -1,6 +1,7 @@
 import { ASSET_ACCOUNT_NAMES, ASSET_ACCOUNTS } from "./afa.ts";
+import { kostenartOf } from "./bwa-kostenart.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
-import { EBILANZ_KONTEN } from "./ebilanz.ts";
+import { EBILANZ_KONTEN, ebilanzPosition } from "./ebilanz.ts";
 import { bereichPosten } from "./hgb.ts";
 import { GEWST_HINZURECHNUNG_KONTEN, KAPG_STEUER_KONTEN } from "./koerperschaft.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
@@ -83,20 +84,71 @@ export function heuteBebuchteKonten(kontenrahmen: Kontenrahmen): ReadonlySet<str
 }
 
 const reservedCache: Partial<Record<Kontenrahmen, ReadonlySet<string>>> = {};
+const festCache: Partial<Record<Kontenrahmen, ReadonlySet<string>>> = {};
+
+/**
+ * Die Quellen der gesperrten Nummern, die nur eine Zuordnung tragen: Gewerbesteuer-Hinzurechnung und E-Bilanz-Position. Ein
+ * Kontenname gehört nicht dazu: Haben zeigte ihn statt des Namens eines eigenen Kontos (accountName im Journal).
+ */
+const NUR_ZUORDNUNG: readonly unknown[] = [GEWST_HINZURECHNUNG_KONTEN, EBILANZ_KONTEN];
+
+/**
+ * Gesperrte Nummern, auf die Haben selbst bucht, früher gebucht hat (kontenaenderungen.ts), die einen Namen tragen oder die
+ * das Hauptbuch führt (Bank, Kasse, Forderungen, Verbindlichkeiten, Steuer, Anlagen); anders als NUR_ZUORDNUNG nie frei
+ */
+function festBelegteKonten(kontenrahmen: Kontenrahmen): ReadonlySet<string> {
+  const cached = festCache[kontenrahmen];
+  if (cached) return cached;
+  const bebucht = BEBUCHT.filter((quelle) => quelle !== GEWST_HINZURECHNUNG_KONTEN);
+  const into = nummernAus([...bebucht, KONTENAENDERUNGEN, ACCOUNT_NAMES, ASSET_ACCOUNT_NAMES, PRIVATE_USE_ACCOUNT_NAMES]);
+  for (const nummer of ledgerManagedAccounts(kontenrahmen).keys()) if (/^\d{4}$/.test(nummer)) into[kontenrahmen].add(nummer);
+  festCache[kontenrahmen] = into[kontenrahmen];
+  return into[kontenrahmen];
+}
+
+/** Gruppe der Gewerbesteuer-Hinzurechnung, zu der ein Konto gehört; undefined außerhalb */
+function hinzurechnungArt(kontenrahmen: Kontenrahmen, account: string): string | undefined {
+  return Object.entries(GEWST_HINZURECHNUNG_KONTEN[kontenrahmen]).find(([, konten]) => konten.includes(account))?.[0];
+}
+
+/**
+ * Ob eine gesperrte Nummer als eigenes Konto unter der Elternkategorie frei ist (#2363): Haben kennt sie nur für Hinzurechnung
+ * und E-Bilanz, und sie zählt wie das Konto der Elternkategorie, also in derselben Gruppe der Hinzurechnung, auf
+ * derselben Position der E-Bilanz und mit derselben Kostenart der BWA. Dann ändert die Auflösung auf das Konto der Kategorie
+ * (resolveOwnAccount) nichts an Steuer, E-Bilanz und BWA, und die Steuerberatung liest die Nummer im DATEV-Export so, wie Haben
+ * sie zählt. Etwa SKR03 4810 „Mietleasing bewegliche Wirtschaftsgüter für technische Anlagen und Maschinen“ unter der Kategorie
+ * auf 4965; nicht 4810 unter „Kfz: Leasing“, das in der BWA bei den Fahrzeugkosten steht.
+ */
+function wieKontoDerKategorie(kontenrahmen: Kontenrahmen, account: string, parentCategory: ExpenseCategory): boolean {
+  if (festBelegteKonten(kontenrahmen).has(account) || !Object.hasOwn(EXPENSE_CATEGORIES, parentCategory)) return false;
+  const konto = EXPENSE_CATEGORIES[parentCategory][kontenrahmen];
+  const art = hinzurechnungArt(kontenrahmen, account);
+  return (
+    art !== undefined &&
+    art === hinzurechnungArt(kontenrahmen, konto) &&
+    ebilanzPosition(kontenrahmen, account, 1) === ebilanzPosition(kontenrahmen, konto, 1) &&
+    kostenartOf(kontenrahmen, account) === kostenartOf(kontenrahmen, konto)
+  );
+}
 
 /**
  * Nummern, die Haben für eigene Zwecke belegt: die Konten der Kategorien, der Buchungen (Bank, Erlöse, Steuer, Lohn, Privat,
  * Gesellschafter, Darlehen, Pauschalen, Anlagen, Körperschaftsteuer), frühere Konten (kontenaenderungen.ts) und alle Konten
- * mit Namen oder E-Bilanz-Zuordnung. Ein eigenes Konto darf keine davon nehmen, sonst deutete es bestehende Buchungen um.
+ * mit Namen oder E-Bilanz-Zuordnung. Ein eigenes Konto darf keine davon nehmen, sonst deutete es bestehende Buchungen um;
+ * Ausnahme sind Nummern, die wie das Konto der Elternkategorie zählen (ownAccountNumberReserved).
  */
 export function reservedAccountNumbers(kontenrahmen: Kontenrahmen): ReadonlySet<string> {
-  const cached = reservedCache[kontenrahmen];
-  if (cached) return cached;
-  const into = nummernAus([...BEBUCHT, KONTENAENDERUNGEN, ACCOUNT_NAMES, ASSET_ACCOUNT_NAMES, PRIVATE_USE_ACCOUNT_NAMES, EBILANZ_KONTEN]);
-  // Was das Hauptbuch selbst bebucht (Bank, Kasse, Forderungen, Verbindlichkeiten, Steuer, Anlagen), je Kontenrahmen
-  for (const nummer of ledgerManagedAccounts(kontenrahmen).keys()) if (/^\d{4}$/.test(nummer)) into[kontenrahmen].add(nummer);
-  reservedCache[kontenrahmen] = into[kontenrahmen];
-  return into[kontenrahmen];
+  reservedCache[kontenrahmen] ??= new Set([...festBelegteKonten(kontenrahmen), ...nummernAus(NUR_ZUORDNUNG)[kontenrahmen]]);
+  return reservedCache[kontenrahmen];
+}
+
+/**
+ * Ob die Nummer für ein eigenes Konto unter der Elternkategorie gesperrt ist: gesperrt (reservedAccountNumbers) und nicht wie
+ * das Konto der Elternkategorie (wieKontoDerKategorie). Ohne Elternkategorie (null) zählt jede gesperrte Nummer.
+ */
+export function ownAccountNumberReserved(kontenrahmen: Kontenrahmen, account: string, parentCategory: ExpenseCategory | null): boolean {
+  if (!reservedAccountNumbers(kontenrahmen).has(account)) return false;
+  return parentCategory === null || !wieKontoDerKategorie(kontenrahmen, account, parentCategory);
 }
 
 export interface OwnAccountInput {
@@ -128,7 +180,7 @@ export function ownAccountNumberProblem({
 }): string | null {
   if (!/^\d{4}$/.test(account)) return "Die Kontonummer hat genau vier Ziffern.";
   if (!account.startsWith(CLASS_PREFIX[kontenrahmen])) return `Im ${kontenrahmen} liegen Aufwandskonten von ${CLASS_RANGE[kontenrahmen]}.`;
-  if (reservedAccountNumbers(kontenrahmen).has(account)) return `Das Konto ${account} ist in Haben schon belegt.`;
+  if (ownAccountNumberReserved(kontenrahmen, account, parentCategory)) return `Das Konto ${account} ist in Haben schon belegt.`;
   if (parentCategory === null) return null;
   if (!ownAccountParents(kontenrahmen).includes(parentCategory)) return "Diese Elternkategorie kann kein eigenes Konto haben.";
   // Die Steuerberatung bekommt im DATEV-Stapel die eigene Nummer und legt sie nach dem Kontenrahmen aus: Liegt sie in einem

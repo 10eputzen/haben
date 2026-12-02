@@ -44,6 +44,9 @@ const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> = {
   reparatur: `${OC}.fixing`,
   // Miete für unbewegliche Wirtschaftsgüter an Dritte (DATEV 4210/6310); an Gesellschafter wäre leaseFix.shareholders
   miete: `${OC}.leaseFix.other`,
+  // Miete bzw. Mietleasing beweglicher Wirtschaftsgüter (DATEV 4960/6835, 4965/6840), wie in ebilanz-hinzurechnung.ts
+  geraeteMiete: `${OC}.leaseMoveable.other`,
+  geraeteLeasing: `${OC}.leasingAll.moveable.other`,
   telefon: `${OC}.communication`,
   internet: `${OC}.communication`,
   porto: `${OC}.communication`,

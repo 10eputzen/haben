@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { kostenartOf } from "./bwa-kostenart.ts";
 import { ebilanzPosition } from "./ebilanz.ts";
 import { bereichPosten } from "./hgb.ts";
 import { euerZuordnung } from "./journal-euer.ts";
@@ -7,6 +8,7 @@ import { ledgerManagedAccounts } from "./manual.ts";
 import {
   ownAccountNameProblem,
   ownAccountNumberProblem,
+  ownAccountNumberReserved,
   ownAccountParents,
   ownAccountProblem,
   reservedAccountNumbers,
@@ -125,6 +127,70 @@ describe.each(KR)("Systemkonten, ausdrücklich aufgezählt (%s, #270)", (kr) => 
 
   it("sperrt jedes Konto, das das Hauptbuch selbst bebucht (Bank, Kasse, Forderungen, Verbindlichkeiten, Steuer, Anlagen)", () => {
     for (const nummer of ledgerManagedAccounts(kr).keys()) expect(reservedAccountNumbers(kr).has(nummer), nummer).toBe(true);
+  });
+});
+
+describe("Gesperrte Nummer wie das Konto der Elternkategorie (#2363)", () => {
+  const anlegen = (kontenrahmen: Kontenrahmen, account: string, parentCategory: ExpenseCategory) =>
+    ownAccountProblem({ kontenrahmen, account, name: "Leasing Maschinen", parentCategory });
+
+  it.each([
+    ["SKR03", "4810"],
+    ["SKR04", "6498"],
+  ] as const)("%s: Mietleasing für technische Anlagen und Maschinen (%s) geht unter Leasing für Geräte", (kr, nummer) => {
+    expect(reservedAccountNumbers(kr).has(nummer)).toBe(true);
+    expect(anlegen(kr, nummer, "geraeteLeasing")).toBeNull();
+    // Hinzurechnung und E-Bilanz bleiben nach der Auflösung auf das Konto der Kategorie gleich
+    const aufgeloest = resolveOwnAccount(kr, nummer, new Map([[nummer, "geraeteLeasing"]]));
+    expect(aufgeloest).toBe(EXPENSE_CATEGORIES.geraeteLeasing[kr]);
+    expect(ebilanzPosition(kr, aufgeloest, 1)).toBe(ebilanzPosition(kr, nummer, 1));
+    expect(GEWST_HINZURECHNUNG_KONTEN[kr].beweglich).toEqual(expect.arrayContaining([nummer, aufgeloest]));
+  });
+
+  it.each([
+    ["SKR03", "4960"],
+    ["SKR04", "6835"],
+  ] as const)("%s: Miete beweglicher Wirtschaftsgüter (%s) geht nicht unter Leasing für Geräte, die E-Bilanz führt sie unter Miete", (kr, nummer) => {
+    expect(ebilanzPosition(kr, nummer, 1)).not.toBe(ebilanzPosition(kr, EXPENSE_CATEGORIES.geraeteLeasing[kr], 1));
+    expect(anlegen(kr, nummer, "geraeteLeasing")).toMatch(/belegt/);
+  });
+
+  it.each(KR)("%s: unter einer anderen Elternkategorie, ohne Elternkategorie und als Konto der Kategorie selbst bleibt sie gesperrt", (kr) => {
+    const nummer = kr === "SKR03" ? "4810" : "6498";
+    expect(anlegen(kr, nummer, "sonstiges")).toMatch(/belegt/);
+    // Gruppe und E-Bilanz wie Kfz-Leasing, in der BWA aber nicht bei den Fahrzeugkosten
+    expect(anlegen(kr, nummer, "kfzLeasing")).toMatch(/belegt/);
+    expect(ownAccountNumberProblem({ kontenrahmen: kr, account: nummer, parentCategory: null })).toMatch(/belegt/);
+    expect(anlegen(kr, EXPENSE_CATEGORIES.geraeteLeasing[kr], "geraeteLeasing")).toMatch(/belegt/);
+    expect(ownAccountNumberReserved(kr, nummer, "gibtsnicht" as ExpenseCategory)).toBe(true);
+  });
+
+  it.each([
+    ["SKR03", "4550"],
+    ["SKR04", "6550"],
+  ] as const)("%s: Garagenmiete (%s) zählt in der BWA bei den Fahrzeugkosten und geht nicht unter Miete für Geschäftsräume", (kr, nummer) => {
+    expect(GEWST_HINZURECHNUNG_KONTEN[kr].unbeweglich).toEqual(expect.arrayContaining([nummer, EXPENSE_CATEGORIES.miete[kr]]));
+    expect(anlegen(kr, nummer, "miete")).toMatch(/belegt/);
+  });
+
+  it.each(KR)("%s: frei wird nur eine Nummer, die Haben weder bebucht noch im Hauptbuch führt, in Gruppe, Position und Kostenart wie die Kategorie", (kr) => {
+    const klasse = kr === "SKR03" ? "4" : "6";
+    for (const parent of ownAccountParents(kr)) {
+      const konto = EXPENSE_CATEGORIES[parent][kr];
+      for (const nummer of reservedAccountNumbers(kr)) {
+        if (!nummer.startsWith(klasse) || ownAccountNumberReserved(kr, nummer, parent)) continue;
+        expect(ledgerManagedAccounts(kr).has(nummer), nummer).toBe(false);
+        expect(
+          Object.values(EXPENSE_CATEGORIES).some((k) => k[kr] === nummer),
+          nummer,
+        ).toBe(false);
+        const gruppe = Object.entries(GEWST_HINZURECHNUNG_KONTEN[kr]).find(([, konten]) => konten.includes(nummer))?.[0];
+        expect(gruppe, `${parent} ${nummer}`).toBeDefined();
+        expect(GEWST_HINZURECHNUNG_KONTEN[kr][gruppe!], `${parent} ${nummer}`).toContain(konto);
+        expect(ebilanzPosition(kr, nummer, 1), `${parent} ${nummer}`).toBe(ebilanzPosition(kr, konto, 1));
+        expect(kostenartOf(kr, nummer), `${parent} ${nummer}`).toBe(kostenartOf(kr, konto));
+      }
+    }
   });
 });
 

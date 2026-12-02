@@ -1,4 +1,4 @@
-import { reservedAccountNumbers, type Kontenrahmen } from "@haben/core";
+import { ownAccountNumberReserved, type ExpenseCategory, type Kontenrahmen } from "@haben/core";
 import { count, eq, sql } from "drizzle-orm";
 import { abgleichAll, abweichungen, ohneUebernommeneZeilen, type AbgleichZeile } from "./abgleich.ts";
 import { lastFileCheck, type FileCheck } from "./file-integrity.ts";
@@ -124,10 +124,18 @@ function readSnapshot(now: string) {
       // #787: Auch archivierte Konten und frühere Kontenrahmen bestimmen weiterhin die Bedeutung alter Buchungen.
       // https://github.com/Speicherstadt/haben/issues/787#issuecomment-6840030954
       const ownAccounts = await tx
-        .select({ kontenrahmen: schema.ownAccounts.kontenrahmen, account: schema.ownAccounts.account, name: schema.ownAccounts.name })
+        .select({
+          kontenrahmen: schema.ownAccounts.kontenrahmen,
+          account: schema.ownAccounts.account,
+          name: schema.ownAccounts.name,
+          parentCategory: schema.ownAccounts.parentCategory,
+        })
         .from(schema.ownAccounts)
         .orderBy(schema.ownAccounts.kontenrahmen, schema.ownAccounts.account);
-      const accountCollisions = ownAccounts.filter((account) => reservedAccountNumbers(account.kontenrahmen).has(account.account));
+      // Dieselbe Regel wie beim Anlegen: Eine gesperrte Nummer, die wie das Konto der Elternkategorie zählt, ist keine Kollision (#2363)
+      const accountCollisions = ownAccounts
+        .filter((a) => ownAccountNumberReserved(a.kontenrahmen, a.account, a.parentCategory as ExpenseCategory))
+        .map(({ kontenrahmen, account, name }) => ({ kontenrahmen, account, name }));
       return {
         rows: [...rows, ...triggers.problems],
         triggerHints: triggers.hints,

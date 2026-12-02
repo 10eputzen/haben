@@ -363,6 +363,18 @@ describe("Anlage EÜR (E77) mit AVEÜR", () => {
     expect(buildEuerXml({ ...base, allgemein, figures, anlagen: [] })).not.toContain("Raumkosten_u_sonst");
   });
 
+  it("übermittelt Miete und Leasing beweglicher Wirtschaftsgüter (Kz 222) zwischen Rechtsberatung und Erhaltungsaufwand (#2363)", () => {
+    // Schema E77-2023 bis E77-2026 (ERiC 45.2.6.0): /EUER/BAus/Sonst_unbeschraenkt/Miete_Leasing_bewegl_WG/Sum/E6004304
+    const mitLeasing = { ...figures, beratung: 50_00, mieteLeasing: 1_234_56, erhaltung: 300_00 };
+    const xml = buildEuerXml({ ...base, allgemein, figures: mitLeasing, anlagen: [] });
+    expect(checkXml(xml)).toBeUndefined();
+    expect(xml).toMatch(
+      /<\/Rechtsberatung_StB_Buchf>\s*<Miete_Leasing_bewegl_WG>\s*<Sum>\s*<E6004304>1234,56<\/E6004304>\s*<\/Sum>\s*<\/Miete_Leasing_bewegl_WG>\s*<Erhaltungsaufwand>/,
+    );
+    expect(euerTotals(mitLeasing).ausgaben).toBe(euerTotals({ ...mitLeasing, mieteLeasing: 0 }).ausgaben + 1_234_56);
+    expect(buildEuerXml({ ...base, allgemein, figures, anlagen: [] })).not.toContain("Miete_Leasing_bewegl_WG");
+  });
+
   it("lässt die AVEÜR ohne Anlagen weg", () => {
     const xml = buildEuerXml({ ...base, allgemein: { artDesBetriebs: "Handel", einkunftsart: "gewerbe" }, figures: { steuerpflichtig: 100 }, anlagen: [] });
     expect(xml).not.toContain("<AVEUER>");

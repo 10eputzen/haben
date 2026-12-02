@@ -3,13 +3,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 /*
- * Weitere Ausgabekategorien (Roadmap Platz 1, #312) mit Postgres: Beleg buchen und bezahlen, Voranmeldung, EÜR, Anlage
+ * Weitere Ausgabekategorien (Roadmap Platz 1, #312; Miete und Leasing von Geräten #2363) mit Postgres: Beleg buchen und bezahlen, Voranmeldung, EÜR, Anlage
  * EÜR und Abgleich. Konten nach DATEV-Kontenrahmen 2026; Zeilen nach dem Vordruck der Anlage EÜR 2025 (BMF-Schreiben vom
  * 29.08.2025). SKR03 und SKR04, Ist und Soll.
  */
 
 const KATEGORIEN = {
   miete: { SKR03: "4210", SKR04: "6310", zeile: "miete" },
+  geraeteMiete: { SKR03: "4960", SKR04: "6835", zeile: "mieteLeasing" },
+  geraeteLeasing: { SKR03: "4965", SKR04: "6840", zeile: "mieteLeasing" },
   betriebsbedarf: { SKR03: "4980", SKR04: "6850", zeile: "uebrige" },
   reparatur: { SKR03: "4805", SKR04: "6470", zeile: "erhaltung" },
   kfzSonstige: { SKR03: "4580", SKR04: "6570", zeile: "kfzSonstige" },
@@ -84,17 +86,18 @@ describe.skipIf(!testDatabaseUrl)("Weitere Ausgabekategorien (Postgres)", () => 
     const salden = Object.fromEntries(aufwand.map((r) => [r.account, r.saldo]));
     for (const { [kr]: konto } of Object.values(KATEGORIEN)) expect(salden[konto], konto).toBe(100_00);
 
-    expect((await figures.computeVatFigures({ year: 2026, month: 6 })).kz66).toBe(6 * 19_00);
+    expect((await figures.computeVatFigures({ year: 2026, month: 6 })).kz66).toBe(Object.keys(KATEGORIEN).length * 19_00);
 
     const euer = await reports.euerForYear(2026);
     for (const kategorie of Object.keys(KATEGORIEN)) expect(euer.ausgaben.find((l) => l.key === `ausgabe:${kategorie}`)?.amount, kategorie).toBe(100_00);
 
     // Anlage EÜR: Berufsgenossenschaft und Versorgungskassen beim Personal, sonstige Kfz-Kosten bei den Fahrtkosten, Miete in
-    // Zeile 39, Reparatur in Zeile 48, Betriebsbedarf bei den übrigen Betriebsausgaben
+    // Zeile 39, Miete und Leasing von Geräten zusammen in Zeile 47 (2025), Reparatur in Zeile 48, Betriebsbedarf bei den
+    // übrigen Betriebsausgaben
     const { figures: anlage } = await annual.euerYear(2026);
     expect(anlage.personal).toBe(200_00);
     expect(anlage.kfzSonstige).toBe(100_00);
-    expect([anlage.miete, anlage.erhaltung, anlage.uebrige]).toEqual([100_00, 100_00, 100_00]);
+    expect([anlage.miete, anlage.mieteLeasing, anlage.erhaltung, anlage.uebrige]).toEqual([100_00, 200_00, 100_00, 100_00]);
     expect(abgleich.abweichungen((await abgleich.vatAbgleich({ year: 2026, month: 6 })).zeilen)).toEqual([]);
     expect(abgleich.abweichungen((await abgleich.euerAbgleich(2026)).zeilen)).toEqual([]);
   });
