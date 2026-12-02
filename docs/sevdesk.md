@@ -87,7 +87,7 @@ Sonst bleibt alles, wie es ist, und der Abruf nennt Kontakt und Grund:
 
 - **Der Kontakt hat schon eine andere Nummer:** Entscheide unter **Kontakte**, welche gilt.
 - **Die Nummer gehört in Haben einem anderen Kontakt oder liegt außerhalb des Bereichs:** Nummern außerhalb des Bereichs oder aktuell an einem anderen Kontakt nimmt Haben auch im Formular nicht an; eine nur früher vergebene Nummer übernimmt der Abruf nicht automatisch, sie lässt sich unter **Kontakte** aber noch von Hand eintragen. Kläre mit der Steuerberatung, welche Nummer der Kontakt bekommt.
-- **Nummern gelöschter Kontakte:** sevDesk nennt sie ohne Kontakt, nur mit dem Namen. Haben hält sie nicht frei und nennt sie im Abruf; vergibt Haben später eine davon neu, kläre das mit der Steuerberatung.
+- **Nummern gelöschter Kontakte:** sevDesk nennt sie ohne Kontakt, nur mit dem Namen. Bei der Steuerberatung stehen unter ihnen noch Buchungen des alten Partners, deshalb hält Haben sie frei: Kein Kontakt bekommt sie, weder bei der Vergabe im DATEV-Export noch im Formular oder aus einem Import. Der Abruf nennt sie mit Namen („in Haben freigehalten“). Trägt ein Kontakt in Haben eine davon schon oder trug sie, behält er sie, und Haben hält sie trotzdem frei, damit kein weiterer sie bekommt. Heißt er anders als der gelöschte Kontakt, nennt der Abruf ihn; kläre dann mit der Steuerberatung, ob unter der Nummer Buchungen zweier Partner stehen.
 
 ### Wie sevDesk-Belege abgebildet werden
 

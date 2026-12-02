@@ -3666,6 +3666,28 @@ export const datevPersonenkonten = pgTable(
   ],
 );
 
+/**
+ * Personenkonten, die kein Kontakt in Haben trägt und die Haben trotzdem nie vergibt (Refs #2315): Nummern gelöschter
+ * Kontakte aus einem Umzug, unter denen die Steuerberatung noch Buchungen des alten Partners führt. Nur anhängen.
+ */
+export const reservedLedgerAccounts = pgTable(
+  "reserved_ledger_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    role: text("role", { enum: ["debitor", "kreditor"] }).notNull(),
+    number: integer("number").notNull(),
+    /** Woher die Nummer kommt, etwa `sevdesk` */
+    source: text("source").notNull(),
+    /** Name des gelöschten Kontakts, soweit die Quelle ihn kennt */
+    partnerName: text("partner_name"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("reserved_ledger_accounts_number").on(t.role, t.number),
+    check("reserved_ledger_accounts_role", sql`${t.role} in ('debitor', 'kreditor')`),
+  ],
+);
+
 /** Buchungen aus einem DATEV-Buchungsstapel, je Zeile unverändert. Nur anhängen. */
 export const datevBookings = pgTable(
   "datev_bookings",

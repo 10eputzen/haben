@@ -81,7 +81,7 @@ describe.skipIf(!testDatabaseUrl)("sevDesk-Personenkonten (Postgres)", () => {
     const latest = (await sevdesk.latestSevdeskImport())!;
     expect(latest.progress.sevdeskPersonenkonten).toEqual({ uebernommen: 2, vorhanden: 0, abweichend: 2, ohneKontakt: 2, nichtInHaben: 1 });
     expect(latest.progress.failed.find((f) => f.lexofficeId === "personenkonten/geloescht")?.message).toBe(
-      "In sevDesk an gelöschten Kontakten, in Haben nicht freigehalten: 70003 (<anon>), 70004 (<anon>). Vergibt Haben eine davon neu, prüfe das mit der Steuerberatung.",
+      "In sevDesk an gelöschten Kontakten, in Haben freigehalten: 70003 (<anon>), 70004 (<anon>).",
     );
     const hinweise = latest.progress.failed.filter((f) => f.lexofficeId.startsWith("personenkonto/")).map((f) => f.message);
     expect(hinweise).toEqual([

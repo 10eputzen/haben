@@ -17,6 +17,7 @@ import type { Db, Tx } from "../../db/index.ts";
 import { schema } from "../../db/index.ts";
 import { articleInputSchema, insertArticle, updateImportedArticle } from "./articles.ts";
 import type { Article, ArticleInput, articlePatchSchema } from "./articles.ts";
+import { lockLedgerAccounts, markReservedPlan } from "./reserved-ledger-accounts.ts";
 import { listUnits } from "./units.ts";
 import { type ContactInput, contactSchema, insertContact } from "./contacts.ts";
 
@@ -66,7 +67,8 @@ export async function planContactImport(q: Db | Tx, table: CsvTable, mapping: Co
   const candidates = contactCandidates(table, mapping).map((row) =>
     validated(row, (c) => contactSchema.safeParse({ ...c, defaultFormat: null, language: "de" }), CONTACT_FIELDS),
   );
-  return planRows(candidates, await contactKeysInStock(q));
+  // Erst Dubletten, dann freigehaltene Nummern: Eine Zeile zu einem vorhandenen Kontakt bleibt eine Dublette
+  return markReservedPlan(q, planRows(candidates, await contactKeysInStock(q)));
 }
 
 /**
@@ -74,6 +76,8 @@ export async function planContactImport(q: Db | Tx, table: CsvTable, mapping: Co
  * schon in der Tabelle stehen, und nähme sonst eine Nummer, die weiter unten in der Datei steht.
  */
 export async function insertImportedContacts(tx: Tx, contacts: readonly ContactInput[]): Promise<number> {
+  // Vor dem ersten Kontakt, nicht erst an dem mit Personenkonto (lockLedgerAccounts)
+  if (contacts.some((c) => c.debitorNr != null || c.kreditorNr != null)) await lockLedgerAccounts(tx);
   const own = contacts.filter((c) => c.kundennummer.trim());
   const numberless = contacts.filter((c) => !c.kundennummer.trim());
   for (const contact of [...own, ...numberless]) await insertContact(tx, contact);

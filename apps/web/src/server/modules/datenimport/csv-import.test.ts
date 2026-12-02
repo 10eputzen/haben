@@ -21,7 +21,9 @@ describe.skipIf(!testDatabaseUrl)("CSV-Import (Postgres)", () => {
   });
 
   async function company(kontenrahmen: "SKR03" | "SKR04", versteuerung: "ist" | "soll" = "ist") {
-    await leeren(sql)`truncate asset_depreciations, assets, journal_lines, journal_entries, year_closings, contacts, articles, company cascade`;
+    await leeren(
+      sql,
+    )`truncate asset_depreciations, assets, journal_lines, journal_entries, year_closings, reserved_ledger_accounts, contacts, articles, company cascade`;
     await sql`insert into company (id, name, versteuerung, kontenrahmen, bundesland, customer_number_format, customer_number_next)
       values (1, 'Testfirma', ${versteuerung}, ${kontenrahmen}, 'BY', 'K-{n}', 1)`;
   }
@@ -120,6 +122,19 @@ describe.skipIf(!testDatabaseUrl)("CSV-Import (Postgres)", () => {
     expect(await csv.runCsvImport(actor, bytes(datei), options("kontakte"))).toEqual({ created: 1, duplicates: 1, failed: 0 });
     const [partner] = await sql`select kundennummer, debitor_nr, kreditor_nr, is_customer, is_supplier from contacts where name = 'Musterpartner GmbH'`;
     expect({ ...partner }).toEqual({ kundennummer: "K-42", debitor_nr: 10043, kreditor_nr: 70087, is_customer: true, is_supplier: true });
+  });
+
+  it("Kontakte: eine freigehaltene Nummer wird ein Fehler, eine Dublette bleibt eine Dublette (Refs #2315)", async () => {
+    await sql`insert into contacts (name, land, kundennummer, kreditor_nr) values ('Bestand KG', 'DE', 'K-7', 70070)`;
+    await sql`insert into reserved_ledger_accounts (role, number, source, partner_name) values ('kreditor', 70070, 'sevdesk', 'Alte Firma KG'), ('kreditor', 70071, 'sevdesk', null)`;
+    const datei = ["Kundennummer;Kreditorennummer;Firmenname", "K-7;70070;Bestand KG", ";70071;Neu GmbH", ";70072;Frei GmbH"].join("\r\n");
+    const preview = await csv.previewCsvImport(bytes(datei), options("kontakte"));
+    expect(preview.rows.map((r) => [r.line, r.status, r.message])).toEqual([
+      [2, "dublette", "Gibt es schon (Kundennummer k-7)"],
+      [3, "fehler", "Kreditor 70071 ist freigehalten: In sevDesk gehörte sie einem gelöschten Kontakt."],
+      [4, "neu", null],
+    ]);
+    expect(await csv.runCsvImport(actor, bytes(datei), options("kontakte"))).toEqual({ created: 1, duplicates: 1, failed: 1 });
   });
 
   it("Artikel: Windows-1252 mit Tabulator, eigene Zuordnung, Dubletten nach Artikelnummer", async () => {
