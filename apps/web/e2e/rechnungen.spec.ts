@@ -1,13 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
-import { CUSTOMERS, durchlaufSeite, einrichten, gehe, INVOICES, kontaktAnlegen, rechnungFestschreiben } from "./einrichtung.ts";
+import postgres from "postgres";
+import { CUSTOMERS, bestaetigen, durchlaufSeite, einrichten, gehe, INVOICES, kontaktAnlegen, kundeWaehlen, rechnungFestschreiben } from "./einrichtung.ts";
 
 import { abzugSichern } from "./abzug.ts";
+import { databaseUrlFuer } from "./durchlaeufe.ts";
 
 /**
  * Rechnungen, Angebote und Kasse in eigener, leerer Datenbank (Projekt „rechnungen“, e2e/durchlaeufe.ts), parallel zu
- * app.spec.ts. Hier nur dieselbe Einrichtung, dieselben drei Kunden und eine festgeschriebene Rechnung wie in app.spec.ts;
- * der Abzug danach (e2e/abzug.ts) ist der Anfang der Abschnitte rechnungen-*.spec.ts, die parallel mit je eigenem Server
- * laufen (ABZUG_AUS in e2e/durchlaeufe.ts).
+ * app.spec.ts. Der Abzug nach der Einrichtung, den drei Kunden und der ersten festgeschriebenen Rechnung ist der Anfang
+ * der Abschnitte rechnungen-*.spec.ts (ABZUG_AUS in e2e/durchlaeufe.ts). Weitere Buchungen kommen erst nach dem Abzug.
  */
 test.describe.configure({ mode: "serial" });
 
@@ -37,4 +38,45 @@ test("Keine Fehler im Browser", async () => {
 
 test("Abzug für die Abschnitte sichern", async () => {
   await abzugSichern("rechnungen", page.context());
+});
+
+test("KOST1 und KOST2 aus den Einstellungen gelangen über den Rechnungseditor ins Journal (#313)", async () => {
+  await gehe(page, "/einstellungen?bereich=konten");
+  const form = page.getByRole("form", { name: "Neue Kostenstelle" });
+  for (const [dimension, code, name] of [
+    ["KOST1", "PROJEKT", "Projekt"],
+    ["KOST2", "001", "Standort"],
+  ] as const) {
+    await form.getByLabel("DATEV-Feld").selectOption({ label: dimension });
+    await form.getByLabel("Kennung").fill(code);
+    await form.getByLabel("Name", { exact: true }).fill(name);
+    await form.getByRole("button", { name: "Kostenstelle anlegen" }).click();
+    await expect(page.getByRole("group", { name: "Kostenstellen der Firma" }).getByText(`${dimension} · ${code}`, { exact: true })).toBeVisible();
+  }
+
+  await gehe(page, "/rechnungen/neu");
+  await kundeWaehlen(page, INVOICES[0]!.customer);
+  await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Projektleistung");
+  await page.getByLabel(/Einzelpreis Position 1/).fill("100,00");
+  await page.getByLabel("KOST1 · Position 1").selectOption({ label: "PROJEKT · Projekt" });
+  await page.getByLabel("KOST2 · Position 1").selectOption({ label: "001 · Standort" });
+  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
+  const id = new URL(page.url()).pathname.split("/").at(-1)!;
+  await gehe(page, `/rechnungen/${id}`);
+  await expect(page.getByLabel("KOST1 · Position 1").locator("option:checked")).toHaveText("PROJEKT · Projekt");
+  await expect(page.getByLabel("KOST2 · Position 1").locator("option:checked")).toHaveText("001 · Standort");
+  await page.getByRole("button", { name: "Festschreiben", exact: true }).click();
+  await bestaetigen(page, "Festschreiben");
+  await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
+
+  const sql = postgres(databaseUrlFuer("rechnungen"), { max: 1 });
+  try {
+    const zeilen = await sql`select l.kost1, l.kost2, l.credit from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_type = 'invoice' and e.source_id = ${id} and l.kost1 is not null`;
+    expect(zeilen).toEqual([{ kost1: "PROJEKT", kost2: "001", credit: 10_000 }]);
+  } finally {
+    await sql.end();
+  }
+  expect(pageErrors).toEqual([]);
 });
