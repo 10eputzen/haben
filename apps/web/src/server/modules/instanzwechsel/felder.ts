@@ -48,6 +48,7 @@ export const FELDER = {
       "telefon",
       "steuernummer",
       "ustId",
+      "weeeNummer",
       "finanzamt",
       "bundesland",
       "versteuerung",

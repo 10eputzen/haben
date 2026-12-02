@@ -2759,6 +2759,13 @@
       "when": 1796148525711,
       "tag": "0393_artikel_englisch",
       "breakpoints": true
+    },
+    {
+      "idx": 394,
+      "version": "7",
+      "when": 1796192138527,
+      "tag": "0394_sparkling_energizer",
+      "breakpoints": true
     }
   ]
 }

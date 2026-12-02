@@ -37,6 +37,8 @@ export interface Seller extends Address {
   telefon?: string;
   steuernummer?: string;
   ustId?: string;
+  /** WEEE-Reg.-Nr. (§ 6 ElektroG), alle Rechtsformen; fehlt = keine und auf älteren Rechnungen */
+  weeeNummer?: string;
   iban?: string;
   bic?: string;
   bank?: string;

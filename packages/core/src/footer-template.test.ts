@@ -247,3 +247,27 @@ describe("Ausgerichtete Werte in der eigenen Fußzeile (#2047)", () => {
     expect(customFooter(["{bank} | {iban}", "{steuernummer}"], values, alignment)).toEqual([[values.iban], ["198/113/10010"]]);
   });
 });
+
+describe("WEEE-Reg.-Nr. in der Fußzeile", () => {
+  const mitWeee = footerValues({ ...seller, weeeNummer: "DE 12345678" });
+
+  it("setzt {weee} ein; ohne Nummer fällt die Zeile weg", () => {
+    expect(fillFooterColumn("WEEE-Reg.-Nr. {weee}", mitWeee)).toEqual(["WEEE-Reg.-Nr. DE 12345678"]);
+    expect(fillFooterColumn("WEEE-Reg.-Nr. {weee}", values)).toEqual([]);
+  });
+
+  it("hängt die Zeile ans Ende der letzten Spalte, wenn der Platzhalter fehlt", () => {
+    expect(customFooter(["{firma}", "Steuernummer {steuernummer}"], mitWeee)).toEqual([
+      ["Testfirma"],
+      ["Steuernummer 198/113/10010", "WEEE-Reg.-Nr. DE 12345678"],
+    ]);
+  });
+
+  it("doppelt die Nummer nicht, wenn {weee} in einer Spalte steht", () => {
+    expect(customFooter(["{firma}\n{weee}", "{steuernummer}"], mitWeee)).toEqual([["Testfirma", "DE 12345678"], ["198/113/10010"]]);
+  });
+
+  it("ohne Nummer bleibt die Fußzeile wie bisher", () => {
+    expect(customFooter(["{firma}", "{steuernummer}"], values)).toEqual([["Testfirma"], ["198/113/10010"]]);
+  });
+});

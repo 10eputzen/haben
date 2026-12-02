@@ -34,6 +34,12 @@ export function Unternehmen({
           {(control) => <input {...control} name="telefon" type="tel" defaultValue={company.telefon} autoComplete="tel" />}
         </Field>
       </div>
+      <Field
+        label="WEEE-Reg.-Nr."
+        hint="Registrierung bei der Stiftung ear (§ 6 ElektroG), falls du Elektrogeräte in Verkehr bringst. Steht im Fuß der Belege und in der E-Rechnung."
+      >
+        {(control) => <input {...control} name="weeeNummer" defaultValue={company.weeeNummer} placeholder="DE 12345678" maxLength={40} />}
+      </Field>
       <Field label="Gründungsdatum" hint="Datum, an dem du deine unternehmerische Tätigkeit aufgenommen hast.">
         {(control) => <input {...control} name="foundedOn" type="date" min="0001-01-01" defaultValue={company.foundedOn ?? ""} />}
       </Field>

@@ -253,7 +253,7 @@ export function renderLohnPdf(
   return compilePdf(join(PACKAGE_DIR, "templates", template), data, date, label, letterhead);
 }
 
-/** Fußzeile wie auf der Rechnung: Kontakt, Bank, Steuernummern */
+/** Fußzeile wie auf der Rechnung: Kontakt, Bank, Steuernummern und WEEE-Reg.-Nr. */
 export function footerColumns(seller: InvoiceDocument["seller"], t: Texts = TEXTS.de): string[][] {
   const contact = [seller.name, ...addressLines(seller, t), seller.email];
   if (seller.telefon) contact.push(`${t.phone} ${seller.telefon}`);
@@ -265,6 +265,7 @@ export function footerColumns(seller: InvoiceDocument["seller"], t: Texts = TEXT
   const tax: string[] = [];
   if (seller.steuernummer) tax.push(`${t.taxNumber} ${seller.steuernummer}`);
   if (seller.ustId) tax.push(`${t.vatId} ${seller.ustId}`);
+  if (seller.weeeNummer) tax.push(`${t.weee} ${seller.weeeNummer}`);
   return [contact, bank, tax];
 }
 
@@ -305,7 +306,7 @@ export function footerData(seller: InvoiceDocument["seller"], t: Texts = TEXTS.d
   const legal = !letterhead.legalFieldOnly && legalInFooter(columns) ? null : legalLine(seller.legalInfo, t);
   const values = { ...footerValues(seller), iban: seller.iban ? formatIban(seller.iban) : "" };
   const footerRows = customFooterRows(columns, letterhead.legalFieldOnly ? { ...values, ...legalFooterValues(undefined) } : values, {
-    labels: { taxNumber: t.taxNumber, vatId: t.vatId },
+    labels: { taxNumber: t.taxNumber, vatId: t.vatId, weee: t.weee },
     needsVatId: needsSellerVatId(treatment),
     alignValues: options?.footerAlignValues ?? false,
   });

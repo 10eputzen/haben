@@ -133,6 +133,8 @@ export const company = pgTable(
     email: text("email").notNull().default(""),
     steuernummer: text("steuernummer").notNull().default(""),
     ustId: text("ust_id").notNull().default(""),
+    /** WEEE-Registrierungsnummer der Stiftung ear (§ 6 ElektroG), für alle Rechtsformen; steht im Fuß der Belege und in BT-33, leer = keine */
+    weeeNummer: text("weee_nummer").notNull().default(""),
     finanzamt: text("finanzamt").notNull().default(""),
     bundesland: bundeslandEnum("bundesland"),
     versteuerung: versteuerungEnum("versteuerung").notNull().default("ist"),

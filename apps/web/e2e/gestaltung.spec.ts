@@ -1302,3 +1302,24 @@ test("Eigene Fußzeile richtet Werte aus und lädt die Einstellung nach dem Spei
     await page.context().close();
   }
 });
+
+test("Die WEEE-Reg.-Nr. aus den Firmendaten steht im Fuß der Rechnung", async ({ browser }) => {
+  const page = await editor(browser, BREIT);
+  const speichern = async (nummer: string) => {
+    await page.goto("/einstellungen?bereich=firma");
+    await page.waitForLoadState("networkidle");
+    const firma = page.getByRole("form", { name: "Firmendaten" });
+    await firma.getByLabel("WEEE-Reg.-Nr.").fill(nummer);
+    await firma.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
+  };
+  await speichern("DE 12345678");
+  try {
+    await page.goto("/einstellungen?bereich=gestaltung");
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("region", { name: "Fußzeile" }).getByText("WEEE-Reg.-Nr. DE 12345678")).toBeVisible();
+  } finally {
+    await speichern("");
+    await page.context().close();
+  }
+});

@@ -53,6 +53,7 @@ export function sellerFrom(company: Company, bank: SellerBank | null = null): Se
     ...(company.telefon ? { telefon: company.telefon } : {}),
     ...(company.steuernummer ? { steuernummer: company.steuernummer } : {}),
     ...(company.ustId ? { ustId: company.ustId } : {}),
+    ...(company.weeeNummer ? { weeeNummer: company.weeeNummer } : {}),
     ...(iban ? { iban } : {}),
     ...(bic ? { bic } : {}),
     ...(bankName ? { bank: bankName } : {}),
@@ -78,15 +79,22 @@ function sellerLegalInfo(company: Company): Pick<Seller, "legalInfo"> {
 
 /**
  * Absender eines festgeschriebenen Belegs in einem neuen Brief (Mahnung, Auftragsbestätigung, Lieferschein): Name,
- * Anschrift und Pflichtangaben von heute, denn ein neuer Brief braucht sie auch dann, wenn der Beleg älter ist als die
+ * Anschrift, Pflichtangaben und WEEE-Reg.-Nr. von heute, denn ein neuer Brief braucht sie auch dann, wenn der Beleg älter ist als die
  * Angaben. Bankverbindung und Steuernummer bleiben wie auf dem Beleg.
  */
 export function withCurrentSeller(seller: Seller, company: Company): Seller {
   // Der Zusatz vom Festschreiben gehört zur alten Anschrift und fällt mit ihr weg (#923)
-  const { legalInfo: _snapshot, adresszusatz: _damals, ...rest } = seller;
+  const { legalInfo: _snapshot, adresszusatz: _damals, weeeNummer: _weee, ...rest } = seller;
   // Die Bankverbindung der Rechnung lautet auf den damaligen Kontoinhaber: ohne eigenen Eintrag auf den damaligen Firmennamen
   const kontoinhaber = rest.iban ? { kontoinhaber: rest.kontoinhaber?.trim() || rest.name } : {};
-  return { ...rest, name: company.name, ...postanschrift(company), ...kontoinhaber, ...sellerLegalInfo(company) };
+  return {
+    ...rest,
+    name: company.name,
+    ...postanschrift(company),
+    ...kontoinhaber,
+    ...sellerLegalInfo(company),
+    ...(company.weeeNummer ? { weeeNummer: company.weeeNummer } : {}),
+  };
 }
 
 /**

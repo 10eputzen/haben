@@ -17,6 +17,7 @@ const CONTACT_PLACEHOLDERS = [
   "bic",
   "steuernummer",
   "ustid",
+  "weee",
 ] as const;
 
 /** Pflichtangaben einer GmbH oder UG nach § 35a Abs. 1 GmbHG, je Angabe ein Platzhalter (#1651); Regeln in footer-legal.ts */
@@ -54,6 +55,7 @@ interface FooterSeller {
   bic?: string;
   steuernummer?: string;
   ustId?: string;
+  weeeNummer?: string;
   /** Nur bei GmbH und UG */
   legalInfo?: LegalInfo;
 }
@@ -86,6 +88,7 @@ export function footerValues(seller: FooterSeller): FooterValues {
     bic: seller.bic ?? "",
     steuernummer: seller.steuernummer ?? "",
     ustid: seller.ustId ?? "",
+    weee: seller.weeeNummer ?? "",
     ...legalFooterValues(seller.legalInfo),
   };
 }
@@ -253,9 +256,15 @@ function missingTaxLine(filled: readonly string[], values: FooterValues, labels:
   return values.steuernummer && !shown(values.steuernummer) ? `${labels.taxNumber} ${values.steuernummer}` : null;
 }
 
+/** Die WEEE-Reg.-Nr. ist keine Pflichtangabe des Fußes, steht aber auf dem Blatt, sobald die Firma sie hat */
+function missingWeeeLine(filled: readonly string[], values: FooterValues, labels: FooterTaxLabels): string | null {
+  return values.weee && !filled.some((line) => line.includes(values.weee)) ? `${labels.weee} ${values.weee}` : null;
+}
+
 export interface FooterTaxLabels {
   taxNumber: string;
   vatId: string;
+  weee: string;
 }
 
 /** Spalten mit eingesetzten Werten. Fehlende Pflichtangaben kommen ans Ende der letzten Spalte. */
@@ -263,7 +272,7 @@ export function customFooterRows(
   columns: readonly string[],
   values: FooterValues,
   {
-    labels = { taxNumber: "Steuernummer", vatId: "USt-IdNr." },
+    labels = { taxNumber: "Steuernummer", vatId: "USt-IdNr.", weee: "WEEE-Reg.-Nr." },
     needsVatId = false,
     alignValues = false,
   }: {
@@ -275,15 +284,12 @@ export function customFooterRows(
   const filled = columns.map((column) => columnRows(column, values, alignValues));
   // Spalten ganz ohne Platzhalter dafür weist footerIssues schon beim Speichern ab
   if (!columns.some((column) => TAX_PLACEHOLDER.test(column))) return filled;
-  const line = missingTaxLine(
-    filled.flat().map((row) => plainLine(flattenFooterLine(row))),
-    values,
-    labels,
-    needsVatId,
-  );
-  if (!line) return filled;
-  const added: FooterLine = { runs: [plainRun(line)] };
-  return filled.map((column, index) => (index === filled.length - 1 ? [...column, added] : column));
+  const shown = filled.flat().map((row) => plainLine(flattenFooterLine(row)));
+  const added = [missingTaxLine(shown, values, labels, needsVatId), missingWeeeLine(shown, values, labels)]
+    .filter((line): line is string => line !== null)
+    .map((line): FooterLine => ({ runs: [plainRun(line)] }));
+  if (added.length === 0) return filled;
+  return filled.map((column, index) => (index === filled.length - 1 ? [...column, ...added] : column));
 }
 
 export function customFooterRuns(...args: Parameters<typeof customFooterRows>): FormattedTextRun[][][] {

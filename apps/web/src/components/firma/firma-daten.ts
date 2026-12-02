@@ -47,6 +47,7 @@ export function firmaDaten({
     email: text("email"),
     steuernummer: text("steuernummer"),
     ustId: text("ustId").toUpperCase().replace(/\s/g, ""),
+    weeeNummer: text("weeeNummer"),
     finanzamt: text("finanzamt"),
     bundesland: (text("bundesland") || null) as Bundesland | null,
     versteuerung: text("versteuerung") === "soll" ? "soll" : "ist",

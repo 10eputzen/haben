@@ -1,5 +1,6 @@
 import type { Invoice, PartyIdentification } from "@firsttris/erechnung/modell";
 import { collectedByDirectDebit } from "./format.ts";
+import { TEXTS } from "./i18n.ts";
 import { legalLine } from "./pdf.ts";
 import type { InvoiceDocument } from "./types.ts";
 
@@ -9,10 +10,12 @@ import type { InvoiceDocument } from "./types.ts";
  * Verkäufer als juristische Person (BG-4): Name (BT-27), bei GmbH und UG die Handelsregisternummer als Kennung aus
  * einem amtlichen Register (BT-30, ohne Schema: ISO/IEC 6523 kennt das deutsche Handelsregister nicht) und die
  * Pflichtangaben nach § 35a GmbHG als „Seller additional legal information“ (BT-33, in CII ram:Description).
+ * Die WEEE-Reg.-Nr. (§ 6 ElektroG) hängt ebenfalls an BT-33, bei GmbH und UG nach „ · “, beim Einzelunternehmen allein.
  * Quelle: EN 16931-1, Semantisches Datenmodell, BG-4.
  */
 function sellerLegalEntity(seller: InvoiceDocument["seller"]) {
-  const legal = legalLine(seller.legalInfo);
+  const weee = seller.weeeNummer ? `${TEXTS.de.weee} ${seller.weeeNummer}` : null;
+  const legal = [legalLine(seller.legalInfo), weee].filter(Boolean).join(" · ") || null;
   return {
     "cbc:RegistrationName": seller.name,
     ...(seller.legalInfo?.registerNumber ? { "cbc:CompanyID": seller.legalInfo.registerNumber } : {}),

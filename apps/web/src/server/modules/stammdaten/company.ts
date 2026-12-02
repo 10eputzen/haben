@@ -58,6 +58,8 @@ export const companySchema = z
         .trim()
         .regex(/^DE\d{9}$/, "USt-IdNr. hat die Form DE123456789"),
     ]),
+    /** WEEE-Reg.-Nr. (§ 6 ElektroG); leer = keine, fehlt = unverändert */
+    weeeNummer: z.string().trim().max(40).optional(),
     finanzamt: z.string().trim().max(200),
     bundesland: z.enum(Object.keys(BUNDESLAENDER) as [keyof typeof BUNDESLAENDER, ...(keyof typeof BUNDESLAENDER)[]]).nullable(),
     versteuerung: z.enum(["ist", "soll"]),
