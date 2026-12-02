@@ -104,6 +104,41 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
   });
 
+  it("spiegelt beim Rechnungsaustausch die Kostenstellen und Rundungsgruppe des gebuchten Papierstornos (#313)", async () => {
+    const source = await original();
+    const storno = await invoices.cancelInvoice(actor, source.id, "2026-12-10");
+    const { withActor } = await import("../../db/actor.ts");
+    const { openBooks, post } = await import("../buchhaltung/index.ts");
+    // Ein weiterer Journalbeitrag desselben Papierstornos steht für dessen festgeschriebene Erlösaufteilung.
+    const buchung = await withActor(actor, async (tx) =>
+      post(tx, await openBooks(tx), {
+        date: "2026-12-10",
+        description: "Teststorno mit Erlösaufteilung",
+        sourceType: "invoice",
+        sourceId: storno.id,
+        lines: [
+          { account: "1400", debit: 0, credit: 10_000, taxCode: null },
+          { account: "8400", debit: 6_000, credit: 0, taxCode: "USt19", kost1: "A", kost2: "001", euerGruppierung: 3 },
+          { account: "8400", debit: 4_000, credit: 0, taxCode: "USt19", kost1: "B", euerGruppierung: 3 },
+        ],
+      }),
+    );
+    const draft = await invoices.createDraft(actor, input("2026-12-15", { replacesInvoiceId: source.id }));
+    const replacement = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    expect(
+      await sql`
+      select l.kost1, l.kost2, l.euer_gruppierung, l.credit from journal_entries e
+      join journal_lines l on l.entry_id = e.id
+      where e.source_id = ${replacement.id} and e.reverses_id = ${buchung} and l.account = '8400'
+      order by l.credit desc
+    `,
+    ).toEqual([
+      { kost1: "A", kost2: "001", euer_gruppierung: 3, credit: 6_000 },
+      { kost1: "B", kost2: null, euer_gruppierung: 3, credit: 4_000 },
+    ]);
+    expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
+  });
+
   it("Nachfolgerechnung mit rückdatierter Zahlung mindert den offenen Posten am Stichtag", async () => {
     const source = await original();
     expect(source.advanceAccounting).toBeNull();

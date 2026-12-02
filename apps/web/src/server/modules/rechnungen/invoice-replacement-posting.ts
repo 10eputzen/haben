@@ -40,6 +40,9 @@ async function restorePaperCancellation(tx: Tx, books: Awaited<ReturnType<typeof
           credit: line.credit,
           taxCode: line.taxCode as PostingLine["taxCode"],
           basis: line.basis,
+          kost1: line.kost1,
+          kost2: line.kost2,
+          euerGruppierung: line.euerGruppierung,
         })),
       ),
     });
