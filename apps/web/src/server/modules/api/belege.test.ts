@@ -34,6 +34,7 @@ const pdf = (marker: number) => new TextEncoder().encode(`%PDF-1.4\n% ${marker}\
 
 describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/belege (Postgres)", () => {
   let api: typeof import("./index.ts");
+  let apiDocuments: typeof import("./documents.ts");
   let schemas: typeof import("./belege-schemas.ts");
   let mcp: typeof import("../mcp/index.ts");
   let mcpServer: typeof import("../mcp/server.ts");
@@ -45,6 +46,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/belege (Postgres)", () => {
     sql = await setupTestDb();
     await sql`insert into "user"(id,name,email,role) values (${actor}, 'Testinhaber', 'inhaber@example.de', 'inhaber')`;
     api = await import("./index.ts");
+    apiDocuments = await import("./documents.ts");
     schemas = await import("./belege-schemas.ts");
     mcp = await import("../mcp/index.ts");
     mcpServer = await import("../mcp/server.ts");
@@ -52,10 +54,12 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/belege (Postgres)", () => {
   }, 30_000);
 
   afterAll(async () => {
+    await apiDocuments?.drainDocumentBackgroundForTests();
     await sql?.end();
   });
 
   beforeEach(async () => {
+    await apiDocuments.drainDocumentBackgroundForTests();
     ki.available = false;
     mcpServer.resetRateLimitForTests();
     await leeren(sql)`truncate mcp_calls, mcp_tokens, journal_lines, journal_entries, document_amounts, documents, company cascade`;
