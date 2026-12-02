@@ -1,7 +1,7 @@
 import type { BasisPoints, Cents } from "./money.ts";
 import type { InvoiceTotals, TaxRate } from "./invoice.ts";
 import { invoiceRevenueShares, verteileErloesabzug, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
-export { invoiceRevenueShares, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
+export { invoiceRevenueShares, verteileErloesabzug, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
 import type { TaxTreatment } from "./treatment.ts";
 import { anlagenverkaufKonto } from "./anlagenverkauf.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";

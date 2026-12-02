@@ -9,6 +9,7 @@ import {
   pruefeInvarianten,
   rechnung,
   umgebung,
+  umsatz,
 } from "../auswertungen/test-korrektur-ausbuchung.ts";
 import { testDatabaseUrl } from "../../test-db.ts";
 
@@ -31,6 +32,43 @@ describe.skipIf(!testDatabaseUrl)("Ausbuchen nach einer Rechnungskorrektur (Post
     return r;
   }
   const ausgebucht = async (id: string) => (await gebuchteAnteile(u, id)).amount;
+
+  it.each([
+    { verrechnet: 0, erstattet: 0, skonto: 595, projektA: 100, steuer: 95 },
+    { verrechnet: 2_380, erstattet: 0, skonto: 595, projektA: 100, steuer: 95 },
+    { verrechnet: 5_950, erstattet: 0, skonto: 595, projektA: 100, steuer: 95 },
+    { verrechnet: 2_380, erstattet: 1_190, skonto: 714, projektA: 200, steuer: 114 },
+  ])(
+    "berücksichtigt die Korrektur bei den Kostenstellen ($verrechnet Cent verrechnet, $erstattet Cent erstattet) (#313)",
+    async ({ verrechnet, erstattet, skonto, projektA, steuer }) => {
+      const { createCostCenter } = await import("../kostenstellen/index.ts");
+      const erste = await createCostCenter(actor, { dimension: "kost1", code: "A", name: "Projekt A" });
+      const zweite = await createCostCenter(actor, { dimension: "kost1", code: "B", name: "Projekt B" });
+      const r = await rechnung(u, [
+        { netto: 6_000, satz: 1900, kost1Id: erste },
+        { netto: 4_000, satz: 1900, kost1Id: zweite },
+      ]);
+      const k = await korrektur(u, r.id, [{ netto: -5_000, satz: 1900, kost1Id: erste }], { datum: "2026-09-10" });
+      if (verrechnet) {
+        await u.invoices.settleInvoices(actor, { invoiceId: r.id, counterInvoiceId: k.id, amount: verrechnet, date: "2026-09-15", note: "Projektminderung" });
+      }
+      if (erstattet) {
+        const transactionId = await umsatz(u, -erstattet, "2026-09-20");
+        await u.bank.allocate(actor, { kind: "invoice", invoiceId: k.id, transactionId, amount: -erstattet });
+      }
+
+      await u.bank.writeOff(actor, { kind: "skonto", invoiceId: r.id, date: "2026-10-15", amount: skonto });
+
+      expect(
+        await u.sql`select l.kost1, l.debit from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_type = 'ausbuchung' and l.account = '8730' order by l.kost1`,
+      ).toEqual([
+        { kost1: "A", debit: projektA },
+        { kost1: "B", debit: 400 },
+      ]);
+      expect((await gebuchteAnteile(u, r.id)).shares.get(1900)).toEqual({ base: skonto - steuer, tax: steuer });
+    },
+  );
 
   it.each([
     ["SKR03", "soll"],

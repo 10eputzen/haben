@@ -140,7 +140,7 @@ export async function restMixeNachKorrekturen(
  * Teil je Satz genau die Korrektur ergeben; sonst minderte die Ausbuchung einen Satz um einen Cent zu viel (#2136). Verrechnung
  * gegen die Rechnung (`verrechnet`) und Erstattung zieht es getrennt ab, wie sie auch einzeln gerundet gebucht sind.
  */
-function offenerTeil(korrektur: InvoiceTotals, open: number, verrechnet = 0): InvoiceTotals {
+export function offenerTeil(korrektur: InvoiceTotals, open: number, verrechnet = 0): InvoiceTotals {
   if (open === korrektur.gross) return korrektur;
   const erstattet = korrektur.gross - open + verrechnet;
   const erledigt = [...(verrechnet ? paidTaxShares(korrektur, -verrechnet) : []), ...(erstattet ? paidTaxShares(korrektur, erstattet) : [])];
