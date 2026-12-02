@@ -103,21 +103,22 @@ test("Angebot am Handy: Status bleibt beim Scrollen neben dem Titel sichtbar (#3
 test("Angebot mit Rabatt, Wahlpositionen und Zahlungsplan: Abschlag per Klick aus dem Plan", async () => {
   await go("/angebote/neu");
   await kundeWaehlen(page);
-  await page.getByLabel("Beschreibung Position 1").fill("Website Relaunch");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("10000");
+  await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Website Relaunch");
+  await page.getByLabel("Einzelpreis Position 1 in Euro", { exact: true }).fill("10000");
   await page.getByLabel("Rabatt Position 1, Prozent oder Betrag").fill("10 %");
-  await page.getByRole("button", { name: "Position hinzufügen" }).click();
-  await page.getByLabel("Beschreibung Position 2").fill("Website Relaunch mit Shop");
-  await page.getByLabel(/Einzelpreis Position 2/).fill("12000");
-  await page.getByLabel("Art der Position 2").selectOption("alternative");
-  await page.getByRole("button", { name: "Position hinzufügen" }).click();
-  await page.getByLabel("Beschreibung Position 3").fill("Schulung");
-  await page.getByLabel(/Einzelpreis Position 3/).fill("1000");
-  await page.getByLabel("Art der Position 3").selectOption("optional");
+  await page.getByRole("button", { name: "Alternative hinzufügen zu Position 1" }).click();
+  await page.getByLabel("Beschreibung Position 1a", { exact: true }).fill("Website Relaunch mit Shop");
+  await page.getByLabel("Einzelpreis Position 1a in Euro", { exact: true }).fill("12000");
+  await optionalePositionHinzufuegen();
+  await page.getByLabel("Beschreibung Position 2", { exact: true }).fill("Schulung");
+  await page.getByLabel("Einzelpreis Position 2 in Euro", { exact: true }).fill("1000");
   await page.getByLabel("Gesamtrabatt (optional)").fill("500");
   const vorschau = page.getByLabel("Vorschau des Angebots");
   // 10.000 € − 10 % = 9.000 €, Gesamtrabatt 500 € → 8.500 € netto, 10.115 € brutto; Alternative und Schulung zählen nicht
-  await expect(vorschau).toContainText("Alternative zu Pos. 1, nicht in der Angebotssumme");
+  // Alternative mit der Nummer ihrer Hauptposition, der Hinweis unter dem Betrag (#358)
+  await expect(vorschau).toContainText("1a");
+  await expect(vorschau).toContainText("Alternative zu Pos. 1");
+  await expect(vorschau).toContainText("nicht in der Angebotssumme");
   await expect(vorschau).toContainText("abzüglich 10 % Rabatt (1.000,00 €)");
   await expect(vorschau).toContainText("10.115,00 €");
 
@@ -136,8 +137,8 @@ test("Angebot mit Rabatt, Wahlpositionen und Zahlungsplan: Abschlag per Klick au
 
   // Auswahl des Kunden: Variante mit Shop und die Schulung
   const auswahl = page.getByRole("region", { name: "Auswahl des Kunden" });
-  await auswahl.getByLabel(/Pos\. 2 Website Relaunch mit Shop/).check();
-  await auswahl.getByLabel(/Pos\. 3 Schulung/).check();
+  await auswahl.getByLabel(/Pos\. 1a Website Relaunch mit Shop/).check();
+  await auswahl.getByLabel(/Pos\. 2 Schulung/).check();
 
   const zahlungsplan = page.getByRole("region", { name: "Zahlungsplan" });
   await expect(zahlungsplan).toContainText("Abgerechnet 0,00 € von 10.115,00 €");
@@ -145,8 +146,8 @@ test("Angebot mit Rabatt, Wahlpositionen und Zahlungsplan: Abschlag per Klick au
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await expect(page.getByLabel("Rechnungsart")).toHaveValue("abschlag");
   // 30 % des Auftrags nach der Auswahl: 12.000 € + 1.000 € − 500 € = 12.500 € netto → 3.750 €
-  await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue(/^1\. Anzahlung 30 % gemäß Angebot AN-\d{4}-002 vom/);
-  await expect(page.getByLabel(/Einzelpreis Position 1/)).toHaveValue("3.750,00");
+  await expect(page.getByLabel("Beschreibung Position 1", { exact: true })).toHaveValue(/^1\. Anzahlung 30 % gemäß Angebot AN-\d{4}-002 vom/);
+  await expect(page.getByLabel("Einzelpreis Position 1 in Euro", { exact: true })).toHaveValue("3.750,00");
   await page.goBack();
   await page.waitForLoadState("networkidle");
   await expect(zahlungsplan).toContainText("Entwurf");
@@ -165,9 +166,9 @@ test("Angebot mit Rabatt, Wahlpositionen und Zahlungsplan: Abschlag per Klick au
 test("Rechnung mit Positions- und Gesamtrabatt in der Vorschau", async () => {
   await go("/rechnungen/neu");
   await kundeWaehlen(page);
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung");
+  await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Beratung");
   await page.getByLabel("Menge Position 1").fill("10");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("100");
+  await page.getByLabel("Einzelpreis Position 1 in Euro", { exact: true }).fill("100");
   await page.getByLabel("Rabatt Position 1, Prozent oder Betrag").fill("50");
   await page.getByLabel("Gesamtrabatt (optional)").fill("10 %");
   const vorschau = page.getByLabel("Vorschau der Rechnung");
@@ -185,7 +186,7 @@ test("Rechnung mit Positions- und Gesamtrabatt in der Vorschau", async () => {
 
 /** Bezeichnungen der Positionen von oben nach unten */
 async function reihenfolge(): Promise<string[]> {
-  return page.getByLabel(/^Beschreibung Position \d+$/).evaluateAll((felder) => felder.map((f) => (f as HTMLInputElement).value));
+  return page.getByLabel(/^Beschreibung Position \d+[a-z]?$/).evaluateAll((felder) => felder.map((f) => (f as HTMLInputElement).value));
 }
 
 /** Griff am Knopf fassen und mit der Maus bis unter das Ziel ziehen (dnd-kit startet erst nach 4 px Weg) */
@@ -199,43 +200,111 @@ async function ziehen(griff: string, ziel: string): Promise<void> {
   await page.mouse.up();
 }
 
+/** Im Angebot: optionale Position über den Pfeil an „Position hinzufügen“ (#358) */
+async function optionalePositionHinzufuegen() {
+  await page.getByRole("button", { name: "Weitere Arten von Positionen" }).click();
+  await page.getByRole("menuitem", { name: "Optionale Position hinzufügen" }).click();
+}
+
+const positionen = () => page.locator('section[aria-labelledby="lines-heading"]');
+
+test("Angebot: Alternative und optionale Position anlegen, umstellen und Hauptposition löschen (#358)", async () => {
+  await go("/angebote/neu");
+  await kundeWaehlen(page);
+  await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Website");
+  await page.getByLabel("Einzelpreis Position 1 in Euro", { exact: true }).fill("4800");
+  await page.getByRole("button", { name: "Alternative hinzufügen zu Position 1" }).click();
+  await page.getByLabel("Beschreibung Position 1a", { exact: true }).fill("Website mit Shop");
+  await page.getByRole("button", { name: "Alternative hinzufügen zu Position 1" }).click();
+  await page.getByLabel("Beschreibung Position 1b", { exact: true }).fill("Website mit Blog");
+  await page.getByRole("button", { name: "Position hinzufügen", exact: true }).click();
+  await page.getByLabel("Beschreibung Position 2", { exact: true }).fill("Hosting");
+  await page.getByLabel("Einzelpreis Position 2 in Euro", { exact: true }).fill("300");
+  // Die zweite Alternative steht hinter der ersten, beide unter ihrer Hauptposition und mit deren Nummer
+  await expect(positionen().getByText("Alternative zu Pos. 1")).toHaveCount(2);
+  await expect(positionen().getByText("nicht in der Angebotssumme")).toHaveCount(2);
+
+  // 1a in die Summe, hinter die Gruppe: 1b bleibt Alternative zu Pos. 1 und heißt jetzt 1a
+  await page.getByRole("button", { name: "Mehr zu Position 1a", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Als eigene Position, mit 1b als Alternative" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Als eigene Position hinter Pos. 1" }).click();
+  await expect(page.getByLabel("Beschreibung Position 1a", { exact: true })).toHaveValue("Website mit Blog");
+  await expect(page.getByLabel("Beschreibung Position 2", { exact: true })).toHaveValue("Website mit Shop");
+  // Die Zeile ist neu eingehängt, der Fokus steht wieder auf ihrem Menü
+  await expect(page.getByRole("button", { name: "Mehr zu Position 2", exact: true })).toBeFocused();
+
+  // 1a in die Summe, an ihrer Stelle: die folgende 1b gehört dann zu ihr
+  await page.getByRole("button", { name: "Alternative hinzufügen zu Position 1" }).click();
+  await page.getByLabel("Beschreibung Position 1b", { exact: true }).fill("Website mit App");
+  await page.getByRole("button", { name: "Mehr zu Position 1a", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Als eigene Position, mit 1b als Alternative" }).click();
+  await expect(page.getByLabel("Beschreibung Position 2", { exact: true })).toHaveValue("Website mit Blog");
+  await expect(page.getByLabel("Beschreibung Position 2a", { exact: true })).toHaveValue("Website mit App");
+  await expect(positionen().getByText("Alternative zu Pos. 2")).toHaveCount(1);
+
+  // Optional anbieten, bis nur Pos. 2 zählt: dort fehlt „Als optional anbieten“
+  for (const nummer of ["1", "3", "4"]) {
+    await page.getByRole("button", { name: `Mehr zu Position ${nummer}`, exact: true }).click();
+    await page.getByRole("menuitem", { name: "Als optional anbieten" }).click();
+  }
+  await expect(positionen().getByText("Optional", { exact: true })).toHaveCount(3);
+  await page.getByRole("button", { name: "Mehr zu Position 2", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Als optional anbieten" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  // Hauptposition löschen: ihre Alternative rückt nach; danach fehlt „Entfernen“ an der einzigen Position, die zählt
+  await page.getByRole("button", { name: "Position 2 entfernen" }).click();
+  await expect(page.getByLabel("Beschreibung Position 2", { exact: true })).toHaveValue("Website mit App");
+  await expect(positionen().getByText(/Alternative zu Pos/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Position 2 entfernen" })).toHaveCount(0);
+  await expect(positionen().getByRole("alert")).toHaveCount(0);
+
+  // axe am Editor mit Alternativen und optionalen Positionen, am Desktop und am Handy; die leere Seite prüft barrierefreiheit.spec.ts
+  await page.getByRole("button", { name: "Alternative hinzufügen zu Position 2" }).click();
+  const vorher = page.viewportSize()!;
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 320, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport);
+    expect(await axeVerstoesse(page), `${viewport.width} px`).toEqual([]);
+  }
+  await page.setViewportSize(vorher);
+});
+
 test("Positionen verschieben: Menü am Griff und Ziehen, Alternative wandert mit, Reihenfolge bleibt beim Speichern (#358)", async () => {
   await go("/angebote/neu");
   await kundeWaehlen(page);
   // Eine Position allein lässt sich nicht verschieben: kein Griff
   await expect(page.getByRole("button", { name: /verschieben$/ })).toHaveCount(0);
-  await page.getByLabel("Beschreibung Position 1").fill("Website-Betreuung");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("85");
-  await page.getByRole("button", { name: "Position hinzufügen" }).click();
-  await page.getByLabel("Beschreibung Position 2").fill("Website-Betreuung Plus");
-  await page.getByLabel(/Einzelpreis Position 2/).fill("110");
-  await page.getByLabel("Art der Position 2").selectOption("alternative");
-  // Die Auswahl behält den Fokus, obwohl die Zeile dabei in den Block ihrer Hauptposition wandert
-  await expect(page.getByLabel("Art der Position 2")).toBeFocused();
-  await page.getByRole("button", { name: "Position hinzufügen" }).click();
-  await page.getByLabel("Beschreibung Position 3").fill("Monatlicher Report");
-  await page.getByLabel(/Einzelpreis Position 3/).fill("120");
-  await page.getByLabel("Art der Position 3").selectOption("optional");
+  await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Website-Betreuung");
+  await page.getByLabel("Einzelpreis Position 1 in Euro", { exact: true }).fill("85");
+  await page.getByRole("button", { name: "Alternative hinzufügen zu Position 1" }).click();
+  await page.getByLabel("Beschreibung Position 1a", { exact: true }).fill("Website-Betreuung Plus");
+  await page.getByLabel("Einzelpreis Position 1a in Euro", { exact: true }).fill("110");
+  await optionalePositionHinzufuegen();
+  await page.getByLabel("Beschreibung Position 2", { exact: true }).fill("Monatlicher Report");
+  await page.getByLabel("Einzelpreis Position 2 in Euro", { exact: true }).fill("120");
   // Hauptposition und Alternative haben einen Griff zusammen
   await expect(page.getByRole("button", { name: /verschieben$/ })).toHaveCount(2);
-  await expect(page.getByRole("button", { name: "Positionen 1 bis 2 verschieben" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Positionen 1 bis 1a verschieben" })).toBeVisible();
 
   // Ohne Ziehen: Menü am Griff, per Tastatur
-  await page.getByRole("button", { name: "Positionen 1 bis 2 verschieben" }).focus();
+  await page.getByRole("button", { name: "Positionen 1 bis 1a verschieben" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("menuitem", { name: "Nach oben" })).toBeDisabled();
   await page.getByRole("menuitem", { name: "Nach unten" }).click();
   expect(await reihenfolge()).toEqual(["Monatlicher Report", "Website-Betreuung", "Website-Betreuung Plus"]);
-  await expect(page.getByRole("button", { name: "Positionen 2 bis 3 verschieben" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Positionen 2 bis 2a verschieben" })).toBeFocused();
   await expect(page.getByText("Verschoben, jetzt Position 2 bis 3 von 3")).toHaveAttribute("aria-live", "polite");
-  await expect(page.getByLabel("Art der Position 3")).toHaveValue("alternative");
+  await expect(positionen().locator(".line-row.line-alternative")).toContainText("Alternative zu Pos. 2");
 
   // Ziehen: der Report wieder ans Ende, unter die Alternative
-  await ziehen("Position 1 verschieben", "Positionen 2 bis 3 verschieben");
+  await ziehen("Position 1 verschieben", "Positionen 2 bis 2a verschieben");
   expect(await reihenfolge()).toEqual(["Website-Betreuung", "Website-Betreuung Plus", "Monatlicher Report"]);
   await expect(page.getByRole("menu")).toHaveCount(0);
   const vorschau = page.getByLabel("Vorschau des Angebots");
-  await expect(vorschau).toContainText("Alternative zu Pos. 1, nicht in der Angebotssumme");
+  await expect(vorschau).toContainText("Alternative zu Pos. 1");
 
   await page.getByRole("button", { name: "Entwurf speichern" }).first().click();
   await page.waitForURL(/\/angebote\/[0-9a-f-]{36}$/);
@@ -247,7 +316,7 @@ test("Positionen verschieben: Menü am Griff und Ziehen, Alternative wandert mit
   // Im gespeicherten Entwurf ist Verschieben eine Änderung: „Entwurf speichern“ wird frei, sonst ginge die Reihenfolge verloren
   const speichern = page.getByRole("button", { name: "Entwurf speichern" }).first();
   await expect(speichern).toBeDisabled();
-  await page.getByRole("button", { name: "Position 3 verschieben" }).click();
+  await page.getByRole("button", { name: "Position 2 verschieben" }).click();
   await page.getByRole("menuitem", { name: "Nach oben" }).click();
   expect(await reihenfolge()).toEqual(["Monatlicher Report", "Website-Betreuung", "Website-Betreuung Plus"]);
   await expect(speichern).toBeEnabled();

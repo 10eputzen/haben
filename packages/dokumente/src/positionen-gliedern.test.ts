@@ -114,9 +114,7 @@ describe("Zwischensumme", () => {
       validUntil: "2026-10-01",
       seller: sampleSeller,
       buyer: sampleBuyer,
-      lines: doc.lines.map((line, i) =>
-        i === 1 ? { ...line, kind: "optional" as const } : i === 2 ? { ...line, kind: "alternative" as const, alternativeTo: 1 } : line,
-      ),
+      lines: doc.lines.map((line, i) => (i === 1 ? { ...line, kind: "optional" as const } : i === 2 ? { ...line, kind: "alternative" as const } : line)),
       totals: doc.totals,
     };
     // Nur die erste Position zählt: 800,00

@@ -8,7 +8,7 @@ import { PACKAGE_DIR } from "./typst-compiler.ts";
  * Ordners, darum stehen die Hilfen für Entwurf und Fußzeile mit darin statt als Imports.
  */
 
-const HELPERS = /^#import "(entwurf|footer-format|text-bloecke)\.typ": [^\n]+\n/gm;
+const HELPERS = /^#import "(entwurf|footer-format|text-bloecke|angebot-zeile)\.typ": [^\n]+\n/gm;
 
 const BASIS = /^#import "layout-basis\.typ": \*\n/m;
 

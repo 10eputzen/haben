@@ -154,7 +154,7 @@ test("Gliederung: Überschrift, ausgeblendeter Preis und Zwischensumme über das
   await page.getByLabel("Beschreibung Position 2").fill("Schulung");
   await page.getByLabel(/Einzelpreis Position 2/).fill("90,00");
   const menue = async (position: number, punkt: string) => {
-    await page.getByRole("button", { name: `Gliederung von Position ${position}` }).click();
+    await page.getByRole("button", { name: `Mehr zu Position ${position}` }).click();
     await page.getByRole("menuitem", { name: punkt }).click();
   };
   const ueberschrift = page.getByLabel("Überschrift über Position 1");

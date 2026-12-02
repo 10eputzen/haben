@@ -48,7 +48,7 @@
 #let kopf(body) = gesperrt(body)
 #let linien(x, y) = if y == 0 { (bottom: haar) } else { (bottom: 0.3pt + rule) }
 #einleitung()
-#positionen(kopf: kopf, stroke: linien, inset: (x: 1.8mm, y: 2.8mm), tag-farbe: accent)
+#positionen(kopf: kopf, stroke: linien, inset: (x: 1.8mm, y: 2.8mm))
 // Gesamtbetrag zwischen zwei Haarlinien, Betrag groß in der Serif
 #if d.totals != none { context {
   let breite = 88mm

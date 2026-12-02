@@ -34,11 +34,11 @@ export function lineLayoutActions(line: LineLayoutState, change: (patch: Partial
 }
 
 /** Überschrift über der Position: eigenes Feld, solange sie gesetzt ist; leer gelassen steht keine auf dem Blatt */
-export function LineHeading({ index, value, onChange }: { index: number; value: string; onChange: (heading: string) => void }) {
+export function LineHeading({ nummer, value, onChange }: { nummer: string; value: string; onChange: (heading: string) => void }) {
   return (
     <input
       className="line-heading"
-      aria-label={`Überschrift über Position ${index + 1}`}
+      aria-label={`Überschrift über Position ${nummer}`}
       placeholder="Überschrift, z. B. „Paket“"
       value={value}
       maxLength={LINE_DESCRIPTION_MAX}

@@ -41,12 +41,12 @@ export function ArbeitskostenField({ checked, onChange }: { checked: boolean; on
 }
 
 /** Art einer Position für § 35a EStG; steht wie die Art im Angebot hinter der Bezeichnung */
-export function LineArbeitskosten({ index, value, onChange }: { index: number; value: boolean; onChange: (value: boolean) => void }) {
+export function LineArbeitskosten({ nummer, value, onChange }: { nummer: string; value: boolean; onChange: (value: boolean) => void }) {
   return (
     // biome-ignore lint/plugin: Teil der Positionszeile (`.line-title`) neben der Bezeichnung; aria-label benennt die Auswahl
     <select
       className="line-kind"
-      aria-label={`Kosten der Position ${index + 1} für § 35a EStG`}
+      aria-label={`Kosten der Position ${nummer} für § 35a EStG`}
       value={value ? "ja" : "nein"}
       onChange={(e) => onChange(e.target.value === "ja")}
     >

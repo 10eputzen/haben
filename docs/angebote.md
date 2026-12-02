@@ -29,7 +29,7 @@ Einleitung, Texte zu Positionen und Hinweis unterstützen [fett, kursiv, unterst
 - auf Wunsch der Anteil der Arbeits-, Maschinen- und Fahrtkosten unter den Summen, je Position gekennzeichnet; optionale und alternative Positionen zählen nicht mit; die Auftragsbestätigung zeigt den Satz ebenso ([§ 35a EStG](rechnungen.md#arbeits--maschinen--und-fahrtkosten--35a-estg))
 - zu jeder Position optional die **Art.-Nr.**, aus dem Artikelkatalog übernommen; sie steht im PDF, in Auftragsbestätigung und Lieferschein und geht in die Rechnung aus dem Angebot über (in der E-Rechnung BT-155, siehe [Positionen](rechnungen.md#positionen))
 - **Positionsrabatt** und **Gesamtrabatt** in Prozent oder als Betrag wie bei der [Rechnung](rechnungen.md#rabatte); die Rechnung aus dem Angebot übernimmt beide
-- je Position die **Art**: zählt zur Summe, **optional** oder **Alternative** zur Position davor (Auswahl hinter der Bezeichnung, siehe unten)
+- **optionale** und **alternative** Positionen, die nicht zur Summe zählen (siehe unten)
 - optional ein **Zahlungsplan** (siehe unten)
 - optional **Anhänge**: weitere PDF-Dateien wie AGB oder eine Leistungsbeschreibung (siehe unten)
 
@@ -44,7 +44,15 @@ Wie in Lexware Office bietest du in einem Angebot Wahlmöglichkeiten an:
 - **Optional** ist eine Zusatzleistung, die der Kunde dazu bestellen kann, etwa eine Schulung. Er kann keine, eine oder mehrere optionale Positionen nehmen.
 - Eine **Alternative** ist eine andere Variante der Position direkt darüber, ihrer Hauptposition, etwa „Website mit Shop“ statt „Website“. Unter einer Hauptposition können mehrere Alternativen stehen; der Kunde nimmt genau eine Variante.
 
-Beide zählen nicht zur Angebotssumme, auch nicht für Gesamtrabatt und Zahlungsplan. Im PDF stehen sie mit Preis und dem Hinweis „Optional, nicht in der Angebotssumme“ bzw. „Alternative zu Pos. 1, nicht in der Angebotssumme“. Mindestens eine Position muss zur Summe zählen, und eine Alternative braucht ihre Hauptposition direkt darüber. Beim [Verschieben](rechnungen.md#positionen) wandert eine Hauptposition mit ihren Alternativen; nur sie hat einen Griff.
+So legst du sie an und stellst sie um:
+
+- **Alternative hinzufügen** unter einer Position legt eine Alternative zu ihr an, hinter ihren übrigen Alternativen. Alternativen stehen eingerückt und tragen die Nummer ihrer Hauptposition mit Buchstaben, etwa 1a und 1b.
+- Der Pfeil an **Position hinzufügen** bietet **Optionale Position hinzufügen**.
+- Im Menü `⋯` der Position stellst du um: **Als optional anbieten** und zurück **Fest anbieten**, eine Alternative **Als eigene Position**. Wird eine Hauptposition optional, werden ihre Alternativen es auch, jede für sich. An der letzten Position, die zur Summe zählt, fehlt **Als optional anbieten**, denn mindestens eine muss zählen; aus demselben Grund fehlt dort **Entfernen**, solange keine Alternative nachrücken kann.
+- Folgen einer Alternative weitere derselben Hauptposition, etwa bei 1a vor 1b, bietet das Menü zwei Wege: **Als eigene Position hinter Pos. 1** stellt sie hinter die Gruppe, 1b bleibt Alternative zu Pos. 1. **Als eigene Position, mit 1b als Alternative** lässt sie an ihrer Stelle, 1b gehört dann zu ihr.
+- Löschst du eine Hauptposition, rückt ihre erste Alternative an ihre Stelle und zählt zur Summe.
+
+Beide zählen nicht zur Angebotssumme, auch nicht für Gesamtrabatt und Zahlungsplan. Darüber steht „Optional“ bzw. „Alternative zu Pos. 1“, unter dem Betrag „nicht in der Angebotssumme“. Im Editor ist ihr Betrag gedämpft und kursiv, im PDF die ganze Zeile. Die Auswahl des Kunden nennt dieselben Nummern. Beim [Verschieben](rechnungen.md#positionen) wandert eine Hauptposition mit ihren Alternativen; nur sie hat einen Griff.
 
 Auf dem festgeschriebenen Angebot hältst du unter **Auswahl des Kunden** fest, was er nimmt: optionale Positionen per Haken, je Hauptposition eine Variante. Die Auswahl gilt mit **Angenommen**, **Rechnung erstellen**, den Abschlägen und **Auswahl speichern**. Rechnung, Abschläge, Zahlungsplan, Auftragsbestätigung und Lieferschein übernehmen nur die gewählten Positionen, als normale Positionen; ohne Auswahl die Hauptpositionen. Sobald eine Rechnung zum Angebot festgeschrieben ist, ist die Auswahl fest (auch in der Datenbank); nach dem Storno dieser Rechnung lässt sie sich wieder ändern.
 

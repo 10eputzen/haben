@@ -55,15 +55,18 @@ describe("Angebot", () => {
     const { lines, totals } = sampleDocument();
     const data = quotePdfData(
       sampleQuote({
-        lines: [lines[0]!, { ...lines[1]!, position: 2, kind: "alternative", alternativeTo: 1 }, { ...lines[1]!, position: 3, kind: "optional" }],
+        lines: [lines[0]!, { ...lines[1]!, position: 2, kind: "alternative" }, { ...lines[1]!, position: 3, kind: "optional" }],
         totals: computeInvoice([lines[0]!], "netto").totals,
       }),
     );
-    expect(data.lines.map((l) => ("tag" in l ? l.tag : null))).toEqual([
-      null,
-      "Alternative zu Pos. 1, nicht in der Angebotssumme",
-      "Optional, nicht in der Angebotssumme",
+    // Die Alternative trägt die Nummer ihrer Hauptposition mit Buchstaben, der Hinweis steht unter dem Betrag (#358)
+    // tag mit dem ganzen Satz für eigene Layouts nach v1, kindLabel kurz für die eingebauten (#358)
+    expect(data.lines.map((l) => [l.pos, "kind" in l ? l.kind : null, "tag" in l ? l.tag : null, "kindLabel" in l ? l.kindLabel : null])).toEqual([
+      ["1", null, null, null],
+      ["1a", "alternative", "Alternative zu Pos. 1, nicht in der Angebotssumme", "Alternative zu Pos. 1"],
+      ["2", "optional", "Optional, nicht in der Angebotssumme", "Optional"],
     ]);
+    expect(data.labels.notInTotal).toBe("nicht in der Angebotssumme");
     expect(data.totals.rows[0]).toEqual({ label: "Summe netto", value: "14.440,00\u00a0€" });
     expect(totals.net).not.toBe(1_444_000);
   });

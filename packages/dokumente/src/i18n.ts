@@ -81,6 +81,11 @@ export const TEXTS = {
     lineDiscount: (label: string, amount: string | null) => `abzüglich ${label} Rabatt${amount ? ` (${amount})` : ""}`,
     optionalTag: "Optional, nicht in der Angebotssumme",
     alternativeTag: (position: string) => `Alternative zu Pos. ${position}, nicht in der Angebotssumme`,
+    /** Kurze Kennzeile für die eingebauten Layouts, die den Hinweis am Betrag zeigen (#358) */
+    optionalLabel: "Optional",
+    alternativeLabel: (position: string) => `Alternative zu Pos. ${position}`,
+    /** Unter dem Betrag optionaler und alternativer Positionen (#358) */
+    notInTotal: "nicht in der Angebotssumme",
     plan: {
       title: "Zahlungsplan",
       columns: { label: "Zahlung", due: "Fällig bei", share: "Anteil", amount: "Betrag" },
@@ -196,6 +201,9 @@ export const TEXTS = {
     lineDiscount: (label: string, amount: string | null) => `less ${label} discount${amount ? ` (${amount})` : ""}`,
     optionalTag: "Optional, not included in the quote total",
     alternativeTag: (position: string) => `Alternative to item ${position}, not included in the quote total`,
+    optionalLabel: "Optional",
+    alternativeLabel: (position: string) => `Alternative to item ${position}`,
+    notInTotal: "not included in the quote total",
     plan: {
       title: "Payment schedule",
       columns: { label: "Payment", due: "Due on", share: "Share", amount: "Amount" },

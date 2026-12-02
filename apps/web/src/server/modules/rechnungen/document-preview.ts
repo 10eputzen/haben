@@ -1,5 +1,4 @@
 import {
-  alternativeMain,
   computeInvoice,
   correctionCalculation,
   DEFAULT_OPTIONS,
@@ -259,7 +258,6 @@ function quoteDocument(input: Input, seller: Seller, buyer: Buyer, letterhead: L
       net: calc.lineNets[index]!,
       ...(line.discount ? { discount: line.discount } : {}),
       ...(line.kind ? { kind: line.kind } : {}),
-      ...(line.kind === "alternative" ? { alternativeTo: alternativeMain(lines, line.position) ?? 0 } : {}),
       ...(line.arbeitskosten ? { arbeitskosten: true } : {}),
       ...lineLayoutOf(line),
     })),

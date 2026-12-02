@@ -1,4 +1,13 @@
-import { planShareLabel, type Discount, type InvoiceTotals, type PriceMode, type QuoteLineKind, type ScheduledRow, type TaxTreatment } from "@haben/core";
+import {
+  planShareLabel,
+  quoteLineNumbers,
+  type Discount,
+  type InvoiceTotals,
+  type PriceMode,
+  type QuoteLineKind,
+  type ScheduledRow,
+  type TaxTreatment,
+} from "@haben/core";
 import { texts, type Language, type Texts } from "./i18n.ts";
 import { asDraft, documentPdfData, draftFilename, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, type DraftPdf } from "./pdf.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
@@ -7,8 +16,6 @@ import type { Buyer, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } 
 /** Position im Angebot; optionale und alternative zählen nicht zur Summe (help.lexware.de, Artikel 547989) */
 export interface QuoteDocumentLine extends InvoiceDocumentLine {
   kind?: QuoteLineKind;
-  /** Bei einer Alternative: Position der Hauptposition */
-  alternativeTo?: number;
 }
 
 /** Angebot: wie eine Rechnung aufgebaut, aber ohne Zahlungsaufforderung und ohne E-Rechnungs-XML */
@@ -72,11 +79,24 @@ export function planPdfData(doc: QuoteDocument, t: Texts) {
   };
 }
 
-/** Kennzeichen über der Bezeichnung optionaler und alternativer Positionen */
-function lineTags(doc: QuoteDocument, t: Texts) {
-  return doc.lines.map((line) =>
-    line.kind === "optional" ? t.optionalTag : line.kind === "alternative" ? t.alternativeTag(String(line.alternativeTo ?? "")) : null,
-  );
+/**
+ * Nummer, Art und Kennzeichen optionaler und alternativer Positionen (#358): Alternativen tragen die Nummer ihrer
+ * Hauptposition mit Buchstaben (1a, 1b); reguläre Positionen bleiben ohne `kind`
+ */
+function quoteLineMarks(doc: QuoteDocument, t: Texts) {
+  const numbers = quoteLineNumbers(doc.lines.map((l) => l.kind ?? null));
+  return doc.lines.map((line, i) => {
+    if (!line.kind) return { pos: numbers[i]! };
+    const main = numbers[i]!.replace(/[a-z]$/, "");
+    const optional = line.kind === "optional";
+    // tag mit dem ganzen Satz für eigene Layouts nach v1, kindLabel kurz für die eingebauten mit notInTotal am Betrag
+    return {
+      pos: numbers[i]!,
+      kind: line.kind,
+      tag: optional ? t.optionalTag : t.alternativeTag(main),
+      kindLabel: optional ? t.optionalLabel : t.alternativeLabel(main),
+    };
+  });
 }
 
 /** Druckfertige Texte für templates/rechnung.typ */
@@ -87,11 +107,12 @@ export function quotePdfData(doc: QuoteDocument) {
   const { totalRows, included, grossLabel, ...body } = documentPdfData({ ...doc, lines: counted }, t);
   // Zwischensummen zählen wie die Angebotssumme nur die Hauptpositionen (#2084)
   const { lines: all, hideVatColumn } = documentPdfData(doc, t, true, (line) => !line.kind);
-  const tags = lineTags(doc, t);
+  const marks = quoteLineMarks(doc, t);
   return {
     ...body,
+    labels: { ...body.labels, notInTotal: t.notInTotal },
     hideVatColumn,
-    lines: all.map((line, i) => (tags[i] ? { ...line, tag: tags[i] } : line)),
+    lines: all.map((line, i) => ({ ...line, ...marks[i] })),
     plan: planPdfData(doc, t),
     docTitle: `${t.titles.angebot} ${doc.number}`,
     title: t.titles.angebot,

@@ -172,7 +172,7 @@ function LineTitle({
         onChange={(e) => update({ description: e.target.value })}
         {...zellenAttribute(meldung, line.key, "beschreibung")}
       />
-      {arbeitskosten && <LineArbeitskosten index={index} value={line.arbeitskosten} onChange={(value) => update({ arbeitskosten: value })} />}
+      {arbeitskosten && <LineArbeitskosten nummer={String(index + 1)} value={line.arbeitskosten} onChange={(value) => update({ arbeitskosten: value })} />}
     </div>
   );
 }
@@ -230,7 +230,7 @@ export function RecurringLineRow(props: RowProps) {
   const { line, parsed: p, index, amountLabel, arbeitskosten, meldung, removable, subtotal, alone, update, remove } = props;
   return (
     <div className="line-row">
-      {line.heading !== null && <LineHeading index={index} value={line.heading} onChange={(heading) => update({ heading })} />}
+      {line.heading !== null && <LineHeading nummer={String(index + 1)} value={line.heading} onChange={(heading) => update({ heading })} />}
       <LineTitle line={line} index={index} update={update} arbeitskosten={arbeitskosten} meldung={meldung} griff={props.griff} />
       <FormattedTextarea
         className="line-detail"
@@ -249,7 +249,7 @@ export function RecurringLineRow(props: RowProps) {
             <Icon name="close" size={16} />
           </button>
         )}
-        <MoreActionsMenu label={`Gliederung von Position ${index + 1}`} items={lineLayoutActions(line, update)} ghost />
+        <MoreActionsMenu label={`Mehr zu Position ${index + 1}`} items={lineLayoutActions(line, update)} ghost />
       </div>
       {line.hidePrice && <LineHiddenPrice quote={false} alone={alone ?? false} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />

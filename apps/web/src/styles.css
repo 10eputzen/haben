@@ -1278,7 +1278,7 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 /* Ohne Pfeil zählt der Knopf wie seine Nachbarn in der Aktionszeile */
 .split-btn-solo { display: contents; }
 .split-btn > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.split-btn > .split-btn-arrow { margin-left: -1px; padding: 0 10px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.split-btn > .split-btn-arrow, .split-btn > .more-actions-menu > .btn { margin-left: -1px; padding: 0 10px; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .split-btn > .btn:hover, .split-btn > .btn:focus-visible { position: relative; z-index: 1; }
 .split-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; min-width: 280px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
 .split-menu [role="menuitem"] { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--control-h); padding: 8px 12px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer; }
@@ -1293,13 +1293,14 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 .line-row { --line-actions-w: calc(2 * var(--control-h) + 8px); display: grid; grid-template-columns: minmax(64px, 0.7fr) minmax(80px, 0.9fr) minmax(0, 1.2fr) minmax(76px, 0.8fr) minmax(0, 1fr) var(--line-actions-w); gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); }
 /* Rechnung und Angebot: Als Artikel speichern, Entfernen und ⋯ (#2084) */
 .line-row.with-discount { --line-actions-w: calc(3 * var(--control-h) + 16px); grid-template-columns: minmax(64px, 0.6fr) minmax(80px, 0.8fr) minmax(0, 1fr) minmax(64px, 0.8fr) minmax(76px, 0.7fr) minmax(0, 1fr) var(--line-actions-w); }
-/* Artikelnummer (BT-155) als schmales Feld vor der Bezeichnung, wie die Spalte „Art.-Nr.“ im PDF; im Angebot die Art dahinter */
-.line-row > .line-title { --griff-spalte: ; grid-column: 1 / -1; display: grid; grid-template-columns: var(--griff-spalte) minmax(6.5em, 9em) minmax(0, 1fr); gap: 8px; }
-.line-row > .line-title.with-kind { grid-template-columns: var(--griff-spalte) minmax(6.5em, 9em) minmax(0, 1fr) minmax(11em, 16em); }
-/* Angebot mit § 35a EStG (#712): Kosten der Position und Art nebeneinander hinter der Bezeichnung */
-.line-row > .line-title.with-kind.with-art { grid-template-columns: var(--griff-spalte) minmax(6.5em, 9em) minmax(0, 1fr) minmax(11em, 14em) minmax(11em, 16em); }
+/* Artikelnummer (BT-155) als schmales Feld vor der Bezeichnung, wie die Spalte „Art.-Nr.“ im PDF; mit § 35a EStG die Kosten der Position dahinter */
+.line-row > .line-title { --griff-spalte: ; --nummer-spalte: ; grid-column: 1 / -1; display: grid; grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(6.5em, 9em) minmax(0, 1fr); gap: 8px; }
+.line-row > .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(6.5em, 9em) minmax(0, 1fr) minmax(11em, 16em); }
 /* Griff zum Verschieben vorn in der Zeile (#358): Ziehen verschiebt, ein Klick öffnet „Nach oben“/„Nach unten“ (useSortableList) */
 .line-row > .line-title.with-griff { --griff-spalte: 40px; }
+/* Nummer im Angebot (1, 1a), wie die Spalte „Pos.“ im PDF (#358) */
+.line-row > .line-title.with-nummer { --nummer-spalte: 2em; }
+.line-number { align-self: center; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .btn.griff { cursor: grab; touch-action: none; color: var(--muted); }
 /* Ein Block (Hauptposition mit Alternativen) hält zwischen seinen Zeilen denselben Abstand wie die Karte zwischen ihren */
 .sortable-block { display: flex; flex-direction: column; gap: inherit; }
@@ -1317,6 +1318,14 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
    Zwischensumme steht unter dem Betrag der Position */
 .line-row > .line-heading { grid-column: 1 / -1; font-weight: 600; }
 .line-row > .line-note { grid-column: 1 / -1; margin: 0; }
+/* Angebot (#358): Alternativen eingerückt unter ihrer Hauptposition; was nicht zur Summe zählt, gedämpft und kursiv,
+   dazu ein Text, damit es nicht nur an der Farbe hängt (WCAG 1.4.1) */
+.line-row.line-alternative { margin-left: 32px; }
+.line-row > .line-kind-tag { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
+.line-row:is(.line-optional, .line-alternative) > .line-net { font-style: italic; color: var(--muted); text-align: right; }
+.line-not-in-total { display: block; white-space: normal; text-align: right; font-size: 12px; font-weight: 400; font-style: normal; }
+.line-add-alternative { align-self: flex-start; margin: 0 0 8px 32px; }
+.split-btn-dashed > .more-actions-menu > .btn { border-style: dashed; background: transparent; box-shadow: none; }
 .line-row > .line-subtotal { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; padding: 8px calc(var(--line-actions-w) + 16px) 0 8px; border-top: 1px dashed var(--line-soft); font-size: 14px; font-weight: 600; }
 .line-subtotal > .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .line-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -1333,11 +1342,14 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
   .line-row.head { display: none; }
   .line-cell-label { display: block; }
   .line-row > .line-net { align-items: stretch; padding: 0; }
-  .line-net-value { display: flex; align-items: center; min-height: var(--control-h); }
+  .line-net-value { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-height: var(--control-h); }
   .line-row > .line-actions { align-self: end; }
   .line-row.with-discount > .line-actions { grid-column: 1 / -1; }
   .line-row > .line-subtotal { padding-right: 0; padding-left: 0; }
-  .line-row > .line-title, .line-row > .line-title.with-kind, .line-row > .line-title.with-kind.with-art { grid-template-columns: var(--griff-spalte) 6.5em minmax(0, 1fr); }
+  .line-row.line-alternative { margin-left: 16px; }
+  .line-row:is(.line-optional, .line-alternative) > .line-net, .line-not-in-total { text-align: left; }
+  .line-add-alternative { margin-left: 16px; }
+  .line-row > .line-title, .line-row > .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) 6.5em minmax(0, 1fr); }
   .line-row > .line-title.with-kind > .line-kind { grid-column: 1 / -1; }
 }
 textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--control-border); border-radius: 8px; color: var(--ink); background-color: var(--surface); resize: vertical; min-height: 72px; }

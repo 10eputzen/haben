@@ -6,10 +6,22 @@ import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
  * und „Nach unten“. Bei einem Block (Hauptposition mit Alternativen im Angebot) steht er an der ersten Zeile und
  * verschiebt alle; die übrigen Zeilen bekommen einen leeren Platz, damit die Felder bündig bleiben.
  */
-export function PositionGriff({ list, block, griff }: { list: SortableList; block: SortableListBlock; griff: Griff | null }) {
+export function PositionGriff({
+  list,
+  block,
+  griff,
+  nummern,
+}: {
+  list: SortableList;
+  block: SortableListBlock;
+  griff: Griff | null;
+  /** Nummern wie auf dem Blatt (im Angebot 1a, 1b); ohne fortlaufend */
+  nummern?: readonly string[];
+}) {
   if (!griff) return <span aria-hidden="true" />;
-  const erste = block.start + 1;
-  const name = block.length > 1 ? `Positionen ${erste} bis ${erste + block.length - 1}` : `Position ${erste}`;
+  const nummer = (i: number) => nummern?.[i] ?? String(i + 1);
+  const letzte = block.start + block.length - 1;
+  const name = block.length > 1 ? `Positionen ${nummer(block.start)} bis ${nummer(letzte)}` : `Position ${nummer(block.start)}`;
   return (
     <MoreActionsMenu
       label={`${name} verschieben`}

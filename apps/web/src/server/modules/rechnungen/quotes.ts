@@ -1,7 +1,6 @@
 import { UserError } from "../../errors.ts";
 import {
   addDays,
-  alternativeMain,
   chosenWithLayout,
   computeInvoice,
   countsInTotal,
@@ -448,7 +447,6 @@ export function quoteDocumentFor(
         ...(line.kind ? { kind: line.kind } : {}),
         ...(line.arbeitskosten ? { arbeitskosten: true } : {}),
         ...lineLayoutOf(line),
-        ...(line.kind === "alternative" ? { alternativeTo: alternativeMain(lines, line.position) ?? 0 } : {}),
       }),
     ),
     totals: calc.totals,

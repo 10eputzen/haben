@@ -54,6 +54,74 @@ export function continuesQuoteBlock(kinds: readonly (QuoteLineKind | null)[], in
   return mainIndex(kinds, index) !== null;
 }
 
+type Kinds = readonly (QuoteLineKind | null)[];
+
+/**
+ * Nummern wie auf dem Blatt: Alternativen tragen die Nummer ihrer Hauptposition mit Buchstaben (1a, 1b), die übrigen
+ * Positionen der Reihe nach `mainNumbers` (etwa „2.1“ in einer Gruppe, #2259), ohne Angabe fortlaufend 1, 2, 3
+ */
+export function quoteLineNumbers(kinds: Kinds, mainNumbers?: readonly string[]): string[] {
+  const numbers: string[] = [];
+  let next = 0;
+  let letters = 0;
+  kinds.forEach((_, i) => {
+    const main = mainIndex(kinds, i);
+    if (main === null) {
+      numbers.push(mainNumbers?.[next] ?? String(next + 1));
+      next++;
+      letters = 0;
+    } else numbers.push(`${numbers[main]}${String.fromCharCode(97 + letters++)}`);
+  });
+  return numbers;
+}
+
+/** Stelle für eine neue Alternative zur Position `index`: hinter deren letzter Alternative */
+export function alternativeInsertIndex(kinds: Kinds, index: number): number {
+  let end = index + 1;
+  while (end < kinds.length && mainIndex(kinds, end) === index) end++;
+  return end;
+}
+
+/** „Als optional anbieten“: nur an einer normalen Position, und nicht an der letzten, die zur Summe zählt */
+export function canOfferAsOptional(kinds: Kinds, index: number): boolean {
+  return kinds[index] === null && kinds.filter((k) => k === null).length > 1;
+}
+
+/** Art ändern; wird eine Hauptposition optional, werden ihre Alternativen es auch, jede für sich */
+export function withQuoteLineKind(kinds: Kinds, index: number, kind: QuoteLineKind | null): (QuoteLineKind | null)[] {
+  return kinds.map((k, i) => (i === index || (kind === "optional" && kinds[index] === null && mainIndex(kinds, i) === index) ? kind : k));
+}
+
+/** Arten nach dem Löschen der Position `index`; war sie Hauptposition, rückt ihre erste Alternative an ihre Stelle */
+export function withoutQuoteLine(kinds: Kinds, index: number): (QuoteLineKind | null)[] {
+  const promote = kinds[index] === null && mainIndex(kinds, index + 1) === index;
+  return kinds.filter((_, i) => i !== index).map((k, i) => (promote && i === index ? null : k));
+}
+
+/** Alternativen, die in der Gruppe ihrer Hauptposition nach der Alternative `index` stehen */
+export function followingAlternatives(kinds: Kinds, index: number): number[] {
+  const main = mainIndex(kinds, index);
+  if (main === null) return [];
+  const end = alternativeInsertIndex(kinds, main);
+  return Array.from({ length: end - index - 1 }, (_, i) => index + 1 + i);
+}
+
+/**
+ * Reihenfolge, wenn die Alternative `index` als eigene Position hinter die Gruppe ihrer Hauptposition wandert; die übrigen
+ * Alternativen bleiben bei der Hauptposition. Die Art der gewanderten Position setzt der Aufrufer auf null.
+ */
+export function alternativeOutOrder(kinds: Kinds, index: number): number[] {
+  const end = alternativeInsertIndex(kinds, mainIndex(kinds, index) ?? index);
+  const order = kinds.map((_, i) => i).filter((i) => i !== index);
+  order.splice(end - 1, 0, index);
+  return order;
+}
+
+/** Entfernen geht, solange danach noch eine Position zur Summe zählt (die erste Alternative rückt dafür nach) */
+export function canRemoveQuoteLine(kinds: Kinds, index: number): boolean {
+  return withoutQuoteLine(kinds, index).includes(null);
+}
+
 /** Aufbau prüfen: Alternativen direkt unter ihrer Hauptposition, mindestens eine Position zählt; null = in Ordnung */
 export function quoteLineKindProblem<T extends KindLine>(lines: T[]): string | null {
   for (const line of lines) {
