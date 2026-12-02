@@ -20,6 +20,7 @@ import { correctionRecalculation, storeCorrectionRecalculation } from "./korrekt
 import { InvoiceError } from "./invoice-error.ts";
 import { loadReplacement, normalReplacementId, replacementPerformanceDate, replacementProblem } from "./invoice-replacement.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
+import { hatRechnungskostenstellen, kostenstellenErloesPositionen, pruefeErsatzKostenstellen } from "./rechnungs-kostenstellen.ts";
 import { exemptRule, invoiceVatDate } from "./invoice-tax.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
 import { getInvoice, type Invoice, type InvoiceLine } from "./invoices.ts";
@@ -216,6 +217,9 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const quoteIds = await lockQuotes(tx, await quotesTouching(tx, [id, peek?.correctsId]));
   let invoice = await lockDraft(tx, id);
   await assertQuotesLocked(tx, quoteIds, [id, invoice.correctsId]);
+  if (invoice.currency !== "EUR" && (await hatRechnungskostenstellen(tx, id))) {
+    throw new InvoiceError("Die Zuordnung von Kostenstellen zu Fremdwährungsrechnungen wird noch nicht unterstützt.");
+  }
   // Inzwischen veröffentlichten Kurs übernehmen, bevor geprüft wird
   if (await applyRateToDraft(tx, invoice)) invoice = await lockDraft(tx, id);
   // Nur bereits festgeschriebene Altabschläge behalten ihr Verfahren; offene Altentwürfe erhalten die neue Vorgabe.
@@ -231,6 +235,10 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   invoice = prepared;
   // Korrektur: Steuer aus dem Gesamtstand, wie er unter der Sperre der Rechnung jetzt ist (#2079)
   const recalculated = await correctionRecalculation(tx, invoice, lines);
+  const erloesPositionen = await kostenstellenErloesPositionen(tx, lines, recalculated?.lineNets);
+  if (erloesPositionen && (invoice.variant || corrects?.variant)) {
+    throw new InvoiceError("Die Zuordnung von Kostenstellen zu Abschlags- und Schlussrechnungen wird noch nicht unterstützt.");
+  }
   if (invoice.advanceAccounting === "deferred" && invoice.kind === "rechnung" && invoice.variant === "schluss") {
     const performed = invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate;
     if (performed > invoice.issueDate) throw new InvoiceError("Das Leistungsdatum der Schlussrechnung liegt nach dem Rechnungsdatum.");
@@ -249,6 +257,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const counter = await peekNumber(tx, "rechnung", circle, numberContactId);
   const number = await documentNumber(tx, "rechnung", company.invoiceNumberFormat, invoice.issueDate, counter, buyer.kundennummer);
   const totals = recalculated?.totals ?? (await invoiceTotalsById([id], tx)).get(id)!;
+  if (replacement) await pruefeErsatzKostenstellen(tx, replacement.id, erloesPositionen, totals);
   await pruefeUmsatzgrenze(tx, invoice, totals.net, company.foundedOn, umsatzStand, bestaetigt);
   const { doc, rendered, nachweis } = await renderFinal(tx, invoice, lines, recalculated, totals, {
     seller,
@@ -297,7 +306,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
       .returning(),
   );
 
-  await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${buyer.name}`);
+  await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${buyer.name}`, erloesPositionen);
   // Festgeschrieben bzw. storniert: welche Rechnung das Angebot abrechnet, kann sich damit ändern
   await syncQuoteBilling(tx, quoteIds);
 

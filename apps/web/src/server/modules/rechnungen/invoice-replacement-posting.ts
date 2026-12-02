@@ -3,14 +3,17 @@ import {
   istAnlagenabgangKonto,
   istRechnungsErloesKonto,
   legacyCorrectionPosting,
+  type InvoiceRevenuePosition,
   type InvoiceTotals,
   type Kontenrahmen,
   type PostingLine,
 } from "@haben/core";
+import { splitEntry } from "@haben/import";
 import { and, eq } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { type openBooks, post, reverseLinesIn } from "../buchhaltung/index.ts";
 import { advanceInvoicePosting } from "./advance-invoice.ts";
+import { InvoiceError } from "./invoice-error.ts";
 import { normalReplacementId } from "./invoice-replacement.ts";
 import { invoicePostingMode, invoiceVatDate } from "./invoice-tax.ts";
 import type { Invoice } from "./invoices.ts";
@@ -57,32 +60,42 @@ export async function postInvoice(
   company: Awaited<ReturnType<typeof openBooks>>,
   corrects: Invoice | undefined,
   description: string,
+  positionen?: readonly InvoiceRevenuePosition[],
 ): Promise<void> {
   const replacedId = normalReplacementId(invoice);
   if (replacedId) return restorePaperCancellation(tx, company, invoice.id, replacedId, description);
   const versteuerung = await invoicePostingMode(invoice, tx);
   const assetDisposal = await alsAnlagenverkauf(tx, invoice, corrects);
+  const altUebernahme = invoice.advanceAccounting !== "deferred" && (await correctsLegacyInvoice(tx, corrects));
+  if (positionen && altUebernahme) {
+    throw new InvoiceError("Die Kostenstellen dieser Rechnungspositionen lassen sich bei Altübernahmen noch nicht buchen.");
+  }
   const bookings =
     invoice.advanceAccounting === "deferred"
-      ? await advanceInvoicePosting(invoice, totals, company.kontenrahmen, tx, assetDisposal)
+      ? await advanceInvoicePosting(invoice, totals, company.kontenrahmen, tx, assetDisposal, positionen)
       : [
           {
             date: await invoiceVatDate(invoice, tx),
             // Übernommene Erlöse stehen in den alten Büchern; auch spätere Korrektur-Stornos folgen deren Ursprung.
-            lines: (await correctsLegacyInvoice(tx, corrects))
+            lines: altUebernahme
               ? legacyCorrectionPosting(totals, company.kontenrahmen, versteuerung)
-              : invoicePosting(totals, company.kontenrahmen, versteuerung, invoice.taxTreatment, assetDisposal),
+              : invoicePosting(totals, company.kontenrahmen, versteuerung, invoice.taxTreatment, assetDisposal, positionen),
           },
         ];
-  for (const booking of bookings)
-    if (booking.lines.length)
-      await post(tx, company, {
-        date: booking.date,
-        description,
-        sourceType: "invoice",
-        sourceId: invoice.id,
-        lines: booking.lines,
-      });
+  if (positionen && bookings.length === 0) {
+    throw new InvoiceError("Diese Rechnung erzeugt keine Erlösbuchung mit Kostenstellen. Die Zuordnung kann noch nicht festgeschrieben werden.");
+  }
+  for (const { date, lines } of bookings) {
+    if (!lines.length) continue;
+    if (lines.some((line) => line.kost1 || line.kost2)) {
+      try {
+        splitEntry({ date, description, lines, voucher: "", locked: false }, company.kontenrahmen);
+      } catch (error) {
+        throw new InvoiceError(error instanceof Error ? error.message : "Die Erlösaufteilung lässt sich nicht nach DATEV exportieren.");
+      }
+    }
+    await post(tx, company, { date, description, sourceType: "invoice", sourceId: invoice.id, lines });
+  }
 }
 
 /**

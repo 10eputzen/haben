@@ -99,6 +99,63 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     });
   });
 
+  it("bucht die Kostenstellen der Erlöse und erhält sie im DATEV-Stapel (#313)", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT", name: "Projekt" });
+    const standort = await createCostCenter(actor, { dimension: "kost2", code: "001", name: "Standort" });
+    const eingabe = input("2026-10-05");
+    const position = eingabe.lines[0]!;
+    const draft = await invoices.createDraft(actor, {
+      ...eingabe,
+      lines: [
+        { ...position, unitPrice: 6_000, kost1Id: projekt, kost2Id: standort },
+        { ...position, unitPrice: 4_000 },
+      ],
+    });
+    await setCostCenterArchived(actor, projekt, true);
+    const final = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    expect(final.gross).toBe(11_900);
+    expect(
+      await sql`select l.account, l.debit, l.credit, l.kost1, l.kost2 from journal_lines l
+      join journal_entries e on e.id = l.entry_id
+      where e.source_type = 'invoice' and e.source_id = ${draft.id} order by l.account, l.credit`,
+    ).toEqual([
+      { account: "1400", debit: 11_900, credit: 0, kost1: null, kost2: null },
+      { account: "1776", debit: 0, credit: 1_900, kost1: null, kost2: null },
+      { account: "8400", debit: 0, credit: 4_000, kost1: null, kost2: null },
+      { account: "8400", debit: 0, credit: 6_000, kost1: "PROJEKT", kost2: "001" },
+    ]);
+
+    await sql`update company set datev_berater_nr = '29098', datev_mandant_nr = '55003' where id = 1`;
+    const { datevExport } = await import("../auswertungen/datev-export.ts");
+    const { parseDatevBuchungsstapel } = await import("@haben/import");
+    const { bookings } = parseDatevBuchungsstapel((await datevExport(2026)).bytes);
+    expect(bookings.filter((b) => b.costCenter1 || b.costCenter2).map((b) => [b.amount, b.costCenter1, b.costCenter2])).toEqual([[6_000, "PROJEKT", "001"]]);
+    const storno = await invoices.cancelInvoice(actor, final.id, "2026-10-12");
+    expect(
+      await sql`select l.debit, l.credit, l.kost1, l.kost2 from journal_lines l
+      join journal_entries e on e.id = l.entry_id
+      where e.source_id = ${storno.id} and l.account = '8400' order by l.debit`,
+    ).toEqual([
+      { debit: 4_000, credit: 0, kost1: null, kost2: null },
+      { debit: 6_000, credit: 0, kost1: "PROJEKT", kost2: "001" },
+    ]);
+    const abweichend = await invoices.createDraft(actor, {
+      ...eingabe,
+      issueDate: "2026-10-13",
+      replacesInvoiceId: final.id,
+      lines: [{ ...position, unitPrice: 10_000 }],
+    });
+    await expect(invoices.finalizeInvoice(actor, abweichend.id, kleinunternehmerStand)).rejects.toThrow(/Erlöse je Kostenstelle/);
+    expect((await invoices.getInvoice(abweichend.id))?.invoice.status).toBe("draft");
+    const ersatz = await invoices.copyInvoice(actor, final.id, "2026-10-14", { replacement: true });
+    await invoices.finalizeInvoice(actor, ersatz.id, kleinunternehmerStand);
+    expect(
+      await sql`select l.credit, l.kost1, l.kost2 from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_id = ${ersatz.id} and l.account = '8400' and l.kost1 is not null`,
+    ).toEqual([{ credit: 6_000, kost1: "PROJEKT", kost2: "001" }]);
+  });
+
   it("behält den Bezug bei normalen Änderungen und entfernt ihn bei ausdrücklichem Abwählen", async () => {
     const source = await original();
     const draft = await invoices.createDraft(actor, input("2026-12-15", { replacesInvoiceId: source.id }));
