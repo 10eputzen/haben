@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMBOBOX_LIMIT, defaultRow, listKey, moveActive, sameEntry, searchOptions, matchRanges } from "./combobox.ts";
+import { sheetFieldKey, COMBOBOX_LIMIT, defaultRow, listKey, moveActive, sameEntry, searchOptions, matchRanges } from "./combobox.ts";
 
 interface Kunde {
   name: string;
@@ -184,6 +184,28 @@ describe("listKey", () => {
   it("lässt bei geschlossener Liste Enter, Escape und Tab durch, ebenso andere Tasten", () => {
     for (const key of ["Enter", "Escape", "Tab"]) expect(listKey(key, false, zu)).toBeNull();
     expect(listKey("a", false, offen)).toBeNull();
+  });
+});
+
+describe("sheetFieldKey: Feld am Handy, das nur das Blatt öffnet", () => {
+  const noMod = { alt: false, ctrl: false, meta: false };
+
+  it("öffnet mit einem Zeichen und beginnt die Suche damit", () => {
+    expect(sheetFieldKey("N", noMod)).toEqual({ char: "N" });
+    expect(sheetFieldKey("ä", noMod)).toEqual({ char: "ä" });
+  });
+
+  it("öffnet mit Pfeilen, Enter und Leertaste ohne Zeichen, wie die Auswahl", () => {
+    expect(sheetFieldKey("ArrowDown", noMod)).toEqual({});
+    expect(sheetFieldKey("ArrowUp", { ...noMod, alt: true })).toEqual({});
+    expect(sheetFieldKey("Enter", noMod)).toEqual({});
+    expect(sheetFieldKey(" ", noMod)).toEqual({});
+  });
+
+  it("lässt Tab und Kürzel mit Strg oder Befehlstaste durch", () => {
+    expect(sheetFieldKey("Tab", noMod)).toBeNull();
+    expect(sheetFieldKey("a", { ...noMod, ctrl: true })).toBeNull();
+    expect(sheetFieldKey("v", { ...noMod, meta: true })).toBeNull();
   });
 });
 

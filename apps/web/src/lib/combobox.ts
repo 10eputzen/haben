@@ -1,3 +1,11 @@
+export interface ComboboxOption {
+  key: string;
+  label: string;
+  /** Zweite Zeile, etwa Nummer und Ort */
+  meta?: string;
+  selected?: boolean;
+}
+
 /** Mehr Zeilen zeigt keine Trefferliste; wer mehr braucht, grenzt die Suche ein */
 export const COMBOBOX_LIMIT = 50;
 
@@ -105,6 +113,17 @@ export function listKey(
   if (key === "Enter") return active >= 0 ? { action: "commit", row: active, prevent: true } : { action: "close", prevent: true };
   if (key === "Escape") return { action: "close", prevent: true, stop: true };
   if (key === "Tab" && commitOnTab && active >= 0 && active < actionsFrom) return { action: "commit", row: active, prevent: false };
+  return null;
+}
+
+/**
+ * Taste im Feld, wenn es am Handy nur das Blatt mit dem Suchfeld öffnet (Combobox.tsx): Ein druckbares Zeichen öffnet und
+ * beginnt die Suche damit, Pfeile, Enter und Leertaste öffnen. null heißt: Das Feld verbraucht die Taste nicht (Tab, Kürzel).
+ */
+export function sheetFieldKey(key: string, mod: { alt: boolean; ctrl: boolean; meta: boolean }): { char?: string } | null {
+  // Wie die Auswahl: Enter und Leertaste öffnen, statt das Formular abzuschicken oder ein Leerzeichen zu suchen
+  if (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" || key === " ") return {};
+  if (key.length === 1 && !mod.alt && !mod.ctrl && !mod.meta) return { char: key };
   return null;
 }
 

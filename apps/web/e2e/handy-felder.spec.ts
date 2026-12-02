@@ -71,6 +71,7 @@ test("Die Darstellung im Handy-Menü zoomt die Seite nicht und ist 44px hoch", a
   expect(await themeField.evaluate((el) => el.tagName)).toBe("BUTTON");
   expect((await themeField.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await themeField.click();
-  await expect(page.getByRole("listbox", { name: "Farbe" })).toBeVisible();
+  // Am Handy ein Blatt von unten mit Modus und Farbe als Radiogruppen (ThemeSheet)
+  await expect(page.getByRole("dialog", { name: "Darstellung wählen" }).getByRole("group", { name: "Farbe" })).toBeVisible();
   expect(await zuKleineFelder(page)).toEqual([]);
 });

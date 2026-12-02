@@ -1,7 +1,8 @@
-import { type MouseEvent, type ReactNode, type UIEvent, useRef, useState } from "react";
+import { type KeyboardEventHandler, type MouseEvent, type ReactNode, type Ref, type UIEvent, useContext, useRef, useState } from "react";
 import { type ListEvent, type ListState, listStep, type Row } from "../lib/option-list.ts";
 import { useTopLayer } from "../lib/use-top-layer.ts";
 import { Icon, type IconName } from "./Icon.tsx";
+import { InSheet } from "./OptionSheet.tsx";
 import { OptionActions } from "./OptionActions.tsx";
 
 /** Ein Eintrag der Liste */
@@ -59,6 +60,12 @@ export const rowsWithActions = (items: readonly OptionItem[], actions: readonly 
   ...rowsOf(items),
   ...actions.map((action) => ({ key: action.key, label: action.label, disabled: false, action: true as const })),
 ];
+
+/** Nimmt die Liste selbst den Fokus: ihr Ref und ihre Tasten; `aria-activedescendant` folgt `active` */
+export interface ListControl {
+  ref: Ref<HTMLDivElement>;
+  onKeyDown: KeyboardEventHandler<HTMLDivElement>;
+}
 
 /** Einträge unter einer Überschrift; ohne `title` stehen sie ohne Gruppe in der Liste */
 export interface OptionGroup {
@@ -128,6 +135,9 @@ export function useOptionList({
  * Gruppe „Aktionen“ unter der Liste, keine Optionen: Enter nach einer Suche übernimmt so immer einen Treffer und legt nie
  * etwas an. Sie zählen als Zeilen nach den Optionen (`optionId(id, options + k)`), Pfeiltasten erreichen sie.
  *
+ * Am Desktop liegt sie als Popover in der obersten Ebene am Feld (`useTopLayer`); in einem `OptionSheet` am Handy steht sie
+ * im Blatt, ohne Popover, und misst nichts.
+ *
  * Mit `chunk` zeichnet die Liste ihre Optionen stückweise: erst so viele, dann je ein Stück mehr, wenn sie ans Ende
  * gerollt wird, und immer bis zur aktiven. Jede Option nennt dann ihre Stelle in der Gruppe (`aria-posinset`,
  * `aria-setsize`), damit ein Screenreader die ganze Zahl ansagt, nicht nur die gezeichnete.
@@ -146,6 +156,7 @@ export function OptionList({
   empty,
   notes,
   actions = [],
+  control,
   chunk,
   className,
   onOutOfView,
@@ -170,6 +181,8 @@ export function OptionList({
   actions?: readonly OptionAction[];
   /** Die Tastatur hat den aktiven Eintrag angesteuert: Er trägt dann den Fokusring, mit der Maus nur die Tönung */
   keyboard?: boolean;
+  /** Die Liste selbst nimmt den Fokus, etwa im Blatt der Auswahl, wo der Knopf dahinter liegt: Tasten und aktive Zeile */
+  control?: ListControl;
   /** Zeilen je Stück; ohne zeichnet die Liste alle auf einmal */
   chunk?: number;
   className?: string;
@@ -206,19 +219,33 @@ export function OptionList({
     );
   };
   const isEmpty = groups.every((group) => group.items.length === 0);
-  const ref = useTopLayer(onOutOfView);
+  const inSheet = useContext(InSheet);
+  // Im Blatt am Handy steht die Liste im Dialog, ohne Popover und ohne eigene Lage
+  const ref = useTopLayer(onOutOfView, !inSheet);
   return (
     // Ein Klick in die Liste nimmt dem Feld nicht den Fokus, sonst schlösse sie vor dem Klick
     <div
       ref={ref}
-      popover="manual"
-      className={["combobox-popup", checkmark && "option-list-with-check", keyboard && "option-list-keyboard", className].filter(Boolean).join(" ")}
+      popover={inSheet ? undefined : "manual"}
+      className={["combobox-popup", inSheet && "in-sheet", checkmark && "option-list-with-check", keyboard && "option-list-keyboard", className]
+        .filter(Boolean)
+        .join(" ")}
       onMouseDown={(event) => event.preventDefault()}
     >
       {isEmpty ? (
         empty
       ) : (
-        <div id={id} role="listbox" aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy} onScroll={chunk ? loadMoreOnScroll : undefined}>
+        <div
+          id={id}
+          ref={control?.ref}
+          role="listbox"
+          aria-label={labelledBy ? undefined : label}
+          aria-labelledby={labelledBy}
+          tabIndex={control ? 0 : undefined}
+          aria-activedescendant={control && active >= 0 ? optionId(id, active) : undefined}
+          onKeyDown={control?.onKeyDown}
+          onScroll={chunk ? loadMoreOnScroll : undefined}
+        >
           {groups.map((group) => {
             // Eine Gruppe, von der noch nichts gezeichnet ist, fehlt samt Überschrift
             if (row >= visible) {

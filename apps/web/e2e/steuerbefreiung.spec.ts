@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import postgres from "postgres";
 import { day, YEAR } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, gehe, kundeWaehlen, landWaehlen } from "./einrichtung.ts";
+import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, enterFreeText, gehe, kundeWaehlen, landWaehlen } from "./einrichtung.ts";
 import { HANDY, sichtbar } from "./kopfzeile.ts";
 import { pickOption, pickOptionByKeyboard } from "./pick-option.ts";
 
@@ -91,7 +91,7 @@ async function newDraft(editor: Editor) {
     await page.getByLabel("Bezeichnung", { exact: true }).fill(`Steuerprobe ${token}`);
     await page.getByLabel("Nächste Rechnung am").fill(day(10));
   }
-  await page.getByLabel("Beschreibung Position 1", { exact: true }).fill(`Testleistung ${token}`);
+  await enterFreeText(page.getByLabel("Beschreibung Position 1", { exact: true }), `Testleistung ${token}`);
   await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
   await page.getByLabel(/Einzelpreis Position 1/).fill("123,45");
   await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.kleinunternehmer.label);
@@ -201,19 +201,22 @@ test("Auswahl Umsatzsteuer: Gruppen, ein Satz je Behandlung, Ausgeschlossenes ge
   const colorOf = (selector: string) => row.locator(selector).evaluate((el) => getComputedStyle(el).color);
   expect(await colorOf(".option-list-reason")).toBe(await colorOf(".option-list-description"));
   expect(await iconOffset(row)).toBeLessThanOrEqual(1);
-  // Schmal bricht der Grund zweizeilig um; das Symbol bleibt an der ersten Zeile. Neu geöffnet: Beim Umbruch rutscht das
-  // Feld aus dem Fenster, und ohne Feld im Bild schließt die Liste (#2222)
+  // Schmal bricht der Grund zweizeilig um; das Symbol bleibt an der ersten Zeile. Schmal ist das Feld, nicht das Fenster:
+  // Bis 640px wäre die Liste ein Blatt in voller Breite (auswahl-blatt.spec.ts). Neu geöffnet, denn die Liste legt sich
+  // beim Öffnen an das Feld (#2222)
   const singleLine = (await row.locator(".option-list-reason").boundingBox())!.height;
-  const reopenAt = async (size: { width: number; height: number }) => {
+  const reopenAt = async (width: string) => {
     await field.press("Escape");
-    await page.setViewportSize(size);
+    await field.evaluate((button, w) => {
+      (button.parentElement as HTMLElement).style.width = w;
+    }, width);
     await field.click();
     await expect(optionList).toBeVisible();
   };
-  await reopenAt({ width: 320, height: 720 });
+  await reopenAt("240px");
   await expect.poll(async () => (await row.locator(".option-list-reason").boundingBox())!.height).toBeGreaterThan(1.5 * singleLine);
   expect(await iconOffset(row)).toBeLessThanOrEqual(1);
-  await reopenAt({ width: 1440, height: 1000 });
+  await reopenAt("");
   expect(await axeVerstoesse(page)).toEqual([]);
 
   // Buchstaben springen zum Eintrag, kein Tastenkürzel der Seite greift („/“ öffnet sonst die Schnellsuche)

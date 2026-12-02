@@ -41,7 +41,7 @@
 .report-table thead th { border-top: 0; font-size: 13px; color: var(--muted); font-weight: 400; padding-top: 0; }
 .report-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Eingaben in Tabellen (Buchungszeilen, Restlaufzeiten) wie die Formularfelder, nur etwas niedriger */
-.report-table td input:not([type="checkbox"]):not([type="radio"]), .report-table td select { min-height: 36px; padding: 0 10px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); }
+.report-table td input:not([type="checkbox"]):not([type="radio"]):not(.option-sheet-search), .report-table td select { min-height: 36px; padding: 0 10px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); }
 .report-table td.num input { text-align: right; font-family: var(--sans); font-size: 14px; font-variant-numeric: tabular-nums; }
 /* Feld mit Fehler in einer Tabellenzeile, wie das Konto (.combobox) und die Positionen (.line-row) */
 .report-table td input:not([type="checkbox"]):not([type="radio"])[aria-invalid="true"], .report-table td select[aria-invalid="true"] { border-color: var(--danger-ink); }

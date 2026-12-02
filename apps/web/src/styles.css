@@ -370,7 +370,7 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
   .nav-link[aria-disabled="true"] { display: none; }
   .nav-spacer { display: none; }
   .nav-group .nav-link, .nav-foot-link, .nav-theme-button { min-height: 44px; }
-  /* Am Handy im Fluss unter dem Knopf in voller Breite, bis die Optionsliste ein Blatt von unten hat */
+  /* Im Handy-Menü bis 860px im Fluss unter dem Knopf in voller Breite; bis 640px statt der Liste das Blatt (ThemeSheet.tsx) */
   .theme-picker-list { position: static; width: auto; max-height: none; overflow: visible; margin-top: 4px; box-shadow: none; }
   .nav-collapse-btn { display: none; }
   .main { padding: 20px var(--main-pad-x); }
@@ -604,6 +604,69 @@ html:has(.combobox-popup:popover-open) { scroll-padding-block: 0; }
 .select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .select-placeholder { color: var(--muted); }
 .select .combobox-popup { max-height: min(560px, 70dvh); }
+.combobox-popup { max-width: calc(100vw - 16px); }
+/* Blatt von unten am Handy (OptionSheet.tsx, bis 640px wie der ConfirmDialog): Es steht im DOM im Feld und erbt dessen
+   Schrift, darum setzt es Farbe und Größe selbst. Unten endet es über der Bildschirmtastatur (--sheet-bottom, --sheet-height) */
+.option-sheet { position: fixed; inset: auto 0 var(--sheet-bottom, 0) 0; width: 100%; max-width: none; max-height: calc(var(--sheet-height, 100dvh) - 24px); margin: 0; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: var(--sheet-radius) var(--sheet-radius) 0 0; font-size: 16px; font-weight: 400; line-height: normal; letter-spacing: normal; text-align: start; white-space: normal; font-variant-numeric: normal; color: var(--ink); background: var(--surface); box-shadow: 0 -8px 24px rgb(0 0 0 / 0.2); overflow: hidden; }
+.option-sheet[open] { display: flex; flex-direction: column; }
+/* Mit Suche so hoch wie der Inhalt beim Öffnen und danach höchstens mehr (OptionSheet.tsx, useSearchSheetHeight), nie
+   höher als der sichtbare Bereich über der Tastatur: Bei wenigen Treffern bleibt die Seite darüber zu sehen. Suchfeld oben
+   und Aktionen unten stehen, nur die Liste rollt */
+.option-sheet.with-search { height: min(calc(var(--sheet-height, 100dvh) - 24px), var(--sheet-content-height, 100dvh)); }
+.option-sheet::backdrop { background: rgb(0 0 0 / 0.4); }
+.option-sheet .sheet-grip { display: flex; }
+.option-sheet-head { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 0 16px 8px; }
+.option-sheet-head > h2 { margin: 0; font-size: 18px; color: var(--ink); touch-action: none; user-select: none; }
+.option-sheet.with-search .option-sheet-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+/* Das Suchfeld steht im DOM in .combobox, deren Regel für das Feld (Pfeil, Platz rechts) hier nicht gilt */
+.option-sheet input.option-sheet-search[role="combobox"] { appearance: none; width: 100%; min-height: 44px; padding: 0 12px; background-image: none; border-color: var(--accent); }
+/* Im Blatt kein Popover (OptionList.tsx): keine Lage und Breite am Feld, die Liste füllt das Blatt */
+.option-sheet .combobox-popup.in-sheet { position: static; display: flex; width: auto; margin: 0; flex: 1 1 auto; min-height: 0; max-width: none; max-height: none; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.option-sheet .combobox-popup.in-sheet { padding-bottom: env(safe-area-inset-bottom); }
+.option-sheet .combobox-popup.in-sheet > [role="listbox"] { padding: 4px 8px 16px; }
+/* Am Handy größer als im Popover, wie im Entwurf: Name 16px, Beschreibung und Grund 13px */
+.option-sheet .combobox-option, .option-sheet .option-list-action { font-size: 16px; }
+.option-sheet :is(.option-list-description, .option-list-reason, .combobox-meta) { font-size: 13px; }
+/* Im Blatt hat die Liste selbst den Fokus; ihr eigener Ring entfällt, den Ring trägt der aktive Eintrag (OptionList,
+   `keyboard`). Nach einem Tipp zeigt allein der Haken den Wert: Die Tönung gehört zur Tastatur */
+.option-sheet .combobox-popup.in-sheet > [role="listbox"]:focus-visible { outline: none; }
+.option-sheet .combobox-popup:not(.option-list-keyboard) .combobox-option.active { background: transparent; }
+.option-sheet .option-list-footer { padding: 8px; }
+/* Mit Suche steht die Fußzeile unten im Blatt fest; sonst wanderte „anlegen“ beim Filtern unter das Suchfeld */
+.option-sheet .combobox-popup.in-sheet > .option-list-footer { margin-top: auto; }
+.option-sheet .combobox-popup.in-sheet > [role="listbox"]:has(+ .option-list-footer) { padding-bottom: 4px; }
+/* Eigener Inhalt statt Optionsliste (Farbschema) rollt; „Fertig“ steht unten fest, voll breit wie im ConfirmDialog */
+.option-sheet-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 16px; padding: 4px 16px 16px; }
+.option-sheet-footer { flex: none; display: flex; flex-direction: column; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); }
+.option-sheet-footer .btn { width: 100%; min-height: 48px; }
+/* Blatt aus der Navigation (Farbschema): im Ton von .nav-flyout; die Regeln darin nutzen die Tokens der Fläche, darum
+   biegt die Klasse sie hier auf die der Navigation um */
+.option-sheet.nav-tone { --surface: var(--nav); --ink: var(--nav-ink-strong); --muted: var(--nav-ink); --line: var(--nav-active); --line-strong: var(--nav-active); --ground: var(--nav-active); --hover: var(--nav-active); --accent-tint: var(--nav-active); --accent-ink: var(--nav-ink-strong); color-scheme: dark; border-top-color: var(--nav-active); }
+[data-mode="dark"] .option-sheet.nav-tone { border-top-color: var(--line); }
+/* Nur für Screenreader und Tastatur: sichtbar erst mit Fokus, dann voll breit über dem unteren Rand */
+.option-sheet-close:not(:focus-visible) { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.option-sheet-close:focus-visible { flex: none; margin: 0 16px calc(16px + env(safe-area-inset-bottom)); min-height: 48px; }
+/* Darstellung am Handy (ThemeSheet.tsx): Modus als drei Knöpfe nebeneinander, Farbe als Liste, beides Radios, sichtbar nur
+   ihre Beschriftung. Im Ton der Navigation (.nav-tone): Haken und Fokusring in --brand wie in der Liste am Desktop */
+.theme-sheet-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.theme-sheet-group legend { margin-bottom: 8px; padding: 0; font-size: 14px; color: var(--muted); }
+.theme-sheet-segment input, .theme-sheet-row input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.theme-sheet-segments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--ground); }
+.theme-sheet-segment { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); font-size: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.theme-sheet-segment:has(input:checked) { border-color: var(--nav-ink); background: var(--surface); color: var(--ink); font-weight: 600; }
+.theme-sheet-rows { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.theme-sheet-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; font-size: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.theme-sheet-row + .theme-sheet-row { border-top: 1px solid var(--line); }
+.theme-sheet-row:active { background: var(--hover); }
+.theme-sheet-row:has(input:checked) { font-weight: 600; }
+.theme-sheet-row svg { color: var(--brand); }
+.theme-sheet-row .theme-swatch { width: 24px; height: 24px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); }
+.theme-sheet-name { flex: 1; }
+.theme-sheet-note { margin: 8px 4px 0; font-size: 13px; color: var(--muted); }
+.theme-sheet-segment:has(input:focus-visible), .theme-sheet-row:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: -2px; }
+/* Die Seite hinter dem Blatt rollt nicht mit; der Rand hält die Breite der weggefallenen Scrollleiste wie beim PreviewDialog */
+html:has(.option-sheet[open]) { overflow: hidden; }
+html:has(.option-sheet[open]) body { padding-right: var(--page-scrollbar, 0px); }
 /* Schrift der Belege: jeder Eintrag mit Name und Probezeile in seiner Schrift (letterhead-font.ts); 16px, damit sich die
    Schriften ohne Serifen sichtbar unterscheiden; feste Zeilenhöhen, damit jede Zeile gleich hoch ist, wie hoch die Schrift auch
    setzt. Feld und „Wie im Layout“ bleiben in der Schrift der Oberfläche */

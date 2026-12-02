@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { SESSION } from "./daten.ts";
-import { kundeWaehlen } from "./einrichtung.ts";
+import { enterFreeText, kundeWaehlen } from "./einrichtung.ts";
 import { ziehen } from "./kopfzeile.ts";
 
 /**
@@ -14,7 +14,7 @@ test.use({ storageState: SESSION });
 async function neuerEntwurf(page: Page) {
   await page.goto("/rechnungen/neu", { waitUntil: "networkidle" });
   await kundeWaehlen(page);
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung");
+  await enterFreeText(page.getByLabel("Beschreibung Position 1", { exact: true }), "Beratung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis Position 1/).fill("100");
   const bereich = (page.viewportSize()?.width ?? 1280) <= 860 ? ".main > .action-bar" : ".main > .page-head";

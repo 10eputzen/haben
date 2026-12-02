@@ -26,8 +26,10 @@ const anchorPositioning = () =>
  * Rollt das Fenster selbst, schließt die Liste nicht: `scrollIntoView` auf einem Eintrag der Liste (Playwright vor jedem
  * Klick, Hilfsmittel beim Ansteuern) darf das Feld nicht aus dem Bild schieben und die Liste unter dem Klick schließen;
  * `styles.css` hebt dafür bei offener Liste auch `scroll-padding-block` an `html` auf.
+ *
+ * Ohne `on` (im Blatt am Handy) tut der Hook nichts: Die Liste steht dort im Dialog.
  */
-export function useTopLayer(onOutOfView: () => void) {
+export function useTopLayer(onOutOfView: () => void, on = true) {
   const ref = useRef<HTMLDivElement>(null);
   const outOfView = useRef(onOutOfView);
   outOfView.current = onOutOfView;
@@ -35,7 +37,7 @@ export function useTopLayer(onOutOfView: () => void) {
   useLayoutEffect(() => {
     const popup = ref.current;
     const field = popup?.parentElement;
-    if (!popup || !field) return;
+    if (!on || !popup || !field) return;
     const control = field.querySelector<HTMLElement>(':scope > [role="combobox"]') ?? field;
     const anchored = anchorPositioning();
     if (anchored) {
@@ -82,7 +84,7 @@ export function useTopLayer(onOutOfView: () => void) {
       window.visualViewport?.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("scroll", measure);
     };
-  }, [anchor]);
+  }, [anchor, on]);
   return ref;
 }
 

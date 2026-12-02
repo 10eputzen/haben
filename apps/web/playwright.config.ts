@@ -159,6 +159,7 @@ const gruppen: Record<(typeof MIT_DATEN)[number], { testMatch: string[]; grepInv
   },
   "mit-daten-3": {
     testMatch: [
+      "auswahl-blatt.spec.ts",
       "auswahl-dialog.spec.ts",
       "barrierefreiheit.spec.ts",
       "befehlspalette.spec.ts",
@@ -210,6 +211,9 @@ export default defineConfig({
     // für drei CI-Teile (TEILE); barrierefreiheit.spec.ts ist allein länger als eine Gruppe und nach Titeln geteilt. Playwright
     // startet „abzug“ (und ohne E2E_ABZUG „ablauf“) auch mit, wenn nur eine dieser Dateien laufen soll
     ...MIT_DATEN.map((name) => ({ name, ...gruppen[name], dependencies: ["abzug"], use: chromium })),
+    // Das Blatt am Handy auch in WebKit, der Engine von Safari am iPhone (Tastatur über visualViewport, Fokus, Top Layer);
+    // mit den Daten aus dem Abzug wie „mit-daten“
+    { name: "handy-webkit", testMatch: "auswahl-blatt.spec.ts", grep: /Handy:/, dependencies: ["abzug"], use: { ...devices["iPhone 13"] } },
     // Durchläufe mit eigenem Server und eigener Datenbank, von Anfang an daneben: die GmbH, weil die Rechtsform ab der
     // ersten Buchung fest ist, die übrigen, damit app.spec.ts kurz bleibt
     ...durchlaeufe.map((durchlauf) => ({

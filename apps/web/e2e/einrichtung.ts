@@ -126,6 +126,31 @@ export async function kontaktAnlegen(page: Page, kontakt: Kontakt): Promise<void
 /** Die Trefferliste eines Suchfelds (Combobox.tsx) */
 export const trefferliste = (page: Page) => page.getByRole("listbox", { name: "Treffer" });
 
+/**
+ * Text in ein Suchfeld (Combobox.tsx) tippen wie `fill`. Am Handy öffnet das Feld ein Blatt (OptionSheet) und bleibt
+ * selbst ohne Tastatur; getippt wird dann ins Suchfeld oben im Blatt.
+ */
+export async function searchCombobox(field: Locator, text: string): Promise<void> {
+  if ((await field.getAttribute("aria-haspopup")) !== "dialog") return field.fill(text);
+  if ((await field.getAttribute("aria-expanded")) !== "true") await field.click();
+  // Das offene Blatt heißt wie das Feld; über `field` fände getByLabel jetzt beide, darum das eine offene Blatt
+  await field.page().locator("dialog.option-sheet[open]").getByRole("combobox").fill(text);
+}
+
+/**
+ * Freien Text in ein Suchfeld mit `freeText` schreiben (etwa die Beschreibung einer Position) wie `fill`; am Handy im Blatt,
+ * das danach mit Esc schließt und den Text stehen lässt
+ */
+export async function enterFreeText(field: Locator, text: string): Promise<void> {
+  const inSheet = (await field.getAttribute("aria-haspopup")) === "dialog";
+  await searchCombobox(field, text);
+  if (inSheet) {
+    await field.page().keyboard.press("Escape");
+    await expect(field.page().locator("dialog.option-sheet[open]")).toHaveCount(0);
+  }
+  await expect(field).toHaveValue(text);
+}
+
 /** Kunden im Editor über die Suche wählen, Text wie im Feld: „Name · Ort“; ohne Text den ersten von A bis Z */
 export async function kundeWaehlen(page: Page, kunde?: string): Promise<void> {
   const feld = page.getByRole("combobox", { name: "Kunde", exact: true });
@@ -137,14 +162,14 @@ export async function kundeWaehlen(page: Page, kunde?: string): Promise<void> {
     await ((await all.count()) > 0 ? all : trefferliste(page)).getByRole("option").first().click();
     return;
   }
-  await feld.fill(kunde.split(" · ")[0]!);
+  await searchCombobox(feld, kunde.split(" · ")[0]!);
   await trefferliste(page).getByRole("option").first().click();
   await expect(feld).toHaveValue(kunde);
 }
 
 /** Land der Anschrift wählen (#914): den Code tippen, der genau passende Treffer steht vorn */
 export async function landWaehlen(page: Page, code: string): Promise<void> {
-  await page.getByRole("combobox", { name: "Land", exact: true }).fill(code);
+  await searchCombobox(page.getByRole("combobox", { name: "Land", exact: true }), code);
   await trefferliste(page).getByRole("option").first().click();
   await expect(page.locator('input[name="land"]')).toHaveValue(code);
 }
@@ -162,7 +187,7 @@ const lieferantFeld = (page: Page) => page.getByRole("combobox", { name: /^(Lief
 export async function lieferantWaehlen(page: Page, name: string): Promise<void> {
   const feld = lieferantFeld(page);
   const gesucht = name.split(" · ")[0]!;
-  await feld.fill(gesucht);
+  await searchCombobox(feld, gesucht);
   await trefferliste(page).getByRole("option").filter({ hasText: gesucht }).first().click();
   await expect(feld).toHaveValue(new RegExp(`^${gesucht.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
 }
@@ -174,7 +199,7 @@ export async function lieferantWaehlen(page: Page, name: string): Promise<void> 
 export async function neuenLieferantenOeffnen(page: Page, text?: string): Promise<void> {
   const feld = lieferantFeld(page);
   if (text === undefined) await feld.click();
-  else await feld.fill(text);
+  else await searchCombobox(feld, text);
   await footerAction(page, text === undefined ? /neuen Lieferanten anlegen/i : `„${text}“ als neuen Lieferanten anlegen`).click();
 }
 
@@ -224,7 +249,7 @@ export async function rechnungFestschreiben(page: Page, rechnung: Rechnung): Pro
   await page.getByLabel("Rechnungsdatum").fill(rechnung.date);
   for (const [i, [description, quantity, price]] of rechnung.lines.entries()) {
     if (i > 0) await page.getByRole("button", { name: "Position hinzufügen" }).click();
-    await page.getByLabel(`Beschreibung Position ${i + 1}`).fill(description);
+    await enterFreeText(page.getByLabel(`Beschreibung Position ${i + 1}`, { exact: true }), description);
     await page.getByLabel(`Menge Position ${i + 1}`).fill(quantity);
     await page.getByLabel(new RegExp(`Einzelpreis Position ${i + 1}`)).fill(price);
   }

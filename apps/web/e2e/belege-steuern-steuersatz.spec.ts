@@ -129,6 +129,18 @@ test("Steuersatz: Tippen, Pfeile, Esc, Enter und Tab; Verlassen nur mit Eindeuti
   await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
   await expect(field).toBeFocused();
 
+  // Am Handy steht der Fokus zum Korrigieren im Suchfeld des Blatts: Es sagt, dass der Satz ungültig ist und warum
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize(HANDY);
+  await field.click();
+  const search = page.getByRole("dialog", { name: "Satz wählen" }).getByRole("combobox", { name: "Satz suchen" });
+  await expect(search).toBeFocused();
+  await expect(search).toHaveAttribute("aria-invalid", "true");
+  await expect(search).toHaveAccessibleDescription(/Höchstens 25 %\./);
+  await search.press("Escape");
+  await expect(field).toHaveValue("26 %");
+  await page.setViewportSize(desktop);
+
   // Eindeutig ohne Wahl: „16“ beginnt keine Vorgabe und gilt beim Verlassen als eigener Satz; danach wieder 19 %
   await field.fill("16");
   await page.getByLabel("Rechnungsnummer").click();
@@ -251,14 +263,34 @@ for (const mode of ["hell", "dunkel"] as const) {
       await page.evaluate((m) => localStorage.setItem("haben-modus", m), mode);
       await newDocument(browser, `hofladen-${mode}-${device}.jpg`);
       const field = rateField();
-      await field.fill("7,8");
-      expect(await optionTexts(field)).toEqual(["7,8 % als eigenen Satz verwenden"]);
-      // Die Liste bleibt im Bild: rechts nicht über den Rand, sonst rechtsbündig am Feld
-      const list = page.locator(`[id="${await field.getAttribute("aria-controls")}"]`).locator("xpath=..");
-      const box = (await list.boundingBox())!;
-      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
-      expect.soft(await axeVerstoesse(page)).toEqual([]);
-      await field.press("Escape");
+      if (device === "Handy") {
+        // Am Handy ein Blatt von unten mit dem Suchfeld oben; es bringt die Zifferntastatur des Felds mit
+        await field.click();
+        const sheet = page.getByRole("dialog", { name: "Satz wählen" });
+        const search = sheet.getByRole("combobox", { name: "Satz suchen" });
+        await expect(search).toHaveAttribute("inputmode", "decimal");
+        // Drei Sätze: Das Blatt ist so hoch wie sein Inhalt, darüber bleibt die Seite zu sehen
+        const opened = (await sheet.boundingBox())!;
+        expect(opened.y).toBeGreaterThan(viewport.height / 3);
+        await search.fill("7,8");
+        expect(await optionTexts(search)).toEqual(["7,8 % als eigenen Satz verwenden"]);
+        // Weniger Treffer beim Tippen: Das Blatt schrumpft nicht, Oberkante und Suchfeld bleiben stehen
+        const box = (await sheet.boundingBox())!;
+        expect(Math.round(box.y)).toBe(Math.round(opened.y));
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect.soft(await axeVerstoesse(page)).toEqual([]);
+        await search.press("Escape");
+        await expect(sheet).toBeHidden();
+      } else {
+        await field.fill("7,8");
+        expect(await optionTexts(field)).toEqual(["7,8 % als eigenen Satz verwenden"]);
+        // Die Liste bleibt im Bild: rechts nicht über den Rand, sonst rechtsbündig am Feld
+        const list = page.locator(`[id="${await field.getAttribute("aria-controls")}"]`).locator("xpath=..");
+        const box = (await list.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+        expect.soft(await axeVerstoesse(page)).toEqual([]);
+        await field.press("Escape");
+      }
       await belegLoeschen(page);
       await page.waitForURL(/\/belege$/);
     });

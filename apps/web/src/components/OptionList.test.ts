@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { type OptionGroup, OptionList } from "./OptionList.tsx";
+import { InSheet, OptionSheet } from "./OptionSheet.tsx";
 
 function render(groups: OptionGroup[], extra: Partial<Parameters<typeof OptionList>[0]> = {}) {
   return renderToStaticMarkup(
@@ -138,5 +139,111 @@ describe("OptionList", () => {
     const html = render([{ key: "g", items }]);
     expect(html.match(/role="option"/g)).toHaveLength(60);
     expect(html).not.toContain("aria-setsize");
+  });
+});
+describe("OptionList im Blatt am Handy", () => {
+  const groups: OptionGroup[] = [
+    {
+      key: "g",
+      items: [
+        { key: "a", label: "Regulär", selected: true },
+        { key: "b", label: "EU" },
+      ],
+    },
+  ];
+
+  it("misst im Blatt keine Lage am Feld und nimmt mit `control` selbst den Fokus", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        InSheet.Provider,
+        { value: true },
+        createElement(OptionList, {
+          id: "l",
+          label: "Umsatzsteuer Einträge",
+          groups,
+          active: 1,
+          onSelect: () => {},
+          control: { ref: null, onKeyDown: () => {} },
+          onOutOfView: () => {},
+        }),
+      ),
+    );
+    expect(html).toContain('class="combobox-popup in-sheet"');
+    // Im Blatt kein Popover der obersten Ebene: Die Liste steht im Dialog
+    expect(html).not.toContain("popover");
+    expect(html).toContain('<div id="l" role="listbox" aria-label="Umsatzsteuer Einträge" tabindex="0" aria-activedescendant="l-1">');
+  });
+
+  it("bleibt ohne `control` eine Liste ohne eigenen Fokus, wie am Desktop", () => {
+    const html = render(groups);
+    expect(html).toContain('<div id="l" role="listbox" aria-label="Umsatzsteuer Einträge">');
+    expect(html).not.toContain("in-sheet");
+    expect(html).toContain('popover="manual"');
+  });
+
+  it("nennt das Blatt nach seinem Titel, dem Feldnamen, mit Griff und Kopf vor der Liste", () => {
+    const ref = { current: null };
+    const html = renderToStaticMarkup(
+      createElement(
+        OptionSheet,
+        {
+          id: "b",
+          title: "Kunde",
+          withSearch: true,
+          header: createElement("input", { "aria-label": "Kunde suchen" }),
+          initialFocus: ref,
+          returnFocus: ref,
+          onClose: () => {},
+        },
+        createElement(OptionList, { id: "l", label: "Treffer", groups, active: -1, onSelect: () => {}, onOutOfView: () => {} }),
+      ),
+    );
+    expect(html).toContain('<dialog id="b" class="option-sheet with-search" aria-label="Kunde wählen">');
+    expect(html).toMatch(
+      /<div class="option-sheet-head"><div class="sheet-grip" aria-hidden="true"[^>]*><\/div><h2[^>]*>Kunde<\/h2><input aria-label="Kunde suchen"\/><\/div><div class="combobox-popup in-sheet"/,
+    );
+  });
+});
+
+describe("OptionSheet mit eigenem Inhalt", () => {
+  it("trägt eigenen Inhalt und eine Fußzeile, etwa „Fertig“ für eine Wahl, die offen bleibt", () => {
+    const ref = { current: null };
+    const html = renderToStaticMarkup(
+      createElement(
+        OptionSheet,
+        {
+          id: "b",
+          title: "Darstellung",
+          initialFocus: ref,
+          returnFocus: ref,
+          onClose: () => {},
+          footer: createElement("button", { type: "button", className: "btn" }, "Fertig"),
+        },
+        createElement("div", { className: "option-sheet-content" }, "Modus und Farbe"),
+      ),
+    );
+    expect(html).toContain(
+      '<div class="option-sheet-content">Modus und Farbe</div><div class="option-sheet-footer"><button type="button" class="btn">Fertig</button></div></dialog>',
+    );
+  });
+});
+
+describe("OptionSheet: Ton und Schließen", () => {
+  const ref = { current: null };
+
+  it("übernimmt per Klasse den Ton der Navigation; ohne `footer` steht „Schließen“ für Screenreader am Ende", () => {
+    const html = renderToStaticMarkup(
+      createElement(OptionSheet, { id: "b", title: "Darstellung", className: "nav-tone", initialFocus: ref, returnFocus: ref, onClose: () => {} }),
+    );
+    expect(html).toContain('<dialog id="b" class="option-sheet nav-tone"');
+    expect(html).toMatch(/<button type="button" class="btn option-sheet-close">Schließen<\/button><\/dialog>$/);
+  });
+
+  it("braucht mit „Fertig“ in `footer` keinen versteckten Knopf „Schließen“", () => {
+    const done = createElement("button", { type: "button", className: "btn" }, "Fertig");
+    const html = renderToStaticMarkup(
+      createElement(OptionSheet, { id: "b", title: "Darstellung", footer: done, initialFocus: ref, returnFocus: ref, onClose: () => {} }),
+    );
+    expect(html).not.toContain("option-sheet-close");
   });
 });

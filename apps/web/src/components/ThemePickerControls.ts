@@ -8,9 +8,10 @@ import { type OptionItem, rowsOf, useOptionList } from "./OptionList.tsx";
 
 /**
  * Zustand beider Spalten: Einträge, je eine Optionsliste (`useOptionList`) mit Probe, welche Spalte aktiv ist, Wechsel
- * und Schließen. Offen ist die Liste, solange eine Spalte offen ist; die offene ist die aktive.
+ * und Schließen. Offen ist die Liste, solange eine Spalte offen ist; die offene ist die aktive. Im Blatt am Handy (`sheet`)
+ * gibt es keine Probe: Es zeigt die gespeicherte Wahl angehakt, auch wenn eine Taste die Liste woanders öffnet (Ende, Buchstabe).
  */
-export function useThemeColumns(theme: ThemeId, mode: ModeId) {
+export function useThemeColumns(theme: ThemeId, mode: ModeId, sheet: boolean) {
   const dark = useSyncExternalStore(subscribeDevice, deviceIsDark, () => false);
 
   const colors: OptionItem[] = THEMES.map((t) => ({ key: t.id, label: t.label, selected: t.id === theme }));
@@ -29,14 +30,14 @@ export function useThemeColumns(theme: ThemeId, mode: ModeId) {
     selected: selected[0],
     keepOpen: true,
     onSelect: (key) => key !== theme && saveTheme(key as ThemeId),
-    onPreview: (key) => preview({ theme: key as ThemeId | null }),
+    onPreview: (key) => preview({ theme: sheet ? null : (key as ThemeId | null) }),
   });
   const modeList = useOptionList({
     rows: rowsOf(modes),
     selected: selected[1],
     keepOpen: true,
     onSelect: (key) => key !== mode && saveMode(key as ModeId),
-    onPreview: (key) => preview({ mode: key as ModeId | null }),
+    onPreview: (key) => preview({ mode: sheet ? null : (key as ModeId | null) }),
   });
   const lists = [colorList, modeList] as const;
   // Offen ist die Liste, solange eine Spalte offen ist; die offene ist die aktive

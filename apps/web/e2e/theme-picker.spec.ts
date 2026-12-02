@@ -194,8 +194,8 @@ for (const modeLabel of ["Hell", "Dunkel"] as const) {
   });
 }
 
-test("Handy: Liste in voller Breite unter dem Feld, Wahl per Tippen", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
+test("Handy-Menü bis 860px: Liste in voller Breite unter dem Feld, Wahl per Tippen", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Menü" }).click();
@@ -216,6 +216,111 @@ test("Handy: Liste in voller Breite unter dem Feld, Wahl per Tippen", async ({ p
   await expect(page.locator("html")).toHaveAttribute("data-theme", "ozean");
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dark");
   await noViolations(page, "Handy dunkel");
+});
+
+/** Das offene Blatt der Darstellung am Handy (ThemeSheet) */
+const themeSheet = (page: Page) => page.getByRole("dialog", { name: "Darstellung wählen" });
+
+/** Handy-Menü auf und das Feld der Darstellung im Bild */
+async function openMobileMenu(page: Page) {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Menü" }).click();
+  const button = field(page);
+  await button.scrollIntoViewIfNeeded();
+  return button;
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`Handy (${colorScheme}): Blatt von unten im Ton der Navigation, Modus und Farbe per Tippen, „Fertig“ schließt`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    const button = await openMobileMenu(page);
+    await button.click();
+    const sheet = themeSheet(page);
+    await expect(sheet).toBeVisible();
+    await expect(button).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(button).toHaveAttribute("aria-controls", (await sheet.getAttribute("id"))!);
+    // Wie in einer Radiogruppe steht der Fokus auf der Wahl der ersten Gruppe
+    await expect(sheet.getByRole("radio", { name: "System" })).toBeFocused();
+    // Wie am Desktop sagt „System“, wie das Gerät gerade steht; nur solange „System“ gewählt ist
+    const device = colorScheme === "dark" ? "Gerät gerade dunkel" : "Gerät gerade hell";
+    await expect(sheet.getByRole("radio", { name: "System" })).toHaveAccessibleDescription(device);
+    await expect(sheet.getByText(device)).toBeVisible();
+    // Unten bündig, voll breit, Fläche wie die Navigation
+    const box = (await sheet.boundingBox())!;
+    expect(Math.abs(box.y + box.height - 812)).toBeLessThanOrEqual(1);
+    expect(box.width).toBe(375);
+    const background = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await background("dialog.option-sheet[open]")).toBe(await background(".nav"));
+    for (const label of await sheet.locator("label").all()) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await noViolations(page, `Blatt ${colorScheme}`);
+
+    await sheet.getByText("Dunkel", { exact: true }).click();
+    await expect(sheet.getByText(/^Gerät gerade/)).toHaveCount(0);
+    await sheet.getByText("Ozean", { exact: true }).click();
+    const html = page.locator("html");
+    await expect(html).toHaveAttribute("data-theme", "ozean");
+    await expect(html).toHaveAttribute("data-mode", "dark");
+    // Jede Wahl gilt sofort und das Blatt bleibt offen
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("radio", { name: "Ozean" })).toBeChecked();
+    await noViolations(page, `Blatt nach der Wahl ${colorScheme}`);
+    expect(await stored(page)).toEqual(["ozean", "dunkel"]);
+
+    await sheet.getByRole("button", { name: "Fertig" }).click();
+    await expect(sheet).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+    await expect(button).toHaveText("Ozean · Dunkel");
+  });
+}
+
+test("Handy: Pfeiltasten wählen im Blatt, Esc und Tipp daneben schließen, das Menü bleibt offen", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const button = await openMobileMenu(page);
+  await button.click();
+  const sheet = themeSheet(page);
+  await page.keyboard.press("ArrowRight");
+  await expect(sheet.getByRole("radio", { name: "Hell" })).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "light");
+  await page.keyboard.press("Tab");
+  await expect(sheet.getByRole("radio", { name: "Wald" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "ozean");
+
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await expect(page.locator(".nav.open")).toHaveCount(1);
+  await expect(button).toHaveText("Ozean · Hell");
+
+  await button.click();
+  await expect(sheet).toBeVisible();
+  // Ein Tipp auf den abgedunkelten Grund oberhalb des Blatts
+  await page.mouse.click(187, 40);
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator(".nav.open")).toHaveCount(1);
+});
+
+test("Handy: Ende oder ein Buchstabe auf dem Feld öffnen das Blatt ohne Probe, die Seite zeigt die angehakte Wahl", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  const button = await openMobileMenu(page);
+  const html = page.locator("html");
+  for (const key of ["End", "o"]) {
+    await button.focus();
+    await page.keyboard.press(key);
+    const sheet = themeSheet(page);
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("radio", { name: "Wald" })).toBeChecked();
+    // Im Blatt gibt es keine Probe: Die Seite zeigt, was angehakt ist, sonst käme man per Tippen nicht zur Wahl zurück
+    await expect(html, key).toHaveAttribute("data-theme", "wald");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+  }
 });
 
 test("Maus: Streifen probt nicht sofort, Verlassen der Liste beendet die Probe", async ({ page }) => {

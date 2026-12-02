@@ -15,6 +15,7 @@ import {
   ohneAxeVerstoesse,
   trefferliste,
   randImDialog,
+  searchCombobox,
 } from "./einrichtung.ts";
 import { footerAction } from "./pick-option.ts";
 import { serverAufrufe } from "./warten.ts";
@@ -1212,11 +1213,13 @@ test("Trefferliste ist barrierefrei, hell und dunkel, am Desktop und am Handy (#
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Rheinpixel GmbH bearbeiten" })).toBeVisible();
     expect(await axeVerstoesse(page)).toEqual([]);
-    await kunde.fill("gmbh");
+    // Am Handy tippt man im Blatt (searchCombobox); Esc schließt es vor dem nächsten Feld
+    await searchCombobox(kunde, "gmbh");
     await expect(trefferliste(page)).toBeVisible();
     await expect(trefferliste(page).locator("mark").first()).toBeVisible();
     expect(await axeVerstoesse(page)).toEqual([]);
-    await page.getByLabel("Beschreibung Position 1").fill("gibt es nicht im Katalog");
+    await page.keyboard.press("Escape");
+    await searchCombobox(page.getByLabel("Beschreibung Position 1", { exact: true }), "gibt es nicht im Katalog");
     await expect(footerAction(page, /als neuen Artikel anlegen/)).toBeVisible();
     expect(await axeVerstoesse(page)).toEqual([]);
   };
