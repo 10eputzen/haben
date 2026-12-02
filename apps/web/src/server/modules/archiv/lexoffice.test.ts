@@ -38,9 +38,10 @@ function listItem(id: string, voucherType: string, voucherStatus: string, vouche
 }
 
 /** Nachgebaute Lexware-API mit einer Rechnung, einer Gutschrift, einem Ausgabebeleg und einem Entwurf */
-function fakeApi(options: { failVoucher?: boolean; contacts?: Record<string, unknown>[] } = {}) {
+function fakeApi(options: { failVoucher?: boolean; contacts?: Record<string, unknown>[]; hold?: Promise<void> } = {}) {
   const calls: string[] = [];
   const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (options.hold) await options.hold;
     const url = new URL(String(input));
     const accept = new Headers(init?.headers).get("accept") ?? "";
     const path = url.pathname.replace(/^\/v1/, "");
@@ -93,7 +94,7 @@ describe.skipIf(!testDatabaseUrl)("Lexoffice-Übernahme (Postgres)", () => {
   const actor = "test-user";
   const key = "schluessel-1234567890-abcdefghij";
 
-  function installFakeApi(options: { failVoucher?: boolean; contacts?: Record<string, unknown>[] } = {}) {
+  function installFakeApi(options: { failVoucher?: boolean; contacts?: Record<string, unknown>[]; hold?: Promise<void> } = {}) {
     const api = fakeApi(options);
     lexoffice.setLexofficeClientFactory(
       (o) => new importPkg.LexofficeClient({ ...o, fetch: api.fetchFn, minIntervalMs: 0, maxRetries: 0, sleep: async () => {} }),
@@ -166,8 +167,21 @@ describe.skipIf(!testDatabaseUrl)("Lexoffice-Übernahme (Postgres)", () => {
   });
 
   it("startet nie zwei Abrufe gleichzeitig", async () => {
-    installFakeApi();
-    const results = await Promise.allSettled([lexoffice.startImport(actor, { wait: true }), lexoffice.startImport(actor, { wait: true })]);
+    // Hält den laufenden Fake-Abruf offen, bis der parallele Start sicher abgelehnt wurde
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    installFakeApi({ hold });
+    const first = lexoffice.startImport(actor, { wait: true });
+    const second = lexoffice.startImport(actor, { wait: true });
+    const settled = Promise.allSettled([first, second]);
+    try {
+      await Promise.race([first.catch(() => {}), second.catch(() => {})]);
+    } finally {
+      release();
+    }
+    const results = await settled;
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(results.find((r) => r.status === "rejected")).toMatchObject({ reason: expect.objectContaining({ message: "Ein Abruf läuft bereits." }) });
   });
