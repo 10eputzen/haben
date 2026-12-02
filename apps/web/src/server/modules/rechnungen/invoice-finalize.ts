@@ -20,7 +20,7 @@ import { correctionRecalculation, storeCorrectionRecalculation } from "./korrekt
 import { InvoiceError } from "./invoice-error.ts";
 import { loadReplacement, normalReplacementId, replacementPerformanceDate, replacementProblem } from "./invoice-replacement.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
-import { kostenstellenErloesPositionen, pruefeErsatzKostenstellen } from "./rechnungs-kostenstellen.ts";
+import { kostenstellenErloesPositionen, pruefeErsatzKostenstellen, pruefeKostenstellenBelegart } from "./rechnungs-kostenstellen.ts";
 import { exemptRule, invoiceVatDate } from "./invoice-tax.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
 import { getInvoice, type Invoice, type InvoiceLine } from "./invoices.ts";
@@ -235,9 +235,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   // Korrektur: Steuer aus dem Gesamtstand, wie er unter der Sperre der Rechnung jetzt ist (#2079)
   const recalculated = await correctionRecalculation(tx, invoice, lines);
   const erloesPositionen = await kostenstellenErloesPositionen(tx, lines, recalculated?.lineNets);
-  if (erloesPositionen && (invoice.variant || corrects?.variant)) {
-    throw new InvoiceError("Die Zuordnung von Kostenstellen zu Abschlags- und Schlussrechnungen wird noch nicht unterstützt.");
-  }
+  if (erloesPositionen) pruefeKostenstellenBelegart(corrects ?? invoice);
   if (invoice.advanceAccounting === "deferred" && invoice.kind === "rechnung" && invoice.variant === "schluss") {
     const performed = invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate;
     if (performed > invoice.issueDate) throw new InvoiceError("Das Leistungsdatum der Schlussrechnung liegt nach dem Rechnungsdatum.");

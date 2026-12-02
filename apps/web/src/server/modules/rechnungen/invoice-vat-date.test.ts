@@ -1,3 +1,4 @@
+import { parseDatevBuchungsstapel } from "@haben/import";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
@@ -59,6 +60,28 @@ describe.skipIf(!testDatabaseUrl)("Neue Teilleistung: Steuerzeitpunkt und Verfah
     variant: "abschlag" as const,
     advanceType: "teilleistung" as const,
     lines: [{ description: "Teilleistung", quantity: 1000, unit: "Psch." as const, unitPrice: 30_000, taxRate: 1900 as const }],
+  });
+
+  it("bucht eine erbrachte Teilleistung samt Storno mit beiden Kostenstellen", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    await leeren(sql)`truncate cost_centers cascade`;
+    await sql`update company set datev_berater_nr = '12345', datev_mandant_nr = '10001'`;
+    const kost1Id = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT", name: "Projekt" });
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code: "ORT", name: "Standort" });
+    const data = input();
+    const draft = await invoices.createDraft(actor, { ...data, lines: [{ ...data.lines[0]!, kost1Id, kost2Id }] });
+    const finalized = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    await setCostCenterArchived(actor, kost1Id, true);
+    await invoices.cancelInvoice(actor, finalized.id, "2026-12-15");
+    expect(
+      await sql`select e.date::text, l.debit, l.credit from journal_entries e join journal_lines l on l.entry_id = e.id
+      where l.kost1 = 'PROJEKT' and l.kost2 = 'ORT' order by e.date`,
+    ).toEqual([
+      { date: "2026-11-05", debit: 0, credit: 30_000 },
+      { date: "2026-12-15", debit: 30_000, credit: 0 },
+    ]);
+    const exportiert = parseDatevBuchungsstapel((await reports.datevExport(2026)).bytes).bookings;
+    expect(exportiert.filter(({ costCenter1, costCenter2 }) => costCenter1 === "PROJEKT" && costCenter2 === "ORT")).toHaveLength(2);
   });
 
   it.each(["ist", "soll"] as const)("Reverse-Charge-Teilleistung wird auch bei %s im Leistungsmonat gemeldet (§ 18b Satz 3 UStG)", async (mode) => {

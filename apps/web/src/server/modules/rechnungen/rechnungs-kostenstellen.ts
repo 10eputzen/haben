@@ -8,6 +8,12 @@ import { InvoiceError } from "./invoice-error.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 
+export function pruefeKostenstellenBelegart(beleg: Pick<Invoice, "variant" | "advanceType">): void {
+  if (beleg.variant === "schluss" || (beleg.variant === "abschlag" && beleg.advanceType !== "teilleistung")) {
+    throw new InvoiceError("Kostenstellen an Anzahlungsanforderungen und Schlussrechnungen werden noch nicht unterstützt.");
+  }
+}
+
 /** Die Buchung übernimmt feste Kennungen und die für die Festschreibung berechneten Nettobeträge. */
 export async function kostenstellenErloesPositionen(
   tx: Tx,

@@ -106,6 +106,14 @@ test("Kostenstelle bei einer GmbH-Rechnung mit Leistungsdatum wählen (#313)", a
   await expect(kostenstelle).toBeVisible();
   await kostenstelle.selectOption({ label: "PROJEKT_313 · Einrichtung" });
   await expect(kostenstelle.locator("option:checked")).toHaveText("PROJEKT_313 · Einrichtung");
+
+  await go("/rechnungen/neu");
+  await page.getByLabel("Rechnungsart").selectOption("abschlag");
+  await expect(kostenstelle).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Teilleistung bereits erbracht" }).check();
+  await expect(kostenstelle).toBeVisible();
+  await kostenstelle.selectOption({ label: "PROJEKT_313 · Einrichtung" });
+  await expect(kostenstelle.locator("option:checked")).toHaveText("PROJEKT_313 · Einrichtung");
 });
 
 test("Manuelle Buchung: Konten nach Namen suchen, auswählen und leeren", async () => {
