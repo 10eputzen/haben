@@ -19,6 +19,7 @@ import type { MandateOption } from "../server/modules/stammdaten/index.ts";
 import type { ArticleOption } from "./ArticleCombobox.tsx";
 import type { BankverbindungOption } from "./BankverbindungField.tsx";
 import type { ContactPersonOption } from "./ContactPersonField.tsx";
+import type { KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import type { TextBlockOption } from "./TextBlockField.tsx";
 
 // Typen des Editors für Rechnung und Angebot (InvoiceEditor.tsx)
@@ -110,6 +111,8 @@ export type InvoiceEditorProps = {
   /** Für die Fälligkeit: Feiertage im Bundesland */
   bundesland: Bundesland | null;
   kleinunternehmer: boolean;
+  kapitalgesellschaft?: boolean;
+  kostenstellen?: readonly KostenstellenWahlwert[];
   /** Artikelkatalog zum Einfügen von Positionen */
   articles?: ArticleOption[];
   /** Kopf- und Fußtexte zum Einfügen */

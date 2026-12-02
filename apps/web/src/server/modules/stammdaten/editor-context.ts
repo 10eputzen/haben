@@ -1,4 +1,4 @@
-import { circleKey, legalInfo } from "@haben/core";
+import { circleKey, isKapitalgesellschaft, legalInfo } from "@haben/core";
 import { legalLine } from "@haben/dokumente";
 import { db, schema } from "../../db/index.ts";
 import { today } from "../../today.ts";
@@ -82,6 +82,7 @@ export async function editorContext(kind: "rechnung" | "angebot") {
     letterIssues: letterIssues(company),
     bundesland: company.bundesland,
     kleinunternehmer: company.kleinunternehmer,
+    kapitalgesellschaft: isKapitalgesellschaft(company.rechtsform),
     tageskurs: company.tageskurs,
     /** Skonto-Vorgabe für Kunden ohne eigenes */
     companySkonto: company.skonto,

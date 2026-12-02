@@ -7,6 +7,7 @@ import { ArticleCombobox, CatalogCombobox } from "./ArticleCombobox.tsx";
 import { Field } from "./Field.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
+import { KostenstelleWahl } from "./KostenstelleWahl.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
 import { aloneInBundle, GroupedNumberingField, LineHiddenPrice, lineLayoutActions } from "./LineLayout.tsx";
 import {
@@ -255,8 +256,37 @@ function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; ind
         {quote && line.kind && <span className="line-not-in-total">nicht in der Angebotssumme</span>}
       </LineAmount>
       <LineActions editor={editor} line={line} index={index} nummer={nummer} p={p} />
+      <PositionKostenstellen editor={editor} line={line} nummer={nummer} />
       {line.hidePrice && <LineHiddenPrice quote={quote} alone={alone} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
+    </div>
+  );
+}
+
+function PositionKostenstellen({ editor, line, nummer }: { editor: InvoiceEditorModel; line: LineState; nummer: string }) {
+  const { kapitalgesellschaft, kostenstellen, kind, currencyCode, replaces, serviceFrom, serviceTo, taxTreatment, updateLine, variant } = editor;
+  if (kind === "angebot" || !kostenstellen.length) return null;
+  const mitLeistungsplan = kapitalgesellschaft && taxTreatment === "regulaer" && Boolean(serviceFrom || serviceTo);
+  const neueZuordnung = kind === "rechnung" && !replaces && currencyCode === "EUR" && !variant && !mitLeistungsplan;
+  const options = kostenstellen.filter(({ id, archivedAt }) => id === line.kost1Id || id === line.kost2Id || (neueZuordnung && !archivedAt));
+  if (!options.length) return null;
+  return (
+    <div className="line-kostenstellen">
+      <KostenstelleWahl
+        kostenstellen={options}
+        label={`KOST1 · Position ${nummer}`}
+        value={line.kost1Id ?? ""}
+        disabled={Boolean(replaces)}
+        onChange={(id) => updateLine(line.key, { kost1Id: id || null })}
+      />
+      <KostenstelleWahl
+        kostenstellen={options}
+        dimension="kost2"
+        label={`KOST2 · Position ${nummer}`}
+        value={line.kost2Id ?? ""}
+        disabled={Boolean(replaces)}
+        onChange={(id) => updateLine(line.key, { kost2Id: id || null })}
+      />
     </div>
   );
 }

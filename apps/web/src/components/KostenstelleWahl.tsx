@@ -14,6 +14,7 @@ export function KostenstelleWahl({
   value,
   onChange,
   label = "Kostenstelle",
+  dimension = "kost1",
   style,
   disabled,
 }: {
@@ -21,10 +22,11 @@ export function KostenstelleWahl({
   value: string;
   onChange: (id: string) => void;
   label?: string;
+  dimension?: KostenstellenWahlwert["dimension"];
   style?: CSSProperties;
   disabled?: boolean;
 }) {
-  const auswahl = kostenstellen.filter((k) => k.dimension === "kost1" && (!k.archivedAt || k.id === value));
+  const auswahl = kostenstellen.filter((k) => k.dimension === dimension && (!k.archivedAt || k.id === value));
   if (auswahl.length === 0) return null;
   return (
     <Field label={label} style={style}>

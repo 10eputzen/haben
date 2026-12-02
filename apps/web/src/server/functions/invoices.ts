@@ -15,6 +15,7 @@ import { ausbuchbarerRest, invoicePaymentList, listAccounts, listWriteOffs } fro
 import { buchungenZu } from "../modules/buchhaltung/index.ts";
 import { kleinunternehmerStand, openPositions, umsatzImMonat } from "../modules/auswertungen/index.ts";
 import { deliverSoon, deliveryForInvoice } from "../modules/ablage/index.ts";
+import { listCostCenters } from "../modules/kostenstellen/index.ts";
 import { serviceEntriesOfInvoice } from "../modules/leistungen/index.ts";
 import { editorContext } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
@@ -112,8 +113,8 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
   });
 
 /** Editor-Daten samt offenen Abschlagsrechnungen für die Schlussrechnung */
-async function invoiceEditorContext() {
-  const [context, abschlaege, lastFinalized, quotes] = await Promise.all([
+async function invoiceEditorContext(mitKostenstellen = true) {
+  const [context, abschlaege, lastFinalized, quotes, kostenstellen] = await Promise.all([
     editorContext("rechnung"),
     openAbschlaege(),
     lastFinalizedByCircle(),
@@ -122,6 +123,7 @@ async function invoiceEditorContext() {
       .from(schema.quotes)
       .where(eq(schema.quotes.status, "final"))
       .orderBy(asc(schema.quotes.issueDate)),
+    mitKostenstellen ? listCostCenters() : [],
   ]);
   return {
     ...context,
@@ -157,6 +159,7 @@ async function invoiceEditorContext() {
       }),
     ),
     lastFinalized,
+    kostenstellen,
     /** Festgeschriebene Angebote für den Bezug von Abschlags- und Schlussrechnungen */
     quotes: quotes.map((q) => ({ ...q, number: q.number ?? "" })),
   };
@@ -246,7 +249,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       /** Vorschlag für das Datum einer Ausbuchung, nach deutscher Zeit */
       today: today(),
       ...(await abschlagLinks(data)),
-      ...(await invoiceEditorContext()),
+      ...(await invoiceEditorContext(result.invoice.status === "draft")),
     };
   });
 
