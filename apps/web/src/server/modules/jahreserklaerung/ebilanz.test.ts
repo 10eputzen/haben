@@ -112,7 +112,7 @@ describe.skipIf(!testDatabaseUrl)("E-Bilanz (Postgres)", () => {
         select form, year, 'send', ok, code, message, figures, request_xml, response_xml, server_response_xml
         from annual_submissions where kind = 'validate'`;
       const berichtigung = { kind: "validate" as const, today, berichtigung: true };
-      await expect(ebilanz.submitEbilanz(actor, 2026, new EricGeprueftClient(), berichtigung)).rejects.toThrow(/keine IAB-Änderung/);
+      await expect(ebilanz.submitEbilanz(actor, 2026, new EricGeprueftClient(), berichtigung)).rejects.toThrow(/keine Änderung durch IAB oder Sonder-AfA/);
       await iabZuordnungZuruecknehmen(actor, anlage!.id, iab.id);
       expect((await ebilanz.submitEbilanz(actor, 2026, new EricGeprueftClient(), berichtigung)).ok).toBe(true);
       const [berichtigt] = await sql`select request_xml from annual_submissions where corrects_id is not null`;

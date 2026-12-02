@@ -111,11 +111,12 @@ function AssetPage() {
                 : "Art, Datum und Kosten kommen aus dem gebuchten Beleg; bis zur ersten AfA lassen sich Abschreibung und Nutzungsdauer ändern."}
             </p>
           )}
-          {!isKapitalgesellschaft(rechtsform) && (asset.method === "linear" || asset.method === "degressiv") && (
+          {(asset.method === "linear" || asset.method === "degressiv") && (
             <SpecialDepreciationForm
               key={`sonder-afa-${asset.updatedAt.toISOString()}`}
               asset={asset}
               lastBooked={lastBooked}
+              nurSteuerlich={isKapitalgesellschaft(rechtsform)}
               busy={busy}
               onSave={(specialDepreciation) =>
                 run(async () => {
@@ -203,11 +204,13 @@ function DeleteAsset({ asset, busy, run }: { asset: { id: string; name: string }
 function SpecialDepreciationForm({
   asset,
   lastBooked,
+  nurSteuerlich,
   busy,
   onSave,
 }: {
   asset: { acquisitionDate: string; specialDepreciation: SpecialDepreciationAmount[] };
   lastBooked: number | null;
+  nurSteuerlich: boolean;
   busy: boolean;
   onSave: (entries: SpecialDepreciationAmount[]) => Promise<boolean>;
 }) {
@@ -242,6 +245,7 @@ function SpecialDepreciationForm({
       }}
     >
       <h3>Sonder-AfA nach § 7g EStG</h3>
+      {nurSteuerlich && <p>Die Sonder-AfA wirkt sich nur steuerlich aus. Der Abschreibungsplan oben zeigt die handelsrechtlichen Werte.</p>}
       {years.map(({ year, locked }) => (
         <Field key={year} label={`${year} (€)`} error={error(String(year))}>
           {(control) => (

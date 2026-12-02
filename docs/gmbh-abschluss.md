@@ -250,12 +250,12 @@ Den Kontennachweis verlangt die Taxonomie 6.10 zu jeder Position von Bilanz und 
 
 1. **Nur prüfen** lässt ERiC die E-Bilanz gegen Taxonomie und Plausibilitätsregeln prüfen, ohne zu senden. Das geht schon vor dem Abschluss.
 2. **Prüfen und testweise senden** (mit Haken bei **Nur Testübermittlung**, vorgewählt) sendet mit Testmerker; das Finanzamt verarbeitet sie nicht.
-3. **Prüfen und senden** (ohne den Haken) sendet echt; das geht erst, wenn das Jahr [abgeschlossen](#jahresabschluss-gmbh-und-ug) ist. Haben bietet eine Berichtigung an, wenn sich die steuerlichen Anlagenwerte durch eine [IAB-Korrektur](anlagen.md#investitionsabzugsbetrag-nach--7g-estg) ändern und das Protokoll der vorherigen Abgabe den IAB-Stand enthält. Andere Berichtigungen reichst du über die Steuerberatung oder das ELSTER-Portal ein.
+3. **Prüfen und senden** (ohne den Haken) sendet echt; das geht erst, wenn das Jahr [abgeschlossen](#jahresabschluss-gmbh-und-ug) ist. Haben bietet eine Berichtigung an, wenn sich die steuerlichen Anlagenwerte durch den [IAB](anlagen.md#investitionsabzugsbetrag-nach--7g-estg) oder die [Sonder-AfA](anlagen.md#sonder-afa-nach--7g-estg) ändern und die vorherige Abgabe den Vergleichsstand enthält. Andere Berichtigungen reichst du über die Steuerberatung oder das ELSTER-Portal ein.
 
 Jeder Versuch steht mit Werten und XML im Verlauf (Tabelle `annual_submissions`, Formular `ebilanz`), das Übertragungsprotokoll als PDF daneben.
 
 > [!WARNING]
-> Gesendet wird, was gebucht ist. Eine Überleitung von der Handels- zur Steuerbilanz rechnet Haben nicht. Bucht vorher die Rückstellungen für [Körperschaft- und Gewerbesteuer](#körperschaft--und-gewerbesteuer-gmbh-und-ug) und eure übrigen Abschlussbuchungen. Lasst die E-Bilanz von der Steuerberatung ansehen, bevor ihr echt sendet.
+> Die E-Bilanz verwendet die gebuchten Werte und übernimmt die steuerlichen Abweichungen durch [IAB](anlagen.md#investitionsabzugsbetrag-nach--7g-estg) und [Sonder-AfA](anlagen.md#sonder-afa-nach--7g-estg). Bucht vorher die Rückstellungen für [Körperschaft- und Gewerbesteuer](#körperschaft--und-gewerbesteuer-gmbh-und-ug) und eure übrigen Abschlussbuchungen. Lasst die E-Bilanz von der Steuerberatung ansehen, bevor ihr echt sendet.
 
 ### E-Bilanz außerhalb von Haben übermittelt
 

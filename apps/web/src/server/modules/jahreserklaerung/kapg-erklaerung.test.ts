@@ -99,7 +99,7 @@ describe.skipIf(!testDatabaseUrl)("Erklärungen der GmbH (Postgres)", () => {
         select form, year, 'send', ok, code, message, figures, request_xml, response_xml, server_response_xml
         from annual_submissions where kind = 'validate'`;
       const options = { kind: "validate" as const, today, berichtigung: true };
-      await expect(erklaerung.submitKapg(actor, "kst", 2025, new EricGeprueftClient(), options)).rejects.toThrow(/keine IAB-Änderung/);
+      await expect(erklaerung.submitKapg(actor, "kst", 2025, new EricGeprueftClient(), options)).rejects.toThrow(/keine Änderung durch IAB oder Sonder-AfA/);
       await iabRestZuruecknehmen(actor, abzug.id);
       for (const form of ["kst", "gewst"] as const) {
         expect((await erklaerung.submitKapg(actor, form, 2025, new EricGeprueftClient(), options)).ok).toBe(true);
@@ -110,6 +110,28 @@ describe.skipIf(!testDatabaseUrl)("Erklärungen der GmbH (Postgres)", () => {
     },
     30_000,
   );
+
+  it("übernimmt Sonder-AfA in die Steuerberechnung und in beide Erklärungen", async () => {
+    await setup("SKR03", "soll");
+    await book("2025-03-01", [
+      ["1200", 4_000_000, 0],
+      ["8400", 0, 4_000_000],
+    ]);
+    const [anlage] = await sql<{ id: string }[]>`insert into assets (name, kind, method, account, acquisition_date, cost, useful_life_months)
+      values ('Maschine', 'sonstiges', 'linear', '0490', '2025-01-01', 1000000, 120) returning id`;
+    const { updateAsset, bookDepreciation } = await import("../buchhaltung/assets.ts");
+    await updateAsset(actor, anlage!.id, { name: "Maschine", specialDepreciation: [{ year: 2025, amount: 200_000 }] });
+    await bookDepreciation(actor, 2025, today);
+    await kst.saveKapgAngaben(actor, 2025, { hebesatz: 400, verlustvortragKst: 0, verlustvortragGewst: 0 });
+    await kst.saveKapgErklaerungAngaben(actor, 2025, { anteilseigner: [anteilseigner] });
+    expect((await kst.kapgSteuernJahr(2025))?.steuern).toMatchObject({ zvE: 3_700_000, gewerbeertrag: 3_700_000 });
+    for (const form of ["kst", "gewst"] as const) {
+      expect((await erklaerung.submitKapg(actor, form, 2025, new EricGeprueftClient(), { kind: "validate", today })).ok).toBe(true);
+    }
+    const protokoll = await sql`select form, request_xml from annual_submissions`;
+    expect(protokoll.find((row) => row.form === "kst")?.request_xml).toContain("<E8002001>37000</E8002001>");
+    expect(protokoll.find((row) => row.form === "gewst")?.request_xml).toContain("<E4001703>37000</E4001703>");
+  });
 
   describe.each([
     [

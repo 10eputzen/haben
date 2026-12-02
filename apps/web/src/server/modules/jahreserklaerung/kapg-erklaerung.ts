@@ -259,7 +259,8 @@ export function submitKapg(actor: string, form: KapgForm, year: number, client: 
         const letzteAbgabe = bisher.find((h) => h.form === form && h.kind === "send" && h.ok && h.aktuell);
         if (options.berichtigung) {
           if (!letzteAbgabe) throw new KoerperschaftError("Für die Berichtigung fehlt eine erfolgreiche Abgabe aus Haben.");
-          if (!iabStandGeaendert(letzteAbgabe.iabStand, g)) throw new KoerperschaftError("Seit der letzten Abgabe ist keine IAB-Änderung nachweisbar.");
+          if (!iabStandGeaendert(letzteAbgabe.iabStand, g))
+            throw new KoerperschaftError("Seit der letzten Abgabe ist keine Änderung durch IAB oder Sonder-AfA nachweisbar.");
           correctsId = letzteAbgabe.id;
         } else if (letzteAbgabe) {
           throw new KoerperschaftError(`Diese ${FORM_NAME[form]} ist schon übermittelt. Eine Berichtigung geht über das ELSTER-Portal.`);

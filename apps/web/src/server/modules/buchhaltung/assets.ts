@@ -252,9 +252,6 @@ export async function updateAsset(actor: string, id: string, input: z.infer<type
       }
       next.specialDepreciation = amounts;
     }
-    if (next.specialDepreciation.some(({ amount }) => amount > 0) && isKapitalgesellschaft(company.rechtsform)) {
-      throw new AssetUserError("Sonder-AfA ist nur für Einzelunternehmen verfügbar.");
-    }
     const iab = (await iabHerabsetzungen([id], tx)).get(id);
     if (iab !== undefined && iabAbgangZuFrueh(next.acquisitionDate, next.disposalDate)) {
       throw new AssetUserError("Nimm vor einem Abgang innerhalb der Nutzungsfrist zuerst die IAB-Zuordnung zurück.");
@@ -265,10 +262,10 @@ export async function updateAsset(actor: string, id: string, input: z.infer<type
     if (next.specialDepreciation.length > 0) {
       try {
         const taxSchedule = depreciationSchedule({
-          ...scheduleInput(next, isKapitalgesellschaft(company.rechtsform) ? 0 : iab),
+          ...scheduleInput(next, iab),
           specialDepreciation: next.specialDepreciation,
         });
-        if (next.openingDate && (taxSchedule[0]?.opening ?? 0) !== next.openingBookValue) {
+        if (next.openingDate && !isKapitalgesellschaft(company.rechtsform) && (taxSchedule[0]?.opening ?? 0) !== next.openingBookValue) {
           throw new AssetUserError("Der übernommene Buchwert muss zum steuerlichen Plan einschließlich der bisherigen Sonder-AfA passen.");
         }
       } catch (error) {

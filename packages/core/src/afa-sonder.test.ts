@@ -106,3 +106,15 @@ it("führt eine übernommene Anlage mit der bisherigen Sonder-AfA ab dem Stichta
   expect(plan[0]).toMatchObject({ year: 2026, opening: 400_000, addition: 0, depreciation: 100_000, closing: 300_000 });
   expect(plan.every((row) => row.year >= 2026)).toBe(true);
 });
+
+it("behält den übernommenen Buchwert bei Sonder-AfA ab dem Übernahmejahr", () => {
+  const plan = depreciationSchedule({
+    acquisitionDate: "2025-01-01",
+    cost: 1_000_000,
+    method: "linear",
+    usefulLifeMonths: 120,
+    opening: { date: "2027-01-01", bookValue: 750_000 },
+    specialDepreciation: [{ year: 2027, amount: 100_000 }],
+  });
+  expect(plan[0]).toMatchObject({ year: 2027, opening: 750_000, depreciation: 93_750, specialDepreciation: 100_000, closing: 556_250 });
+});

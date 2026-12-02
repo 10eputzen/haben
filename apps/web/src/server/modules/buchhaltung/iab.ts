@@ -1,4 +1,4 @@
-import { assetIssues, currentYear, iabAbgangZuFrueh, iabAbzug, iabAnlagenbasis, isKapitalgesellschaft } from "@haben/core";
+import { AssetError, currentYear, depreciationSchedule, iabAbgangZuFrueh, iabAbzug, iabAnlagenbasis, isKapitalgesellschaft } from "@haben/core";
 import { and, asc, eq, getTableColumns, gte, inArray, lt, sql, sum } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -132,10 +132,9 @@ export async function iabZuordnen(actor: string, assetId: string, input: z.input
         ...bisher.map((row) => ({ ...row, verfuegbar: row.hinzurechnung })),
         { ...data, abzugsjahr: quelle.jahr, verfuegbar: quelle.offen },
       ]);
-      const issues = assetIssues({ ...asset, cost: steuerbasis });
-      if (issues.length) throw new IabError(issues.join(", "));
+      depreciationSchedule({ ...asset, cost: steuerbasis });
     } catch (error) {
-      if (error instanceof RangeError) throw new IabError(error.message);
+      if (error instanceof AssetError || error instanceof RangeError) throw new IabError(error.message);
       throw error;
     }
     const [row] = await tx

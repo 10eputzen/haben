@@ -105,6 +105,19 @@ describe("E-Bilanz: Summen nach den Rechenregeln der Taxonomie 6.9", () => {
     ).toThrow("Anlagenspiegel");
   });
 
+  it("weist Sonder-AfA getrennt von der planmäßigen AfA im Anlagenspiegel aus", () => {
+    const position = "bs.ass.fixAss.tan.otherEquipm.passengerCars";
+    const xml = buildEbilanzXml({
+      ...gmbh,
+      werte: { [position]: 750_000, "bs.eqLiab.equity.subscribed.corp": 750_000 },
+      bvv: { eigenkapitalVorjahr: 0, ausschuettungen: 0, einlagen: 750_000 },
+      anlagen: [{ position, akAnfang: 0, zugaenge: 1_000_000, abgaenge: 0, afaAnfang: 0, afaJahr: 250_000, sonderAfa: 200_000, afaAbgaenge: 0 }],
+    });
+    const context = `contextRef="D-AS-${position}" unitRef="EUR" decimals="2"`;
+    expect(xml).toContain(`accDepr.DeprPeriod.regular ${context}>500.00<`);
+    expect(xml).toContain(`accDepr.DeprPeriod.impairment ${context}>2000.00<`);
+  });
+
   it("Absender im Format des Übertragungsprotokolls", () => {
     expect(datenlieferant({ name: "Nordlicht; GmbH", strasse: "Hafenallee 3a", plz: "28217", ort: "Bremen", email: "a@b.de" })).toBe(
       "Nordlicht, GmbH; Hafenallee; 3; a; ; 28217; Bremen; Deutschland; ; a@b.de",

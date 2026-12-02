@@ -52,14 +52,23 @@ export async function iabAnlagenUeberleitungen(year: number, q: Db | Tx = db) {
     q,
   );
   return assets.flatMap((asset) => {
-    const minderung = minderungen.get(asset.id);
-    if (!minderung) return [];
+    const minderung = minderungen.get(asset.id) ?? 0;
+    if (!minderung && !asset.specialDepreciation.some(({ amount }) => amount > 0)) return [];
     const handelsplan = scheduleOf(asset, year);
     const steuerplan = scheduleOf(asset, year, true, minderung);
     const handel = handelsplan.find((row) => row.year === year);
     const steuer = steuerplan.find((row) => row.year === year);
-    if (!handel || !steuer) return [];
-    return [{ asset, steuerplan, steuerlicheAnschaffungskosten: asset.cost - minderung, differenz: iabAnlagenueberleitung(handel, steuer) }];
+    if (!handel && !steuer) return [];
+    const leer = { year, opening: 0, addition: 0, depreciation: 0, disposal: 0, closing: 0 };
+    return [
+      {
+        asset,
+        steuerplan,
+        sonderAfa: steuer?.specialDepreciation ?? 0,
+        steuerlicheAnschaffungskosten: asset.cost - minderung,
+        differenz: iabAnlagenueberleitung(handel ?? leer, steuer ?? leer),
+      },
+    ];
   });
 }
 

@@ -307,9 +307,11 @@ function takeoverIssues(asset: ScheduleAsset): string[] {
 export function depreciationSchedule(asset: ScheduleAsset, untilYear?: number): ScheduleYear[] {
   const issues = assetIssues(asset);
   if (issues.length > 0) throw new AssetError(issues.join(", "));
-  if (asset.opening && asset.specialDepreciation?.some(({ amount }) => amount > 0)) {
+  if (asset.opening) {
     const transferYear = Number(asset.opening.date.slice(0, 4));
-    return depreciationSchedule({ ...asset, opening: null }, untilYear).filter(({ year }) => year >= transferYear);
+    if (asset.specialDepreciation?.some(({ year, amount }) => year < transferYear && amount > 0)) {
+      return depreciationSchedule({ ...asset, opening: null }, untilYear).filter(({ year }) => year >= transferYear);
+    }
   }
   if (asset.method === "linear" && asset.specialDepreciation?.some(({ amount }) => amount > 0))
     return linearSpecialSchedule(asset, untilYear, depreciationSchedule);
