@@ -100,7 +100,7 @@ export function ContactAddressFields({
               aria-required="true"
             >
               <option value="">Noch nicht bestätigt</option>
-              <option value="ja">Die Anschrift liegt im gewählten Sondergebiet</option>
+              <option value="ja">Anschrift liegt im Sondergebiet</option>
             </select>
           )}
         </Field>
