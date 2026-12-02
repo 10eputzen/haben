@@ -400,6 +400,49 @@ describe.skipIf(!testDatabaseUrl)("PayPal-Abruf (Postgres)", () => {
     await expect(fehlerBeim(new PayPalApiError("PayPal nicht erreichbar: fetch failed", 0, "/v1/reporting/balances"))).resolves.toMatchObject({ felder: [] });
   });
 
+  it("meldet Einbehaltungen gesammelt und findet die Lastschrift zur Bankgutschrift auch nach erneutem Abruf", async () => {
+    const zeile = (id: string, code: string, amount: string, status: string): Row => ({
+      transaction_info: {
+        transaction_id: id,
+        transaction_event_code: code,
+        transaction_initiation_date: "2026-11-30T12:00:00Z",
+        transaction_amount: { currency_code: "EUR", value: amount },
+        transaction_status: status,
+      },
+    });
+    const reservierungen = [zeile("HOLD-R", "T1500", "-45.00", "S"), zeile("HOLD-A", "T1501", "-45.00", "P"), zeile("HOLD-F", "T1105", "45.00", "S")];
+    rows = [...reservierungen, zeile("FUNDING-42", "T0300", "42.00", "P")];
+    try {
+      jetzt = new Date("2026-12-02T10:00:00Z");
+      const abruf = await paypal.syncPayPal(actor, jetzt);
+      expect(abruf).toMatchObject({ added: 1, error: null });
+      expect(abruf.messages).toEqual([expect.stringMatching(/3 Zeilen.*Einbehaltung/)]);
+      expect(abruf.messages.join(" ")).not.toContain("nicht als vollständig abgerufen");
+
+      const dkb = new TextEncoder().encode(
+        [
+          '"Girokonto";"DE12 1203 0000 1234 5678 90"',
+          '""',
+          '"Kontostand vom 30.11.2026:";"958,00 €"',
+          '""',
+          '"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"',
+          '"30.11.26";"30.11.26";"Gebucht";"Testperson";"PayPal Europe";"PayPal-Lastschrift";"Ausgang";"";"-42,00";"";"";""',
+        ].join("\n"),
+      );
+      expect(await bank.importStatement(actor, { bytes: dkb, filename: "dkb.csv" }, null)).toMatchObject({ added: 1 });
+      const [lastschrift] = await sql`select id from bank_transactions where amount = -4200 and booking_date = '2026-11-30'`;
+      const [gutschrift] = await sql`select id from bank_transactions where bank_reference = 'FUNDING-42'`;
+      expect((await bank.transactionDetail(lastschrift!.id))?.direct).toMatchObject({ kind: "geldtransit", counterpart: { id: gutschrift!.id } });
+
+      rows = [...reservierungen, zeile("FUNDING-42", "T0300", "42.00", "S")];
+      jetzt = new Date("2026-12-03T10:00:00Z");
+      expect(await paypal.syncPayPal(actor, jetzt)).toMatchObject({ added: 0, error: null });
+      expect(await sql`select id from bank_transactions where bank_reference = 'FUNDING-42'`).toEqual([{ id: gutschrift!.id }]);
+    } finally {
+      rows = fixture.transaction_details;
+    }
+  });
+
   it("beginnt bei Zugangsdaten eines anderen Kontos wieder am gewählten Tag", async () => {
     paypal.setPayPalClientFactory(() => ({ accountId: async () => "ANDERESKONTO1" }) as unknown as PayPalClient);
     try {
