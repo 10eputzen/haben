@@ -26,4 +26,6 @@ export const SETTINGS_EXPORT_FORMAT = "haben-einstellungen";
 // an (articleInputSchema in stammdaten/articles.ts).
 // 13: WEEE-Reg.-Nr. in den Firmendaten. Eine ältere Datei hat keine; die Firma behält ihre, in einer neuen Instanz also
 // keine (companySchema in stammdaten/company.ts).
-export const SETTINGS_EXPORT_VERSION = 13;
+// 14: Herkunft aus dem Umzug aus MOCO am Kontakt (mocoId). Eine ältere Datei hat keine; ihre Kontakte bekommen keine
+// (kontaktZusatzSchema in stammdaten/uebernahme.ts).
+export const SETTINGS_EXPORT_VERSION = 14;
