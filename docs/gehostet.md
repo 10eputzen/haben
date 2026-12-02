@@ -14,8 +14,7 @@ keinen Server pflegen will, bucht den Betrieb bei uns. Du bekommst eine eigene I
 mit mehr oder weniger Funktionen gibt es nicht. Die
 [KI-Auslesung von Belegen](einrichtung.md#ki-auslesung-von-belegen) mit Claude schaltest du ohne Aufpreis selbst ein, mit deinem
 eigenen Schlüssel der Anthropic-API unter **Einstellungen › KI-Assistenten und API**; die Kosten rechnet Anthropic direkt mit dir
-ab. Ein eigenes Sprachmodell betreiben wir auf dem Server nicht. Nicht eingerichtet ist der
-[Bankabruf über FinTS](bank-fints.md); Kontoauszüge liest du als Datei ein oder rufst sie über Enable Banking ab.
+ab. Ein eigenes Sprachmodell betreiben wir auf dem Server nicht.
 
 Anbieter ist Teufel-IT, die Firma des Maintainers ([Impressum](https://teufel-it.de/de/impressum/)). Das Hosting finanziert die
 Entwicklung von Haben mit.
@@ -29,6 +28,9 @@ Entwicklung von Haben mit.
   Die [Hersteller-ID](einrichtung-elster.md#hersteller-id-wer-ist-hersteller), auf die man sonst
   Tage bis Wochen wartet, und ERiC bringen wir mit. Dein ELSTER-Zertifikat lädst du selbst hoch und bestätigst
   die Datenschutzhinweise der Finanzverwaltung.
+- **Bankabruf über FinTS ohne eigene Registrierungsnummer:** Den [Abruf über FinTS](bank-fints.md)
+  richten wir mit unserer Registrierungsnummer ein. Du verbindest dein Konto mit PIN und TAN, etwa bei
+  Sparkassen, Volks- und Raiffeisenbanken. Enable Banking und der Import als Datei gehen weiterhin.
 - **Hilfe zum Betrieb** per E-Mail: Störungen, Zugang, Updates und Backups. Fragen zur Bedienung
   beantworten wir öffentlich (siehe [Fragen](#fragen)). Steuerberatung ist das nicht.
 - **Server in Deutschland:** Deine Instanz läuft bei netcup im Rechenzentrum Nürnberg. Die
