@@ -1331,6 +1331,27 @@ export const ownAccounts = pgTable(
   ],
 );
 
+/** Eigene Kostenstellen. Die Kennung ist je DATEV-Dimension eindeutig und bleibt für gebuchte Zeilen stabil. */
+export const costCenters = pgTable(
+  "cost_centers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    dimension: text("dimension", { enum: ["kost1", "kost2"] }).notNull(),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("cost_centers_dimension", sql`${t.dimension} in ('kost1', 'kost2')`),
+    check("cost_centers_code", sql`${t.code} ~ '^[A-Za-z0-9_][A-Za-z0-9_ ]{0,35}$' and ${t.code} = btrim(${t.code})`),
+    check("cost_centers_name", sql`length(btrim(${t.name})) between 1 and 80`),
+    uniqueIndex("cost_centers_dimension_code_key").on(t.dimension, t.code),
+  ],
+);
+
 /**
  * Abrechenbare Leistungen (#417): ein Zeiteintrag je Kunde. Die Dauer steht in Minuten, der Stundensatz als Kopie vom
  * Anlegen (Cent; null = keiner bekannt). Einträge von außen (Kimai, Toggl) tragen Quelle und Kennung, damit ein zweiter
@@ -2344,6 +2365,11 @@ export const journalLines = pgTable(
      * ändern die Siegel nicht.
      */
     basis: integer("basis").$type<Cents>(),
+    /** Kennungen der Kostenstellen zum Buchungszeitpunkt. */
+    kost1: text("kost1"),
+    kost2: text("kost2"),
+    /** Teilzeilen derselben fachlichen Kontierung bleiben für die EÜR gemeinsam rundbar. */
+    euerGruppierung: smallint("euer_gruppierung"),
   },
   (t) => [
     check("journal_lines_one_side", sql`(${t.debit} >= 0 and ${t.credit} >= 0) and (${t.debit} = 0 or ${t.credit} = 0)`),
@@ -2496,6 +2522,8 @@ export const documents = pgTable(
     category: text("category"),
     /** Eigenes Sachkonto (#270) der Kategorie; `category` bleibt die Elternkategorie, auf die Steuer und EÜR rechnen */
     ownAccountId: uuid("own_account_id").references(() => ownAccounts.id),
+    kost1Id: uuid("kost1_id").references(() => costCenters.id),
+    kost2Id: uuid("kost2_id").references(() => costCenters.id),
     payment: text("payment", { enum: ["bank", "privat", "kasse"] })
       .notNull()
       .default("bank"),
@@ -2677,6 +2705,8 @@ export const documentSplits = pgTable(
     description: text("description").notNull().default(""),
     /** Eigenes Sachkonto (#270) der Kategorie der Zeile */
     ownAccountId: uuid("own_account_id").references(() => ownAccounts.id),
+    kost1Id: uuid("kost1_id").references(() => costCenters.id),
+    kost2Id: uuid("kost2_id").references(() => costCenters.id),
     taxRate: smallint("tax_rate").$type<BasisPoints>().notNull(),
     net: integer("net").$type<Cents>().notNull(),
     tax: integer("tax").$type<Cents>().notNull(),
@@ -4611,6 +4641,8 @@ export const assets = pgTable(
     method: text("method", { enum: ASSET_METHOD_KEYS }).notNull(),
     /** Anlagekonto, beim Anlegen festgelegt */
     account: text("account").notNull(),
+    kost1Id: uuid("kost1_id").references(() => costCenters.id),
+    kost2Id: uuid("kost2_id").references(() => costCenters.id),
     acquisitionDate: date("acquisition_date", { mode: "string" }).notNull(),
     /** Anschaffungskosten netto (ohne Vorsteuerabzug brutto) */
     cost: integer("cost").$type<Cents>().notNull(),

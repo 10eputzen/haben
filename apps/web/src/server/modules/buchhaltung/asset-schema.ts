@@ -28,6 +28,8 @@ export const assetInputSchema = z.object({
   memoValue: z.boolean().default(false),
   openingDate: isoDate,
   openingBookValue: inCents(z.number().int().min(0).max(100_000_000_00)),
+  kost1Id: z.uuid().nullable().optional(),
+  kost2Id: z.uuid().nullable().optional(),
   disposalDate: isoDate.nullable(),
   /** Abgang als Entnahme ins Privatvermögen (#1970), nur mit Abgangsdatum und im Einzelunternehmen */
   disposalWithdrawal: withdrawalSchema.nullable().default(null),

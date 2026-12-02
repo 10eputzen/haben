@@ -246,6 +246,8 @@ function BuchungsZeile({ line: l, period }: { line: Entry["lines"][number]; peri
           {l.account}
         </Link>{" "}
         {l.name}
+        {l.kost1 && <span className="small muted"> · KOST1 {l.kost1}</span>}
+        {l.kost2 && <span className="small muted"> · KOST2 {l.kost2}</span>}
       </td>
       <td className="num" data-label="Soll">
         {l.debit ? formatEuro(l.debit) : ""}

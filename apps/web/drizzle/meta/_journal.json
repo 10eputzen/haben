@@ -2843,6 +2843,20 @@
       "when": 1796214741482,
       "tag": "0405_brave_gressill",
       "breakpoints": true
+    },
+    {
+      "idx": 406,
+      "version": "7",
+      "when": 1796231331958,
+      "tag": "0406_kostenstellen",
+      "breakpoints": true
+    },
+    {
+      "idx": 407,
+      "version": "7",
+      "when": 1796231338851,
+      "tag": "0407_kostenstellen_trigger",
+      "breakpoints": true
     }
   ]
 }

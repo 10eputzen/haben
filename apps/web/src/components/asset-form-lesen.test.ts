@@ -14,6 +14,7 @@ const pkw: AssetFormValues = {
   memoValue: false,
   openingDate: "",
   openingBookValue: 0,
+  kost1Id: "1ba4a840-cc02-49a4-90be-c13c2fb4c389",
   disposalDate: null,
   disposalWithdrawal: null,
   privateUse: null,

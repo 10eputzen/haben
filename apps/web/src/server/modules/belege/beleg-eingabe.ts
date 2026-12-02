@@ -40,6 +40,8 @@ type Satzzeile = {
 export interface Kontierungseingabe {
   category: ExpenseCategory | null;
   ownAccountId: string | null;
+  kost1Id?: string | null;
+  kost2Id?: string | null;
   privateShare: Prozent;
   currency: string;
   amounts: Satzzeile[];
@@ -111,6 +113,8 @@ export function positionenDerEingabe(eingabe: Kontierungseingabe, euro: readonly
       eingabe.positions.map((p, i) => ({
         category: p.category,
         ownAccountId: p.ownAccountId,
+        kost1Id: p.kost1Id,
+        kost2Id: p.kost2Id,
         taxRate: p.taxRate,
         net: netto[i]!,
         // In Fremdwährung steht die Steuer der Entnahme erst mit dem Kurs fest; bis dahin zählt ihr Netto
@@ -141,9 +145,15 @@ export function bisherigeForm(
   positionen: readonly Belegposition[],
   istFremd: boolean,
   vorgabe: (category: string | null) => Prozent | undefined = () => undefined,
-): { category: ExpenseCategory | null; ownAccountId: string | null; privateShare: Prozent } | null {
+): { category: ExpenseCategory | null; ownAccountId: string | null; kost1Id?: string | null; kost2Id?: string | null; privateShare: Prozent } | null {
   const eine = einzigePosition(positionen);
   if (positionen.length > 0 && !eine) return null;
+  if (
+    positionen.some(
+      (p) => p.category !== PRIVATENTNAHME && ((p.kost1Id ?? null) !== (eine?.kost1Id ?? null) || (p.kost2Id ?? null) !== (eine?.kost2Id ?? null)),
+    )
+  )
+    return null;
   if (positionen.some((p) => p.description !== "")) return null;
   // Eine Aufteilung des bisherigen Formulars in Fremdwährung hat kein Netto laut Beleg; daraus ergäbe jede Prozentzahl 0
   if (istFremd && positionen.some((p) => p.originalNet === null)) return null;
@@ -151,7 +161,13 @@ export function bisherigeForm(
   const vorschlag = vorgabe(eine?.category ?? null);
   const privateShare = privatanteilDerPositionen(zeilen, vorschlag === undefined ? [] : [vorschlag]);
   if (privateShare === null) return null;
-  return { category: (eine?.category as ExpenseCategory | null | undefined) ?? null, ownAccountId: eine?.ownAccountId ?? null, privateShare };
+  return {
+    category: (eine?.category as ExpenseCategory | null | undefined) ?? null,
+    ownAccountId: eine?.ownAccountId ?? null,
+    ...(eine?.kost1Id ? { kost1Id: eine.kost1Id } : {}),
+    ...(eine?.kost2Id ? { kost2Id: eine.kost2Id } : {}),
+    privateShare,
+  };
 }
 
 /**

@@ -46,8 +46,9 @@ import { textebeneNachUpload } from "./textebene.ts";
 import { supplierCategory, supplierPayment } from "./vorschlaege.ts";
 import { splitInputSchema } from "./splits.ts";
 import { euroAmounts } from "./belegbetraege.ts";
-import { belegBuchungstag, belegSummen, belegZeilen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
+import { belegBuchungstag, belegSummen, belegZeilen, kostenstellenDerPositionen, totalsOf, leistungNochNichtAusgefuehrt } from "./belegbuchung.ts";
 import { betraegeDerEingabe, positionenDerEingabe } from "./beleg-eingabe.ts";
+import { pruefeBelegKostenstellen } from "./beleg-kostenstellen.ts";
 import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
 import { confirmationOnSave } from "./average-rate-confirmation-save.ts";
 import {
@@ -58,6 +59,7 @@ import {
   schreibePositionenAusBeleg,
   schreibePositionenAusZeilen,
   sperreEigeneKonten,
+  sperreKostenstellen,
 } from "./positionen.ts";
 import { resolveRate } from "./kurs.ts";
 import { belegZahlungBuchen, ohneKreditor, zahlungGetrennt } from "./belegzahlung.ts";
@@ -102,6 +104,8 @@ const documentFields = z.object({
   category: z.enum(BELEGKATEGORIEN).nullable().default(null),
   /** Eigenes Sachkonto (#270) der Kategorie; fehlt = das Konto der Kategorie. Mit Positionen stehen die Konten in den Positionen */
   ownAccountId: z.uuid().nullable().default(null),
+  kost1Id: z.uuid().nullable().optional(),
+  kost2Id: z.uuid().nullable().optional(),
   payment: z.enum(["bank", "privat", "kasse"]),
   note: z.string().max(2000),
   /**
@@ -200,6 +204,10 @@ export const documentInputSchema = documentFields
   .refine((d) => d.splits.length === 0 || d.privateShare === 0, {
     message: "Ein Privatanteil mit Aufteilung wird nicht unterstützt",
     path: ["privateShare"],
+  })
+  .refine((d) => (d.splits.length === 0 && d.positions.length === 0) || (!d.kost1Id && !d.kost2Id), {
+    message: "Bei einer Aufteilung stehen die Kostenstellen an den Positionen.",
+    path: ["kost1Id"],
   })
   // Positionen tragen die ganze Kontierung; daneben gibt es keine Kategorie, Aufteilung oder Privatanteil am Beleg
   .refine((d) => d.positions.length === 0 || (d.splits.length === 0 && d.category === null && d.ownAccountId === null && d.privateShare === 0), {
@@ -443,7 +451,11 @@ async function insertDocument(
   const { reference, ...values } = row;
   return withActor(actor, async (tx) => {
     // Das Anlegen schreibt ins Audit-Log; die eigenen Konten der Felder deshalb vorher sperren (sperreEigeneKonten)
-    if (fields) await sperreEigeneKonten(tx, [fields, ...(fields.splits ?? []), ...(fields.positions ?? [])]);
+    if (fields) {
+      const eingaben = [fields, ...(fields.splits ?? []), ...(fields.positions ?? [])];
+      await sperreEigeneKonten(tx, eingaben);
+      await sperreKostenstellen(tx, eingaben);
+    }
     const [created] = await tx
       .insert(schema.documents)
       .values({ ...values, ...reference })
@@ -576,6 +588,7 @@ async function updateDocumentIn(tx: Tx, id: string, input: DocumentInput): Promi
   // Positionen (#1975): Beträge je Satz folgen aus ihnen; im bisherigen Formular aus Kategorie und Privatanteil daneben
   const amounts = euroAmounts({ ...parsed, amounts: betraegeDerEingabe(parsed), exchangeRate: rate.exchangeRate });
   const positionen = positionenDerEingabe(parsed, amounts);
+  await pruefeBelegKostenstellen(tx, positionen, bisherigePositionen);
   const category = belegKategorie(positionen);
   if (parsed.erstattetBezahltes) {
     const problem = erstattetBezahltesProblem(totalsOf(amounts, parsed.reverseCharge), parsed.reverseCharge, parsed.payment, category);
@@ -595,6 +608,8 @@ async function updateDocumentIn(tx: Tx, id: string, input: DocumentInput): Promi
     asset,
     category: _category,
     ownAccountId: _konto,
+    kost1Id: _kost1,
+    kost2Id: _kost2,
     privateShare: _privat,
     averageTaxRate,
     ...fields
@@ -687,7 +702,8 @@ export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
   const getrennt = zahlungGetrennt(doc, buchungstag);
   // Dann parkt er wie über die Bank bezahlt; die Zahlung zum Belegdatum gibt den Rest der Steuer nach § 13b frei (#2182)
   const wieBank = getrennt ? { ...doc, payment: "bank" as const } : doc;
-  const lines = belegZeilen(wieBank, wirksameBetraege, positionen, company, vorsteuerAnteil, await loadOwnAccountNumbers(tx));
+  const kostenstellen = await kostenstellenDerPositionen(tx, positionen);
+  const lines = belegZeilen(wieBank, wirksameBetraege, positionen, company, vorsteuerAnteil, await loadOwnAccountNumbers(tx), kostenstellen);
   const entryId = await post(tx, company, {
     date: buchungstag,
     description: `Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
@@ -717,6 +733,7 @@ export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
     .set({ status: "gebucht", vorsteuerAbzug, vorsteuerAnteil, lockedAt: now, updatedAt: now })
     .where(eq(schema.documents.id, id));
   if (asset) {
+    const kontierung = einzigePosition(positionen);
     await tx.insert(schema.assets).values({
       name: asset.name,
       kind: asset.kind,
@@ -728,6 +745,8 @@ export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
       cost: totals.net + wirksameBetraege.reduce((sum, a) => sum + a.tax - abziehbareSteuer(a.tax, a.vorsteuerAnteil), 0),
       ...documentAssetMethod(asset, buchungstag),
       documentId: id,
+      kost1Id: kontierung?.kost1Id ?? null,
+      kost2Id: kontierung?.kost2Id ?? null,
     });
   }
 }

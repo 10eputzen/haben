@@ -306,6 +306,22 @@ Im [Bankabgleich](bank.md#auf-eine-kategorie-buchen) steht dieselbe Auswahl, wen
 
 Ein Storno bucht das eigene Konto zurück, **Neu erfassen** übernimmt es. Ein eigenes Konto gilt nur im Kontenrahmen, in dem es angelegt ist; nach einem Wechsel des Kontenrahmens lässt sich ein Beleg ohnehin nicht mehr stornieren, und Haben schlägt das Konto auch nicht mehr vor. Noch nicht möglich sind eigene Konten für Erlöse und bei Dauerbelegen.
 
+### Kostenstellen
+
+Unter **Einstellungen › Eigene Konten › Kostenstellen** legst du Kennung und Namen an, etwa `KFZ_A` für Fahrzeug A. Die
+Kennung ist auf 36 Zeichen begrenzt und bleibt fest. Einen Namen kannst du ändern. Archivierte Kostenstellen bleiben in
+alten Buchungen sichtbar und stehen für neue Zuordnungen nicht mehr zur Auswahl.
+
+Wähle die Kostenstelle am Eingangsbeleg, je Aufteilungszeile oder an der Anlage. So können zwei Positionen mit demselben
+Sachkonto auf verschiedene Fahrzeuge entfallen. Haben verteilt die ausgewiesene Vorsteuer wie bisher auf die Zeilen.
+Bei einer Rechnung über 119 € mit 19 % Vorsteuer ergeben 60 € und 40 € netto zwei Bruttoteile von 71,40 € und 47,60 €.
+Eine Teilzahlung mindert den offenen Posten um den gezahlten Betrag. Eine Gegenbuchung übernimmt die Kennungen ihrer ursprünglichen Buchung.
+Eigene Kostenstellen stehen im Journal und im DATEV-Buchungsstapel. Die Auswahl im Formular verwendet KOST1.
+
+Unter **Auswertungen › Kostenstellen** siehst du gebuchte Aufwendungen je Jahr oder Monat und gelangst von der
+Kostenstelle zur Journalbuchung. Die Ansicht umfasst auch Abschreibungen und weist „Ohne Kostenstelle“ getrennt aus.
+Die Summen folgen dem Buchungsdatum. Die EÜR berechnet ihre Werte weiterhin nach Zu- und Abfluss.
+
 ## Buchungssätze
 
 <a id="rechnung-festschreiben"></a><a id="stornorechnung-und-rechnungskorrektur"></a><a id="zahlungseingang-auf-eine-rechnung"></a><a id="beleg-buchen"></a><a id="zahlung-eines-belegs"></a><a id="bankumsätze-ohne-rechnung-oder-beleg"></a><a id="zuordnung-aufheben"></a><a id="eröffnungsbuchungen-für-offene-posten-aus-lexoffice"></a><a id="anlagen-und-afa"></a><a id="pauschalen-ohne-beleg"></a><a id="lohnabrechnung"></a>Was Haben bei jedem Vorgang bucht, von der Rechnung bis zur Lohnabrechnung, steht unter [Buchungssätze](buchhaltung-buchungssaetze.md).

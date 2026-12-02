@@ -876,6 +876,27 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.cost_centers",
+      "name": "cost_centers_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER cost_centers_audit AFTER INSERT OR UPDATE ON public.cost_centers FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.cost_centers",
+      "name": "cost_centers_fest",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER cost_centers_fest BEFORE DELETE OR UPDATE ON public.cost_centers FOR EACH ROW EXECUTE FUNCTION public.haben_cost_centers_fest()",
+      "function": "public.haben_cost_centers_fest()"
+    },
+    {
+      "table": "public.cost_centers",
+      "name": "cost_centers_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER cost_centers_no_truncate BEFORE TRUNCATE ON public.cost_centers FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.custom_fonts",
       "name": "custom_fonts_audit",
       "enabled": "O",
@@ -4119,6 +4140,14 @@
       "definitionHash": "286d2e9bbc22c7476d850865f0ba5e566c6280148b8caeb2e94b8eae2bd933e2"
     },
     {
+      "name": "public.haben_cost_centers_fest()",
+      "config": [],
+      "language": "plpgsql",
+      "securityDefiner": false,
+      "sourceHash": "cbf76fe7b4bbd70c28f79a9cfa756a301f98fd3e789eb70ddb9bc8323f97b53f",
+      "definitionHash": "9365f82685945e3ffa82a6b43bebbbf72f3793a93d9c2f1a11306e38131782d0"
+    },
+    {
       "name": "public.haben_counter_monotonic()",
       "config": [],
       "language": "plpgsql",
@@ -4219,8 +4248,8 @@
       "config": [],
       "language": "plpgsql",
       "securityDefiner": false,
-      "sourceHash": "3187f20b24e52c24b01cf5814fc59e856b03c450b8e88c3543c05a66c96792bf",
-      "definitionHash": "e354bb386c26a5df9a0e1cbe5f31f58ac0ab7d6654a38713e97e91847bfc8679"
+      "sourceHash": "69af4aa011e9ab579a62cb8583ec592305a42d0e2bf4498c9ccdd27cf2d47065",
+      "definitionHash": "4d1fd066834f4a2a4d79c0bac24ae0762e616a71f705facf5c58bf2ee4c21e13"
     },
     {
       "name": "public.haben_reject_locked()",
@@ -4331,8 +4360,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "1dc51b5c7a0460f682c33e0fa70e4397207dad565bb89bf91be97075a21eda72",
-      "definitionHash": "44b5bcbf5bd5cf56141365eabc0e2d8076491bdfaaa1b64a4cc797881e3ebe97"
+      "sourceHash": "b78039a63140adde0f8aa4a3ba7fa44d349d58209e42ca43cdfe4453f1f485ed",
+      "definitionHash": "6acadbd2a65e27734bc04d792eeccb7c926a59fcbd9992b3f8c789b3f5a42d7f"
     },
     {
       "name": "public.haben_seal_digest(tbl text, rid uuid, cols jsonb)",

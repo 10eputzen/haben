@@ -5,6 +5,7 @@ import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { Field } from "./Field.tsx";
 import { AssetBasics, AssetDepreciation, AssetDisposal, AssetPrivateUse } from "./AssetFormTeile.tsx";
 import { type AssetState, assetState, readAsset } from "./asset-form-lesen.ts";
+import type { KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 
 export interface AssetFormValues {
   name: string;
@@ -19,6 +20,7 @@ export interface AssetFormValues {
   memoValue: boolean;
   openingDate: string;
   openingBookValue: number;
+  kost1Id: string | null;
   disposalDate: string | null;
   disposalWithdrawal: AssetWithdrawal | null;
   privateUse: CarPrivateUse | null;
@@ -53,6 +55,8 @@ export function AssetForm({
   disposalLocked = false,
   inputVatDefault = false,
   showOpening,
+  costCenters,
+  costCenterLocked = false,
   submitLabel,
   busy,
   onSubmit,
@@ -71,6 +75,8 @@ export function AssetForm({
   /** Vorbelegung „Beim Kauf Vorsteuer gezogen“ einer Entnahme: der Anschaffungsbeleg hat Vorsteuer abgezogen */
   inputVatDefault?: boolean;
   showOpening: boolean;
+  costCenters: KostenstellenWahlwert[];
+  costCenterLocked?: boolean;
   submitLabel: string;
   busy: boolean;
   onSubmit: (values: AssetFormValues) => void;
@@ -97,7 +103,7 @@ export function AssetForm({
       {/* Gesperrt, solange gespeichert wird: Danach baut die Seite das Formular mit dem neuen `updatedAt` im `key` neu auf,
           und was man bis dahin tippt, ginge verloren (#1793) */}
       <fieldset className="stack plain-sections fieldset-plain" disabled={busy}>
-        <AssetBasics v={v} set={set} chooseKind={chooseKind} locked={locked} error={error} />
+        <AssetBasics v={v} set={set} chooseKind={chooseKind} locked={locked} error={error} costCenters={costCenters} costCenterLocked={costCenterLocked} />
         <AssetDepreciation
           v={v}
           set={set}

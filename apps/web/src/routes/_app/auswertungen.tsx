@@ -2,7 +2,7 @@ import { currentYear, MONTHS, formatEuro, isKapitalgesellschaft, vorjahresStand 
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { formatDate } from "../../lib/format.ts";
-import { getReports } from "../../server/functions/reports.ts";
+import { getKostenstellenBericht, getReports } from "../../server/functions/reports.ts";
 import styles from "../../styles/auswertungen.css?url";
 import { JahrAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
 import { ScrollTable } from "../../components/ScrollTable.tsx";
@@ -13,6 +13,7 @@ import { StandHinweis, StandSchalter } from "../../components/StandSchalter.tsx"
 import { AdvanceOpenTables, OpenTable } from "./-auswertungen-offen.tsx";
 import { ergebnisSatz } from "./-auswertungen-satz.ts";
 import { EuerCard, MonthlyChart } from "./-auswertungen-teile.tsx";
+import { KostenstellenAnsicht } from "./-auswertungen-kostenstellen.tsx";
 
 export const Route = createFileRoute("/_app/auswertungen")({
   // `stichtag` ist der Schalter „Heute“ / „31.12.“ über den offenen Posten (#1110); er steht in der Adresse,
@@ -20,15 +21,33 @@ export const Route = createFileRoute("/_app/auswertungen")({
   validateSearch: z.object({
     jahr: z.optional(z.int().check(z.minimum(ERSTES_JAHR), z.maximum(LETZTES_JAHR))),
     stichtag: z.optional(z.literal("31.12.")),
+    kostenstellen: z.optional(z.literal("ja")),
+    monat: z.optional(z.int().check(z.minimum(1), z.maximum(12))),
+    kost: z.optional(z.string().check(z.maxLength(36))),
+    seite: z.optional(z.int().check(z.minimum(1), z.maximum(100_000))),
   }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => getReports({ data: { year: deps.jahr ?? currentYear(), ...(deps.stichtag ? { stichtag: deps.stichtag } : {}) } }),
+  loader: async ({ deps }) => {
+    const year = deps.jahr ?? currentYear();
+    if (deps.kostenstellen) {
+      const data = await getKostenstellenBericht({ data: { year, monat: deps.monat, kost: deps.kost, seite: deps.seite ?? 1 } });
+      return { kostenstellen: data, bericht: null };
+    }
+    return { kostenstellen: null, bericht: await getReports({ data: { year, stichtag: deps.stichtag } }) };
+  },
   head: () => ({ meta: [{ title: "Auswertungen · Haben" }], links: [{ rel: "stylesheet", href: styles }] }),
   component: ReportsPage,
 });
 
 function ReportsPage() {
-  const { euer, open, years, stand, stichtag, versteuerung, gesamtumsatz } = Route.useLoaderData();
+  const { bericht, kostenstellen } = Route.useLoaderData();
+  const { jahr, monat, kost, seite } = Route.useSearch();
+  if (kostenstellen) return <KostenstellenAnsicht data={kostenstellen} jahr={jahr ?? currentYear()} monat={monat} kost={kost} seite={seite ?? 1} />;
+  return bericht && <BerichtSeite bericht={bericht} />;
+}
+
+function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getReports>> }) {
+  const { euer, open, years, stand, stichtag, versteuerung, gesamtumsatz } = bericht;
   // GmbH und UG bilanzieren (§ 238 HGB): Die Zahlen nach Zahlung sind dort keine EÜR, den Gewinn zeigt der Jahresabschluss
   const { rechtsform, user } = Route.useRouteContext();
   const inhaber = user.role === "inhaber";
@@ -66,6 +85,9 @@ function ReportsPage() {
           {stichtagMoeglich && <StandSchalter year={year} stichtag={stichtag} />}
           <Link className="btn" to="/auswertungen/bwa" search={{ jahr: year }}>
             BWA
+          </Link>
+          <Link className="btn" to="/auswertungen" search={{ jahr: year, kostenstellen: "ja" }}>
+            Kostenstellen
           </Link>
           <Link className="btn" to="/auswertungen/liquiditaet">
             Liquidität

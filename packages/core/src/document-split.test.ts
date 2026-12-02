@@ -191,6 +191,45 @@ describe("splitIssues", () => {
 });
 
 describe("documentSplitPosting", () => {
+  it("behält beim Fahrzeugbeleg über 119 Euro beide Kostenstellen auf demselben Aufwandskonto", () => {
+    const amounts = [{ taxRate: 1900, net: 10_000, tax: 1_900 }];
+    const kontierung = [
+      { category: "kfzBetrieb" as const, taxRate: 1900, net: 6_000, kost1: "KFZ_A", kost2: "WERK" },
+      { category: "kfzBetrieb" as const, taxRate: 1900, net: 4_000, kost1: "KFZ_B", kost2: "WERK" },
+    ];
+    const aufgeteilt = allocateSplitTax(kontierung, amounts);
+    expect(aufgeteilt.map(({ net, tax }) => [net + tax, net, tax])).toEqual([
+      [7_140, 6_000, 1_140],
+      [4_760, 4_000, 760],
+    ]);
+    const totals = totalsFromTaxes([{ rate: 1900, base: 10_000, tax: 1_900 }]);
+    expect(documentSplitPosting(totals, aufgeteilt, "SKR03", "einzelunternehmen", "bank")).toEqual([
+      { account: "4530", debit: 6_000, credit: 0, taxCode: "VSt19", kost1: "KFZ_A", kost2: "WERK", euerGruppierung: 0 },
+      { account: "4530", debit: 4_000, credit: 0, taxCode: "VSt19", kost1: "KFZ_B", kost2: "WERK", euerGruppierung: 0 },
+      { account: "1576", debit: 1_900, credit: 0, taxCode: "VSt19" },
+      { account: "1600", debit: 0, credit: 11_900, taxCode: null },
+    ]);
+  });
+
+  it("erhält bei erst durch Kostenstellen geteilten Belegen die Rundungsgruppe jedes Steuersatzes", () => {
+    const amounts = [
+      { taxRate: 1900, net: 2_005, tax: 381 },
+      { taxRate: 0, net: 2_005, tax: 0 },
+    ];
+    const teile = amounts.flatMap(({ taxRate }) => [
+      { category: "bewirtung" as const, taxRate, net: 1_002, kost1: "A" },
+      { category: "bewirtung" as const, taxRate, net: 1_003, kost1: "B" },
+    ]);
+    const totals = totalsFromTaxes(amounts.map(({ taxRate, net, tax }) => ({ rate: taxRate, base: net, tax })));
+    const lines = documentSplitPosting(totals, allocateSplitTax(teile, amounts), "SKR03", "einzelunternehmen", "privat", false, null, false, false, true);
+    expect(lines.slice(0, 4).map(({ debit, euerGruppierung, taxCode }) => [debit, euerGruppierung, taxCode])).toEqual([
+      [1_192, 0, "keineVSt"],
+      [1_194, 0, "keineVSt"],
+      [1_002, 1, "keineVSt"],
+      [1_003, 1, "keineVSt"],
+    ]);
+  });
+
   for (const kontenrahmen of ["SKR03", "SKR04"] as const) {
     const k = KONTEN[kontenrahmen];
 

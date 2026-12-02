@@ -4,6 +4,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { loadCostCenterCodes } from "../kostenstellen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 
 export class IabError extends UserError {}
@@ -163,6 +164,8 @@ export async function iabZuordnungZuruecknehmen(actor: string, assetId: string, 
     const [asset] = await tx.select().from(schema.assets).where(eq(schema.assets.id, assetId)).for("update");
     if (!asset) throw new IabError("Die Anlage wurde nicht gefunden.");
     const vorher = (await iabHerabsetzungen([assetId], tx)).get(assetId) ?? 0;
+    // Das Löschen schreibt ins Audit-Log. Die Kostenstelle für die Korrekturbuchung vorher sperren.
+    const kostenstellen = await loadCostCenterCodes(tx, asset, { allowArchived: true });
     const [row] = await tx
       .delete(zuordnung)
       .where(and(eq(zuordnung.assetId, assetId), eq(zuordnung.iabId, iabId)))
@@ -170,7 +173,7 @@ export async function iabZuordnungZuruecknehmen(actor: string, assetId: string, 
     if (!row) throw new IabError("Die IAB-Zuordnung wurde nicht gefunden.");
     if (row.herabsetzung && !isKapitalgesellschaft((await loadCompany(tx)).rechtsform)) {
       const { bookIabKorrektur } = await import("./assets-buchen.ts");
-      await bookIabKorrektur(tx, asset, vorher, vorher - row.herabsetzung);
+      await bookIabKorrektur(tx, asset, vorher, vorher - row.herabsetzung, kostenstellen);
     }
   });
 }

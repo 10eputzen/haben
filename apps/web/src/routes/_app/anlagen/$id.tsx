@@ -18,18 +18,22 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { deleteAssetFn, getAssetDetail, updateAssetFn } from "../../../server/functions/assets.ts";
+import { getCostCenters } from "../../../server/functions/kostenstellen.ts";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { ScrollBox } from "../../../components/ScrollTable.tsx";
 import { Status } from "../../../components/Status.tsx";
 
 export const Route = createFileRoute("/_app/anlagen/$id")({
-  loader: ({ params }) => getAssetDetail({ data: params.id }),
+  loader: async ({ params }) => {
+    const [detail, centers] = await Promise.all([getAssetDetail({ data: params.id }), getCostCenters()]);
+    return { ...detail, costCenters: centers };
+  },
   head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.asset.name ?? "Anlage"} · Haben` }] }),
   component: AssetPage,
 });
 
 function AssetPage() {
-  const { asset, schedule, bookedYears, documentInputVat } = Route.useLoaderData();
+  const { asset, schedule, bookedYears, documentInputVat, costCenters } = Route.useLoaderData();
   const { rechtsform } = Route.useRouteContext();
   const router = useRouter();
   const update = useServerFn(updateAssetFn);
@@ -140,6 +144,7 @@ function AssetPage() {
               memoValue: asset.memoValue,
               openingDate: asset.openingDate ?? "",
               openingBookValue: asset.openingBookValue ?? 0,
+              kost1Id: asset.kost1Id,
               disposalDate: asset.disposalDate,
               disposalWithdrawal: asset.disposalWithdrawal,
               privateUse: asset.privateUse,
@@ -154,6 +159,8 @@ function AssetPage() {
             lifeEditable={!booked}
             switchEditable={switchEditable}
             showOpening={!fromDocument}
+            costCenters={costCenters}
+            costCenterLocked={booked}
             submitLabel="Speichern"
             busy={busy}
             onSubmit={(values) =>

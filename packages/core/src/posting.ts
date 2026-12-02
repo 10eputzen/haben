@@ -115,6 +115,9 @@ export interface PostingLine {
    * Umsatzsteuerzeile ohne Betrag (#542; DATEV: Steuerschlüssel am Zahlungseingang, Dok. 1080673)
    */
   basis?: Cents | null;
+  kost1?: string | null;
+  kost2?: string | null;
+  euerGruppierung?: number | null;
 }
 
 /** Buchungszeile: positiv auf die gewünschte Seite, negativ (Gutschrift, Storno) auf die andere */

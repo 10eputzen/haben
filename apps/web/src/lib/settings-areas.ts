@@ -10,7 +10,7 @@ export const SETTINGS_AREAS = [
   { id: "elster", label: "ELSTER", hint: "Zertifikat und Übermittlung", keywords: "ERiC" },
   { id: "email", label: "E-Mail", hint: "Versand, Postfach für Belege" },
   { id: "bank", label: "Bank", hint: "Zugang für den Kontoabruf über Enable Banking und FinTS" },
-  { id: "konten", label: "Eigene Konten", hint: "Sachkonten mit eigener Nummer" },
+  { id: "konten", label: "Eigene Konten", hint: "Eigene Sachkonten und Kostenstellen" },
   { id: "sicherheit", label: "Sicherheit", hint: "Passkeys, Authenticator, Passwort, Zugänge" },
   { id: "waehrung", label: "Fremdwährung", hint: "Umrechnungskurse zur Umsatzsteuer", keywords: "USt-Umrechnungskurse BMF" },
   {

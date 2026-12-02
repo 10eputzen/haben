@@ -38,10 +38,12 @@ export type DocumentSplit = typeof schema.documentSplits.$inferSelect;
  * erwartet; gespeichert ist der Verweis als Kennung der Zeile, die beim Neuschreiben wechselt.
  */
 export type Belegposition = Pick<DocumentSplit, "position" | "category" | "ownAccountId" | "taxRate" | "net" | "tax" | "description" | "originalNet"> & {
+  kost1Id?: string | null;
+  kost2Id?: string | null;
   parentId?: number | null;
 };
 
-type Altbeleg = Pick<typeof schema.documents.$inferSelect, "category" | "ownAccountId">;
+type Altbeleg = Pick<typeof schema.documents.$inferSelect, "category" | "ownAccountId"> & Pick<Belegposition, "kost1Id" | "kost2Id">;
 type Satzbetrag = { taxRate: BasisPoints; net: Cents; tax: Cents; originalNet?: Cents | null };
 
 const absteigend = <T extends { taxRate: number }>(amounts: readonly T[]) => [...amounts].sort((a, b) => b.taxRate - a.taxRate);
@@ -57,6 +59,8 @@ export function positionenAusBeleg(beleg: Altbeleg & { privateShare: Prozent; fr
     originalNet: beleg.fremd ? (zeile.originalNet ?? 0) : null,
     position: i + 1,
     ownAccountId: zeile.category === PRIVATENTNAHME ? null : beleg.ownAccountId,
+    ...(zeile.category !== PRIVATENTNAHME && beleg.kost1Id != null ? { kost1Id: beleg.kost1Id } : {}),
+    ...(zeile.category !== PRIVATENTNAHME && beleg.kost2Id != null ? { kost2Id: beleg.kost2Id } : {}),
     description: "",
   }));
 }
@@ -96,7 +100,10 @@ export async function positionenJeBeleg(ids: readonly string[], q: Db | Tx = db)
   const ohne = eindeutig.filter((id) => !result.has(id));
   if (ohne.length === 0) return result;
   const d = schema.documents;
-  const belege = await q.select({ id: d.id, category: d.category, ownAccountId: d.ownAccountId }).from(d).where(inArray(d.id, ohne));
+  const belege = await q
+    .select({ id: d.id, category: d.category, ownAccountId: d.ownAccountId, kost1Id: d.kost1Id, kost2Id: d.kost2Id })
+    .from(d)
+    .where(inArray(d.id, ohne));
   const betraege = await q.select().from(schema.documentAmounts).where(inArray(schema.documentAmounts.documentId, ohne));
   for (const beleg of belege) {
     result.set(
@@ -165,9 +172,18 @@ export async function sperreEigeneKonten(tx: Tx, positionen: readonly { ownAccou
   if (konten.length > 0) await tx.select({ id: schema.ownAccounts.id }).from(schema.ownAccounts).where(inArray(schema.ownAccounts.id, konten)).for("key share");
 }
 
+/** Die verwendeten Kostenstellen vor dem ersten Audit-Eintrag in derselben Reihenfolge sperren wie ihre Stammdaten. */
+export async function sperreKostenstellen(tx: Tx, positionen: readonly Pick<Belegposition, "kost1Id" | "kost2Id">[]): Promise<void> {
+  const ids = [...new Set(positionen.flatMap(({ kost1Id, kost2Id }) => [kost1Id, kost2Id].filter((id): id is string => id != null)))];
+  if (ids.length > 0) {
+    const k = schema.costCenters;
+    await tx.select({ id: k.id }).from(k).where(inArray(k.id, ids)).orderBy(asc(k.id)).for("share");
+  }
+}
+
 /**
  * Ersetzt die Positionen eines offenen Belegs; die Steuer je Position steht schon fest. Hat die Transaktion schon ins
- * Audit-Log geschrieben, ruft sie vorher sperreEigeneKonten auf. `parentId` nennt den Platz (ab 1) der
+ * Audit-Log geschrieben, sperrt sie eigene Konten und Kostenstellen vorher. `parentId` nennt den Platz (ab 1) der
  * Ausgangsposition in `positionen`; gespeichert wird er als Kennung der neuen Zeile.
  */
 export async function schreibePositionen(tx: Tx, documentId: string, positionen: readonly NeuePosition[]): Promise<void> {
@@ -176,6 +192,7 @@ export async function schreibePositionen(tx: Tx, documentId: string, positionen:
   if (verweisProblem) throw new UserError(verweisProblem);
   // Das Löschen der alten Positionen schreibt ins Audit-Log
   await sperreEigeneKonten(tx, positionen);
+  await sperreKostenstellen(tx, positionen);
   await tx.delete(schema.documentSplits).where(eq(schema.documentSplits.documentId, documentId));
   if (positionen.length === 0) return;
   // Netto und Steuer stehen in int4-Spalten; die Eingabe erlaubt wie bei den Beträgen mehr
@@ -288,6 +305,8 @@ export function positionenAusZeilen(
   const betrieb = zeilen.map((zeile, i) => ({
     category: beleg.category,
     ownAccountId: beleg.ownAccountId,
+    ...(beleg.category !== PRIVATENTNAHME && beleg.kost1Id != null ? { kost1Id: beleg.kost1Id } : {}),
+    ...(beleg.category !== PRIVATENTNAHME && beleg.kost2Id != null ? { kost2Id: beleg.kost2Id } : {}),
     taxRate: zeile.taxRate,
     net: netto[i]!,
     tax: steuer[i]!,

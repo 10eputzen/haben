@@ -29,6 +29,8 @@ export const splitInputSchema = z.object({
   category: z.enum(EXPENSE_CATEGORY_KEYS),
   /** Eigenes Sachkonto (#270) der Kategorie; fehlt = das Konto der Kategorie */
   ownAccountId: z.uuid().nullable().default(null),
+  kost1Id: z.uuid().nullable().optional(),
+  kost2Id: z.uuid().nullable().optional(),
   // Wie die Beträge des Belegs: auch ein eigener Satz (#696)
   taxRate: inBasisPoints(z.number().int().min(0).max(CUSTOM_RATE_MAX)),
   net: inCents(z.number().int().min(-100_000_000_00).max(100_000_000_00)),

@@ -21,6 +21,7 @@ import {
   positionenAusBeleg,
   schreibePositionen,
   sperreEigeneKonten,
+  sperreKostenstellen,
   type Belegposition,
 } from "./positionen.ts";
 
@@ -202,6 +203,9 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
         debit: schema.journalLines.debit,
         credit: schema.journalLines.credit,
         taxCode: schema.journalLines.taxCode,
+        kost1: schema.journalLines.kost1,
+        kost2: schema.journalLines.kost2,
+        euerGruppierung: schema.journalLines.euerGruppierung,
       })
       .from(schema.journalLines)
       .where(eq(schema.journalLines.entryId, original.id))
@@ -209,8 +213,12 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
     // Im heutigen Format, wenn es auf jedem Konto dasselbe ergibt (zeilenWieHeute): Ältere Buchungen tragen den
     // Steuerschlüssel am privaten Teil noch nicht (#551, #1116)
     const gebucht: PostingLine[] = lines.map((l) => ({ ...l, taxCode: l.taxCode as TaxCode | null }));
-    const amounts = await tx.select().from(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id));
-    const zeilen = zeilenWieHeute(gebucht, heutigeBelegZeilen(doc, amounts, positionen, books, await loadOwnAccountNumbers(tx)) ?? []);
+    let zeilen = gebucht;
+    // Kostenstellen sind Abbild beim Buchen. Bei diesen Zeilen gilt die originale Aufteilung auch im Storno.
+    if (!gebucht.some((l) => l.kost1 != null || l.kost2 != null)) {
+      const amounts = await tx.select().from(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id));
+      zeilen = zeilenWieHeute(gebucht, heutigeBelegZeilen(doc, amounts, positionen, books, await loadOwnAccountNumbers(tx)) ?? []);
+    }
     const journalEntryId = await post(tx, books, {
       date,
       description: `Storno: ${original.description}`,
@@ -218,7 +226,7 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
       sourceId: id,
       reversesId: original.id,
       // Soll und Haben getauscht, Steuerschlüssel wie gebucht
-      lines: zeilen.map((l) => ({ account: l.account, debit: l.credit, credit: l.debit, taxCode: l.taxCode })),
+      lines: zeilen.map((l) => ({ ...l, debit: l.credit, credit: l.debit })),
     });
     // Getrennt gebuchte Zahlung (bar oder privat, #2147) mit zurück; die Gegenzeile im Kassenbuch hängt dann an ihr
     const zahlungStorno = await belegZahlungStornieren(tx, books, id, date);
@@ -273,6 +281,7 @@ export async function reenterDocument(actor: string, id: string): Promise<string
         ? await loadPositionen(id, tx)
         : positionenAusBeleg({ ...d, fremd: d.currency !== "EUR" }, amounts);
       await sperreEigeneKonten(tx, positionen);
+      await sperreKostenstellen(tx, positionen);
       const [created] = await tx
         .insert(schema.documents)
         .values({

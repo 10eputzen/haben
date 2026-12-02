@@ -3,6 +3,7 @@ import { EigenesKontoWahl, passendesKonto } from "../../../components/EigenesKon
 import { CategoryCombobox } from "../../../components/CategoryCombobox.tsx";
 import { ContactCombobox, savedAsChoice } from "../../../components/ContactCombobox.tsx";
 import { NewContactDialog } from "../../../components/NewContactDialog.tsx";
+import { KostenstelleWahl } from "../../../components/KostenstelleWahl.tsx";
 import { formatDate, formatDayMonth } from "../../../lib/format.ts";
 import { privatanteilVorgabe } from "../../../lib/anteil.ts";
 import { Field } from "../../../components/Field.tsx";
@@ -27,6 +28,8 @@ export function Belegdaten({ f, data }: { f: DocumentFormState; data: Detail }) 
     setCategory,
     ownAccountId,
     setOwnAccountId,
+    kost1Id,
+    setKost1Id,
     setPrivateShare,
     splitRows,
     splitting,
@@ -62,6 +65,10 @@ export function Belegdaten({ f, data }: { f: DocumentFormState; data: Detail }) 
                 onChoose={(next) => {
                   touch(setCategory)(next);
                   setOwnAccountId(passendesKonto(ownAccounts, next, ownAccountId));
+                  if (next === "einfuhrumsatzsteuer") {
+                    setKost1Id("");
+                    f.setKost2Id("");
+                  }
                   // Vorgabe aus den Firmendaten, z. B. Telefon 20 %
                   setPrivateShare(privatanteilVorgabe(data.privateShares, next));
                 }}
@@ -78,6 +85,9 @@ export function Belegdaten({ f, data }: { f: DocumentFormState; data: Detail }) 
             onChange={touch(setOwnAccountId)}
             style={{ gridColumn: "1 / -1" }}
           />
+        )}
+        {!splitting && category && category !== "einfuhrumsatzsteuer" && (
+          <KostenstelleWahl kostenstellen={data.kostenstellen} value={kost1Id} onChange={touch(setKost1Id)} style={{ gridColumn: "1 / -1" }} />
         )}
         {!splitting && locked && !data.cancellation && data.cancellationIssues.length === 0 && (
           // Ein gebuchter Beleg ist gesperrt; statt den Knopf stillschweigend zu verstecken, sagt die Seite warum (#1112).

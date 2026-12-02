@@ -12,6 +12,7 @@ import {
 } from "@haben/core";
 import { AssetMethodOptions, hasMethodHint } from "./AssetMethodOptions.tsx";
 import { Field } from "./Field.tsx";
+import { KostenstelleWahl, type KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import type { AssetErrorKey, AssetState } from "./asset-form-lesen.ts";
 
 /* Abschnitte des Formulars für eine Anlage (AssetForm.tsx) */
@@ -21,7 +22,15 @@ type TeilProps = { v: AssetState; set: (patch: Partial<AssetState>) => void; err
 // Schlüssel als Literale: PrivateUseRate trägt die Einheit Basispunkte und taugt deshalb nicht als Schlüssel eines Record
 const RATE_LABELS: Record<100 | 50 | 25, string> = { 100: "1 %", 50: "0,5 %", 25: "0,25 %" };
 
-export function AssetBasics({ v, set, chooseKind, locked, error }: TeilProps & { chooseKind: (kind: AssetKind) => void; locked: boolean }) {
+export function AssetBasics({
+  v,
+  set,
+  chooseKind,
+  locked,
+  error,
+  costCenters,
+  costCenterLocked,
+}: TeilProps & { chooseKind: (kind: AssetKind) => void; locked: boolean; costCenters: KostenstellenWahlwert[]; costCenterLocked: boolean }) {
   return (
     <section className="form-section" aria-labelledby="asset-basics">
       <h3 id="asset-basics">Anlage</h3>
@@ -58,6 +67,7 @@ export function AssetBasics({ v, set, chooseKind, locked, error }: TeilProps & {
       <Field label="Anschaffungskosten netto (€)" error={error("cost")}>
         {(control) => <input {...control} inputMode="decimal" value={v.cost} onChange={(e) => set({ cost: e.target.value })} disabled={locked} />}
       </Field>
+      <KostenstelleWahl kostenstellen={costCenters} value={v.kost1Id ?? ""} disabled={costCenterLocked} onChange={(id) => set({ kost1Id: id || null })} />
     </section>
   );
 }

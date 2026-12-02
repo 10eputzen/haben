@@ -174,6 +174,8 @@ export function documentInput(f: DocumentFields, figures: DocumentFigures, split
     serviceTo: f.serviceTo || null,
     category: splitting ? null : ((category || null) as ExpenseCategory | null),
     ownAccountId: splitting ? null : passendesKonto(ownAccounts, category, f.ownAccountId) || null,
+    kost1Id: splitting || !category ? null : f.kost1Id || null,
+    kost2Id: splitting || !category ? null : f.kost2Id || null,
     payment: f.payment,
     note: f.note,
     privateShare: figures.privateShareValue ?? 0,
