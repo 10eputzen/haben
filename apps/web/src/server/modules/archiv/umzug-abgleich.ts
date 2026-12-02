@@ -1,6 +1,6 @@
 import { datevBookingCounts } from "./datev-abgleich.ts";
 import type { Versteuerung } from "@haben/core";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { loadCompany } from "../stammdaten/index.ts";
 import { loadSevdeskAccountCategories, loadSevdeskAccountKinds, sevdeskAccountKinds, sevdeskCategories } from "./sevdesk-kategorie.ts";
 import { db, schema } from "../../db/index.ts";
@@ -69,6 +69,12 @@ async function reconciliationData() {
   const years = new Set<number>(fastbillWaiting.keys());
   for (const v of voucherRows) years.add(Number(v.date.slice(0, 4)));
   for (const year of bookingRows.keys()) years.add(year);
+  // Ein Papierkram-Jahr kann auch nur Bankumsätze enthalten.
+  for (const r of await db
+    .selectDistinct({ year: sql<number>`extract(year from date)::int` })
+    .from(schema.legacyBankTransactions)
+    .where(eq(schema.legacyBankTransactions.source, "papierkram")))
+    years.add(r.year);
   for (const f of files) if (f.year) years.add(f.year);
   // Jahre mit aus sevDesk übernommenen Voranmeldungen, auch ohne Belege und ohne Protokoll (#472)
   for (const r of await db.selectDistinct({ year: schema.legacyVatReports.year }).from(schema.legacyVatReports)) years.add(r.year);

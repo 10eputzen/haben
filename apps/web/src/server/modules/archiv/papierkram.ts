@@ -5,8 +5,10 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import type { LexofficeImportProgress } from "../../db/schema.ts";
 import { isUniqueViolation, UserError } from "../../errors.ts";
+import { importPapierkramEstimates } from "./papierkram-angebote.ts";
+import { importPapierkramBank } from "./papierkram-bank.ts";
 import { savePapierkramContact, savePapierkramPerson } from "./papierkram-kontakte.ts";
-import { importPapierkramInvoices } from "./papierkram-rechnungen.ts";
+import { importPapierkramVouchers } from "./papierkram-belege.ts";
 import { progressMessage } from "./umzug-gemeinsam.ts";
 import { finish, importControllersFor, latestImportFor, refreshImportRuns } from "./umzug-lauf.ts";
 
@@ -128,6 +130,8 @@ async function runPapierkramImport(
   signal.throwIfAborted();
   progress.phase = "belege";
   await save(true);
-  await importPapierkramInvoices(actor, id, domain, client, progress, signal, save);
+  await importPapierkramVouchers(actor, id, domain, client, progress, signal, save);
+  await importPapierkramEstimates(actor, id, domain, client, progress, signal, save);
+  await importPapierkramBank(actor, id, domain, client, progress, signal, save);
   signal.throwIfAborted();
 }

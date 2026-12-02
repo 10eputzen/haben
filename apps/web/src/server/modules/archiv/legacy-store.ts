@@ -100,20 +100,38 @@ export async function storeLegacyOrder(
     .onConflictDoNothing({ target: schema.legacyOrderDocuments.externalId })
     .returning({ id: schema.legacyOrderDocuments.id });
   if (!row) return null;
+  const source = document.source;
+  const origin = source === "import" || source === "fastbill" || source === "moco" || source === "papierkram" ? source : "sevdesk";
+  return { id: row.id, files: await attachOrderFiles(tx, row.id, files, origin) };
+}
+
+/** Originaldateien nach Inhalt deduplizieren, auch beim Nachladen. */
+export async function attachOrderFiles(
+  tx: Tx,
+  orderId: string,
+  files: LegacyOriginalFile[],
+  origin: (typeof schema.legacyOrderFiles.$inferInsert)["origin"],
+): Promise<number> {
   const seen = new Set<string>();
+  let attached = 0;
   for (const file of files) {
     const sha256 = sha256Of(file.bytes);
     if (seen.has(sha256)) continue;
     seen.add(sha256);
     await storeFile(file.bytes);
-    await tx.insert(schema.legacyOrderFiles).values({
-      orderId: row.id,
-      origin: document.source === "import" ? "import" : document.source === "fastbill" || document.source === "moco" ? document.source : "sevdesk",
-      filename: file.filename.slice(0, 200),
-      mimeType: file.mimeType,
-      sha256,
-      size: file.bytes.byteLength,
-    });
+    const added = await tx
+      .insert(schema.legacyOrderFiles)
+      .values({
+        orderId,
+        origin,
+        filename: file.filename.slice(0, 200),
+        mimeType: file.mimeType,
+        sha256,
+        size: file.bytes.byteLength,
+      })
+      .onConflictDoNothing({ target: [schema.legacyOrderFiles.orderId, schema.legacyOrderFiles.sha256] })
+      .returning({ id: schema.legacyOrderFiles.id });
+    attached += added.length;
   }
-  return { id: row.id, files: seen.size };
+  return attached;
 }
