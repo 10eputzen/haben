@@ -9,7 +9,7 @@ import { onActiveInvoice, ServiceEntryError } from "./service-entries.ts";
 
 /*
  * Leistungen abrechnen (#417, #1933): Die gewählten offenen, abrechenbaren Einträge eines Kunden werden ein Rechnungsentwurf.
- * Je Stundensatz entsteht eine Position „Leistungen“ in Std. (billingPreview in packages/core), Leistungszeitraum ist der
+ * Je Stundensatz entsteht eine Position „Leistungen“ („Services“) in Std. (billingPreview in packages/core), Leistungszeitraum ist der
  * erste bis letzte Arbeitstag. Jeder Eintrag trägt danach die Nummer des Entwurfs (service_entries.invoice_id) und ist
  * nicht noch einmal abrechenbar. Löscht man den Entwurf, löst die Datenbank die Verknüpfung (on delete set null); nach
  * dem Storno gilt der Eintrag wieder als offen, die Auswertung steht in onActiveInvoice. Eine Buchung entsteht hier
@@ -67,6 +67,61 @@ export async function previewBilling(input: BillingInput): Promise<BillingPrevie
   return billingPreview(await openEntries(db, billingSchema.parse(input), false));
 }
 
+/** Vorgaben des Kunden für den Entwurf und sein einziger aktiver Ansprechpartner */
+async function customerDefaults(tx: Tx, contactId: string) {
+  // Vorgaben des Kunden wie im Rechnungseditor (chooseContact), bei Angebot und API: Format (mit Leitweg-ID XRechnung), Sprache, Skonto
+  const [contact] = await tx
+    .select({
+      defaultFormat: schema.contacts.defaultFormat,
+      leitwegId: schema.contacts.leitwegId,
+      language: schema.contacts.language,
+      skonto: schema.contacts.skonto,
+    })
+    .from(schema.contacts)
+    .where(eq(schema.contacts.id, contactId));
+  // Der einzige aktive Ansprechpartner ist gleich gewählt, nach derselben Regel wie im Editor (#1335)
+  const personen = await tx
+    .select({
+      id: schema.contactPersons.id,
+      contactId: schema.contactPersons.contactId,
+      deactivated: sql<boolean>`${schema.contactPersons.deactivatedAt} is not null`,
+    })
+    .from(schema.contactPersons)
+    .where(eq(schema.contactPersons.contactId, contactId));
+  return { contact, contactPersonId: einzigerAnsprechpartner(personen, contactId) || null };
+}
+
+/*
+ * Texte der Position in der Sprache des Entwurfs. Der Stundennachweis hängt erst beim Festschreiben an; die Position nennt
+ * ihn schon im Entwurf (#2398), damit die Rechnung auf das Dokument mit der Einzelaufstellung verweist. Zu den
+ * Pflichtangaben gehören Umfang und Art der sonstigen Leistung (§ 14 Abs. 4 Satz 1 Nr. 5 UStG,
+ * https://www.gesetze-im-internet.de/ustg_1980/__14.html). Eine sonstige Rechnung kann aus mehreren Dokumenten bestehen,
+ * die anderen sind dann zu bezeichnen (§ 31 Abs. 1 UStDV, https://www.gesetze-im-internet.de/ustdv_1980/__31.html). Bei
+ * einer E-Rechnung zählt dagegen nur der strukturierte Teil, ergänzende Angaben wie ein Stundennachweis gehören in einen
+ * eingebetteten Anhang (Abschnitt 14.5 Abs. 1 Satz 15 und Abs. 15 Satz 2 bis 4 UStAE, BG-24 bleibt #1279); dort ist der
+ * Verweis ein Hinweis für den Kunden, keine Pflichtangabe. Den Dateinamen mit der Rechnungsnummer kennt der Entwurf noch
+ * nicht, „zu dieser Rechnung“ bezeichnet ihn eindeutig (der Nachweis trägt die Nummer im Kopf). Der Text steht in der
+ * Beschreibung der Position, im PDF und im XML (BT-154); ändert man ihn im Entwurf, gilt der geänderte.
+ */
+const LINE_TEXT = {
+  de: { description: "Leistungen", project: "Projekt", timesheet: "Einzelaufstellung im Stundennachweis zu dieser Rechnung (Anlage)" },
+  en: { description: "Services", project: "Project", timesheet: "Itemised in the timesheet attached to this invoice" },
+} as const;
+
+/** Eine Position je Stundensatz, darunter die Projekte und der Verweis auf den Stundennachweis */
+function billingLines(preview: BillingPreview, language: keyof typeof LINE_TEXT, taxRate: DraftInput["lines"][number]["taxRate"]) {
+  const text = LINE_TEXT[language];
+  return preview.lines.map((line) => ({
+    description: text.description,
+    detail: [...(line.projects.length > 0 ? [`${text.project}: ${line.projects.join(", ")}`] : []), text.timesheet].join("\n"),
+    quantity: line.quantity,
+    unit: SERVICE_UNIT,
+    unitPrice: line.rateCents,
+    taxRate,
+    discount: null,
+  }));
+}
+
 /** Legt aus den gewählten, offenen und abrechenbaren Einträgen einen Rechnungsentwurf an und verknüpft sie damit */
 export async function billServiceEntries(actor: string, input: BillingInput, today: string): Promise<{ invoiceId: string; entries: number }> {
   const data = billingSchema.parse(input);
@@ -80,45 +135,19 @@ export async function billServiceEntries(actor: string, input: BillingInput, tod
       );
     }
     const defaults = await newDraftDefaults(today);
-    // Vorgaben des Kunden wie im Rechnungseditor (chooseContact), bei Angebot und API: Format (mit Leitweg-ID XRechnung), Sprache, Skonto
-    const [contact] = await tx
-      .select({
-        defaultFormat: schema.contacts.defaultFormat,
-        leitwegId: schema.contacts.leitwegId,
-        language: schema.contacts.language,
-        skonto: schema.contacts.skonto,
-      })
-      .from(schema.contacts)
-      .where(eq(schema.contacts.id, data.contactId));
-    // Der einzige aktive Ansprechpartner ist gleich gewählt, nach derselben Regel wie im Editor (#1335)
-    const personen = await tx
-      .select({
-        id: schema.contactPersons.id,
-        contactId: schema.contactPersons.contactId,
-        deactivated: sql<boolean>`${schema.contactPersons.deactivatedAt} is not null`,
-      })
-      .from(schema.contactPersons)
-      .where(eq(schema.contactPersons.contactId, data.contactId));
-    const taxRate = defaults.lines[0]!.taxRate;
+    const { contact, contactPersonId } = await customerDefaults(tx, data.contactId);
+    const language = contact?.language ?? defaults.language;
     const draft: DraftInput = {
       ...defaults,
       contactId: data.contactId,
       format: contact?.defaultFormat ?? (contact?.leitwegId ? "xrechnung-cii" : defaults.format),
-      language: contact?.language ?? defaults.language,
+      language,
       skonto: defaultSkonto({ skonto: defaults.skonto }, contact, defaults.paymentTermDays),
-      contactPersonId: einzigerAnsprechpartner(personen, data.contactId) || null,
+      contactPersonId,
       issueDate: today,
       serviceFrom: preview.from,
       serviceTo: preview.to,
-      lines: preview.lines.map((line) => ({
-        description: "Leistungen",
-        detail: line.projects.length > 0 ? `Projekt: ${line.projects.join(", ")}` : "",
-        quantity: line.quantity,
-        unit: SERVICE_UNIT,
-        unitPrice: line.rateCents,
-        taxRate,
-        discount: null,
-      })),
+      lines: billingLines(preview, language, defaults.lines[0]!.taxRate),
     };
     const invoice = await insertDraft(tx, draft);
     await tx

@@ -734,6 +734,11 @@ test("Leistungen abrechnen: Filter und Kästchen, Vorschau, Rechnungsentwurf nur
   await expect(nachweis).not.toContainText("Entwicklung Warenkorb");
   await expect(nachweis).not.toContainText("Rufbereitschaft");
   await expect(nachweis).not.toContainText("Interne Abstimmung");
+  // Die Position nennt den Stundennachweis schon im Entwurf als Anlage (#2398)
+  await expect(page.getByLabel("Beschreibung Position 1", { exact: true })).toHaveValue("Leistungen");
+  await expect(page.getByLabel("Text zu Position 1 (optional)")).toHaveValue(
+    "Projekt: Relaunch Shop\nEinzelaufstellung im Stundennachweis zu dieser Rechnung (Anlage)",
+  );
 
   // Zurück in der Liste: der abgerechnete Eintrag ist verknüpft und nicht mehr änderbar, die übrigen bleiben offen
   await go("/leistungen");
