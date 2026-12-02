@@ -1,18 +1,9 @@
-import {
-  amountError,
-  formatDecimal,
-  isKapitalgesellschaft,
-  kategorieFehler,
-  parseEuro,
-  section4NeedsAncillary,
-  startwertFuerBuchungsart,
-  type ZahlungMitKorrektur,
-} from "@haben/core";
+import { amountError, formatDecimal, isKapitalgesellschaft, parseEuro, startwertFuerBuchungsart, type ZahlungMitKorrektur } from "@haben/core";
 import { getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { isDialogOpen } from "../../components/ConfirmDialog.tsx";
 import { type DarlehenOptionen, type DarlehenWahl, darlehenWahlFuer } from "../../components/DarlehenFelder.tsx";
-import { type KategorieOptionen, type KategorieWahl, kategorieWahlFuer } from "../../components/KategorieFelder.tsx";
+import { type KategorieOptionen, type KategorieWahl, kategorieWahlFuer, steuerfreieKategorieFehler } from "../../components/KategorieFelder.tsx";
 import { BEZUGSJAHR_FEHLER, type SteuerOptionen, type SteuerWahl, steuerangabe, steuerWahlFuer } from "../../components/SteuerFelder.tsx";
 import type { AufzuhebendeZuordnung } from "../../components/ZuordnungAufheben.tsx";
 import { useAction } from "../../lib/use-action.ts";
@@ -111,11 +102,16 @@ function useWahl(detail: Detail, { directKinds, steuerOptionen, darlehenOptionen
 type Wahl = ReturnType<typeof useWahl>;
 
 function fehler(wahl: Wahl, candidates: Detail["candidates"], buchungstag: string) {
-  const { parsedAmount, mode, selectedCandidate, directKind, steuer, kategorie } = wahl;
-  const steuerfrei = mode === "direct" && directKind === "kategorie" && kategorie.kategorie === "steuerfrei";
-  const hilfsumsatzFehlt = steuerfrei && kategorie.ancillary == null && section4NeedsAncillary(kategorie.exemption);
+  const { parsedAmount, signedAmount, mode, selectedCandidate, directKind, steuer, kategorie } = wahl;
   return {
-    amount: parsedAmount === null ? amountError("den Betrag", 12_050) : parsedAmount === 0 ? "Der Betrag darf nicht 0 sein." : null,
+    amount:
+      parsedAmount === null
+        ? amountError("den Betrag", 12_050)
+        : parsedAmount === 0
+          ? "Der Betrag darf nicht 0 sein."
+          : mode === "direct" && directKind === "kategorie" && kategorie.kategorie === "steuerfrei" && (signedAmount ?? 0) < 0
+            ? "Wähle für diese Kategorie einen Zahlungseingang."
+            : null,
     candidate:
       mode !== "other" || selectedCandidate
         ? null
@@ -123,15 +119,7 @@ function fehler(wahl: Wahl, candidates: Detail["candidates"], buchungstag: strin
           ? "Wähle eine Rechnung, einen Beleg oder eine Voranmeldung."
           : "Hier gibt es nichts zuzuordnen; buche den Umsatz direkt oder teile ihn auf.",
     jahr: mode === "direct" && directKind === "steuer" && !steuerangabe(steuer) ? BEZUGSJAHR_FEHLER : null,
-    befreiung: steuerfrei && !hilfsumsatzFehlt ? kategorieFehler(kategorie, false) : null,
-    leistungstag: !steuerfrei
-      ? null
-      : !kategorie.serviceDate
-        ? "Gib das Leistungsdatum an."
-        : kategorie.serviceDate > buchungstag
-          ? "Die Leistung muss bei Zahlung bereits erbracht sein."
-          : null,
-    hilfsumsatz: hilfsumsatzFehlt ? "Gib an, ob ein Hilfsumsatz vorliegt." : null,
+    ...steuerfreieKategorieFehler(mode === "direct" && directKind === "kategorie" ? kategorie : undefined, signedAmount, buchungstag),
   };
 }
 

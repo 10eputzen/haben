@@ -189,6 +189,7 @@ function Auswahl({ z }: { z: Zuordnung }) {
           befreiungFehler={error("befreiung")}
           leistungsdatumFehler={error("leistungstag")}
           hilfsumsatzFehler={error("hilfsumsatz")}
+          vollzahlungFehler={error("vollzahlung")}
           onChange={wahl.setKategorie}
         />
       )}

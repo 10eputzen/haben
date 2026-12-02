@@ -40,6 +40,7 @@ export const kategorieAngabeSchema = z.object({
     .nullish(),
   ancillary: z.boolean().nullish(),
   serviceDate: z.iso.date().nullish(),
+  fullPaymentAmount: z.number().int().positive().nullish(),
 });
 
 export interface Kategoriebuchung {
@@ -72,6 +73,8 @@ export async function kategoriebuchung(
     // https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-vordruckmuster-USt-voranmeldung-2026.pdf?__blob=publicationFile&v=7#page=10
     if (!eingabe.serviceDate || !eingabe.exemption) throw new KategorieError("Bitte Leistungsdatum und Befreiungsvorschrift angeben.");
     if (eingabe.serviceDate > bank.bookingDate) throw new KategorieError("Die Leistung muss bei Zahlung bereits erbracht sein.");
+    if (eingabe.fullPaymentAmount !== amount)
+      throw new KategorieError("Bestätige, dass die Leistung mit diesem Betrag vollständig bezahlt ist. Erfasse An- und Teilzahlungen über die Rechnung.");
     target.serviceDate = eingabe.serviceDate;
     target.taxExemption = { provision: eingabe.exemption, ancillary: eingabe.ancillary ?? null };
   } else if (eingabe.serviceDate) {

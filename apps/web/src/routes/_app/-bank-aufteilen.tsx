@@ -2,7 +2,13 @@ import { amountError, formatDecimal, parseEuro, type DirectBooking } from "@habe
 import { useState } from "react";
 import { BEZUGSJAHR_FEHLER, SteuerFelder, steuerangabe, steuerWahlFuer, type SteuerOptionen, type SteuerWahl } from "../../components/SteuerFelder.tsx";
 import { DarlehenFelder, darlehenWahlFuer, type DarlehenOptionen, type DarlehenWahl } from "../../components/DarlehenFelder.tsx";
-import { KategorieFelder, kategorieWahlFuer, type KategorieOptionen, type KategorieWahl } from "../../components/KategorieFelder.tsx";
+import {
+  KategorieFelder,
+  kategorieWahlFuer,
+  steuerfreieKategorieFehler,
+  type KategorieOptionen,
+  type KategorieWahl,
+} from "../../components/KategorieFelder.tsx";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { Field } from "../../components/Field.tsx";
 import { Icon } from "../../components/Icon.tsx";
@@ -81,6 +87,7 @@ export function teilFehler(
   rest: number,
   open: number,
   sources: Detail["reassignment"] = [],
+  buchungstag?: string,
 ): Record<string, string | null> {
   return Object.fromEntries(
     rows.flatMap((r, i) => [
@@ -94,15 +101,20 @@ export function teilFehler(
           ? amountError("den Betrag", -12_050)
           : parsed[i] === 0
             ? "Der Betrag darf nicht 0 sein."
-            : i === rows.length - 1 && rest !== 0
-              ? // rest mit dem Vorzeichen des Umsatzes fehlt noch, mit dem anderen ist zu viel verteilt
-                Math.sign(rest) === Math.sign(open)
-                ? `Zusammen fehlen noch ${signed(rest)} €.`
-                : `Zusammen sind ${formatDecimal(Math.abs(rest))} € zu viel verteilt.`
-              : null,
+            : r.target === "kategorie" && r.kategorie.kategorie === "steuerfrei" && (parsed[i] ?? 0) < 0
+              ? "Wähle für diese Kategorie einen Zahlungseingang."
+              : i === rows.length - 1 && rest !== 0
+                ? // rest mit dem Vorzeichen des Umsatzes fehlt noch, mit dem anderen ist zu viel verteilt
+                  Math.sign(rest) === Math.sign(open)
+                  ? `Zusammen fehlen noch ${signed(rest)} €.`
+                  : `Zusammen sind ${formatDecimal(Math.abs(rest))} € zu viel verteilt.`
+                : null,
       ],
       [`jahr-${r.key}`, r.target === "steuer" && !steuerangabe(r.steuer) ? BEZUGSJAHR_FEHLER : null],
       [`herkunft-${r.key}`, reassignmentError(sources, parsed[i] ?? null, r.reassignment)],
+      ...Object.entries(steuerfreieKategorieFehler(r.target === "kategorie" ? r.kategorie : undefined, parsed[i] ?? null, buchungstag)).map(
+        ([feld, hinweis]) => [`${feld}-${r.key}`, hinweis],
+      ),
     ]),
   ) as Record<string, string | null>;
 }
@@ -173,19 +185,21 @@ function ZielFelder({
   row,
   amount,
   optionen,
-  jahrFehler,
+  buchungstag,
+  error,
   update,
 }: {
   row: SplitRow;
   amount: number | null;
   optionen: { steuer: SteuerOptionen; darlehen: DarlehenOptionen; kategorie: KategorieOptionen };
-  jahrFehler: string | undefined;
+  buchungstag: string;
+  error: (feld: string) => string | undefined;
   update: (patch: Partial<SplitRow>) => void;
 }) {
   if (row.target === "steuer")
     return (
       <div style={{ gridColumn: "1 / -1" }}>
-        <SteuerFelder options={optionen.steuer} value={row.steuer} onChange={(steuer) => update({ steuer })} jahrFehler={jahrFehler} />
+        <SteuerFelder options={optionen.steuer} value={row.steuer} onChange={(steuer) => update({ steuer })} jahrFehler={error("jahr")} />
       </div>
     );
   if (row.target === "darlehen")
@@ -197,7 +211,17 @@ function ZielFelder({
   if (row.target === "kategorie")
     return (
       <div style={{ gridColumn: "1 / -1" }}>
-        <KategorieFelder options={optionen.kategorie} value={row.kategorie} amount={amount} onChange={(kategorie) => update({ kategorie })} />
+        <KategorieFelder
+          options={optionen.kategorie}
+          value={row.kategorie}
+          amount={amount}
+          buchungstag={buchungstag}
+          befreiungFehler={error("befreiung")}
+          leistungsdatumFehler={error("leistungstag")}
+          hilfsumsatzFehler={error("hilfsumsatz")}
+          vollzahlungFehler={error("vollzahlung")}
+          onChange={(kategorie) => update({ kategorie })}
+        />
       </div>
     );
   return null;
@@ -246,7 +270,7 @@ export function SplitForm({
   const sum = parsed.reduce<number>((s, p) => s + (p ?? 0), 0);
   const rest = tx.open - sum;
   const sources = reassignmentDetail.reassignment;
-  const { form, error, check } = useSubmitCheck(teilFehler(rows, parsed, rest, tx.open, sources));
+  const { form, error, check } = useSubmitCheck(teilFehler(rows, parsed, rest, tx.open, sources, tx.bookingDate));
 
   function update(key: number, patch: Partial<SplitRow>) {
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -319,7 +343,8 @@ export function SplitForm({
             row={row}
             amount={parsed[index] ?? null}
             optionen={{ steuer: steuerOptionen, darlehen: darlehenOptionen, kategorie: kategorieOptionen }}
-            jahrFehler={error(`jahr-${row.key}`)}
+            buchungstag={tx.bookingDate}
+            error={(feld) => error(`${feld}-${row.key}`)}
             update={(patch) => update(row.key, patch)}
           />
         </div>

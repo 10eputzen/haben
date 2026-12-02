@@ -920,6 +920,17 @@ test("Steuerfreie Erlöse mit Befreiungsvorschrift und Leistungsdatum direkt buc
   await expect(vorschlag.getByRole("row")).toHaveCount(2);
   await expect(vorschlag).toContainText(/8100|4100/);
   await expect(vorschlag).toContainText("150,00");
+  const vollzahlung = panel.getByRole("checkbox", { name: "Mit diesem Betrag vollständig bezahlt" });
+  await buchen.click();
+  await expect(vollzahlung).toBeFocused();
+  await vollzahlung.check();
+  const betrag = panel.getByLabel("Betrag", { exact: true });
+  await betrag.fill("75,00");
+  await expect(vollzahlung).not.toBeChecked();
+  await buchen.click();
+  await expect(vollzahlung).toBeFocused();
+  await betrag.fill("150,00");
+  await vollzahlung.check();
   await buchen.click();
   await gehe(page, "/bank?filter=alle");
   await umsatz.click();

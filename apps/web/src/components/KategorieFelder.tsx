@@ -1,5 +1,15 @@
-import { AUFLADUNG, formatEuro, kategorieAnteil, kategorieArt, section4NeedsAncillary, type DirektKategorie, type KategorieAngabe } from "@haben/core";
+import {
+  AUFLADUNG,
+  formatEuro,
+  kategorieAnteil,
+  kategorieArt,
+  kategorieFehler,
+  section4NeedsAncillary,
+  type DirektKategorie,
+  type KategorieAngabe,
+} from "@haben/core";
 import { Link } from "@tanstack/react-router";
+import { useId } from "react";
 import { Field } from "./Field.tsx";
 import { CategoryCombobox } from "./CategoryCombobox.tsx";
 import { gruppeVon, kategorieRang } from "./KategorieGruppen.ts";
@@ -8,6 +18,27 @@ import { Select } from "./Select.tsx";
 /** Steuerangaben eines direkt gebuchten Bankumsatzes, bei § 4 mit Leistungstag */
 export interface KategorieWahl extends KategorieAngabe {
   serviceDate?: string | null;
+  fullPaymentAmount?: number | null;
+}
+
+export function steuerfreieKategorieFehler(wahl: KategorieWahl | undefined, amount: number | null, buchungstag?: string) {
+  const steuerfrei = wahl?.kategorie === "steuerfrei" ? wahl : null;
+  const hilfsumsatzFehlt = steuerfrei && steuerfrei.ancillary == null && section4NeedsAncillary(steuerfrei.exemption);
+  return {
+    befreiung: steuerfrei && !hilfsumsatzFehlt ? kategorieFehler(steuerfrei, false) : null,
+    leistungstag: !steuerfrei
+      ? null
+      : !steuerfrei.serviceDate
+        ? "Gib das Leistungsdatum an."
+        : buchungstag && steuerfrei.serviceDate > buchungstag
+          ? "Die Leistung muss bei Zahlung bereits erbracht sein."
+          : null,
+    hilfsumsatz: hilfsumsatzFehlt ? "Gib an, ob ein Hilfsumsatz vorliegt." : null,
+    vollzahlung:
+      steuerfrei && amount !== null && amount > 0 && steuerfrei.fullPaymentAmount !== amount
+        ? "Bestätige, dass die Leistung mit diesem Betrag vollständig bezahlt ist."
+        : null,
+  };
 }
 
 export interface KategorieOptionen {
@@ -47,6 +78,7 @@ export function KategorieFelder({
   befreiungFehler,
   leistungsdatumFehler,
   hilfsumsatzFehler,
+  vollzahlungFehler,
   onChange,
 }: {
   options: KategorieOptionen;
@@ -57,8 +89,10 @@ export function KategorieFelder({
   befreiungFehler?: string;
   leistungsdatumFehler?: string;
   hilfsumsatzFehler?: string;
+  vollzahlungFehler?: string;
   onChange: (wahl: KategorieWahl) => void;
 }) {
+  const vollzahlungHinweisId = useId();
   const einnahme = options.kategorien.find((k) => k.value === value.kategorie)?.art === "einnahme";
   const nichtSteuerbar = value.kategorie === "nichtSteuerbar";
   const steuerfrei = value.kategorie === "steuerfrei";
@@ -101,6 +135,23 @@ export function KategorieFelder({
         )}
       </div>
       {steuerfrei && <SteuerfreieEinnahmeFelder {...{ value, buchungstag, befreiungFehler, leistungsdatumFehler, hilfsumsatzFehler, onChange }} />}
+      {steuerfrei && (
+        <div className="checkbox-hinted">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              aria-describedby={vollzahlungHinweisId}
+              aria-invalid={vollzahlungFehler ? true : undefined}
+              checked={amount !== null && amount > 0 && value.fullPaymentAmount === amount}
+              onChange={(event) => onChange({ ...value, fullPaymentAmount: event.target.checked && amount !== null && amount > 0 ? amount : null })}
+            />
+            Mit diesem Betrag vollständig bezahlt
+          </label>
+          <span id={vollzahlungHinweisId} className={vollzahlungFehler ? "field-error" : "field-hint"}>
+            {vollzahlungFehler ?? "An- und Teilzahlungen erfasst du über die Rechnung."}
+          </span>
+        </div>
+      )}
       <span className="small muted">
         {!einnahme ? (
           <>
