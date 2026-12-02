@@ -108,6 +108,14 @@ Die Reihenfolge änderst du am Griff vorn an der Position: ziehen oder anklicken
 
 Die Einheiten gehen mit ihren UN/ECE-Codes ins XML (`HUR`, `DAY`, `MON`, `H87`, `LS`, `KMT`), eigene mit dem Code, der bei ihnen angelegt ist.
 
+### Kostenstellen an Rechnungspositionen
+
+Nach dem [Anlegen der Kostenstellen](buchhaltung.md#kostenstellen) kannst du beim Entwurf einer normalen Rechnung je Position **KOST1** und **KOST2** wählen. Die Auswahl bleibt optional. Haben verteilt die Nettoerlöse je Steuersatz auf die gewählten Kennungen im Journal und im DATEV-Buchungsstapel. Kostenstellen sind interne Angaben und bleiben aus PDF und E-Rechnung heraus.
+
+Korrektur, Storno und Rechnungsaustausch übernehmen die ursprüngliche Zuordnung. Skonto und Forderungsausfälle folgen den verbleibenden Erlösanteilen je Kostenstelle. Lassen sich diese nach einer Korrektur keinem Projekt eindeutig zuordnen, bleibt der Abzug für den betroffenen Steuersatz ohne Kostenstelle.
+
+Die Auswahl steht für Abschlags- und Schlussrechnungen sowie für normale Inlandsrechnungen von GmbH und UG mit Leistungsdatum im Anzahlungsverfahren noch aus.
+
 ### Überschriften, Zwischensummen und Paketpreise
 
 Das Menü `⋯` an jeder Position gliedert die Rechnung, etwa für ein Paket aus mehreren Leistungen, das der Kunde nur zusammen bezahlt:

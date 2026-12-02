@@ -308,20 +308,22 @@ Ein Storno bucht das eigene Konto zurück, **Neu erfassen** übernimmt es. Ein e
 
 ### Kostenstellen
 
-Unter **Einstellungen › Eigene Konten › Kostenstellen** legst du Kennung und Namen an, etwa `KFZ_A` für Fahrzeug A. Die
-Kennung ist auf 36 Zeichen begrenzt und bleibt fest. Einen Namen kannst du ändern. Archivierte Kostenstellen bleiben in
+Unter **Einstellungen › Eigene Konten › Kostenstellen** wählst du das **DATEV-Feld** KOST1 oder KOST2 und legst Kennung und Namen an,
+etwa `KFZ_A` für Fahrzeug A. Die Kennung ist je Feld eindeutig, auf 36 Zeichen begrenzt und bleibt fest. Einen Namen kannst du ändern. Archivierte Kostenstellen bleiben in
 alten Buchungen sichtbar und stehen für neue Zuordnungen nicht mehr zur Auswahl.
 
 Wähle die Kostenstelle am Eingangsbeleg, je Aufteilungszeile oder an der Anlage. So können zwei Positionen mit demselben
 Sachkonto auf verschiedene Fahrzeuge entfallen. Haben verteilt die ausgewiesene Vorsteuer wie bisher auf die Zeilen.
 Bei einer Rechnung über 119 € mit 19 % Vorsteuer ergeben 60 € und 40 € netto zwei Bruttoteile von 71,40 € und 47,60 €.
 Eine Teilzahlung mindert den offenen Posten um den gezahlten Betrag. Eine Gegenbuchung übernimmt die Kennungen ihrer ursprünglichen Buchung.
-Eigene Kostenstellen stehen im Journal und im DATEV-Buchungsstapel. Die Auswahl im Formular verwendet KOST1.
+Eigene Kostenstellen stehen im Journal und im DATEV-Buchungsstapel. Eingangsbelege und Anlagen verwenden KOST1.
+Für [Rechnungspositionen](rechnungen.md#kostenstellen-an-rechnungspositionen) stehen beide Felder zur Verfügung.
 Wenn entgegengesetzte Beträge für einen DATEV-Satz unterschiedliche Kostenstellen tragen würden, bleibt der Beleg
 als Entwurf offen. Korrigiere in diesem Fall die Zuordnung vor dem Buchen.
 
-Unter **Auswertungen › Kostenstellen** siehst du gebuchte Aufwendungen je Jahr oder Monat und gelangst von der
+Unter **Auswertungen › Kostenstellen** siehst du gebuchte Aufwendungen nach KOST1 je Jahr oder Monat und gelangst von der
 Kostenstelle zur Journalbuchung. Die Ansicht umfasst auch Abschreibungen und weist „Ohne Kostenstelle“ getrennt aus.
+Erlöse und Zuordnungen zu KOST2 findest du im Journal und im DATEV-Buchungsstapel.
 Die Summen folgen dem Buchungsdatum. Die EÜR berechnet ihre Werte weiterhin nach Zu- und Abfluss.
 
 ## Buchungssätze
