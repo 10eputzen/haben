@@ -57,6 +57,7 @@ export interface AbschlagOption {
   issueDate: string;
   gross: number;
   rates: { rate: number; base: number; tax: number }[];
+  advanceType: "anzahlung" | "teilleistung" | null;
   taxTreatment: TaxTreatment;
   taxDetails: OutgoingTaxDetails | null;
   exemptionReason: string;

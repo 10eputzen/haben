@@ -1,16 +1,25 @@
-import { invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition, type InvoiceTotals, type Kontenrahmen, type PostingLine } from "@haben/core";
+import {
+  distribute,
+  invoiceRevenueShares,
+  type Erloeswaehrung,
+  type InvoiceRevenuePosition,
+  type InvoiceTotals,
+  type Kontenrahmen,
+  type PostingLine,
+} from "@haben/core";
 import { splitEntry } from "@haben/import";
 import { and, asc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { prepareCostCenterCodes, type CostCenterAssignment } from "../kostenstellen/index.ts";
+import { deductionIds } from "./advance-deductions.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 
 export function pruefeKostenstellenBelegart(beleg: Pick<Invoice, "variant" | "advanceType">): void {
-  if (beleg.variant === "schluss" || (beleg.variant === "abschlag" && beleg.advanceType !== "teilleistung")) {
-    throw new InvoiceError("Kostenstellen an Anzahlungsanforderungen und Schlussrechnungen werden noch nicht unterstützt.");
+  if (beleg.variant === "abschlag" && beleg.advanceType !== "teilleistung") {
+    throw new InvoiceError("Kostenstellen an Anzahlungsanforderungen werden noch nicht unterstützt.");
   }
 }
 
@@ -28,6 +37,40 @@ export async function kostenstellenErloesPositionen(
     deductionOf: line.deductionOf,
     ...codes(line, { allowArchived: true }),
   }));
+}
+
+/** Die Abzugszeilen bleiben auf dem Beleg unverändert. Im Journal mindern sie dieselben Kostenstellen wie die erbrachte Teilleistung. */
+export async function kostenstellenAbzuege(
+  tx: Tx,
+  positionen: InvoiceRevenuePosition[] | undefined,
+  summen: InvoiceTotals,
+): Promise<InvoiceRevenuePosition[] | undefined> {
+  if (!positionen) return undefined;
+  const ids = deductionIds(positionen);
+  if (!ids.length) return positionen;
+  const t = schema.invoices;
+  const teilleistungen = await tx.select({ advanceType: t.advanceType }).from(t).where(inArray(t.id, ids));
+  if (teilleistungen.length !== ids.length || teilleistungen.some(({ advanceType }) => advanceType !== "teilleistung")) {
+    throw new InvoiceError("Kostenstellen an Schlussrechnungen mit einer abgezogenen Anzahlungsanforderung werden noch nicht unterstützt.");
+  }
+  const gebucht = await gebuchteErloesPositionen(tx, ids);
+  const steuern = await invoiceTotalsById(ids, tx);
+  const aufteilungen = new Map(ids.map((id) => [id, invoiceRevenueShares(gebucht.get(id) ?? [], steuern.get(id)!.taxes)]));
+  const erloese = positionen.flatMap((zeile) => {
+    const teile = zeile.deductionOf ? aufteilungen.get(zeile.deductionOf)?.get(zeile.taxRate) : undefined;
+    if (!teile?.some(({ kost1, kost2 }) => kost1 || kost2)) return [zeile];
+    const gewichte = teile.map(({ betrag }) => betrag);
+    const basis = gewichte.reduce((summe, betrag) => summe + betrag, 0);
+    if (!basis) return [zeile];
+    const vorzeichen = Math.sign(zeile.net) * Math.sign(basis);
+    const rundung = distribute(zeile.net - vorzeichen * basis, gewichte);
+    return teile.map(({ kost1, kost2, betrag }, i) => ({ ...zeile, net: vorzeichen * betrag + rundung[i]!, kost1, kost2 }));
+  });
+  const jeSatz = invoiceRevenueShares(erloese, summen.taxes);
+  if (summen.taxes.some(({ rate, base }) => jeSatz.get(rate)?.some(({ betrag }) => betrag * Math.sign(base) <= 0))) {
+    throw new InvoiceError("Der Abzug übersteigt den Betrag einer Kostenstelle. Ordne die Gesamtleistung derselben Kostenstelle wie die Teilleistung zu.");
+  }
+  return erloese;
 }
 
 export async function hatRechnungskostenstellen(tx: Tx, rechnungId: string): Promise<boolean> {

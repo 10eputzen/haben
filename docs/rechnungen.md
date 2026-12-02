@@ -112,9 +112,11 @@ Die Einheiten gehen mit ihren UN/ECE-Codes ins XML (`HUR`, `DAY`, `MON`, `H87`, 
 
 Nach dem [Anlegen der Kostenstellen](buchhaltung.md#kostenstellen) kannst du im Entwurf einer normalen Rechnung oder einer Rechnung über eine bereits erbrachte Teilleistung je Position **KOST1** und **KOST2** wählen. Die Auswahl bleibt optional. Haben verteilt die Nettoerlöse je Steuersatz auf die gewählten Kennungen im Journal und im DATEV-Buchungsstapel. Kostenstellen sind interne Angaben und bleiben aus PDF und E-Rechnung heraus.
 
+In einer Schlussrechnung kannst du die Positionen der Gesamtleistung zuordnen, wenn du ausschließlich bereits erbrachte Teilleistungen abziehst. Haben zieht jeden dort gebuchten Nettoanteil bei derselben Kostenstelle ab. Ordne daher die schon abgerechneten Teile der Gesamtleistung denselben Kostenstellen zu wie in den Abschlägen. Ohne Auswahl auf der Schlussrechnung bleibt der Schlussrest unzugeordnet.
+
 Korrektur, Storno und Rechnungsaustausch übernehmen die ursprüngliche Zuordnung. Bei [Rechnungen einer GmbH oder UG mit Erlösabgrenzung](#vorauszahlung-auf-normale-rechnungen) stehen die Kostenstellen an der Erlösbuchung zum Leistungstag. Ein Zahlungseingang vor der Leistung erscheint zunächst als erhaltene Anzahlung ohne Kostenstelle.
 
-Skonto und Forderungsausfälle folgen bei Rechnungen ohne Erlösabgrenzung den verbleibenden Erlösanteilen je Kostenstelle. Lassen sich diese nach einer Korrektur keinem Projekt eindeutig zuordnen, bleibt der Abzug für den betroffenen Steuersatz ohne Kostenstelle. Bei Rechnungen mit Erlösabgrenzung werden Skonto und Forderungsausfälle derzeit ohne Kostenstelle gebucht. Die Auswahl an Anzahlungsanforderungen und Schlussrechnungen steht noch aus.
+Skonto und Forderungsausfälle folgen bei Rechnungen ohne Erlösabgrenzung den verbleibenden Erlösanteilen je Kostenstelle. Lassen sich diese nach einer Korrektur keinem Projekt eindeutig zuordnen, bleibt der Abzug für den betroffenen Steuersatz ohne Kostenstelle. Bei Rechnungen mit Erlösabgrenzung werden Skonto und Forderungsausfälle derzeit ohne Kostenstelle gebucht. Die Auswahl an Anzahlungsanforderungen und an Schlussrechnungen mit einem solchen Abzug steht noch aus.
 
 ### Überschriften, Zwischensummen und Paketpreise
 

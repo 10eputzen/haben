@@ -84,6 +84,79 @@ describe.skipIf(!testDatabaseUrl)("Neue Teilleistung: Steuerzeitpunkt und Verfah
     expect(exportiert.filter(({ costCenter1, costCenter2 }) => costCenter1 === "PROJEKT" && costCenter2 === "ORT")).toHaveLength(2);
   });
 
+  it("zieht eine erbrachte Teilleistung in der Schlussrechnung je Kostenstelle ab und storniert nur den Schlussrest", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    await leeren(sql)`truncate cost_centers cascade`;
+    await sql`update company set datev_berater_nr = '12345', datev_mandant_nr = '10001'`;
+    const a = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT_A", name: "Projekt A" });
+    const b = await createCostCenter(actor, { dimension: "kost2", code: "PROJEKT_B", name: "Projekt B" });
+    const data = input();
+    const position = data.lines[0]!;
+    const teil = await invoices.createDraft(actor, {
+      ...data,
+      lines: [
+        { ...position, unitPrice: 12_000, kost1Id: a },
+        { ...position, unitPrice: 18_000, kost2Id: b },
+      ],
+    });
+    await invoices.finalizeInvoice(actor, teil.id, kleinunternehmerStand);
+    const schlussInput = {
+      ...data,
+      issueDate: "2026-12-10",
+      serviceFrom: "2026-12-10",
+      variant: "schluss" as const,
+      advanceType: null,
+      deducts: [teil.id],
+      lines: [
+        { ...position, description: "Gesamtleistung A", unitPrice: 60_000, kost1Id: a },
+        { ...position, description: "Gesamtleistung B", unitPrice: 40_000, kost2Id: b },
+      ],
+    };
+    const unpassend = await invoices.createDraft(actor, { ...schlussInput, lines: [{ ...position, unitPrice: 100_000, kost1Id: a }] });
+    await expect(invoices.finalizeInvoice(actor, unpassend.id, kleinunternehmerStand)).rejects.toThrow(/Der Abzug übersteigt den Betrag einer Kostenstelle/);
+    expect((await invoices.getInvoice(unpassend.id))?.invoice).toMatchObject({ status: "draft", number: null });
+    const schluss = await invoices.createDraft(actor, schlussInput);
+    expect(await invoices.finalizeInvoice(actor, schluss.id, kleinunternehmerStand)).toMatchObject({ net: 70_000, tax: 13_300, gross: 83_300 });
+    expect((await invoices.getInvoice(schluss.id))?.lines).toHaveLength(3);
+    const erloese = (id: string) => sql`select l.credit - l.debit as betrag, l.kost1, l.kost2 from journal_entries e join journal_lines l on l.entry_id = e.id
+      where e.source_id = ${id} and (l.kost1 is not null or l.kost2 is not null) order by l.kost1 nulls last`;
+    const rest = [
+      { betrag: 48_000, kost1: "PROJEKT_A", kost2: null },
+      { betrag: 22_000, kost1: null, kost2: "PROJEKT_B" },
+    ];
+    expect(await erloese(schluss.id)).toEqual(rest);
+    const exportiert = parseDatevBuchungsstapel((await reports.datevExport(2026)).bytes).bookings;
+    expect(exportiert).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ costCenter1: "PROJEKT_A", amount: 48_000 }),
+        expect.objectContaining({ costCenter2: "PROJEKT_B", amount: 22_000 }),
+      ]),
+    );
+
+    const korrektur = await invoices.createCorrection(actor, schluss.id, "2026-12-11");
+    await invoices.updateDraft(actor, korrektur.id, {
+      ...schlussInput,
+      issueDate: "2026-12-11",
+      variant: null,
+      deducts: [],
+      lines: [
+        { ...position, unitPrice: -12_000, kost1Id: a },
+        { ...position, unitPrice: -19_000, kost2Id: b },
+      ],
+    });
+    expect(await invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand)).toMatchObject({ gross: -1_190 });
+    expect(await erloese(korrektur.id)).toEqual([{ betrag: -1_000, kost1: null, kost2: "PROJEKT_B" }]);
+    await setCostCenterArchived(actor, a, true);
+    const storno = await invoices.cancelInvoice(actor, schluss.id, "2026-12-15");
+    expect(await erloese(storno.id)).toEqual(rest.map((r) => ({ ...r, betrag: -r.betrag })));
+    const [korrekturstorno] = await sql`select id from invoices where corrects_id = ${korrektur.id} and kind = 'storno'`;
+    expect(await erloese(korrekturstorno!.id)).toEqual([{ betrag: 1_000, kost1: null, kost2: "PROJEKT_B" }]);
+    expect(await erloese(teil.id)).toEqual([
+      { betrag: 12_000, kost1: "PROJEKT_A", kost2: null },
+      { betrag: 18_000, kost1: null, kost2: "PROJEKT_B" },
+    ]);
+  });
+
   it.each(["ist", "soll"] as const)("Reverse-Charge-Teilleistung wird auch bei %s im Leistungsmonat gemeldet (§ 18b Satz 3 UStG)", async (mode) => {
     await sql`update company set versteuerung = ${mode}, kontenrahmen = ${mode === "ist" ? "SKR04" : "SKR03"}`;
     const foreign = await contacts.createContact(actor, {
