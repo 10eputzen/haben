@@ -14,22 +14,25 @@ import {
   updateRecurring,
 } from "../modules/rechnungen/index.ts";
 import { fastbillRecurringOrigin, sevdeskRecurringOrigin } from "../modules/archiv/index.ts";
+import { listCostCenters } from "../modules/kostenstellen/index.ts";
 import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
 
 async function formContext() {
-  const [company, textBlocks, units, contacts, lastUsed] = await Promise.all([
+  const [company, textBlocks, units, contacts, lastUsed, kostenstellen] = await Promise.all([
     loadCompany(),
     listTextBlocks(),
     listUnits(),
     listContacts(),
     contactsLastUsed("kunde"),
+    listCostCenters(),
   ]);
   return {
     textBlocks: textBlocks.map(({ id, name, kind, text, contactId }) => ({ id, name, kind, text, contactId })),
     /** Eigene Einheiten (#748), ohne archivierte */
     units: units.filter((unit) => !unit.archivedAt).map((unit) => unit.label),
+    kostenstellen,
     contacts: contacts.map((c) => ({
       id: c.id,
       name: c.name,

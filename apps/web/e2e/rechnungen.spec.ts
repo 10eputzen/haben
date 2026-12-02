@@ -103,3 +103,47 @@ test("KOST1 und KOST2 aus den Einstellungen gelangen über den Rechnungseditor i
   await expect(buchungen).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
+
+test("Wiederkehrende Rechnung: KOST1 und KOST2 speichern und archivierte Zuordnung entfernen (#313)", async () => {
+  await gehe(page, "/einstellungen?bereich=konten");
+  const form = page.getByRole("form", { name: "Neue Kostenstelle" });
+  for (const [dimension, code, name] of [
+    ["KOST1", "SERIE", "Wartungsverträge"],
+    ["KOST2", "WERK", "Werkstatt"],
+  ] as const) {
+    await form.getByLabel("DATEV-Feld").selectOption({ label: dimension });
+    await form.getByLabel("Kennung").fill(code);
+    await form.getByLabel("Name", { exact: true }).fill(name);
+    await form.getByRole("button", { name: "Kostenstelle anlegen" }).click();
+    await expect(page.getByRole("group", { name: "Kostenstellen der Firma" }).getByText(`${dimension} · ${code}`, { exact: true })).toBeVisible();
+  }
+
+  await gehe(page, "/rechnungen/wiederkehrend/neu");
+  await page.getByLabel("Bezeichnung", { exact: true }).fill("Monatliche Wartung");
+  await kundeWaehlen(page, INVOICES[0]!.customer);
+  await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Wartung");
+  await page.getByLabel(/Einzelpreis Position 1/).fill("100,00");
+  const kost1 = page.getByLabel("KOST1 · Position 1");
+  const kost2 = page.getByLabel("KOST2 · Position 1");
+  await kost1.selectOption({ label: "SERIE · Wartungsverträge" });
+  await kost2.selectOption({ label: "WERK · Werkstatt" });
+  await page.getByRole("button", { name: "Vorlage anlegen" }).click();
+  await page.waitForURL(/\/rechnungen\/wiederkehrend\/[0-9a-f-]{36}$/);
+  const vorlage = new URL(page.url()).pathname;
+  await gehe(page, vorlage);
+  await expect(kost1.locator("option:checked")).toHaveText("SERIE · Wartungsverträge");
+  await expect(kost2.locator("option:checked")).toHaveText("WERK · Werkstatt");
+
+  await gehe(page, "/einstellungen?bereich=konten");
+  await page.getByRole("button", { name: "Kostenstelle KOST1 SERIE archivieren" }).click();
+  await expect(page.getByText("Kostenstelle „SERIE“ archiviert.")).toBeVisible();
+  await gehe(page, vorlage);
+  await expect(kost1.locator("option:checked")).toHaveText("SERIE · Wartungsverträge (archiviert)");
+  await expect(kost1.locator("option:checked")).toBeDisabled();
+  await kost1.selectOption("");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.", { exact: true })).toBeVisible();
+  await gehe(page, vorlage);
+  await expect(kost1.getByRole("option", { name: /SERIE/ })).toHaveCount(0);
+  await expect(kost2.locator("option:checked")).toHaveText("WERK · Werkstatt");
+});

@@ -23,6 +23,7 @@ import { createDraft } from "./invoice-drafts.ts";
 import { finalizeInvoice } from "./invoice-finalize.ts";
 import { sendInvoiceMailWithTemplate } from "./invoice-mail.ts";
 import { MailError } from "../mail/index.ts";
+import { prepareCostCenterCodes, type CostCenterAssignment } from "../kostenstellen/index.ts";
 import { lineLayout } from "./draft-line.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
 import type { UmsatzStand } from "./umsatzgrenze.ts";
@@ -92,10 +93,24 @@ async function checkCustomer(tx: Tx, contactId: string) {
   if (problem) throw new RecurringError(problem);
 }
 
+async function checkCostCenters(tx: Tx, lines: readonly CostCenterAssignment[], previous: readonly CostCenterAssignment[] = []) {
+  const assigned = lines.filter(({ kost1Id, kost2Id }) => kost1Id || kost2Id);
+  if (!assigned.length) return;
+  const previousKost1 = new Set(previous.map(({ kost1Id }) => kost1Id));
+  const previousKost2 = new Set(previous.map(({ kost2Id }) => kost2Id));
+  const codes = await prepareCostCenterCodes(tx, assigned);
+  for (const line of assigned) {
+    codes(line, {
+      previous: { kost1Id: previousKost1.has(line.kost1Id) ? line.kost1Id : null, kost2Id: previousKost2.has(line.kost2Id) ? line.kost2Id : null },
+    });
+  }
+}
+
 export async function createRecurring(actor: string, input: RecurringInput): Promise<RecurringInvoice> {
   return withActor(actor, async (tx) => {
     const row = values(input);
     await checkCustomer(tx, row.contactId);
+    await checkCostCenters(tx, row.lines);
     const [created] = await tx.insert(schema.recurringInvoices).values(row).returning();
     return created!;
   });
@@ -111,6 +126,9 @@ export async function updateRecurring(actor: string, id: string, input: Recurrin
 export function patchPausedRecurring(actor: string, id: string, input: z.output<typeof recurringPatchSchema>) {
   return saveRecurringUpdate(actor, id, (previous) => {
     if (previous.active) throw new RecurringConflict("Aktivierte Vorlagen lassen sich nur in Haben ändern.");
+    if (input.lines && previous.lines.some(({ kost1Id, kost2Id }) => kost1Id || kost2Id)) {
+      throw new RecurringConflict("Diese Vorlage enthält Kostenstellen. Bearbeite ihre Positionen in Haben.");
+    }
     if (input.nextDate !== undefined || input.endDate !== undefined) {
       checkDates(input.nextDate ?? previous.nextDate, input.endDate === undefined ? previous.endDate : input.endDate);
     }
@@ -133,6 +151,7 @@ async function saveRecurringUpdate(actor: string, id: string, changes: (previous
     if (Object.keys(row).length === 0) return previous;
     // Nur ein neuer Kunde wird geprüft: ein Kontakt, der inzwischen kein Kunde mehr ist, bleibt an der Vorlage
     if (row.contactId !== undefined && row.contactId !== previous.contactId) await checkCustomer(tx, row.contactId);
+    if (row.lines) await checkCostCenters(tx, row.lines, previous.lines);
     // Unveränderter Termin: Ankertag behalten, sonst würde aus dem Monatsletzten nach dem Speichern am 30.11. der 30.
     // Nur bei Monaten: Wochenläufe schieben den Termin, nicht den Ankertag
     const nextDate = row.nextDate ?? previous.nextDate;
@@ -173,6 +192,7 @@ export async function importRecurringPaused(tx: Tx, input: ImportedRecurring): P
   const row = importedSchema.parse(input);
   if (!Number.isInteger(input.anchorDay) || input.anchorDay < 1 || input.anchorDay > 31) throw new RecurringError("Ankertag ungültig.");
   await checkCustomer(tx, row.contactId);
+  await checkCostCenters(tx, row.lines);
   const [created] = await tx
     .insert(schema.recurringInvoices)
     .values({
@@ -246,6 +266,8 @@ export function invoiceForDate(
       unit: line.unit as UnitLabel,
       unitPrice: line.unitPrice,
       taxRate: line.taxRate as 1900 | 700 | 0,
+      kost1Id: line.kost1Id ?? null,
+      kost2Id: line.kost2Id ?? null,
       // Vorlagen von vor dem Feld haben kein Kennzeichen
       arbeitskosten: line.arbeitskosten ?? false,
       ...lineLayout(line),

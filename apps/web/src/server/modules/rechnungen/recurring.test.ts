@@ -68,6 +68,44 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen (Postgres)", () => 
     expect(rows.map((r) => ({ ...r }))).toEqual([{ intro: "Leistungen September 2026 gemäß Wartungsvertrag", note: "Abrechnung September 2026" }]);
   });
 
+  it("übernimmt KOST1 und KOST2 in jede wiederkehrende Rechnung und auf ihre Erlöszeilen", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const kost1Id = await createCostCenter(actor, { dimension: "kost1", code: "WARTUNG", name: "Wartung" });
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code: "NORD", name: "Nord" });
+    const lines = [{ ...template().lines[0]!, kost1Id, kost2Id }];
+    const created = await recurring.createRecurring(actor, template({ lines, mode: "festschreiben", endDate: "2026-09-30" }));
+    expect((await recurring.getRecurring(created.id))?.recurring.lines[0]).toMatchObject({ kost1Id, kost2Id });
+    expect(await recurring.runDueRecurring("2026-09-30", kleinunternehmerStand)).toMatchObject({ created: 2, finalized: 2, errors: [] });
+    const gebucht = await sql`select l.kost1, l.kost2, l.credit from journal_lines l join journal_entries e on e.id = l.entry_id
+      join invoices i on i.id = e.source_id where i.recurring_id = ${created.id} and l.account = '8400' order by e.date`;
+    expect(gebucht).toEqual([
+      { kost1: "WARTUNG", kost2: "NORD", credit: 50_000 },
+      { kost1: "WARTUNG", kost2: "NORD", credit: 50_000 },
+    ]);
+  });
+
+  it("meldet archivierte Kostenstellen und holt den Termin nach korrigierter Vorlage einmal nach", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code: "ALTSTANDORT", name: "Altstandort" });
+    const input = template({ lines: [{ ...template().lines[0]!, kost2Id }], nextDate: "2026-09-30", endDate: "2026-09-30" });
+    await expect(recurring.createRecurring(actor, { ...input, lines: [{ ...input.lines[0]!, kost1Id: kost2Id, kost2Id: null }] })).rejects.toThrow(
+      "gehört zu KOST2",
+    );
+    const created = await recurring.createRecurring(actor, input);
+    await setCostCenterArchived(actor, kost2Id, true);
+    await expect(recurring.createRecurring(actor, input)).rejects.toThrow("archiviert");
+    await recurring.updateRecurring(actor, created.id, { ...input, name: "Geänderter Vorlagenname" });
+    expect(await recurring.runDueRecurring("2026-09-30", kleinunternehmerStand)).toMatchObject({
+      created: 0,
+      errors: [expect.stringMatching(/ALTSTANDORT.*archiviert/)],
+    });
+    expect((await recurring.getRecurring(created.id))?.recurring).toMatchObject({ nextDate: "2026-09-30", lastError: expect.stringContaining("ALTSTANDORT") });
+    expect(await sql`select id from invoices`).toEqual([]);
+    await recurring.updateRecurring(actor, created.id, { ...input, lines: [{ ...input.lines[0]!, kost2Id: null }] });
+    expect(await recurring.runDueRecurring("2026-09-30", kleinunternehmerStand)).toMatchObject({ created: 1, errors: [] });
+    expect(await recurring.runDueRecurring("2026-09-30", kleinunternehmerStand)).toMatchObject({ created: 0, errors: [] });
+  });
+
   it("übernimmt den gewählten Aufbewahrungshinweis aus der Vorlage in jeden Lauf und lässt ihn wieder ausschalten", async () => {
     const input = template({ ...{ propertyRetention: true }, nextDate: "2026-09-30", endDate: "2026-10-30" });
     const created = await recurring.createRecurring(actor, input);

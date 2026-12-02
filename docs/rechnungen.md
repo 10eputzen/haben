@@ -572,6 +572,8 @@ In Einleitung, Überschriften, Beschreibungen, Texten zur Position und Hinweis e
 
 Bezug ist der Leistungszeitraum, ohne Leistungszeitraum das Rechnungsdatum. „Wartung {monat} {jahr}“ wird so zu „Wartung November 2026“. Die Vorschau unter dem Formular zeigt die nächste Rechnung.
 
+Wenn du [Kostenstellen](buchhaltung.md#kostenstellen) angelegt hast, kannst du je Position KOST1 und KOST2 wählen. Jede neue Rechnung übernimmt die Zuordnungen aus der Vorlage. Wurde eine gewählte Kostenstelle inzwischen archiviert, zeigt die Vorlage beim nächsten Lauf einen Fehler. Ersetze oder entferne die Zuordnung, damit Haben die fällige Rechnung erzeugen kann.
+
 **Wann die Rechnungen entstehen:** Der Server prüft kurz nach dem Start und danach stündlich, welche Termine fällig sind. War Haben aus, werden verpasste Termine mit ihrem eigenen Datum nachgeholt. Je Termin entsteht höchstens eine Rechnung, auch bei mehreren gleichzeitigen Läufen. Mit **… fällige jetzt anlegen** in der Liste startest du den Lauf sofort.
 
 Scheitert das Festschreiben, etwa weil in den Firmendaten die IBAN fehlt, bleibt die Rechnung als Entwurf stehen. Scheitert nur der E-Mail-Versand (kein E-Mail-Zugang, keine Adresse beim Kunden, Server nicht erreichbar), ist die Rechnung festgeschrieben und du schickst sie auf ihrer Seite von Hand. Die Vorlage zeigt den Fehler, bis du sie das nächste Mal speicherst.

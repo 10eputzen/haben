@@ -84,6 +84,23 @@ describe.skipIf(!testDatabaseUrl)("REST-API für wiederkehrende Vorlagen (#1899)
     expect((await rechnungen.getRecurring(id))?.recurring).toMatchObject({ endDate: null, note: "Erledigt", lines });
   });
 
+  it("erhält Kostenstellen beim Ändern der Metadaten und schützt die zugeordneten Positionen", async () => {
+    const id = await create();
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const kost2Id = await createCostCenter(actor, { dimension: "kost2", code: "WARTUNG", name: "Wartung" });
+    const before = (await rechnungen.getRecurring(id))!.recurring;
+    await rechnungen.updateRecurring(actor, id, {
+      ...before,
+      lines: [{ ...before.lines[0]!, unit: "Stk.", taxRate: 1900, kost2Id }],
+    });
+    expect((await call(editToken, "PATCH", path(id), { note: "Neue Notiz" })).status).toBe(200);
+    const response = await call(editToken, "PATCH", path(id), {
+      lines: [{ description: "Ohne Zuordnung", quantity: 1000, unit: "Stk.", unitPrice: 6000, taxRate: 1900 }],
+    });
+    expect(response.status).toBe(409);
+    expect((await rechnungen.getRecurring(id))?.recurring).toMatchObject({ note: "Neue Notiz", lines: [{ description: "Service", kost2Id }] });
+  });
+
   it("setzt beim Wechsel von Wochen auf Monate den Ankertag des bestehenden nächsten Termins", async () => {
     const id = await create();
     expect((await call(editToken, "PATCH", path(id), { recurrence: "P1W" })).status).toBe(200);

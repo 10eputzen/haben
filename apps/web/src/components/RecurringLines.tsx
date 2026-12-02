@@ -17,6 +17,7 @@ import { unitOptions } from "../lib/units.ts";
 import { ArbeitskostenField, LineArbeitskosten, useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
+import { KostenstelleWahl, type KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
 import { aloneInBundle, GroupedNumberingField, LineHiddenPrice, lineLayoutActions, type LineLayoutState } from "./LineLayout.tsx";
 import { PositionsNummer } from "./AngebotsPositionen.tsx";
@@ -36,6 +37,8 @@ export type RecurringLine = {
   unit: string;
   unitPrice: number;
   taxRate: Rate;
+  kost1Id?: string | null;
+  kost2Id?: string | null;
   /** § 35a EStG (#712); fehlt bei Vorlagen von vor dem Feld */
   arbeitskosten?: boolean;
   /** Überschrift, Zwischensumme und ausgeblendeter Preis auf dem Blatt (#2084); fehlen bei Vorlagen von vor den Feldern */
@@ -55,6 +58,8 @@ export interface LineState extends LineLayoutState {
   unit: string;
   unitPrice: string;
   taxRate: Rate;
+  kost1Id: string | null;
+  kost2Id: string | null;
   /** Arbeits-, Maschinen- und Fahrtkosten (§ 35a EStG), geht in jede Rechnung aus der Vorlage */
   arbeitskosten: boolean;
 }
@@ -70,6 +75,8 @@ export const lineState = (line: RecurringLine): LineState => ({
   unit: line.unit,
   unitPrice: line.unitPrice ? formatDecimal(line.unitPrice) : "",
   taxRate: line.taxRate,
+  kost1Id: line.kost1Id ?? null,
+  kost2Id: line.kost2Id ?? null,
   arbeitskosten: line.arbeitskosten ?? false,
   heading: line.heading ? line.heading : null,
   subtotalAfter: line.subtotalAfter ?? false,
@@ -86,6 +93,8 @@ export const newLine = (last: LineState | undefined): LineState => ({
   unit: last?.unit ?? "Psch.",
   unitPrice: "",
   taxRate: last?.taxRate ?? 1900,
+  kost1Id: null,
+  kost2Id: null,
   arbeitskosten: false,
   heading: null,
   subtotalAfter: false,
@@ -113,6 +122,8 @@ export function parseLine(line: LineState, special: boolean): ParsedLine {
     unit: line.unit,
     unitPrice: unitPrice ?? 0,
     taxRate: special ? (0 as Rate) : line.taxRate,
+    kost1Id: line.kost1Id,
+    kost2Id: line.kost2Id,
     arbeitskosten: line.arbeitskosten,
     heading: line.heading?.trim() ?? "",
     subtotalAfter: line.subtotalAfter,
@@ -130,6 +141,7 @@ type RowProps = {
   special: boolean;
   amountLabel: string;
   units: readonly string[];
+  kostenstellen: readonly KostenstellenWahlwert[];
   /** Fehler je Feld der Position aus der Prüfung beim Speichern */
   meldung: PositionsMeldung;
   /** Ohne weitere Position fehlt „Entfernen“, eine Vorlage braucht eine (DESIGN.md, Gesperrte Knöpfe) */
@@ -252,8 +264,30 @@ export function RecurringLineRow(props: RowProps) {
         )}
         <MoreActionsMenu label={`Mehr zu Position ${nummer}`} items={lineLayoutActions(line, update)} ghost />
       </div>
+      <RecurringLineKostenstellen {...props} />
       {line.hidePrice && <LineHiddenPrice quote={false} alone={alone ?? false} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
+    </div>
+  );
+}
+
+function RecurringLineKostenstellen({ line, nummer, kostenstellen, update }: Pick<RowProps, "line" | "nummer" | "kostenstellen" | "update">) {
+  if (!kostenstellen.some(({ id, archivedAt }) => !archivedAt || id === line.kost1Id || id === line.kost2Id)) return null;
+  return (
+    <div className="line-kostenstellen">
+      <KostenstelleWahl
+        kostenstellen={kostenstellen}
+        label={`KOST1 · Position ${nummer}`}
+        value={line.kost1Id ?? ""}
+        onChange={(id) => update({ kost1Id: id || null })}
+      />
+      <KostenstelleWahl
+        kostenstellen={kostenstellen}
+        dimension="kost2"
+        label={`KOST2 · Position ${nummer}`}
+        value={line.kost2Id ?? ""}
+        onChange={(id) => update({ kost2Id: id || null })}
+      />
     </div>
   );
 }
@@ -265,6 +299,7 @@ export function RecurringPositions(props: {
   special: boolean;
   amountLabel: string;
   units: readonly string[];
+  kostenstellen: readonly KostenstellenWahlwert[];
   error: (key: string) => string | undefined;
   /** Einleitung über den Positionen */
   kopf: ReactNode;
@@ -311,6 +346,7 @@ export function RecurringPositions(props: {
             special={props.special}
             amountLabel={props.amountLabel}
             units={props.units}
+            kostenstellen={props.kostenstellen}
             meldung={(feld) => props.error(positionsSchluessel(line.key, feld))}
             removable={lines.length > 1}
             griff={griff}

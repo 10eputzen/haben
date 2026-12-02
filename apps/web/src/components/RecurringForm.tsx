@@ -16,6 +16,7 @@ import type { InvoiceFormat } from "../lib/invoice.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import type { ContactChoice } from "./ContactCombobox.tsx";
+import type { KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import { NewContactDialog } from "./NewContactDialog.tsx";
 import { PropertyRetentionField } from "./PropertyRetentionField.tsx";
 import {
@@ -62,6 +63,7 @@ export function RecurringForm({
   contacts,
   textBlocks = [],
   units = [],
+  kostenstellen,
   kleinunternehmer,
   busy,
   submitLabel,
@@ -74,6 +76,7 @@ export function RecurringForm({
   textBlocks?: TextBlockOption[];
   /** Eigene Einheiten (#748) neben den festen */
   units?: readonly string[];
+  kostenstellen: readonly KostenstellenWahlwert[];
   kleinunternehmer: boolean;
   busy: boolean;
   submitLabel: string;
@@ -144,6 +147,7 @@ export function RecurringForm({
             special={special}
             amountLabel={amountLabel}
             units={units}
+            kostenstellen={kostenstellen}
             error={error}
             grouped={v.groupedNumbering}
             setGrouped={(groupedNumbering) => set({ groupedNumbering })}

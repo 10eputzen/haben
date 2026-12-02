@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_app/rechnungen/wiederkehrend/$id")({
 });
 
 function RecurringDetailPage() {
-  const { recurring, invoices, contacts, textBlocks, units, defaults, sevdesk, fastbill } = Route.useLoaderData();
+  const { recurring, invoices, contacts, textBlocks, units, kostenstellen, defaults, sevdesk, fastbill } = Route.useLoaderData();
   const router = useRouter();
   const navigate = useNavigate();
   const save = useServerFn(saveRecurring);
@@ -92,6 +92,7 @@ function RecurringDetailPage() {
           contacts={contacts}
           textBlocks={textBlocks}
           units={units}
+          kostenstellen={kostenstellen}
           kleinunternehmer={defaults.kleinunternehmer}
           busy={busy}
           submitLabel="Speichern"

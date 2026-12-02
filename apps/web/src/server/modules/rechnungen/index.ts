@@ -135,7 +135,7 @@ export {
   runDueRecurring,
   updateRecurring,
 } from "./recurring.ts";
-export { recurringInputSchema, recurringPatchSchema } from "./recurring-schema.ts";
+export { recurringApiLinesSchema, recurringInputSchema, recurringPatchSchema } from "./recurring-schema.ts";
 export { lastFinalizedByCircle, startRunning, type NumberKind } from "./number-counter.ts";
 export {
   InvoiceSettlementError,

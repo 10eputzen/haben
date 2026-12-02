@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { positionsFehler } from "../lib/editor-lines.ts";
+import type { KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import { lineState, parseLine, RecurringLineRow } from "./RecurringLines.tsx";
 
 /*
@@ -9,19 +10,21 @@ import { lineState, parseLine, RecurringLineRow } from "./RecurringLines.tsx";
  * `aria-describedby` auf ihre eigene Meldung unter der Zeile. Vor dem ersten Speichern ist nichts markiert.
  */
 
-const line = lineState({ description: "", detail: "", quantity: 0, unit: "Psch.", unitPrice: 9500, taxRate: 1900 });
+const position = { description: "", detail: "", quantity: 0, unit: "Psch.", unitPrice: 9500, taxRate: 1900 as const };
+const line = lineState(position);
 
-function render(nachDemSpeichern: boolean, removable = false) {
-  const fehler = positionsFehler(line);
+function render(nachDemSpeichern: boolean, removable = false, zeile = line, kostenstellen: KostenstellenWahlwert[] = []) {
+  const fehler = positionsFehler(zeile);
   return renderToStaticMarkup(
     createElement(() =>
       RecurringLineRow({
-        line,
-        parsed: parseLine(line, false),
+        line: zeile,
+        parsed: parseLine(zeile, false),
         index: 0,
         special: false,
         amountLabel: "Netto",
         units: [],
+        kostenstellen,
         meldung: (feld) => (nachDemSpeichern ? (fehler[feld] ?? undefined) : undefined),
         removable,
         griff: null,
@@ -61,5 +64,20 @@ describe("RecurringLineRow", () => {
   it("zeigt „Entfernen“ nur, wenn die Position nicht die einzige ist (#2199)", () => {
     expect(render(false)).not.toContain("Position 1 entfernen");
     expect(render(false, true)).toContain(`aria-label="Position 1 entfernen"`);
+  });
+
+  it("behält beide Kostenstellen beim Bearbeiten und zeigt die archivierte Auswahl nur an dieser Position", () => {
+    const zeile = lineState({ ...position, kost1Id: "projekt", kost2Id: "standort" });
+    const kostenstellen: KostenstellenWahlwert[] = [
+      { id: "projekt", dimension: "kost1", code: "PROJEKT", name: "Projekt", archivedAt: "2026-07-01" },
+      { id: "standort", dimension: "kost2", code: "001", name: "Standort", archivedAt: null },
+    ];
+    const html = render(false, false, zeile, kostenstellen);
+    expect(html).toContain("KOST1 · Position 1");
+    expect(html).toContain("KOST2 · Position 1");
+    expect(html).toContain('<option value="projekt" disabled="" selected="">PROJEKT · Projekt (archiviert)</option>');
+    expect(html).toContain('<option value="standort" selected="">001 · Standort</option>');
+    expect(render(false, false, line, kostenstellen)).not.toContain("Projekt (archiviert)");
+    expect(parseLine({ ...zeile, description: "Wartung" }, false)).toMatchObject({ description: "Wartung", kost1Id: "projekt", kost2Id: "standort" });
   });
 });

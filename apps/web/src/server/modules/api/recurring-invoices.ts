@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { createRecurring, deleteRecurring, patchPausedRecurring, RecurringConflict, recurringInputSchema, recurringPatchSchema } from "../rechnungen/index.ts";
+import {
+  createRecurring,
+  deleteRecurring,
+  patchPausedRecurring,
+  RecurringConflict,
+  recurringApiLinesSchema,
+  recurringInputSchema,
+  recurringPatchSchema,
+} from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import type { ApiRoute } from "./routes.ts";
@@ -16,6 +24,7 @@ const recurringCreateSchema = recurringInputSchema
     exemptionReason: recurringInputSchema.shape.exemptionReason.default(""),
     endDate: recurringInputSchema.shape.endDate.default(null),
     servicePeriod: recurringInputSchema.shape.servicePeriod.default("laufend"),
+    lines: recurringApiLinesSchema,
   })
   .strict()
   .register(requestSchemas, { id: "RecurringInvoiceCreate" });
@@ -89,10 +98,10 @@ export const RECURRING_INVOICE_ROUTES: ApiRoute[] = [
     tag: "Rechnungen",
     summary: "Pausierte Vorlage für wiederkehrende Rechnungen ändern",
     description:
-      "Ändert die angegebenen Felder. lines ersetzt alle Positionen. Je nach Steuerbehandlung leitet Haben Preisart und Befreiungshinweis ab. Aktivierung, Ablaufmodus und E-Mail-Versand bleiben unverändert.",
+      "Ändert die angegebenen Felder. lines ersetzt alle Positionen. Bei zugeordneten Kostenstellen bearbeitest du die Positionen in Haben. Je nach Steuerbehandlung leitet Haben Preisart und Befreiungshinweis ab. Aktivierung, Ablaufmodus und E-Mail-Versand bleiben unverändert.",
     requestBody: "RecurringInvoicePatch",
     responses: { 200: { schema: "RecurringInvoiceUpdated", description: "Vorlage geändert; url führt zur Vorlage in Haben" } },
-    errors: { 409: "Die Vorlage ist aktiv" },
+    errors: { 409: "Die Vorlage ist aktiv oder ihre zugeordneten Kostenstellen verhindern den Positionsersatz" },
     handler: updateRecurringInvoiceHandler,
   },
   {
