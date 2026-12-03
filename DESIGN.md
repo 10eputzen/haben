@@ -101,6 +101,10 @@ Gibt es zu einer Aktion mehrere Wege, steht statt mehrerer Knöpfe ein Menüknop
 
 Hat eine Aktion einen häufigen Weg und seltene Varianten, steht der häufige als Knopf und die Varianten hinter einem Pfeil daneben (`split-btn`), etwa „Position hinzufügen“ im Angebot mit „Optionale Position hinzufügen“. Der Pfeil ist ein `MoreActionsMenu` mit `chevron-down` und eigenem Namen („Weitere Arten von Positionen“).
 
+### Positionen im Editor
+
+Im Editor eines Belegs (Rechnung, Angebot, wiederkehrende Rechnung) ist jede Position eine leicht getönte Fläche mit runden Ecken, gemischt aus `--ink` (6 %) und `--surface`: hell etwas dunkler, dunkel etwas heller als die Karte (#2343). Eine Gruppe steht in einem Rahmen in `--line-strong` von der Überschrift bis zur Zwischensumme (`gruppenLagen` in `lib/positionszeilen.ts`), ihr Kopf auf einem Band in `--accent-soft`. Die Farbe sagt nur „hier beginnt eine Gruppe“; Positionen ohne Gruppe bekommen keine. Eine Alternative hat ihre eigene Fläche. Auf Fläche und Kopf mischt sich 25 % `--ink` in `--control-border`, damit die Rahmen der Felder dort 3 : 1 halten; `theme-kontrast.test.ts` rechnet es für jedes Theme nach.
+
 ### Was nicht zur Summe zählt
 
 Optionale und alternative Positionen im Angebot stehen mit Betrag da, aber gedämpft: Betrag in `--muted` und kursiv, darunter „nicht in der Angebotssumme“, damit es nicht an der Farbe allein hängt (WCAG 1.4.1). Nie in der Akzentfarbe, die bei einer kräftigen Farbe stärker hervorstäche als eine normale Position. Eine Alternative steht eingerückt unter ihrer Hauptposition, darüber „Alternative zu Pos. 1“. Im PDF steht die ganze Zeile in `palette.muted` und kursiv, unter dem Betrag derselbe Hinweis (`angebot-zeile.typ`).

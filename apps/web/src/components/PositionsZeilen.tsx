@@ -1,6 +1,15 @@
 import { groupNumber } from "@haben/core";
 import type { ReactNode } from "react";
-import { einheitenAus, type GliederungsStand, linesAusZeilen, setztBlockFort, verschiebeZeilen, type Zeile, zeilenAus } from "../lib/positionszeilen.ts";
+import {
+  einheitenAus,
+  type GliederungsStand,
+  gruppenLagen,
+  linesAusZeilen,
+  setztBlockFort,
+  verschiebeZeilen,
+  type Zeile,
+  zeilenAus,
+} from "../lib/positionszeilen.ts";
 import { SortableBlock, SortableList, type SortableListBlock, useSortableList } from "../lib/use-sortable-list.tsx";
 import { LineHeading, LineSubtotal } from "./LineLayout.tsx";
 import { PositionGriff } from "./PositionGriff.tsx";
@@ -51,10 +60,12 @@ export function PositionsZeilen<L extends Position>(props: {
   const mitGriff = lines.filter((_, i) => i === 0 || !props.continuesLine?.(lines, i)).length > 1;
   // Einheit je Block, damit „Nach unten“ an der letzten Gruppe gesperrt ist
   const { einheiten, einheitVon } = einheitenAus(zeilen, sortierung.blocks);
+  // Rahmen um jede Gruppe, von der Überschrift bis zur Zwischensumme (#2343)
+  const lagen = gruppenLagen(zeilen, sortierung.blocks);
   return (
     <SortableList list={sortierung}>
       {sortierung.blocks.map((block) => (
-        <SortableBlock key={block.id} list={sortierung} block={block}>
+        <SortableBlock key={block.id} list={sortierung} block={block} className={lagen[block.index] ? `gruppe gruppe-${lagen[block.index]}` : undefined}>
           {(griff) => [
             ...zeilen.slice(block.start, block.start + block.length).map((zeile, i) => {
               const line = lines[zeile.line]!;

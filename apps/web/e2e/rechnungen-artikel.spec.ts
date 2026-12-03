@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import postgres from "postgres";
 import { day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
@@ -477,6 +477,19 @@ test("Entfernen fehlt an der einzigen Position und erscheint mit der zweiten, in
     await expect(page.getByLabel("Beschreibung Position 2")).toHaveCount(0);
     await expect(entfernen).toHaveCount(0);
   }
+});
+
+test("Spaltenkopf steht über den Feldern der Positionen, auch mit Fläche um jede Position (#2343)", async () => {
+  await go("/rechnungen/neu");
+  const kopf = page.locator(".line-row.head");
+  const links = async (locator: Locator) => (await locator.boundingBox())!.x;
+  // Kopf und Position teilen dieselben Spalten: „Menge“ beginnt dort, wo das Feld Menge beginnt
+  await expect
+    .poll(async () => Math.round(await links(kopf.getByText("Menge", { exact: true }))))
+    .toBe(Math.round(await links(page.getByLabel("Menge Position 1"))));
+  await expect
+    .poll(async () => Math.round(await links(kopf.getByText("USt", { exact: true }))))
+    .toBe(Math.round(await links(page.getByLabel("Steuersatz Position 1"))));
 });
 
 test("Textknöpfe: Esc auf einem Knopf schließt die Leiste und führt zurück ins Feld", async () => {

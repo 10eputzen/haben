@@ -137,7 +137,18 @@ export function SortableList({ list, children }: { list: SortableList; children:
 export type Griff = { ref: (node: HTMLElement | null) => void; onPointerDown?: PointerEventHandler };
 
 /** Ein Block, der sich ziehen lässt; `children` bekommt den Griff für den Knopf in seiner ersten Zeile */
-export function SortableBlock({ list, block, children }: { list: SortableList; block: SortableListBlock; children: (griff: Griff) => ReactNode }) {
+export function SortableBlock({
+  list,
+  block,
+  className,
+  children,
+}: {
+  list: SortableList;
+  block: SortableListBlock;
+  /** Weitere Klasse am Block, etwa seine Lage in einer Gruppe */
+  className?: string;
+  children: (griff: Griff) => ReactNode;
+}) {
   const { id } = block;
   const { setNodeRef, setActivatorNodeRef, listeners, transform, transition, isDragging } = useSortable({ id });
   const griffRef = (node: HTMLElement | null) => {
@@ -151,7 +162,7 @@ export function SortableBlock({ list, block, children }: { list: SortableList; b
     transition,
   };
   return (
-    <div ref={setNodeRef} style={style} className={isDragging ? "sortable-block dragging" : "sortable-block"}>
+    <div ref={setNodeRef} style={style} className={["sortable-block", isDragging && "dragging", className].filter(Boolean).join(" ")}>
       {children({ ref: griffRef, onPointerDown: listeners?.onPointerDown as PointerEventHandler | undefined })}
     </div>
   );

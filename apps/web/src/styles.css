@@ -54,6 +54,9 @@
   /* Rahmen von Feldern, Auswahllisten, Chips und Suchfeldern: der Ton, der 3 : 1 auf --surface und --ground knapp
      erreicht (WCAG 1.4.11, theme-kontrast.test.ts); --nav-control-border ebenso auf --nav für die Felder der Navigation */
   --control-border: #87908b;
+  /* Rahmen der Felder auf getönten Flächen (Positionen im Editor, #2343); auf dem Wurzelelement gerechnet, wo auch Theme und
+     Modus ihre Werte setzen, damit --control-border sich nicht selbst einmischt */
+  --control-border-flaeche: color-mix(in srgb, var(--ink) 25%, var(--control-border));
   --nav-control-border: #5e6c66;
   --accent: #1f6f5c;
   --accent-hover: #174f42;
@@ -1336,6 +1339,20 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 /* Angebot (#358): Alternativen eingerückt unter ihrer Hauptposition; was nicht zur Summe zählt, gedämpft und kursiv,
    dazu ein Text, damit es nicht nur an der Farbe hängt (WCAG 1.4.1) */
 .line-row.line-alternative { margin-left: 32px; }
+/* Jede Position als leicht getönte Fläche (#2343), aus Schrift und Karte gemischt: hell etwas dunkler, dunkel etwas heller
+   als die Karte. Auf der Fläche und dem Kopf einer Gruppe mischt sich Schrift in den Rahmen der Felder, damit er 3 : 1 hält
+   (theme-kontrast.test.ts). Überschrift, Zwischensumme und Spaltenkopf stehen ohne Fläche und Linie auf der Karte. */
+.line-row:not(.head, .line-group-head, .line-subtotal-row) { padding: 12px; border-top: 0; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); --control-border: var(--control-border-flaeche); }
+.line-row:is(.head, .line-group-head, .line-subtotal-row) { padding-inline: 12px; border-top: 0; }
+/* Eine Gruppe steht in einem Rahmen, von der Überschrift bis zur Zwischensumme (#2343, gruppenLagen). Die Blöcke darin
+   rücken über den Abstand der Karte zusammen, damit der Rahmen durchgeht. */
+.line-row.line-group-head, .line-row.line-subtotal-row { padding-block: 0; }
+.sortable-block.gruppe { padding-inline: 12px; border-inline: 1px solid var(--line-strong); }
+.sortable-block.gruppe:not(.gruppe-anfang, .gruppe-ganz) { margin-top: -12px; padding-top: 12px; }
+.sortable-block.gruppe-anfang { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-strong); border-radius: 12px 12px 0 0; padding-bottom: 12px; background: var(--accent-soft); --control-border: var(--control-border-flaeche); }
+.sortable-block.gruppe-ende { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line-strong); border-radius: 0 0 12px 12px; }
+/* Beim Ziehen an der Überschrift ist die ganze Gruppe ein Block: Rahmen rundum, ohne Band, das sonst die ganze Gruppe färbte */
+.sortable-block.gruppe-ganz { margin-block: 12px; padding-block: 12px; border: 1px solid var(--line-strong); border-radius: 12px; }
 .line-row > .line-kind-tag { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
 .line-row:is(.line-optional, .line-alternative) > .line-net { font-style: italic; color: var(--muted); text-align: right; }
 .line-not-in-total { display: block; white-space: normal; text-align: right; font-size: 12px; font-weight: 400; font-style: normal; }
@@ -1346,7 +1363,7 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 .line-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .line-cell-label { display: none; font-size: 13px; font-weight: 400; color: var(--muted); }
 .line-row > .line-net { align-items: flex-end; padding: 0 9px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.line-row.head { padding: 0 0 6px; border-top: 0; font-size: 13px; color: var(--muted); }
+.line-row.head { padding: 0 0 6px; padding-inline: 12px; border-top: 0; font-size: 13px; color: var(--muted); }
 /* Kopfzeile bündig mit dem Text in den Feldern: Rand (1px) und Innenabstand (8px) */
 .line-row.head > div { padding: 0 9px; }
 .line-row.head > .num { text-align: right; font-family: var(--sans); font-size: 13px; }
@@ -1362,6 +1379,10 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
   .line-row.with-discount > .line-actions { grid-column: 1 / -1; }
   .line-row > .line-subtotal { padding-right: 0; padding-left: 0; }
   .line-row.line-alternative { margin-left: 16px; }
+  /* Am Handy weniger Innenabstand, damit die Bezeichnung in Fläche und Rahmen lesbar breit bleibt */
+  .line-row:not(.head, .line-group-head, .line-subtotal-row) { padding: 8px; }
+  .sortable-block.gruppe { padding-inline: 8px; }
+  .line-row:is(.head, .line-group-head, .line-subtotal-row) { padding-inline: 8px; }
   .line-row:is(.line-optional, .line-alternative) > .line-net, .line-not-in-total { text-align: left; }
   .line-add-alternative { margin-left: 16px; }
   .line-row > .line-title, .line-row > .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) 6.5em minmax(0, 1fr); }

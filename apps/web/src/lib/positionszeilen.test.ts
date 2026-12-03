@@ -1,6 +1,6 @@
 import { listBlocks } from "@haben/core";
 import { describe, expect, it } from "vitest";
-import { einheitenAus, linesAusZeilen, setztBlockFort, verschiebeZeilen, type Zeile, zeilenAus } from "./positionszeilen.ts";
+import { einheitenAus, gruppenLagen, linesAusZeilen, setztBlockFort, verschiebeZeilen, type Zeile, zeilenAus } from "./positionszeilen.ts";
 
 type L = { name: string; heading: string | null; subtotalAfter: boolean };
 const pos = (name: string, heading: string | null = null, subtotalAfter = false): L => ({ name, heading, subtotalAfter });
@@ -17,6 +17,28 @@ function nach(lines: L[], from: number, to: number): string[] | null {
 }
 
 describe("Zeilen des Editors (#2259)", () => {
+  it("kennt Anfang, Mitte und Ende jeder Gruppe für ihren Rahmen (#2343)", () => {
+    const zeilen = zeilenAus(beispiel);
+    // Anfahrt | #Website Konzept Design = | Reisekosten | #Hosting Server Wartung
+    expect(
+      gruppenLagen(
+        zeilen,
+        listBlocks(zeilen.length, () => false),
+      ),
+    ).toEqual([null, "anfang", "mitte", "mitte", "ende", null, "anfang", "mitte", "ende"]);
+  });
+
+  it("schließt den Rahmen auch um eine Gruppe, die beim Ziehen an der Überschrift ein einziger Block ist (#2343)", () => {
+    const zeilen = zeilenAus(beispiel);
+    // Beim Ziehen an einer Überschrift sind die Blöcke die Einheiten (useSortableList, einheiten): je Gruppe ein Block
+    const { einheiten } = einheitenAus(
+      zeilen,
+      listBlocks(zeilen.length, () => false),
+    );
+    // Anfahrt | #Website Konzept Design = | Reisekosten | #Hosting Server Wartung: Rahmen oben und unten zu
+    expect(gruppenLagen(zeilen, einheiten)).toEqual([null, "ganz", null, "ganz"]);
+  });
+
   it("eine Überschrift an einer Alternative beginnt keine Gruppe, wie bei den Nummern (2.1a)", () => {
     // Website: Konzept, Design (Alternative mit eigener Überschrift) + Zwischensumme | Reisekosten
     const lines = [pos("Konzept", "Website"), { ...pos("Design", "Premium", true), kind: "alternative" }, pos("Reisekosten")];
