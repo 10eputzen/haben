@@ -72,6 +72,7 @@ export type Kontenkarten = {
 export function importWeg(format: string): string {
   if (format === "fints") return "FinTS";
   if (format === "enablebanking") return "Abruf";
+  if (format === "vivid") return "Vivid";
   if (format.startsWith("importvertrag")) return "REST-Import";
   const abruf: Record<string, string> = {
     "stripe-api": "Stripe",

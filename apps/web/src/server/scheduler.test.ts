@@ -8,6 +8,7 @@ const jobs = vi.hoisted(() => ({
   runDueBankSyncs: vi.fn(),
   runExistingDuplicateCheck: vi.fn(),
   runDueFintsSyncs: vi.fn(),
+  runDueVividSyncs: vi.fn(),
   runDueInboxFetch: vi.fn(),
   runDueUstIdPruefung: vi.fn(),
   runDueFristenMails: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock("./modules/auswertungen/index.ts", () => ({
 vi.mock("./modules/bank/index.ts", () => ({
   runDueBankSyncs: jobs.runDueBankSyncs,
   runDueFintsSyncs: jobs.runDueFintsSyncs,
+  runDueVividSyncs: jobs.runDueVividSyncs,
   runExistingDuplicateCheck: jobs.runExistingDuplicateCheck,
 }));
 vi.mock("./modules/elster/index.ts", () => ({ elsterClient: vi.fn(), elsterMode: () => "simuliert" }));
@@ -68,6 +70,7 @@ describe("Scheduler", () => {
     jobs.runDueBankSyncs.mockResolvedValue({ synced: 0, added: 0, errors: [] });
     jobs.runExistingDuplicateCheck.mockResolvedValue(null);
     jobs.runDueFintsSyncs.mockResolvedValue({ synced: 0, added: 0, errors: [] });
+    jobs.runDueVividSyncs.mockResolvedValue({ synced: 0, added: 0, errors: [] });
     jobs.runDueInboxFetch.mockResolvedValue(null);
     jobs.runDueUstIdPruefung.mockResolvedValue(null);
     jobs.runDueFristenMails.mockResolvedValue(null);

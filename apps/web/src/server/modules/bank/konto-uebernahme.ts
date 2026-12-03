@@ -4,9 +4,9 @@ import { schema, type Tx } from "../../db/index.ts";
 import { keineExterneQuelle } from "./abruf-bindung.ts";
 
 /**
- * Ein Konto, ein Abruf (#654): Verbindet Enable Banking oder FinTS ein Konto, fällt es aus jeder anderen Verbindung,
- * über welchen Weg auch immer. Beide Wege schreiben den Verwendungszweck verschieden, der Dubletten-Hash erkennte
- * dieselbe Zahlung sonst nicht. Ein Konto mit externer Quelle verbindet keiner der beiden Wege (Fehler).
+ * Ein Konto, ein Abruf (#654): Verbindet Enable Banking, FinTS oder Vivid ein Konto, fällt es aus jeder anderen Verbindung.
+ * Die Wege schreiben den Verwendungszweck verschieden, der Dubletten-Hash erkennte dieselbe Zahlung sonst nicht.
+ * Ein Konto mit externer Quelle lässt sich über keinen dieser Wege verbinden.
  *
  * Eine Zustimmung bei Enable Banking ohne Konten wird gelöscht; ihre Sitzungen gibt die Funktion zurück, damit der
  * Aufrufer sie nach der Transaktion auch bei Enable Banking beendet. Eine FinTS-Verbindung ohne Konten bleibt stehen,
@@ -23,6 +23,13 @@ export async function kontenUebernehmen(tx: Tx, bankAccountIds: Set<string>, aus
   for (const v of fints) {
     const bleiben = v.accounts.filter((a) => !bankAccountIds.has(a.bankAccountId));
     if (bleiben.length < v.accounts.length) await tx.update(schema.fintsConnections).set({ accounts: bleiben }).where(eq(schema.fintsConnections.id, v.id));
+  }
+  const vivid = await tx.select({ id: schema.vividConnections.id, accounts: schema.vividConnections.accounts }).from(schema.vividConnections);
+  for (const v of vivid) {
+    const bleiben = v.accounts.filter((a) => !bankAccountIds.has(a.bankAccountId));
+    if (bleiben.length === v.accounts.length) continue;
+    if (bleiben.length > 0) await tx.update(schema.vividConnections).set({ accounts: bleiben }).where(eq(schema.vividConnections.id, v.id));
+    else await tx.delete(schema.vividConnections).where(eq(schema.vividConnections.id, v.id));
   }
   const eb = await tx
     .select({ id: schema.bankConnections.id, accounts: schema.bankConnections.accounts, ciphertext: schema.bankConnections.ciphertext })

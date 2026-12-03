@@ -318,6 +318,7 @@ export function VerbindungsGruppe({
   dateiFuer,
   menue,
   onName,
+  children,
 }: {
   titel: string;
   hinzufuegen: ReactNode;
@@ -328,6 +329,7 @@ export function VerbindungsGruppe({
   dateiFuer: (id: string) => void;
   menue: (zeile: Zeile) => ActionMenuItem[];
   onName: (zeile: Zeile) => void;
+  children?: ReactNode;
 }) {
   const id = `gruppe-${titel.toLowerCase()}`;
   return (
@@ -361,6 +363,7 @@ export function VerbindungsGruppe({
           </tbody>
         </table>
       )}
+      {children}
     </section>
   );
 }

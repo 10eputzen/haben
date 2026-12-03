@@ -11,6 +11,7 @@ import { QuelleFreigebenDialog } from "../../components/ExterneQuelle.tsx";
 import { useFintsZustand } from "../../components/FintsAbruf.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { StoreReportsCard } from "../../components/StoreReportsCard.tsx";
+import { VividAbschnitt } from "../../components/VividCard.tsx";
 import type { Notice } from "../../lib/use-action.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { getExternalBankSources } from "../../server/functions/bank-quellen.ts";
@@ -18,6 +19,7 @@ import { getBankVerbindungen } from "../../server/functions/bank-verbindungen.ts
 import { getAmazonSpSettings } from "../../server/functions/amazon.ts";
 import { getEtsySettings } from "../../server/functions/etsy.ts";
 import { getStoreConnections } from "../../server/functions/stores.ts";
+import { getVividSettings } from "../../server/functions/vivid.ts";
 import bankStyles from "../../styles/bank.css?url";
 import { useKontoAbruf } from "./-bank-abruf.tsx";
 import { KontoVerbindenKopf, NameUndZweckDialog, useDateiImport } from "./-bank-konto.tsx";
@@ -37,14 +39,15 @@ export const Route = createFileRoute("/_app/bank_/verbindungen")({
     meldung: z.optional(z.string().check(z.maxLength(500))),
   }),
   loader: async () => {
-    const [seite, quellen, stores, etsy, amazon] = await Promise.all([
+    const [seite, quellen, stores, etsy, amazon, vivid] = await Promise.all([
       getBankVerbindungen(),
       getExternalBankSources(),
       getStoreConnections(),
       getEtsySettings(),
       getAmazonSpSettings(),
+      getVividSettings(),
     ]);
-    return { ...seite, ...quellen, stores, etsy, amazon };
+    return { ...seite, ...quellen, stores, etsy, amazon, vivid };
   },
   head: () => ({ meta: [{ title: "Verbindungen · Haben" }], links: [{ rel: "stylesheet", href: bankStyles }] }),
   component: VerbindungenPage,
@@ -146,7 +149,9 @@ function VerbindungenPage() {
         leer="Noch keine Bank. Verbinde ein Konto oder importiere einen Kontoauszug."
         zeilen={zeilenDerGruppe(data, "banken")}
         {...gruppe}
-      />
+      >
+        <VividAbschnitt data={data.vivid} />
+      </VerbindungsGruppe>
       <VerbindungsGruppe
         titel="Zahlungsdienstleister"
         hinzufuegen={

@@ -26,6 +26,7 @@ type Detected =
         | "camt053"
         | "enablebanking"
         | "fints"
+        | "vivid"
         | "googleplay-earnings"
         | "appstore-finance"
         | "store-payout"

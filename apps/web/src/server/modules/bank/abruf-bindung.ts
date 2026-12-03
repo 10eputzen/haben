@@ -17,6 +17,7 @@ import { BankError } from "./bank-error.ts";
 const ANBINDUNGEN = {
   // Zugeordnete Konten jeder Zustimmung, auch ohne identification_hash und vor dem ersten Abruf (bank-sync.ts)
   enablebanking: sql`select (a->>'bankAccountId')::uuid from ${schema.bankConnections} c, jsonb_array_elements(c.accounts) a`,
+  vivid: sql`select (a->>'bankAccountId')::uuid from ${schema.vividConnections} c, jsonb_array_elements(c.accounts) a`,
   // Der Abruf schreibt in das älteste Konto des Dienstleisters (providerAccount in etsy/import.ts)
   etsy: pspKonto("etsy", sql`exists (select 1 from ${schema.etsyConnections} where ${schema.etsyConnections.shopId} <> '')`),
   // Amazon (#1947): alle Amazon-Konten, sobald der Zugang eingerichtet ist; der Abruf wählt das Konto nach dem Marktplatz der Abrechnung

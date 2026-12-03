@@ -33,6 +33,7 @@ export * from "./paypal/index.ts";
 export * from "./amazon-sp/index.ts";
 export * from "./stripe/index.ts";
 export * from "./fints/index.ts";
+export * from "./vivid/index.ts";
 export * from "./importvertrag/index.ts";
 export * from "./stores/index.ts";
 export * from "./csv-import/index.ts";

@@ -71,6 +71,7 @@ export const DURCHLAEUFE = {
   abschlusskontrollen: 54,
   // Steuersatz am Eingangsbeleg (#696), Abschnitt von belege-steuern
   "belege-steuern-steuersatz": 55,
+  "vivid-abruf": 56,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -118,7 +119,7 @@ export const TEILE = {
   rechnungen: ["rechnungen", "rechnungen-kontakte", "rechnungen-artikel", "rechnungen-kasse", "rechnungen-angebote"],
   ablauf: ["ablauf", "abzug", "mit-daten", "fremdrechnung-kleinunternehmer", "fints-abruf", "etsy-abruf"],
   "ablauf-2": ["ablauf", "abzug", "mit-daten-2", "zahlung-gebuehr", "bank-dubletten", "bank-bestaetigen"],
-  "ablauf-3": ["ablauf", "abzug", "mit-daten-3", "handy-webkit", "paypal-abruf", "stripe-abruf", "ki-warteschlange", "amazon-abruf"],
+  "ablauf-3": ["ablauf", "abzug", "mit-daten-3", "handy-webkit", "paypal-abruf", "stripe-abruf", "ki-warteschlange", "amazon-abruf", "vivid-abruf"],
   gmbh: [
     "gmbh",
     "rueckfragen",
@@ -177,6 +178,9 @@ export const EVATR_PORT = PORT + 34;
 
 /** Nachgebaute Transaction Search von PayPal in paypal-abruf.spec.ts (PAYPAL_API_URL) */
 export const PAYPAL_PORT = PORT + 39;
+
+/** Nachgebaute Vivid-API in vivid-abruf.spec.ts (VIVID_API_URL) */
+export const VIVID_PORT = PORT + 57;
 
 /** Nachgebauter OpenAI-kompatibler KI-Dienst in ki-warteschlange.spec.ts (EXTRACTION_BASE_URL) */
 export const KI_PORT = PORT + 51;

@@ -19,6 +19,7 @@ const ABRUF_NAMEN: Record<string, string> = {
   amazon: "der Amazon-Abruf",
   paypal: "der PayPal-Abruf",
   stripe: "der Stripe-Abruf",
+  vivid: "der Vivid-Abruf",
 } satisfies Record<(typeof INTERNAL_PROVIDERS)[number], string>;
 
 /**

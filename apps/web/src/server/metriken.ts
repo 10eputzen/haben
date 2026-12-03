@@ -14,6 +14,7 @@ export const JOBS = [
   "bank_duplicate_check",
   "bank_sync",
   "fints_sync",
+  "vivid_sync",
   "store_reports",
   "etsy_sync",
   "psp_sync",

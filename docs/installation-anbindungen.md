@@ -206,6 +206,13 @@ Der Abruf der Amazon-Abrechnungen braucht auf dem Server nichts Eigenes: keine U
 
 Wie bei PayPal braucht der Abruf der Stripe-Umsätze keine Umgebungsvariable und kein Secret auf dem Server. Den API-Schlüssel trägst du in Haben ein (Bank › Konto verbinden › Zahlungsdienstleister hinzufügen, siehe [Stripe-Umsätze über die API](bank-zahlungsdienstleister.md#stripe-umsätze-über-die-api)); er liegt verschlüsselt in der Datenbank. Der Server muss `api.stripe.com` auf Port 443 erreichen.
 
+## Kontoabruf über Vivid
+
+1. Lege in Vivid Business unter **API › Add API token** einen Schlüssel mit den Rechten `accounts:read` und `transactions:read` an.
+2. Öffne in Haben **Geld › Verbindungen › Banken › Vivid Business**. Füge den Schlüssel ein, wähle bei Bedarf den Beginn des Abrufs und klicke **Verbinden**.
+
+Haben prüft den Schlüssel bei Vivid und speichert ihn verschlüsselt. Der Server benötigt HTTPS-Zugriff auf `api.prime.vivid.money`. Meldet Vivid einen abgelaufenen oder widerrufenen Schlüssel, steht der Fehler an der Verbindung. Einen neuen Schlüssel trägst du im selben Abschnitt ein. Abruf und Grenzen der API stehen unter [Abruf über Vivid](bank-vivid.md).
+
 ## Kontoabruf über FinTS
 
 Optional. Über FinTS (früher HBCI) holt Haben die Umsätze direkt bei der Bank, ohne Enable Banking und ohne Vertrag mit einem Dienst dazwischen. Die meisten Sparkassen, Volks- und Raiffeisenbanken und viele Direktbanken bieten FinTS mit PIN/TAN an, Neobanken meist nicht; dort bleiben Enable Banking oder der Dateiimport. Beide Wege gehen nebeneinander, ein Konto ruft Haben aber nur über einen ab.

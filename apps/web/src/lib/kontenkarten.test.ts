@@ -17,6 +17,7 @@ describe("importWeg", () => {
   it("nennt Abrufe nach ihrem Weg und alle Dateien „Datei“", () => {
     expect(importWeg("fints")).toBe("FinTS");
     expect(importWeg("enablebanking")).toBe("Abruf");
+    expect(importWeg("vivid")).toBe("Vivid");
     expect(importWeg("stripe-api")).toBe("Stripe");
     expect(importWeg("paypal-api")).toBe("PayPal");
     expect(importWeg("importvertrag-v1")).toBe("REST-Import");

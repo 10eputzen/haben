@@ -8,7 +8,7 @@ import { db, schema, type Tx } from "../../db/index.ts";
  */
 
 /** Letzter Buchungstag aus einem Dateiimport oder einem anderen Abrufweg als `format` */
-export async function lastOtherBooking(q: Pick<Tx, "select">, accountId: string, format: "enablebanking" | "fints"): Promise<string | null> {
+export async function lastOtherBooking(q: Pick<Tx, "select">, accountId: string, format: "enablebanking" | "fints" | "vivid"): Promise<string | null> {
   const [row] = await q
     .select({ date: max(schema.bankTransactions.bookingDate) })
     .from(schema.bankTransactions)
@@ -23,8 +23,14 @@ export async function lastOtherBooking(q: Pick<Tx, "select">, accountId: string,
  * Fenster selbst. Umsätze aus Enable Banking vor der Bindung zählen nicht: Die Überlappung mit ihnen deckt der Alias ab,
  * und ein Stichtag nach ihrem letzten Tag ließe einen später am selben Tag gebuchten Umsatz fallen.
  */
-export async function cutoverFor(tx: Tx, accountId: string, windowFrom: string, fetchFrom: string | undefined): Promise<string> {
-  const last = await lastOtherBooking(tx, accountId, "enablebanking");
+export async function cutoverFor(
+  tx: Tx,
+  accountId: string,
+  windowFrom: string,
+  fetchFrom: string | undefined,
+  format: "enablebanking" | "vivid" = "enablebanking",
+): Promise<string> {
+  const last = await lastOtherBooking(tx, accountId, format);
   const afterOther = last ? addDays(last, 1) : undefined;
   const floor = [fetchFrom, afterOther]
     .filter((d): d is string => d !== undefined)
