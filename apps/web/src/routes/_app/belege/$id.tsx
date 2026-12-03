@@ -47,10 +47,10 @@ function DocumentPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || dirty) return;
     const timer = setInterval(() => void router.invalidate(), 2500);
     return () => clearInterval(timer);
-  }, [running, router]);
+  }, [running, dirty, router]);
 
   const leaveTo = (id: string, ziel?: DuplikatZiel) =>
     void (id === "liste" ? navigate({ to: "/belege" }) : navigate({ to: "/belege/$id", params: { id }, search: ziel }));

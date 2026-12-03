@@ -18,7 +18,8 @@ export const Route = createFileRoute("/login")({
     const state = await getAuthState();
     // Den Hinweis eines abgewiesenen SSO-Callbacks (?sso=…) mitnehmen
     if (!state.initialized) throw redirect({ href: `/setup${location.searchStr}` });
-    if (state.user) throw redirect({ to: "/" });
+    // Ein abgewiesener Popup-Callback muss seinen Grund auch dann melden, wenn noch eine andere gültige Sitzung besteht.
+    if (state.user && !new URLSearchParams(location.searchStr).has("sso")) throw redirect({ to: "/" });
     // Nach „Nur mit Passkey anmelden“ (#2280) führt NurPasskey hierher; schon beim Server, damit nichts nachrückt
     return { oidc: state.oidc, betreiber: state.betreiber, nurPasskeyHinweis: new URLSearchParams(location.searchStr).get("hinweis") === "nur-passkey" };
   },

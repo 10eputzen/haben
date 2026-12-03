@@ -41,6 +41,7 @@ import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as OauthAutorisierenRouteImport } from './routes/oauth/autorisieren'
 import { Route as PasswortNeuTokenRouteImport } from './routes/passwort-neu.$token'
+import { Route as SsoErneuernRouteImport } from './routes/sso/erneuern'
 import { Route as DotwellKnownOauthProtectedResourceSplatRouteImport } from './routes/[.]well-known/oauth-protected-resource.$'
 import { Route as AppAbschlussIndexRouteImport } from './routes/_app/abschluss/index'
 import { Route as AppAbschlussJahrRouteImport } from './routes/_app/abschluss/$jahr'
@@ -298,6 +299,11 @@ const OauthAutorisierenRoute = OauthAutorisierenRouteImport.update({
 const PasswortNeuTokenRoute = PasswortNeuTokenRouteImport.update({
   id: '/passwort-neu/$token',
   path: '/passwort-neu/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SsoErneuernRoute = SsoErneuernRouteImport.update({
+  id: '/sso/erneuern',
+  path: '/sso/erneuern',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DotwellKnownOauthProtectedResourceSplatRoute =
@@ -838,6 +844,7 @@ export interface FileRoutesByFullPath {
   '/einladung/$token': typeof EinladungTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
+  '/sso/erneuern': typeof SsoErneuernRoute
   '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/abschluss/$jahr': typeof AppAbschlussJahrRoute
   '/angebote/$id': typeof AppAngeboteIdRoute
@@ -967,6 +974,7 @@ export interface FileRoutesByTo {
   '/einladung/$token': typeof EinladungTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
+  '/sso/erneuern': typeof SsoErneuernRoute
   '/': typeof AppIndexRoute
   '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/abschluss/$jahr': typeof AppAbschlussJahrRoute
@@ -1099,6 +1107,7 @@ export interface FileRoutesById {
   '/einladung/$token': typeof EinladungTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
+  '/sso/erneuern': typeof SsoErneuernRoute
   '/_app/': typeof AppIndexRoute
   '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/_app/abschluss/$jahr': typeof AppAbschlussJahrRoute
@@ -1232,6 +1241,7 @@ export interface FileRouteTypes {
     | '/einladung/$token'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
+    | '/sso/erneuern'
     | '/.well-known/oauth-protected-resource/$'
     | '/abschluss/$jahr'
     | '/angebote/$id'
@@ -1361,6 +1371,7 @@ export interface FileRouteTypes {
     | '/einladung/$token'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
+    | '/sso/erneuern'
     | '/'
     | '/.well-known/oauth-protected-resource/$'
     | '/abschluss/$jahr'
@@ -1492,6 +1503,7 @@ export interface FileRouteTypes {
     | '/einladung/$token'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
+    | '/sso/erneuern'
     | '/_app/'
     | '/.well-known/oauth-protected-resource/$'
     | '/_app/abschluss/$jahr'
@@ -1608,6 +1620,7 @@ export interface RootRouteChildren {
   EinladungTokenRoute: typeof EinladungTokenRoute
   OauthAutorisierenRoute: typeof OauthAutorisierenRoute
   PasswortNeuTokenRoute: typeof PasswortNeuTokenRoute
+  SsoErneuernRoute: typeof SsoErneuernRoute
   ApiAltbelegIdRoute: typeof ApiAltbelegIdRoute
   ApiAngebotIdRoute: typeof ApiAngebotIdRoute
   ApiAngebotsanhangIdRoute: typeof ApiAngebotsanhangIdRoute
@@ -1880,6 +1893,13 @@ declare module '@tanstack/react-router' {
       path: '/passwort-neu/$token'
       fullPath: '/passwort-neu/$token'
       preLoaderRoute: typeof PasswortNeuTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sso/erneuern': {
+      id: '/sso/erneuern'
+      path: '/sso/erneuern'
+      fullPath: '/sso/erneuern'
+      preLoaderRoute: typeof SsoErneuernRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource/$': {
@@ -2740,6 +2760,7 @@ const rootRouteChildren: RootRouteChildren = {
   EinladungTokenRoute: EinladungTokenRoute,
   OauthAutorisierenRoute: OauthAutorisierenRoute,
   PasswortNeuTokenRoute: PasswortNeuTokenRoute,
+  SsoErneuernRoute: SsoErneuernRoute,
   ApiAltbelegIdRoute: ApiAltbelegIdRoute,
   ApiAngebotIdRoute: ApiAngebotIdRoute,
   ApiAngebotsanhangIdRoute: ApiAngebotsanhangIdRoute,

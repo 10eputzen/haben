@@ -99,6 +99,7 @@ const PAGES = [
   "/steuerberatung",
   // Link für ein neues Passwort, hier ungültig; das Formular prüft passwort.spec.ts (#2300)
   "/passwort-neu/ungueltig",
+  "/sso/erneuern?v=123e4567-e89b-42d3-a456-426614174000",
 ];
 
 /** Für den dunklen Modus: Seiten, auf denen zusammen jede Art von Link, Knopf, Hinweis und Tabelle vorkommt */

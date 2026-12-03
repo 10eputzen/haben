@@ -88,6 +88,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einstellungen-sicherheit", "/einstellungen?bereich=sicherheit"],
     ["steuerberatung", "/steuerberatung"],
     ["passwort-neu", "/passwort-neu/ungueltig"],
+    ["sso-erneuern", "/sso/erneuern?v=123e4567-e89b-42d3-a456-426614174000"],
     ["eigene-seite", details.eigeneSeite],
   ];
 }

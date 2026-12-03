@@ -17,6 +17,8 @@ import { ImAppLayout, SeitenLaden } from "../components/Fehlerseiten.tsx";
 import { navigationZustand } from "../lib/app-navigation.ts";
 import { ROLLEN_LABEL, STEUERBERATUNG_START, siehtSeite } from "../lib/rollen.ts";
 import { anzeigeStand } from "../lib/anmeldestatus.ts";
+import { merkeSsoKonto, vergissSsoKonto } from "../lib/sso-erneuerung.ts";
+import { SsoErneuerungStatus } from "../components/SsoErneuerungStatus.tsx";
 
 type AuthState = Awaited<ReturnType<typeof getAuthState>>;
 
@@ -203,6 +205,13 @@ function useMobileMenuEscape(menuOpen: boolean, paletteOpen: boolean, onClose: (
   }, [menuOpen, paletteOpen, onClose, toggle]);
 }
 
+function useSsoKonto(user: AppKontext["user"]) {
+  useEffect(() => {
+    merkeSsoKonto({ id: user.id, role: user.role, ssoExpiresAt: user.ssoExpiresAt });
+  }, [user.id, user.role, user.ssoExpiresAt]);
+  useEffect(() => vergissSsoKonto, []);
+}
+
 function AppLayout() {
   const { user, rechtsform, eigeneSeiten, hatMitarbeiter, ausgeblendet, firmen, firmenportal, firma, oidc, betreiber } = Route.useRouteContext();
   const gesellschaft = isKapitalgesellschaft(rechtsform);
@@ -214,6 +223,7 @@ function AppLayout() {
   const { collapsed, openFlyout, setOpenFlyout } = useRailState();
   useNavTipEscape();
   useEinklappKuerzel();
+  useSsoKonto(user);
   // Die Navigation markiert das Ziel sofort; solange eine andere Seite lädt, zeigt <main> die Ladeansicht statt der alten Seite
   const { resolvedPathname, navPathname, wechseltSeite } = useRouterState({
     select: (state) =>
@@ -251,6 +261,7 @@ function AppLayout() {
     await authClient.signOut();
     // Vorgeladene Seiten und der Anmeldestatus gehören zur beendeten Sitzung
     angezeigterStand.vergessen();
+    vergissSsoKonto();
     router.clearCache();
     await router.navigate({ to: "/login" });
   }
@@ -297,6 +308,7 @@ function AppLayout() {
         </div>
       </nav>
       <main className="main" id="inhalt" ref={main} tabIndex={-1}>
+        <SsoErneuerungStatus />
         <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
       </main>
       <CommandPalette

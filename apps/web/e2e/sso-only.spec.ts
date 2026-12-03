@@ -5,13 +5,12 @@ import postgres from "postgres";
 import { spawn } from "node:child_process";
 import { serverEnvironment } from "./server-env.ts";
 import { abgearbeitet } from "./warten.ts";
+import { BASE, providerLogin, startSso } from "./sso-helfer.ts";
 
 /*
  * SSO-Modus im Browser (playwright.sso-only.config.ts): Ersteinrichtung nur durch die Inhaber-Gruppe, automatische
  * Anlage der Steuerberatung, reine Zugangsübersicht, alte Direktlinks, Gruppenentzug und erneute Prüfung nach Ablauf.
  */
-
-const BASE = `${process.env.E2E_SERVER_COMMAND ? "https" : "http"}://localhost:3218`;
 
 async function capture(page: Page, view: string) {
   const output = process.env.SSO_ONLY_SCREENSHOT_DIR;
@@ -36,25 +35,6 @@ async function capture(page: Page, view: string) {
   }
   await page.evaluate(() => localStorage.setItem("haben-modus", "hell"));
   if (original) await page.setViewportSize(original);
-}
-
-/**
- * Startet die SSO-Anmeldung. Better Auth lässt je Adresse nur 3 Anmeldeversuche in 10 Sekunden zu und liest die Adresse
- * aus X-Forwarded-For (hinter Caddy, src/server/auth.ts); jeder Start kommt deshalb von einer eigenen Adresse
- * (198.51.100.0/24, TEST-NET-2), statt dass der Test wartet.
- */
-let starts = 0;
-async function startSso(page: Page, button: string) {
-  starts += 1;
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${starts}` });
-  await page.getByRole("button", { name: button }).click();
-}
-
-async function providerLogin(page: Page, email: string, groups: string) {
-  await expect(page.getByRole("heading", { name: "Testanbieter" })).toBeVisible();
-  await page.getByLabel("E-Mail").fill(email);
-  await page.getByLabel("Gruppen").fill(groups);
-  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
 }
 
 /**
@@ -169,8 +149,7 @@ test("SSO-Modus: Einrichtung, automatische Anlage, Zugänge, Gruppenentzug und e
     };
     page.on("request", mitzaehlen);
     await ablaufen();
-    starts += 1;
-    await page.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${starts}` });
+    await page.setExtraHTTPHeaders({ "x-forwarded-for": "198.51.100.201" });
     await page.goto("/einstellungen?bereich=zugaenge", { waitUntil: "networkidle" });
     await providerLogin(page, "inhaberin@example.de", "haben-inhaber");
     await page.waitForURL(`${BASE}/einstellungen?bereich=zugaenge`);
@@ -205,8 +184,7 @@ test("SSO-Modus: Einrichtung, automatische Anlage, Zugänge, Gruppenentzug und e
     await expect(tab).toHaveURL(/bereich=persoenlich/);
     await abgearbeitet(tab);
     expect(anfragen).toEqual([]);
-    starts += 1;
-    await tab.setExtraHTTPHeaders({ "x-forwarded-for": `198.51.100.${starts}` });
+    await tab.setExtraHTTPHeaders({ "x-forwarded-for": "198.51.100.202" });
     await tab.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("link", { name: "Übersicht", exact: true }).click();
     await providerLogin(tab, "inhaberin@example.de", "haben-inhaber");
     await tab.waitForURL(`${BASE}/`);

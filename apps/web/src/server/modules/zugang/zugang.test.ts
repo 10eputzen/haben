@@ -16,6 +16,7 @@ vi.mock("@tanstack/react-start/server", () => ({
   setResponseStatus: (status: number) => {
     request.status = status;
   },
+  setResponseHeader: () => {},
 }));
 
 describe.skipIf(!testDatabaseUrl)("Zugang der Steuerberatung (Postgres)", () => {

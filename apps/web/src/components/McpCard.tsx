@@ -42,20 +42,21 @@ export function McpCard({ data }: { data: Data }) {
   const apiBase = `${origin}/api/v1`;
   const label = (scope: string) => data.scopes.find((s) => s.id === scope)?.label ?? scope;
 
-  function onCreate(event: FormEvent<HTMLFormElement>) {
+  async function onCreate(event: FormEvent<HTMLFormElement>): Promise<boolean> {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
     const name = String(values.get("name") ?? "").trim();
     const scopes = values.getAll("scopes").map(String) as Data["scopes"][number]["id"][];
     const finalizeSource = scopes.includes("rechnungen:festschreiben") ? String(values.get("finalizeSource") ?? "") : null;
-    void run(async () => {
+    const success = await run(async () => {
       const { token } = await create({ data: { name, days: Number(values.get("days")) as 30 | 90 | 365, scopes, finalizeSource } });
       setCopied(false);
       setCreated({ name, token, scopes });
-      form.reset();
       await router.invalidate();
     });
+    if (success) form.reset();
+    return success;
   }
 
   const command = created ? `claude mcp add --transport http haben ${endpoint} --header "Authorization: Bearer ${created.token}"` : "";
