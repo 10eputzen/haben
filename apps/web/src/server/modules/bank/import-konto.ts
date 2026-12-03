@@ -1,4 +1,5 @@
-import { PSP_FORMATS, type ParsedStatement } from "@haben/import";
+import { PAYMENT_PROVIDERS } from "@haben/core";
+import { PSP_FORMAT_PROVIDER, PSP_FORMATS, type ParsedStatement } from "@haben/import";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { accountForIban, normalizeIban } from "./accounts.ts";
@@ -25,6 +26,16 @@ export async function importAccount(tx: Tx, statement: ParsedStatement, filename
         providerFile
           ? `${filename}: Das ist der Export eines Zahlungsdienstleisters. Wähle das Konto des Dienstleisters.`
           : `${filename}: ${account.name} ist ein Zahlungsdienstleister; dorthin gehört nur dessen Export.`,
+      );
+    }
+    // Und nur in das Konto des Dienstleisters, von dem er stammt: ein Shopify-Export nicht ins PayPal-Konto. Ein Konto
+    // „Anderer Zahlungsdienstleister“ nimmt jeden an (außer der Amazon-Abrechnung, die ihren Marktplatz prüft), damit ältere
+    // Konten ohne eigenen Anbieter importfähig bleiben.
+    const fileProvider = PSP_FORMAT_PROVIDER[statement.format];
+    if (fileProvider && account.provider && account.provider !== "sonstige" && account.provider !== fileProvider) {
+      const label = PAYMENT_PROVIDERS[fileProvider].label;
+      throw new KontoWaehlenError(
+        `${filename}: Das ist ein Export von ${label}, das Konto ${account.name} gehört zu ${PAYMENT_PROVIDERS[account.provider].label}. Wähle das Konto von ${label}.`,
       );
     }
   } else if (fileIban) {
