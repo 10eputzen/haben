@@ -3,7 +3,7 @@ import type { Cents } from "./money.ts";
 import { addDocumentEffects, documentEuer } from "./euer-beleg.ts";
 import { steuerEuerWirkung } from "./steuerzahlung.ts";
 import { darlehenEuerZeile } from "./darlehen.ts";
-import { kategorieAnteil, kategorieArt, type DirektKategorie } from "./direkt-kategorie.ts";
+import { istNichtSteuerbareDirekteinnahme, kategorieAnteil, kategorieArt, type DirektKategorie } from "./direkt-kategorie.ts";
 import { euerErgebnis, type EuerDepreciation, type EuerLineKey, type EuerPayment, type EuerResult, type EuerWithdrawals } from "./euer.ts";
 
 /* Die EÜR aus normalisierten Zahlungen (computeEuer); Typen, Ergebnis und CSV in euer.ts */
@@ -52,7 +52,7 @@ function netGroups(payments: EuerPayment[]): Netted[] {
  * Kleinunternehmer, sonst umsatzsteuerpflichtig
  */
 const direktEinnahmeZeile = (kategorie: DirektKategorie, steuersatz: number, steuerfrei: EuerLineKey): EuerLineKey =>
-  kategorie === "nichtSteuerbar" ? steuerfrei : steuersatz === 0 ? "einnahmenKleinunternehmer" : "einnahmenSteuerpflichtig";
+  istNichtSteuerbareDirekteinnahme(kategorie) ? steuerfrei : steuersatz === 0 ? "einnahmenKleinunternehmer" : "einnahmenSteuerpflichtig";
 
 /** Summen je Zeile, Einnahmen und Ausgaben je Monat und die nicht abziehbaren Beträge, die computeEuer sammelt */
 interface Sammlung {

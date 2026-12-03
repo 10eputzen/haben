@@ -333,13 +333,35 @@ describe.skipIf(!testDatabaseUrl)("Direkt buchen mit Kategorie und Steuersatz (P
     await keineAbweichung(2026, 8);
   });
 
-  it("Kleinunternehmer: nicht steuerbare Einnahme wird abgelehnt (#1131)", async () => {
-    await firma("SKR03", "ist", true);
-    await bank.importStatement(actor, dkbCsv([[heuteDkb, "Versandlager GmbH", "Erstattung verlorene Ware", "12,50"]]), null);
+  it.each([
+    ["SKR03", "1200", "8603"],
+    ["SKR04", "1800", "4830"],
+  ] as const)("%s: Karten-Cashback auf sonstige betriebliche Erträge buchen (#2374)", async (kontenrahmen, bankkonto, ertragskonto) => {
+    await firma(kontenrahmen, "ist", true);
+    await bank.importStatement(actor, dkbCsv([[heuteDkb, "Musterbank", "Pro Cashback from plan", "0,25"]]), null);
+    const transactionId = await umsatz(25);
     await expect(
-      bank.allocate(actor, { kind: "kategorie", transactionId: await umsatz(12_50), amount: 12_50, kategorie: { kategorie: "nichtSteuerbar", steuersatz: 0 } }),
-    ).rejects.toThrow(/Kleinunternehmer/);
+      bank.allocate(actor, { kind: "kategorie", transactionId, amount: 25, kategorie: { kategorie: "kartenCashback", steuersatz: 1900 } }),
+    ).rejects.toThrow(/keine Umsatzsteuer/);
+    await bank.allocate(actor, { kind: "kategorie", transactionId, amount: 25, kategorie: { kategorie: "kartenCashback", steuersatz: 0 } });
+    expect(await salden()).toEqual({ [bankkonto]: 25, [ertragskonto]: -25 });
+    const year = Number(heute.slice(0, 4));
+    const month = Number(heute.slice(5, 7));
+    expect(await figures.computeVatFigures({ year, month })).toMatchObject({ kz48: 0, kz48Kleinunternehmer: 0, kz81: 0, revenue: [] });
+    const euer = await annual.euerYear(year);
+    expect(euer.figures).toMatchObject({ kleinunternehmer: 25, kleinunternehmerAbzuege: 25 });
+    expect(euer.gewinn).toBe(25);
+    const gesamtumsatz = await (await import("../auswertungen/gesamtumsatz.ts")).gesamtumsatzForYear(year);
+    expect(gesamtumsatz.items).toContainEqual(expect.objectContaining({ transactionId, decision: "excluded", net: 25 }));
+    const { bookings } = parseDatevBuchungsstapel((await datev.datevExport(year)).bytes);
+    expect(bookings.filter((b) => b.account === ertragskonto || b.contraAccount === ertragskonto).map((b) => b.buKey ?? "")).toEqual([""]);
+    await keineAbweichung(year, month);
+    const [buchung] = await sql`select id from allocations where transaction_id = ${transactionId}`;
+    await bank.reverseAllocation(actor, buchung!.id, heute);
     expect(await salden()).toEqual({});
+    const nachAufhebung = await annual.euerYear(year);
+    expect(nachAufhebung.figures.kleinunternehmerAbzuege ?? 0).toBe(0);
+    expect(nachAufhebung.gewinn).toBe(0);
   });
 
   it("Die Datenbank lehnt eine Zuordnung „kategorie“ ohne Kategorie ab und Kategorie an anderen Arten", async () => {

@@ -312,6 +312,9 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     // Nicht steuerbare Einnahme (#1131), DATEV „Versicherungsentschädigungen und Schadenersatzleistungen“: Mussfeld der
     // Taxonomie; die Auffangposition nur, wenn die Buchführung den Sachverhalt nicht trennt (BMF 28.09.2011, Rz. 19)
     [a.schadenersatz, [`${IS}.otherOpRevenue.insuranceRefunds`]],
+    // Karten-Cashback (#2374), DATEV „Sonstige betriebliche Erträge“ (SKR03 2026 Art.-Nr. 11174 S. 27 Konto 8603,
+    // SKR04 2026 Art.-Nr. 11175 S. 17 Konto 4830): HGB-Taxonomien 6.9/6.10 „übrige sonstige betriebliche Erträge“ statt Auffangposition
+    [a.kartenCashback, [`${IS}.otherOpRevenue.miscellaneous`]],
     ...(Object.entries(KATEGORIEN) as [keyof typeof KATEGORIEN, string][]).map(([key, position]): [string, EbilanzZiel] => [
       EXPENSE_CATEGORIES[key][kontenrahmen],
       [position],

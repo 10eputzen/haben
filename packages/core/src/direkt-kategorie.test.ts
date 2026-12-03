@@ -49,10 +49,13 @@ describe("kategorieFehler", () => {
     expect(kategorieFehler({ kategorie: "telefon", steuersatz: 1900 }, false)).toMatch(/Vorsteuer/);
   });
 
-  it("Nicht steuerbare Einnahme: nur ohne Steuersatz, nicht als Kleinunternehmer (#1131)", () => {
-    expect(kategorieFehler(nichtSteuerbar, false)).toBeNull();
-    expect(kategorieFehler({ kategorie: "nichtSteuerbar", steuersatz: 1900 }, false)).toMatch(/keine Umsatzsteuer/);
-    expect(kategorieFehler(nichtSteuerbar, true)).toMatch(/Kleinunternehmer/);
+  it("Nicht steuerbare Einnahme und Karten-Cashback: für beide Profile nur ohne Steuersatz (#2374)", () => {
+    for (const kategorie of ["nichtSteuerbar", "kartenCashback"] as const) {
+      expect(kategorieFehler({ kategorie, steuersatz: 0 }, false)).toBeNull();
+      expect(kategorieFehler({ kategorie, steuersatz: 1900 }, false)).toMatch(/keine Umsatzsteuer/);
+      expect(kategorieFehler({ kategorie, steuersatz: 0 }, true)).toBeNull();
+      expect(kategorieFehler({ kategorie, steuersatz: 1900 }, true)).toMatch(/keine Umsatzsteuer/);
+    }
   });
 
   it("lehnt Kategorien ab, die einen Beleg oder ein Verzeichnis brauchen, und unbekannte", () => {
@@ -68,7 +71,9 @@ describe("direktKategorienFuer", () => {
     const keys = direktKategorienFuer().map((k) => k.value);
     expect(keys[0]).toBe("erloese");
     expect(keys[1]).toBe("nichtSteuerbar");
+    expect(keys[2]).toBe("kartenCashback");
     expect(kategorieArt("nichtSteuerbar")).toBe("einnahme");
+    expect(kategorieArt("kartenCashback")).toBe("einnahme");
     expect(keys).toContain("telefon");
     expect(keys).toContain("sonstiges");
     expect(keys).not.toContain("anlage");
@@ -90,6 +95,7 @@ describe("kategorieAnteil", () => {
     expect(kategorieAnteil({ kategorie: "erloese", steuersatz: 0 }, 50_00)).toEqual({ base: 50_00, tax: 0 });
     expect(kategorieAnteil({ kategorie: "telefon", steuersatz: 0 }, -35_70)).toEqual({ base: -35_70, tax: 0 });
     expect(kategorieAnteil(nichtSteuerbar, 12_50)).toEqual({ base: 12_50, tax: 0 });
+    expect(kategorieAnteil({ kategorie: "kartenCashback", steuersatz: 0 }, 25)).toEqual({ base: 25, tax: 0 });
   });
 });
 
@@ -155,8 +161,31 @@ describe("kategoriePosting", () => {
     ]);
   });
 
+  it("Karten-Cashback: Bank an 8603 (SKR03) bzw. 4830 (SKR04), ohne Steuerschlüssel; Rückforderung dreht die Seiten (#2374)", () => {
+    const cashback: KategorieAngabe = { kategorie: "kartenCashback", steuersatz: 0 };
+    expect(kategoriePosting(cashback, 25, "SKR03")).toEqual([
+      { account: "1200", debit: 25, credit: 0, taxCode: null },
+      { account: "8603", debit: 0, credit: 25, taxCode: null },
+    ]);
+    expect(kategoriePosting(cashback, 25, "SKR04")).toEqual([
+      { account: "1800", debit: 25, credit: 0, taxCode: null },
+      { account: "4830", debit: 0, credit: 25, taxCode: null },
+    ]);
+    expect(kategoriePosting(cashback, -10, "SKR04")).toEqual([
+      { account: "1800", debit: 0, credit: 10, taxCode: null },
+      { account: "4830", debit: 10, credit: 0, taxCode: null },
+    ]);
+    expect(kategorieVorschlag(cashback, 25, "SKR03", 2026)).toEqual([
+      { konto: "8603", kontoName: "Sonstige betriebliche Erträge", betrag: 25, steuer: "ohne" },
+    ]);
+    expect(kategorieVorschlag(cashback, 25, "SKR04", 2026)).toEqual([
+      { konto: "4830", kontoName: "Sonstige betriebliche Erträge", betrag: 25, steuer: "ohne" },
+    ]);
+  });
+
   it("Nicht steuerbare Einnahme mit Steuersatz wirft", () => {
     expect(() => kategoriePosting({ kategorie: "nichtSteuerbar", steuersatz: 1900 }, 11_90, "SKR03")).toThrow(/keine Umsatzsteuer/);
+    expect(() => kategoriePosting({ kategorie: "kartenCashback", steuersatz: 1900 }, 25, "SKR03")).toThrow(/keine Umsatzsteuer/);
   });
 });
 
@@ -166,6 +195,7 @@ describe("kategorieText", () => {
     expect(kategorieText({ kategorie: "erloese", steuersatz: 0 })).toBe("Erlöse (Kleinunternehmer)");
     expect(kategorieText({ kategorie: "telefon", steuersatz: 0 })).toBe("Telefon");
     expect(kategorieText(nichtSteuerbar)).toBe("Nicht steuerbare Einnahme");
+    expect(kategorieText({ kategorie: "kartenCashback", steuersatz: 0 })).toBe("Karten-Cashback");
   });
 });
 
@@ -198,6 +228,21 @@ describe("EÜR", () => {
     // Die Zeile für Kleinunternehmer erscheint nur, wenn es solche Einnahmen gibt
     expect(euer.einnahmen.find((l) => l.key === "einnahmenKleinunternehmer")?.amount ?? 0).toBe(0);
     expect(euer.einnahmen.find((l) => l.key === "vereinnahmteUst")?.amount).toBe(0);
+  });
+
+  it("Karten-Cashback bei Regelbesteuerung in Zeile 16 (einnahmenSteuerfrei), bei Kleinunternehmer in Zeile 12 (#2374)", () => {
+    const regel = computeEuer(2026, [
+      { kind: "kategorie", date: "2026-01-06", amount: 25, kategorie: "kartenCashback", steuersatz: 0 },
+      { kind: "kategorie", date: "2026-01-22", amount: -10, kategorie: "kartenCashback", steuersatz: 0 },
+    ]);
+    expect(regel.einnahmen.find((l) => l.key === "einnahmenSteuerfrei")?.amount).toBe(15);
+    expect(regel.einnahmen.find((l) => l.key === "einnahmenKleinunternehmer")?.amount ?? 0).toBe(0);
+    expect(regel.einnahmen.find((l) => l.key === "vereinnahmteUst")?.amount).toBe(0);
+    const ku = computeEuer(2026, [{ kind: "kategorie", date: "2026-01-06", amount: 25, kategorie: "kartenCashback", steuersatz: 0 }], undefined, undefined, [
+      true,
+    ]);
+    expect(ku.einnahmen.find((l) => l.key === "einnahmenKleinunternehmer")?.amount).toBe(25);
+    expect(ku.einnahmen.find((l) => l.key === "einnahmenSteuerfrei")?.amount ?? 0).toBe(0);
   });
 
   it("Nicht steuerbare Einnahme in einem Monat als Kleinunternehmer: Zeile 12 wie im Journal (#1131)", () => {

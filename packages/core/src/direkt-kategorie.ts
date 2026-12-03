@@ -27,8 +27,9 @@ import {
  *   Pflichtangaben bzw. die Zusammenfassende Meldung; die gibt es hier nicht. Kleinunternehmer buchen ohne Steuer (§ 19 UStG).
  * - Nicht steuerbare Einnahme (#1131): Echter Schadenersatz ist kein Entgelt, es fehlt am Leistungsaustausch (UStAE 1.3
  *   Abs. 1 Satz 1 bis 3), etwa die Erstattung einer Plattform für verlorene Ware. Ohne Umsatzsteuer und ohne Kennzahl; in
- *   der EÜR „nicht umsatzsteuerbare Betriebseinnahmen“ (Anleitung Anlage EÜR 2025, Zeile 16). Ob echter Schadenersatz
- *   vorliegt (Satz 4), entscheidet der Nutzer. Als Kleinunternehmer (Zeilen 12 und 13) noch nicht.
+ *   der EÜR „nicht umsatzsteuerbare Betriebseinnahmen“ und bei Kleinunternehmern Zeile 12 sowie nachrichtlich Zeile 13.
+ *   https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2026-09-01-anlage-EUER-2026.pdf?__blob=publicationFile&v=4 (S. 15–16)
+ *   Ob eine Einnahme ohne Leistungsaustausch vorliegt, entscheidet der Nutzer anhand des Belegs.
  * - Ausgabe: brutto als Aufwand, ohne Vorsteuer. Den Vorsteuerabzug gibt es nur mit einer Rechnung nach §§ 14, 14a UStG
  *   (§ 15 Abs. 1 Satz 1 Nr. 1 Satz 2 UStG); mit Rechnung gehört die Ausgabe als Beleg unter Belege.
  */
@@ -39,9 +40,19 @@ export const EINNAHME_KATEGORIEN = {
     label: "Nicht steuerbare Einnahme (z. B. Schadenersatz)",
     hint: "Echter Schadenersatz oder Entschädigung ohne Leistungsaustausch, z. B. Erstattung einer Plattform für verlorene Ware",
   },
+  kartenCashback: {
+    label: "Karten-Cashback",
+    hint: "Eigenständige Cashback-Gutschrift des Kartenanbieters ohne Leistungsaustausch",
+  },
 } as const;
 
 export type EinnahmeKategorie = keyof typeof EINNAHME_KATEGORIEN;
+
+export const NICHT_STEUERBARE_DIREKTEINNAHMEN = ["nichtSteuerbar", "kartenCashback"] as const;
+
+export function istNichtSteuerbareDirekteinnahme(kategorie: string | null): boolean {
+  return kategorie !== null && NICHT_STEUERBARE_DIREKTEINNAHMEN.some((eintrag) => eintrag === kategorie);
+}
 
 /** Ausgabekategorien unter „Direkt buchen“: alle mit der Eigenschaft `direkt` im Steckbrief (kontenplan.ts) */
 export const DIREKT_AUSGABE_KATEGORIEN = kategorienMit("direkt");
@@ -110,8 +121,7 @@ export function kategorieFehler(angabe: KategorieAngabe, kleinunternehmer: boole
     }
     return null;
   }
-  if (angabe.kategorie === "nichtSteuerbar") {
-    if (kleinunternehmer) return "Als Kleinunternehmer lässt sich eine nicht steuerbare Einnahme hier noch nicht buchen.";
+  if (istNichtSteuerbareDirekteinnahme(angabe.kategorie)) {
     return angabe.steuersatz === 0 ? null : "Eine nicht steuerbare Einnahme hat keine Umsatzsteuer.";
   }
   if (kleinunternehmer) return angabe.steuersatz === 0 ? null : "Als Kleinunternehmer weist du keine Umsatzsteuer aus (§ 19 UStG).";
@@ -150,6 +160,8 @@ export function kategoriePosting(angabe: KategorieAngabe, amount: Cents, kontenr
     lines.push(side(aufwandskonto(angabe, kontenrahmen), -amount, true, "keineVSt"));
   } else if (angabe.kategorie === "nichtSteuerbar") {
     lines.push(side(accounts.schadenersatz, amount, false, null));
+  } else if (angabe.kategorie === "kartenCashback") {
+    lines.push(side(accounts.kartenCashback, amount, false, null));
   } else if (angabe.steuersatz === 0) {
     lines.push(side(accounts.erloeseSonder.kleinunternehmer, amount, false, "KU"));
   } else {
@@ -166,6 +178,7 @@ export function kategorieText(angabe: KategorieAngabe): string {
   if (!istEinnahme(angabe.kategorie)) return EXPENSE_CATEGORIES[angabe.kategorie]?.label ?? angabe.kategorie;
   if (angabe.kategorie === "nichtSteuerbar") return "Nicht steuerbare Einnahme";
   const label = EINNAHME_KATEGORIEN[angabe.kategorie].label;
+  if (angabe.kategorie === "kartenCashback") return label;
   return angabe.steuersatz === 0 ? `${label} (Kleinunternehmer)` : `${label} ${angabe.steuersatz / 100} %`;
 }
 

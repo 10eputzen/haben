@@ -181,6 +181,14 @@ describe.each(KONTENRAHMEN)("EÜR-Zeilen aus dem Journal wie computeEuer (%s)", 
       if (kr === "SKR03") expect(euerZuordnung(kr, "4970")).toBe("ausgabe:geldverkehr");
     });
 
+    it("Konto für Karten-Cashback (#2374): nur mit Herkunft kartenCashback in Zeile 16/12; SKR03-4830 bleibt AfA", () => {
+      expect(euerZuordnung(kr, ACCOUNTS[kr].kartenCashback, "kartenCashback", false)).toBe("einnahmenSteuerfrei");
+      expect(euerZuordnung(kr, ACCOUNTS[kr].kartenCashback, "kartenCashback", true)).toBe("einnahmenKleinunternehmer");
+      expect(euerZuordnung(kr, ACCOUNTS[kr].kartenCashback, "sonst", false)).toBeNull();
+      expect(euerZuordnung(kr, ACCOUNTS[kr].kartenCashback, "sonst", true)).toBeNull();
+      if (kr === "SKR03") expect(euerZuordnung(kr, "4830")).toBe("afa");
+    });
+
     it.each([
       ["gebuehren", -1_234],
       ["mahnerloes", 500],

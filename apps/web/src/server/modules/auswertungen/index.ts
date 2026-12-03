@@ -20,6 +20,7 @@ export {
   type OpenPosition,
 } from "./reports.ts";
 export { gesamtumsatzForYear, type GesamtumsatzItem, type GesamtumsatzResult } from "./gesamtumsatz.ts";
+export { nativeTurnoverItems } from "./gesamtumsatz-zahlungen.ts";
 export { kleinunternehmerStand, vereinnahmterUmsatz } from "./kleinunternehmer.ts";
 export { externalSettlementLinks } from "./import-zahlungsbezuege.ts";
 export { runDuePruefwertMail } from "./pruefwert-mail.ts";

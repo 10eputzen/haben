@@ -28,14 +28,16 @@ export interface Ziel {
   invoiceId: string | null;
   documentId: string | null;
   loanId?: string | null;
+  kategorie?: string | null;
 }
 
 /**
  * Herkunft einer Buchung in der EÜR: Pauschale, Anlage (auch ein Beleg der Kategorie Anlage ohne offenen Posten, etwa privat
  * bezahlt; sein GWG-Konto ist Anlagevermögen, #1397), Zahlung auf ein Darlehen für Anlagevermögen oder sonst
  */
-const herkunftVon = (b: Buchung, ziel: Ziel | undefined, anlageDarlehen: ReadonlySet<string>, anlagen: ReadonlySet<string>): EuerHerkunft =>
-  b.sourceType === "pauschale"
+const herkunftVon = (b: Buchung, ziel: Ziel | undefined, anlageDarlehen: ReadonlySet<string>, anlagen: ReadonlySet<string>): EuerHerkunft => {
+  if (b.sourceType === "allocation" && ziel?.kategorie === "kartenCashback") return "kartenCashback";
+  return b.sourceType === "pauschale"
     ? "pauschale"
     : b.sourceType === "asset"
       ? "asset"
@@ -44,6 +46,7 @@ const herkunftVon = (b: Buchung, ziel: Ziel | undefined, anlageDarlehen: Readonl
         : ziel?.loanId && anlageDarlehen.has(ziel.loanId)
           ? "darlehenAnlagevermoegen"
           : "sonst";
+};
 
 /**
  * Verrechnung zweier Belege (#274): Gutschrift und Rechnung gleichen sich gegenseitig, ohne dass Geld fließt. In der EÜR

@@ -65,7 +65,7 @@ export type EuerZuordnung = EuerLineKey | "ustZahlung" | "nichtAbziehbar";
  * des Anlagenverzeichnisses, „darlehenAnlagevermoegen“ eine Zahlung auf ein Darlehen für Anlagevermögen, „anlagenverkauf“
  * eine Rechnung mit „Verkauf aus dem Anlagevermögen“ (#2022)
  */
-export type EuerHerkunft = "pauschale" | "asset" | "anlage" | "darlehenAnlagevermoegen" | "anlagenverkauf" | "sonst";
+export type EuerHerkunft = "pauschale" | "asset" | "anlage" | "darlehenAnlagevermoegen" | "anlagenverkauf" | "kartenCashback" | "sonst";
 
 /**
  * Die EÜR-Zeile eines Kontos, oder null, wenn es in der EÜR nicht wirkt (Bank, Kasse, Forderungen, Verbindlichkeiten,
@@ -108,6 +108,8 @@ export function euerZuordnung(
   // Echter Schadenersatz, nicht steuerbar (UStAE 1.3 Abs. 1): Anleitung EÜR 2025, Zeile 16 „nicht umsatzsteuerbare
   // Betriebseinnahmen (zum Beispiel Entschädigungen …)“, bei KU Zeile 12
   if (account === a.schadenersatz) return steuerfrei;
+  // Das Konto für sonstige betriebliche Erträge allein belegt keine nicht steuerbare Gutschrift.
+  if (account === a.kartenCashback && herkunft === "kartenCashback") return steuerfrei;
   if (account === a.zinsertraege || account === steuer.erstattungszinsen) return steuerfrei;
   if (account === a.kursErtrag) return "kursgewinne";
   if (account === a.kursAufwand) return "kursverluste";

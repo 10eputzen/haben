@@ -1,7 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { day } from "./daten.ts";
-import { CUSTOMERS, durchlaufSeite, einrichten, kontaktAnlegen, kundeWaehlen } from "./einrichtung.ts";
+import { CUSTOMERS, dkb, durchlaufSeite, einrichten, gehe, kontaktAnlegen, kundeWaehlen } from "./einrichtung.ts";
 import { datei, formularOeffnen, fremdesPdf } from "./fremdrechnung-formular.ts";
+import { waehleKategorie } from "./kategorie.ts";
 
 /**
  * Eigener Durchlauf zu #660 mit einer Kleinunternehmer-Firma (der Wechsel geht nur ohne Buchungen im Jahr, deshalb nicht
@@ -70,6 +71,34 @@ test("Kleinunternehmer: § 19 oder Auslandsleistung mit Pflicht-Leistungsort; ü
   await frage.getByRole("button", { name: "Trotzdem übernehmen", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Rechnung FS-2001" })).toBeVisible();
+});
+
+test("Kleinunternehmer: Karten-Cashback im Bankabgleich buchen (#2374)", async () => {
+  const tag = dkb(day(0));
+  const csv =
+    "\ufeff" +
+    `"Girokonto";"DE45 1203 0000 1234 5678 90"\n""\n` +
+    `"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n` +
+    `"${tag}";"${tag}";"Gebucht";"Musterbank";"Max Mustermann";"Cashback Gutschrift 2374";"Eingang";"";"0,25";"";"";""\n`;
+  await gehe(page, "/bank");
+  await page
+    .locator('input[type=file][aria-label="Kontoauszugsdateien"]')
+    .setInputFiles([{ name: "cashback.csv", mimeType: "text/csv", buffer: Buffer.from(csv) }]);
+  const umsatz = page.getByRole("region", { name: "Umsätze", exact: true }).getByRole("link", { name: /Cashback Gutschrift 2374/ });
+  await umsatz.click();
+  await expect(page).toHaveURL(/[?&]umsatz=[0-9a-f-]{36}/);
+  await gehe(page, page.url());
+
+  const panel = page.getByRole("complementary", { name: "Zuordnung" });
+  if (await panel.getByRole("button", { name: "Direkt buchen" }).isVisible()) await panel.getByRole("button", { name: "Direkt buchen" }).click();
+  await panel.getByLabel("Buchen als").selectOption("kategorie");
+  await waehleKategorie(panel.getByRole("combobox", { name: "Kategorie", exact: true }), "kartenCashback");
+  await expect(panel.getByRole("combobox", { name: "Steuersatz" })).toHaveCount(0);
+  const vorschlag = panel.getByRole("table", { name: "Buchungsvorschlag" });
+  await expect(vorschlag).toContainText(/8603|4830/);
+  await expect(vorschlag).toContainText("0,25");
+  await panel.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(panel.getByText("Direkt: Karten-Cashback")).toBeVisible();
 });
 
 test("Keine Seitenfehler im ganzen Durchlauf", () => {

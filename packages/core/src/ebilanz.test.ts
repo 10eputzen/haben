@@ -106,6 +106,12 @@ describe("ebilanzPosition", () => {
     ["SKR03", "2742", -1_250, "is.netIncome.regular.operatingTC.otherOpRevenue.insuranceRefunds"],
     ["SKR04", "4970", -1_250, "is.netIncome.regular.operatingTC.otherOpRevenue.insuranceRefunds"],
     ["SKR04", "4970", 420, "is.netIncome.regular.operatingTC.otherOpRevenue.insuranceRefunds"],
+    // Karten-Cashback (#2374): DATEV „Sonstige betriebliche Erträge“ (SKR03 8603, SKR04 4830) auf „übrige sonstige
+    // betriebliche Erträge“, nicht auf der Auffangposition „nicht zuordenbar“ (BMF-Schreiben vom 28.09.2011, Rz. 19)
+    ["SKR03", "8603", -25, "is.netIncome.regular.operatingTC.otherOpRevenue.miscellaneous"],
+    ["SKR03", "8603", 25, "is.netIncome.regular.operatingTC.otherOpRevenue.miscellaneous"],
+    ["SKR04", "4830", -25, "is.netIncome.regular.operatingTC.otherOpRevenue.miscellaneous"],
+    ["SKR04", "4830", 25, "is.netIncome.regular.operatingTC.otherOpRevenue.miscellaneous"],
     // Gesetzliche Rücklage der UG (§ 5a Abs. 3 GmbHG, § 266 Abs. 3 A. III. 1. HGB; DATEV-Kontenrahmen 2026: SKR03 S. 3,
     // SKR04 S. 10, unter „Gewinnrücklagen“): eigene Position, keine Auffangposition im Eigenkapital
     ["SKR03", "0846", -25_000, "bs.eqLiab.equity.revenueRes.legal"],
