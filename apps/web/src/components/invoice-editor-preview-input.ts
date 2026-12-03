@@ -1,5 +1,6 @@
 import { CURRENCY_CODE } from "@haben/core";
 import type { ComponentProps } from "react";
+import { deliveryAddressInput } from "./DeliveryAddressFields.tsx";
 import type { InvoiceEditorPreview } from "./InvoiceEditorPreview.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 
@@ -12,6 +13,7 @@ export function previewInput(editor: InvoiceEditorModel): ComponentProps<typeof 
     contactPersonId,
     corrects,
     correctionBasis,
+    delivery,
     currencyCode,
     deductionPreview,
     discount,
@@ -60,6 +62,7 @@ export function previewInput(editor: InvoiceEditorModel): ComponentProps<typeof 
     contactPersonId: contactPersonId || null,
     bankverbindungId: lastschrift ? null : bankverbindungId || null,
     ...references,
+    deliveryAddress: deliveryAddressInput(delivery),
     lines: [...parsed, ...deductionPreview],
     discount: discountIssue ? null : discount,
     plan: planIssue ? [] : plan.rows,

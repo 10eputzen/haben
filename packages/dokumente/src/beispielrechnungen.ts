@@ -2,6 +2,7 @@
 // (scripts/kosit-check.ts) und als festgehaltenes XML (e-rechnung-vergleich.test.ts)
 import type { Discount } from "@haben/core";
 import { KORREKTUREN_AUS_GESAMTSTAND, korrekturMitZuschlag } from "./beispielrechnungen-korrektur.ts";
+import { LIEFERANSCHRIFTEN } from "./beispielrechnungen-lieferanschrift.ts";
 import { PAKETPREISE } from "./beispielrechnungen-paketpreis.ts";
 import {
   discountLines,
@@ -345,6 +346,7 @@ export const BEISPIELRECHNUNGEN: Record<string, InvoiceDocument> = {
       [`referenzen-storno-${format}`, { ...sampleDocument({ kind: "storno", format }), references: orderReferences }],
     ]),
   ),
+  ...LIEFERANSCHRIFTEN,
   // Artikelnummer des Verkäufers (BT-155) an der ersten Position, die zweite ohne; auch als Storno
   ...Object.fromEntries(
     (["zugferd", "xrechnung-cii", "xrechnung-ubl"] as const).flatMap((format) =>

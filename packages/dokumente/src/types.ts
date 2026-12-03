@@ -59,6 +59,14 @@ export interface Ansprechpartner {
   funktion?: string;
 }
 
+/**
+ * Lieferanschrift am Beleg, wenn sie von der Anschrift des Käufers abweicht (#913): im PDF im Kopfblock, in der E-Rechnung
+ * BT-70 (Name) und BG-15 (Anschrift). Fehlt = wie die Anschrift des Käufers.
+ */
+export interface DeliveryAddress extends Address {
+  name: string;
+}
+
 export interface Buyer extends Address {
   name: string;
   email?: string;
@@ -222,6 +230,8 @@ export interface InvoiceDocument extends Letterhead {
   deducted?: { number: string; issueDate: string; arbeitskosten?: number }[];
   /** Bestell-, Auftrags- und Lieferscheinnummer (BT-13, BT-14, BT-16) */
   references?: OrderReferences;
+  /** Abweichende Lieferanschrift (BT-70, BG-15); fehlt = die des Käufers */
+  deliveryAddress?: DeliveryAddress;
   /** Einzug per SEPA-Lastschrift (#445); fehlt = Überweisung. Nur bei Rechnungen mit Zahlbetrag in Euro */
   directDebit?: DirectDebit;
   /** Bereits vereinnahmte Zahlung, wie sie auf der Rechnung ausgewiesen wird. */

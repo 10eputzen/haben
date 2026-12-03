@@ -14,6 +14,7 @@ import { getContact } from "../stammdaten/index.ts";
 import { isUniqueViolation } from "../../errors.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult, type Issue } from "./http.ts";
 import { contactProblem } from "./invoices.ts";
+import { deliveryAddressOf } from "./schemas.ts";
 import { quoteDraftCreateSchema, quoteDraftPatchSchema, quoteQuerySchema, type quoteSchema, type quoteSummarySchema } from "./quotes-schemas.ts";
 
 /*
@@ -58,6 +59,7 @@ function quoteOut(row: ListRow, { quote, lines, choices }: Detail, baseUrl: stri
     buyerOrderReference: quote.buyerOrderReference,
     sellerOrderReference: quote.sellerOrderReference,
     despatchAdviceReference: quote.despatchAdviceReference,
+    deliveryAddress: deliveryAddressOf(quote),
     language: quote.language,
     taxTreatment: quote.taxTreatment,
     exemptionReason: quote.exemptionReason,

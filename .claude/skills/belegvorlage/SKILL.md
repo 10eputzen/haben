@@ -185,6 +185,9 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `labels.columns.net` | `string` | ja |  | Kopf der Spalte Betrag |
 | `labels.page` | `string[]` | ja |  | Teile von „Seite x von y“, z. B. ["Seite", "von"] |
 | `labels.notInTotal` | `string` | nein |  | Angebot: Hinweis unter dem Betrag optionaler und alternativer Positionen, z. B. „nicht in der Angebotssumme“; fehlt sonst |
+| `deliveryAddress` | `null \| object` | nein |  | Lieferanschrift, wenn sie von der des Empfängers abweicht, sonst null oder fehlt; steht auch als Zeile in meta (Gruppe „referenz“) |
+| `deliveryAddress.label` | `string` | ja |  | Beschriftung, z. B. „Lieferanschrift“ |
+| `deliveryAddress.lines` | `string[]` | ja |  | Name und Anschrift, je Zeile ein Eintrag |
 | `itemNumbers` | `boolean` | ja |  | Spalte Artikelnummer zeigen |
 | `hideVatColumn` | `boolean` | nein |  | Spalte Steuersatz weglassen (ein einziger Satz, abgewählt); fehlt auf dem Lieferschein |
 | `lines` | `object[]` | ja | ja | Positionen |

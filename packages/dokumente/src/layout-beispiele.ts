@@ -89,12 +89,14 @@ export function layoutBeispiele(): LayoutBeispiel[] {
     euroTax: { tax: 1757, taxes: [{ rate: 1900, tax: 1757 }], rate: "1 EUR = 1,0812 USD (USt-Umrechnungskurs 09/2026)" },
   };
   const klein = sampleDocument({ taxTreatment: "kleinunternehmer" });
-  // Alle Angaben im Infoblock: Leistungszeitraum, Kundennummer, die Referenzen von heute, Leitweg-ID und USt-IdNr. des Kunden
+  // Alle Angaben im Infoblock: Leistungszeitraum, Kundennummer, die Referenzen von heute, Leitweg-ID, USt-IdNr. des Kunden
+  // und eine abweichende Lieferanschrift (#913)
   const referenzen = {
     ...sampleDocument({ buyer: { ...publicBuyer, kundennummer: "K-2041", ustId: "DE987654321" } }),
     serviceFrom: "2026-09-01",
     serviceTo: "2026-09-30",
     references: { buyerOrder: "4500012345", sellerOrder: "A-2026-117", despatchAdvice: "LS-2026-089" },
+    deliveryAddress: { name: "Stadtwerke Musterstadt, Bauhof", strasse: "Werkstraße 12", plz: "12345", ort: "Musterstadt", land: "DE" },
   };
   const storno = sampleDocument({ kind: "storno" });
   // Platzhalter der Pflichtangaben in der eigenen Fußzeile: legal ist null (#1651); leere Zeilen am Anfang und in der Mitte (#2046)

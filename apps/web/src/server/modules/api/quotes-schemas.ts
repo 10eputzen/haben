@@ -46,6 +46,11 @@ const quoteDraftApiFields = {
   despatchAdviceReference: quoteFields.despatchAdviceReference
     .removeDefault()
     .describe("Lieferscheinnummer, geht in die Rechnung aus dem Angebot über; leer = keine"),
+  deliveryAddress: quoteFields.deliveryAddress
+    .removeDefault()
+    .describe(
+      "Abweichende Lieferanschrift wie bei der Rechnung (name, adresszusatz, strasse, plz, ort, land); geht in Auftragsbestätigung, Lieferschein und Rechnung aus dem Angebot über. null = wie die Anschrift des Kunden",
+    ),
   taxTreatment: quoteFields.taxTreatment.removeDefault().describe("Umsatzsteuer des Angebots, Vorgabe aus den Firmendaten"),
   exemptionReason: quoteFields.exemptionReason.removeDefault(),
   // Die Beschreibung hängt an der Vorgabe; removeDefault gibt das Schema darunter zurück
@@ -120,6 +125,7 @@ export const quoteSchema = z
     buyerOrderReference: invoiceFields.buyerOrderReference,
     sellerOrderReference: invoiceFields.sellerOrderReference,
     despatchAdviceReference: invoiceFields.despatchAdviceReference,
+    deliveryAddress: invoiceFields.deliveryAddress,
     language: invoiceFields.language,
     taxTreatment: invoiceFields.taxTreatment,
     exemptionReason: invoiceFields.exemptionReason,

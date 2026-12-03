@@ -4,6 +4,7 @@ import { useId } from "react";
 import { FORMAT_LABEL, FORMATS } from "../lib/invoice.ts";
 import type { DraftInput } from "../server/modules/rechnungen/index.ts";
 import { Field } from "./Field.tsx";
+import { DeliveryAddressFields } from "./DeliveryAddressFields.tsx";
 import { OrderReferenceFields } from "./OrderReferenceFields.tsx";
 import { InvoiceCustomerFields, InvoiceDatePaymentFields, InvoiceTaxFields } from "./InvoiceEditorFields.tsx";
 import { ForeignCurrencyHint, FORMAT_HINT, ServiceHint, serviceHintIds, serviceHintState } from "./InvoiceEditorHinweise.tsx";
@@ -17,6 +18,7 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
     contact,
     contacts,
     currencyCode,
+    delivery,
     editable,
     error,
     format,
@@ -28,6 +30,7 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
     serviceTo,
     setFormat,
     setLanguage,
+    setDelivery,
     setReferences,
     setServiceFrom,
     setServiceTo,
@@ -61,6 +64,7 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
         </Field>
         <ServiceHint state={serviceHint} />
         <OrderReferenceFields value={references} onChange={touch(setReferences)} disabled={!editable} />
+        <DeliveryAddressFields value={delivery} onChange={touch(setDelivery)} customerLand={contact?.land} error={error} disabled={!editable} />
         <Field label="Sprache" hint="Texte im PDF und in der E-Mail; die E-Rechnung selbst bleibt maschinenlesbar wie gehabt." style={{ gridColumn: "1 / -1" }}>
           {(control) => (
             <select {...control} value={language} onChange={(e) => touch(setLanguage)(e.target.value as "de" | "en")} disabled={!editable}>

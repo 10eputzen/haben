@@ -112,6 +112,8 @@ Die Antwort enthält `paymentMethod` und `sepaMandateId`. Festschreiben und Vers
 
 Ein Rechnungsentwurf nimmt `buyerOrderReference` (Bestellnummer des Kunden, BT-13), `sellerOrderReference` (eigene Auftragsnummer, BT-14) und `despatchAdviceReference` (Lieferscheinnummer, BT-16) an, je bis 100 Zeichen, leer = keine. Sie stehen im PDF und in der E-Rechnung an ihrem eigenen Feld ([Rechnungen](rechnungen.md#bestellnummer-auftrag-und-lieferschein)). `PATCH` ohne diese Felder behält sie. Die externe Referenz (unten) bleibt davon getrennt; soll die Bestellnummer der Plattform auf der Rechnung stehen, schick sie zusätzlich als `sellerOrderReference` oder `buyerOrderReference`.
 
+`deliveryAddress` setzt an Rechnungs- und Angebotsentwürfen eine abweichende [Lieferanschrift](rechnungen.md#lieferanschrift): `name` (Empfänger), `adresszusatz` (optional), `strasse`, `plz`, `ort` und `land` (ISO 3166-1, etwa `DE`). Eine deutsche PLZ hat fünf Ziffern; sonst antwortet die API mit `400` und nennt das Feld, etwa `deliveryAddress.plz`. `null` entfernt sie, `PATCH` ohne das Feld behält sie. Die Antwort nennt sie mit leerem `adresszusatz`, wenn keiner eingetragen ist, ohne abweichende Lieferanschrift `null`.
+
 `propertyRetention: true` ergänzt den festen [Aufbewahrungshinweis für private Grundstücksleistungen](rechnungen.md#aufbewahrungshinweis-bei-grundstücksleistungen) im PDF und in BT-22 der E-Rechnung. Beim Anlegen ist die Vorgabe `false`; ein `PATCH` ohne Feld behält die Auswahl, `false` schaltet sie aus. Die Antwort liefert den gespeicherten Wahrheitswert. Festgeschriebene Rechnungen bleiben unveränderlich.
 
 ## Umsatzsteuer und Gesamtumsatz
@@ -313,6 +315,7 @@ Mit `externalSource` (z. B. `desk`) und `externalId` (stabile Vorgangs-ID) legst
 
 - `choices`: die gewählten optionalen und alternativen Positionen, als Nummern der Positionen im Angebot; ohne sie gilt die in Haben gespeicherte Auswahl.
 - `lines`: Zusatzzeilen nach den Positionen des Angebots, aufgebaut wie bei der Rechnung, etwa Seriennummern mit `"unitPrice": 0` und `"hidePrice": true`. Ein Gesamtrabatt des Angebots gilt auch für sie.
+- `deliveryAddress`: die [Lieferanschrift](rechnungen.md#lieferanschrift) dieser Rechnung, aufgebaut wie bei Rechnungsentwürfen. Fehlt das Feld, gilt die des Angebots; `null` heißt wie Rechnungsanschrift. Der Lieferschein zur festgeschriebenen Rechnung zeigt sie.
 - `externalSource` und `externalId`: wie bei `POST /rechnungen`. Gibt es die Referenz schon, kommt diese Rechnung mit `200` unverändert zurück.
 
 Ist das Angebot Entwurf, abgelehnt oder schon abgerechnet, oder hat es festgeschriebene Abschlagsrechnungen, antwortet Haben mit `409`; die Schlussrechnung legst du dann in Haben an. Mit `422` lehnt Haben eine Auswahl ab, die nicht zu den Positionen passt, und Zusatzzeilen, mit denen die Rechnung mehr als 200 Positionen hätte oder der Gesamtrabatt des Angebots über der Summe läge. Den Entwurf änderst du in Haben. Festgeschrieben und versendet wird er wie jeder Entwurf aus der API: in Haben, ein bereits bezahlter mit externer Referenz auch über [Festschreiben und versenden](#festschreiben-und-versenden).

@@ -22,6 +22,7 @@ import {
   type UnitLabel,
   usesCustomerNumber,
 } from "@haben/core";
+import { deliveryErrors } from "./DeliveryAddressFields.tsx";
 import { formatDate } from "../lib/format.ts";
 import { parseLine, positionenFehler } from "../lib/editor-lines.ts";
 import { invoiceTitle } from "../lib/invoice.ts";
@@ -192,7 +193,7 @@ export function editorFieldErrors(
   { validUntilOk, termValid }: ReturnType<typeof editorNumber>,
   payment: ReturnType<typeof editorPayment>,
 ): Record<string, string | null> {
-  const { advanceType, contactId, issueDate, kind, lines, paidOn, paidVia, quote, serviceFrom, taxTreatment, variant } = state;
+  const { advanceType, contactId, delivery, issueDate, kind, lines, paidOn, paidVia, quote, serviceFrom, taxTreatment, variant } = state;
   const { alreadyPaid, skontoIssue, discountIssue, kindIssue, planIssue, taxIssues, taxNote } = payment;
   return {
     ...positionenFehler(lines),
@@ -214,5 +215,6 @@ export function editorFieldErrors(
     plan: planIssue ? "Zahlungsplan" : null,
     tax: taxIssues[0] ?? null,
     exemption: taxTreatment === "steuerfrei" && !taxNote.trim() ? "Trag die Befreiungsvorschrift ein, etwa § 4 Nr. 14 UStG." : null,
+    ...deliveryErrors(delivery),
   };
 }

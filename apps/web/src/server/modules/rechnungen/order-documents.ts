@@ -1,11 +1,12 @@
 import { UserError } from "../../errors.ts";
-import { buildConfirmationPdf, buildDeliveryNotePdf, type Buyer, type OrderReferences, type Seller } from "@haben/dokumente";
+import { buildConfirmationPdf, buildDeliveryNotePdf, type Buyer, type DeliveryAddress, type OrderReferences, type Seller } from "@haben/dokumente";
 import type { UnitLabel } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadCompany, loadLetterhead, standardTexte, withCustomLayout } from "../stammdaten/index.ts";
 import { withCurrentBuyer, withCurrentSeller } from "./invoice-document.ts";
 import { quoteChoices } from "./quote-choices.ts";
+import { documentDeliveryAddress } from "./delivery-address.ts";
 import { documentReferences, type ReferenceColumns } from "./order-references.ts";
 import { orderLines, quoteDocumentFor } from "./quotes.ts";
 import { today } from "../../today.ts";
@@ -74,6 +75,8 @@ interface DeliverySource {
   lines: { description: string; detail: string; itemNumber: string; quantity: number; unit: string; heading: string; subtotalAfter: boolean }[];
   /** Bestellnummer des Kunden und eigene Auftragsnummer; die Lieferscheinnummer nennt der Lieferschein nicht noch einmal */
   references: OrderReferences;
+  /** Abweichende Lieferanschrift des Belegs (#913); null = die des Kunden */
+  deliveryAddress: DeliveryAddress | null;
 }
 
 async function deliverySource(source: "angebot" | "rechnung", id: string): Promise<DeliverySource> {
@@ -93,6 +96,7 @@ async function deliverySource(source: "angebot" | "rechnung", id: string): Promi
       groupedNumbering: quote.groupedNumbering,
       lines: orderLines(lines, choices),
       references: orderReferencesOf(quote),
+      deliveryAddress: quote.deliveryAddress,
     };
   }
   const [invoice] = await db.select().from(schema.invoices).where(eq(schema.invoices.id, id));
@@ -114,6 +118,7 @@ async function deliverySource(source: "angebot" | "rechnung", id: string): Promi
     // Abzüge einer Schlussrechnung sind keine Lieferung
     lines: lines.filter((l) => !l.deductionOf),
     references: orderReferencesOf(invoice),
+    deliveryAddress: invoice.deliveryAddress,
   };
 }
 
@@ -140,6 +145,7 @@ export async function deliveryNotePdf(source: "angebot" | "rechnung", id: string
       language: base.language,
       ...(base.groupedNumbering ? { groupedNumbering: true } : {}),
       references: base.references,
+      ...documentDeliveryAddress(base),
       ...(fuss ? { note: fuss } : {}),
       lines: base.lines.map((l, i) => ({
         position: i + 1,

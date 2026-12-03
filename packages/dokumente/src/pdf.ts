@@ -25,7 +25,7 @@ import {
   type LegalInfo,
 } from "@haben/core";
 import type { InvoiceDocument, InvoiceDocumentLine, Letterhead, Logo } from "./types.ts";
-import { addressLines, recipientLines, senderLine } from "./anschrift.ts";
+import { addressLines, deliveryAddressData, recipientLines, senderLine } from "./anschrift.ts";
 
 const TEMPLATE = join(PACKAGE_DIR, "templates", "rechnung.typ");
 const DUNNING_TEMPLATE = join(PACKAGE_DIR, "templates", "mahnung.typ");
@@ -80,7 +80,18 @@ export function itemNumberColumn(lines: Pick<InvoiceDocumentLine, "itemNumber">[
 export function documentPdfData<L extends InvoiceDocumentLine>(
   doc: Pick<
     InvoiceDocument,
-    "seller" | "buyer" | "totals" | "taxTreatment" | "exemptionReason" | "intro" | "note" | "priceMode" | "discount" | "options" | "groupedNumbering"
+    | "seller"
+    | "buyer"
+    | "deliveryAddress"
+    | "totals"
+    | "taxTreatment"
+    | "exemptionReason"
+    | "intro"
+    | "note"
+    | "priceMode"
+    | "discount"
+    | "options"
+    | "groupedNumbering"
   > & {
     lines: L[];
   },
@@ -108,6 +119,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
     labels: templateLabels(t, gross),
     senderLine: senderLine(seller),
     recipient: recipientLines(buyer, t),
+    deliveryAddress: deliveryAddressData(doc.deliveryAddress, t).deliveryAddress,
     ...itemNumberColumn(doc.lines, doc.options),
     lines: sheetLines(doc.lines, t, { gross, treatment, counts, grouped: doc.groupedNumbering }),
     totalRows: [...documentDiscountRows(doc, gross, t), ...(gross ? [] : [{ label: t.totalNet, value: t.money(doc.totals.net) }, ...taxRows])],
@@ -140,6 +152,7 @@ export function pdfData(doc: InvoiceDocument) {
   if (showsCustomerNumber(doc)) meta.push({ label: t.customerNumber, value: buyer.kundennummer! });
   if (buyer.unsereLieferantennummer) meta.push({ label: t.supplierNumber, value: buyer.unsereLieferantennummer });
   meta.push(...referenceMeta(doc.references, t));
+  meta.push(...deliveryAddressData(doc.deliveryAddress, t).meta);
   if (buyer.leitwegId) meta.push({ label: t.leitwegId, value: buyer.leitwegId, group: "referenz" });
   // Bei Reverse Charge ist die USt-IdNr. des Kunden Pflichtangabe (§ 14a Abs. 1 UStG)
   if (buyer.ustId) meta.push({ label: t.buyerVatId, value: buyer.ustId });

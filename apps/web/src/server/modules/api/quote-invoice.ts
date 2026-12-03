@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { externalReferenceSchema, findInvoiceByReference, getQuote, QuoteError, quoteToInvoice } from "../rechnungen/index.ts";
+import { draftSchema, externalReferenceSchema, findInvoiceByReference, getQuote, QuoteError, quoteToInvoice } from "../rechnungen/index.ts";
 import { isUniqueViolation } from "../../errors.ts";
 import { fail, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { invoiceBody } from "./invoices.ts";
@@ -23,6 +23,12 @@ const quoteInvoiceCreateSchema = z
       .max(200)
       .optional()
       .describe("Zusatzzeilen nach den Positionen des Angebots, etwa Seriennummern mit hidePrice; ein Gesamtrabatt des Angebots gilt auch für sie"),
+    deliveryAddress: draftSchema.shape.deliveryAddress
+      .removeDefault()
+      .optional()
+      .describe(
+        "Lieferanschrift dieser Rechnung wie bei Rechnungsentwürfen (name, adresszusatz, strasse, plz, ort, land); fehlt = die des Angebots, null = wie Rechnungsanschrift",
+      ),
     externalSource: externalReferenceSchema.shape.externalSource.optional().describe("Quellsystem; nur zusammen mit externalId"),
     externalId: externalReferenceSchema.shape.externalId
       .optional()
@@ -43,14 +49,19 @@ async function respondWith(id: string, request: ApiRequest, status: number): Pro
 async function createInvoiceFromQuoteHandler(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(quoteInvoiceCreateSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
-  const { choices, lines, externalSource, externalId } = parsed.data;
+  const { choices, lines, deliveryAddress, externalSource, externalId } = parsed.data;
   const reference = externalSource !== undefined && externalId !== undefined ? { externalSource, externalId } : undefined;
   const existing = reference && (await findInvoiceByReference(reference));
   if (existing) return respondWith(existing.id, request, 200);
   if (!(await getQuote(request.params.id!))) return notFound("Angebot nicht gefunden.");
   try {
     const extraLines = lines?.map((line) => ({ ...line, discount: null }));
-    const invoice = await quoteToInvoice(request.actor, request.params.id!, request.today, null, { choices: choices ?? null, extraLines, reference });
+    const invoice = await quoteToInvoice(request.actor, request.params.id!, request.today, null, {
+      choices: choices ?? null,
+      extraLines,
+      reference,
+      deliveryAddress,
+    });
     return respondWith(invoice.id, request, 201);
   } catch (error) {
     // Gleichzeitig mit derselben Referenz: Die andere Anfrage hat den Entwurf angelegt, entweder am eindeutigen Index

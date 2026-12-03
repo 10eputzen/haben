@@ -15,6 +15,7 @@ import { z } from "zod";
 import { today } from "../../today.ts";
 import { invoiceDraftLineSchema } from "./draft-line.ts";
 import { referenceFieldsSchema } from "./order-references.ts";
+import { deliveryAddressField } from "./delivery-address.ts";
 import { draftSkontoSchema } from "./skonto.ts";
 import { outgoingTaxDetailsSchema } from "./tax-details.ts";
 
@@ -40,6 +41,8 @@ export const draftSchema = z
     groupedNumbering: z.boolean().default(false),
     /** Bestellnummer des Kunden, eigene Auftragsnummer und Lieferschein (BT-13, BT-14, BT-16); leer = keine */
     ...referenceFieldsSchema,
+    /** Abweichende Lieferanschrift (#913); null = wie die Anschrift des Kunden */
+    ...deliveryAddressField,
     taxTreatment: z.enum(TAX_TREATMENT_KEYS).default("regulaer"),
     exemptionReason: z.string().trim().max(300).default(""),
     taxDetails: outgoingTaxDetailsSchema,

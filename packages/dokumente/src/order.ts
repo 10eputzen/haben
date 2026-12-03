@@ -1,10 +1,10 @@
 import { texts, type Language } from "./i18n.ts";
-import { recipientLines, senderLine } from "./anschrift.ts";
+import { deliveryAddressData, recipientLines, senderLine } from "./anschrift.ts";
 import { belegText, footerData, itemNumberColumn, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, templateLabels } from "./pdf.ts";
 import { headingField, lineNumbers } from "./positionen.ts";
 import { quoteDetails, quotePdfData, type QuoteDocument } from "./quote.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
-import type { Buyer, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
+import type { Buyer, DeliveryAddress, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
 
 /**
  * Auftragsbestätigung und Lieferschein: Begleitdokumente ohne Buchung und ohne E-Rechnung,
@@ -49,6 +49,8 @@ export interface DeliveryNoteDocument extends Letterhead {
   language?: Language;
   /** Bestellnummer des Kunden und eigene Auftragsnummer aus Rechnung bzw. Angebot */
   references?: OrderReferences;
+  /** Abweichende Lieferanschrift aus Rechnung bzw. Angebot (#913); fehlt = die des Käufers */
+  deliveryAddress?: DeliveryAddress;
 }
 
 /** Lieferschein: Positionen mit Menge, ohne Preise, mit Feld für die Empfangsbestätigung */
@@ -66,6 +68,8 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
   ];
   if (showsCustomerNumber(doc)) meta.push({ label: t.customerNumber, value: buyer.kundennummer! });
   meta.push(...referenceMeta(doc.references, t));
+  const delivery = deliveryAddressData(doc.deliveryAddress, t);
+  meta.push(...delivery.meta);
   return {
     docTitle: `${t.deliveryNote} ${doc.reference.number}`,
     author: seller.name,
@@ -74,6 +78,7 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
     reference: null,
     senderLine: senderLine(seller),
     recipient: recipientLines(buyer, t),
+    deliveryAddress: delivery.deliveryAddress,
     meta,
     noPrices: true,
     ...itemNumberColumn(doc.lines, doc.options),

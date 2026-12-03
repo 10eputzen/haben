@@ -16,6 +16,7 @@ import { loadBankverbindung, type Company, type Contact } from "../stammdaten/in
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 import { paidPaymentOf } from "./lastschrift.ts";
 import { documentReferences } from "./order-references.ts";
+import { documentDeliveryAddress } from "./delivery-address.ts";
 
 /* Beleg einer Rechnung für PDF und XML: Titel, Verkäufer, Käufer samt Kundennummer, Positionen und Rabatte */
 
@@ -192,6 +193,7 @@ export function documentFor(
     ...(invoice.propertyRetention ? { propertyRetention: true } : {}),
     ...(invoice.groupedNumbering ? { groupedNumbering: true } : {}),
     ...documentReferences(invoice),
+    ...documentDeliveryAddress(invoice),
     ...(invoice.taxTreatment !== "regulaer" ? { taxTreatment: invoice.taxTreatment } : {}),
     ...(invoice.taxDetails?.foreignPlace ? { foreignPlace: invoice.taxDetails.foreignPlace } : {}),
     ...(invoice.exemptionReason ? { exemptionReason: invoice.exemptionReason } : {}),

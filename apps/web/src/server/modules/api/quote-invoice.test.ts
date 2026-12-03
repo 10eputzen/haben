@@ -230,4 +230,32 @@ describe.skipIf(!testDatabaseUrl)("REST-API POST /angebote/{id}/rechnung (Postgr
     expect((await response.json()).error.message).toContain("Schlussrechnung");
     expect((await rechnungen.getQuote(quote.id))!.quote).toMatchObject({ invoiceId: null });
   });
+
+  it("nimmt die Lieferanschrift des Angebots, ersetzt sie mit deliveryAddress oder entfernt sie mit null (#913)", async () => {
+    const lager = { name: "Händler GmbH, Lager", adresszusatz: "", strasse: "Lagerweg 7", plz: "80331", ort: "München", land: "DE" };
+    const endkunde = { name: "Praxis Dr. Beispiel", adresszusatz: "z. Hd. Frau Muster", strasse: "Hauptstraße 1", plz: "93047", ort: "Regensburg", land: "DE" };
+    const mitLager = async () => {
+      const created = await rechnungen.createQuoteDraft(actor, {
+        contactId,
+        issueDate: "2026-10-01",
+        validUntil: "2099-12-31",
+        serviceFrom: null,
+        serviceTo: null,
+        note: "",
+        deliveryAddress: lager,
+        lines: [line()],
+      });
+      return rechnungen.finalizeQuote(actor, created.id);
+    };
+    const ohne = await call(entwuerfe, `/angebote/${(await mitLager()).id}/rechnung`, {});
+    expect((await ohne.json()).deliveryAddress).toEqual(lager);
+    const ersetzt = await call(entwuerfe, `/angebote/${(await mitLager()).id}/rechnung`, { deliveryAddress: endkunde });
+    expect(ersetzt.status).toBe(201);
+    expect((await ersetzt.json()).deliveryAddress).toEqual(endkunde);
+    const entfernt = await call(entwuerfe, `/angebote/${(await mitLager()).id}/rechnung`, { deliveryAddress: null });
+    expect((await entfernt.json()).deliveryAddress).toBeNull();
+    const plz = await call(entwuerfe, `/angebote/${(await mitLager()).id}/rechnung`, { deliveryAddress: { ...endkunde, plz: "9304" } });
+    expect(plz.status).toBe(400);
+    expect((await plz.json()).error.issues).toContainEqual(expect.objectContaining({ path: "deliveryAddress.plz" }));
+  });
 });

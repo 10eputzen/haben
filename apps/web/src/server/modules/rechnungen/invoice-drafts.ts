@@ -36,6 +36,7 @@ import type { Invoice, InvoiceLine } from "./invoices.ts";
 import { draftMandateProblem, paymentColumns } from "./lastschrift.ts";
 import { customerChangeProblem } from "./leistungen-kunde.ts";
 import { lineLayout } from "./draft-line.ts";
+import { deliveryAddressColumn } from "./delivery-address.ts";
 import { referenceColumns } from "./order-references.ts";
 import { assertQuotesLocked, checkQuote, lockQuotes, quotesTouching, syncQuoteBilling } from "./quote-billing.ts";
 import { defaultSkonto } from "./skonto.ts";
@@ -138,6 +139,7 @@ function draftValues(
     propertyRetention: input.propertyRetention ?? false,
     groupedNumbering: input.groupedNumbering ?? false,
     ...referenceColumns(input),
+    deliveryAddress: deliveryAddressColumn(input.deliveryAddress),
     ...outgoingTaxColumns(input),
     priceMode,
     language: input.language ?? "de",
@@ -318,6 +320,7 @@ export async function newDraftDefaults(today: string) {
     note: standard.fuss,
     propertyRetention: false,
     groupedNumbering: false,
+    deliveryAddress: null,
     taxTreatment: (company.kleinunternehmer ? "kleinunternehmer" : "regulaer") as TaxTreatment,
     exemptionReason: "",
     priceMode: "netto" as PriceMode,

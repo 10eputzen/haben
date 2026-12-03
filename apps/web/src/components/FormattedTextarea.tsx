@@ -167,6 +167,9 @@ export function FormattedTextarea({
         onSelect={syncAnchor}
         onScroll={syncAnchor}
         onFocus={(event) => {
+          // Chrome rollt beim Fokus nur bis zur Schreibmarke; das ganze Feld soll über Aktionsleiste und unter dem Kopf
+          // stehen (scroll-padding an html), sonst bleibt sein unterer Teil verdeckt (kopfzeile.spec.ts)
+          event.currentTarget.scrollIntoView({ block: "nearest" });
           syncAnchor();
           onFocus?.(event);
         }}

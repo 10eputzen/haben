@@ -208,4 +208,11 @@ describe.skipIf(!testDatabaseUrl)("Vorschau aus dem Formular (Postgres)", () => 
   it("nimmt unfertige Datumsfelder an", async () => {
     await expect(preview.documentPreview(input({ dueDate: "" }))).resolves.toMatchObject({ pages: 1 });
   });
+
+  it("zeigt die abweichende Lieferanschrift in der Vorschau der Rechnung, eine unfertige noch nicht (#913)", async () => {
+    const lager = { name: "Lager Süd", adresszusatz: "Tor 3", strasse: "Lagerweg 7", plz: "80331", ort: "München", land: "DE" };
+    expect(text((await preview.documentPreview(input({ deliveryAddress: lager }))).text)).toContain("Lagerweg 7");
+    const unfertig = text((await preview.documentPreview(input({ deliveryAddress: { ...lager, ort: "" } }))).text);
+    expect(unfertig).not.toContain("Lagerweg 7");
+  });
 });

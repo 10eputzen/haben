@@ -96,6 +96,7 @@ function draftInitial(data: Detail, invoice: Detail["invoice"]): InvoiceEditorPr
     buyerOrderReference: invoice.buyerOrderReference,
     sellerOrderReference: invoice.sellerOrderReference,
     despatchAdviceReference: invoice.despatchAdviceReference,
+    deliveryAddress: invoice.deliveryAddress,
     taxTreatment: invoice.taxTreatment,
     taxDetails: invoice.taxDetails,
     exemptionReason: invoice.exemptionReason,

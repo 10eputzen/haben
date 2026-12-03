@@ -12,7 +12,8 @@ import { texts, type Language, type Texts } from "./i18n.ts";
 import { asDraft, documentPdfData, draftFilename, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, type DraftPdf } from "./pdf.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
 import { headingField } from "./positionen.ts";
-import type { Buyer, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
+import { deliveryAddressData } from "./anschrift.ts";
+import type { Buyer, DeliveryAddress, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
 
 /** Position im Angebot; optionale und alternative zählen nicht zur Summe (help.lexware.de, Artikel 547989) */
 export interface QuoteDocumentLine extends InvoiceDocumentLine {
@@ -48,6 +49,8 @@ export interface QuoteDocument extends Letterhead {
   language?: Language;
   /** Bestellnummer des Kunden, eigene Auftragsnummer und Lieferschein; gehen in die Rechnung aus dem Angebot über */
   references?: OrderReferences;
+  /** Abweichende Lieferanschrift (#913); fehlt = die des Käufers. Geht in die Rechnung aus dem Angebot über */
+  deliveryAddress?: DeliveryAddress;
   /** Positionen gegliedert nummeriert (#2259); fehlt = durchgehend */
   groupedNumbering?: boolean;
 }
@@ -62,6 +65,7 @@ export function quoteDetails(doc: QuoteDocument, t: Texts): MetaZeile[] {
   }
   if (showsCustomerNumber(doc)) meta.push({ label: t.customerNumber, value: doc.buyer.kundennummer! });
   meta.push(...referenceMeta(doc.references, t));
+  meta.push(...deliveryAddressData(doc.deliveryAddress, t).meta);
   return meta;
 }
 

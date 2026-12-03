@@ -1,4 +1,5 @@
 import { INVOICE_PAYMENT_METHODS, PRICE_MODES, TAX_TREATMENT_KEYS, inBasisPoints, inCents, inMillis } from "@haben/core";
+import type { DeliveryAddress } from "@haben/dokumente";
 import { z } from "zod";
 import { draftSchema, externalReferenceSchema } from "../rechnungen/index.ts";
 import { contactSchema as contactInputSchema } from "../stammdaten/index.ts";
@@ -199,6 +200,11 @@ const draftApiFields = {
   buyerOrderReference: draftFields.buyerOrderReference.describe("Bestellnummer des Kunden, in der E-Rechnung BT-13; leer = keine"),
   sellerOrderReference: draftFields.sellerOrderReference.describe("Eigene Auftragsnummer, in der E-Rechnung BT-14; leer = keine"),
   despatchAdviceReference: draftFields.despatchAdviceReference.describe("Lieferscheinnummer, in der E-Rechnung BT-16; leer = keine"),
+  deliveryAddress: draftFields.deliveryAddress
+    .removeDefault()
+    .describe(
+      "Abweichende Lieferanschrift: Empfänger (name), adresszusatz, strasse, plz, ort und land (ISO 3166-1, z. B. DE); im PDF im Kopfblock, in der E-Rechnung BT-70 und BG-15. null = wie die Anschrift des Kunden",
+    ),
   taxTreatment: draftFields.taxTreatment,
   exemptionReason: draftFields.exemptionReason,
   taxDetails: draftFields.taxDetails,
@@ -246,6 +252,17 @@ const lineSchema = z.object({
   subtotalAfter: z.boolean().describe("Zwischensumme nach der Position im PDF"),
   hidePrice: z.boolean().describe("Preis ausgeblendet; im XML in einer Pauschale mit den Positionen ohne Preis bis zur Überschrift oder Zwischensumme"),
 });
+
+/** Abweichende Lieferanschrift (#913) in den Antworten von Rechnung und Angebot */
+export const deliveryAddressOut = z
+  .object({ name: z.string(), adresszusatz: z.string(), strasse: z.string(), plz: z.string(), ort: z.string(), land: z.string() })
+  .nullable()
+  .describe("Abweichende Lieferanschrift (BT-70, BG-15); null = wie die Anschrift des Kunden");
+
+/** Gespeicherte Lieferanschrift für die Antwort; ein fehlender Adresszusatz ist leer */
+export function deliveryAddressOf(row: { deliveryAddress: DeliveryAddress | null }): z.output<typeof deliveryAddressOut> {
+  return row.deliveryAddress ? { adresszusatz: "", ...row.deliveryAddress } : null;
+}
 
 const LIST_STATUS = ["entwurf", "offen", "teilbezahlt", "bezahlt", "ausgebucht", "ueberfaellig", "storniert", "storno", "korrektur"] as const;
 
@@ -296,6 +313,7 @@ export const invoiceSchema = z
     buyerOrderReference: z.string().describe("Bestellnummer des Kunden (BT-13); leer = keine"),
     sellerOrderReference: z.string().describe("Eigene Auftragsnummer (BT-14); leer = keine"),
     despatchAdviceReference: z.string().describe("Lieferscheinnummer (BT-16); leer = keine"),
+    deliveryAddress: deliveryAddressOut,
     language: z.enum(["de", "en"]),
     taxTreatment: z.enum(TAX_TREATMENT_KEYS),
     exemptionReason: z.string(),
