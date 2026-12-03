@@ -2,7 +2,11 @@ import type { z } from "zod";
 import { parseContentDispositionFilename } from "../dateiname.ts";
 import { backoff, parseRetryAfter, RETRY_STATUSES } from "../retry.ts";
 import {
+  type MocoActivity,
   type MocoCompany,
+  type MocoProject,
+  mocoActivitySchema,
+  mocoProjectSchema,
   type MocoFile,
   type MocoInvoice,
   type MocoInvoicePayment,
@@ -67,8 +71,21 @@ export interface MocoClient {
   invoices(): AsyncGenerator<MocoInvoice>;
   invoicePayments(): AsyncGenerator<MocoInvoicePayment>;
   offers(): AsyncGenerator<MocoOffer>;
+  /** Abrechenbare Zeiten, die MOCO noch nicht abgerechnet hat */
+  openActivities(): AsyncGenerator<MocoActivity>;
+  /** Nur die genannten Projekte (globaler Filter ids), auch archivierte */
+  projects(ids: readonly string[]): AsyncGenerator<MocoProject>;
   invoicePdf(id: string): Promise<MocoFile>;
   offerPdf(id: string): Promise<MocoFile>;
+}
+
+async function pdfFile(res: Response): Promise<MocoFile> {
+  const disposition = res.headers.get("content-disposition");
+  return {
+    bytes: new Uint8Array(await res.arrayBuffer()),
+    mimeType: (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase() || "application/pdf",
+    filename: disposition ? parseContentDispositionFilename(disposition) : null,
+  };
 }
 
 /** Subdomain aus der Eingabe: „firma“, „firma.mocoapp.com“ oder die ganze Adresse */
@@ -166,15 +183,7 @@ export function createMocoClient(options: MocoClientOptions): MocoClient {
     if (next) throw new MocoApiError(`Zu viele Seiten bei ${path}, Abbruch`, 0, path);
   }
 
-  async function pdf(path: string): Promise<MocoFile> {
-    const res = await request(path, "application/pdf");
-    const disposition = res.headers.get("content-disposition");
-    return {
-      bytes: new Uint8Array(await res.arrayBuffer()),
-      mimeType: (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase() || "application/pdf",
-      filename: disposition ? parseContentDispositionFilename(disposition) : null,
-    };
-  }
+  const pdf = async (path: string) => pdfFile(await request(path, "application/pdf"));
 
   return {
     async session() {
@@ -188,6 +197,8 @@ export function createMocoClient(options: MocoClientOptions): MocoClient {
     invoices: () => pages("/invoices", mocoInvoiceSchema),
     invoicePayments: () => pages("/invoices/payments", mocoInvoicePaymentSchema),
     offers: () => pages("/offers", mocoOfferSchema),
+    openActivities: () => pages("/activities?billable=true&billed=false", mocoActivitySchema),
+    projects: (ids) => pages(`/projects?include_archived=true&ids=${ids.map(encodeURIComponent).join(",")}`, mocoProjectSchema),
     invoicePdf: (id) => pdf(`/invoices/${encodeURIComponent(id)}.pdf`),
     offerPdf: (id) => pdf(`/offers/${encodeURIComponent(id)}.pdf`),
   };
@@ -204,7 +215,8 @@ export function nextLink(header: string | null): string | null {
 
 function errorMessage(status: number, path: string, body: string): string {
   if (status === 401) return "MOCO lehnt den API-Schlüssel ab (401). Prüfe Schlüssel und Subdomain.";
-  if (status === 403) return `MOCO verweigert den Zugriff auf ${path} (403). Der Schlüssel braucht Leserechte für Rechnungen, Angebote und Kontakte.`;
+  if (status === 403)
+    return `MOCO verweigert den Zugriff auf ${path} (403). Der Schlüssel braucht Leserechte für Rechnungen, Angebote, Kontakte, Projekte und Zeiten.`;
   if (status === 404) return `MOCO kennt ${path} nicht (404). Prüfe die Subdomain.`;
   const message = (() => {
     try {

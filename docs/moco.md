@@ -1,8 +1,8 @@
 ---
 title: "Umzug aus MOCO mit Abgleich je Jahr"
 description: >-
-  Von MOCO zu Haben wechseln: Rechnungen samt Stornos und Zahlungen, Angebote, Firmen und Ansprechpartner über die API
-  übernehmen, unveränderlich archivieren und kündigen.
+  Von MOCO zu Haben wechseln: Rechnungen samt Stornos und Zahlungen, Angebote, Firmen und Ansprechpartner und offene
+  Zeiten über die API übernehmen, unveränderlich archivieren und kündigen.
 ---
 
 # Umzug aus MOCO
@@ -19,7 +19,7 @@ Für eine GmbH oder UG gilt dasselbe wie beim [Umzug aus Lexoffice](lexoffice.md
 ## Voraussetzungen
 
 - Die **Subdomain** deines Kontos, etwa `firma` für `firma.mocoapp.com`.
-- Einen **API-Schlüssel**: deinen eigenen aus dem Profil unter „Integrationen“ oder einen Konto-Schlüssel mit Leserechten unter Einstellungen › Erweiterungen › API & Webhooks. Er muss Rechnungen, Angebote und Kontakte lesen dürfen.
+- Einen **API-Schlüssel**: deinen eigenen aus dem Profil unter „Integrationen“ oder einen Konto-Schlüssel mit Leserechten unter Einstellungen › Erweiterungen › API & Webhooks. Er muss Rechnungen, Angebote, Kontakte und für die [offenen Zeiten](#offene-zeiten) auch Projekte und Zeiten lesen dürfen.
 - Firmendaten, Kontenrahmen und Versteuerungsart (Ist oder Soll) sind in Haben eingerichtet ([Einrichtung](einrichtung.md)).
 - Der Server braucht Zugriff auf `https://<subdomain>.mocoapp.com`.
 
@@ -79,9 +79,18 @@ Offene Posten, Exporte ablegen und Abgleich je Jahr funktionieren wie beim [Umzu
 - Einen Export für die Betriebsprüfung (GoBD, IDEA-Format) hat MOCO nicht; die Prüfung „IDEA-Export archiviert“ bleibt deshalb offen, solange ihn nicht deine Steuerberatung liefert.
 - Im Jahresexport stehen die Rechnungen aus MOCO unter `lexoffice/`, die Angebote unter `moco/auftraege/`; die Spalte „Quelle“ in `belege.csv` sagt, woher ein Beleg stammt.
 
+## Offene Zeiten
+
+Abrechenbare Zeiten aus MOCO, die noch auf keiner Rechnung stehen, kommen als [Zeiteinträge](leistungen.md) zum Kunden. Den Kasten **Offene Zeiten** gibt es, sobald der API-Schlüssel hinterlegt ist. **Vorschau holen** ruft Zeiten und Projekte ab und zeigt je Kunde Anzahl, Dauer und Summe netto, dazu was nicht geht; erst **Zeiteinträge übernehmen** legt sie an.
+
+- **Übernommen:** Arbeitstag, gearbeitete und abrechenbare Dauer, der Projektname als Text und der Stundensatz der Zeit. Steht dort 0, ist in MOCO kein Satz hinterlegt, und es gilt der des Kunden in Haben; Zeiten, die nichts kosten sollen, sind in MOCO nicht abrechenbar. Mitarbeiter kennt Haben nicht: Name, Leistung und Beschreibung stehen zusammen in der Tätigkeit, etwa „Anna Muster: Konzept – Startseite“. Danach lässt sich die Liste filtern. Unterschiedliche Sätze je Mitarbeiter werden beim Abrechnen eigene Positionen.
+- **Nicht übernommen:** Zeiten, die nicht abrechenbar sind oder die MOCO schon abgerechnet hat; abgerechnete stecken in den Rechnungen im Archiv. Zeiten aus archivierten Projekten bleiben ebenfalls draußen, weil ein archiviertes Projekt in MOCO abgeschlossen ist; die Vorschau nennt nur ihre Anzahl. Willst du sie doch abrechnen, hol das Projekt in MOCO aus dem Archiv. Außerdem Zeiten mit laufendem Timer, ohne abrechenbare Dauer, mit mehr als 24 Stunden, aus Festpreisprojekten (MOCO rechnet sie über das Budget ab), aus Projekten in anderer Währung, aus Projekten, die MOCO nicht liefert, und solche, deren Kunde in Haben fehlt (zuerst „Alles abrufen“), archiviert oder kein Kunde ist. Die Vorschau nennt sie je Zeit.
+- Ein erneutes Übernehmen aktualisiert offene Einträge über die Kennung der Zeit, statt sie zu verdoppeln. Was in Haben schon abgerechnet ist, bleibt, wie es ist. Rechne übernommene Zeiten danach nur noch in Haben ab, nicht mehr in MOCO, damit keine Zeit zweimal auf eine Rechnung kommt.
+- Der Abruf läuft nicht, solange ein Abruf der Belege läuft; je 100 Zeiten oder Projekte eine Anfrage.
+
 ## Was nicht übernommen wird
 
-Projekte, Zeiten, Leads und Deals, Planung und Spesen. Nicht abgerechnete Zeiten trägst du bei Bedarf als [Zeiteinträge](leistungen.md) ein.
+Projekte, nicht abrechenbare Zeiten, Leads und Deals, Planung und Spesen.
 
 ## Andere API-Adresse
 
@@ -95,6 +104,7 @@ Haben spricht mit `https://<subdomain>.mocoapp.com/api/v1`. Die Umgebungsvariabl
 - [ ] Für jedes Geschäftsjahr: DATEV-Buchungsstapel, ELSTER-Protokolle und Kontoauszüge abgelegt, jeweils mit Jahr
 - [ ] Umsatz und Umsatzsteuer je Jahr mit MOCO verglichen, überzahlte Rechnungen geklärt
 - [ ] Offene Posten übernommen oder die Gründe geklärt
+- [ ] Offene Zeiten übernommen oder in MOCO abgerechnet
 - [ ] Nächste Rechnungsnummer in Haben gesetzt
 - [ ] Jahresexport für jedes übernommene Jahr heruntergeladen
 - [ ] Zugang zu MOCO in Haben entfernt (das löscht ihn nur in Haben, nicht in MOCO)
