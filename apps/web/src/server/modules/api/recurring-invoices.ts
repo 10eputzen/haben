@@ -1,9 +1,19 @@
 import { z } from "zod";
-import { createRecurring, deleteRecurring, patchPausedRecurring, RecurringConflict, recurringInputSchema, recurringPatchSchema } from "../rechnungen/index.ts";
+import { RECURRENCE_KEYS } from "@haben/core";
+import {
+  createRecurring,
+  deleteRecurring,
+  listRecurring,
+  patchPausedRecurring,
+  RecurringConflict,
+  recurringInputSchema,
+  recurringPatchSchema,
+  type RecurringInvoice,
+} from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import type { ApiRoute } from "./routes.ts";
-import { requestSchemas, responseSchemas } from "./schemas.ts";
+import { invoiceSchema, isoDate, page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
 const recurringCreateSchema = recurringInputSchema
   // Gegliederte Nummern (#2259) setzt nur die Oberfläche
@@ -24,6 +34,112 @@ const recurringCreatedSchema = z.object({ id: z.uuid(), active: z.literal(false)
 recurringPatchSchema.register(requestSchemas, { id: "RecurringInvoicePatch" });
 const recurringUpdatedSchema = recurringCreatedSchema.clone().register(responseSchemas, { id: "RecurringInvoiceUpdated" });
 const NOT_FOUND = "Vorlage nicht gefunden.";
+
+// ── Lesen (#2431) ─────────────────────────────────────────────────────────────
+
+const RECURRING_STATUS = ["aktiv", "pausiert", "beendet"] as const;
+type RecurringStatus = (typeof RECURRING_STATUS)[number];
+
+const recurringLineSchema = invoiceSchema.shape.lines.element.omit({ position: true, net: true });
+
+const recurringInvoiceSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    status: z
+      .enum(RECURRING_STATUS)
+      .describe("aktiv = erzeugt Rechnungen; pausiert = in Haben angehalten oder noch nicht aktiviert; beendet = Enddatum erreicht"),
+    contactId: z.uuid(),
+    customer: z.string().describe("Name des Kunden"),
+    recurrence: z.enum(RECURRENCE_KEYS).describe("Abstand als Dauer nach ISO 8601: P1W, P2W, P4W, P1M, P2M, P3M, P6M oder P1Y"),
+    nextDate: isoDate.describe("Nächster Termin; bei beendeten Vorlagen der Termin nach dem Enddatum"),
+    endDate: isoDate.nullable(),
+    lastRunAt: timestamp.nullable().describe("Letzte Ausführung; null = noch nie"),
+    lastError: z.string().nullable().describe("Fehler der letzten Ausführung; null = keiner"),
+    servicePeriod: recurringInputSchema.shape.servicePeriod,
+    mode: recurringInputSchema.shape.mode.describe("entwurf = Rechnung als Entwurf anlegen; festschreiben = gleich festschreiben"),
+    format: recurringInputSchema.shape.format,
+    paymentTermDays: z.number().int(),
+    paymentMethod: recurringInputSchema.shape.paymentMethod.removeDefault(),
+    intro: z.string(),
+    note: z.string(),
+    taxTreatment: invoiceSchema.shape.taxTreatment,
+    exemptionReason: z.string(),
+    priceMode: invoiceSchema.shape.priceMode,
+    lines: z.array(recurringLineSchema),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    url: z.url().describe("Seite der Vorlage in Haben, dort wird sie aktiviert und pausiert"),
+  })
+  .register(responseSchemas, { id: "RecurringInvoice" });
+const recurringListSchema = page(recurringInvoiceSchema).register(responseSchemas, { id: "RecurringInvoiceList" });
+
+const recurringQuerySchema = z.object({ contactId: z.uuid().optional(), status: z.enum(RECURRING_STATUS).optional(), ...pageQuery }).strict();
+
+/** Beendet heißt: der Lauf hat die Vorlage abgeschaltet, weil der nächste Termin hinter dem Enddatum liegt (runDueRecurring) */
+function recurringStatus(recurring: RecurringInvoice): RecurringStatus {
+  if (recurring.active) return "aktiv";
+  return recurring.endDate !== null && recurring.nextDate > recurring.endDate ? "beendet" : "pausiert";
+}
+
+function recurringOut(recurring: RecurringInvoice, customer: string, baseUrl: string): z.output<typeof recurringInvoiceSchema> {
+  return {
+    id: recurring.id,
+    name: recurring.name,
+    status: recurringStatus(recurring),
+    contactId: recurring.contactId,
+    customer,
+    recurrence: recurring.recurrence,
+    nextDate: recurring.nextDate,
+    endDate: recurring.endDate,
+    lastRunAt: recurring.lastRunAt?.toISOString() ?? null,
+    lastError: recurring.lastError,
+    servicePeriod: recurring.servicePeriod,
+    mode: recurring.mode,
+    format: recurring.format,
+    paymentTermDays: recurring.paymentTermDays,
+    paymentMethod: recurring.paymentMethod,
+    intro: recurring.intro,
+    note: recurring.note,
+    taxTreatment: recurring.taxTreatment,
+    exemptionReason: recurring.exemptionReason,
+    priceMode: recurring.priceMode,
+    // Ältere Vorlagen kennen die später eingeführten Felder nicht
+    lines: recurring.lines.map((line) => ({
+      description: line.description,
+      detail: line.detail ?? "",
+      itemNumber: line.itemNumber ?? "",
+      quantity: line.quantity,
+      unit: line.unit,
+      unitPrice: line.unitPrice,
+      taxRate: line.taxRate,
+      arbeitskosten: line.arbeitskosten ?? false,
+      heading: line.heading ?? "",
+      subtotalAfter: line.subtotalAfter ?? false,
+      hidePrice: line.hidePrice ?? false,
+    })),
+    createdAt: recurring.createdAt.toISOString(),
+    updatedAt: recurring.updatedAt.toISOString(),
+    url: `${baseUrl}/rechnungen/wiederkehrend/${recurring.id}`,
+  };
+}
+
+async function listRecurringInvoicesHandler(request: ApiRequest): Promise<ApiResult> {
+  const query = validate(recurringQuerySchema, request.query);
+  if ("failure" in query) return query.failure;
+  const { status, limit, offset } = query.data;
+  // Zod nimmt die UUID auch in Großbuchstaben an, Postgres liefert sie klein
+  const contactId = query.data.contactId?.toLowerCase();
+  const rows = (await listRecurring())
+    .map(({ recurring, contactName }) => recurringOut(recurring, contactName, request.baseUrl))
+    .filter((row) => (!status || row.status === status) && (!contactId || row.contactId === contactId));
+  return ok({ data: rows.slice(offset, offset + limit), total: rows.length, limit, offset } satisfies z.output<typeof recurringListSchema>);
+}
+
+async function getRecurringInvoiceHandler(request: ApiRequest): Promise<ApiResult> {
+  const [row] = await listRecurring(request.params.id!);
+  return row ? ok(recurringOut(row.recurring, row.contactName, request.baseUrl)) : notFound(NOT_FOUND);
+}
 
 function pausedTemplateLink(baseUrl: string, id: string) {
   return { id, active: false as const, url: `${baseUrl}/rechnungen/wiederkehrend/${id}` };
@@ -71,6 +187,26 @@ async function deleteRecurringInvoiceHandler(request: ApiRequest): Promise<ApiRe
 }
 
 export const RECURRING_INVOICE_ROUTES: ApiRoute[] = [
+  {
+    method: "GET",
+    path: "/rechnungen/wiederkehrend",
+    scope: "rechnungen:lesen",
+    tag: "Rechnungen",
+    summary: "Vorlagen für wiederkehrende Rechnungen auflisten",
+    description: "Aktive zuerst, dann nach dem nächsten Termin. Welche Rechnungen aus einer Vorlage entstanden, zeigt GET /rechnungen?recurringId=…",
+    query: recurringQuerySchema,
+    responses: { 200: { schema: "RecurringInvoiceList", description: "Eine Seite Vorlagen" } },
+    handler: listRecurringInvoicesHandler,
+  },
+  {
+    method: "GET",
+    path: "/rechnungen/wiederkehrend/{id}",
+    scope: "rechnungen:lesen",
+    tag: "Rechnungen",
+    summary: "Vorlage für wiederkehrende Rechnungen lesen",
+    responses: { 200: { schema: "RecurringInvoice", description: "Die Vorlage mit Positionen und Terminen" } },
+    handler: getRecurringInvoiceHandler,
+  },
   {
     method: "POST",
     path: "/rechnungen/wiederkehrend",

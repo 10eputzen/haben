@@ -18,7 +18,7 @@ Die API **bucht nichts und schreibt nichts fest**, mit einer Ausnahme. Ein Entwu
 | --- | --- |
 | Kontakte | auflisten und suchen, lesen, anlegen, ändern (nicht löschen: Kontakte sind versioniert) |
 | Rechnungen | alle lesen, auch festgeschriebene; Entwürfe anlegen, ändern und löschen, solange sie Entwurf sind, und ihnen [PDFs anhängen](#anhänge-an-rechnungsentwürfen); bereits bezahlte Entwürfe einer freigegebenen Quelle [festschreiben und versenden](#festschreiben-und-versenden) |
-| Wiederkehrende Rechnungen | [Vorlagen anlegen, ändern und löschen](#wiederkehrende-rechnungen) |
+| Wiederkehrende Rechnungen | [Vorlagen lesen, anlegen, ändern und löschen](#wiederkehrende-rechnungen); an jeder Rechnung steht, aus welcher Vorlage sie entstand |
 | Angebote | alle lesen, auch festgeschriebene, mit der Antwort des Kunden und der Rechnung daraus; [Entwürfe](#angebotsentwürfe) anlegen, ändern und löschen, solange sie Entwurf sind |
 | Belege | hochladen (landen als „Zu prüfen“), auflisten und lesen, ob sie schon geprüft und gebucht sind; nicht ändern oder löschen |
 | Artikel | Katalogartikel auflisten, suchen, lesen, anlegen und ändern |
@@ -39,9 +39,9 @@ Es sind dieselben Tokens wie für die [KI-Assistenten](ki-assistenten.md); was e
 | --- | --- |
 | `kontakte:lesen` | `GET /kontakte`, `GET /kontakte/{id}` |
 | `kontakte:schreiben` | dazu `POST /kontakte`, `PATCH /kontakte/{id}` |
-| `rechnungen:lesen` | `GET /rechnungen`, `GET /rechnungen/{id}`, `GET /rechnungen/{id}/anhaenge` |
+| `rechnungen:lesen` | `GET /rechnungen`, `GET /rechnungen/{id}`, `GET /rechnungen/{id}/anhaenge`, `GET /rechnungen/wiederkehrend`, `GET /rechnungen/wiederkehrend/{id}` |
 | `rechnungen:entwuerfe` | dazu `POST /rechnungen`, `PATCH /rechnungen/{id}`, `DELETE /rechnungen/{id}`, `POST /rechnungen/{id}/anhaenge`, `DELETE /rechnungen/{id}/anhaenge/{anhangId}` |
-| `rechnungen:festschreiben` | `GET /rechnungen`, `GET /rechnungen/{id}`, `GET /rechnungen/{id}/anhaenge` (alle Rechnungen), `POST /rechnungen/{id}/festschreiben` (nur Entwürfe der gewählten Quelle) |
+| `rechnungen:festschreiben` | alles von `rechnungen:lesen`, dazu `POST /rechnungen/{id}/festschreiben` (nur Entwürfe der gewählten Quelle) |
 | `rechnungen:vorlagen-anlegen` | `POST /rechnungen/wiederkehrend` |
 | `rechnungen:vorlagen-bearbeiten` | `PATCH /rechnungen/wiederkehrend/{id}`, `DELETE /rechnungen/wiederkehrend/{id}` |
 | `angebote:lesen` | `GET /angebote`, `GET /angebote/{id}` |
@@ -269,6 +269,8 @@ curl -s -X POST "$HABEN/rechnungen/5f3e…/anhaenge" -H "Authorization: Bearer $
 
 ## Wiederkehrende Rechnungen
 
+`GET /rechnungen/wiederkehrend` listet alle Vorlagen, aktive zuerst, dann nach dem nächsten Termin; `contactId` und `status` grenzen die Liste ein. `GET /rechnungen/wiederkehrend/{id}` liefert eine Vorlage. Beide nennen Kunde, Positionen, Intervall, nächsten Termin (`nextDate`), Enddatum, letzte Ausführung (`lastRunAt`) und `status`: `aktiv`, `pausiert` oder `beendet` (Enddatum erreicht). Jede Rechnung aus einer Vorlage trägt `recurringId` und den Termin `recurringDate`; `GET /rechnungen?recurringId=…` listet alle Rechnungen einer Vorlage.
+
 `POST /rechnungen/wiederkehrend` legt eine [Vorlage](rechnungen.md#wiederkehrende-rechnungen) für einen vorhandenen Kunden an. Beispiel für einen monatlichen Termin:
 
 ```json
@@ -287,7 +289,7 @@ curl -s -X POST "$HABEN/rechnungen/5f3e…/anhaenge" -H "Authorization: Bearer $
 
 `PATCH /rechnungen/wiederkehrend/{id}` ändert eine pausierte Vorlage. Sende die Felder, die du ändern willst, etwa `{"name":"Neuer Name"}`. `lines` ersetzt alle Positionen, `"endDate": null` entfernt das Enddatum. Je nach Steuerbehandlung leitet Haben die Preisart und den Befreiungshinweis ab. Ablaufmodus und E-Mail-Versand stellst du in Haben ein. Die Antwort `200 OK` enthält `id`, `active: false` und `url`. Für eine aktive Vorlage meldet Haben `409 Conflict`.
 
-`DELETE /rechnungen/wiederkehrend/{id}` löscht eine Vorlage und antwortet mit `204 No Content`. Solange eine daraus erzeugte Rechnung oder ein Entwurf vorhanden ist, meldet Haben `409 Conflict`. Fehlt die Vorlage, antworten beide Endpunkte mit `404 Not Found`.
+`DELETE /rechnungen/wiederkehrend/{id}` löscht eine Vorlage und antwortet mit `204 No Content`. Solange eine daraus erzeugte Rechnung oder ein Entwurf vorhanden ist, meldet Haben `409 Conflict`. Fehlt die Vorlage, antworten alle Endpunkte mit `{id}` mit `404 Not Found`.
 
 ## Angebote
 

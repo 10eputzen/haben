@@ -93,6 +93,8 @@ export const invoiceListFields = {
   contactId: schema.invoices.contactId,
   externalSource: schema.invoices.externalSource,
   externalId: schema.invoices.externalId,
+  recurringId: schema.invoices.recurringId,
+  recurringDate: schema.invoices.recurringDate,
   buyerOrderReference: schema.invoices.buyerOrderReference,
   sellerOrderReference: schema.invoices.sellerOrderReference,
   contactName: schema.contacts.name,

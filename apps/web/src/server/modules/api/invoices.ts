@@ -48,6 +48,8 @@ function summaryOut(row: ListRow, baseUrl: string): Summary {
     open: row.open,
     externalSource: row.externalSource,
     externalId: row.externalId,
+    recurringId: row.recurringId,
+    recurringDate: row.recurringDate,
     url: `${baseUrl}/rechnungen/${row.id}`,
   };
 }
@@ -170,14 +172,18 @@ function contactDefaults(contact: Contact | undefined): { format?: NonNullable<C
 export async function listInvoicesHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(invoiceQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { status, kind, contactId, externalSource, externalId, limit, offset } = query.data;
+  const { status, kind, externalSource, externalId, limit, offset } = query.data;
+  // Zod nimmt die UUID auch in Großbuchstaben an, Postgres liefert sie klein
+  const contactId = query.data.contactId?.toLowerCase();
+  const recurringId = query.data.recurringId?.toLowerCase();
   const rows = (await listInvoices(request.today)).filter(
     (row) =>
       (!status || row.status === status) &&
       (!kind || row.kind === kind) &&
       (!contactId || row.contactId === contactId) &&
       (!externalSource || row.externalSource === externalSource) &&
-      (!externalId || row.externalId === externalId),
+      (!externalId || row.externalId === externalId) &&
+      (!recurringId || row.recurringId === recurringId),
   );
   return ok({ data: rows.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: rows.length, limit, offset });
 }

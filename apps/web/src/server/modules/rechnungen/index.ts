@@ -131,6 +131,7 @@ export {
   type ImportedRecurring,
   patchPausedRecurring,
   RecurringConflict,
+  type RecurringInvoice,
   runDueRecurring,
   updateRecurring,
 } from "./recurring.ts";
