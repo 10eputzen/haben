@@ -134,4 +134,36 @@ describe.skipIf(!testDatabaseUrl)("REST-API für festgeschriebene Auftragsbestä
     const number = await call("POST", path, { ...input, externalId: "TEST-003" });
     expect(await number.json()).toMatchObject({ number: "AB-2027-002", gross: 11900 });
   });
+
+  it("liest eine Auftragsbestätigung über ihre ID und meldet 404 für unbekannte IDs", async () => {
+    const external = { externalSource: "testshop", externalId: "TEST-GET-ID" };
+    const created = await (await call("POST", path, { ...external, contactId, issueDate: "2028-03-14", lines })).json();
+    const fetched = await call("GET", `${path}/${created.id}`, undefined, reader);
+    expect(fetched.status).toBe(200);
+    expect(await fetched.json()).toEqual(created);
+    const missing = crypto.randomUUID();
+    expect((await call("GET", `${path}/${missing}`, undefined, reader)).status).toBe(404);
+    expect((await call("GET", `${path}/${missing}/pdf`, undefined, reader)).status).toBe(404);
+  });
+
+  it("löst Platzhalter in Einleitung und Hinweis mit Bestätigungsnummer, Datum und Betrag auf", async () => {
+    const external = { externalSource: "testshop", externalId: "TEST-PLATZHALTER" };
+    const response = await call("POST", path, {
+      ...external,
+      contactId,
+      issueDate: "2028-05-09",
+      intro: "{art} {nummer} für {kunde} vom {datum}",
+      note: "Betrag {betrag}, gültig {gueltig}, fällig {faellig}",
+      lines,
+    });
+    expect(response.status).toBe(201);
+    const created = await response.json();
+    const [stored] = await sql<{ intro: string; note: string }[]>`
+      select document ->> 'intro' as intro, document ->> 'note' as note
+      from order_confirmations where id = ${created.id}`;
+    expect(stored).toEqual({
+      intro: `Auftragsbestätigung ${created.number} für Belegtest Beta vom 09.05.2028`,
+      note: "Betrag 59,50\u00a0€, gültig , fällig ",
+    });
+  });
 });
