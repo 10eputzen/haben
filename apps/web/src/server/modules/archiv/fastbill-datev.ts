@@ -1,5 +1,5 @@
 import { EntpackGrenzeError, unzipBegrenzt } from "@haben/import/entpack-grenze";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { unzipSync } from "fflate";
 import { z } from "zod";
 import { jahreAufzaehlung } from "../../../lib/jahre.ts";
@@ -44,7 +44,11 @@ export async function fastbillDatevYears(): Promise<number[]> {
       .where(eq(schema.lexofficeVouchers.source, "fastbill")),
     // Ausgaben und Einnahmen, die noch auf ihren Beleg warten, stehen erst nach dem nächsten Abruf im Archiv
     db.selectDistinct({ year: year(schema.fastbillReceipts.date) }).from(schema.fastbillReceipts),
-    db.selectDistinct({ year: schema.archiveFiles.year }).from(schema.archiveFiles).where(eq(schema.archiveFiles.kind, "datev")),
+    db
+      .selectDistinct({ year: schema.archiveFiles.year })
+      .from(schema.archiveFiles)
+      // Ein Nebenstapel aus dem sevDesk-Export eines anderen Jahres ist nicht der Stapel dieses Jahres
+      .where(and(eq(schema.archiveFiles.kind, "datev"), sql`not coalesce(${schema.archiveFiles.meta} ? 'nebenstapelVon', false)`)),
   ]);
   const archived = new Set(stacks.map((s) => s.year));
   const years = new Set([...vouchers, ...receipts].map((r) => r.year).filter((y) => typeof y === "number" && !archived.has(y)));

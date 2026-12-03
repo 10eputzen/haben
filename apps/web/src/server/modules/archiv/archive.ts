@@ -3,6 +3,7 @@ import { DatevParseError, isDatevFile, otherDatevExportName, parseDatevBuchungss
 import { and, asc, count, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { datevAufladung, datevFieldWithoutNumber, datevInternalId, datevOpenBooking } from "./datev-belegnummer.ts";
+import { datevStackOverlap } from "./datev-abgleich.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadFile, sha256Of, sniff, storeFile } from "../../storage.ts";
@@ -339,13 +340,7 @@ export async function assertNoDatevOverlap(q: Db | Tx, filename: string, from: s
       to: sql<string>`${schema.archiveFiles.meta} ->> 'dateTo'`,
     })
     .from(schema.archiveFiles)
-    .where(
-      and(
-        eq(schema.archiveFiles.kind, "datev"),
-        sql`${schema.archiveFiles.meta} ->> 'dateFrom' <= ${to}`,
-        sql`${schema.archiveFiles.meta} ->> 'dateTo' >= ${from}`,
-      ),
-    )
+    .where(datevStackOverlap(from, to))
     .limit(1);
   if (overlap) {
     throw new ArchiveError(

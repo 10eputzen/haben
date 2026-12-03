@@ -42,7 +42,7 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Jahresabgleich mit sevDesk-Belegen (Pos
 
     const { datevBookingCounts, datevBookingCountsSql } = await import("./datev-abgleich.ts");
     const { ohneJit } = await import("../../db/ohne-jit.ts");
-    expect(await datevBookingCounts("SKR03")).toEqual(new Map([[2025, { total: 862, unmatched: 262, withoutNumber: 0 }]]));
+    expect(await datevBookingCounts("SKR03")).toEqual(new Map([[2025, { total: 862, unmatched: 262, withoutNumber: 0, fromOtherExport: 0 }]]));
     const [zeile] = await ohneJit((tx) =>
       tx.execute<{ "QUERY PLAN": [{ Plan: Plan }] }>(query`explain (analyze, buffers, format json) ${datevBookingCountsSql("SKR03")}`),
     );

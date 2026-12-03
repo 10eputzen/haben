@@ -1,5 +1,5 @@
 import { takeoverCutoff, takeoverCutoffConflict, takeoverCutoffIssue, type TakeoverCutoff } from "@haben/core";
-import { and, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { today } from "../../today.ts";
@@ -8,8 +8,13 @@ import { loadCompany } from "../stammdaten/index.ts";
 
 export class TakeoverError extends UserError {}
 
+/** Letztes Jahr eines eigenen DATEV-Buchungsstapels; Nebenstapel abweichender Wirtschaftsjahre aus sevDesk zählen nicht */
 export async function lastStapelYear(q: Db | Tx): Promise<number | null> {
-  const [row] = await q.select({ last: sql<string | null>`max(${schema.datevBookings.date})` }).from(schema.datevBookings);
+  const [row] = await q
+    .select({ last: sql<string | null>`max(${schema.datevBookings.date})` })
+    .from(schema.datevBookings)
+    .innerJoin(schema.archiveFiles, eq(schema.archiveFiles.id, schema.datevBookings.fileId))
+    .where(sql`not coalesce(${schema.archiveFiles.meta} ? 'nebenstapelVon', false)`);
   return row?.last ? Number(row.last.slice(0, 4)) : null;
 }
 

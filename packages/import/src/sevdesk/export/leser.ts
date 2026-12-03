@@ -107,7 +107,29 @@ function readStacks(outer: Record<string, Uint8Array>, options: SevExportOptions
     hints.push(...stack.warnings.map((w) => `${name}: ${w}`));
     stacks.push({ name, bytes, stack, kontenrahmen: fromHeader ?? options.kontenrahmen });
   }
+  markNebenstapel(stacks, hints);
   return { ok: true, stacks };
+}
+
+/** sevDesk legt Buchungen außerhalb des exportierten Jahres in diesen Ordner (Version 1.0 belegt, #472) */
+const NEBENSTAPEL = /(^|\/)abweichende Wirtschaftsjahre\//i;
+/** Exportierter Zeitraum laut Kopf, sonst laut Buchungen */
+function zeitraumOf({ stack }: SevExportStack): string {
+  const dates = stack.bookings.map((b) => b.date).sort();
+  return `${stack.header.dateFrom || dates[0] || "?"} bis ${stack.header.dateTo || dates.at(-1) || "?"}`;
+}
+
+/**
+ * Nebenstapel bekommen die Zeiträume der übrigen Stapel: Kürzere Exporte desselben Jahres haben je eigene Nebenstapel,
+ * die sich nicht gegenseitig sperren. Ohne übrige Stapel ist die Herkunft unklar; das nennt ein Hinweis.
+ */
+function markNebenstapel(stacks: SevExportStack[], hints: string[]) {
+  const zeitraeume = [...new Set(stacks.filter((s) => !NEBENSTAPEL.test(s.name)).map(zeitraumOf))].sort();
+  for (const s of stacks) {
+    if (!NEBENSTAPEL.test(s.name)) continue;
+    s.nebenstapelVon = zeitraeume.join(", ") || "unklar";
+    if (zeitraeume.length === 0) hints.push(`${s.name}: Stapel eines abweichenden Wirtschaftsjahres ohne den Stapel des exportierten Zeitraums.`);
+  }
 }
 
 export function readSevdeskExport(archive: Uint8Array, options: SevExportOptions): SevExportResult {

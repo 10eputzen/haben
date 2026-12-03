@@ -1,10 +1,11 @@
 import { archiveVoucherOf, type SevExportStack, type SevExportVoucher } from "@haben/import";
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import type { LexofficeImportProgress, SevdeskExportProgress } from "../../db/schema.ts";
 import { sha256Of, sniff, storeFile } from "../../storage.ts";
 import { storeDatevBookings } from "./accountable-import.ts";
+import { datevStackOverlap } from "./datev-abgleich.ts";
 import { progressMessage } from "./umzug-gemeinsam.ts";
 import { recordFileState } from "./dateistand.ts";
 import { sevdeskApiYears, sevdeskExportErgaenzung, sevdeskExportHinweise } from "./sevdesk-export-ergaenzung.ts";
@@ -47,8 +48,16 @@ export async function runSevdeskExportImport(
   // 1. Originale
   result.archivedFileId = await storeZip(tx, importId, upload, year);
   result.stackFileIds = [];
-  for (const stack of upload.export.stacks) {
-    const id = await storeStack(tx, importId, stack);
+  // Erst die Stapel des Zeitraums: Liegt einer davon schon im Archiv, kam der Nebenstapel mit ihm oder einem Export
+  // desselben Zeitraums; er käme sonst doppelt
+  let alleNeu = true;
+  for (const stack of upload.export.stacks.filter((s) => s.nebenstapelVon === undefined)) {
+    const stored = await storeStack(tx, importId, stack, true);
+    alleNeu &&= stored.neu;
+    if (stored.id) result.stackFileIds.push(stored.id);
+  }
+  for (const stack of upload.export.stacks.filter((s) => s.nebenstapelVon !== undefined)) {
+    const { id } = await storeStack(tx, importId, stack, alleNeu);
     if (id) result.stackFileIds.push(id);
   }
   await save(true);
@@ -158,30 +167,29 @@ async function storeZip(tx: Tx, importId: string, upload: StagedSevdeskExport, y
 }
 
 /**
- * Ein Stapel als DATEV-Buchungsstapel mit seinen Zeilen. Gleiche Datei: die vorhandene. Anderer Stapel im selben Zeitraum:
- * null, nichts angelegt (wie addArchiveFile, nur ohne Abbruch des Laufs).
+ * Ein Stapel als DATEV-Buchungsstapel mit seinen Zeilen. Gleiche Datei: die vorhandene. Anderer Stapel im selben Zeitraum
+ * oder `erlaubt` falsch: keine, nichts angelegt (wie addArchiveFile, nur ohne Abbruch des Laufs). `neu`: jetzt angelegt.
  */
-async function storeStack(tx: Tx, importId: string, { name, bytes, stack }: SevExportStack): Promise<string | null> {
+async function storeStack(
+  tx: Tx,
+  importId: string,
+  { name, bytes, stack, nebenstapelVon }: SevExportStack,
+  erlaubt: boolean,
+): Promise<{ id: string | null; neu: boolean }> {
   const sha256 = sha256Of(bytes);
   const known = await existingFile(sha256);
-  if (known) return known;
+  if (known) return { id: known, neu: false };
   const dates = stack.bookings.map((b) => b.date).sort();
   const from = dates[0];
   const to = dates.at(-1);
-  if (!from || !to) return null;
+  if (!from || !to || !erlaubt) return { id: null, neu: false };
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.archive.datev'))`);
   const [overlap] = await tx
     .select({ id: schema.archiveFiles.id })
     .from(schema.archiveFiles)
-    .where(
-      and(
-        eq(schema.archiveFiles.kind, "datev"),
-        sql`${schema.archiveFiles.meta} ->> 'dateFrom' <= ${to}`,
-        sql`${schema.archiveFiles.meta} ->> 'dateTo' >= ${from}`,
-      ),
-    )
+    .where(datevStackOverlap(from, to, nebenstapelVon))
     .limit(1);
-  if (overlap) return null;
+  if (overlap) return { id: null, neu: false };
   await storeFile(bytes);
   const [row] = await tx
     .insert(schema.archiveFiles)
@@ -193,11 +201,18 @@ async function storeStack(tx: Tx, importId: string, { name, bytes, stack }: SevE
       mimeType: "text/csv",
       size: bytes.byteLength,
       note: `Aus dem sevDesk-Export, Lauf ${importId.slice(0, 8)}`,
-      meta: { header: stack.header, dateFrom: from, dateTo: to, bookings: stack.bookings.length, warnings: stack.warnings },
+      meta: {
+        header: stack.header,
+        dateFrom: from,
+        dateTo: to,
+        bookings: stack.bookings.length,
+        warnings: stack.warnings,
+        ...(nebenstapelVon === undefined ? {} : { nebenstapelVon }),
+      },
     })
     .returning({ id: schema.archiveFiles.id });
   await storeDatevBookings(tx, row!.id, stack.bookings);
-  return row!.id;
+  return { id: row!.id, neu: true };
 }
 
 type Archive = ReturnType<typeof archiveVoucherOf>;

@@ -1,6 +1,6 @@
 import { latestImportFor, refreshImportRuns, runningUploadsFor } from "./umzug-lauf.ts";
 import { readSevdeskExport, type SevExport } from "@haben/import";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import type { LexofficeImportProgress, SevdeskExportProgress } from "../../db/schema.ts";
@@ -9,6 +9,7 @@ import { sha256Of } from "../../storage.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { finish } from "./umzug-lauf.ts";
 import { progressMessage } from "./umzug-gemeinsam.ts";
+import { datevStackOverlap } from "./datev-abgleich.ts";
 import { sevdeskExportNeedsFile } from "./sevdesk-export-abgleich.ts";
 import { sevdeskApiYears, sevdeskExportErgaenzung, sevdeskExportHinweise } from "./sevdesk-export-ergaenzung.ts";
 import { runSevdeskExportImport } from "./sevdesk-export-lauf.ts";
@@ -46,10 +47,15 @@ const laufzustand = new Map<string, "abbrechbar" | "abgebrochen" | "abschluss">(
 
 export { sevdeskApiYears } from "./sevdesk-export-ergaenzung.ts";
 
-/** Je Stapel: schon im Archiv, Zeitraum von einem anderen Stapel belegt, oder neu */
+/**
+ * Je Stapel: schon im Archiv, Zeitraum von einem anderen Stapel belegt, oder neu. Ein Nebenstapel ist nur neu, wenn
+ * alle Stapel seines Zeitraums neu sind (wie im Lauf, sevdesk-export-lauf.ts).
+ */
 async function stackStates(exp: SevExport): Promise<SevdeskExportProgress["stacks"]> {
   const result: SevdeskExportProgress["stacks"] = [];
-  for (const { name, bytes, stack } of exp.stacks) {
+  const haupt = exp.stacks.filter((s) => s.nebenstapelVon === undefined);
+  const reihenfolge = [...haupt, ...exp.stacks.filter((s) => s.nebenstapelVon !== undefined)];
+  for (const { name, bytes, stack, nebenstapelVon } of reihenfolge) {
     const dates = stack.bookings.map((b) => b.date).sort();
     const from = dates[0] ?? stack.header.dateFrom ?? "";
     const to = dates.at(-1) ?? stack.header.dateTo ?? "";
@@ -61,16 +67,15 @@ async function stackStates(exp: SevExport): Promise<SevdeskExportProgress["stack
       result.push({ name, from, to, state: "vorhanden" });
       continue;
     }
+    const nichtNeu = nebenstapelVon === undefined ? undefined : result.slice(0, haupt.length).find((r) => r.state !== "neu");
+    if (nichtNeu) {
+      result.push({ name, from, to, state: "zeitraum", other: nichtNeu.other ?? nichtNeu.name.split("/").pop() });
+      continue;
+    }
     const [overlap] = await db
       .select({ filename: schema.archiveFiles.filename })
       .from(schema.archiveFiles)
-      .where(
-        and(
-          eq(schema.archiveFiles.kind, "datev"),
-          sql`${schema.archiveFiles.meta} ->> 'dateFrom' <= ${to}`,
-          sql`${schema.archiveFiles.meta} ->> 'dateTo' >= ${from}`,
-        ),
-      )
+      .where(datevStackOverlap(from, to, nebenstapelVon))
       .limit(1);
     result.push(overlap ? { name, from, to, state: "zeitraum", other: overlap.filename } : { name, from, to, state: "neu" });
   }
