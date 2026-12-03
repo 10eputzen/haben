@@ -883,6 +883,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       expect(Object.keys(doc.paths).sort()).toEqual([
         "/angebote",
         "/angebote/{id}",
+        "/angebote/{id}/rechnung",
         "/artikel",
         "/artikel/{id}",
         "/bankimporte",

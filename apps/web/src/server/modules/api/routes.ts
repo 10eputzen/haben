@@ -12,6 +12,7 @@ import { createServiceEntryHandler, deleteServiceEntryHandler, getServiceEntryHa
 import { serviceEntryQuerySchema } from "./leistungen-schemas.ts";
 import { createQuoteHandler, deleteQuoteHandler, getQuoteHandler, listQuotesHandler, updateQuoteHandler } from "./quotes.ts";
 import { quoteQuerySchema } from "./quotes-schemas.ts";
+import { QUOTE_INVOICE_ROUTES } from "./quote-invoice.ts";
 import { RECURRING_INVOICE_ROUTES } from "./recurring-invoices.ts";
 import { DOCUMENT_MEDIA_TYPES, documentQuerySchema } from "./belege-schemas.ts";
 import { contactQuerySchema, invoiceQuerySchema } from "./schemas.ts";
@@ -126,6 +127,7 @@ export const API_ROUTES: ApiRoute[] = [
     handler: createInvoiceHandler,
   },
   ...RECURRING_INVOICE_ROUTES,
+  ...QUOTE_INVOICE_ROUTES,
   ...INVOICE_FINALIZE_ROUTES,
   ...INVOICE_ATTACHMENT_ROUTES,
   {

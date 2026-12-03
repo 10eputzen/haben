@@ -59,6 +59,7 @@ function invoiceOut(row: ListRow, invoice: Invoice, lines: InvoiceLine[], baseUr
     ...summaryOut(row, baseUrl),
     correctsId: invoice.correctsId,
     replacesInvoiceId: invoice.replacesInvoiceId,
+    quoteId: invoice.quoteId,
     serviceFrom: invoice.serviceFrom,
     serviceTo: invoice.serviceTo,
     paymentTermDays: invoice.paymentTermDays,

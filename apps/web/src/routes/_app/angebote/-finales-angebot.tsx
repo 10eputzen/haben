@@ -1,4 +1,4 @@
-import { formatEuro, TAX_TREATMENTS } from "@haben/core";
+import { finalAbschlaege as abschlaegeOf, formatEuro, TAX_TREATMENTS } from "@haben/core";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -21,7 +21,7 @@ export type Detail = Awaited<ReturnType<typeof getQuoteDetail>>;
 export function FinalQuote({ data }: { data: Detail }) {
   const { quote, invoice, billing } = data;
   /** Festgeschriebene, nicht stornierte Abschläge: erst dann ergibt eine Schlussrechnung Sinn */
-  const finalAbschlaege = billing.filter((b) => b.variant === "abschlag" && b.status === "final" && !b.cancelled);
+  const finalAbschlaege = abschlaegeOf(billing);
   const router = useRouter();
   const navigate = useNavigate();
   const decide = useServerFn(decideQuote);
@@ -121,7 +121,7 @@ export function FinalQuote({ data }: { data: Detail }) {
 
 /** Rechnungen, die zu dem Angebot gehören, mit der Summe der Abschläge */
 function BillingCard({ billing, gross }: { billing: Detail["billing"]; gross: number }) {
-  const finalAbschlaege = billing.filter((b) => b.variant === "abschlag" && b.status === "final" && !b.cancelled);
+  const finalAbschlaege = abschlaegeOf(billing);
   return (
     <section className="card" aria-labelledby="billing-heading">
       <h2 id="billing-heading">Rechnungen zu diesem Angebot</h2>

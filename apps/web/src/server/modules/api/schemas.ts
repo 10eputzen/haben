@@ -171,8 +171,8 @@ export const lineInputSchema = z
   .register(requestSchemas, { id: "InvoiceLineInput" });
 
 /**
- * Felder eines Entwurfs, die die API annimmt. Abschlags- und Schlussrechnung, Bezug auf ein Angebot und abzuziehende
- * Abschläge bleiben der Oberfläche vorbehalten, ebenso Storno und Korrektur.
+ * Felder eines Entwurfs, die die API annimmt. Den Bezug auf ein Angebot setzt nur POST /angebote/{id}/rechnung (#2432);
+ * Abschlags- und Schlussrechnung, abzuziehende Abschläge, Storno und Korrektur bleiben der Oberfläche vorbehalten.
  */
 const draftApiFields = {
   contactId: draftFields.contactId.describe("Kontakt aus /kontakte; null = noch ohne Kunde"),
@@ -278,6 +278,7 @@ export const invoiceSchema = z
     ...invoiceSummaryShape,
     correctsId: z.uuid().nullable().describe("Storno und Korrektur: die ursprüngliche Rechnung"),
     replacesInvoiceId: z.uuid().nullable().describe("Rechnungsaustausch: die ersetzte Rechnung"),
+    quoteId: z.uuid().nullable().describe("Angebot aus /angebote, aus dem die Rechnung entstand; null = keins"),
     serviceFrom: isoDate.nullable(),
     serviceTo: isoDate.nullable(),
     paymentTermDays: z.number().int(),
