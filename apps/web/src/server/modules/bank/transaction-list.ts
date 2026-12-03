@@ -84,6 +84,7 @@ const spalten = () => ({
   counterpartyName: schema.bankTransactions.counterpartyName,
   counterpartyIban: schema.bankTransactions.counterpartyIban,
   purpose: schema.bankTransactions.purpose,
+  type: schema.bankTransactions.type,
   bankReference: schema.bankTransactions.bankReference,
   endToEndId: schema.bankTransactions.endToEndId,
   open: openAmountSql.mapWith(Number),
