@@ -70,7 +70,15 @@ export {
 export { excludeAccount, excludeBlocker, includeAccount, listExcludedAccounts } from "./konto-ausschliessen.ts";
 export { hebePrivatAuf, markierePrivat } from "./privat.ts";
 export { decideDocumentIban, documentIbanCheck, ibanDecisionSchema, type IbanDecisionInput } from "./iban-entscheidung.ts";
-export { decideDuplicate, duplicateDecisionSchema, type DuplicateDecisionInput } from "./duplicate-review.ts";
+export {
+  decideDuplicate,
+  duplicateDecisionSchema,
+  type DuplicateDecisionInput,
+  manuelleDubletteSchema,
+  manuelleDublettensucheSchema,
+  manuelleDublettenOriginale,
+  markiereManuelleDublette,
+} from "./duplicate-review.ts";
 export {
   createSepaTransfer,
   documentSepaTransfers,

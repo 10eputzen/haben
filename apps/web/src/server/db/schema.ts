@@ -3073,16 +3073,19 @@ export const bankDuplicateReviews = pgTable(
     originalTransactionId: uuid("original_transaction_id")
       .notNull()
       .references(() => bankTransactions.id),
+    /** Von Hand geprüfte Dublette statt eines automatisch erzeugten Verdachts. */
+    manual: boolean("manual").notNull().default(false),
     decision: text("decision", { enum: ["pending", "duplicate", "distinct"] })
       .notNull()
       .default("pending"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("bank_duplicate_reviews_pair").on(
-      sql`least(${t.transactionId}, ${t.originalTransactionId})`,
-      sql`greatest(${t.transactionId}, ${t.originalTransactionId})`,
-    ),
+    uniqueIndex("bank_duplicate_reviews_pair")
+      .on(sql`least(${t.transactionId}, ${t.originalTransactionId})`, sql`greatest(${t.transactionId}, ${t.originalTransactionId})`)
+      .where(sql`not ${t.manual}`),
+    // Nach einer Rücknahme kann die manuelle Entscheidung in Gegenrichtung erfolgen.
+    uniqueIndex("bank_duplicate_reviews_manual_pair").on(t.transactionId, t.originalTransactionId).where(sql`${t.manual}`),
     index("bank_duplicate_reviews_transaction").on(t.transactionId),
     check("bank_duplicate_reviews_distinct_rows", sql`${t.transactionId} <> ${t.originalTransactionId}`),
     check("bank_duplicate_reviews_decision", sql`${t.decision} in ('pending', 'duplicate', 'distinct')`),

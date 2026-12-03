@@ -78,8 +78,8 @@ Alle Tabellen stehen in `apps/web/src/server/db/schema.ts`. Beträge sind ganze 
 | `amazon_sp_connections` | Zugang zur Selling Partner API von Amazon, genau eine Zeile: letzte Zeichen der Client-ID; Client-ID, Client-Secret und Refresh-Token verschlüsselt | Audit ohne `ciphertext`, TRUNCATE gesperrt |
 | `amazon_settlement_reports` | Protokoll der Amazon-Abrechnungen: je übernommener Abrechnung (Datei oder Abruf) und je Versuch des Abrufs ohne Übernahme eine Zeile mit Quelle (`api` mit Report-ID, `datei` ohne), Settlement-ID, Marktplatz, Währung, Zeitraum, Ergebnis, Konto und Import; eine Report-ID ist höchstens einmal abgeschlossen (übernommen oder Fremdwährung) | nur anhängen, Audit, TRUNCATE gesperrt |
 | `bank_import_transactions` | Ordnet einem Enable-Banking-Abruf bereits vorhandene Umsätze aus einem früheren Abruf, einer Datei oder FinTS zu. Neue Umsätze sind über ihren ursprünglichen Import verbunden. | nur anhängen, Audit, kein `TRUNCATE` |
-| `bank_duplicate_reviews` | Verdachtspaare ähnlicher Bankumsätze aus Bankabruf oder Bestandsprüfung | nur anhängen, Audit, kein `TRUNCATE` |
-| `bank_duplicate_decisions` | Entscheidungen zu Verdachtsvermerken und Gegenzeilen, die jeweils eine konkrete Entscheidung aufheben | nur anhängen, Audit, kein `TRUNCATE` |
+| `bank_duplicate_reviews` | Verdachtspaare aus Bankabruf oder Bestandsprüfung und manuell gewählte Paare | nur anhängen, Audit, kein `TRUNCATE` |
+| `bank_duplicate_decisions` | Entscheidungen zu diesen Paaren und Gegenzeilen, die jeweils eine konkrete Entscheidung aufheben | nur anhängen, Audit, kein `TRUNCATE` |
 | `bank_duplicate_check` | Abschluss der einmaligen Prüfung bestehender Bankumsätze auf Dubletten, auch ohne Treffer | nur anhängen, Audit, kein `TRUNCATE` |
 | `bank_transactions` | Importierte Umsätze mit Hash zur Deduplizierung; EndToEndId, soweit der Auszug sie nennt | nur anhängen, Audit |
 | `import_sources` | Quellenbindung des Importvertrags ([#306](https://github.com/Speicherstadt/haben/issues/306)): Konto, Kennung beim Anbieter und Stichtag (erster Tag, den die Quelle liefert, gesetzt mit der Bindung), eindeutig je Anbieter und Kennung | nur anhängen, Audit |
