@@ -100,6 +100,8 @@ export function documentPosting(
   erstattetBezahltes = false,
   /** Leistung beim Buchen noch nicht ausgeführt (#693, bei § 13b Abs. 1 #2181): Steuer auf die Parkkonten, siehe vorsteuerParken */
   vorsteuerNochNichtAbziehbar = false,
+  /** Interne Kostenstellen der Aufwands- oder Anlagenzeile */
+  kostenstellen: Pick<PostingLine, "kost1" | "kost2"> = {},
 ): PostingLine[] {
   // Privat genutzt ist bei einer GmbH keine Entnahme, sondern Arbeitslohn oder verdeckte Gewinnausschüttung
   if (hatPrivatteil(privateShare) && !privatZulaessig(rechtsform)) throw new RangeError("Privatanteil gibt es nur im Einzelunternehmen");
@@ -120,7 +122,7 @@ export function documentPosting(
   let privatePart = 0;
   for (const row of totals.taxes) {
     const result = documentRatePosting(row, { expense, kontenrahmen, vorsteuerAbzug, privateShare, reverseCharge, parken });
-    lines.push(...result.lines);
+    lines.push(...result.lines.map((line) => (line.account === expense ? { ...line, ...kostenstellen } : line)));
     privatePart += result.privatePart;
   }
   // Der private Teil ist eine Entnahme; privat bezahlt heben sich Einlage und Entnahme insoweit auf

@@ -18,7 +18,7 @@ export {
   RANGES,
 } from "./datev.ts";
 export { datevSalden, hasOpeningBalances, type DatevSaldenBooking, type DatevSaldo } from "./datev-salden.ts";
-export { buildDatevBuchungsstapel, DATEV_AUTOMATIC_ACCOUNTS, type DatevExportEntry } from "./datev-export.ts";
+export { buildDatevBuchungsstapel, DATEV_AUTOMATIC_ACCOUNTS, splitEntry, type DatevExportEntry } from "./datev-export.ts";
 export { type PersonenkontoBezug, personenkontenEinsetzen } from "./datev-personenkonten.ts";
 export type { DatevHeader, DatevBooking, DatevStack, DatevYearSums } from "./datev.ts";
 export { isDatevStammdaten, parseDatevStammdaten, type DatevGpRow, type DatevStammdatenResult } from "./datev-stammdaten.ts";

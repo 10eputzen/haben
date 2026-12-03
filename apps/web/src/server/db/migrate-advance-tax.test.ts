@@ -46,7 +46,7 @@ describe.skipIf(!testDatabaseUrl)("Migration der Anzahlungsart: vorhandene Absch
       await sql`update invoices set status='final',number='2026-001',locked_at=now() where id=${id}`;
       const oldInvoice = await sql`select to_jsonb(i) as value from invoices i where id=${id}`;
       const oldEntries = await sql`select * from journal_entries order by id`;
-      const oldLines = await sql`select * from journal_lines order by id`;
+      const oldLines = await sql`select to_jsonb(l) as value from journal_lines l order by id`;
       const oldSeals = await sql`select * from seals order by id`;
       const oldAudit = await sql`select * from audit_log order by seq`;
       await migrate(drizzle(sql), { migrationsFolder: MIGRATIONS });
@@ -63,7 +63,8 @@ describe.skipIf(!testDatabaseUrl)("Migration der Anzahlungsart: vorhandene Absch
       expect(await sql`select paid_via, paid_on from invoices where id=${id}`).toEqual([{ paid_via: null, paid_on: null }]);
       expect(await sql`select reduction_rule from invoices where id=${id}`).toEqual([{ reduction_rule: null }]);
       expect(await sql`select * from journal_entries order by id`).toEqual(oldEntries);
-      expect(await sql`select * from journal_lines order by id`).toEqual(oldLines);
+      expect(await sql`select to_jsonb(l)-'kost1'-'kost2'-'euer_gruppierung' as value from journal_lines l order by id`).toEqual(oldLines);
+      expect(await sql`select distinct kost1, kost2, euer_gruppierung from journal_lines`).toEqual([{ kost1: null, kost2: null, euer_gruppierung: null }]);
       expect(await sql`select * from seals order by id`).toEqual(oldSeals);
       // Bisherige Einträge unverändert; neu sind nur die Zeile der Prüfung beim Update (Migration 0275, #1116) und das
       // Briefkopf-Profil mit dem bisherigen Layout für die eingerichtete Firma (Migration 0312, #113)

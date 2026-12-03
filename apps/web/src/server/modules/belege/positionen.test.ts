@@ -84,6 +84,141 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
       ).map((r) => [r.account, r.saldo]),
     );
 
+  it("behält beim Buchen und Storno beide Fahrzeugkostenstellen auf demselben Konto (#313)", async () => {
+    await reset("SKR03", "ist");
+    await sql`update company set datev_berater_nr = '29098', datev_mandant_nr = '55003' where id = 1`;
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const erste = await createCostCenter(actor, { dimension: "kost1", code: "KFZ_A", name: "Fahrzeug A" });
+    const zweite = await createCostCenter(actor, { dimension: "kost1", code: "KFZ_B", name: "Fahrzeug B" });
+    const standort = await createCostCenter(actor, { dimension: "kost2", code: "001", name: "Standort" });
+    const id = await beleg({
+      positions: [
+        { category: "kfzBetrieb", taxRate: 1900, net: 6_000, kost1Id: erste, kost2Id: standort },
+        { category: "kfzBetrieb", taxRate: 1900, net: 4_000, kost1Id: zweite },
+      ],
+      amounts: [{ taxRate: 1900, net: 10_000, tax: 1_900 }],
+    });
+    expect((await documents.getDocument(id))!.positionen.map(({ kost1Id, net, tax }) => ({ kost1Id, net, tax }))).toEqual([
+      { kost1Id: erste, net: 6_000, tax: 1_140 },
+      { kost1Id: zweite, net: 4_000, tax: 760 },
+    ]);
+    await documents.bookDocument(actor, id);
+    expect(await salden(id)).toEqual({ 1576: 1_900, 1600: -11_900, 4530: 10_000 });
+    const bank = await import("../bank/index.ts");
+    const kontoauszug = [
+      '"Girokonto";"DE12 1203 0000 1234 5678 90"',
+      '""',
+      '"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"',
+      '"17.09.26";"17.09.26";"Gebucht";"Testfirma";"Muster-Tankstelle";"Teilzahlung";"Ausgang";"";"-59,50";"";"";""',
+    ].join("\n");
+    await bank.importStatement(actor, { filename: "teilzahlung.csv", bytes: new TextEncoder().encode(kontoauszug) }, null);
+    const [umsatz] = await sql<{ id: string }[]>`select id from bank_transactions where purpose = 'Teilzahlung'`;
+    await bank.allocate(actor, { kind: "document", transactionId: umsatz!.id, documentId: id, amount: -5_950 });
+    const { kostenstellenBericht } = await import("../auswertungen/kostenstellen-bericht.ts");
+    const bericht = await kostenstellenBericht({ von: "2026-09-01", bis: "2026-09-30", seite: 1 });
+    expect(bericht.gruppen.map((g) => [g.code, g.betrag])).toEqual([
+      [null, 0],
+      ["KFZ_A", 6_000],
+      ["KFZ_B", 4_000],
+    ]);
+    const [zuordnung] = await sql<{ id: string }[]>`select id from allocations where document_id = ${id}`;
+    await bank.reverseAllocation(actor, zuordnung!.id, "2026-09-18");
+    await setCostCenterArchived(actor, erste, true);
+    const { cancelDocument } = await import("./cancellation.ts");
+    const storno = await cancelDocument(actor, id, {}, "2026-10-05");
+    const zeilen = await sql`select l.kost1, l.debit, l.credit from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_type = 'document' and e.source_id = ${id} and l.account = '4530' order by l.kost1, l.credit`;
+    expect(zeilen).toEqual([
+      { kost1: "KFZ_A", debit: 6_000, credit: 0 },
+      { kost1: "KFZ_A", debit: 0, credit: 6_000 },
+      { kost1: "KFZ_B", debit: 4_000, credit: 0 },
+      { kost1: "KFZ_B", debit: 0, credit: 4_000 },
+    ]);
+    expect(await salden(id)).toEqual({ 1576: 0, 1600: 0, 4530: 0 });
+
+    const { datevExport } = await import("../auswertungen/datev-export.ts");
+    const { parseDatevBuchungsstapel } = await import("@haben/import");
+    const { bookings } = parseDatevBuchungsstapel((await datevExport(2026)).bytes);
+    const kosten = bookings.filter((b) => b.account === "4530" || b.contraAccount === "4530");
+    expect(kosten.map((b) => [b.account, b.date, b.amount, b.costCenter1, b.costCenter2]).sort()).toEqual([
+      ["1600", storno.date, 4_000, "KFZ_B", ""],
+      ["1600", storno.date, 6_000, "KFZ_A", "001"],
+      ["4530", "2026-09-15", 4_000, "KFZ_B", ""],
+      ["4530", "2026-09-15", 6_000, "KFZ_A", "001"],
+    ]);
+    const vorsteuer = bookings.filter((b) => b.account === "1576" || b.contraAccount === "1576");
+    expect(vorsteuer.map((b) => [b.amount, b.costCenter1, b.costCenter2])).toEqual([
+      [1_900, "", ""],
+      [1_900, "", ""],
+    ]);
+  });
+
+  it.each(["kost1", "kost2"] as const)("lässt einen Konflikt in %s als Entwurf offen (#313)", async (dimension) => {
+    await reset("SKR03", "soll");
+    await sql`update company set datev_berater_nr = '29098', datev_mandant_nr = '55003' where id = 1`;
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const a = await createCostCenter(actor, { dimension, code: "MIX_A", name: "Aufwand" });
+    const b = await createCostCenter(actor, { dimension, code: "MIX_B", name: "Minderung" });
+    const feld = `${dimension}Id` as const;
+    const amounts = [
+      { taxRate: 1900, net: 10_000, tax: 1_900 },
+      { taxRate: 700, net: -9_000, tax: -630 },
+    ];
+    const positions = [
+      { category: "kfzBetrieb", taxRate: 1900, net: 10_000, [feld]: a },
+      { category: "buero", taxRate: 700, net: -9_000, [feld]: b },
+    ];
+    const konflikt = await beleg({ amounts, positions });
+    await expect(documents.bookDocument(actor, konflikt)).rejects.toThrow(`Verschiedene ${dimension.toUpperCase()}-Kennungen`);
+    expect(await salden(konflikt)).toEqual({});
+    expect((await documents.getDocument(konflikt))!.positionen.map((line) => line[feld])).toEqual([a, b]);
+    const mitGleicherKostenstelle = await beleg({ amounts, positions: positions.map((line) => ({ ...line, [feld]: a })) });
+    await documents.bookDocument(actor, mitGleicherKostenstelle);
+    expect(await salden(mitGleicherKostenstelle)).toMatchObject({ 4530: 10_000, 4930: -9_000, 1600: -2_270 });
+
+    const { datevExport } = await import("../auswertungen/datev-export.ts");
+    const { parseDatevBuchungsstapel } = await import("@haben/import");
+    const { bookings } = parseDatevBuchungsstapel((await datevExport(2026)).bytes);
+    const kostenstelle = dimension === "kost1" ? { costCenter1: "MIX_A" } : { costCenter2: "MIX_A" };
+    expect(bookings).toContainEqual(expect.objectContaining({ account: "4530", contraAccount: "4930", amount: 9_000, ...kostenstelle }));
+  });
+
+  it("ändert die Rundung des abziehbaren Bewirtungsaufwands durch Kostenstellen nicht (#313)", async () => {
+    await reset("SKR03", "ist");
+    const { euerForYear } = await import("../auswertungen/reports.ts");
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const a = await createCostCenter(actor, { dimension: "kost1", code: "PROJKOST_A", name: "Projekt A" });
+    const b = await createCostCenter(actor, { dimension: "kost1", code: "PROJKOST_B", name: "Projekt B" });
+    const erfassen = async (kost1Ids?: [string, string]) => {
+      const id = await beleg({
+        payment: "privat",
+        positions: [
+          { category: "bewirtung", taxRate: 0, net: 1_002, kost1Id: kost1Ids?.[0] },
+          { category: "bewirtung", taxRate: 0, net: 1_003, kost1Id: kost1Ids?.[1] },
+        ],
+      });
+      await documents.bookDocument(actor, id);
+      return id;
+    };
+    const neutral = await erfassen();
+    const vor = await euerForYear(2026);
+    const aufwand = (euer: typeof vor) => euer.ausgaben.find(({ key }) => key === "ausgabe:bewirtung")?.amount;
+    // § 4 Abs. 5 Satz 1 Nr. 2 EStG: 20,05 € × 70 % = 14,035 €, gerundet 14,04 €.
+    expect(aufwand(vor)).toBe(1_404);
+    expect(vor.bewirtungNichtAbziehbar).toBe(601);
+    const mitKostenstellen = await erfassen([a, b]);
+    const nach = await euerForYear(2026);
+    expect(await salden(mitKostenstellen)).toEqual(await salden(neutral));
+    expect(aufwand(nach)).toBe(2_808);
+    expect(nach.bewirtungNichtAbziehbar).toBe(1_202);
+
+    const { cancelDocument } = await import("./cancellation.ts");
+    await cancelDocument(actor, mitKostenstellen, {}, "2026-10-05");
+    const storniert = await euerForYear(2026);
+    expect(aufwand(storniert)).toBe(1_404);
+    expect(storniert.bewirtungNichtAbziehbar).toBe(601);
+  });
+
   for (const [kontenrahmen, versteuerung] of [
     ["SKR03", "ist"],
     ["SKR04", "soll"],

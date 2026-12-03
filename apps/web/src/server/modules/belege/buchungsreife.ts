@@ -2,6 +2,7 @@ import {
   abziehbarerAnteil,
   ELEKTRO_NUR_EINZELUNTERNEHMEN,
   einfuhrumsatzsteuerIssues,
+  einzigeKontierung,
   customRateProblem,
   elektroAvailable,
   isCustomRate,
@@ -124,7 +125,8 @@ export function bookingIssues(
  */
 function kontierungIssues(doc: Document, amounts: DocumentAmount[], positionen: readonly Belegposition[], rechtsform?: Rechtsform): string[] {
   if (positionen.length === 0 || positionen.some((p) => p.category === null)) return ["Kategorie fehlt"];
-  if (!einzigePosition(positionen)) return splitBookingIssues(doc, amounts, positionen, rechtsform);
+  const eine = einzigeKontierung(positionen, (p) => JSON.stringify([p.category, p.ownAccountId, p.kost1Id ?? null, p.kost2Id ?? null]));
+  if (!eine) return splitBookingIssues(doc, amounts, positionen, rechtsform);
   const issues: string[] = [];
   // Eine Entnahme gibt es nur im Einzelunternehmen; in GmbH und UG ist privat Genutztes Arbeitslohn oder verdeckte
   // Gewinnausschüttung (privatZulaessig, wie in der Buchung)

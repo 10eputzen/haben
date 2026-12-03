@@ -12,6 +12,7 @@ import {
 import { asc, eq, inArray } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
+import { loadCostCenterCodes, type CostCenterCodes } from "../kostenstellen/index.ts";
 import { type Asset, AssetUserError, canBookYear, kleinunternehmerInYear, yearPlan } from "./assets.ts";
 import { stapelOpeningCovering } from "./eroeffnung.ts";
 import { iabHerabsetzungen } from "./iab.ts";
@@ -71,30 +72,31 @@ async function bookOpening(tx: Tx, books: Books, asset: Asset): Promise<void> {
   await tx.update(schema.assets).set({ openingEntryId }).where(eq(schema.assets.id, asset.id));
 }
 
-function abschreibungsZeilen(books: Books, asset: Asset, row: ScheduleYear, year: number, minderung: number): PostingLine[] {
+function abschreibungsZeilen(books: Books, asset: Asset, row: ScheduleYear, year: number, minderung: number, kostenstellen: CostCenterCodes): PostingLine[] {
   const special = row.specialDepreciation ?? 0;
   const kr = books.kontenrahmen;
   const disposalInYear = asset.disposalDate && Number(asset.disposalDate.slice(0, 4)) === year;
   const lines: PostingLine[] = [];
+  const abschreiben = (account: string, betrag: number) => {
+    lines.push({ account, debit: betrag, credit: 0, taxCode: null, ...kostenstellen });
+    lines.push({ account: asset.account, debit: 0, credit: betrag, taxCode: null });
+  };
   if (minderung > 0) {
     const konto = ASSET_ACCOUNTS[kr][asset.kind === "kfz" ? "iabHerabsetzungKfz" : "iabHerabsetzung"];
-    lines.push({ account: konto, debit: minderung, credit: 0, taxCode: null }, { account: asset.account, debit: 0, credit: minderung, taxCode: null });
+    abschreiben(konto, minderung);
   }
   if (row.depreciation !== 0) {
-    lines.push(
-      { account: depreciationAccount(asset.kind, asset.method, kr), debit: row.depreciation, credit: 0, taxCode: null },
-      { account: asset.account, debit: 0, credit: row.depreciation, taxCode: null },
-    );
+    abschreiben(depreciationAccount(asset.kind, asset.method, kr), row.depreciation);
   }
   if (special > 0) {
     // DATEV-Dokument 1000182: eigene Konten für § 7g Abs. 5, getrennt nach Kfz.
     const konto = ASSET_ACCOUNTS[kr][asset.kind === "kfz" ? "sonderAfaKfz" : "sonderAfa"];
-    lines.push({ account: konto, debit: special, credit: 0, taxCode: null }, { account: asset.account, debit: 0, credit: special, taxCode: null });
+    abschreiben(konto, special);
   }
   if (row.disposal !== 0) {
     // Bei einer Entnahme Restbuchwert bei Buchgewinn bzw. -verlust (DATEV 2315/2310, SKR04 4855/6895), sonst wie bisher
     const konto = restbuchwertKonto(kr, disposalInYear ? asset.disposalWithdrawal : null, row.disposal);
-    lines.push({ account: konto, debit: row.disposal, credit: 0, taxCode: null }, { account: asset.account, debit: 0, credit: row.disposal, taxCode: null });
+    abschreiben(konto, row.disposal);
   }
   return lines;
 }
@@ -104,7 +106,8 @@ async function bookDepreciationRow(tx: Tx, books: Books, asset: Asset, row: Sche
   const special = row.specialDepreciation ?? 0;
   if (row.depreciation === 0 && row.disposal === 0 && special === 0 && minderung === 0) return null;
   const disposalInYear = asset.disposalDate && Number(asset.disposalDate.slice(0, 4)) === year;
-  const lines = abschreibungsZeilen(books, asset, row, year, minderung);
+  const kostenstellen = await loadCostCenterCodes(tx, asset, { allowArchived: true });
+  const lines = abschreibungsZeilen(books, asset, row, year, minderung, kostenstellen);
   return post(tx, books, {
     date: disposalInYear ? asset.disposalDate! : `${year}-12-31`,
     description: `AfA ${year} · ${asset.name}${row.disposal ? " (Abgang)" : ""}`,
@@ -194,13 +197,19 @@ export async function bookDepreciation(actor: string, year: number, today: strin
         )
       : new Map<string, number>();
     const todo = todoOfYear(assets, done, year, kleinunternehmer, tax, minderungen);
+    // Ab der ersten Buchung sperrt diese Transaktion die Audit-Kette. Stammdatenänderungen nehmen zuerst die Kostenstelle.
+    const ids = [...new Set(todo.flatMap(({ asset }) => [asset.kost1Id, asset.kost2Id].filter((id) => id !== null)))];
+    if (ids.length > 0) {
+      const k = schema.costCenters;
+      await tx.select({ id: k.id }).from(k).where(inArray(k.id, ids)).orderBy(asc(k.id)).for("share");
+    }
     for (const { asset, plan } of todo) await bookAssetYear(tx, books, asset, plan, year);
     return { booked: todo.length };
   });
 }
 
 /** Festgeschriebene AfA bleibt erhalten. Die Differenz der beiden Pläne wird im jeweiligen Wirtschaftsjahr gebucht. */
-export async function bookIabKorrektur(tx: Tx, asset: Asset, vorher: number, nachher: number): Promise<void> {
+export async function bookIabKorrektur(tx: Tx, asset: Asset, vorher: number, nachher: number, kostenstellen: CostCenterCodes): Promise<void> {
   const jahre = await tx
     .select({ year: schema.assetDepreciations.year })
     .from(schema.assetDepreciations)
@@ -213,7 +222,7 @@ export async function bookIabKorrektur(tx: Tx, asset: Asset, vorher: number, nac
     const zeilen = (minderung: number) => {
       const plan = yearPlan(asset, year, kleinunternehmer, true, minderung);
       if (!plan.row) return [];
-      const afa = abschreibungsZeilen(books, asset, plan.row, year, plan.minderung);
+      const afa = abschreibungsZeilen(books, asset, plan.row, year, plan.minderung, kostenstellen);
       const entnahme = plan.withdrawal ? entnahmePosting(plan.withdrawal.umsatz, plan.withdrawal.value, plan.row.disposal, books.kontenrahmen) : [];
       return [...afa, ...entnahme];
     };
@@ -223,7 +232,7 @@ export async function bookIabKorrektur(tx: Tx, asset: Asset, vorher: number, nac
       [1, nachher],
     ] as const) {
       for (const zeile of zeilen(minderung)) {
-        const key = JSON.stringify([zeile.account, zeile.taxCode]);
+        const key = JSON.stringify([zeile.account, zeile.taxCode, zeile.kost1, zeile.kost2]);
         const betrag = (differenz.get(key)?.betrag ?? 0) + faktor * (zeile.debit - zeile.credit);
         differenz.set(key, { zeile, betrag });
       }

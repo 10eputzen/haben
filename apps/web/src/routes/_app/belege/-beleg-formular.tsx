@@ -170,6 +170,7 @@ function BelegAufteilung({ f, data }: { f: DocumentFormState; data: Detail }) {
         }
         categories={data.categories}
         ownAccounts={data.ownAccounts}
+        kostenstellen={data.kostenstellen}
         disabled={fieldsDisabled}
         onChange={touch(setSplitRows)}
         taxLabel={steuerSpalte(reverseCharge, vorsteuerBeleg, rows)}
@@ -181,6 +182,8 @@ function BelegAufteilung({ f, data }: { f: DocumentFormState; data: Detail }) {
           // Zurück zu einer Kategorie: die der ersten Zeile
           touch(setCategory)(splitRows[0]?.category ?? "");
           setOwnAccountId(splitRows[0]?.ownAccountId ?? "");
+          f.setKost1Id(splitRows[0]?.kost1Id ?? "");
+          f.setKost2Id(splitRows[0]?.kost2Id ?? "");
           setSplitRows([]);
         }}
       />

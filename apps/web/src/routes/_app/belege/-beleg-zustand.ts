@@ -141,7 +141,11 @@ function documentActions(fields: DocumentFields, rowState: ReturnType<typeof use
   /** Aufteilen: je Betragszeile eine Zeile mit der bisherigen Kategorie, dazu eine leere zum Verteilen */
   function startSplitting() {
     const first = fields.category === "anlage" ? "" : (fields.category as ExpenseCategory | "");
-    const fromAmounts = rows.map((row, i) => splitRow(i === 0 ? first : "", row.taxRate, row.net, i === 0 ? fields.ownAccountId : ""));
+    const fromAmounts = rows.map((row, i) => ({
+      ...splitRow(i === 0 ? first : "", row.taxRate, row.net, i === 0 ? fields.ownAccountId : ""),
+      ...(fields.kost1Id ? { kost1Id: fields.kost1Id } : {}),
+      ...(fields.kost2Id ? { kost2Id: fields.kost2Id } : {}),
+    }));
     touch(rowState.setSplitRows)([...fromAmounts, splitRow("", rows[0]?.taxRate ?? 1900, "")]);
   }
 

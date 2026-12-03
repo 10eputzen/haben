@@ -31,6 +31,7 @@ import { getQuoteDefaultAttachments } from "../../server/functions/invoice-attac
 import { MailCard } from "../../components/MailCard.tsx";
 import { EigeneSeitenCard } from "../../components/EigeneSeitenCard.tsx";
 import { OwnAccountsCard } from "../../components/OwnAccountsCard.tsx";
+import { CostCentersCard } from "../../components/CostCentersCard.tsx";
 import { McpCard } from "../../components/McpCard.tsx";
 import { ExtractionCard } from "../../components/ExtractionCard.tsx";
 import { ExtractionKeyForm } from "../../components/ExtractionKeyForm.tsx";
@@ -62,6 +63,7 @@ import { getVatPeriod } from "../../server/functions/vat.ts";
 import { CompanyForm } from "../../components/firma/FirmaForm.tsx";
 import { NavMarkCard } from "../../components/NavMarkCard.tsx";
 import { getOwnAccounts } from "../../server/functions/eigene-konten.ts";
+import { getCostCenters } from "../../server/functions/kostenstellen.ts";
 import { SettingsHead, SettingsNav } from "../../components/SettingsNav.tsx";
 import { UnitsCard } from "../../components/UnitsCard.tsx";
 import { getUnits } from "../../server/functions/units.ts";
@@ -115,6 +117,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
       extraction,
       quoteDefaultAttachments,
       ownAccounts,
+      costCenters,
       units,
       bankverbindungen,
     ] = await Promise.all([
@@ -138,6 +141,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
       getExtractionSettings(),
       getQuoteDefaultAttachments(),
       getOwnAccounts(),
+      getCostCenters(),
       getUnits(),
       getBankverbindungen(),
     ]);
@@ -163,6 +167,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
       extraction,
       quoteDefaultAttachments,
       ownAccounts,
+      costCenters,
       units,
       bankverbindungen,
     };
@@ -201,6 +206,7 @@ function SettingsPage() {
     extraction,
     quoteDefaultAttachments,
     ownAccounts,
+    costCenters,
     units,
     bankverbindungen,
     footerPreview,
@@ -306,7 +312,12 @@ function SettingsPage() {
               {extraction.provider !== null && <ExtractionLimitsCard limits={extraction.limits} />}
             </>
           )}
-          {bereich === "konten" && <OwnAccountsCard overview={ownAccounts} />}
+          {bereich === "konten" && (
+            <>
+              <OwnAccountsCard overview={ownAccounts} />
+              <CostCentersCard costCenters={costCenters} />
+            </>
+          )}
           {bereich === "seiten" && <EigeneSeitenCard pages={customPages} />}
           {bereich === "waehrung" && <ExchangeRatesCard data={rates} />}
           {bereich === "export" && (

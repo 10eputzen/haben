@@ -4,6 +4,7 @@ import { CategoryCombobox } from "./CategoryCombobox.tsx";
 import { EigenesKontoWahl, passendesKonto, type OwnAccountChoice } from "./EigenesKontoWahl.tsx";
 import { Field } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
+import { KostenstelleWahl, type KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import { TaxRateField } from "./TaxRateField.tsx";
 
 /*
@@ -24,6 +25,8 @@ export interface SplitRowState {
   net: string;
   /** Eigenes Sachkonto der Zeile (#270); leer = das Konto der Kategorie */
   ownAccountId: string;
+  kost1Id?: string;
+  kost2Id?: string;
   /** Beschreibung der Position, etwa aus Auslesung oder E-Rechnung (#1975); das Formular zeigt sie nicht, trägt sie aber mit */
   description: string;
   /**
@@ -61,15 +64,14 @@ function gespeicherteSteuer(row: SplitRowState, saetze: readonly { taxRate: numb
  * Eingegebene Zeilen als Daten; null, wenn eine Zeile noch keine Kategorie oder kein lesbares Netto hat. `saetze` sind die
  * Beträge des Belegs je Satz, wie sie gerade im Formular stehen (gespeicherteSteuer).
  */
-export function parseSplitRows(
-  rows: SplitRowState[],
-  saetze: readonly { taxRate: number; tax: number | null }[] = [],
-): { category: ExpenseCategory; taxRate: Rate; net: number; ownAccountId: string | null; description: string; tax: Cents | null }[] | null {
+export function parseSplitRows(rows: SplitRowState[], saetze: readonly { taxRate: number; tax: number | null }[] = []) {
   const parsed = rows.map((row) => ({
     category: row.category,
     taxRate: row.taxRate,
     net: parseEuro(row.net || "0"),
     ownAccountId: row.ownAccountId || null,
+    ...(row.kost1Id !== undefined ? { kost1Id: row.kost1Id || null } : {}),
+    ...(row.kost2Id !== undefined ? { kost2Id: row.kost2Id || null } : {}),
     description: row.description,
     tax: gespeicherteSteuer(row, saetze),
   }));
@@ -79,6 +81,8 @@ export function parseSplitRows(
     taxRate: p.taxRate,
     net: p.net!,
     ownAccountId: p.ownAccountId,
+    ...(p.kost1Id !== undefined ? { kost1Id: p.kost1Id } : {}),
+    ...(p.kost2Id !== undefined ? { kost2Id: p.kost2Id } : {}),
     description: p.description,
     tax: p.tax,
   }));
@@ -89,6 +93,7 @@ export function DocumentSplits({
   amounts,
   categories,
   ownAccounts = [],
+  kostenstellen = [],
   disabled,
   onChange,
   onDissolve,
@@ -104,6 +109,7 @@ export function DocumentSplits({
   categories: { value: string; label: string }[];
   /** Eigene Sachkonten (#270), je Zeile zur Kategorie wählbar */
   ownAccounts?: OwnAccountChoice[];
+  kostenstellen?: readonly KostenstellenWahlwert[];
   /** Gebucht oder während der Auslesung: nur ansehen */
   disabled: boolean;
   onChange: (rows: SplitRowState[]) => void;
@@ -148,6 +154,7 @@ export function DocumentSplits({
           index={index}
           categories={options}
           ownAccounts={ownAccounts}
+          kostenstellen={kostenstellen}
           tax={allocated ? allocated[index]!.tax : null}
           taxLabel={taxLabel}
           error={error}
@@ -207,6 +214,7 @@ function SplitZeile({
   index,
   categories,
   ownAccounts,
+  kostenstellen,
   tax,
   taxLabel,
   error,
@@ -221,6 +229,7 @@ function SplitZeile({
   index: number;
   categories: { value: string; label: string }[];
   ownAccounts: OwnAccountChoice[];
+  kostenstellen: readonly KostenstellenWahlwert[];
   /** Anteilige Steuer der Zeile; null, solange eine Zeile oder ein Betrag des Belegs nicht lesbar ist */
   tax: number | null;
   taxLabel: string;
@@ -246,6 +255,7 @@ function SplitZeile({
               update({
                 category: next as ExpenseCategory | "",
                 ownAccountId: passendesKonto(ownAccounts, next, row.ownAccountId),
+                ...(next === PRIVATENTNAHME || next === "einfuhrumsatzsteuer" ? { kost1Id: "", kost2Id: "" } : {}),
               })
             }
           />
@@ -278,6 +288,15 @@ function SplitZeile({
         onChange={(ownAccountId) => update({ ownAccountId })}
         style={{ gridColumn: "1 / -1" }}
       />
+      {row.category !== PRIVATENTNAHME && row.category !== "einfuhrumsatzsteuer" && (
+        <KostenstelleWahl
+          kostenstellen={kostenstellen}
+          value={row.kost1Id ?? ""}
+          onChange={(kost1Id) => update({ kost1Id })}
+          label={`Kostenstelle Zeile ${index + 1}`}
+          style={{ gridColumn: "1 / -1" }}
+        />
+      )}
     </div>
   );
 }

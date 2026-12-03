@@ -36,6 +36,8 @@ function useBelegdatenFields(doc: Detail["document"]) {
   const [category, setCategory] = useState(doc.category ?? "");
   // Eigenes Sachkonto statt des Kontos der Kategorie (#270); leer = das Konto der Kategorie
   const [ownAccountId, setOwnAccountId] = useState(doc.ownAccountId ?? "");
+  const [kost1Id, setKost1Id] = useState(doc.kost1Id ?? "");
+  const [kost2Id, setKost2Id] = useState(doc.kost2Id ?? "");
   const [payment, setPayment] = useState(doc.payment);
   // Angaben zur Anlage bei Kategorie „anlage“; Vorschläge laut AfA-Tabelle
   const [assetName, setAssetName] = useState(doc.asset?.name ?? "");
@@ -66,6 +68,10 @@ function useBelegdatenFields(doc: Detail["document"]) {
     setCategory,
     ownAccountId,
     setOwnAccountId,
+    kost1Id,
+    setKost1Id,
+    kost2Id,
+    setKost2Id,
     payment,
     setPayment,
     assetName,
@@ -148,9 +154,11 @@ export type DocumentFields = ReturnType<typeof useDocumentFields>;
  */
 export function aufteilungAusDetail({ document: doc, amounts, splits }: Pick<Detail, "document" | "amounts" | "splits">): SplitRowState[] {
   const satzSteuer = (taxRate: number) => (doc.currency === "EUR" ? (amounts.find((a) => a.taxRate === taxRate)?.tax ?? null) : null);
-  return splits.map((s) =>
-    splitRow(s.category as ExpenseCategory, s.taxRate, formatDecimal(s.net), s.ownAccountId ?? "", s.description ?? "", s.tax, satzSteuer(s.taxRate)),
-  );
+  return splits.map((s) => ({
+    ...splitRow(s.category as ExpenseCategory, s.taxRate, formatDecimal(s.net), s.ownAccountId ?? "", s.description ?? "", s.tax, satzSteuer(s.taxRate)),
+    ...(s.kost1Id ? { kost1Id: s.kost1Id } : {}),
+    ...(s.kost2Id ? { kost2Id: s.kost2Id } : {}),
+  }));
 }
 
 /** Betragszeilen, Aufteilung und ob etwas ungespeichert ist */

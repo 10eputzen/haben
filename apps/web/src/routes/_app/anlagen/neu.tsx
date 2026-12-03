@@ -3,16 +3,19 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AssetForm } from "../../../components/AssetForm.tsx";
 import { createAssetFn } from "../../../server/functions/assets.ts";
+import { getCostCenters } from "../../../server/functions/kostenstellen.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../lib/use-action.ts";
 
 export const Route = createFileRoute("/_app/anlagen/neu")({
+  loader: () => getCostCenters(),
   head: () => ({ meta: [{ title: "Anlage übernehmen · Haben" }] }),
   component: NewAssetPage,
 });
 
 function NewAssetPage() {
   const { rechtsform } = Route.useRouteContext();
+  const costCenters = Route.useLoaderData();
   const navigate = useNavigate();
   const create = useServerFn(createAssetFn);
   const { busy, notice, run } = useAction();
@@ -44,6 +47,7 @@ function NewAssetPage() {
               memoValue: false,
               openingDate: `${year}-01-01`,
               openingBookValue: 0,
+              kost1Id: null,
               disposalDate: null,
               disposalWithdrawal: null,
               privateUse: null,
@@ -56,6 +60,7 @@ function NewAssetPage() {
             lifeEditable
             switchEditable
             showOpening
+            costCenters={costCenters}
             submitLabel="Anlage übernehmen"
             busy={busy}
             onSubmit={(values) =>

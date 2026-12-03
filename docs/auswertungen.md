@@ -7,7 +7,7 @@ description: >-
 
 # Auswertungen und Jahresexport
 
-Die Seite „Auswertungen“ zeigt dir die Einnahmen-Überschuss-Rechnung (EÜR) eines Jahres, Einnahmen und Ausgaben je Monat und die offenen Posten; unter „BWA“ die [betriebswirtschaftliche Auswertung](bwa.md) für einen Monat, ein Quartal oder einen freien Zeitraum mit Vergleich, in der [Liquiditätsvorschau](liquiditaet.md) den erwarteten Kontostand der nächsten Wochen und Monate. Unter „Einstellungen“ lädst du das Jahresarchiv als ZIP für die Aufbewahrung herunter. Als Anlage EÜR an das Finanzamt geht die EÜR unter [Jahreserklärungen](jahreserklaerung.md).
+Die Seite „Auswertungen“ zeigt dir die Einnahmen-Überschuss-Rechnung (EÜR) eines Jahres, Einnahmen und Ausgaben je Monat und die offenen Posten; unter „BWA“ die [betriebswirtschaftliche Auswertung](bwa.md) für einen Monat, ein Quartal oder einen freien Zeitraum mit Vergleich, unter „Kostenstellen“ die gebuchten Aufwendungen je [Kostenstelle](buchhaltung.md#kostenstellen) und in der [Liquiditätsvorschau](liquiditaet.md) den erwarteten Kontostand der nächsten Wochen und Monate. Unter „Einstellungen“ lädst du das Jahresarchiv als ZIP für die Aufbewahrung herunter. Als Anlage EÜR an das Finanzamt geht die EÜR unter [Jahreserklärungen](jahreserklaerung.md).
 
 Eine GmbH oder UG bilanziert (§ 238 HGB, § 8 Abs. 1 KStG) und macht keine EÜR. Bei ihr zeigt die Seite Einnahmen und Ausgaben je Monat nach Zahlung, Überschuss bzw. Fehlbetrag (inkl. Abschreibungen) und die offenen Posten, aber keine EÜR-Tabelle und kein „EÜR als CSV“; den Gewinn zeigt der [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug).
 
@@ -190,6 +190,7 @@ Unter **Einstellungen › Export › DATEV-Export** lädst du die Buchungen eine
 - **Belegfeld 1:** die Rechnungsnummer bzw. die Belegnummer des Lieferanten, bei Zahlungen die der bezahlten Rechnung bzw. des Belegs, bei einer Freigabe zur Ausführung (Vorsteuer, § 13b) die des Belegs; darüber gleicht DATEV offene Posten aus. DATEV erlaubt dort nur Ziffern, Buchstaben und `$ & % * + - /`, höchstens 36 Zeichen (DATEV, [ASCII-Import: Feldbeschreibungen für Standardformate](https://apps.datev.de/help-center/documents/1003221), Dok.-Nr. 1003221, Stand 13.08.2026, Feld 11 des Buchungsstapels). Haben ersetzt den Punkt durch `-` (`RE.2026.001` wird `RE-2026-001`), lässt alle anderen Zeichen außerhalb der Liste weg, etwa Leerzeichen, Umlaute und `_`, und kürzt danach auf 36 Zeichen. Ergeben zwei verschiedene Nummern dabei dasselbe Belegfeld, nennt die Seite nach dem Herunterladen beide.
 - **Buchungstext:** wie im Journal, auf 60 Zeichen gekürzt.
 - **Festschreibung:** gesetzt, wie in Haben.
+- **Kostenstellen:** `KOST1` und `KOST2` (Felder 37 und 38, bis 36 Zeichen) aus dem Journal ([Kostenstellen](buchhaltung.md#kostenstellen)).
 - **Personenkonten:** auf Wunsch statt der Sammelkonten, siehe unten.
 
 ### Personenkonten

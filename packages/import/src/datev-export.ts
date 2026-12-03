@@ -12,6 +12,8 @@ export interface DatevExportLine {
   account: string;
   debit: Cents;
   credit: Cents;
+  kost1?: string | null;
+  kost2?: string | null;
 }
 
 export interface DatevExportEntry {
@@ -44,6 +46,8 @@ export interface DatevBookingRow {
   account: string;
   contraAccount: string;
   buKey: string;
+  kost1: string | null;
+  kost2: string | null;
   date: string;
   voucher: string;
   text: string;
@@ -69,18 +73,33 @@ export const DATEV_AUTOMATIC_ACCOUNTS: Record<DatevExportHeader["kontenrahmen"],
   SKR04: new Set(["4400", "4300", "4620", "4610", "4630", "4645", "4845", "6885"]),
 };
 
+/** DATEV-Buchungsstapel, Felder 37 und 38: je eine Kennung pro Satz mit bis zu 36 Wortzeichen oder Leerzeichen. */
+function kostenstellencode(dimension: "KOST1" | "KOST2", soll: string | null | undefined, haben: string | null | undefined, beschreibung: string) {
+  if (soll && haben && soll !== haben) {
+    throw new Error(`Buchung „${beschreibung}“: Verschiedene ${dimension}-Kennungen auf Konto und Gegenkonto passen nicht in denselben DATEV-Satz.`);
+  }
+  const code = soll || haben || null;
+  if (code && (code.length > 36 || /[^\w ]/.test(code))) {
+    throw new Error(`Buchung „${beschreibung}“: ${dimension} „${code}“ ist keine gültige DATEV-Kennung.`);
+  }
+  return code;
+}
+
 /**
  * Zerlegt eine ausgeglichene Buchung in Buchungssätze. Soll- und Habenzeilen werden der Größe nach
  * gegeneinander verrechnet; jede Zeile landet so vollständig bei ihrem Konto.
  */
 export function splitEntry(entry: DatevExportEntry, kontenrahmen: DatevExportHeader["kontenrahmen"]): DatevBookingRow[] {
-  const debits = entry.lines.filter((l) => l.debit > 0).map((l) => ({ account: l.account, rest: l.debit }));
-  const credits = entry.lines.filter((l) => l.credit > 0).map((l) => ({ account: l.account, rest: l.credit }));
+  const debits = entry.lines.filter((l) => l.debit > 0).map(({ account, debit, kost1, kost2 }) => ({ account, rest: debit, kost1, kost2 }));
+  const credits = entry.lines.filter((l) => l.credit > 0).map(({ account, credit, kost1, kost2 }) => ({ account, rest: credit, kost1, kost2 }));
   const sumDebit = debits.reduce((s, l) => s + l.rest, 0);
   const sumCredit = credits.reduce((s, l) => s + l.rest, 0);
   if (sumDebit !== sumCredit) throw new Error(`Buchung „${entry.description}“ ist nicht ausgeglichen (${sumDebit} ≠ ${sumCredit}).`);
-  debits.sort((a, b) => b.rest - a.rest);
-  credits.sort((a, b) => b.rest - a.rest);
+  // Gleiche Beträge mit verschiedenen Kennungen müssen beim Probeexport und beim späteren Export gleich gepaart werden.
+  const reihenfolge = (a: (typeof debits)[number], b: (typeof debits)[number]) =>
+    b.rest - a.rest || (a.kost1 ?? "").localeCompare(b.kost1 ?? "") || (a.kost2 ?? "").localeCompare(b.kost2 ?? "");
+  debits.sort(reihenfolge);
+  credits.sort(reihenfolge);
   const automatic = DATEV_AUTOMATIC_ACCOUNTS[kontenrahmen];
   const rows: DatevBookingRow[] = [];
   let d = 0;
@@ -95,6 +114,8 @@ export function splitEntry(entry: DatevExportEntry, kontenrahmen: DatevExportHea
       account: debit.account,
       contraAccount: credit.account,
       buKey: automatic.has(debit.account) || automatic.has(credit.account) ? "40" : "",
+      kost1: kostenstellencode("KOST1", debit.kost1, credit.kost1, entry.description),
+      kost2: kostenstellencode("KOST2", debit.kost2, credit.kost2, entry.description),
       date: entry.date,
       voucher: entry.voucher,
       text: entry.description,
@@ -278,6 +299,8 @@ function bookingLine(row: DatevBookingRow): string {
   set("Belegdatum", `${row.date.slice(8, 10)}${row.date.slice(5, 7)}`);
   set("Belegfeld 1", text(voucherField(row.voucher)));
   set("Buchungstext", text(row.text.slice(0, BUCHUNGSTEXT_LENGTH)));
+  if (row.kost1) set("KOST1 - Kostenstelle", text(row.kost1));
+  if (row.kost2) set("KOST2 - Kostenstelle", text(row.kost2));
   set("Festschreibung", row.locked ? "1" : "0");
   return fields.join(";");
 }

@@ -2,6 +2,7 @@ import {
   assetAccount,
   documentPosting,
   documentSplitPosting,
+  einzigeKontierung,
   type ExpenseCategory,
   type Kontenrahmen,
   type PostingLine,
@@ -9,9 +10,13 @@ import {
   buchungstagBeleg,
   steuerWartetAufAusfuehrung,
 } from "@haben/core";
-import type { schema } from "../../db/index.ts";
-import { belegKategorie, einzigePosition, privatteil, type Belegposition } from "./positionen.ts";
-import { splitLines } from "./splits.ts";
+import { splitEntry } from "@haben/import";
+import type { schema, Tx } from "../../db/index.ts";
+import { UserError } from "../../errors.ts";
+import { post } from "../buchhaltung/index.ts";
+import { loadCostCenterCodes } from "../kostenstellen/index.ts";
+import { belegKategorie, einzigePosition, istEntnahme, privatteil, sperreKostenstellen, type Belegposition } from "./positionen.ts";
+import { splitBookingIssues, splitLines } from "./splits.ts";
 
 /*
  * Buchungszeilen eines Belegs: beim Buchen und beim Storno (Gegenbuchung im heutigen Format, wenn es auf jedem Konto
@@ -21,6 +26,38 @@ import { splitLines } from "./splits.ts";
 
 type Document = typeof schema.documents.$inferSelect;
 type Amount = { taxRate: number; net: number; tax: number; vorsteuerAnteil?: number | null };
+type Kostenstellen = Pick<PostingLine, "kost1" | "kost2">;
+
+/** Den Beleg erst festschreiben, wenn seine Kostenstellen in den DATEV-Buchungssatz passen. */
+export async function bucheBelegzeilen(tx: Tx, firma: Parameters<typeof post>[1], buchung: Parameters<typeof post>[2]): Promise<string> {
+  if (buchung.lines.some((zeile) => zeile.kost1 || zeile.kost2)) {
+    try {
+      splitEntry({ ...buchung, voucher: "", locked: false }, firma.kontenrahmen);
+    } catch (error) {
+      throw new UserError(error instanceof Error ? error.message : "Die Aufteilung mit Kostenstellen lässt sich nicht nach DATEV exportieren.");
+    }
+  }
+  return post(tx, firma, buchung);
+}
+
+/** Die Kennungen der gespeicherten betrieblichen Zuordnungen beim Buchen in die Journalzeilen übernehmen. */
+export async function kostenstellenDerPositionen(tx: Tx, positionen: readonly Belegposition[]): Promise<ReadonlyMap<Belegposition, Kostenstellen>> {
+  const betrieb = positionen.filter((p) => !istEntnahme(p) && (p.kost1Id != null || p.kost2Id != null));
+  await sperreKostenstellen(tx, betrieb);
+  const proPaar = new Map<string, Kostenstellen>();
+  const jePosition = new Map<Belegposition, Kostenstellen>();
+  for (const p of betrieb) {
+    const paar = `${p.kost1Id ?? ""}|${p.kost2Id ?? ""}`;
+    let codes = proPaar.get(paar);
+    if (!codes) {
+      const { kost1, kost2 } = await loadCostCenterCodes(tx, p, { allowArchived: true });
+      codes = { ...(kost1 != null ? { kost1 } : {}), ...(kost2 != null ? { kost2 } : {}) };
+      proPaar.set(paar, codes);
+    }
+    jePosition.set(p, codes);
+  }
+  return jePosition;
+}
 
 /** Bei § 13b zahlst du nur netto; die Steuer geht ans Finanzamt, nicht an den Lieferanten */
 export function totalsOf(amounts: Amount[], reverseCharge: string | null = null) {
@@ -92,14 +129,24 @@ export function belegZeilen(
   vorsteuerAbzug: boolean | number,
   /** Eigene Sachkonten (#270): ID → Nummer; eine Position mit eigenem Konto bucht dort statt auf das Konto der Kategorie */
   eigene: ReadonlyMap<string, string> = new Map(),
+  kostenstellen: ReadonlyMap<Belegposition, Kostenstellen> = new Map(),
 ): PostingLine[] {
   const totals = belegSummen(doc, amounts);
   const eine = einzigePosition(positionen);
+  const eineMitKostenstellen = einzigeKontierung(positionen, (p) => {
+    const { kost1, kost2 } = kostenstellen.get(p) ?? {};
+    return JSON.stringify([p.category, p.ownAccountId, kost1, kost2]);
+  });
   const spaeter = leistungNochNichtAusgefuehrt(doc, positionen);
-  if (!eine) {
+  if (!eineMitKostenstellen) {
+    // Bei gleichem Sachkonto lösen unterschiedliche Kostenstellen erstmals die vorhandene Aufteilung aus.
+    if (eine) {
+      const [issue] = splitBookingIssues(doc, amounts, positionen, books.rechtsform);
+      if (issue) throw new UserError(issue);
+    }
     return documentSplitPosting(
       totals,
-      splitLines(positionen, eigene),
+      splitLines(positionen, eigene).map((line, i) => ({ ...line, ...kostenstellen.get(positionen[i]!) })),
       books.kontenrahmen,
       books.rechtsform,
       doc.payment,
@@ -111,14 +158,15 @@ export function belegZeilen(
       // Leistung beim Buchen noch nicht ausgeführt: Vorsteuer, bei § 13b auch die Steuer, auf die Parkkonten bis zur
       // Freigabe oder Zahlung (#693, #2181)
       spaeter,
+      eine !== null,
     );
   }
   // Anlage: auf das Anlagekonto statt in den Aufwand; ohne Vorsteuerabzug gehört die Steuer zu den Anschaffungskosten
-  const asset = eine.category === "anlage" ? doc.asset : null;
-  const eigenesKonto = eine.ownAccountId ? eigene.get(eine.ownAccountId) : undefined;
+  const asset = eineMitKostenstellen.category === "anlage" ? doc.asset : null;
+  const eigenesKonto = eineMitKostenstellen.ownAccountId ? eigene.get(eineMitKostenstellen.ownAccountId) : undefined;
   return documentPosting(
     totals,
-    eine.category as ExpenseCategory,
+    eineMitKostenstellen.category as ExpenseCategory,
     books.kontenrahmen,
     books.rechtsform,
     doc.payment,
@@ -128,5 +176,6 @@ export function belegZeilen(
     doc.reverseCharge,
     doc.erstattetBezahltes,
     spaeter,
+    kostenstellen.get(eineMitKostenstellen),
   );
 }

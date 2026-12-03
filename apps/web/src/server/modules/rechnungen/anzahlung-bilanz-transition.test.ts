@@ -78,7 +78,7 @@ describe.skipIf(!testDatabaseUrl)("Übergang einer gemischten Anzahlungs-Schluss
           await sql`select (to_jsonb(l)-'arbeitskosten'-'heading'-'subtotal_after'-'hide_price')::text as bytes from invoice_lines l where invoice_id=${oldId} order by id`,
         invoiceTaxes: await sql`select to_jsonb(t)::text as bytes from invoice_taxes t where invoice_id=${oldId} order by rate`,
         entry: await sql`select to_jsonb(e)::text as bytes from journal_entries e where id=${entryId}`,
-        lines: await sql`select to_jsonb(l)::text as bytes from journal_lines l where entry_id=${entryId} order by id`,
+        lines: await sql`select (to_jsonb(l)-'kost1'-'kost2'-'euer_gruppierung')::text as bytes from journal_lines l where entry_id=${entryId} order by id`,
         seals: await sql`select to_jsonb(s)::text as bytes from seals s where row_id in (${oldId},${entryId}) order by id`,
         audit: await sql`select to_jsonb(a)::text as bytes from audit_log a where seq<=${head!.seq} order by seq`,
       });
@@ -87,6 +87,9 @@ describe.skipIf(!testDatabaseUrl)("Übergang einer gemischten Anzahlungs-Schluss
       expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
       await migrate(database, { migrationsFolder: MIGRATIONS });
       expect(await oldState()).toEqual(unchanged);
+      expect(await sql`select distinct kost1, kost2, euer_gruppierung from journal_lines where entry_id=${entryId}`).toEqual([
+        { kost1: null, kost2: null, euer_gruppierung: null },
+      ]);
       expect(await sql`select tax_details from invoices where id=${oldId}`).toEqual([{ tax_details: null }]);
       expect(await sql`select advance_accounting from invoices where id=${oldId}`).toEqual([{ advance_accounting: null }]);
 

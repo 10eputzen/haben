@@ -189,6 +189,8 @@ describe.skipIf(!testDatabaseUrl)("Siegel für Angebote und Anlagen (Postgres)",
           "private_use",
           "degressive_rate",
           "memo_value",
+          "kost1_id",
+          "kost2_id",
         ],
       });
       expect(await problems()).toEqual([]);
