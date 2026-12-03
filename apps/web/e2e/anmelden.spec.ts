@@ -85,5 +85,5 @@ test("Wählt man im Autofill einen Passkey, den der Server ablehnt, zeigt die Se
   const verify = page.waitForResponse((r) => r.url().endsWith("/passkey/verify-authentication"));
   await page.getByRole("button", { name: "Passwort verwenden" }).click();
   expect((await verify).ok()).toBe(false);
-  await expect(page.getByRole("alert")).toHaveText("Passkey not found");
+  await expect(page.getByRole("alert")).toHaveText("Diesen Passkey kennt Haben nicht. Nimm einen anderen oder melde dich mit Passwort an.");
 });

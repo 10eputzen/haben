@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { checkFormats, isValidIdnr } from "@haben/elster";
 import { loadCompany } from "../modules/stammdaten/index.ts";
-import { confirmElsterDatenschutz, elsterClient, elsterMode, ericStatus, PRODUKT_VERSION, startEricInstall, zugang } from "../modules/elster/index.ts";
+import { confirmElsterDatenschutz, elsterClient, elsterMode, ericStatus, PRODUKT_VERSION, PRUEFEN, startEricInstall, zugang } from "../modules/elster/index.ts";
 import { env } from "../env.ts";
 import { authMiddleware } from "../middleware.ts";
 
@@ -37,7 +37,7 @@ export const checkElsterFormats = createServerFn({ method: "POST" })
   .handler(async () => {
     // Mit ERiC ohne eigene Hersteller-ID lehnt das Gateway schon die lokale Prüfung ab
     const client = elsterClient();
-    const { herstellerId } = zugang(client, "validate", env().ELSTER_HERSTELLER_ID);
+    const { herstellerId } = zugang(client, "validate", env().ELSTER_HERSTELLER_ID, PRUEFEN);
     const company = await loadCompany();
     const a = company.taxpayer.a;
     const own = a && isValidIdnr(a.idnr);

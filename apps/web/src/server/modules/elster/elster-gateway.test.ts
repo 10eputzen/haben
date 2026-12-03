@@ -87,6 +87,8 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Gateway (Postgres)", () => {
       expect(() => gateway.zugang(client, vorgang, undefined, gateway.SENDEN)).toThrow(senden);
       expect(() => gateway.zugang(client, vorgang, undefined, gateway.ABRUF)).toThrow(abrufen);
     }
+    // „Formate mit ERiC prüfen“ sendet nichts; die Meldung spricht vom Prüfen
+    expect(() => gateway.zugang(client, "validate", undefined, gateway.PRUEFEN)).toThrow("Zum Prüfen fehlt die eigene Hersteller-ID (ELSTER_HERSTELLER_ID).");
     expect(() => gateway.zugang(client, "test", undefined)).toThrow(gateway.ElsterGatewayError);
   });
 

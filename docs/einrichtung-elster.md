@@ -76,7 +76,7 @@ Vor dem Senden prüft Haben die Firmendaten: Name, Anschrift, Bundesland und ein
 
 ## Welche ERiC-Version
 
-Haben lädt vorgeschlagen ERiC 45.2.6.0, die neueste für Echtfälle freigegebene Version. Haben arbeitet mit ERiC 43 bis 45 und erkennt die Version selbst; eine andere trägst du ins Feld **Version** ein.
+Haben lädt vorgeschlagen ERiC 45.2.6.0, die neueste für Echtfälle freigegebene Version. Haben arbeitet mit ERiC 43 bis 45 und erkennt die Version selbst; eine andere trägst du ins Feld **Version** ein. Ist eine ältere Version eingerichtet, steht im Feld schon die vorgeschlagene, **Herunterladen und einrichten** hebt darauf.
 
 | Was | ab ERiC |
 | --- | --- |

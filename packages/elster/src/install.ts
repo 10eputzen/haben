@@ -47,6 +47,19 @@ export function isEricVersion(version: string): boolean {
   return /^\d{2,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(version);
 }
 
+/**
+ * Version, die das Feld zum Herunterladen vorschlägt: die Vorgabe, außer die eingerichtete ist gleich oder neuer (etwa
+ * von Hand eine Version aus dem Entwicklerbereich). Eine ältere eingerichtete Version schlüge sonst sich selbst vor, und
+ * „Neu herunterladen“ lüde sie noch einmal statt der Vorgabe.
+ */
+export function vorgeschlageneEricVersion(installiert: string | null, vorgabe: string = DEFAULT_ERIC_VERSION): string {
+  if (!installiert || !isEricVersion(installiert)) return vorgabe;
+  const teile = (v: string) => v.split(".").map(Number);
+  const [a, b] = [teile(installiert), teile(vorgabe)];
+  const unterschied = a.findIndex((n, i) => n !== b[i]);
+  return unterschied >= 0 && a[unterschied]! < b[unterschied]! ? vorgabe : installiert;
+}
+
 export function ericDownloadUrl(version: string, base = ERIC_DOWNLOAD_BASE): string {
   if (!isEricVersion(version)) throw new EricInstallError(`Ungültige ERiC-Version: ${version}`);
   return `${base.replace(/\/+$/, "")}/eric_${version.split(".")[0]}/ERiC-${version}-${ERIC_PLATFORM}.jar`;

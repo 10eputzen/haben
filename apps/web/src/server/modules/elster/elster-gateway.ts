@@ -32,7 +32,7 @@ export type ElsterVorgang = "validate" | "test" | "send";
 /** Wie der Vorgang in Meldungen heißt, im Wortlaut der Oberfläche (ElsterSubmit.tsx) */
 export interface Bezeichnung {
   /** „Zum Senden fehlt die eigene Hersteller-ID“ */
-  zum: "Senden" | "Abrufen";
+  zum: "Senden" | "Abrufen" | "Prüfen";
   /** „Ohne ERiC ist keine Echtübermittlung möglich; …“ */
   ohneEric: string;
 }
@@ -45,6 +45,8 @@ export const ABRUF: Bezeichnung = {
   zum: "Abrufen",
   ohneEric: "Ohne ERiC ist kein echter Abruf möglich; der Testabruf läuft nur simuliert.",
 };
+/** Nur lokal prüfen, ohne Übermittlung („Formate mit ERiC prüfen“); ohneEric greift dabei nie (nur bei „send“) */
+export const PRUEFEN: Bezeichnung = { ...UEBERMITTLUNG, zum: "Prüfen" };
 export const SENDEN: Bezeichnung = {
   zum: "Senden",
   ohneEric: "Ohne ERiC ist kein echtes Senden möglich; Prüfen und Testübermittlung laufen nur simuliert.",

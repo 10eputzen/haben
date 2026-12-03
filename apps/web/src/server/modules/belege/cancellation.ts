@@ -89,11 +89,12 @@ async function reverseConfirmedAllocations(tx: Tx, doc: Pick<Document, "id" | "p
  * nimmt ihn am Tag des Stornos zurück. Der Storno liegt dann nie vor der jüngsten aufgehobenen Zahlung: Sonst minderte er
  * die Vorsteuer in einem Zeitraum, in dem sie noch nicht zählte (§ 17 Abs. 1 UStG, Berichtigung im Zeitraum der Änderung).
  */
-async function nieVorDerUmbuchung(tx: Tx, entryId: string, doc: Pick<Document, "id" | "payment">, allocationIds: string[], date: string) {
+async function nieVorDerUmbuchung(q: Db | Tx, entryId: string, doc: Pick<Document, "id" | "payment">, allocationIds: string[] | "alle", date: string) {
   if (doc.payment !== "bank" || allocationIds.length === 0) return date;
-  const zeilen = await tx.select({ account: schema.journalLines.account }).from(schema.journalLines).where(eq(schema.journalLines.entryId, entryId));
+  const zeilen = await q.select({ account: schema.journalLines.account }).from(schema.journalLines).where(eq(schema.journalLines.entryId, entryId));
   if (!zeilen.some((z) => PARKKONTEN.includes(z.account))) return date;
-  const tage = (await documentBankAllocations(doc.id, tx)).filter((a) => allocationIds.includes(a.id)).map((a) => a.date);
+  const zuordnungen = await documentBankAllocations(doc.id, q);
+  const tage = (allocationIds === "alle" ? zuordnungen : zuordnungen.filter((a) => allocationIds.includes(a.id))).map((a) => a.date);
   return tage.reduce((spaetester, tag) => (tag.localeCompare(spaetester) > 0 ? tag : spaetester), date);
 }
 
@@ -123,7 +124,10 @@ export async function cancellationDate(
   return (await periodReported(q, input.entryDate)) ? current : input.entryDate;
 }
 
-/** Das Datum, das ein Storno heute bekäme; für den Hinweis vor dem Stornieren. Null ohne Belegbuchung. */
+/**
+ * Das Datum, das ein Storno heute bekäme; für den Hinweis vor dem Stornieren. Null ohne Belegbuchung. Der Dialog bestätigt
+ * alle Bankzuordnungen des Belegs (reverseConfirmedAllocations), deshalb zählen für nieVorDerUmbuchung alle.
+ */
 export async function plannedCancellationDate(id: string, todayDate: string): Promise<string | null> {
   const [doc] = await db
     .select({ documentDate: schema.documents.documentDate, payment: schema.documents.payment })
@@ -132,7 +136,13 @@ export async function plannedCancellationDate(id: string, todayDate: string): Pr
   if (!doc) return null;
   const entry = await documentEntry(db, id).catch(() => null);
   if (!entry) return null;
-  return cancellationDate(db, { entryDate: entry.date, documentDate: doc.documentDate, payment: doc.payment }, todayDate);
+  return nieVorDerUmbuchung(
+    db,
+    entry.id,
+    { id, payment: doc.payment },
+    "alle",
+    await cancellationDate(db, { entryDate: entry.date, documentDate: doc.documentDate, payment: doc.payment }, todayDate),
+  );
 }
 
 /**

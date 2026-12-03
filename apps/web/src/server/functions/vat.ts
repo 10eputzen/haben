@@ -8,6 +8,7 @@ import {
   latestEndedPeriod,
   recentFilingPeriods,
   lastMonthOfPeriod,
+  periodRange,
   VAT_FREQUENCIES,
   zeitraumZaehlt,
   type VatPeriod,
@@ -36,6 +37,7 @@ import {
   submitDauerfrist,
   filingsFor,
   freigabenVorDerVoranmeldung,
+  kuenftigeFreigaben,
   ungueltigeUstIdNrn,
   ustvaPosten,
   ustvaPostenForPeriod,
@@ -77,6 +79,9 @@ export const getVatPeriod = createServerFn({ method: "GET" })
   .handler(async ({ data: period }) => {
     // Fällige Umbuchungen geparkter Steuer zuerst, falls der stündliche Lauf ausfiel (#2201): sonst fehlte ihre Steuer
     const freigaben = await freigabenVorDerVoranmeldung(today());
+    const { start, end } = periodRange(period);
+    // Künftiger Zeitraum: Umbuchungen an Tagen nach heute bucht erst der Lauf, ihre Steuer fehlt bis dahin
+    const kuenftig = await kuenftigeFreigaben(start, end, today());
     const [returns, company, certificate, recent, inputTax, figures, settings] = await Promise.all([
       returnsForPeriod(period),
       loadCompany(),
@@ -131,7 +136,7 @@ export const getVatPeriod = createServerFn({ method: "GET" })
       /** Aus den Buchungen berechnete Kennzahlen mit ihren Quellen */
       figures,
       // Offenes im Zeitraum und der Abgleich mit dem Journal
-      preflight: [...freigaben, ...(await preflight(period, figures)), ...abgleichIssues(await vatAbgleich(period))],
+      preflight: [...freigaben, ...kuenftig, ...(await preflight(period, figures)), ...abgleichIssues(await vatAbgleich(period))],
     };
   });
 

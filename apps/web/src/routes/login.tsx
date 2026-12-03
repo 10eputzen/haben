@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { TwoFactorChallenge } from "../components/TwoFactorChallenge.tsx";
 import { SsoSignIn } from "../components/SsoSignIn.tsx";
 import { authClient } from "../lib/auth-client.ts";
+import { authFehlertext } from "../lib/auth-fehler.ts";
 import { errorMessage } from "../lib/format.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { AuthKarte } from "../components/AuthKarte.tsx";
@@ -60,8 +61,8 @@ function LoginPage() {
     }
   }, [showPassword]);
 
-  async function onResult(result: { data?: unknown; error?: { message?: string } | null } | undefined) {
-    if (result?.error) setError(result.error.message ?? "Anmeldung fehlgeschlagen.");
+  async function onResult(result: { data?: unknown; error?: { code?: string; message?: string; status?: number } | null } | undefined) {
+    if (result?.error) setError(authFehlertext(result.error, "Anmeldung fehlgeschlagen."));
     else if (result?.data && typeof result.data === "object" && "twoFactorRedirect" in result.data && result.data.twoFactorRedirect) {
       setPassword("");
       setShowPassword(false);

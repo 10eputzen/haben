@@ -13,6 +13,7 @@ export {
   prepareAbruf,
   PRODUKT_VERSION,
   protocolSubmission,
+  PRUEFEN,
   SENDEN,
   signatur,
   uebermitteln,

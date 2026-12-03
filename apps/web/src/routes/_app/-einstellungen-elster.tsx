@@ -103,7 +103,7 @@ export function EricCard() {
   // Stand während des Downloads; danach gilt wieder der Loader
   const [polled, setPolled] = useState<typeof loaded | null>(null);
   const eric = polled ?? loaded;
-  const [version, setVersion] = useState(eric.version ?? eric.defaultVersion);
+  const [version, setVersion] = useState(eric.vorschlag);
   const [accepted, setAccepted] = useState(false);
   const { form, error, check } = useSubmitCheck({
     version: version.trim() === "" ? `Trag die Version ein, etwa ${eric.defaultVersion}.` : null,
@@ -186,7 +186,7 @@ export function EricCard() {
             label="Version"
             hint={
               <>
-                Die aktuelle Version steht auf der{" "}
+                {eric.version && eric.vorschlag !== eric.version ? `Haben schlägt Version ${eric.vorschlag} vor. ` : ""}Die aktuelle Version steht auf der{" "}
                 <a href={ERIC_INFO_URL} target="_blank" rel="noreferrer">
                   ERiC-Infoseite von ELSTER
                 </a>
@@ -238,7 +238,7 @@ export function EricCard() {
           )}
           <div className="actions">
             <button type="submit" className="btn btn-primary" disabled={busy || running}>
-              {running ? "Läuft …" : eric.source === "download" ? "Neu herunterladen" : "Herunterladen und einrichten"}
+              {running ? "Läuft …" : eric.source === "download" && version.trim() === eric.version ? "Neu herunterladen" : "Herunterladen und einrichten"}
             </button>
           </div>
         </>
