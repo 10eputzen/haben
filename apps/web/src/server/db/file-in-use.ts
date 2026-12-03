@@ -16,6 +16,8 @@ export interface FileReference {
  * Kopie, die restore-check.test.ts vergleicht. file-in-use.test.ts vergleicht die Liste mit allen SHA-256-Spalten im Schema.
  */
 export const FILE_REFERENCES: readonly FileReference[] = [
+  { table: "shareholder_resolutions", column: "sha256", nameColumn: "filename", label: "Gesellschafterbeschluss-Vorlage" },
+  { table: "shareholder_resolution_files", column: "sha256", nameColumn: "filename", label: "Unterschriebenes Gesellschafterprotokoll" },
   { table: "documents", column: "sha256", nameColumn: "filename", label: "Beleg" },
   { table: "archive_files", column: "sha256", nameColumn: "filename", label: "Archivdatei" },
   { table: "lexoffice_voucher_files", column: "sha256", nameColumn: "filename", label: "Datei aus dem Umzug" },

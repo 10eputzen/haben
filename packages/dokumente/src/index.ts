@@ -58,3 +58,4 @@ export {
   type IncomingSeller,
   type IncomingTax,
 } from "@firsttris/erechnung/lesen";
+export { buildGesellschafterbeschlussPdf, gesellschafterbeschlussPdfData } from "./gesellschafterbeschluss.ts";

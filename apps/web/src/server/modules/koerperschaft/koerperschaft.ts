@@ -18,7 +18,7 @@ import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { createManualEntry, iabAnlagenGewinn, iabEuerWerte, ledgerRange, saldenliste } from "../buchhaltung/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -103,8 +103,8 @@ export type KapgErklaerungInput = z.input<typeof kapgErklaerungSchema>;
  * Gespeichert je Jahr als ein JSON: die Steuerangaben (Hebesatz, Vorträge) oben, die Angaben zur Erklärung unter
  * „erklaerung“. Beide Formulare speichern ihren Teil, der andere bleibt.
  */
-async function storedRow(year: number): Promise<Record<string, unknown> | null> {
-  const [row] = await db.select({ data: schema.corporateTaxInputs.data }).from(schema.corporateTaxInputs).where(eq(schema.corporateTaxInputs.year, year));
+async function storedRow(year: number, q: Db | Tx = db): Promise<Record<string, unknown> | null> {
+  const [row] = await q.select({ data: schema.corporateTaxInputs.data }).from(schema.corporateTaxInputs).where(eq(schema.corporateTaxInputs.year, year));
   return row?.data ?? null;
 }
 
@@ -116,9 +116,9 @@ export async function storedAngaben(year: number): Promise<KapgSteuerAngaben | n
 }
 
 /** Angaben zur Erklärung des Jahres; ohne gespeicherte die des Vorjahres (Anteilseigner und Verträge bleiben meist gleich) */
-export async function kapgErklaerungAngaben(year: number): Promise<{ angaben: KapgErklaerungAngaben; gespeichert: boolean }> {
+export async function kapgErklaerungAngaben(year: number, q: Db | Tx = db): Promise<{ angaben: KapgErklaerungAngaben; gespeichert: boolean }> {
   const read = async (y: number) => {
-    const raw = (await storedRow(y))?.erklaerung;
+    const raw = (await storedRow(y, q))?.erklaerung;
     const parsed = raw ? kapgErklaerungSchema.safeParse(raw) : null;
     return parsed?.success ? parsed.data : null;
   };

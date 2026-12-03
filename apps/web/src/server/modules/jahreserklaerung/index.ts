@@ -25,3 +25,12 @@ export {
   type RestlaufzeitBlock,
   type RestlaufzeitenAnsicht,
 } from "./restlaufzeiten.ts";
+export {
+  BeschlussError,
+  beschlussInputSchema,
+  beschlussUploadSchema,
+  beschlussStand,
+  erstelleBeschluss,
+  beschlussUnterschrift,
+  beschlussDatei,
+} from "./gesellschafterbeschluss.ts";

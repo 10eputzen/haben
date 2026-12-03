@@ -2892,6 +2892,20 @@
       "when": 1796301381692,
       "tag": "0412_vivid_abruf_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 413,
+      "version": "7",
+      "when": 1796302285532,
+      "tag": "0413_gesellschafterbeschluss",
+      "breakpoints": true
+    },
+    {
+      "idx": 414,
+      "version": "7",
+      "when": 1796302289744,
+      "tag": "0414_gesellschafterbeschluss_trigger",
+      "breakpoints": true
     }
   ]
 }

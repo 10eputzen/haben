@@ -1,3 +1,4 @@
+import type { Gesellschafterbeschluss } from "@haben/core";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -2349,6 +2350,32 @@ export const yearClosings = pgTable("year_closings", {
   entries: integer("entries").notNull().default(0),
   digest: text("digest").notNull().default(""),
   closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Unveränderliche Beschlussvorlagen mit Abschlussfassung und dem tatsächlich ausgegebenen PDF. */
+export const shareholderResolutions = pgTable("shareholder_resolutions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  year: integer("year")
+    .notNull()
+    .references(() => yearClosings.year),
+  snapshot: jsonb("snapshot").$type<Gesellschafterbeschluss>().notNull(),
+  filename: text("filename").notNull(),
+  sha256: text("sha256").notNull(),
+  size: integer("size").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Als unterschrieben abgelegte Fassungen; weitere Uploads ergänzen den Verlauf, keine Datei wird überschrieben. */
+export const shareholderResolutionFiles = pgTable("shareholder_resolution_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  resolutionId: uuid("resolution_id")
+    .notNull()
+    .references(() => shareholderResolutions.id),
+  filename: text("filename").notNull(),
+  sha256: text("sha256").notNull(),
+  size: integer("size").notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const journalLines = pgTable(

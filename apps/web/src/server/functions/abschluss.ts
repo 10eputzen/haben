@@ -4,6 +4,7 @@ import { closeYear, jahresabschluss } from "../modules/jahresabschluss/index.ts"
 import { elsterClient, elsterMode, loadActiveCertificate } from "../modules/elster/index.ts";
 import {
   abschlussVermerkSchema,
+  beschlussStand,
   bilanzVermerkeFuer,
   ebilanzOverview,
   hinterlegungStand,
@@ -37,6 +38,7 @@ export const getJahresabschluss = createServerFn({ method: "GET" })
     const vermerke = abschluss.kapitalgesellschaft ? (await bilanzVermerkeFuer(data, abschluss.kontenrahmen)).jahr : [];
     return {
       ...abschluss,
+      beschluss: abschluss.kapitalgesellschaft && abschluss.rechtsform === "gmbh" ? await beschlussStand(data) : null,
       today: now,
       vermerke,
       restlaufzeiten,

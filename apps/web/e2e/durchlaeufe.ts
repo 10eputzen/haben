@@ -72,6 +72,8 @@ export const DURCHLAEUFE = {
   // Steuersatz am Eingangsbeleg (#696), Abschnitt von belege-steuern
   "belege-steuern-steuersatz": 55,
   "vivid-abruf": 56,
+  // 57 gehört der nachgebauten Vivid-API.
+  gesellschafterbeschluss: 58,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -135,6 +137,7 @@ export const TEILE = {
   ],
   importe: [
     "abschlusskontrollen",
+    "gesellschafterbeschluss",
     "wiso-import",
     "sevdesk-export",
     "sevdesk-anlagen",

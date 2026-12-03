@@ -92,15 +92,15 @@ async function ledgerReport(year: number, kontenrahmen: Parameters<typeof accoun
 }
 
 /** Bilanz, GuV, offene Punkte und Stand des Abschlusses für ein Jahr; nur GmbH und UG */
-export async function jahresabschluss(year: number, today: string) {
-  const company = await loadCompany();
+export async function jahresabschluss(year: number, today: string, q: Db | Tx = db) {
+  const company = await loadCompany(q);
   if (!isKapitalgesellschaft(company.rechtsform)) return { year, rechtsform: company.rechtsform, kapitalgesellschaft: false as const };
-  const { report, names } = await ledgerReport(year, company.kontenrahmen);
-  const status = await closingStatus(year, db);
+  const { report, names } = await ledgerReport(year, company.kontenrahmen, q);
+  const status = await closingStatus(year, q);
   const yearOver = `${year}-12-31` < today;
   const issues = [
     ...(yearOver ? [] : [{ tone: "fehler" as const, text: `Das Jahr ${year} ist noch nicht vorbei.` }]),
-    ...(status ? [] : await openWork(year, db, company.bundesland)),
+    ...(status ? [] : await openWork(year, q, company.bundesland)),
     ...reportIssues(report, company.kontenrahmen),
   ];
   return {
