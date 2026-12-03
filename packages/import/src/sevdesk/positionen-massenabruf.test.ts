@@ -36,7 +36,7 @@ describe("Positionen im Massenabruf (Version 1.0)", () => {
     const { c, calls } = client((p, offset) => (p === path && offset === 0 ? alle : []));
     const byBeleg = await c.allDocumentPositions(kind);
     for (const b of fixture[art]) expect(byBeleg.get(b.beleg)).toEqual(b.einzelabruf);
-    expect(calls).toEqual([`${path}?limit=100&offset=0`]);
+    expect(calls).toEqual([`${path}?countAll=true&limit=100&offset=0`]);
   });
 
   it("ordnet Belegpositionen über voucher zu", async () => {

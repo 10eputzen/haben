@@ -40,6 +40,8 @@ Füge den Token ein und klicke „Prüfen und speichern“. Haben fragt damit di
 
 „Alles abrufen“ startet den Abruf im Hintergrund, mit Fortschritt, Abbrechen und Fortsetzen wie bei Lexoffice. Es läuft immer nur ein Abruf, gleich aus welcher Quelle.
 
+Jede Liste holt Haben seitenweise und prüft sie gegen die Gesamtzahl, die sevDesk nennt: Bei gleichem Datum verschiebt sevDesk Einträge zwischen den Seiten. Fehlt danach etwas, blättert Haben die Liste mit anderen Seitengrößen noch einmal; kommt sie auch so nicht vollständig, bricht der Abruf mit „Liste … unvollständig“ ab, statt still Einträge auszulassen. Ein neuer Abruf setzt fort.
+
 1. **Kontakte:** Organisationen und Personen mit Name, Rolle, erster Adresse samt Land, Haupt-E-Mail und USt-IdNr. Wer als Kunde angelegt wird, erhält auch seine Kundennummer. Ansprechpartner einer Organisation werden keine eigenen Kontakte. Gibt es in Haben schon einen Kontakt mit demselben Namen und ohne sevDesk-Herkunft, verknüpft Haben ihn.
 2. **Artikel:** alle Artikel mit Nummer, Bezeichnung, Beschreibung, Einheit, Preis, Steuersatz und internem Kommentar; inaktive kommen archiviert an, siehe [Artikel](#artikel).
 3. **Belegliste:** alle Rechnungen, Gutschriften und Belege. Draußen bleiben Entwürfe; Mahnungen, Voranmeldungen und die Vorlagen für wiederkehrende Belege und Rechnungen holen eigene Schritte.
