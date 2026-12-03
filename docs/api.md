@@ -325,7 +325,7 @@ Ist das Angebot Entwurf, abgelehnt oder schon abgerechnet, oder hat es festgesch
 
 ## Auftragsbestätigungen
 
-`POST /auftragsbestaetigungen` legt eine festgeschriebene Auftragsbestätigung mit eigener Nummer und PDF an. Sende `externalSource` und `externalId` als eindeutige Kombination aus Shop und Bestellung. Für einen Auftrag ohne Angebot sende die ID eines vorhandenen Kunden als `contactId` und die Positionen als `lines`. Mengen stehen in Tausendsteln, Einzelpreise in Cent, Umsatzsteuersätze in Basispunkten. Mit `buyerOrderReference` kannst du die Bestellnummer zusätzlich auf das PDF setzen.
+`POST /auftragsbestaetigungen` legt eine festgeschriebene Auftragsbestätigung mit eigener Nummer und PDF an. Sende `externalSource` und `externalId` als eindeutige Kombination aus Shop und Bestellung. Für einen Auftrag ohne Angebot sende die ID eines vorhandenen Kunden als `contactId` und die Positionen als `lines`. Mit `buyerOrderReference` kannst du die Bestellnummer zusätzlich auf das PDF setzen.
 
 Wenn Haben die bestätigte Auswahl eines angenommenen Angebots übernehmen soll, sende `quoteId` statt `contactId` und `lines`. Das optionale `issueDate` ist ohne Angabe das heutige Datum.
 

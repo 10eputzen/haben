@@ -174,7 +174,7 @@ Unter **Einstellungen › Firma**, eingeklappt unter der Anschrift, trägst du e
 
 Sie steht in Absenderzeile und Fußzeile der Belege und in der E-Rechnung, der Zusatz dort als zweite Zeile der Anschrift (BT-36). Straße, PLZ und Ort gehen nur zusammen; bleiben sie leer, steht die Anschrift oben auf den Belegen, ein Zusatz trotzdem. ELSTER, Lohn und Bescheinigungen nehmen immer die Anschrift oben.
 
-Festgeschriebene Rechnungen behalten die Anschrift vom Festschreiben; Mahnung, Auftragsbestätigung und Lieferschein nehmen die aktuelle ([Festgeschriebene Rechnungen bleiben, wie sie sind](rechnungen.md#pflichtangaben-einer-gmbh-oder-ug)).
+Festgeschriebene Rechnungen und Auftragsbestätigungen behalten die Anschrift vom Festschreiben; Mahnung, Lieferschein und auf Abruf erzeugte Angebots-PDFs nehmen die aktuelle ([Festgeschriebene Belege](rechnungen.md#pflichtangaben-einer-gmbh-oder-ug)).
 
 ### Zeichen in der Navigation
 
