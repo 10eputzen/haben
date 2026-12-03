@@ -148,6 +148,10 @@ Bei größeren Aufträgen rechnest du das Angebot in Teilen ab (siehe [Abschlags
 
 ## Auftragsbestätigung und Lieferschein
 
+Unter **Verkauf → Auftragsbestätigungen → Neue Auftragsbestätigung** bestätigst du einen Auftrag direkt. Wähle den Kunden, das Belegdatum und die Positionen. Bei einem angenommenen Angebot öffnet **Bestätigung festschreiben** das Formular mit der bestätigten Auswahl samt Preisen und Rabatten. Wähle das Datum und klicke auf **Festschreiben**. Der Zahlungsplan kommt mit, wenn er für die Auftragsbestätigung ausgewählt wurde.
+
+Beim **Festschreiben** vergibt Haben eine eigene Nummer je Belegjahr, etwa `AB-2026-001`. Unter **Auftragsbestätigungen** lassen sich die gespeicherten PDFs herunterladen. Haben legt dabei weder eine Rechnung noch eine Buchung an und verschickt keine E-Mail. Das PDF bleibt im Stand vom Festschreiben. Ein Shop kann Bestätigungen auch über die [REST-API](api.md#auftragsbestätigungen) ablegen und abrufen.
+
 Bei einem angenommenen Angebot stehen unter **Antwort des Kunden** zwei weitere PDFs:
 
 - **Auftragsbestätigung:** dieselben Positionen, Preise und Rabatte wie im Angebot, nach der Auswahl des Kunden bei optionalen und alternativen Positionen, datiert auf den Tag der Annahme, mit Bezug auf das Angebot, Bestell-, Auftrags- und Lieferscheinnummer und der Auftragssumme; auf Wunsch mit dem Zahlungsplan, gerechnet auf die Auftragssumme.

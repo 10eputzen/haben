@@ -205,7 +205,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 600; }
 /* Alle drei Optionen gleich hoch, auch die mit Hinweis darunter */
 .nav-mark-choice .checkbox-hinted > .checkbox { align-items: center; min-height: 44px; }
 .nav-mark-preview { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 12px; background: var(--nav); color: #fff; font-weight: 600; font-size: 18px; }
-.nav-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--nav-ink); text-decoration: none; font-size: 14px; overflow-wrap: anywhere; }
+.nav-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--nav-ink); text-decoration: none; font-size: 14px; hyphens: auto; overflow-wrap: anywhere; }
 .nav-link:hover { color: #fff; }
 .nav-link[data-status="active"] { background: var(--nav-active); color: #fff; font-weight: 500; }
 .nav-link[aria-disabled="true"] { opacity: 0.5; cursor: default; }

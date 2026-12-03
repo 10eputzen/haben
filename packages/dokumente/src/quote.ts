@@ -56,7 +56,7 @@ export interface QuoteDocument extends Letterhead {
 }
 
 /** Leistungszeitraum, Kundennummer und Referenzen; auch für die Auftragsbestätigung */
-export function quoteDetails(doc: QuoteDocument, t: Texts): MetaZeile[] {
+export function quoteDetails(doc: PricedOrderDocument, t: Texts): MetaZeile[] {
   const meta: MetaZeile[] = [];
   if (doc.serviceFrom && doc.serviceTo && doc.serviceFrom !== doc.serviceTo) {
     meta.push({ label: t.servicePeriod, value: t.period(doc.serviceFrom, doc.serviceTo) });
@@ -70,7 +70,7 @@ export function quoteDetails(doc: QuoteDocument, t: Texts): MetaZeile[] {
 }
 
 /** Zahlungsplan für die Vorlage: je Zeile Bezeichnung, Fälligkeit, Anteil und Betrag; null ohne Plan */
-export function planPdfData(doc: QuoteDocument, t: Texts) {
+export function planPdfData(doc: PricedOrderDocument, t: Texts) {
   if (!doc.paymentPlan || doc.paymentPlan.length === 0) return null;
   const taxed = (doc.taxTreatment ?? "regulaer") === "regulaer";
   const netPrices = !showsGrossPrices(doc);
@@ -90,7 +90,7 @@ export function planPdfData(doc: QuoteDocument, t: Texts) {
  * Nummer, Art und Kennzeichen optionaler und alternativer Positionen (#358): Alternativen tragen die Nummer ihrer
  * Hauptposition mit Buchstaben (1a, 1b, gegliedert 2.1a); reguläre Positionen bleiben ohne `kind`
  */
-function quoteLineMarks(doc: QuoteDocument, t: Texts) {
+function quoteLineMarks(doc: PricedOrderDocument, t: Texts) {
   const numbers = groupedQuoteLineNumbers(doc.lines, doc.groupedNumbering ?? false);
   return doc.lines.map((line, i) => {
     // Gegliedert (#2259) zählt die Gruppe wie die Nummern ohne Alternativen: „2. Website“ über 2.1, 2.1a
@@ -109,8 +109,10 @@ function quoteLineMarks(doc: QuoteDocument, t: Texts) {
   });
 }
 
-/** Druckfertige Texte für templates/rechnung.typ */
-export function quotePdfData(doc: QuoteDocument) {
+export type PricedOrderDocument = Omit<QuoteDocument, "validUntil" | "closingText">;
+
+/** Positionen und Summen für Angebot und Auftragsbestätigung */
+export function pricedOrderPdfData(doc: PricedOrderDocument) {
   const t = texts(doc.language);
   // Summen und Gesamtrabatt nur aus den Positionen, die zählen; gezeigt werden alle
   const counted = doc.lines.filter((l) => !l.kind);
@@ -124,16 +126,24 @@ export function quotePdfData(doc: QuoteDocument) {
     hideVatColumn,
     lines: all.map((line, i) => ({ ...line, ...marks[i] })),
     plan: planPdfData(doc, t),
+    reference: null,
+    totals: { rows: totalRows, gross: { label: grossLabel(t.quoteTotal), value: t.money(doc.totals.gross) }, included },
+  };
+}
+
+/** Druckfertige Texte für templates/rechnung.typ */
+export function quotePdfData(doc: QuoteDocument) {
+  const t = texts(doc.language);
+  return {
+    ...pricedOrderPdfData(doc),
     docTitle: `${t.titles.angebot} ${doc.number}`,
     title: t.titles.angebot,
-    reference: null,
     meta: [
       { label: t.quoteNumber, value: doc.number },
       { label: t.quoteDate, value: t.date(doc.issueDate) },
       { label: t.validUntil, value: t.date(doc.validUntil) },
       ...quoteDetails(doc, t),
     ],
-    totals: { rows: totalRows, gross: { label: grossLabel(t.quoteTotal), value: t.money(doc.totals.gross) }, included },
     payment: doc.closingText ?? t.quoteValid(t.date(doc.validUntil)),
   };
 }

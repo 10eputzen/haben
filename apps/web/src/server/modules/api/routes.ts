@@ -8,6 +8,7 @@ import { createDocumentHandler, getDocumentHandler, listDocumentsHandler } from 
 import { createInvoiceHandler, deleteInvoiceHandler, getInvoiceHandler, listInvoicesHandler, updateInvoiceHandler } from "./invoices.ts";
 import { INVOICE_ATTACHMENT_ROUTES } from "./invoice-attachments.ts";
 import { INVOICE_FINALIZE_ROUTES } from "./invoice-finalize.ts";
+import { ORDER_CONFIRMATION_ROUTES } from "./order-confirmations.ts";
 import { createServiceEntryHandler, deleteServiceEntryHandler, getServiceEntryHandler, listServiceEntriesHandler } from "./leistungen.ts";
 import { serviceEntryQuerySchema } from "./leistungen-schemas.ts";
 import { createQuoteHandler, deleteQuoteHandler, getQuoteHandler, listQuotesHandler, updateQuoteHandler } from "./quotes.ts";
@@ -43,14 +44,14 @@ export interface ApiRoute {
   scope: TokenScope;
   summary: string;
   description?: string;
-  tag: "Kontakte" | "Rechnungen" | "Angebote" | "Belege" | "Artikel" | "Leistungen" | "Bank";
+  tag: "Kontakte" | "Rechnungen" | "Angebote" | "Auftragsbestätigungen" | "Belege" | "Artikel" | "Leistungen" | "Bank";
   query?: z.ZodObject;
   /** Name in requestSchemas */
   requestBody?: string;
   /** Body als multipart/form-data statt JSON */
   multipart?: Multipart;
   /** Status → Name in responseSchemas (null: ohne Inhalt) und Beschreibung */
-  responses: Record<number, { schema: string | null; description: string }>;
+  responses: Record<number, { schema: string | null; description: string; mediaType?: "application/pdf" }>;
   /** Fehler, die nur dieser Endpunkt kennt: Status → Beschreibung */
   errors?: Record<number, string>;
   handler: Handler;
@@ -130,6 +131,7 @@ export const API_ROUTES: ApiRoute[] = [
   ...QUOTE_INVOICE_ROUTES,
   ...INVOICE_FINALIZE_ROUTES,
   ...INVOICE_ATTACHMENT_ROUTES,
+  ...ORDER_CONFIRMATION_ROUTES,
   {
     method: "GET",
     path: "/rechnungen/{id}",

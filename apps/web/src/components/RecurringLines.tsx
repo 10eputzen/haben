@@ -129,6 +129,7 @@ type RowProps = {
   nummer: string;
   special: boolean;
   amountLabel: string;
+  descriptionPlaceholder?: string;
   units: readonly string[];
   /** Fehler je Feld der Position aus der Prüfung beim Speichern */
   meldung: PositionsMeldung;
@@ -151,7 +152,8 @@ function LineTitle({
   arbeitskosten,
   meldung,
   griff,
-}: Pick<RowProps, "line" | "nummer" | "update" | "arbeitskosten" | "meldung" | "griff">) {
+  descriptionPlaceholder,
+}: Pick<RowProps, "line" | "nummer" | "update" | "arbeitskosten" | "meldung" | "griff" | "descriptionPlaceholder">) {
   const klassen = ["line-title", "with-nummer", arbeitskosten && "with-kind", griff && "with-griff"].filter(Boolean).join(" ");
   return (
     <div className={klassen}>
@@ -168,7 +170,7 @@ function LineTitle({
       />
       <input
         className="line-desc"
-        placeholder={`Beschreibung Position ${nummer}, z. B. Wartung {monat} {jahr}`}
+        placeholder={descriptionPlaceholder ?? `Beschreibung Position ${nummer}, z. B. Wartung {monat} {jahr}`}
         aria-label={`Beschreibung Position ${nummer}`}
         value={line.description}
         onChange={(e) => update({ description: e.target.value })}

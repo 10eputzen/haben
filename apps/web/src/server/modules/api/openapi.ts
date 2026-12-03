@@ -17,9 +17,9 @@ const REF = (id: string) => `#/components/schemas/${id}`;
 
 const DESCRIPTION = [
   "Allgemeine Schnittstelle von Haben für eigene Werkzeuge und Automationen. Sie liest und schreibt Kontakte,",
-  "Rechnungs- und Angebotsentwürfe und Katalogartikel. Eingangsbelege landen in Haben als „Zu prüfen“. Sie bucht",
-  "nichts und schreibt nichts fest, mit einer Ausnahme: Ein Token mit rechnungen:festschreiben schreibt bereits bezahlte",
-  "Entwürfe der einen Quelle fest, die in Haben beim Anlegen gewählt wurde (samt Buchung), und versendet sie auf Wunsch;",
+  "Rechnungs- und Angebotsentwürfe und Katalogartikel und legt Auftragsbestätigungen ohne Buchung an.",
+  "Eingangsbelege landen in Haben als „Zu prüfen“. Ein Token mit rechnungen:festschreiben schreibt bereits bezahlte",
+  "Entwürfe der einen Quelle fest, die in Haben beim Anlegen gewählt wurde, und versendet sie auf Wunsch.",
   "Storno, Korrektur und ELSTER bleiben ein Klick in Haben.",
   "",
   "Anmeldung mit einem API-Token aus Einstellungen › KI-Assistenten und API als `Authorization: Bearer hb_…`. Jeder",
@@ -95,9 +95,13 @@ function requestBody(route: ApiRoute, schema: string) {
 
 function operation(route: ApiRoute) {
   const responses = Object.fromEntries(
-    Object.entries(route.responses).map(([status, { schema, description }]) => [
+    Object.entries(route.responses).map(([status, { schema, description, mediaType }]) => [
       status,
-      schema ? { description, content: { "application/json": { schema: { $ref: REF(schema) } } } } : { description },
+      schema
+        ? { description, content: { "application/json": { schema: { $ref: REF(schema) } } } }
+        : mediaType
+          ? { description, content: { [mediaType]: {} } }
+          : { description },
     ]),
   );
   return {
@@ -128,6 +132,7 @@ function buildDocument() {
           "Alle Rechnungen lesen, Entwürfe anlegen, ändern und löschen, PDFs an Entwürfe anhängen, Entwürfe einer Quelle festschreiben und versenden",
       },
       { name: "Angebote", description: "Alle Angebote lesen, Entwürfe anlegen, ändern und löschen; festgeschrieben, versendet und abgerechnet wird in Haben" },
+      { name: "Auftragsbestätigungen", description: "Festgeschriebene Auftragsbestätigungen anlegen, lesen und als PDF abrufen" },
       { name: "Belege", description: "Eingangsbelege hochladen und ihren Stand lesen; geprüft und gebucht wird in Haben" },
       { name: "Artikel", description: "Katalogartikel lesen, anlegen und ändern" },
       { name: "Leistungen", description: "Zeiteinträge je Kunde, auch aus Zeiterfassungsprogrammen wie Kimai; abgerechnet wird in Haben" },

@@ -55,6 +55,12 @@ describe.skipIf(!testDatabaseUrl)("PDF und XML nur anhängbarer Tabellen gegen d
     return s!.id as string;
   }
 
+  async function auftragsbestaetigung() {
+    const [row] = await sql`insert into order_confirmations (number, number_year, number_counter, issue_date, document, pdf)
+      values ('AB-2026-001', 2026, 1, '2026-01-10', '{}', ${pdf}) returning id`;
+    return row!.id as string;
+  }
+
   async function eintrag(tabelle: string, id: string) {
     const [row] = await sql`select seq, new_value from audit_log where table_name = ${tabelle} and row_id = ${id} and action = 'INSERT'
       order by seq limit 1`;
@@ -103,6 +109,7 @@ describe.skipIf(!testDatabaseUrl)("PDF und XML nur anhängbarer Tabellen gegen d
     { tabelle: "vat_return_submissions", anlegen: () => uebermittlung(), spalte: "request_xml", neu: "<Elster>geändert</Elster>" },
     { tabelle: "vat_return_submissions", anlegen: () => uebermittlung(null), spalte: "protocol_pdf", neu: Buffer.from("%PDF-1.7 später") },
     { tabelle: "dunnings", anlegen: mahnung, spalte: "pdf", neu: Buffer.from("%PDF-1.7 andere Mahnung") },
+    { tabelle: "order_confirmations", anlegen: auftragsbestaetigung, spalte: "pdf", neu: Buffer.from("%PDF-1.7 andere Bestätigung") },
     { tabelle: "sepa_transfers", anlegen: ueberweisung, spalte: "xml", neu: "<Document>andere IBAN</Document>" },
   ])("meldet $tabelle, Spalte $spalte, still geändert", async ({ tabelle, anlegen, spalte, neu }) => {
     const id = await anlegen();
@@ -206,6 +213,7 @@ describe.skipIf(!testDatabaseUrl)("PDF und XML nur anhängbarer Tabellen gegen d
         "kapest_submissions",
         "lsta_submissions",
         "lstb_submissions",
+        "order_confirmations",
         "postfach_requests",
         "sepa_direct_debits",
         "sepa_transfers",

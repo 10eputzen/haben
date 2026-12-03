@@ -1,0 +1,133 @@
+import { inCents } from "@haben/core";
+import { z } from "zod";
+import { fileResponse } from "../../file-response.ts";
+import {
+  confirmationFromQuoteSchema,
+  createOrderConfirmation,
+  directConfirmationSchema,
+  externalReferenceSchema,
+  getOrderConfirmation,
+  listOrderConfirmations,
+  loadOrderConfirmationPdf,
+  orderConfirmationInputSchema,
+} from "../rechnungen/index.ts";
+import { notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import type { ApiRoute } from "./routes.ts";
+import { CENTS, isoDate, page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
+
+const path = "/auftragsbestaetigungen";
+const scopes = { read: "auftragsbestaetigungen:lesen", create: "auftragsbestaetigungen:anlegen" } as const;
+const tag = "Auftragsbestätigungen" as const;
+const { externalSource, externalId } = externalReferenceSchema.shape;
+const inputSchema = z
+  .union([directConfirmationSchema.extend(externalReferenceSchema.shape), confirmationFromQuoteSchema.extend(externalReferenceSchema.shape)])
+  .register(requestSchemas, { id: "OrderConfirmationCreate" });
+
+const confirmationSchema = z
+  .object({
+    id: z.uuid(),
+    number: z.string().describe("Eigene Bestätigungsnummer"),
+    issueDate: isoDate,
+    contactId: z.uuid().nullable(),
+    quoteId: z.uuid().nullable().describe("Angenommenes Angebot, wenn die Positionen daraus übernommen wurden"),
+    externalSource: z.string().nullable(),
+    externalId: z.string().nullable(),
+    customer: z.string().describe("Name des Kunden beim Festschreiben"),
+    net: inCents(z.number().int()).describe(CENTS),
+    gross: inCents(z.number().int()).describe(CENTS),
+    createdAt: timestamp,
+    pdfUrl: z.url().describe("Gespeichertes PDF, Abruf mit API-Token"),
+  })
+  .register(responseSchemas, { id: "OrderConfirmation" });
+page(confirmationSchema).register(responseSchemas, { id: "OrderConfirmationList" });
+
+const querySchema = z
+  .strictObject({
+    externalSource: externalSource.optional().describe("Quellsystem; nur zusammen mit externalId"),
+    externalId: externalId.optional().describe("Bestellnummer; nur zusammen mit externalSource"),
+    ...pageQuery,
+  })
+  .refine((query) => (query.externalSource === undefined) === (query.externalId === undefined), {
+    path: ["externalId"],
+    message: "externalSource und externalId müssen gemeinsam angegeben werden.",
+  });
+
+type Confirmation = NonNullable<Awaited<ReturnType<typeof getOrderConfirmation>>>;
+function responseBody(row: Confirmation, baseUrl: string) {
+  return { ...row, createdAt: row.createdAt.toISOString(), pdfUrl: `${baseUrl}/api/v1${path}/${row.id}/pdf` } satisfies z.output<typeof confirmationSchema>;
+}
+
+async function create(request: ApiRequest): Promise<ApiResult> {
+  const parsed = validate(inputSchema, request.body);
+  if ("failure" in parsed) return parsed.failure;
+  const { externalSource, externalId, ...input } = parsed.data;
+  const { confirmation, created } = await createOrderConfirmation(request.actor, orderConfirmationInputSchema.parse(input), request.today, {
+    reference: { externalSource, externalId },
+  });
+  return ok(responseBody(confirmation, request.baseUrl), created ? 201 : 200, { Location: `/api/v1${path}/${confirmation.id}` });
+}
+
+async function list(request: ApiRequest): Promise<ApiResult> {
+  const parsed = validate(querySchema, request.query);
+  if ("failure" in parsed) return parsed.failure;
+  const { externalSource, externalId, ...query } = parsed.data;
+  const result = await listOrderConfirmations({ ...query, ...(externalSource && externalId ? { reference: { externalSource, externalId } } : {}) });
+  return ok({ ...result, data: result.data.map((row) => responseBody(row, request.baseUrl)) });
+}
+
+async function get(request: ApiRequest): Promise<ApiResult> {
+  const row = await getOrderConfirmation(request.params.id!);
+  return row ? ok(responseBody(row, request.baseUrl)) : notFound("Auftragsbestätigung nicht gefunden.");
+}
+
+async function download(request: ApiRequest): Promise<ApiResult> {
+  const row = await loadOrderConfirmationPdf(request.params.id!);
+  return row ? fileResponse(row.pdf, { mimeType: "application/pdf", filename: row.filename }, true) : notFound("Auftragsbestätigung nicht gefunden.");
+}
+
+export const ORDER_CONFIRMATION_ROUTES: ApiRoute[] = [
+  {
+    method: "POST",
+    path,
+    tag,
+    scope: scopes.create,
+    summary: "Auftragsbestätigung festschreiben",
+    description:
+      "Mit contactId und lines einen Auftrag direkt bestätigen oder mit quoteId die bestätigte Auswahl eines angenommenen Angebots übernehmen. Das Belegdatum ist ohne Angabe heute. Dieselbe externe Referenz liefert die vorhandene Bestätigung unverändert zurück.",
+    requestBody: "OrderConfirmationCreate",
+    responses: {
+      201: { schema: "OrderConfirmation", description: "Festgeschrieben, Location zeigt auf die Bestätigung" },
+      200: { schema: "OrderConfirmation", description: "Vorhandene Bestätigung zu dieser Referenz" },
+    },
+    handler: create,
+  },
+  {
+    method: "GET",
+    path,
+    tag,
+    scope: scopes.read,
+    summary: "Auftragsbestätigungen auflisten",
+    description: "Mit externalSource und externalId die Bestätigung zu einer Bestellung finden.",
+    query: querySchema,
+    responses: { 200: { schema: "OrderConfirmationList", description: "Eine Seite Auftragsbestätigungen" } },
+    handler: list,
+  },
+  {
+    method: "GET",
+    path: `${path}/{id}`,
+    tag,
+    scope: scopes.read,
+    summary: "Auftragsbestätigung lesen",
+    responses: { 200: { schema: "OrderConfirmation", description: "Die Auftragsbestätigung" } },
+    handler: get,
+  },
+  {
+    method: "GET",
+    path: `${path}/{id}/pdf`,
+    tag,
+    scope: scopes.read,
+    summary: "Gespeichertes PDF herunterladen",
+    responses: { 200: { schema: null, mediaType: "application/pdf", description: "PDF-Datei" } },
+    handler: download,
+  },
+];

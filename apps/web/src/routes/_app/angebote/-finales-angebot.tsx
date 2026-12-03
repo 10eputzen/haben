@@ -368,6 +368,9 @@ function AnswerCard({
           <a className="btn btn-sm" href={`/api/dokument/lieferschein-angebot/${quote.id}`} target="_blank" rel="noreferrer">
             Lieferschein (PDF)
           </a>
+          <Link className="btn btn-sm" to="/auftragsbestaetigungen/neu" search={{ angebot: quote.id }}>
+            Bestätigung festschreiben
+          </Link>
         </div>
       )}
     </section>

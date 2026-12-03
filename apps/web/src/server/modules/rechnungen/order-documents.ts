@@ -2,7 +2,7 @@ import { UserError } from "../../errors.ts";
 import { buildConfirmationPdf, buildDeliveryNotePdf, type Buyer, type DeliveryAddress, type OrderReferences, type Seller } from "@haben/dokumente";
 import type { UnitLabel } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { loadCompany, loadLetterhead, standardTexte, withCustomLayout } from "../stammdaten/index.ts";
 import { withCurrentBuyer, withCurrentSeller } from "./invoice-document.ts";
 import { quoteChoices } from "./quote-choices.ts";
@@ -20,14 +20,17 @@ import { angebotMitPlatzhaltern, mitVorlage } from "./beleg-platzhalter.ts";
 
 export class OrderDocumentError extends UserError {}
 
-async function acceptedQuote(id: string) {
-  const [quote] = await db.select().from(schema.quotes).where(eq(schema.quotes.id, id));
+export async function acceptedQuote(id: string, tx?: Tx) {
+  const q = tx ?? db;
+  const query = q.select().from(schema.quotes).where(eq(schema.quotes.id, id));
+  // Die Auswahl der Kundschaft wird zusammen mit der Entscheidung geändert. Beim Festschreiben beides gemeinsam lesen.
+  const [quote] = await (tx ? query.for("share") : query);
   if (quote?.status !== "final" || !quote.number || !quote.seller || !quote.buyer) {
     throw new OrderDocumentError("Nur festgeschriebene Angebote haben Auftragsbestätigung und Lieferschein.");
   }
   if (quote.decision !== "angenommen" || !quote.decidedAt) throw new OrderDocumentError("Das Angebot ist nicht als angenommen markiert.");
-  const lines = await db.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
-  const choices = await quoteChoices(id);
+  const lines = await q.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
+  const choices = await quoteChoices(id, q);
   return { quote: { ...quote, number: quote.number, seller: quote.seller, buyer: quote.buyer, decidedAt: quote.decidedAt }, lines, choices };
 }
 
