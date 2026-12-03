@@ -22,6 +22,7 @@ import { echterImport } from "../../db/bank-open.ts";
 import { sha256Of } from "../../storage.ts";
 import { quellenHinweis } from "./quellen.ts";
 import { normalizeIban } from "./accounts.ts";
+import { dateiVorAbruf, stichtagAmKonto, type AbrufAusgelassen, type DateiStichtagModus } from "./datei-stichtag.ts";
 
 /** Eine CSV, die keiner bekannten Bank gehört; die Seite bietet dann die Spaltenzuordnung an (#1275) */
 export class UnbekannteCsvError extends BankError {}
@@ -31,6 +32,7 @@ export interface ImportResult {
   accountName: string;
   added: number;
   skipped: number;
+  abrufAusgelassen?: AbrufAusgelassen;
   warnings: string[];
   gap: string | null;
   /** Meldung, wenn im Zeitraum schon Umsätze aus einem anderen Dateiformat liegen (#632) */
@@ -41,7 +43,12 @@ export interface ImportResult {
  * Importiert eine Kontoauszugsdatei. Bereits vorhandene Umsätze (gleicher Hash) werden übersprungen,
  * eine Lücke zum vorigen Import wird gemeldet.
  */
-export async function importStatement(actor: string, file: { bytes: Uint8Array; filename: string }, accountId: string | null): Promise<ImportResult> {
+export async function importStatement(
+  actor: string,
+  file: { bytes: Uint8Array; filename: string },
+  accountId: string | null,
+  stichtagModus: DateiStichtagModus = "ueberspringen",
+): Promise<ImportResult> {
   let statement;
   try {
     statement = parseStatement(file.bytes, file.filename);
@@ -49,7 +56,7 @@ export async function importStatement(actor: string, file: { bytes: Uint8Array; 
     if (error instanceof StatementParseError) throw new BankError(`${file.filename}: ${error.message}`);
     throw error;
   }
-  return withActor(actor, (tx) => storeStatement(tx, statement, { filename: file.filename, sha256: sha256Of(file.bytes) }, accountId));
+  return withActor(actor, (tx) => storeStatement(tx, statement, { filename: file.filename, sha256: sha256Of(file.bytes) }, accountId, stichtagModus));
 }
 
 /**
@@ -58,11 +65,28 @@ export async function importStatement(actor: string, file: { bytes: Uint8Array; 
  */
 export async function storeStatement(
   tx: Tx,
-  statement: ParsedStatement,
+  original: ParsedStatement,
   source: { filename: string; sha256: string; csvMapping?: BankCsvMapping; amazonReportId?: string },
   accountId: string | null,
+  stichtagModus?: DateiStichtagModus,
 ): Promise<ImportResult> {
-  const { account, continuity } = await prepareStatement(tx, statement, source.filename, accountId);
+  const account = await lockStatementAccount(tx, original, source.filename, accountId);
+  const stichtag = stichtagModus === "ueberspringen" ? await stichtagAmKonto(tx, account.id) : null;
+  const teil = stichtag ? dateiVorAbruf(original, stichtag) : null;
+  const statement = teil?.statement ?? original;
+  if (teil && !statement.transactions.length) {
+    return {
+      accountId: account.id,
+      accountName: account.name,
+      added: 0,
+      skipped: 0,
+      warnings: statement.warnings,
+      gap: null,
+      quelle: null,
+      abrufAusgelassen: teil.abrufAusgelassen,
+    };
+  }
+  const continuity = await statementContinuity(tx, account.id, statement);
   const transactions = withDedupHashes(statement.transactions);
   const known = await knownHashes(
     tx,
@@ -96,13 +120,28 @@ export async function storeStatement(
   }
   // Ohne Quellenbindung ist auch eine innerhalb des Abrufs eindeutige Referenz kein Beleg über mehrere Abrufe.
   await recordDuplicateCandidates(tx, account.id, scanDays, new Set(transactionIds.values()), new Set());
-  return statementResult(tx, account, statement, continuity, fresh.length, transactions);
+  const result = await statementResult(tx, account, statement, continuity, fresh.length, transactions);
+  return teil?.abrufAusgelassen ? { ...result, abrufAusgelassen: teil.abrufAusgelassen } : result;
 }
 
 /** Konto finden, Saldenfolge zum vorigen Import prüfen und das Konto sperren, damit parallele Importe nichts doppelt anlegen */
 export async function prepareStatement(tx: Tx, statement: ParsedStatement, filename: string, accountId: string | null) {
-  const account = await importAccount(tx, statement, filename, accountId);
+  const account = await lockStatementAccount(tx, statement, filename, accountId);
+  return { account, continuity: await statementContinuity(tx, account.id, statement) };
+}
 
+async function lockStatementAccount(tx: Tx, statement: ParsedStatement, filename: string, accountId: string | null) {
+  const account = await importAccount(tx, statement, filename, accountId);
+  const [locked] = await tx
+    .select({ excludedAt: schema.bankAccounts.excludedAt })
+    .from(schema.bankAccounts)
+    .where(eq(schema.bankAccounts.id, account.id))
+    .for("update");
+  if (!locked || locked.excludedAt) throw new BankError("Das Konto ist ausgeschlossen oder nicht mehr vorhanden.");
+  return account;
+}
+
+async function statementContinuity(tx: Tx, accountId: string, statement: ParsedStatement) {
   // Voriger Import ist der, der zuletzt endet, unter denen, die spätestens mit der neuen Datei beginnen. Reicht er
   // in den neuen Zeitraum hinein, steht sein Endsaldo mitten darin, und checkBalanceContinuity meldet die
   // Überschneidung statt einer Lücke. Ein später beginnender Import sagt über den Anfangssaldo nichts. Ein leerer
@@ -113,26 +152,18 @@ export async function prepareStatement(tx: Tx, statement: ParsedStatement, filen
     .from(schema.bankImports)
     .where(
       and(
-        eq(schema.bankImports.bankAccountId, account.id),
+        eq(schema.bankImports.bankAccountId, accountId),
         echterImport,
         nextStart ? lte(sql`coalesce(${schema.bankImports.periodFrom}, ${schema.bankImports.periodTo})`, nextStart) : sql`true`,
       ),
     )
     .orderBy(desc(schema.bankImports.periodTo), desc(schema.bankImports.createdAt))
     .limit(1);
-  const continuity = checkBalanceContinuity(
-    previous ? { closingBalance: previous.closingBalance ?? undefined, periodTo: previous.periodTo ?? undefined } : null,
-    { openingBalance: statement.openingBalance, periodFrom: statement.periodFrom, periodTo: statement.periodTo },
-  );
-
-  // Konto sperren, damit parallele Importe dieselben Umsätze nicht doppelt anlegen
-  const [locked] = await tx
-    .select({ excludedAt: schema.bankAccounts.excludedAt })
-    .from(schema.bankAccounts)
-    .where(eq(schema.bankAccounts.id, account.id))
-    .for("update");
-  if (!locked || locked.excludedAt) throw new BankError("Das Konto ist ausgeschlossen oder nicht mehr vorhanden.");
-  return { account, continuity };
+  return checkBalanceContinuity(previous ? { closingBalance: previous.closingBalance ?? undefined, periodTo: previous.periodTo ?? undefined } : null, {
+    openingBalance: statement.openingBalance,
+    periodFrom: statement.periodFrom,
+    periodTo: statement.periodTo,
+  });
 }
 
 /** Dubletten-Hashes, die das Konto schon hat */

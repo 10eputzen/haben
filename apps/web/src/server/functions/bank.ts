@@ -24,14 +24,10 @@ import {
   allocateDirectDebitReturn,
   allocateSplit,
   allocationSchema,
-  BankError,
-  KontoWaehlenError,
   gemeldeteVoranmeldungen,
   createAccount,
   createProviderAccount,
   providerAccountSchema,
-  importStatementFile,
-  UnbekannteCsvError,
   listAccounts,
   hebePrivatAuf,
   markierePrivat,
@@ -68,7 +64,6 @@ import { klaerungView, resolveConflict, resolveConflictSchema } from "../modules
 import { abrufUndKarten, kontenAngaben } from "./bank-karten.ts";
 import { authMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
-import { UserError } from "../errors.ts";
 import { zeitraumFelder } from "../../lib/listen-zeitraum.ts";
 
 export const getBankOverview = createServerFn({ method: "GET" })
@@ -144,40 +139,6 @@ export const getBankOverview = createServerFn({ method: "GET" })
       /** Kontoabruf (Enable Banking, FinTS) und die Karten der Konten mit ihrem Stand (#1951) */
       ...(await abrufUndKarten(accounts)),
     };
-  });
-
-export const importStatements = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator((data: unknown) => {
-    if (!(data instanceof FormData)) throw new UserError("FormData erwartet");
-    const files = data.getAll("files").filter((f): f is File => f instanceof File);
-    if (files.length === 0) throw new UserError("Keine Datei ausgewählt.");
-    if (files.length > 50) throw new UserError("Höchstens 50 Dateien auf einmal.");
-    if (files.some((f) => f.size > 20 * 1024 * 1024)) throw new UserError("Eine Datei ist größer als 20 MB.");
-    const accountId = z
-      .uuid()
-      .nullable()
-      .parse(data.get("accountId") || null);
-    return { files, accountId };
-  })
-  .handler(async ({ data, context }) => {
-    const results = [];
-    for (const file of data.files) {
-      try {
-        const result = await importStatementFile(context.user.id, { bytes: new Uint8Array(await file.arrayBuffer()), filename: file.name }, data.accountId);
-        results.push({ filename: file.name, ...result });
-      } catch (error) {
-        if (!(error instanceof BankError)) throw error;
-        // zuordnen: Spalten einer unbekannten Bank zuordnen; kontoWaehlen: die Datei nennt kein Konto, das Haben findet
-        results.push({
-          filename: file.name,
-          error: error.message,
-          zuordnen: error instanceof UnbekannteCsvError,
-          kontoWaehlen: error instanceof KontoWaehlenError,
-        });
-      }
-    }
-    return results;
   });
 
 export const addBankAccount = createServerFn({ method: "POST" })

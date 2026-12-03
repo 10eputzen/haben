@@ -3,11 +3,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { AMAZON_MARKETPLACES } from "@haben/core";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import { errorMessage } from "../../lib/format.ts";
 import { PURPOSE_SHORT } from "../../lib/kontozweck.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { importStatements, updateBankAccount } from "../../server/functions/bank.ts";
+import { updateBankAccount } from "../../server/functions/bank.ts";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { Field } from "../../components/Field.tsx";
 import { UploadButton } from "../../components/UploadButton.tsx";
@@ -16,6 +15,7 @@ import type { FintsZustand } from "../../components/FintsAbruf.tsx";
 import { DateiAnleitung } from "../../components/DateiAnleitung.tsx";
 import { type DateiWeg, dateiWeg } from "../../lib/psp-wege.ts";
 import { NeuesKontoForm } from "./-bank-konto-neu.tsx";
+import { useDateiMeldungen } from "./-bank-datei-import.ts";
 import { type BankWeg, KontoVerbinden, type VerbindenDialog } from "./-bank-verbinden.tsx";
 import type { Data } from "./-bank-daten.ts";
 
@@ -123,24 +123,6 @@ export function NameUndZweckDialog({
   );
 }
 
-/** Meldungen zu den hochgeladenen Kontoauszügen, je Datei */
-export function importErgebnisse(results: Awaited<ReturnType<typeof importStatements>>, files: File[]): ImportMessage[] {
-  return results.flatMap((r, i) =>
-    "error" in r && r.error
-      ? [
-          {
-            tone: "danger" as const,
-            text: r.error,
-            datei: r.zuordnen ? { file: files[i]!, aktion: "Spalten zuordnen" as const } : undefined,
-            kontoWaehlen: r.kontoWaehlen ? files[i] : undefined,
-          },
-        ]
-      : "added" in r
-        ? importMessages(r, files[i])
-        : [],
-  );
-}
-
 /** „Datei importieren“ an einem Konto eines Zahlungsdienstleisters (#2008): Format vom Konto, Anleitung eingeklappt */
 function DateiMitAnleitung({
   name,
@@ -192,9 +174,7 @@ const DATEIEN = ".csv,.xml,.txt,text/csv,application/xml,text/xml";
  */
 export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "accountId">, beimSchliessen?: () => void) {
   const router = useRouter();
-  const importFiles = useServerFn(importStatements);
-  const [busy, setBusy] = useState(false);
-  const [messages, setMessages] = useState<ImportMessage[]>([]);
+  const { busy, messages, setMessages, importieren, kontoGewaehlt, trotzAbruf } = useDateiMeldungen();
   /** Konto für die nächste Wahl über das Menü einer Karte */
   const [ziel, setZiel] = useState<string | null>(null);
   const zielEingabe = useRef<HTMLInputElement>(null);
@@ -202,24 +182,6 @@ export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "ac
   const kopf = useRef<HTMLButtonElement>(null);
   /** Konto eines Zahlungsdienstleisters mit bekanntem Format: erst der Dialog mit der Anleitung (#2008) */
   const [mitAnleitung, setMitAnleitung] = useState<{ id: string; name: string; weg: DateiWeg } | null>(null);
-
-  async function importieren(files: File[], accountId: string | null) {
-    if (files.length === 0) return;
-    setBusy(true);
-    setMessages([]);
-    try {
-      const form = new FormData();
-      for (const file of files) form.append("files", file);
-      if (accountId) form.append("accountId", accountId);
-      const results = await importFiles({ data: form });
-      setMessages(importErgebnisse(results, files));
-      await router.invalidate();
-    } catch (error) {
-      setMessages([{ tone: "danger", text: errorMessage(error) }]);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   // Das gewählte Konto steht in der Nachfrage zuerst
   const gewaehlt = data.allAccounts ? null : data.accountId;
@@ -283,9 +245,12 @@ export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "ac
         accounts={data.accounts.filter((a) => a.purpose !== "zahlungsdienstleister")}
         accountId={gewaehlt ?? ""}
         alleKonten={alleKonten}
-        onKontoGewaehlt={(file, accountId) => void importieren([file], accountId)}
+        onKontoGewaehlt={kontoGewaehlt}
+        onTrotzAbruf={trotzAbruf}
+        busy={busy}
         onImported={(result, file) => {
-          setMessages(importMessages(result, file));
+          // Nur die Rückfragen zur Datei ersetzen; andere Dateien aus derselben Auswahl behalten ihre Meldungen.
+          setMessages((bisher) => [...bisher.filter((m) => m.datei?.file !== file && m.abrufAusnahme?.file !== file), ...importMessages(result, file)]);
           void router.invalidate();
         }}
         onClose={() => {

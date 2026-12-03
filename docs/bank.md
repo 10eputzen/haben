@@ -63,7 +63,7 @@ Die Freigabe gilt nach PSD2 höchstens 180 Tage, bei manchen Banken weniger; das
 - **Konten ohne IBAN**, zum Beispiel Kreditkarten, ruft Haben nicht ab.
 - **Konten in Fremdwährung** ruft Haben nicht ab, weil es nur in Euro bucht. Manche Banken führen ein Unterkonto in US-Dollar unter derselben IBAN wie das Euro-Konto; die Meldung nach dem Verbinden nennt sie.
 
-Der Dateiimport bleibt daneben möglich, etwa für ältere Zeiträume. Importierst du für ein abgerufenes Konto eine Datei mit Umsätzen, die schon abgerufen sind, können Doppelte entstehen, wenn die Bank den Verwendungszweck unterschiedlich liefert; Haben meldet den Fall beim Import (siehe [Dubletten](#dubletten)).
+Der Dateiimport bleibt daneben möglich, etwa für ältere Zeiträume. Bei einem Konto mit gespeichertem Stichtag übernimmt Haben aus einer Datei nur Buchungen davor und bietet **Trotzdem übernehmen** für echte Lücken an; ohne Stichtag oder bei der Ausnahme können Doppelte entstehen, wenn die Bank den Verwendungszweck anders liefert (siehe [Dubletten](#dubletten)).
 
 Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum, Kontostand und Prüfsumme der API-Antwort. Die Bank zählt jeden Zugriff ohne dich; deshalb ruft Haben im Hintergrund höchstens einmal in 20 Stunden ab, auch nach einem Fehler.
 
@@ -199,7 +199,9 @@ Mit **Ist eine Dublette** nimmst du den Umsatz aus den offenen Beträgen und aus
 
 Beim automatischen Inhaltsabgleich können dieselben Zahlungen aus zwei Quellen unterschiedlich aussehen. Abruf und Datei schreiben den Verwendungszweck oft anders, und manche Exporte nennen das Zahlungsdatum statt des Buchungsdatums. Ein Konto bekommt seine Umsätze deshalb aus einer Quelle. Wer die Quelle wechselt, importiert ab dem Tag nach dem letzten vorhandenen Umsatz. Der [Abruf](#welche-umsätze-abgerufen-werden) beginnt nach einem Dateiimport von selbst dort.
 
-Liegen im Zeitraum einer neuen Datei schon Umsätze aus einem anderen Format oder aus dem Abruf (altes und neues CSV der DKB zählen als ein Format) und legt der Import trotzdem Umsätze neu an, meldet Haben das in einer eigenen Meldung, mit Zeitraum, Quelle und Anzahl. Reicht die Datei bis zum [Stichtag](#welche-umsätze-abgerufen-werden) eines Abrufs, nennt die Meldung ihn und den Abruf; eine Datei braucht es danach nur für eine Lücke im Abruf. Importiert wird trotzdem. Unscharf über Betrag und Datum verglichen wird bewusst nicht, sonst blieben echte gleiche Zahlungen an Folgetagen unbemerkt.
+Bei einem Konto mit gespeichertem [Stichtag](#welche-umsätze-abgerufen-werden) importiert Haben aus der Datei nur frühere Buchungen. Für die ausgelassenen Buchungen nennt die Meldung den Stichtag, die Anzahl und den Zeitraum. Der übersprungene Teil zählt weder für die Saldenfolge noch als bereits importierter Zeitraum. Gibt es ab dem Stichtag eine echte Lücke, exportiere bei der Bank nur den fehlenden Zeitraum, importiere die Datei und wähle in der Meldung **Trotzdem übernehmen**. Diese Ausnahme kann zu doppelten Umsätzen führen.
+
+Liegen im übernommenen Zeitraum einer Datei bereits Umsätze aus einem anderen Format oder dem Abruf und kommen neue hinzu, meldet Haben das mit Quelle, Zeitraum und Anzahl. Altes und neues DKB-CSV zählen dabei als dasselbe Format.
 
 ### Saldenprüfung
 
