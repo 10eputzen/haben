@@ -133,6 +133,65 @@ describe.skipIf(!testDatabaseUrl)("REST-API POST /angebote/{id}/rechnung (Postgr
     expect(body.net).toBe(90_000 + 4000);
   });
 
+  it("hängt lineDetails an den Text der Position an, und die Rechnung lässt sich festschreiben (#2473)", async () => {
+    const created = await rechnungen.createQuoteDraft(actor, {
+      contactId,
+      issueDate: "2026-10-01",
+      validUntil: "2099-12-31",
+      serviceFrom: null,
+      serviceTo: null,
+      note: "",
+      lines: [line({ detail: "Mit Netzteil" }), line({ description: "Wandhalter", itemNumber: "WH-1", quantity: 1000, unitPrice: 4000 })],
+    });
+    const quote = await rechnungen.finalizeQuote(actor, created.id);
+    const response = await call(entwuerfe, `/angebote/${quote.id}/rechnung`, {
+      lineDetails: [
+        { position: 1, detail: "Seriennummern: A123, A124" },
+        { position: 2, detail: "Seriennummer: W9" },
+      ],
+    });
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.lines.map((l: { detail: string }) => l.detail)).toEqual(["Mit Netzteil\nSeriennummern: A123, A124", "Seriennummer: W9"]);
+    expect(body.net).toBe(100_000 + 4000);
+    const final = await rechnungen.finalizeInvoice(actor, body.id, kleinunternehmerStand);
+    expect(final.status).toBe("final");
+  });
+
+  it("lehnt lineDetails für unbekannte oder nicht gewählte Positionen und zu lange Texte mit 422 am Feld ab (#2473)", async () => {
+    const quote = await finalQuote();
+    const unknown = await call(entwuerfe, `/angebote/${quote.id}/rechnung`, { lineDetails: [{ position: 9, detail: "S/N 1" }] });
+    expect(unknown.status).toBe(422);
+    const unknownBody = await unknown.json();
+    expect(unknownBody.error.message).toContain("Position 9");
+    expect(unknownBody.error.issues).toEqual([expect.objectContaining({ path: "lineDetails.0.position" })]);
+
+    // Position 3 ist optional und nicht gewählt
+    const notChosen = await call(entwuerfe, `/angebote/${quote.id}/rechnung`, {
+      lineDetails: [
+        { position: 1, detail: "S/N 1" },
+        { position: 3, detail: "S/N 2" },
+      ],
+    });
+    expect(notChosen.status).toBe(422);
+    expect((await notChosen.json()).error.issues).toEqual([expect.objectContaining({ path: "lineDetails.1.position" })]);
+
+    // Jeder Text passt für sich, angehängt an denselben Positionstext wird er zu lang
+    const tooLong = await call(entwuerfe, `/angebote/${quote.id}/rechnung`, {
+      lineDetails: [
+        { position: 1, detail: "x".repeat(1500) },
+        { position: 1, detail: "y".repeat(600) },
+      ],
+    });
+    expect(tooLong.status).toBe(422);
+    expect((await tooLong.json()).error.issues).toEqual([expect.objectContaining({ path: "lineDetails.1.detail" })]);
+    expect((await rechnungen.getQuote(quote.id))!.quote).toMatchObject({ invoiceId: null });
+
+    const chosen = await call(entwuerfe, `/angebote/${quote.id}/rechnung`, { choices: [3], lineDetails: [{ position: 3, detail: "Schein Nr. 7" }] });
+    expect(chosen.status).toBe(201);
+    expect((await chosen.json()).lines[2].detail).toBe("Schein Nr. 7");
+  });
+
   it("liefert mit derselben externen Referenz den vorhandenen Entwurf, ohne Referenz 409", async () => {
     const quote = await finalQuote();
     const reference = { externalSource: "alfcon", externalId: "auftrag-17" };

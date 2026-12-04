@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { draftSchema, externalReferenceSchema, findInvoiceByReference, getQuote, QuoteError, quoteToInvoice } from "../rechnungen/index.ts";
+import { LINE_DETAIL_MAX } from "@haben/core";
+import { draftSchema, externalReferenceSchema, findInvoiceByReference, getQuote, LineDetailError, QuoteError, quoteToInvoice } from "../rechnungen/index.ts";
 import { isUniqueViolation } from "../../errors.ts";
 import { fail, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { invoiceBody } from "./invoices.ts";
@@ -22,7 +23,21 @@ const quoteInvoiceCreateSchema = z
       .array(lineInputSchema)
       .max(200)
       .optional()
-      .describe("Zusatzzeilen nach den Positionen des Angebots, etwa Seriennummern mit hidePrice; ein Gesamtrabatt des Angebots gilt auch für sie"),
+      .describe("Zusatzzeilen nach den Positionen des Angebots; ein Gesamtrabatt des Angebots gilt auch für sie"),
+    lineDetails: z
+      .array(
+        z
+          .object({
+            position: z.number().int().min(1).max(200).describe("Nummer der Position im Angebot, wie bei choices"),
+            detail: z.string().trim().min(1).max(LINE_DETAIL_MAX).describe("Text, etwa Seriennummern"),
+          })
+          .strict(),
+      )
+      .max(200)
+      .optional()
+      .describe(
+        "Text je Position, in einer neuen Zeile an deren Positionstext angehängt (im PDF unter der Bezeichnung, in der E-Rechnung BT-154), etwa Seriennummern",
+      ),
     deliveryAddress: draftSchema.shape.deliveryAddress
       .removeDefault()
       .optional()
@@ -49,7 +64,7 @@ async function respondWith(id: string, request: ApiRequest, status: number): Pro
 async function createInvoiceFromQuoteHandler(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(quoteInvoiceCreateSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
-  const { choices, lines, deliveryAddress, externalSource, externalId } = parsed.data;
+  const { choices, lines, lineDetails, deliveryAddress, externalSource, externalId } = parsed.data;
   const reference = externalSource !== undefined && externalId !== undefined ? { externalSource, externalId } : undefined;
   const existing = reference && (await findInvoiceByReference(reference));
   if (existing) return respondWith(existing.id, request, 200);
@@ -59,6 +74,7 @@ async function createInvoiceFromQuoteHandler(request: ApiRequest): Promise<ApiRe
     const invoice = await quoteToInvoice(request.actor, request.params.id!, request.today, null, {
       choices: choices ?? null,
       extraLines,
+      lineDetails,
       reference,
       deliveryAddress,
     });
@@ -69,6 +85,8 @@ async function createInvoiceFromQuoteHandler(request: ApiRequest): Promise<ApiRe
     const raced = reference && (isUniqueViolation(error, "invoices_external_ref") || error instanceof QuoteError);
     const winner = raced ? await findInvoiceByReference(reference) : null;
     if (winner) return respondWith(winner.id, request, 200);
+    if (error instanceof LineDetailError)
+      return fail("unprocessable", error.message, { issues: error.felder.map((path) => ({ path, message: error.message })) });
     if (error instanceof QuoteError) return fail("conflict", error.message);
     throw error;
   }
@@ -82,7 +100,7 @@ export const QUOTE_INVOICE_ROUTES: ApiRoute[] = [
     tag: "Angebote",
     summary: "Rechnungsentwurf aus einem Angebot anlegen",
     description:
-      "Wie „Rechnung aus Angebot“ in Haben: Kunde, Positionen samt Rabatten, Referenzen und Umsatzsteuer aus dem festgeschriebenen Angebot, Datum heute; das Angebot gilt danach als angenommen. Zusatzzeilen folgen den Positionen. Der Entwurf lässt sich nur in Haben ändern; festgeschrieben und versendet wird er wie jeder API-Entwurf in Haben, ein bereits bezahlter mit externer Referenz auch über POST /rechnungen/{id}/festschreiben.",
+      "Wie „Rechnung aus Angebot“ in Haben: Kunde, Positionen samt Rabatten, Referenzen und Umsatzsteuer aus dem festgeschriebenen Angebot, Datum heute; das Angebot gilt danach als angenommen. Zusatzzeilen folgen den Positionen, lineDetails hängt Text an einzelne Positionen an. Der Entwurf lässt sich nur in Haben ändern; festgeschrieben und versendet wird er wie jeder API-Entwurf in Haben, ein bereits bezahlter mit externer Referenz auch über POST /rechnungen/{id}/festschreiben.",
     requestBody: "QuoteInvoiceCreate",
     responses: {
       201: { schema: "Invoice", description: "Entwurf angelegt; Location führt zur Rechnung" },
@@ -90,7 +108,7 @@ export const QUOTE_INVOICE_ROUTES: ApiRoute[] = [
     },
     errors: {
       409: "Das Angebot ist Entwurf, abgelehnt oder schon abgerechnet, oder es hat festgeschriebene Abschläge (dann die Schlussrechnung in Haben)",
-      422: "Die Auswahl passt nicht zu den Positionen des Angebots, oder mit den Zusatzzeilen wären es mehr als 200 Positionen oder der Gesamtrabatt läge über der Summe",
+      422: "Die Auswahl passt nicht zu den Positionen des Angebots, oder mit den Zusatzzeilen wären es mehr als 200 Positionen oder der Gesamtrabatt läge über der Summe, oder lineDetails nennt eine Position außerhalb des Auftrags oder macht ihren Text zu lang (issues nennt das Feld)",
     },
     handler: createInvoiceFromQuoteHandler,
   },

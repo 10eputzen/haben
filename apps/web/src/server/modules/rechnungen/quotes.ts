@@ -52,6 +52,7 @@ import type { ExternalReference } from "./external-reference.ts";
 import { buyerFrom, buyerIssues, draftSeller, invoiceDiscountOf, lineDiscountOf, lineLayoutOf } from "./invoice-document.ts";
 import { insertDraft } from "./invoice-drafts.ts";
 import { InvoiceError } from "./invoice-error.ts";
+import { withLineDetails } from "./quote-line-details.ts";
 import type { Invoice } from "./invoices.ts";
 import { removeFiles, unusedFiles } from "./attachment-store.ts";
 import { attachStoredToQuote, copyQuoteAttachments, quoteAttachmentFiles } from "./quote-attachments.ts";
@@ -599,7 +600,7 @@ export async function setQuoteDecision(actor: string, id: string, decision: "ang
  *   bleibt offen für weitere Abschläge und die Schlussrechnung.
  * - `schluss`: Schlussrechnung mit allen Positionen; abgezogen werden die festgeschriebenen Abschläge dieses Angebots.
  *
- * Die REST-API (#2432) hängt `extraLines` nach den Positionen des Angebots an (etwa Seriennummern ohne Preis) und gibt dem
+ * Die REST-API (#2432) hängt `extraLines` nach den Positionen des Angebots an, `lineDetails` Text an einzelne (#2473), und gibt dem
  * Entwurf eine externe Referenz; der eindeutige Index invoices_external_ref verhindert ein Duplikat.
  */
 export async function quoteToInvoice(
@@ -612,6 +613,8 @@ export async function quoteToInvoice(
     planLines?: PlanLinesFor;
     extraLines?: DraftInput["lines"];
     reference?: ExternalReference;
+    /** REST-API (#2473): Text je Position des Angebots (Nummer im Angebot), angehängt an deren Positionstext, etwa Seriennummern */
+    lineDetails?: { position: number; detail: string }[];
     /** REST-API (#913): ersetzt die Lieferanschrift des Angebots für diese Rechnung, null = wie Rechnungsanschrift; fehlt = die des Angebots */
     deliveryAddress?: DraftInput["deliveryAddress"];
   } = {},
@@ -627,7 +630,7 @@ export async function quoteToInvoice(
     // Auswahl des Kunden zuerst festhalten: Rechnung, Abschläge und Auftragsbestätigung beruhen auf ihr
     if (options.choices) await storeQuoteChoices(tx, id, options.choices);
     const { lines: allLines, contact, choices } = (await getQuote(id, tx))!;
-    const lines = orderLines(allLines, choices);
+    const lines = withLineDetails(orderLines(allLines, choices), options.lineDetails ?? []);
     const company = await loadCompany(tx);
     const t = texts(locked.language);
     const planned = variant === "abschlag" && options.planLines ? await options.planLines(tx, locked, allLines, choices) : null;
