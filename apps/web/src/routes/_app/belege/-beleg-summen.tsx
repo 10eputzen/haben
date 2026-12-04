@@ -1,5 +1,6 @@
 import {
   averageRateLabel,
+  distribute,
   formatDecimal,
   formatEuro,
   formatTaxRate,
@@ -251,12 +252,13 @@ function RestBox({ f }: { f: DocumentFormState }) {
 
 /** Vorschau der Vorsteuer mit Anteil je Satz; die Vorsteuer unbestätigter eigener Sätze steht als „Noch nicht abziehbar“ */
 export function InputTaxPreview({ f }: { f: DocumentFormState }) {
-  const { vorsteuerBeleg, category, touch, setVorsteuerAnteil, vorsteuerAnteile, setVorsteuerAnteile, setDirty, parsed, foreign, euroRows } = f;
+  const { vorsteuerBeleg, category, touch, setVorsteuerAnteil, vorsteuerAnteile, setVorsteuerAnteile, setDirty, parsed, entnahmen } = f;
+  const betrieb = betrieblichJeSatz(f);
   return (
     <VorsteuerAnteil
       {...vorsteuerBeleg}
-      // Ein Privatanteil steht als Position, nicht als Prozent am Beleg (#1975)
-      privateShare={0}
+      privateShare={privatanteilDerVorschau(f)}
+      ohneEntnahmen={entnahmen !== null && entnahmen.size > 0}
       asset={category === "anlage"}
       importVat={category === "einfuhrumsatzsteuer"}
       onChange={touch(setVorsteuerAnteil)}
@@ -275,11 +277,41 @@ export function InputTaxPreview({ f }: { f: DocumentFormState }) {
         key: p.taxRate,
         taxRate: p.taxRate,
         vorsteuerAnteil: vorsteuerAnteile[p.taxRate] ?? "",
-        net: foreign ? (euroRows?.[index]?.net ?? null) : p.net,
-        tax: foreign ? (euroRows?.[index]?.tax ?? null) : p.tax,
+        net: betrieb[index]?.net ?? null,
+        tax: betrieb[index]?.tax ?? null,
       }))}
     />
   );
+}
+
+/**
+ * Privatanteil in Prozent für die Vorschau der Vorsteuer: Ein Privatanteil steht als Position (#1975), die Zeilen sind dann
+ * schon ohne Entnahmen (0); ein ungültiger Anteil lässt keine Vorschau zu (null, #1221). Festgeschriebener Altbestand trägt
+ * ihn noch als Prozentsatz am Beleg und rechnet wie gebucht
+ */
+export const privatanteilDerVorschau = (f: Pick<DocumentFormState, "entnahmen" | "vorsteuerBeleg" | "privateShareAmBeleg">) =>
+  f.entnahmen === null ? null : f.vorsteuerBeleg.prozentAmBeleg ? f.privateShareAmBeleg : 0;
+
+/**
+ * Netto und Steuer je Satz ohne die Entnahmen, in Euro. Bei Fremdwährung teilt Haben die Euro-Beträge des Satzes nach dem
+ * Netto laut Beleg wie der Server (inEuro, allocateSplitTax); ohne Kurs gibt es keine Vorschau
+ */
+export function betrieblichJeSatz(f: Pick<DocumentFormState, "parsed" | "foreign" | "euroRows" | "entnahmen">): ({ net: Cents; tax: Cents } | null)[] {
+  const { parsed, foreign, euroRows, entnahmen } = f;
+  return parsed.map((p, index) => {
+    const privat = entnahmen?.get(p.taxRate) ?? { net: 0, tax: 0 };
+    if (!foreign) {
+      const net = p.net - privat.net;
+      // Ist das ganze Netto des Satzes Entnahme (ganz privat), trägt sie auch die volle Steuer laut Beleg (0 € Vorsteuer)
+      return { net, tax: net === 0 && privat.net !== 0 ? 0 : p.tax - privat.tax };
+    }
+    const euro = euroRows?.[index];
+    if (!euro) return null;
+    if (privat.net === 0 || p.net === 0) return { net: euro.net, tax: euro.tax };
+    const [, privatNetto] = distribute(euro.net, [p.net - privat.net, privat.net]);
+    const [, privatSteuer] = distribute(euro.tax, [euro.net - privatNetto!, privatNetto!]);
+    return { net: euro.net - privatNetto!, tax: euro.tax - privatSteuer! };
+  });
 }
 
 /** Gilt der Haken § 24 dem eigenen Satz, der jetzt im Beleg steht? */

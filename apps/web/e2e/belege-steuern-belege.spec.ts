@@ -232,6 +232,101 @@ test("Beleg prüfen: Kategorie per Suche wählen, auch ohne Umlaute, mit Tastatu
   await page.waitForURL(/\/belege$/);
 });
 
+test("Beleg prüfen: Die Wahl der Kategorie schlägt die Privatanteil-Vorgabe vor, „Position hinzufügen“ übernimmt sie (#2274)", async ({ browser }) => {
+  const vorgabe = async (anteil: string) => {
+    await go("/einstellungen");
+    const firma = page.getByRole("form", { name: "Firmendaten" });
+    // Der Abschnitt ist nach dem Laden zu (#1253)
+    await firma.getByRole("heading", { name: "Privatanteile", exact: true }).click();
+    await firma.getByLabel("Privatanteil Telefon in %").fill(anteil);
+    await firma.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+  };
+  await vorgabe("20");
+  try {
+    await go("/belege");
+    await page
+      .locator("input[type=file][multiple]")
+      .setInputFiles([{ name: "privatanteil.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Funknetz Mobil GmbH") }]);
+    await expect(page.getByText("privatanteil.jpg: abgelegt.")).toBeVisible();
+    await page
+      .getByRole("link", { name: /privatanteil\.jpg/ })
+      .first()
+      .click();
+    await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
+    await page.waitForLoadState("networkidle");
+    const karte = positionsKarte(page);
+    const kategorie = kategorieFeld(page);
+    const vorschlag = karte.getByRole("group", { name: /^Vorschlag Privatanteil/ });
+    const privat = karte.getByLabel("Privatanteil Position 1 in Prozent", { exact: true });
+    // Bürobedarf hat keine Vorgabe, Telefon eine: Haben schlägt sie vor, eingetragen ist sie damit noch nicht
+    await waehleKategorie(kategorie, "buero");
+    await expect(vorschlag).toHaveCount(0);
+    await waehleKategorie(kategorie, "telefon");
+    await expect(vorschlag).toContainText("Telefon nutzt man oft auch privat, laut Firmendaten zu 20 %.");
+    await expect(privat).toHaveCount(0);
+    // „Nur betrieblich“ blendet den Vorschlag für diese Position aus; dieselbe Kategorie noch einmal bringt ihn nicht zurück
+    await vorschlag.getByRole("button", { name: "Nur betrieblich", exact: true }).click();
+    await expect(vorschlag).toHaveCount(0);
+    await expect(bruttoFeld(page)).toBeFocused();
+    await waehleKategorie(kategorie, "telefon");
+    await expect(vorschlag).toHaveCount(0);
+    // Eine andere Kategorie und zurück schlägt wieder vor; angenommen steht „davon privat“ mit 20 % unter der Position
+    await waehleKategorie(kategorie, "buero");
+    await waehleKategorie(kategorie, "telefon");
+    await vorschlag.getByRole("button", { name: "Privatanteil 20 %", exact: true }).click();
+    await expect(privat).toHaveValue("20");
+    await expect(privat).toBeFocused();
+    await bruttoFeld(page).fill("34,99");
+    // 20 % von 34,99 € sind 7,00 € (6,998 kaufmännisch gerundet)
+    const privatBetrag = karte.getByLabel("Privatanteil Position 1 brutto in Euro", { exact: true });
+    await expect(privatBetrag).toHaveValue("7,00");
+    // Abspalten geht nur einmal: Im Menü ist der Punkt gesperrt und sagt warum
+    await karte.getByRole("button", { name: "Mehr zu Position 1", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: /^Privatanteil abspalten/ })).toBeDisabled();
+    await expect(page.getByRole("menuitem", { name: /^Privatanteil abspalten/ })).toContainText("Steht schon als Zeile darunter");
+    await page.keyboard.press("Escape");
+    // „Position hinzufügen“ übernimmt Kategorie und Privatanteil der vorigen Position (Wunsch aus #2275)
+    await positionHinzufuegen(page);
+    await expect(kategorieFeld(page, 2)).toHaveValue(kategorieName("telefon"));
+    await expect(karte.getByLabel("Privatanteil Position 2 in Prozent", { exact: true })).toHaveValue("20");
+    // Das Kreuz entfernt nur den Privatanteil; der Fokus geht auf das Menü der Position, dort lässt er sich wieder abspalten
+    await karte.getByRole("button", { name: "Privatanteil Position 1 entfernen", exact: true }).click();
+    await expect(privat).toHaveCount(0);
+    await expect(karte.getByRole("button", { name: "Mehr zu Position 1", exact: true })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await page.getByRole("menuitem", { name: "Privatanteil abspalten", exact: true }).click();
+    await expect(privat).toHaveValue("20");
+    // Statt des Prozentsatzes der Betrag (Entwurf R3): Er gilt, wie er eingegeben ist, das Prozentfeld zeigt, was er ergibt
+    await karte.getByRole("button", { name: "Position 2 entfernen", exact: true }).click();
+    await privatBetrag.fill("14,00");
+    await expect(privat).toHaveValue("40");
+    await privatBetrag.fill("15,00");
+    await expect(privat).toHaveValue("42,87");
+    await expect(karte.getByText("Gilt als Betrag, kein ganzer Prozentsatz. Ein Prozentsatz rechnet ihn neu.")).toBeVisible();
+    // Über dem Brutto der Position: Speichern meldet es am Feld
+    await privatBetrag.fill("40,00");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(privatBetrag).toHaveAttribute("aria-invalid", "true");
+    await expect(privatBetrag).toHaveAccessibleDescription(/unter 34,99\s€ brutto/);
+    await privatBetrag.fill("15,00");
+    const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    expect((await gespeichert).ok()).toBe(true);
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(privatBetrag).toHaveValue("15,00");
+    await expect(privat).toHaveValue("42,87");
+    // Der Beleg gehört nur diesem Test: die folgenden zählen die offenen Belege
+    await belegLoeschen(page);
+    await page.waitForURL(/\/belege$/);
+  } finally {
+    // Die folgenden Tests rechnen ohne Vorgabe
+    await vorgabe("");
+  }
+});
+
 test("Beleg prüfen: Ein geleertes Kategoriefeld gilt sofort als leer, auch wenn Enter vor dem Verlassen speichert", async ({ browser }) => {
   await go("/belege");
   await page
@@ -1536,6 +1631,67 @@ async function kostenstelleSpalteGeprueft(browser: Browser, url: string) {
             };
           });
         if (width !== 320) expect(hoehen, `Betrag und Satz ${name}`).toEqual({ namen: 0, felder: 0 });
+        // Auch die Unterzeile „davon privat“ nennt ihre Felder; das Kreuz steht mittig zu „davon privat“ daneben
+        const anteil = seite.locator(".position-anteil");
+        if ((await anteil.count()) > 0) {
+          await expect(anteil.first().getByText("Prozent", { exact: true })).toBeVisible();
+          const mitten = await anteil.first().evaluate((zeile) => {
+            const mitte = (sel: string) => {
+              const b = zeile.querySelector(sel)!.getBoundingClientRect();
+              return Math.round(b.top + b.height / 2);
+            };
+            return mitte(".position-aktionen button") - mitte(".anteil-name");
+          });
+          expect(mitten, `Kreuz der Unterzeile ${name}`).toBe(0);
+        }
+      } else {
+        // Neben dem Beleg wird die Zeile mit Kostenstelle zweizeilig; „davon privat“ bleibt eine Zeile. Mit den Namen über den
+        // Feldern stehen „davon privat“, „wie oben“ und das Kreuz mittig zu den Feldern, nicht zu deren Namen
+        const anteil = seite.locator(".position-anteil").first();
+        const mitten = await anteil.evaluate((zeile) => {
+          const mitte = (sel: string) => {
+            const b = zeile.querySelector(sel)!.getBoundingClientRect();
+            return Math.round(b.top + b.height / 2);
+          };
+          const entnahme = mitte(".anteil-betrag input");
+          return {
+            prozent: mitte(".prozent-feld") - entnahme,
+            // Mitte des Texts „davon privat“ samt „betrieblich …“ darunter
+            name:
+              Math.round(
+                (zeile.querySelector(".anteil-name > :first-child")!.getBoundingClientRect().top +
+                  zeile.querySelector(".anteil-name > :last-child")!.getBoundingClientRect().bottom) /
+                  2,
+              ) - entnahme,
+            // „wie oben“ als Text, ohne den Abstand für die Namen über der Zelle
+            satz:
+              (() => {
+                const text = document.createRange();
+                text.selectNodeContents(zeile.querySelector(".position-satz")!);
+                const b = text.getBoundingClientRect();
+                return Math.round(b.top + b.height / 2);
+              })() - entnahme,
+            kreuz: mitte(".position-aktionen button") - entnahme,
+            // Der Name „Prozent“ steht über dem Feld, nicht daneben
+            prozentName: (() => {
+              const n = zeile.querySelector(".anteil-mitte .zellen-name")!;
+              return (
+                getComputedStyle(n).display !== "none" &&
+                Math.round(n.getBoundingClientRect().bottom) <= Math.round(zeile.querySelector(".prozent-feld")!.getBoundingClientRect().top)
+              );
+            })(),
+          };
+        });
+        const mitNamen = await anteil.getByText("Prozent", { exact: true }).isVisible();
+        // Text sitzt je nach Schrift einen Pixel höher oder tiefer: 1 px gilt als mittig
+        const text = (abstand: number) => (Math.abs(abstand) <= 1 ? 0 : abstand);
+        expect({ ...mitten, name: text(mitten.name), satz: text(mitten.satz) }, `Unterzeile ${name}`).toEqual({
+          prozent: 0,
+          name: 0,
+          satz: 0,
+          kreuz: 0,
+          prozentName: mitNamen,
+        });
       }
       // „Position hinzufügen“ fluchtet mit der Spalte Kategorie, nicht mit dem Griff
       expect(await knopfVersatz(seite), `Knopf ${name}`).toBe(0);
@@ -1587,6 +1743,21 @@ async function kostenstelleSpalteGeprueft(browser: Browser, url: string) {
         satz.append(hinweis);
       });
       expect(Math.round(mitte(await muell.boundingBox()) - mitte(await erste.locator(nachbar).boundingBox())), `Mülleimer mit Hinweis ${name}`).toBe(0);
+      // Die Linie vorn verbindet „davon privat“ mit der Position: 8 px rechts vom Beginn der Kategorie, in jeder Breite
+      if ((await seite.locator(".position-anteil").count()) > 0) {
+        const abstand = await seite
+          .locator(".position-anteil")
+          .first()
+          .evaluate((zeile) => {
+            const name = zeile.querySelector(".anteil-name") as HTMLElement;
+            const kategorie = zeile.closest(".sortable-block")?.querySelector(".position-row:not(.position-anteil) > .position-kategorie") as HTMLElement;
+            return {
+              links: Math.round(name.getBoundingClientRect().left - kategorie.getBoundingClientRect().left),
+              linie: getComputedStyle(name).borderLeftWidth,
+            };
+          });
+        expect(abstand, `Linie ${name}`).toEqual({ links: 8, linie: "2px" });
+      }
       await context.close();
     }
   }
@@ -1640,6 +1811,10 @@ test("Kostenstelle je Position: wählbar, an die neue Position weitergegeben, ge
   // nach dem Neuladen (Entnahme ohne Verweis, docs/adr/positionen-parent-id.md)
   await waehleKategorie(kategorieFeld(page, 2), "privatentnahme");
   await expect(kost(2)).toHaveCount(0);
+  // Position 1 mit „davon privat“: Die Unterzeile muss am Handy ebenso in die Karte passen
+  await page.getByRole("button", { name: "Mehr zu Position 1", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Privatanteil abspalten", exact: true }).click();
+  await page.getByLabel("Privatanteil Position 1 in Prozent", { exact: true }).fill("30");
   const privat = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await privat).ok()).toBe(true);
@@ -1648,6 +1823,27 @@ test("Kostenstelle je Position: wählbar, an die neue Position weitergegeben, ge
   await expect(kategorieFeld(page, 2)).toHaveValue(kategorieName("privatentnahme"));
   await expect(page.getByRole("button", { name: "Position 2 entfernen" })).toBeVisible();
   await expect(page.getByText("Privat: keine Betriebsausgabe, keine Vorsteuer.")).toBeVisible();
+  // „davon privat“ ist keine eigene Position: zwei Positionen, zwei Griffe, die Unterzeile ohne; verschoben wandert sie mit
+  const griffe = page.getByRole("button", { name: /^Position \d verschieben$/ });
+  await expect(griffe).toHaveCount(2);
+  await expect(page.locator(".position-anteil .position-griff *")).toHaveCount(0);
+  const block = (n: number) => page.locator(".positionen .sortable-block").nth(n);
+  await page.getByRole("button", { name: "Position 1 verschieben", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Nach unten", exact: true }).click();
+  await expect(kategorieFeld(page, 1)).toHaveValue(kategorieName("privatentnahme"));
+  await expect(block(0).locator(".position-anteil")).toHaveCount(0);
+  await expect(block(1).locator(".position-anteil")).toHaveCount(1);
+  await page.getByRole("button", { name: "Position 2 verschieben", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Nach oben", exact: true }).click();
+  await expect(block(0).locator(".position-anteil")).toHaveCount(1);
+  await expect(griffe).toHaveCount(2);
+  // Eine Position mit „davon privat“ allein: kein Griff
+  await page.getByRole("button", { name: "Position 2 entfernen", exact: true }).click();
+  await expect(griffe).toHaveCount(0);
+  await expect(page.locator(".position-anteil")).toHaveCount(1);
+  expect(await knopfVersatz(page)).toBe(0);
+  await page.reload();
+  await page.waitForLoadState("networkidle");
   await kostenstelleSpalteGeprueft(browser, page.url());
   // Nicht buchen: die folgenden Tests zählen die Belege und Auswertungen
   await belegLoeschen(page);

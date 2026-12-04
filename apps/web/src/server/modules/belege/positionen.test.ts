@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
-import { verweisIssues } from "@haben/core";
+import { privatanteilInProzent, verweisIssues } from "@haben/core";
 
 /*
  * Belege aus Positionen (#1975, docs/adr/belege-positionen.md): Jeder Beleg speichert seine Kontierung als Positionen,
@@ -542,7 +542,7 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
       expect(ergebnis.reduce((summe, p) => summe + p.tax, 0)).toBe(2280);
     });
 
-    it("spaltet den Privatanteil je Zeile ab und fasst ihn je Satz zu einer Entnahme zusammen", () => {
+    it("spaltet den Privatanteil je Zeile ab: jede Zeile bekommt ihre eigene Entnahme mit Verweis", () => {
       const ergebnis = positionenModul.positionenAusZeilen(
         [
           { description: "Internet", taxRate: 1900 as const, net: 3360 },
@@ -551,20 +551,91 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
         { ...altbeleg(40), category: "telefon" as const },
         [{ taxRate: 1900 as const, net: 4213, tax: 800 }],
       );
-      const entnahmen = ergebnis.filter((p) => p.category === "privatentnahme");
-      expect(entnahmen).toHaveLength(1);
-      // 40 % von 3.360 = 1.344, 40 % von 853 = 341,20 auf 341 gerundet, zusammen 1.685
-      expect(entnahmen[0]!.net).toBe(1685);
+      // Die Steuer des Satzes verteilt sich nach Netto: 800 × 3.360 / 4.213 = 638,03 → 638; 800 × 853 / 4.213 = 161,97 → 162.
+      // Je Zeile 40 % vom Brutto, die Steuer 40 % von ihrer Steuer, das Netto der Rest:
+      // Internet 3.360 + 638 = 3.998 brutto → 1.599 privat, Steuer 638 × 40 % = 255,20 → 255, Netto 1.344;
+      // Telefon 853 + 162 = 1.015 brutto → 406 privat, Steuer 162 × 40 % = 64,80 → 65, Netto 341.
+      expect(ergebnis.map((p) => [p.category, p.taxRate, p.net, p.tax, p.parentId])).toEqual([
+        ["telefon", 1900, 2016, 383, undefined],
+        ["telefon", 1900, 512, 97, undefined],
+        ["privatentnahme", 1900, 1344, 255, 1],
+        ["privatentnahme", 1900, 341, 65, 2],
+      ]);
       // Die Summe bleibt die des Belegs, Entnahme und Betrieb zusammen
       expect(ergebnis.reduce((summe, p) => summe + p.net, 0)).toBe(4213);
       expect(ergebnis.reduce((summe, p) => summe + p.tax, 0)).toBe(800);
       // Die betrieblichen Zeilen behalten ihre Beschreibung, die Entnahme trägt keine
       expect(ergebnis.filter((p) => p.category !== "privatentnahme").map((p) => p.description)).toEqual(["Internet", "Telefon"]);
-      // Zwei Zeilen teilen sich die Entnahme: sie gehört zu keiner von beiden
-      expect(entnahmen[0]!.parentId).toBeUndefined();
+      expect(verweisIssues(ergebnis)).toEqual([]);
     });
 
-    it("mit einer Zeile im Satz gehört die Entnahme zu ihr, mit mehreren zu keiner (parentId)", () => {
+    it("100 % Vorgabe: jede Zeile wird eine Position Privatentnahme, ohne betriebliche Zeile zu 0,00 €", () => {
+      const ergebnis = positionenModul.positionenAusZeilen(
+        [
+          { description: "Internet", taxRate: 1900 as const, net: 3360 },
+          { description: "Telefon", taxRate: 1900 as const, net: 853 },
+        ],
+        { ...altbeleg(100), category: "telefon" as const, kost1Id: "00000000-0000-4000-8000-000000000001" },
+        [{ taxRate: 1900 as const, net: 4213, tax: 800 }],
+      );
+      expect(ergebnis.map((p) => [p.category, p.description, p.net, p.tax, p.parentId, p.ownAccountId, p.kost1Id])).toEqual([
+        ["privatentnahme", "Internet", 3360, 638, undefined, null, undefined],
+        ["privatentnahme", "Telefon", 853, 162, undefined, null, undefined],
+      ]);
+      expect(verweisIssues(ergebnis)).toEqual([]);
+    });
+
+    it("100 % ohne Zeilen: eine Position Privatentnahme je Satz", () => {
+      const ergebnis = positionenModul.positionenAusBeleg({ ...altbeleg(100), category: "telefon" as const }, [
+        { taxRate: 1900 as const, net: 4213, tax: 800 },
+        { taxRate: 700 as const, net: 1000, tax: 70 },
+      ]);
+      expect(ergebnis.map((p) => [p.category, p.taxRate, p.net, p.tax, p.parentId ?? null])).toEqual([
+        ["privatentnahme", 1900, 4213, 800, null],
+        ["privatentnahme", 700, 1000, 70, null],
+      ]);
+    });
+
+    it("rechnet den Prozentwert aus dem Auslesepfad je Zeile zurück (W1)", () => {
+      // Vorher fasste positionenAusZeilen die Entnahme je Satz zusammen (1.685 €, ohne Verweis); die Rückrechnung verteilte
+      // sie nach Netto (1.685 × 3.360 / 4.213 = 1.344,03 → 1.344 und 1.685 × 853 / 4.213 = 341,97 → 341), was nach B2
+      // 40 % ergibt — oder, wenn der Rest anders fällt, gar keinen Wert. Mit Verweis je Zeile trägt jede Entnahme ihre
+      // eigene Rechnung: 3.360 + 638 = 3.998 brutto zu 40 % = 1.599 − 255 Steuer = 1.344; 853 + 162 = 1.015 zu 40 %
+      // = 406 − 65 = 341. Beide ergeben genau 40 %.
+      const ergebnis = positionenModul.positionenAusZeilen(
+        [
+          { description: "Internet", taxRate: 1900 as const, net: 3360 },
+          { description: "Telefon", taxRate: 1900 as const, net: 853 },
+        ],
+        { ...altbeleg(40), category: "telefon" as const },
+        [{ taxRate: 1900 as const, net: 4213, tax: 800 }],
+      );
+      const betrieb = ergebnis.filter((p) => p.category !== "privatentnahme");
+      const entnahmen = ergebnis.filter((p) => p.category === "privatentnahme");
+      const gesamt = betrieb.map((b, i) => ({
+        description: b.description,
+        net: b.net + entnahmen[i]!.net,
+        tax: b.tax + entnahmen[i]!.tax,
+      }));
+      expect(gesamt.map((z) => [z.description, z.net, z.tax])).toEqual([
+        ["Internet", 3360, 638],
+        ["Telefon", 853, 162],
+      ]);
+      expect(gesamt.map((z, i) => privatanteilInProzent(z, entnahmen[i]!))).toEqual([40, 40]);
+    });
+
+    it("50 erkannte Zeilen mit Privatanteil ergeben 100 Positionen, die sich wieder speichern lassen (Review #2467)", async () => {
+      const { MAX_POSITIONEN, positionInputSchema } = await import("./splits.ts");
+      const zeilen = Array.from({ length: 50 }, (_, i) => ({ description: `Zeile ${i + 1}`, taxRate: 1900 as const, net: 1_000 }));
+      const ergebnis = positionenModul.positionenAusZeilen(zeilen, { ...altbeleg(40), category: "telefon" as const }, [
+        { taxRate: 1900 as const, net: 50_000, tax: 9_500 },
+      ]);
+      expect(ergebnis).toHaveLength(100);
+      const eingabe = ergebnis.map((p) => ({ ...p, parentId: p.parentId ?? null }));
+      expect(positionInputSchema.array().max(MAX_POSITIONEN).safeParse(eingabe).success).toBe(true);
+    });
+
+    it("jede Entnahme gehört zu ihrer Zeile (parentId), auch bei mehreren Zeilen eines Satzes", () => {
       const ergebnis = positionenModul.positionenAusZeilen(
         [
           { description: "Internet", taxRate: 1900 as const, net: 3000 },
@@ -577,17 +648,21 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
           { taxRate: 700 as const, net: 1500, tax: 105 },
         ],
       );
-      expect(ergebnis.map((p) => [p.category, p.taxRate, p.net, p.parentId])).toEqual([
-        ["telefon", 1900, 1800, undefined],
-        ["telefon", 700, 600, undefined],
-        ["telefon", 700, 300, undefined],
-        ["privatentnahme", 1900, 1200, 1],
-        ["privatentnahme", 700, 600, undefined],
+      // 19 %: 3.000 + 570 = 3.570 brutto → 1.428 privat, Steuer 228, Netto 1.200.
+      // 7 %: die Steuer 105 verteilt nach Netto 70 und 35. 1.000 + 70 = 1.070 → 428 privat, Steuer 28, Netto 400;
+      // 500 + 35 = 535 → 214 privat, Steuer 14, Netto 200.
+      expect(ergebnis.map((p) => [p.category, p.taxRate, p.net, p.tax, p.parentId])).toEqual([
+        ["telefon", 1900, 1800, 342, undefined],
+        ["telefon", 700, 600, 42, undefined],
+        ["telefon", 700, 300, 21, undefined],
+        ["privatentnahme", 1900, 1200, 228, 1],
+        ["privatentnahme", 700, 400, 28, 2],
+        ["privatentnahme", 700, 200, 14, 3],
       ]);
       expect(verweisIssues(ergebnis)).toEqual([]);
     });
 
-    it("rechnet den Privatanteil je Satz vom Brutto der Zeilen", () => {
+    it("rechnet den Privatanteil je Zeile vom Brutto", () => {
       // 25 % von 11,92 € brutto = 2,98 € (2,50 € netto, 0,48 € Steuer), nicht 2,51 € + 0,48 €
       const ergebnis = positionenModul.positionenAusZeilen(
         [{ description: "Telefon", taxRate: 1900 as const, net: 1_002 }],

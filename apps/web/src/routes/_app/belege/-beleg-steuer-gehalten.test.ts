@@ -180,7 +180,7 @@ describe("Leere Zeile beim Umschalten (#1975)", () => {
     const positionen = [erste!, neuePosition([erste!], 1900)];
     const netto = wechsleBasis(positionen, "netto");
     expect(netto.map((p) => p.betrag)).toEqual(["111,21", ""]);
-    expect(positionenFuerSpeichern(netto)).toHaveLength(1);
+    expect(positionenFuerSpeichern(netto, "netto")).toHaveLength(1);
     // Eine eingetippte Null ist ein Betrag: Sie bleibt und zählt
     const null0 = wechsleBasis([erste!, aenderePosition(neuePosition([erste!], 1900), { betrag: "0" }, "brutto")], "netto");
     expect(null0.map((p) => p.betrag)).toEqual(["111,21", "0,00"]);

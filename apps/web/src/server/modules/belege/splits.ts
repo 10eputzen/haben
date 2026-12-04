@@ -2,6 +2,7 @@ import {
   CUSTOM_RATE_MAX,
   EXPENSE_CATEGORIES,
   EXPENSE_CATEGORY_KEYS,
+  MAX_BELEG_POSITIONEN,
   PRIVATENTNAHME,
   privatZulaessig,
   splitIssues,
@@ -24,6 +25,11 @@ import { einzigePosition, istEntnahme, type Belegposition } from "./positionen.t
  * Positionen ausgeliefert, steckt aber nicht in DocumentSplitLine/AllocatedSplitLine. Gebucht, gerechnet und geprüft wird
  * über Konto, Satz und Betrag; splitLines() lässt sie deshalb weg.
  */
+/**
+ * Höchstzahl der Positionen eines Belegs samt Entnahmen: 50 Positionen, jede mit ihrem Privatanteil. Die Auslesung gibt
+ * jeder erkannten Zeile ihre eigene Entnahme (positionenAusZeilen), ein solcher Beleg muss sich wieder speichern lassen
+ */
+export const MAX_POSITIONEN = MAX_BELEG_POSITIONEN * 2;
 
 export const splitInputSchema = z.object({
   category: z.enum(EXPENSE_CATEGORY_KEYS),
@@ -42,7 +48,7 @@ export const splitInputSchema = z.object({
   /** Freie Beschreibung der Zeile (#1975); nicht angegeben oder leer = keine Beschreibung */
   description: z.string().trim().max(200).default(""),
   /** Nur an einem Privatanteil (#1975): Platz (ab 1) seiner Ausgangsposition in derselben Liste; null = kein Verweis */
-  parentId: z.number().int().min(1).max(50).nullable().default(null),
+  parentId: z.number().int().min(1).max(MAX_POSITIONEN).nullable().default(null),
 });
 
 export type SplitInput = z.output<typeof splitInputSchema>;

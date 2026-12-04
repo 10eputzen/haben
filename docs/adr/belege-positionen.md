@@ -7,7 +7,7 @@ description: >-
 
 # Entscheidung: Belege aus Positionen
 
-**Status:** Datenmodell umgesetzt (Schritt 2 aus [#1975](https://github.com/Speicherstadt/haben/issues/1975)), das Formular schickt Positionen und das Gesamt laut Beleg; der Privatanteil als Unterzeile folgt.
+**Status:** Datenmodell umgesetzt (Schritt 2 aus [#1975](https://github.com/Speicherstadt/haben/issues/1975)), das Formular schickt Positionen und das Gesamt laut Beleg, den Privatanteil als Unterzeile „davon privat“ einer Position.
 **Bezug:** [Datenmodell](../architektur-datenmodell.md), [Belege](../belege.md), [#271](https://github.com/Speicherstadt/haben/issues/271) (Aufteilung), [#1976](https://github.com/Speicherstadt/haben/pull/1976) und [#1992](https://github.com/Speicherstadt/haben/pull/1992) (Privatentnahme als Zeile), [#2019](https://github.com/Speicherstadt/haben/pull/2019) (Beschreibung je Zeile).
 
 **Anlass:** Ein Beleg hatte zwei Stellen für dieselben Beträge: die Beträge je Steuersatz mit Kategorie und Privatanteil am Beleg und, wahlweise, eine Aufteilung auf Kategorien. Jeder Leser (Buchung, Voranmeldung, EÜR, Abgleich, Export) musste beide Wege kennen, und Privatanteil, Anlage und Fremdwährung fehlten mit Aufteilung.

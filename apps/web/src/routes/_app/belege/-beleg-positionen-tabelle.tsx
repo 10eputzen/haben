@@ -1,11 +1,11 @@
-import { formatTaxRate, isCustomRate, MAX_BELEG_POSITIONEN, PRIVATENTNAHME } from "@haben/core";
+import { isCustomRate, MAX_BELEG_POSITIONEN, PRIVATENTNAHME } from "@haben/core";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { CategoryCombobox } from "../../../components/CategoryCombobox.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { ausWahl, gruppeMitKonten, kategorienMitKonten, wahlWert } from "../../../components/KategorieMitKonten.ts";
 import { kost1Auswahl } from "../../../components/KostenstelleWahl.tsx";
-import { MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
+import { type ActionMenuItem, MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
 import { PositionGriff } from "../../../components/PositionGriff.tsx";
 import { Segmented } from "../../../components/Segmented.tsx";
 import { TaxRateField } from "../../../components/TaxRateField.tsx";
@@ -13,7 +13,8 @@ import { taxRateDate } from "../../../lib/tax-rate-field.ts";
 import { SortableBlock, SortableList, useSortableList } from "../../../lib/use-sortable-list.tsx";
 import { AnlageFelder } from "./-beleg-anlage.tsx";
 import { BelegSummen } from "./-beleg-summen.tsx";
-import { type Basis, istAnteil, neuePosition, type PositionState } from "./-beleg-positionen.ts";
+import { type Basis, istAnteil, neuePositionenWieVorige, type PositionState } from "./-beleg-positionen.ts";
+import { abspaltenPunkt, AnteilZeile, PrivatVorschlag, vorgabe } from "./-beleg-davon-privat.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 import { KategorieHinweis } from "./-beleg-kategorie-hinweis.tsx";
@@ -92,21 +93,23 @@ export function Positionen({ f, data }: { f: DocumentFormState; data: Detail }) 
 const nurEineKategorie = (f: DocumentFormState): string | null =>
   f.reverseCharge === "ig_erwerb" ? "innergemeinschaftlichem Erwerb" : f.foreign ? "Fremdwährung" : null;
 
-/** Neue Zeile mit Kategorie, Konto und Satz der vorigen; der Fokus springt in ihr Kategoriefeld */
+/** Neue Zeile mit Kategorie, Konto, Satz und Privatanteil der vorigen; der Fokus springt in ihr Kategoriefeld */
 function positionHinzufuegen(f: DocumentFormState) {
-  const neu = neuePosition(f.positionen, 1900);
-  flushSync(() => f.setPositionen((prev) => [...prev, neu]));
+  const zeilen = neuePositionenWieVorige(f.positionen, 1900);
+  const neu = zeilen[0]!;
+  flushSync(() => f.setPositionen((prev) => [...prev, ...zeilen]));
   f.setDirty(true);
   document.querySelector<HTMLInputElement>(`[data-position="${neu.key}"] .position-kategorie input`)?.focus();
 }
 
-/** Neue Position direkt unter einer (und ihrem Privatanteil), mit ihrer Kategorie, ihrem Konto und Satz */
+/** Neue Position direkt unter einer (und ihrem Privatanteil), mit ihrer Kategorie, ihrem Konto, Satz und Privatanteil */
 function positionDarunter(f: DocumentFormState, key: number) {
   const index = f.positionen.findIndex((x) => x.key === key);
   let ende = index + 1;
   while (ende < f.positionen.length && istAnteil(f.positionen[ende]!)) ende++;
-  const neu = neuePosition(f.positionen.slice(0, index + 1), 1900);
-  flushSync(() => f.setPositionen((prev) => [...prev.slice(0, ende), neu, ...prev.slice(ende)]));
+  const zeilen = neuePositionenWieVorige(f.positionen.slice(0, ende), 1900);
+  const neu = zeilen[0]!;
+  flushSync(() => f.setPositionen((prev) => [...prev.slice(0, ende), ...zeilen, ...prev.slice(ende)]));
   f.setDirty(true);
   document.querySelector<HTMLInputElement>(`[data-position="${neu.key}"] .position-kategorie input`)?.focus();
 }
@@ -129,6 +132,14 @@ function darunterPunkt(f: DocumentFormState, key: number, anzahl: number) {
  */
 function entfernenUndFokus(f: DocumentFormState, weg: (p: PositionState) => boolean) {
   const vorher = f.positionen;
+  const anteil = vorher.find((p) => weg(p) && p.parentKey !== null && !vorher.some((x) => x.key === p.parentKey && weg(x)));
+  if (anteil) {
+    // Nur die Unterzeile „davon privat“ geht: Der Fokus kommt auf das Menü ihrer Position, wo sie sich wieder abspalten lässt
+    flushSync(() => f.setPositionen(vorher.filter((p) => !weg(p))));
+    f.setDirty(true);
+    document.querySelector<HTMLElement>(`[data-position="${anteil.parentKey}"] .position-aktionen [aria-haspopup]`)?.focus();
+    return;
+  }
   const index = vorher.findIndex(weg);
   const bleiben = vorher.filter((p) => !weg(p));
   const betrieblich = bleiben.filter((p) => !istAnteil(p));
@@ -180,7 +191,7 @@ function PositionsListe({ f, data, children }: { f: DocumentFormState; data: Det
               positionen.slice(block.start, block.start + block.length).map((p) => {
                 const nummer = nummern.get(p.key)!;
                 return istAnteil(p) ? (
-                  <AnteilZeile key={p.key} f={f} p={p} nummer={nummer} />
+                  <AnteilZeile key={p.key} f={f} p={p} nummer={nummer} entfernen={() => entfernenUndFokus(f, (x) => x.key === p.key)} />
                 ) : (
                   <PositionsZeile
                     key={p.key}
@@ -224,16 +235,13 @@ function PositionsZeile({
   mitKost: boolean;
   griff: ReactNode;
 }) {
-  const { updatePosition, positionen, basis, reverseCharge, foreign, currencyCode, readOnly } = f;
-  const betrieblich = positionen.filter((x) => !istAnteil(x)).length;
+  const { updatePosition, positionen, basis, reverseCharge, foreign, currencyCode } = f;
   const kategorie = zelle(f, p.key, "kategorie");
   const betrag = zelle(f, p.key, "betrag");
   const satz = zelle(f, p.key, "satz");
   // Höchstens ein eigener Satz je Beleg (#696): Trägt eine andere Position schon einen, steht er zur Wahl, ein neuer nicht
   const eigeneSaetze = [...new Set(positionen.filter((x) => x.key !== p.key && isCustomRate(x.taxRate, taxRateDate(f))).map((x) => x.taxRate))];
   const betragName = `${reverseCharge || basis === "netto" ? "Netto" : "Brutto"} Position ${nummer}${foreign ? ` in ${currencyCode}` : " in Euro"}`;
-  // Mit der Position geht ihr Privatanteil
-  const entfernen = () => entfernenUndFokus(f, (x) => x.key === p.key || x.parentKey === p.key);
   return (
     <>
       <div className="position-row" data-position={p.key}>
@@ -257,6 +265,8 @@ function PositionsZeile({
                 ownAccountId,
                 // Einfuhrumsatzsteuer ist kein Aufwand, eine Entnahme keiner des Betriebs: ohne Kostenstelle (#313)
                 ...(ohneKostenstelle(category) ? { kost1Id: "", kost2Id: "" } : {}),
+                // Eine neu gewählte Kategorie mit Vorgabe der Firmendaten schlägt den Privatanteil vor (#2274), still gesetzt wird er nicht
+                vorschlag: category !== p.category ? vorgabe(data, category) !== null : p.vorschlag,
               });
             }}
           />
@@ -305,20 +315,12 @@ function PositionsZeile({
           allowCustom={!reverseCharge && !foreign && eigeneSaetze.length === 0}
           extra={eigeneSaetze}
         />
-        <div className="position-aktionen">
-          {betrieblich > 1 && !readOnly ? (
-            <button type="button" className="btn btn-ghost btn-icon btn-danger" aria-label={`Position ${nummer} entfernen`} onClick={entfernen}>
-              <Icon name="trash" size={16} />
-            </button>
-          ) : (
-            <span className="btn-icon" aria-hidden="true" />
-          )}
-          {!readOnly && <MoreActionsMenu label={`Mehr zu Position ${nummer}`} ghost schwebend items={[darunterPunkt(f, p.key, betrieblich)]} />}
-        </div>
+        <PositionAktionen f={f} data={data} p={p} nummer={nummer} />
       </div>
       {p.category === PRIVATENTNAHME && (
         <p className="small muted position-hinweis">Privat: keine Betriebsausgabe, keine Vorsteuer. Gebucht wird brutto als Entnahme.</p>
       )}
+      <PrivatVorschlag f={f} data={data} p={p} />
       {(kategorie.meldung || betrag.meldung) && (
         <div className="position-meldungen">
           {[kategorie, betrag].map(
@@ -335,41 +337,28 @@ function PositionsZeile({
   );
 }
 
-/**
- * Privatanteil unter seiner Position (#1975): in diesem Schritt nur zu sehen und zu entfernen; eingeben lässt er sich
- * mit der Unterzeile „davon privat“ (PR 3, #2274)
- */
-function AnteilZeile({ f, p, nummer }: { f: DocumentFormState; p: PositionState; nummer: number }) {
-  const { readOnly } = f;
+/** Mülleimer (ab zwei Positionen) und ⋯ mit „Privatanteil abspalten“ und „Position darunter einfügen“ */
+function PositionAktionen({ f, data, p, nummer }: { f: DocumentFormState; data: Detail; p: PositionState; nummer: number }) {
+  const betrieblich = f.positionen.filter((x) => !istAnteil(x)).length;
+  // Mit der Position geht ihr Privatanteil
+  const entfernen = () => entfernenUndFokus(f, (x) => x.key === p.key || x.parentKey === p.key);
   return (
-    <div className="position-row position-anteil" data-position={p.key}>
-      <div className="position-griff" />
-      <div className="position-kategorie">
-        davon privat<span className="visually-hidden"> zu Position {nummer}</span>
-      </div>
-      <div className="position-text small muted">{p.description}</div>
-      <div className="position-betrag num">
-        <ZellenName>{betragKopf(f)}</ZellenName>
-        <span className="visually-hidden">{betragKopf(f)} </span>
-        {p.betrag}
-      </div>
-      <div className="position-satz small muted">
-        <ZellenName>Satz</ZellenName>
-        <span className="visually-hidden">Satz </span>
-        {formatTaxRate(p.taxRate)}
-      </div>
-      <div className="position-aktionen">
-        {!readOnly && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-icon btn-danger"
-            aria-label={`Privatanteil Position ${nummer} entfernen`}
-            onClick={() => entfernenUndFokus(f, (x) => x.key === p.key)}
-          >
-            <Icon name="trash" size={16} />
-          </button>
-        )}
-      </div>
+    <div className="position-aktionen">
+      {betrieblich > 1 && !f.readOnly ? (
+        <button type="button" className="btn btn-ghost btn-icon btn-danger" aria-label={`Position ${nummer} entfernen`} onClick={entfernen}>
+          <Icon name="trash" size={16} />
+        </button>
+      ) : (
+        <span className="btn-icon" aria-hidden="true" />
+      )}
+      {!f.readOnly && (
+        <MoreActionsMenu
+          label={`Mehr zu Position ${nummer}`}
+          ghost
+          schwebend
+          items={[abspaltenPunkt(f, data, p), darunterPunkt(f, p.key, betrieblich)].filter((item): item is ActionMenuItem => item !== null)}
+        />
+      )}
     </div>
   );
 }

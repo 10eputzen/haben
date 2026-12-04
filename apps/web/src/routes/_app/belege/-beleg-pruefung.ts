@@ -28,6 +28,7 @@ import {
   saetzeDerPositionen,
   type SteuerLautBeleg,
 } from "./-beleg-positionen.ts";
+import { anteilFehler, entnahmenJeSatz, positionVon, privatBetragFehler } from "./-beleg-privatanteil.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
 // Aus dem Eingabestand des Belegformulars gerechnet: gelesene Beträge, Summen, Fehler je Feld und was gespeichert wird
@@ -58,6 +59,9 @@ export function documentFigures(f: DocumentFields, rowState: DocumentRows, data:
     tax: reverseCharge ? s.berechnet : s.tax,
     vorsteuerAnteil: parseVorsteuerAnteil(vorsteuerAnteile[s.taxRate] ?? ""),
   }));
+  // Entnahmen je Satz für die Vorschau der Vorsteuer; null, solange ein Privatanteil ungültig ist (#1221)
+  const zaehlen = new Set(gefuellt(positionen).map((p) => p.key));
+  const entnahmen = entnahmenJeSatz(positionen, f.reverseCharge ? "netto" : rowState.basis, (p) => zaehlen.has(p.key));
   const vorsteuerBeleg = {
     value: f.vorsteuerAnteil,
     company: data,
@@ -65,6 +69,8 @@ export function documentFigures(f: DocumentFields, rowState: DocumentRows, data:
     storedDeduction: data.document.vorsteuerAbzug,
     prozentAmBeleg: data.privatanteilAmBeleg,
   };
+  // Privatanteil in Prozent am festgeschriebenen Altbestand (vor den Positionen); neue Belege tragen ihn als Entnahme
+  const privateShareAmBeleg = data.privatanteilAmBeleg ? data.document.privateShare : 0;
   const currencyCode = f.currency.trim().toUpperCase();
   const foreign = currencyCode !== "EUR";
   const rate = exchangeRate.trim() ? parseExchangeRate(exchangeRate) : null;
@@ -96,6 +102,8 @@ export function documentFigures(f: DocumentFields, rowState: DocumentRows, data:
   return {
     category,
     saetze,
+    entnahmen,
+    privateShareAmBeleg,
     parsed,
     vorsteuerBeleg,
     currencyCode,
@@ -138,6 +146,7 @@ export function documentFieldErrors(f: DocumentFields, rowState: DocumentRows, f
   const { positionen, steuerLautBeleg, vorsteuerAnteile, gesamt } = rowState;
   const BETRAG_FEHLER = amountError("den Betrag", 12_050);
   const zaehlen = new Set(gefuellt(positionen).map((p) => p.key));
+  const basis = f.reverseCharge ? "netto" : rowState.basis;
   return {
     currency: CURRENCY_CODE.test(currencyCode) ? null : "Trag den Code der Währung mit drei Buchstaben ein, etwa USD.",
     exchangeRate: foreign && f.exchangeRate.trim() && rate === null ? "Trag den Kurs als Zahl ein, etwa 1,0812." : null,
@@ -152,6 +161,21 @@ export function documentFieldErrors(f: DocumentFields, rowState: DocumentRows, f
         [`position-betrag-${p.key}`, p.net === null ? BETRAG_FEHLER : null],
         [`position-satz-${p.key}`, taxRateFieldError(p.taxRate) ?? customRateError(p.taxRate, f.reverseCharge, foreign, taxRateDate(f))],
         [`position-kategorie-${p.key}`, zaehlen.has(p.key) && p.category === "" ? "Wähle die Kategorie." : null],
+        // Die Unterzeile „davon privat“ einer Position, die zählt (#1975)
+        ...(p.parentKey === null
+          ? []
+          : [
+              [`position-privat-${p.key}`, zaehlen.has(p.parentKey) ? anteilFehler(positionVon(positionen, p), p, basis) : null],
+              [
+                `position-privat-betrag-${p.key}`,
+                zaehlen.has(p.parentKey)
+                  ? privatBetragFehler(positionVon(positionen, p), p, basis)
+                  : // Ein eingegebener Betrag unter einer leeren Position ginge beim Speichern still verloren
+                    p.privatBetrag?.trim()
+                    ? "Trag zuerst den Betrag der Position darüber ein."
+                    : null,
+              ],
+            ]),
       ]),
     ),
     ...Object.fromEntries(
@@ -196,7 +220,7 @@ export function kursFuerSpeichern(f: Pick<DocumentFields, "exchangeRate" | "exch
 export function documentInput(f: DocumentFields, rowState: DocumentRows, figures: DocumentFigures) {
   const { exchangeRate, assetMethod } = f;
   const { parsed, foreign, gross, category } = figures;
-  const positions = positionenFuerSpeichern(rowState.positionen);
+  const positions = positionenFuerSpeichern(rowState.positionen, f.reverseCharge ? "netto" : rowState.basis);
   return {
     supplierName: f.supplierName,
     supplierUstId: f.supplierUstId,

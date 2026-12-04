@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentFields, DocumentRows } from "./-beleg-felder.ts";
-import { positionenAusDetail } from "./-beleg-positionen.ts";
+import { positionenAusDetail } from "./-beleg-laden.ts";
+import { neuerAnteil } from "./-beleg-privatanteil.ts";
 import { type DocumentFigures, documentFieldErrors, documentFigures, documentInput, NUR_BEIM_BUCHEN } from "./-beleg-pruefung.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
@@ -73,6 +74,31 @@ describe("Belegformular mit Positionen (#1975)", () => {
     const zahlen = documentFigures(felder, z, data, false);
     expect(documentInput(felder, z, zahlen).amounts[0]).toMatchObject({ tax: 718 });
     expect(zahlen.rest).toBe(4_591 - 3_772 - 718);
+  });
+
+  it("Entnahmen je Satz für die Vorsteuervorschau; Prozentsatz nur am festgeschriebenen Altbestand (#1975)", () => {
+    const mitAnteil = [positionen[0]!, neuerAnteil(positionen[0]!.key, 999, "40", 1900), positionen[1]!];
+    const z = { ...zeilen("45,90"), positionen: mitAnteil } as DocumentRows;
+    const zahlen = documentFigures(felder, z, data, false);
+    expect(zahlen.entnahmen).toEqual(new Map([[1900, { net: 1_176, tax: 224 }]]));
+    expect(zahlen.privateShareAmBeleg).toBe(0);
+    const alt = { ...data, amounts: [], privatanteilAmBeleg: true, document: { vorsteuerAbzug: true, privateShare: 25 } } as unknown as Detail;
+    expect(documentFigures(felder, zeilen(""), alt, true).privateShareAmBeleg).toBe(25);
+    // Ein ungültiger Anteil: keine Entnahmen, die Vorschau wartet (#1221)
+    const ungueltig = { ...z, positionen: [positionen[0]!, neuerAnteil(positionen[0]!.key, 998, "150", 1900)] } as DocumentRows;
+    expect(documentFigures(felder, ungueltig, data, false).entnahmen).toBeNull();
+  });
+
+  it("ein eingegebener Privatanteil unter einer leeren Position hält das Speichern an, statt still zu verschwinden (Codex #2467)", () => {
+    const leer = { ...positionen[1]!, key: 777, category: "" as const, description: "", betrag: "", net: 0 };
+    const anteil = { ...neuerAnteil(777, 778, "", 1900), privatBetrag: "15,00" };
+    const z = { ...zeilen("45,90"), positionen: [...positionen, leer, anteil] } as DocumentRows;
+    const fehler = documentFieldErrors(felder, z, documentFigures(felder, z, data, false));
+    expect(fehler["position-privat-betrag-778"]).toBe("Trag zuerst den Betrag der Position darüber ein.");
+    expect(NUR_BEIM_BUCHEN(z.positionen)).not.toContain("position-privat-betrag-778");
+    // Ein Prozentsatz aus „Position hinzufügen“ unter einer leeren Position hält nichts an
+    const nurProzent = { ...z, positionen: [...positionen, leer, neuerAnteil(777, 778, "40", 1900)] } as DocumentRows;
+    expect(documentFieldErrors(felder, nurProzent, documentFigures(felder, nurProzent, data, false))["position-privat-betrag-778"]).toBeNull();
   });
 
   it("Kategorie und Rest halten nur das Buchen an", () => {

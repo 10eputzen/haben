@@ -45,7 +45,7 @@ import { detectOwnInvoiceFor, ownInvoiceHint, ownInvoiceRecord, partiesOfEInvoic
 import { pdfTextLines } from "./pdf-text.ts";
 import { textebeneNachUpload } from "./textebene.ts";
 import { supplierCategory, supplierPayment } from "./vorschlaege.ts";
-import { positionInputSchema, splitInputSchema } from "./splits.ts";
+import { MAX_POSITIONEN, positionInputSchema, splitInputSchema } from "./splits.ts";
 import { euroAmounts } from "./belegbetraege.ts";
 import {
   belegBuchungstag,
@@ -191,7 +191,7 @@ const documentFields = z.object({
    * Satz folgen daraus; `amounts` nennt dann nur noch je Satz die Steuer laut Rechnung (falls abweichend), den
    * Vorsteueranteil und bei Fremdwährung die Steuer laut Beleg. Ein Privatanteil ist eine Position `privatentnahme`.
    */
-  positions: z.array(positionInputSchema).max(MAX_BELEG_POSITIONEN).default([]),
+  positions: z.array(positionInputSchema).max(MAX_POSITIONEN).default([]),
   /**
    * Gesamt laut Beleg in Belegwährung (#1975), nur zum Abgleich mit den Positionen; null = kein Abgleich. Fehlt das Feld,
    * bleibt der gespeicherte Wert: Das bisherige Formular kennt es nicht und soll die Vorbelegung nicht löschen.

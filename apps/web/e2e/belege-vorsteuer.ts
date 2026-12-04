@@ -94,6 +94,31 @@ export function vorsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
   });
   steuerspaltePruefen(getPage);
   einfuhrumsatzsteuerPruefen(getPage, durchlauf);
+  privatanteilVorschauPruefen(getPage);
+}
+
+function privatanteilVorschauPruefen(getPage: () => Page) {
+  test("Privatanteil: ein ungültiger Anteil zeigt keine scheinbar gültige Vorsteuervorschau (#1221)", async ({ browser }) => {
+    const page = getPage();
+    const route = await belegAnlegen(page, browser);
+    try {
+      const preview = page.getByRole("status", { name: "Vorsteuervorschau" });
+      await expect(preview).toContainText("Abziehbare Vorsteuer 19,00");
+      // Der Privatanteil ist eine Unterzeile „davon privat“ der Position (#1975), abgespalten über ihr Menü
+      await positionsKarte(page).getByRole("button", { name: "Mehr zu Position 1", exact: true }).click();
+      await page.getByRole("menuitem", { name: "Privatanteil abspalten", exact: true }).click();
+      const privat = positionsKarte(page).getByLabel("Privatanteil Position 1 in Prozent", { exact: true });
+      await privat.fill("20");
+      await expect(preview).toContainText("Abziehbare Vorsteuer 15,20");
+      await expect(preview).toContainText("(nach Privatanteil)");
+      // Mehr als 100 % ist kein Privatanteil: Die Vorschau rechnet nicht still mit 0 %, sondern wartet auf eine gültige Eingabe
+      await privat.fill("150");
+      await expect(preview).toHaveText("Vorschau nach gültiger Eingabe der Beträge und Anteile.");
+    } finally {
+      await belegLoeschen(page);
+      await page.waitForURL((url) => url.pathname !== route && /^\/belege(?:\/[0-9a-f-]{36})?$/.test(url.pathname));
+    }
+  });
 }
 
 function einfuhrumsatzsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {

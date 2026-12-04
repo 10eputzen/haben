@@ -4,7 +4,8 @@ import { formatVorsteuerAnteil } from "../../../components/VorsteuerAnteil.tsx";
 import { inWeitereAngaben } from "../../../components/WeitereAngaben.tsx";
 import { confirmedRateOnLoad, taxRateDate } from "../../../lib/tax-rate-field.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
-import { abweichendeSteuer, type Basis, neuePosition, type PositionState, positionenAusDetail, type SteuerLautBeleg } from "./-beleg-positionen.ts";
+import { type Basis, neuePosition, type PositionState, type SteuerLautBeleg } from "./-beleg-positionen.ts";
+import { abweichendeSteuer, positionenAusDetail } from "./-beleg-laden.ts";
 
 // Eingabestand des Belegformulars: Felder und Positionen (useDocumentForm in -beleg-zustand.ts)
 

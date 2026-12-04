@@ -10,6 +10,7 @@ import {
   type ExpenseCategory,
 } from "@haben/core";
 import { bruttoZerlegen } from "../../../lib/betragszeile.ts";
+import { anteilVon, bruttoDerEntnahme, entnahme, festAusBetrag, neuerAnteil, nettoSteuer, privatanteilMoeglich, prozentWert } from "./-beleg-privatanteil.ts";
 
 /*
  * Positionen des Belegformulars (#1975, docs/adr/belege-positionen.md): je Zeile Kategorie, Beschreibung, Betrag und
@@ -39,8 +40,22 @@ export interface PositionState {
   net: Cents | null;
   /** Nur an einem Privatanteil: Schlüssel der Position, von der er abgeht */
   parentKey: number | null;
-  /** Nur an einem vom Brutto abgespaltenen Privatanteil in Euro: seine Steuer; sonst verteilt der Server nach Netto */
+  /** Nur an einem Privatanteil ohne Verweis (Altbestand): seine gespeicherte Steuer; sonst verteilt der Server nach Netto */
   tax: Cents | null;
+  /** Nur an einem Privatanteil mit Verweis: der Prozentsatz im Feld „davon privat“ */
+  prozent: string;
+  /**
+   * Nur an einem gespeicherten Privatanteil mit Verweis: seine Beträge (Netto, Steuer in Euro), solange weder der Prozentsatz
+   * noch Betrag und Satz der Position sich ändern; dann rechnet ihn das Formular neu (-beleg-privatanteil.ts)
+   */
+  fest: { net: Cents; tax: Cents | null } | null;
+  /**
+   * Nur an einem Privatanteil: der Betrag im Feld der Entnahme, wenn er zuletzt eingegeben wurde (sonst null, dann gilt der
+   * Prozentsatz). Brutto oder netto wie die Positionen; seine Beträge stehen in `fest`, der Prozentsatz wird daraus gelesen
+   */
+  privatBetrag: string | null;
+  /** Kategorie mit Vorgabe der Firmendaten gerade gewählt: Unter der Position steht der Vorschlag zum Privatanteil */
+  vorschlag: boolean;
 }
 
 let nextKey = 1;
@@ -70,132 +85,6 @@ function lies(text: string): Cents | null {
   return parseEuro(text.trim() || "0");
 }
 
-/** Gespeicherte Position, wie die Detailansicht sie liefert */
-export interface GespeichertePosition {
-  category: string | null;
-  ownAccountId: string | null;
-  kost1Id?: string | null;
-  kost2Id?: string | null;
-  description: string;
-  taxRate: BasisPoints;
-  net: Cents;
-  tax: Cents;
-  originalNet: Cents | null;
-  parentId?: number | null;
-}
-
-/** Gespeicherte Beträge je Satz, in Euro und in Belegwährung */
-export interface GespeicherterSatz {
-  taxRate: BasisPoints;
-  net: Cents;
-  tax: Cents;
-  originalNet: Cents | null;
-  originalTax: Cents | null;
-}
-
-/** Verteilt `summe` nach `anteile` auf den Cent; ohne Grundlage (Summe der Anteile 0) null */
-function verteile(summe: Cents, anteile: readonly Cents[]): Cents[] | null {
-  const basis = anteile.reduce((a, b) => a + b, 0);
-  if (basis === 0) return null;
-  const roh = anteile.map((a) => Math.trunc((summe * a) / basis));
-  const groesste = anteile.reduce((best, a, i) => (Math.abs(a) > Math.abs(anteile[best]!) ? i : best), 0);
-  roh[groesste]! += summe - roh.reduce((a, b) => a + b, 0);
-  return roh;
-}
-
-/**
- * Netto und Anteil an der gespeicherten Steuer des Satzes je Position, in Belegwährung (`fremd`) oder Euro. In Euro
- * verteilt der Server die Steuer schon (`tax`); in Belegwährung verteilt Haben die des Satzes nach Netto. Ein
- * festgeschriebener Altbeleg in Fremdwährung hat keine Zeilen; seine Position je Satz bekommt das Netto des Satzes.
- */
-function nettoUndSteuer(positionen: readonly GespeichertePosition[], saetze: readonly GespeicherterSatz[], fremd: boolean) {
-  if (!fremd) return positionen.map((p) => ({ net: p.net, tax: p.tax }));
-  const satz = new Map(saetze.map((a) => [a.taxRate, a]));
-  const einzig = (rate: BasisPoints) => positionen.filter((p) => p.taxRate === rate).length === 1;
-  const netto = positionen.map((p) => p.originalNet ?? (einzig(p.taxRate) ? (satz.get(p.taxRate)?.originalNet ?? 0) : 0));
-  const steuer = positionen.map((p, i) => taxOf(netto[i]!, p.taxRate));
-  for (const [rate, a] of satz) {
-    const idx = positionen.flatMap((p, i) => (p.taxRate === rate ? [i] : []));
-    const verteilt =
-      a.originalTax === null
-        ? null
-        : verteile(
-            a.originalTax,
-            idx.map((i) => netto[i]!),
-          );
-    if (!verteilt) continue;
-    for (const [j, i] of idx.entries()) steuer[i] = verteilt[j]!;
-  }
-  return netto.map((net, i) => ({ net, tax: steuer[i]! }));
-}
-
-/**
- * Gespeicherte Positionen fürs Formular; `fremd`: Netto laut Beleg statt Euro. Brutto steht, wie es gespeichert ist:
- * Netto und Anteil an der Steuer des Satzes, so bleiben 119,00 € zu 7 % auch nach dem Neuöffnen 119,00 €.
- */
-export function positionenAusDetail(
-  positionen: readonly GespeichertePosition[],
-  saetze: readonly GespeicherterSatz[],
-  fremd: boolean,
-  basis: Basis,
-): PositionState[] {
-  const keys = positionen.map(() => nextPositionKey());
-  const werte = nettoUndSteuer(positionen, saetze, fremd);
-  const geladen = positionen.map((p, i) => {
-    const { net, tax } = werte[i]!;
-    const parentKey = p.parentId ? (keys[p.parentId - 1] ?? null) : null;
-    return {
-      key: keys[i]!,
-      category: (p.category ?? "") as ExpenseCategory | "",
-      ownAccountId: p.ownAccountId ?? "",
-      kost1Id: p.kost1Id ?? "",
-      kost2Id: p.kost2Id ?? "",
-      description: p.description,
-      taxRate: p.taxRate,
-      betrag: formatDecimal(basis === "brutto" ? net + tax : net),
-      net,
-      parentKey,
-      // Die eigene Steuer eines Privatanteils geht mit, solange er sich nicht ändert (docs/adr/privatanteil-rundung.md),
-      // auch ohne Verweis, wenn mehrere Positionen eines Satzes eine Entnahme teilen
-      tax: !fremd && p.category === PRIVATENTNAHME ? p.tax : null,
-    };
-  });
-  return anteileHinterIhrePosition(geladen);
-}
-
-/**
- * Ein Privatanteil steht direkt hinter seiner Position, so wandert er mit ihr (PositionsListe). Die Auslesung kann die
- * Anteile gesammelt ans Ende setzen; ein Anteil ohne Verweis bleibt, wo er ist.
- */
-function anteileHinterIhrePosition(positionen: readonly PositionState[]): PositionState[] {
-  const keys = new Set(positionen.map((p) => p.key));
-  const haengt = (p: PositionState) => p.parentKey !== null && keys.has(p.parentKey);
-  return positionen.flatMap((p) => (haengt(p) ? [] : [p, ...positionen.filter((a) => haengt(a) && a.parentKey === p.key)]));
-}
-
-/**
- * Sätze, deren gespeicherte Steuer als „laut Beleg“ ins Formular kommt: ausgelesen (`ausBeleg`) alle, von Hand erfasst nur
- * eine abweichende. Abweichend ist sie, wenn weder netto (Steuer aus dem Netto des Satzes) noch brutto eingegeben dasselbe
- * herauskäme; brutto heißt: Jede Position ergibt aus Netto plus ihrem Anteil an der Steuer wieder ihr Netto.
- */
-export function abweichendeSteuer(
-  positionen: readonly GespeichertePosition[],
-  saetze: readonly GespeicherterSatz[],
-  fremd: boolean,
-  ausBeleg: boolean,
-): GespeicherterSatz[] {
-  const werte = nettoUndSteuer(positionen, saetze, fremd);
-  return saetze.filter((a) => {
-    if (ausBeleg) return true;
-    const net = fremd ? (a.originalNet ?? 0) : a.net;
-    const tax = fremd ? (a.originalTax ?? 0) : a.tax;
-    if (tax === taxOf(net, a.taxRate)) return false;
-    const idx = positionen.flatMap((p, i) => (p.taxRate === a.taxRate ? [i] : []));
-    const ausBrutto = idx.length > 0 && idx.every((i) => nettoAus(werte[i]!.net + werte[i]!.tax, a.taxRate, "brutto") === werte[i]!.net);
-    return !ausBrutto;
-  });
-}
-
 /** Eine Position nach einer Eingabe: Betrag oder Satz rechnen das Netto neu, dann fällt eine eigene Steuer weg */
 export function aenderePosition(p: PositionState, patch: Partial<Omit<PositionState, "key">>, basis: Basis): PositionState {
   // Eine eigene Steuer gibt es nur an einer Privatentnahme (mitSteuer); mit einer anderen Kategorie fällt sie weg
@@ -208,34 +97,45 @@ export function aenderePosition(p: PositionState, patch: Partial<Omit<PositionSt
   return { ...next, net: gelesen === null ? null : nettoAus(gelesen, next.taxRate, basis), tax: null };
 }
 
-/** Eine Position der Liste ändern; ein anderer Satz gilt auch für ihre Privatanteile, ein Anteil hat den Satz seiner Position */
+/**
+ * Eine Position der Liste ändern. Ein anderer Satz gilt auch für ihren Privatanteil; ändern sich Betrag oder Satz der
+ * Position oder der Prozentsatz ihrer Unterzeile, rechnet das Formular die Entnahme neu statt ihre gespeicherten Beträge
+ * zu behalten
+ */
 export function aenderePositionen(
   positionen: readonly PositionState[],
   key: number,
   patch: Partial<Omit<PositionState, "key">>,
   basis: Basis,
+  /** Steuer laut Beleg je Satz: Steht eine, bleibt beim Zusammenführen das Netto, sonst änderte sich das Brutto */
+  steuer: SteuerLautBeleg = {},
 ): PositionState[] {
-  const alt = positionen.find((p) => p.key === key);
-  const anteil = positionen.find((p) => p.parentKey === key);
-  // Ganz privat: Der Anteil geht in der Position auf, eine Entnahme hat keinen Privatanteil (verweisIssues). Brutto
-  // eingegeben zählen die Bruttobeträge, so bleibt die Summe des Belegs auf den Cent (docs/adr/privatanteil-rundung.md).
-  // Ist ein Betrag nicht lesbar, steht der Anteil für sich, statt an einer Entnahme zu hängen
-  if (alt && anteil && patch.category === PRIVATENTNAHME) {
-    const brutto = basis === "brutto" ? [lies(alt.betrag), lies(anteil.betrag)] : null;
-    if (alt.net === null || anteil.net === null || brutto?.some((b) => b === null)) {
-      return positionen.map((p) => (p.key === key ? aenderePosition(p, patch, basis) : p.key === anteil.key ? { ...p, parentKey: null } : p));
-    }
-    // Brutto zählt das Brutto: das Netto zerlegt wie eine Eingabe, sonst hielte das Neuöffnen eine Steuer für abweichend
-    const net = brutto ? nettoAus(brutto[0]! + brutto[1]!, alt.taxRate, "brutto") : alt.net + anteil.net;
-    const betrag = brutto ? formatDecimal(brutto[0]! + brutto[1]!) : betragText(net, alt.taxRate, basis);
-    const ganz = { ...aenderePosition(alt, patch, basis), net, betrag, tax: null };
-    return positionen.flatMap((p) => (p.key === key ? [ganz] : p.key === anteil.key ? [] : [p]));
+  const vorher = positionen.find((p) => p.key === key);
+  if (!vorher) return [...positionen];
+  const nachher = aenderePosition(vorher, patch, basis);
+  // Ganz privat: Der Anteil geht in der Position auf, eine Entnahme hat keinen Privatanteil (verweisIssues); die Position
+  // trägt ihren ganzen Betrag schon (davon privat). Brutto eingegeben zerlegt Haben das Brutto neu wie eine Eingabe, sonst
+  // hielte das Neuöffnen die gespeicherte Steuer für abweichend (docs/adr/privatanteil-rundung.md)
+  if (patch.category === PRIVATENTNAHME && positionen.some((p) => p.parentKey === key)) {
+    const brutto = basis === "brutto" && !steuer[nachher.taxRate]?.trim() ? lies(nachher.betrag) : null;
+    const ganz = { ...nachher, tax: null, ...(brutto === null ? {} : { net: nettoAus(brutto, nachher.taxRate, "brutto") }) };
+    return positionen.flatMap((p) => (p.key === key ? [ganz] : p.parentKey === key ? [] : [p]));
   }
-  const satz = alt && patch.taxRate !== undefined && patch.taxRate !== alt.taxRate ? patch.taxRate : null;
+  const neuGerechnet = nachher.net !== vorher.net || nachher.taxRate !== vorher.taxRate || nachher.betrag !== vorher.betrag;
+  // Das zuletzt bearbeitete Feld der Unterzeile gilt: ein Prozentsatz rechnet die Entnahme nach B2, ein Betrag bleibt, wie er
+  // eingegeben ist (festAusBetrag); auch wenn sich danach die Position ändert
+  const position = positionen.find((p) => p.key === vorher.parentKey);
   return positionen.map((p) => {
-    if (p.key === key) return aenderePosition(p, patch, basis);
-    if (satz === null || p.parentKey !== key || p.net === null) return p;
-    return { ...aenderePosition(p, { taxRate: satz }, basis), tax: null };
+    if (p.key === key) {
+      // Ein Betrag verwirft den Prozentsatz: Sonst stünde verdeckt ein anderer im Feld, als es zeigt (Position hinzufügen)
+      if (patch.privatBetrag != null && position) return { ...nachher, prozent: "", fest: festAusBetrag(position, patch.privatBetrag, basis) };
+      // Jede Eingabe ins Prozentfeld gilt, auch eine, die dem gespeicherten Text gleicht, solange ein Betrag galt
+      const prozentNeu = patch.prozent !== undefined && (patch.prozent !== vorher.prozent || vorher.privatBetrag !== null);
+      return prozentNeu ? { ...nachher, fest: null, privatBetrag: null } : nachher;
+    }
+    if (p.parentKey !== key || !neuGerechnet) return p;
+    const neu = { ...p, taxRate: nachher.taxRate, tax: null };
+    return { ...neu, fest: p.privatBetrag === null ? null : festAusBetrag(nachher, p.privatBetrag, basis) };
   });
 }
 
@@ -251,10 +151,36 @@ export function beruehrteSaetze(p: PositionState | undefined, patch: Partial<Omi
 
 /** Brutto ↔ netto: die Texte neu aus dem Netto, das Netto bleibt; ein leeres Feld bleibt leer, sonst zählte die Zeile */
 export function wechsleBasis(positionen: PositionState[], basis: Basis): PositionState[] {
-  return positionen.map((p) => (p.net === null || p.betrag.trim() === "" ? p : { ...p, betrag: betragText(p.net, p.taxRate, basis) }));
+  return positionen.map((p) => {
+    // Ein eingegebener Privatanteil bleibt derselbe Betrag und steht danach brutto bzw. netto im Feld
+    if (p.privatBetrag !== null) {
+      if (!p.fest) return p;
+      if (basis === "netto") return { ...p, privatBetrag: formatDecimal(p.fest.net) };
+      // Ohne eigene Steuer (Fremdwährung) aus dem Netto und der Steuer der Position, wie es beim Öffnen steht
+      const position = positionen.find((x) => x.key === p.parentKey);
+      const gesamt = position ? nettoSteuer(position, "netto") : null;
+      const brutto = p.fest.tax !== null ? p.fest.net + p.fest.tax : gesamt ? bruttoDerEntnahme(gesamt, p.fest.net) : p.fest.net + taxOf(p.fest.net, p.taxRate);
+      return { ...p, privatBetrag: formatDecimal(brutto) };
+    }
+    return p.net === null || p.betrag.trim() === "" ? p : { ...p, betrag: betragText(p.net, p.taxRate, basis) };
+  });
 }
 
-/** Leere Position; Kategorie, Konto, Kostenstellen und Satz der letzten Position, die kein Privatanteil ist */
+/**
+ * § 13b und Erwerb: 0 % wird 19 %. Ein Privatanteil folgt dem Satz seiner Position wie bei aenderePositionen: ein Prozentsatz
+ * rechnet neu, ein eingegebener Betrag bleibt mit seiner Steuer zu 19 % (bei 0 % sind brutto und netto gleich)
+ */
+export function ohneNullProzent(positionen: readonly PositionState[]): PositionState[] {
+  const neu = positionen.map((p) => (p.taxRate === 0 ? aenderePosition(p, { taxRate: 1900 }, "netto") : p));
+  return neu.map((p) => {
+    const vorher = positionen.find((x) => x.key === p.parentKey);
+    const position = neu.find((x) => x.key === p.parentKey);
+    if (!vorher || !position || vorher.taxRate !== 0) return p;
+    return { ...p, tax: null, fest: p.privatBetrag === null ? null : festAusBetrag(position, p.privatBetrag, "netto") };
+  });
+}
+
+/** Leere Position; Kategorie, Konto, Kostenstellen und Satz der letzten Position, die kein Privatanteil ist (ohne deren Privatanteil) */
 export function neuePosition(positionen: readonly PositionState[], satz: BasisPoints, betrag = ""): PositionState {
   const vorige = positionen.findLast((p) => !istAnteil(p));
   return {
@@ -269,7 +195,24 @@ export function neuePosition(positionen: readonly PositionState[], satz: BasisPo
     net: lies(betrag) ?? 0,
     parentKey: null,
     tax: null,
+    prozent: "",
+    fest: null,
+    privatBetrag: null,
+    vorschlag: false,
   };
+}
+
+/**
+ * Neue Position wie neuePosition, dazu der Privatanteil der vorigen in Prozent (#2275): Wer Telefon zu 40 % privat erfasst
+ * hat, bekommt die nächste Telefonposition wieder mit 40 %. Vorige ist die letzte Position, nicht ihre Entnahme.
+ */
+export function neuePositionenWieVorige(positionen: readonly PositionState[], satz: BasisPoints): PositionState[] {
+  const neu = neuePosition(positionen, satz);
+  const vorige = positionen.findLast((p) => !istAnteil(p));
+  const anteil = vorige ? anteilVon(positionen, vorige.key) : undefined;
+  if (!anteil || !privatanteilMoeglich(neu.category)) return [neu];
+  const prozent = prozentWert(anteil.prozent);
+  return prozent === null ? [neu] : [neu, neuerAnteil(neu.key, nextPositionKey(), String(prozent), neu.taxRate)];
 }
 
 /**
@@ -318,8 +261,8 @@ function nettoFuerRest(positionen: readonly PositionState[], taxRate: BasisPoint
  */
 const leer = (p: PositionState) => p.description.trim() === "" && p.betrag.trim() === "";
 
-/** Die Positionen, die zählen */
-export const gefuellt = (positionen: readonly PositionState[]) => positionen.filter((p) => !leer(p));
+/** Die Positionen, die zählen; eine Unterzeile „davon privat“ steckt im Betrag ihrer Position */
+export const gefuellt = (positionen: readonly PositionState[]) => positionen.filter((p) => p.parentKey === null && !leer(p));
 
 /** Sind alle Beträge lesbar? */
 export const lesbar = (positionen: readonly PositionState[]) => positionen.every((p) => p.net !== null);
@@ -369,19 +312,40 @@ export function gesamtLautBeleg(text: string): Cents | null | undefined {
   return parseEuro(text) ?? undefined;
 }
 
-/** Was saveDocument als `positions` bekommt; `parentId` ist der Platz (ab 1) der Ausgangsposition in derselben Liste */
-export function positionenFuerSpeichern(positionen: readonly PositionState[]) {
-  const zaehlen = gefuellt(positionen);
-  const platz = new Map(zaehlen.map((p, i) => [p.key, i + 1]));
-  return zaehlen.map((p) => ({
-    category: (p.category || null) as ExpenseCategory | null,
-    ownAccountId: p.ownAccountId || null,
-    kost1Id: p.kost1Id || null,
-    kost2Id: p.kost2Id || null,
-    taxRate: p.taxRate,
-    net: p.net ?? 0,
-    tax: p.tax,
-    description: p.description.trim(),
-    parentId: p.parentKey === null ? null : (platz.get(p.parentKey) ?? null),
-  }));
+/**
+ * Was saveDocument als `positions` bekommt; `parentId` ist der Platz (ab 1) der Ausgangsposition in derselben Liste. Eine
+ * Position mit Unterzeile „davon privat“ geht als betrieblicher Rest und dahinter die Entnahme mit ihrer Steuer (B2,
+ * -beleg-privatanteil.ts); in Fremdwährung verteilt der Server die Steuer mit dem Kurs.
+ */
+export function positionenFuerSpeichern(positionen: readonly PositionState[], basis: Basis) {
+  const zeilen = gefuellt(positionen).flatMap((p) => {
+    const anteil = anteilVon(positionen, p.key);
+    const privat = anteil ? entnahme(p, anteil, basis) : null;
+    const position = {
+      category: (p.category || null) as ExpenseCategory | null,
+      ownAccountId: p.ownAccountId || null,
+      kost1Id: p.kost1Id || null,
+      kost2Id: p.kost2Id || null,
+      taxRate: p.taxRate,
+      net: (p.net ?? 0) - (privat?.net ?? 0),
+      tax: p.tax,
+      description: p.description.trim(),
+      key: p.key,
+      von: null as number | null,
+    };
+    if (!privat || (privat.net === 0 && privat.tax === 0)) return [position];
+    const teil = {
+      category: PRIVATENTNAHME as ExpenseCategory,
+      ownAccountId: null,
+      kost1Id: null,
+      kost2Id: null,
+      taxRate: p.taxRate,
+      net: privat.net,
+      tax: privat.tax,
+      description: "",
+    };
+    return [position, { ...teil, key: anteil!.key, von: p.key }];
+  });
+  const platz = new Map(zeilen.map((z, i) => [z.key, i + 1]));
+  return zeilen.map(({ key: _key, von, ...z }) => ({ ...z, parentId: von === null ? null : (platz.get(von) ?? null) }));
 }

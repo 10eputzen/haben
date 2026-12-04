@@ -10,6 +10,8 @@ export type ActionMenuItem = {
   trenner?: boolean;
   /** ID eines Satzes, der den Punkt beschreibt, etwa warum er gerade gesperrt ist */
   beschreibung?: string;
+  /** Kurzer Satz klein unter dem Punkt, etwa warum er gesperrt ist („Steht schon als Zeile darunter“) */
+  hinweis?: string;
   /** Ein Link statt einer Aktion, etwa „Original herunterladen“: Der Browser lädt die Datei, onSelect entfällt */
   href?: string;
   onSelect?: () => void;
@@ -217,7 +219,14 @@ function MenuPunkte({ items, schliessen }: { items: ActionMenuItem[]; schliessen
         }}
       >
         {item.icon && <Icon name={item.icon} size={16} />}
-        <span>{item.label}</span>
+        {item.hinweis ? (
+          <span className="split-menu-text">
+            <span>{item.label}</span>
+            <span className="small muted">{item.hinweis}</span>
+          </span>
+        ) : (
+          <span>{item.label}</span>
+        )}
       </button>
     ),
   ]);

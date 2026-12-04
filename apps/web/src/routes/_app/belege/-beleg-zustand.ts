@@ -13,7 +13,7 @@ import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { saveDocument } from "../../../server/functions/documents.ts";
 import { type DocumentFields, type DocumentRows, useDocumentFields, useDocumentRows } from "./-beleg-felder.ts";
 import { documentFieldErrors, documentFigures, documentInput, NUR_BEIM_BUCHEN } from "./-beleg-pruefung.ts";
-import { aenderePosition, aenderePositionen, type Basis, beruehrteSaetze, type PositionState, wechsleBasis } from "./-beleg-positionen.ts";
+import { aenderePositionen, type Basis, beruehrteSaetze, ohneNullProzent, type PositionState, wechsleBasis } from "./-beleg-positionen.ts";
 import { basisWechseln, ohneSaetze, saetzeDerEntfernten } from "./-beleg-steuer-gehalten.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
@@ -131,12 +131,7 @@ function documentActions(fields: DocumentFields, rowState: DocumentRows, supplie
     // Die Steuer steht nicht auf der Rechnung; Haben rechnet sie aus dem Netto, 0 % gibt es bei § 13b und beim Erwerb
     // nicht. Gezahlt wird das Netto: Die Beträge stehen netto
     if (value) {
-      setPositionen((prev) =>
-        wechsleBasis(
-          prev.map((p) => (p.taxRate === 0 ? aenderePosition(p, { taxRate: 1900 }, "netto") : p)),
-          "netto",
-        ),
-      );
+      setPositionen((prev) => wechsleBasis(ohneNullProzent(prev), "netto"));
       setBasis("netto");
     }
   }
@@ -159,7 +154,7 @@ function documentActions(fields: DocumentFields, rowState: DocumentRows, supplie
   }
 
   function updatePosition(key: number, patch: Partial<Omit<PositionState, "key">>) {
-    setPositionen((prev) => aenderePositionen(prev, key, patch, basis));
+    setPositionen((prev) => aenderePositionen(prev, key, patch, basis, rowState.steuerLautBeleg));
     steuerFreigeben(
       beruehrteSaetze(
         rowState.positionen.find((p) => p.key === key),
