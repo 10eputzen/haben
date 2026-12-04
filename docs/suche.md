@@ -56,6 +56,8 @@ Eine Aktion öffnet nur das Formular, gespeichert oder gesendet wird nichts:
 - **Neuer Artikel**, **Neuer Textbaustein** und **Neuer Zeiteintrag** öffnen das Formular über ihrer Liste.
 - **Beleg hochladen** und **Umsätze importieren** setzen den Fokus auf **Dateien auswählen** bzw. **Datei importieren**. Die Datei wählst du dann selbst, mit `Enter` oder einem Klick.
 
+**Tastenkürzel anzeigen** (etwa mit „tast“ oder „kürzel“) öffnet kein Formular, sondern wie `?` die [Übersicht der Tastenkürzel](barrierefreiheit.md#mit-der-tastatur-bedienen). Am Handy ohne Tastatur ist das der Weg dorthin.
+
 Aktionen für [ausgeblendete Bereiche](einrichtung.md#bereiche-ausblenden) fehlen; ohne „Rechnungen schreiben“ auch **Neue Rechnung**. Ist die Seite schon offen, fallen bei Belegen, Bankumsätzen und Zeiteinträgen die gesetzten Filter weg; ein Formular, das du gerade ausfüllst, bleibt stehen.
 
 ## Zuletzt angesehen
@@ -64,4 +66,4 @@ Ohne Eingabe zeigt die Suche die zuletzt geöffneten Kontakte, Rechnungen, Angeb
 
 ## Steuerberatung
 
-Der [Zugang für die Steuerberatung](steuerberatung.md) findet nur, was er auch sonst lesen darf: die Seiten seiner Navigation, festgeschriebene Rechnungen, alle Belege (auch ungebuchte), Buchungen und Sachkonten. Kontakte, Angebote, Rechnungsentwürfe, Bankumsätze, Mitarbeiter und das Umzugsarchiv erscheinen nicht, auch nicht unter „Zuletzt angesehen“, und Aktionen gibt es für ihn keine.
+Der [Zugang für die Steuerberatung](steuerberatung.md) findet nur, was er auch sonst lesen darf: die Seiten seiner Navigation, festgeschriebene Rechnungen, alle Belege (auch ungebuchte), Buchungen und Sachkonten. Kontakte, Angebote, Rechnungsentwürfe, Bankumsätze, Mitarbeiter und das Umzugsarchiv erscheinen nicht, auch nicht unter „Zuletzt angesehen“, und von den Aktionen bekommt er nur **Tastenkürzel anzeigen**.

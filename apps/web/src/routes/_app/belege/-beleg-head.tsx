@@ -7,7 +7,8 @@ import { DocumentStatus } from "../../../components/DocumentStatus.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
 import { useKuerzelText } from "../../../lib/tastatur.ts";
-import { BUCHEN_KUERZEL, type BelegFormApi } from "./-beleg-aktionen.tsx";
+import { BUCHEN_KUERZEL } from "../../../lib/tastenkuerzel.ts";
+import type { BelegFormApi } from "./-beleg-aktionen.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
 /** Was der Kopf vom Formular wissen muss; das Formular meldet es, weil es sich nach dem Speichern neu aufbaut */

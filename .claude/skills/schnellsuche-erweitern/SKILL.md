@@ -22,10 +22,10 @@ Was die Schnellsuche findet und warum, steht in `docs/suche.md` und `docs/archit
 
 ## Neue Aktion
 
-1. **Eintrag** in `AKTIONEN` (`lib/aktionen.ts`): `seite` ist der Menüpunkt aus `NAV_GROUPS`, dessen Sichtbarkeit (Rechtsform, Mitarbeiter, ausgeblendete Bereiche) die Aktion übernimmt; die Steuerberatung bekommt nie eine; `bereich` nur für einen Bereich ohne Menüpunkt wie `rechnungserstellung`. `woerter`: Objekt, Synonyme und Verben.
+1. **Eintrag** in `AKTIONEN` (`lib/aktionen.ts`): `seite` ist der Menüpunkt aus `NAV_GROUPS`, dessen Sichtbarkeit (Rechtsform, Mitarbeiter, ausgeblendete Bereiche) die Aktion übernimmt; die Steuerberatung bekommt nie eine; `bereich` nur für einen Bereich ohne Menüpunkt wie `rechnungserstellung`. `woerter`: Objekt, Synonyme und Verben. Öffnet der Eintrag kein Formular, sondern einen Dialog, und hängt an keiner Seite, kommt er als Befehl in `BEFEHLE` (`lib/aktionen.ts`, Treffer `kind: "command"`, ausgeführt in `selectPaletteItem` in `components/CommandPalette.tsx`). Einen Befehl sieht jede Rolle.
 2. **Ziel:** die Route „neu“ der Seite. Hat sie keine, öffnet die Seite ihr Formular mit `?neu=1`: `neu: neuParam` in `validateSearch` und `useNeuAusAdresse` aus `lib/use-neu-aus-adresse.ts` mit derselben Funktion wie ihr Knopf „Neu …“. Bei einem Upload nur der Fokus auf den Knopf (`knopfRef` an `UploadButton`); den Dateidialog öffnet nur ein Klick.
 3. **Nie** etwas, das speichert, festschreibt, sendet, löscht, storniert oder mahnt (#1052).
-4. **Tests und Doku:** `lib/aktionen.test.ts` für Suchwörter und Sichtbarkeit, bei neuem `?neu=1` der Ablauf in `e2e/befehlspalette.spec.ts`; die Liste unter „Aktionen“ in `docs/suche.md`.
+4. **Tests und Doku:** `lib/aktionen.test.ts` für Suchwörter und Sichtbarkeit, bei neuem `?neu=1` der Ablauf in `e2e/befehlspalette.spec.ts`; die Liste unter „Aktionen“ in `docs/suche.md`, ein Befehl als eigener Absatz nach der Liste.
 
 ## Tests
 

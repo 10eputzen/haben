@@ -271,6 +271,15 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
 /* Tastenkürzel (components/Kuerzel.tsx): ein Kästchen je Taste in der Schriftfarbe der Umgebung */
 .kuerzel { display: inline-flex; gap: 3px; white-space: nowrap; }
 .kuerzel kbd { padding: 0 5px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; font-family: var(--sans); font-size: 12px; line-height: 1.4; color: inherit; }
+/* Übersicht der Tastenkürzel (#2453): Tasten links, Text rechts, in allen Abschnitten gleich weit eingerückt; am Handy untereinander */
+.tastenkuerzel h3 { margin: 0 0 8px; font-size: 16px; }
+.tastenkuerzel dl { display: grid; grid-template-columns: minmax(160px, max-content) 1fr; gap: 8px 16px; margin: 0; }
+.tastenkuerzel dl > div { display: contents; }
+.tastenkuerzel dd { margin: 0; }
+@media (max-width: 640px) {
+  .tastenkuerzel dl { grid-template-columns: 1fr; gap: 4px; }
+  .tastenkuerzel dd { margin-bottom: 8px; }
+}
 /* Suche / Befehlspalette (#617) oben in der Navigation */
 .nav .nav-search-btn { display: flex; flex: none; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 36px; margin-bottom: 4px; padding: 0 10px 0 12px; border: 1px solid var(--nav-active); border-radius: 8px; background: color-mix(in srgb, var(--nav-active) 55%, transparent); color: var(--nav-ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 /* Mit :not(:disabled) wie .btn:hover, sonst gewinnt dessen helle Fläche, weil sie später steht */

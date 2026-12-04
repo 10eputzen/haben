@@ -11,11 +11,8 @@ import { Field } from "./Field.tsx";
 import { PaletteListbox } from "./PaletteListbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { Kuerzel } from "./Kuerzel.tsx";
-import type { Taste } from "../lib/tastatur.ts";
-
-/** Öffnet die Befehlspalette von jeder Seite; angezeigt in der Navigation */
-export const PALETTE_KUERZEL: readonly Taste[] = ["mod", "K"];
-export const PALETTE_ALT_KUERZEL: readonly Taste[] = ["/"];
+import { zeigeTastenkuerzel } from "./TastenkuerzelDialog.tsx";
+import { istEingabeziel } from "../lib/tastatur.ts";
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -73,23 +70,11 @@ function useRemotePaletteSearch(open: boolean, trimmed: string) {
   return { remote: response?.query === trimmed ? response.result : null, loading, resetRemote };
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  // role="combobox": die Auswahl (Select.tsx) ist ein Knopf, nimmt aber Buchstaben für den Sprung zum Eintrag
-  return (
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.getAttribute("role") === "combobox" ||
-    target.isContentEditable
-  );
-}
-
 function useShortcutKey(open: boolean, openerRef: RefObject<HTMLElement | null>, onOpen: () => void, onClose: () => void) {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const isModK = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k";
-      const isSlash = !open && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === "/" && !isEditableTarget(event.target);
+      const isSlash = !open && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === "/" && !istEingabeziel(event.target);
       if (!isModK && !isSlash) return;
       if (open) {
         event.preventDefault();
@@ -106,7 +91,7 @@ function useShortcutKey(open: boolean, openerRef: RefObject<HTMLElement | null>,
   }, [open, openerRef, onOpen, onClose]);
 }
 
-function navigatePaletteItem(router: ReturnType<typeof useRouter>, item: PaletteItem) {
+function navigatePaletteItem(router: ReturnType<typeof useRouter>, item: Exclude<PaletteItem, { kind: "command" }>) {
   if (item.kind === "page") {
     if (item.page.externalUrl) window.open(item.page.externalUrl, "_blank", "noopener,noreferrer");
     else if (item.page.settingsArea) void router.navigate({ to: "/einstellungen", search: { bereich: item.page.settingsArea } });
@@ -119,6 +104,26 @@ function navigatePaletteItem(router: ReturnType<typeof useRouter>, item: Palette
     return;
   }
   void router.navigate({ to: item.to, params: { id: item.entityId } });
+}
+
+/**
+ * Ein Treffer schließt die Suche und öffnet sein Ziel. Ein Befehl öffnet einen eigenen Dialog (#2453): Der Fokus geht erst an
+ * den Auslöser der Suche zurück, damit er nach der Übersicht dorthin zurückkehrt.
+ */
+function selectPaletteItem(
+  router: ReturnType<typeof useRouter>,
+  item: PaletteItem,
+  closePalette: (restoreFocus: boolean) => void,
+  onNavigate: (() => void) | undefined,
+) {
+  if (item.kind === "command") {
+    closePalette(true);
+    zeigeTastenkuerzel();
+    return;
+  }
+  closePalette(false);
+  onNavigate?.();
+  navigatePaletteItem(router, item);
 }
 
 function PaletteHeader({
@@ -312,11 +317,7 @@ export function CommandPalette({ open, onOpen, onClose, onNavigate, ...navigatio
     if (activeItem && !pointerActive.current) optionRefs.current.get(activeItem.id)?.scrollIntoView({ block: "nearest" });
   }, [activeItem]);
 
-  function selectItem(item: PaletteItem) {
-    closePalette(false);
-    onNavigate?.();
-    navigatePaletteItem(router, item);
-  }
+  const selectItem = (item: PaletteItem) => selectPaletteItem(router, item, closePalette, onNavigate);
 
   const listboxId = `${baseId}-listbox`;
   const titleId = `${baseId}-title`;

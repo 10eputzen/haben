@@ -119,7 +119,7 @@ Symbole kommen aus der `Icon`-Komponente, nicht als Emoji oder Unicode-Zeichen.
 
 ### Tastenkürzel
 
-Die Oberfläche zeigt ein Kürzel immer mit `Kuerzel` (`components/Kuerzel.tsx`), je Taste ein Kästchen in der Schriftfarbe der Umgebung; `title`, Hinweistexte und `aria-keyshortcuts` kommen aus `useKuerzelText` und `ariaKuerzel` (`lib/tastatur.ts`). Nie fest „Strg“, „Cmd“ oder „⌘“ schreiben: Die Taste `mod` ist am Mac, iPhone und iPad ⌘, sonst Strg. Der Server kennt das System nicht und zeigt „Strg“, der Browser tauscht beim Laden. Text nur für Screenreader, etwa ein versteckter Hinweis, nennt die Taste mit `kuerzelSprache` als Wort („Befehlstaste“ bzw. „Strg“), weil nicht jeder Screenreader ⌘ als Taste vorliest. Kürzel sind für deutsche Tastaturen (ISO-DE) gewählt: nur Tasten, die dort ohne Umschalt oder AltGr erreichbar sind, nicht `[`, `]`, `/` oder `\`, die auf amerikanischen Tastaturen einzeln liegen.
+Die Oberfläche zeigt ein Kürzel immer mit `Kuerzel` (`components/Kuerzel.tsx`), je Taste ein Kästchen in der Schriftfarbe der Umgebung; `title`, Hinweistexte und `aria-keyshortcuts` kommen aus `useKuerzelText` und `ariaKuerzel` (`lib/tastatur.ts`). Nie fest „Strg“, „Cmd“ oder „⌘“ schreiben: Die Taste `mod` ist am Mac, iPhone und iPad ⌘, sonst Strg. Der Server kennt das System nicht und zeigt „Strg“, der Browser tauscht beim Laden. Text nur für Screenreader, etwa ein versteckter Hinweis, nennt die Taste mit `kuerzelSprache` als Wort („Befehlstaste“ bzw. „Strg“), weil nicht jeder Screenreader ⌘ als Taste vorliest. Kürzel sind für deutsche Tastaturen (ISO-DE) gewählt: nur Tasten, die dort ohne Umschalt oder AltGr erreichbar sind, nicht `[`, `]`, `/` oder `\`, die auf amerikanischen Tastaturen einzeln liegen. Ausnahmen sind `/` für die Suche und `?` für die Übersicht der Tastenkürzel (#2453): Bei ihnen zählt das Zeichen, nicht die Taste, und sie wirken nur außerhalb von Eingabefeldern (`istEingabeziel`). Jedes Kürzel steht in `lib/tastenkuerzel.ts`. Die Übersicht zeigt diese Liste, Knöpfe nehmen `title` und `aria-keyshortcuts` aus denselben Konstanten, und ein Test gleicht sie mit `docs/barrierefreiheit.md` ab.
 
 ### Navigation
 
@@ -161,7 +161,7 @@ Die Fragen zur Einrichtung (`/einrichtung`, aus „Einstellungen › Bereiche“
 
 Eine Trefferzeile zeigt Symbolkachel, Titel und darunter Kontext. Am Desktop stehen Betrag und Status mit Auskunft in festen, rechtsbündigen Spalten. Am Handy teilen sie sich die dritte Zeile mit dem Betrag links und dem Status rechts. Die aktive Zeile zeigt die Fläche `--hover` und rechts einen Pfeil. Die Maus setzt denselben Zustand wie die Tastatur. Der Link **Alle anzeigen** steht in der Gruppenüberschrift und öffnet die gefilterte Liste.
 
-Die Gruppe **Aktionen** ([Suchen](docs/suche.md#aktionen), `lib/aktionen.ts`) steht direkt unter den Seiten und nutzt dieselbe Trefferzeile ohne Betrag und Status: Symbol `plus`, darunter der Menüpunkt, zu dem das Formular gehört.
+Die Gruppe **Aktionen** ([Suchen](docs/suche.md#aktionen), `lib/aktionen.ts`) steht direkt unter den Seiten und nutzt dieselbe Trefferzeile ohne Betrag und Status: Symbol `plus`, darunter der Menüpunkt, zu dem das Formular gehört. Ein Befehl (`BEFEHLE`, etwa „Tastenkürzel anzeigen“) öffnet einen Dialog statt eines Formulars: Symbol `info`, darunter, was er zeigt.
 
 ### Kennzahlen
 

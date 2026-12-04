@@ -65,6 +65,26 @@ export const AKTIONEN: readonly Aktion[] = [
   { key: "mitarbeiter", label: "Mitarbeiter anlegen", seite: "/lohn", to: "/lohn/mitarbeiter/neu", woerter: `mitarbeiter minijob personal ${NEU}` },
 ];
 
+/**
+ * Befehle der Schnellsuche unter „Aktionen“ (#2453): Sie öffnen eine Übersicht statt eines Formulars und hängen an keiner
+ * Seite; deshalb findet sie jede Rolle, auch die Steuerberatung.
+ */
+export interface Befehl {
+  key: "tastenkuerzel";
+  label: string;
+  meta: string;
+  woerter: string;
+}
+
+export const BEFEHLE: readonly Befehl[] = [
+  {
+    key: "tastenkuerzel",
+    label: "Tastenkürzel anzeigen",
+    meta: "Kürzel dieser Seite und allgemeine",
+    woerter: "tastenkuerzel tastatur kürzel kuerzel shortcut hilfe tasten",
+  },
+];
+
 const NAV_LINKS = new Map(NAV_GROUPS.flatMap((group) => group.links.map((link) => [link.to, link] as const)));
 
 /** Name des Menüpunkts, zu dem eine Aktion gehört; steht unter ihr in der Schnellsuche */

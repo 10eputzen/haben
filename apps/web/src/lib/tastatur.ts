@@ -48,6 +48,22 @@ export function ariaKuerzel(tasten: readonly Taste[]): string {
   return `${mit("Control")} ${mit("Meta")}`;
 }
 
+/**
+ * Ob ein Tastendruck in ein Eingabefeld geht; dann tippt ein Zeichenkürzel wie `/` oder `?` wie sonst. Die Auswahl
+ * (role="combobox", Select.tsx) ist ein Knopf, nimmt aber Buchstaben für den Sprung zum Eintrag.
+ */
+export function istEingabeziel(target: EventTarget | null): boolean {
+  if (!target || !("tagName" in target)) return false;
+  const element = target as HTMLElement;
+  return (
+    element.tagName === "INPUT" ||
+    element.tagName === "TEXTAREA" ||
+    element.tagName === "SELECT" ||
+    element.getAttribute?.("role") === "combobox" ||
+    element.isContentEditable === true
+  );
+}
+
 const nieAendern = () => () => {};
 
 /** Ob Apple; beim Rendern auf dem Server und beim Hydrieren false, danach der Wert des Browsers */
