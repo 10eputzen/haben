@@ -27,7 +27,7 @@ export function LetzteRechnungen({ recent, schreiben }: { recent: Rechnungen; sc
           )}
         </>
       ) : (
-        <div className="table">
+        <div className="table invoice-table-compact">
           {recent.map((invoice) => (
             <Link key={invoice.id} to="/rechnungen/$id" params={{ id: invoice.id }} className="table-row invoice-cols-compact">
               <div className="mono small">{invoice.number}</div>

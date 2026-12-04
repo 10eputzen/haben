@@ -443,6 +443,30 @@ test("Mahnung: Entwurf als PDF vor der Hauptaktion im Seitenkopf (DESIGN.md, Rei
   await expect(knoepfe.last()).toBeFocused();
 });
 
+// #2465: Eine Nummer mit 36 Zeichen bricht in der Spalte des Mahnwesens um. Hier statt in seiten.spec.ts: Nach „ablauf“
+// ist keine Rechnung mehr überfällig. Die Nummer wird nur im Browser eingesetzt
+test("Mahnwesen: Eine Nummer mit 36 Zeichen bricht in ihrer Spalte um (#2465)", async () => {
+  const vorher = page.viewportSize();
+  try {
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 375, height: 812 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await go("/rechnungen/mahnwesen");
+      const nummer = page.locator(".table-row:not(.head) > .mono").first();
+      await expect(nummer, "eine überfällige Rechnung").toBeVisible();
+      const ueberlauf = await nummer.evaluate((zelle: HTMLElement) => {
+        (zelle.querySelector("a") ?? zelle).textContent = "RE2026120000000000000000000000000007";
+        return zelle.scrollWidth - zelle.clientWidth;
+      });
+      expect(ueberlauf, `Mahnwesen bei ${viewport.width} px: Die Nummer läuft nicht aus ihrer Spalte`).toBeLessThanOrEqual(1);
+    }
+  } finally {
+    if (vorher) await page.setViewportSize(vorher);
+  }
+});
+
 // Die Aktionsleiste gibt es nur im Rechnungs- und Angebotseditor (#396); der Mahnungseditor hat keine und behält seine
 // Aktionen am Handy im Kopf, sonst ließe sich dort keine Mahnung erstellen
 test("Mahnung am Handy: ohne Aktionsleiste bleiben die Aktionen im Kopf", async () => {
