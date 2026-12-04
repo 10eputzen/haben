@@ -3,7 +3,8 @@ import { join } from "node:path";
 import type { RenderJob } from "./render-protocol.ts";
 import { compileWith, getCompiler, PACKAGE_DIR } from "./typst-compiler.ts";
 import { accountHolder, belegText, collectedByDirectDebit, formatIban, paidInvoicePayment, paymentSentence, referenceMeta } from "./format.ts";
-import { texts, TEXTS, type Texts } from "./i18n.ts";
+import { fileSafe } from "./dateiname.ts";
+import { invoiceKindTitle, texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { layoutTemplate, templateInputs } from "./vorlage-eingaben.ts";
 
@@ -137,7 +138,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
 export function pdfData(doc: InvoiceDocument) {
   const { seller, buyer } = doc;
   const t = texts(doc.language, doc.currency);
-  const title = doc.kind === "rechnung" && doc.variant ? t.variants[doc.variant] : t.titles[doc.kind];
+  const title = invoiceKindTitle(t, doc);
 
   const meta: ReturnType<typeof referenceMeta> = [
     { label: t.invoiceNumber, value: doc.number },
@@ -221,7 +222,7 @@ export function asDraft<T extends object>(data: T & { qr?: string | null }, t: P
 
 /** Dateiname eines Entwurfs, z. B. „Rechnung-Entwurf-2026-10-02.pdf“ oder „Invoice-Draft-2026-10-02.pdf“ */
 export function draftFilename(title: string, date: string, t: Pick<Texts, "draft">): string {
-  return `${title.replace(/\s+/g, "-")}-${t.draft.file}-${date}.pdf`;
+  return `${fileSafe(title)}-${t.draft.file}-${date}.pdf`;
 }
 
 /**

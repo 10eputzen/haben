@@ -1,6 +1,7 @@
 export * from "./types.ts";
 export { EINHEITENCODES, LAENDERCODES } from "@firsttris/erechnung/codelisten";
-export { LANGUAGES, texts, type Language } from "./i18n.ts";
+export { invoiceKindTitle, LANGUAGES, texts, type Language } from "./i18n.ts";
+export { fileSafe, invoiceFilename, type InvoiceFileFacts } from "./dateiname.ts";
 export { embedsInPdf } from "./typst-compiler.ts";
 export {
   asDraft,

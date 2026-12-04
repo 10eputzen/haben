@@ -1,6 +1,6 @@
 import type { BELEG_PLATZHALTER } from "@haben/core";
 import { gruppierteIban } from "@haben/core";
-import { type InvoiceDocument, type QuoteDocument, texts } from "@haben/dokumente";
+import { type InvoiceDocument, invoiceKindTitle, type QuoteDocument, texts } from "@haben/dokumente";
 import type { Company } from "../stammdaten/index.ts";
 
 /*
@@ -38,7 +38,7 @@ export function rechnungsWerte(doc: InvoiceDocument): Werte {
   const t = texts(doc.language, doc.currency);
   return {
     ...gemeinsameWerte(doc, t),
-    art: doc.kind === "rechnung" && doc.variant ? t.variants[doc.variant] : t.titles[doc.kind],
+    art: invoiceKindTitle(t, doc),
     betrag: t.money(doc.totals.gross),
     faellig: t.date(doc.dueDate),
     gueltig: "",

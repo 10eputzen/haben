@@ -1,4 +1,5 @@
 import { formatDuration, minutesToMillis, type Cents, type Millis } from "@haben/core";
+import { fileSafe } from "./dateiname.ts";
 import { texts, type Language } from "./i18n.ts";
 import { footerData, renderStundennachweisPdf, templateLabels } from "./pdf.ts";
 import type { Buyer, Letterhead, Seller } from "./types.ts";
@@ -142,9 +143,6 @@ export function timesheetPdfData(doc: TimesheetDocument) {
     legal,
   };
 }
-
-/** Zeichen, die in Dateinamen auf einem der üblichen Systeme nicht gehen, etwa „/“ aus einem Nummernformat */
-const fileSafe = (value: string) => value.replace(/[\\/:*?"<>|\s]+/g, "-");
 
 /** Stundennachweis als PDF/A-3b mit Dateinamen für den Anhang; ohne Einträge keiner */
 export function timesheetPdf(doc: TimesheetDocument): { filename: string; pdf: Uint8Array } | null {

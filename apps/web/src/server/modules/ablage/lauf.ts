@@ -1,3 +1,4 @@
+import { fileSafe } from "@haben/dokumente";
 import { and, asc, eq, gte, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
@@ -38,8 +39,8 @@ type Kandidat = {
 
 /** Datei, die an das Archiv geht: die E-Rechnung wie festgeschrieben oder auf Wunsch immer das PDF */
 export function fileFor(invoice: Kandidat, choice: ArchiveTarget["file"]) {
-  // Schrägstriche und Zeichen, die Dateisysteme nicht mögen, aus der Nummer
-  const name = `Rechnung-${invoice.number.replace(/[\\/:*?"<>|\s]+/g, "-")}`;
+  // Bleibt „Rechnung-“ in jeder Sprache: Regeln im Archiv können am Namen hängen (#2400)
+  const name = `Rechnung-${fileSafe(invoice.number)}`;
   const xmlOriginal = invoice.format !== "zugferd" && choice === "original";
   if (xmlOriginal && invoice.xml && invoice.xmlSha256) {
     const suffix = invoice.format === "xrechnung-ubl" ? "ubl" : "cii";

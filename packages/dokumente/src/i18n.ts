@@ -10,7 +10,7 @@ import {
   type TaxTreatment,
   type UnitLabel,
 } from "@haben/core";
-import type { InvoiceKind } from "./types.ts";
+import type { InvoiceKind, InvoiceVariant } from "./types.ts";
 
 /** Sprache der Belege für den Kunden; XML und Buchhaltung bleiben unverändert */
 export type Language = "de" | "en";
@@ -291,6 +291,11 @@ export const TEXTS = {
 } as const;
 
 export type Texts = (typeof TEXTS)[Language];
+
+/** Belegart einer Rechnung wie im Kopf des PDFs: Abschlags- und Schlussrechnung vor der Art */
+export function invoiceKindTitle(t: Pick<Texts, "titles" | "variants">, doc: { kind: InvoiceKind; variant?: InvoiceVariant | null }): string {
+  return doc.kind === "rechnung" && doc.variant ? t.variants[doc.variant] : t.titles[doc.kind];
+}
 
 /**
  * Texte einer Sprache; mit einer Fremdwährung formatiert money Beträge in dieser Währung („1.234,56 USD“),

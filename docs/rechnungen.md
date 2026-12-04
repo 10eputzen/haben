@@ -615,8 +615,8 @@ Hervorgehoben ist der nächste Schritt:
 
 Bezahlte und ausgebuchte Rechnungen haben keinen.
 
-- **PDF herunterladen** liefert `Rechnung-<Nummer>.pdf`.
-- **XML herunterladen** liefert `Rechnung-<Nummer>-cii.xml` bzw. `-ubl.xml`. Bei ZUGFeRD ist das dasselbe XML, das im PDF steckt.
+- **PDF herunterladen** liefert `<Belegart>-<Nummer>.pdf`, die Belegart in der Sprache der Rechnung wie beim Entwurf, etwa `Rechnung-RE-2026-0034.pdf`, `Stornorechnung-…`, `Abschlagsrechnung-…` oder `Invoice-…`. Leerzeichen und Zeichen, die in Dateinamen nicht gehen, etwa `/` aus einer übernommenen Nummer, werden zu `-`.
+- **XML herunterladen** liefert `<Belegart>-<Nummer>-cii.xml` bzw. `-ubl.xml`. Bei ZUGFeRD ist das dasselbe XML, das im PDF steckt.
 - **Lieferschein** erzeugt einen Lieferschein mit den Positionen und Mengen der Rechnung, ohne Preise (siehe [Angebote](angebote.md#auftragsbestätigung-und-lieferschein)).
 - **Kopieren** legt für die nächste ähnliche Rechnung einen neuen Entwurf an, mit Kunde, Ansprechpartner (solange aktiv), Einleitung, Positionen (samt Text, Artikelnummer und Rabatt), Hinweis samt [Aufbewahrungshinweis](#aufbewahrungshinweis-bei-grundstücksleistungen), Bestell-, Auftrags- und Lieferscheinnummer, abweichende Lieferanschrift, Umsatzsteuer, Preismodus, Währung, Sprache, Format, Gesamtrabatt, Zahlungsziel, Skonto und Zahlungsart. Das Rechnungsdatum ist heute, Nummer, Leistungszeitraum und Kurs sind leer; aus „bereits bezahlt“ wird Überweisung. [Anhänge](#zusätzliche-anhänge) und der Bezug zu einem Angebot bleiben beim Original, das sich nicht ändert. Auch eine stornierte Rechnung lässt sich kopieren, ebenso ein Rechnungsentwurf: Im Editor steht **Kopieren** neben **Festschreiben**, am Handy unter **⋯**; Ungespeichertes wird vorher gespeichert. Stornorechnungen, Korrekturen sowie Abschlags- und Schlussrechnungen lassen sich nicht kopieren.
 
@@ -696,8 +696,8 @@ Bei GmbH und UG hängt Haben beim Senden die [Pflichtangaben](#pflichtangaben-ei
 
 | Format | Anhang |
 | --- | --- |
-| ZUGFeRD | `Rechnung-<Nummer>.pdf` mit eingebettetem XML |
-| XRechnung | `Rechnung-<Nummer>.pdf` zur Ansicht und `Rechnung-<Nummer>-cii.xml` bzw. `-ubl.xml` als E-Rechnung |
+| ZUGFeRD | `<Belegart>-<Nummer>.pdf` mit eingebettetem XML, benannt wie beim [Download](#festgeschriebene-rechnung) |
+| XRechnung | `<Belegart>-<Nummer>.pdf` zur Ansicht und `<Belegart>-<Nummer>-cii.xml` bzw. `-ubl.xml` als E-Rechnung |
 | Mahnung | das PDF der Mahnung, z. B. `Zahlungserinnerung-<Nummer>.pdf` |
 
 Ausgewählte zusätzliche Anhänge kommen bei Rechnungen nach PDF und XML dazu, mit ihrem Dateinamen.

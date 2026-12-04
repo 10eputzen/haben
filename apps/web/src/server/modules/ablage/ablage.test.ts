@@ -124,6 +124,24 @@ describe.skipIf(!testDatabaseUrl)("Ablage im Archiv (Postgres)", () => {
     expect(mitId.received[0]!.headers.authorization).toBe("Bearer archiv_geheim_1");
   });
 
+  it("ersetzt „/“ und andere unerlaubte Zeichen der Nummer im Dateinamen für das Archiv (#2400)", () => {
+    const kandidat: Parameters<typeof lauf.fileFor>[0] = {
+      id: "00000000-0000-4000-8000-000000000001",
+      number: "RE/2026:1",
+      kind: "rechnung",
+      variant: null,
+      issueDate: "2026-09-01",
+      buyer: null,
+      format: "xrechnung-ubl",
+      pdf: Buffer.from("%PDF-"),
+      pdfSha256: "a".repeat(64),
+      xml: "<Invoice/>",
+      xmlSha256: "b".repeat(64),
+    };
+    expect(lauf.fileFor(kandidat, "pdf")?.filename).toBe("Rechnung-RE-2026-1.pdf");
+    expect(lauf.fileFor(kandidat, "original")?.filename).toBe("Rechnung-RE-2026-1-ubl.xml");
+  });
+
   it("schickt die festgeschriebene Rechnung einmal, mit Feldname, Kopfzeile und Link aus der Antwort", async () => {
     await ablage.saveArchiveTarget(actor, zielMitId());
     const invoice = await festschreiben();
