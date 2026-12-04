@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_app/einrichtung")({
   component: EinrichtungPage,
 });
 
-const SCHRITTE = ["Dein Unternehmen", "Start in Haben", "Bereiche"] as const;
+const SCHRITTE = ["Dein Unternehmen", "Bereiche"] as const;
 
 function EinrichtungPage() {
   const { stand, locks } = Route.useLoaderData();
@@ -32,7 +32,7 @@ function EinrichtungPage() {
   const [gespeichert, setGespeichert] = useState(false);
   const [schritt, setSchritt] = useState(0);
   const [antworten, setAntworten] = useState<Antworten>(() => antwortenAus(stand));
-  // Steuerberatung und Umzug stehen nirgends gespeichert; sie öffnen nur weitere Angaben
+  // Steuerberatung und Umzug stehen nirgends gespeichert; sie öffnen nur weitere Angaben und Hinweise
   const [steuerberatung, setSteuerberatung] = useState<boolean | null>(erneut && stand.kontenrahmen === "SKR04" ? true : null);
   const [wechsel, setWechsel] = useState<boolean | null>(null);
   const [rueckfrage, setRueckfrage] = useState(false);
@@ -94,17 +94,19 @@ function EinrichtungPage() {
         </div>
         <section className="form-section einrichtung-fragen" aria-labelledby="einrichtung-schritt">
           {schritt === 0 && (
-            <UnternehmenFragen
-              antworten={antworten}
-              setzen={setzen}
-              stand={stand}
-              locks={locks}
-              steuerberatung={steuerberatung}
-              setSteuerberatung={setSteuerberatung}
-            />
+            <>
+              <UnternehmenFragen
+                antworten={antworten}
+                setzen={setzen}
+                stand={stand}
+                locks={locks}
+                steuerberatung={steuerberatung}
+                setSteuerberatung={setSteuerberatung}
+              />
+              <StartFrage wechsel={wechsel} setWechsel={setWechsel} einzelunternehmen={nachher.rechtsform === "einzelunternehmen"} />
+            </>
           )}
-          {schritt === 1 && <StartFrage wechsel={wechsel} setWechsel={setWechsel} einzelunternehmen={nachher.rechtsform === "einzelunternehmen"} />}
-          {schritt === 2 && <BereichFragen bereiche={antworten.bereiche} setzen={(id, wert) => setzen("bereiche", mitBereich(antworten.bereiche, id, wert))} />}
+          {schritt === 1 && <BereichFragen bereiche={antworten.bereiche} setzen={(id, wert) => setzen("bereiche", mitBereich(antworten.bereiche, id, wert))} />}
         </section>
         <NoticeBanner notice={notice} />
         {gespeichert ? (

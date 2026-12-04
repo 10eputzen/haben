@@ -73,18 +73,22 @@ test("Ersteinrichtung fragt Rechtsform und Bereiche, „weiß ich nicht“ erinn
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Haben einrichten");
   await expect(page.getByText(/bei „Weiß ich nicht“ bleibt die bisherige Angabe, die Übersicht fragt später nach\.$/)).toBeVisible();
 
+  await expect(page.getByText("Schritt 1 von 2")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dein Unternehmen" })).toBeVisible();
   await antworten(frage("Wie bist du selbständig?"), "Mit Gewerbeanmeldung");
   // Kleinunternehmer bleibt bei „Weiß ich nicht“; Versteuerung und Voranmeldung fragt Haben dann trotzdem
   await expect(frage("Bist du Kleinunternehmer?").getByRole("radio", { name: "Weiß ich nicht" })).toBeChecked();
   await antworten(frage("Wie oft gibst du die Voranmeldung ab?"), "Vierteljährlich");
   await antworten(frage("Arbeitest du mit einer Steuerberatung?"), "Ja");
   await page.getByLabel("Kontenrahmen der Steuerberatung").selectOption("SKR04");
-  await page.getByRole("button", { name: "Weiter" }).click();
-  await expect(page.getByRole("heading", { name: "Start in Haben" })).toBeFocused();
-
+  // Neu oder Umzug steht am Ende von „Dein Unternehmen“; der Hinweis zum Kontostand gilt im Einzelunternehmen
   await antworten(frage(/neu an/), /wechsle/);
-  await expect(page.getByRole("link", { name: /Umzug/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Archiv unter „Umzug“/ })).toBeVisible();
+  await expect(page.getByText(/Einen Kontostand zum Start buchst du im Einzelunternehmen nicht/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start in Haben" })).toHaveCount(0);
   await page.getByRole("button", { name: "Weiter" }).click();
+  await expect(page.getByText("Schritt 2 von 2")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bereiche" })).toBeFocused();
 
   await antworten(frage("Hast du Angestellte oder Minijobber?"), "Nein");
   await antworten(frage("Nimmst du Bargeld ein?"), "Nein");
@@ -207,7 +211,6 @@ test("Fragen erneut durchgehen: vorausgefüllt, geänderte Rechtsform erst nach 
 
   await antworten(frage("Wie bist du selbständig?"), "GmbH");
   await page.getByRole("button", { name: "Weiter" }).click();
-  await page.getByRole("button", { name: "Weiter" }).click();
   await expect(frage("Nimmst du Bargeld ein?").getByRole("radio", { name: "Ja" })).toBeChecked();
   await page.getByRole("button", { name: "Fertig" }).click();
   const dialog = page.getByRole("dialog", { name: "Angaben zur Firma ändern?" });
@@ -225,7 +228,6 @@ test("„Weiß ich noch nicht“ nach „Ja“ oder „Nein“ speichert und lä
   await gehe(page, "/einstellungen?bereich=bereiche");
   await page.getByRole("link", { name: "Fragen erneut durchgehen" }).click();
   await page.waitForURL("**/einrichtung");
-  await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByRole("button", { name: "Weiter" }).click();
 
   // Vorausgefüllt mit „Ja“; „Weiß ich noch nicht“ danach nimmt die Antwort zurück, statt sie leer mitzuschicken

@@ -6,8 +6,9 @@ import type { SettingsLocks } from "../server/modules/auswertungen/index.ts";
 import { Field } from "./Field.tsx";
 
 /*
- * Die Fragen zur Einrichtung (#266), je Schritt eine Komponente. Jede Frage hat „weiß ich nicht“; das lässt die
- * Firmendaten, wie sie sind. Was gerade gesperrt ist (Buchungen im Jahr, Rechtsform fest), steht als Hinweis an der Frage.
+ * Die Fragen zur Einrichtung (#266), je Schritt eine Komponente; Schritt 1 endet mit der Frage nach dem Umzug. Jede Frage hat
+ * „weiß ich nicht“ (die Umzugsfrage „Später entscheiden“); das lässt die Firmendaten, wie sie sind. Was gerade gesperrt ist
+ * (Buchungen im Jahr, Rechtsform fest), steht als Hinweis an der Frage.
  */
 
 type Option<T> = { value: T; label: string; disabled?: boolean };
@@ -160,7 +161,7 @@ export function UnternehmenFragen({ antworten, setzen, stand, locks, steuerberat
   );
 }
 
-/** Schritt 2: neu oder Umzug. Speichert nichts, zeigt nur den Weg zum Umzug */
+/** Ende von Schritt 1: neu oder Umzug. Speichert nichts, zeigt nur den Weg zum Umzug */
 export function StartFrage({
   wechsel,
   setWechsel,
@@ -178,7 +179,7 @@ export function StartFrage({
           { value: false, label: "Ich fange neu an" },
           { value: true, label: "Ich wechsle von einem anderen Programm" },
         ]}
-        hinweis="Dieser Schritt speichert nichts. Den Umzug startest du jederzeit im Archiv unter „Umzug“."
+        hinweis="Haben speichert diese Antwort nicht. Den Umzug startest du jederzeit im Archiv unter „Umzug“."
         wert={wechsel}
         onChange={setWechsel}
         unbekannt="Später entscheiden"
@@ -201,7 +202,7 @@ export function StartFrage({
   );
 }
 
-/** Schritt 3: Bereiche. „Nein“ blendet den Menüpunkt aus, „weiß ich noch nicht“ lässt ihn stehen */
+/** Schritt 2: Bereiche. „Nein“ blendet den Menüpunkt aus, „weiß ich noch nicht“ lässt ihn stehen */
 export function BereichFragen({ bereiche, setzen }: { bereiche: Antworten["bereiche"]; setzen: (id: BereichId, wert: boolean | null) => void }) {
   return (
     <>
