@@ -21,6 +21,14 @@ export function parseVorsteuerAnteil(value: string): number | null {
   return points !== null && points <= 10_000 ? points : null;
 }
 
+/**
+ * Gilt am Beleg ein Anteil unter 100 % (ohne Vorsteuerabzug laut Firmendaten, am Beleg oder je Satz)? Ein gebuchter Beleg
+ * hält auch volle 100 % fest; die zählen nicht als Abweichung
+ */
+export function vorsteuerAnteilWeichtAb(ohneVorsteuerabzug: boolean, anteile: readonly (number | null)[]): boolean {
+  return ohneVorsteuerabzug || anteile.some((anteil) => anteil !== null && anteil !== 10_000);
+}
+
 export const formatVorsteuerAnteil = (value: number | null | undefined): string =>
   value == null
     ? ""

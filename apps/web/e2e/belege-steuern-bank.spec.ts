@@ -25,6 +25,7 @@ import { receiptJpeg } from "./belegbild.ts";
 import { eingabeNachAktion, fokusNachFehlschlag, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
 import { pickTaxRate } from "./pick-tax-rate.ts";
 import { pruefeDateiZumAbrufstichtag } from "./bank-datei-abruf.ts";
+import { bezahlungFeld, bezahlungWaehlen, kategorieFeld, nettoEintragen, positionsKarte } from "./beleg-positionen.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -717,13 +718,13 @@ test("Beleg: Kategorie und Bezahlung aus früheren Belegen des Lieferanten, mit 
     await page.getByLabel("Lieferant", { exact: true }).fill("Kiosk am Markt");
     await page.getByLabel("Rechnungsnummer").fill(`Q-${n}`);
     await page.getByLabel("Belegdatum").fill(day(-3));
-    await page.getByLabel("Netto", { exact: true }).fill("10,00");
+    await nettoEintragen(page, "10,00");
   };
   // Zwei Belege als Telefon, privat bezahlt
   for (const n of [1, 2]) {
     await beleg(n);
     await waehleKategorie(page.getByLabel("Kategorie"), "telefon");
-    await page.getByLabel("Privat bezahlt (Privateinlage)").check();
+    await bezahlungWaehlen(page, "privat");
     await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
     await bestaetigen(page, "Buchen");
     await page.waitForLoadState("networkidle");
@@ -734,16 +735,16 @@ test("Beleg: Kategorie und Bezahlung aus früheren Belegen des Lieferanten, mit 
   await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
   await page.waitForLoadState("networkidle");
   const heute = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" });
-  const kategorie = page.locator(".field").filter({ has: page.getByLabel("Kategorie") });
-  await expect(kategorie).toContainText(new RegExp(`Bisher 2× als [0-9]{4} · Telefon gebucht, zuletzt am ${heute.replaceAll(".", "[.]")}`));
-  const bezahlung = page.getByRole("group", { name: "Bezahlung" });
+  const kategorie = positionsKarte(page);
+  await expect(kategorie).toContainText(new RegExp(`Bisher 2× als Telefon \\([0-9]{4}\\) gebucht, zuletzt am ${heute.replaceAll(".", "[.]")}`));
+  const bezahlung = page.locator(".beleg-bezahlung");
   await expect(bezahlung).toContainText(`Bisher 2× privat bezahlt, zuletzt am ${heute}`);
-  await expect(bezahlung.getByLabel("Über das Geschäftskonto (Zuordnung beim Bankabgleich)")).toBeChecked();
+  await expect(bezahlungFeld(page)).toHaveText("Über das Geschäftskonto");
   await bezahlung.getByRole("button", { name: "übernehmen" }).click();
-  await expect(bezahlung.getByLabel("Privat bezahlt (Privateinlage)")).toBeChecked();
+  await expect(bezahlungFeld(page)).toHaveText("Privat bezahlt (Privateinlage)");
   await expect(bezahlung.getByRole("button", { name: "übernehmen" })).toBeHidden();
-  await kategorie.getByRole("button", { name: "übernehmen" }).click();
-  await expect(page.getByLabel("Kategorie")).toHaveValue(kategorieName("telefon"));
+  await kategorie.getByRole("button", { name: "für Positionen ohne Kategorie übernehmen" }).click();
+  await expect(kategorieFeld(page)).toHaveValue(kategorieName("telefon"));
   // Nichts ist gebucht, bis bestätigt wird
   await expect(page.getByText(/Der Beleg ist festgeschrieben/)).toBeHidden();
   await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
@@ -799,7 +800,7 @@ test("Direkt buchen auf eine Kategorie: Zahlung eines Privatkunden mit 19 %, Aus
   await expect(panel.getByText(/ohne Vorsteuer/)).toBeVisible();
   await panel.getByRole("button", { name: "Buchen", exact: true }).click();
   await page.waitForLoadState("networkidle");
-  await expect(panel.getByText(/Direkt: [0-9]{4} · Telefon/)).toBeVisible();
+  await expect(panel.getByText(/Direkt: Telefon \([0-9]{4}\)/)).toBeVisible();
 
   // In der Voranmeldung des Monats als Direktbuchung unter Kz 81, verlinkt auf den Bankumsatz mit seiner Zuordnung
   await go(`/umsatzsteuer/${day(0).slice(0, 7)}`);
@@ -905,8 +906,8 @@ test("Abweichende IBAN der E-Rechnung: Warnung am Beleg, gesperrt unter Überwei
   await lieferantWaehlen(page, "Netzwerk Hosting GmbH");
   // Die E-Rechnung bringt zwei Zeilen mit, also je Zeile eine Kategorie (#1975); eine Kategorie am ganzen Beleg
   // gibt es dann nicht mehr
-  await waehleKategorie(page.getByRole("combobox", { name: "Kategorie Zeile 1", exact: true }), "software");
-  await waehleKategorie(page.getByRole("combobox", { name: "Kategorie Zeile 2", exact: true }), "software");
+  await waehleKategorie(page.getByRole("combobox", { name: "Kategorie Position 1", exact: true }), "software");
+  await waehleKategorie(page.getByRole("combobox", { name: "Kategorie Position 2", exact: true }), "software");
   await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   await bestaetigen(page, "Buchen");
   await expect(page.getByText(/Gebucht .*festgeschrieben/)).toBeVisible();
@@ -940,6 +941,8 @@ test("Abweichende IBAN der E-Rechnung: Warnung am Beleg, gesperrt unter Überwei
   await expect(pruefen).toContainText("Es gilt die IBAN der E-Rechnung, nur für diesen Beleg. Entschieden von");
   // Danach der GiroCode an die entschiedene IBAN über den offenen Betrag, mit den Angaben zum Gegenlesen (#1967)
   await page.reload();
+  // Erst nach dem Laden klicken: Ein Klick vor der Hydrierung klappt den Bereich nicht auf
+  await page.waitForLoadState("networkidle");
   await ueberweisen.locator("summary").click();
   await expect(ueberweisen.getByRole("img", { name: /^GiroCode: 215,63\s€ an Netzwerk Hosting GmbH$/ })).toBeVisible();
   await expect(ueberweisen).toContainText("DE02 1203 0000 0000 2020 51");
@@ -996,12 +999,12 @@ test("Vorschlag aus früheren Direktbuchungen: Kategorie vorbelegt, mit Begründ
   await page.waitForLoadState("networkidle");
   await expect(panel.getByText("Prepaid-Aufladung Juli")).toBeVisible();
   await expect(panel.getByText("Vorschlag ohne Rechnung")).toBeVisible();
-  await expect(panel.getByText(/Ausgabe: [0-9]{4} · Telefon/)).toBeVisible();
+  await expect(panel.getByText(/Ausgabe: Telefon \([0-9]{4}\)/)).toBeVisible();
   await expect(panel.getByText(`2 von 2 Umsätzen von dieser Gegenpartei so gebucht, zuletzt am ${day(0).split("-").reverse().join(".")}`)).toBeVisible();
   await expect(panel.getByLabel("Buchen als")).toHaveValue("kategorie");
   await expect(panel.getByRole("combobox", { name: "Kategorie", exact: true })).toHaveValue(kategorieName("telefon"));
   // Nichts ist gebucht, bis bestätigt wird
-  await expect(panel.getByText(/Direkt: [0-9]{4} · Telefon/)).toBeHidden();
+  await expect(panel.getByText(/Direkt: Telefon \([0-9]{4}\)/)).toBeHidden();
   await panel.getByRole("button", { name: "Buchen", exact: true }).click();
   await page.waitForLoadState("networkidle");
   // Danach springt die Auswahl zum nächsten offenen Umsatz; unter „Alle“ steht der gebuchte mit seiner Zuordnung
@@ -1012,7 +1015,7 @@ test("Vorschlag aus früheren Direktbuchungen: Kategorie vorbelegt, mit Begründ
     .click();
   await page.waitForLoadState("networkidle");
   await expect(panel.getByText("Prepaid-Aufladung Juli")).toBeVisible();
-  await expect(panel.getByText(/Direkt: [0-9]{4} · Telefon/)).toBeVisible();
+  await expect(panel.getByText(/Direkt: Telefon \([0-9]{4}\)/)).toBeVisible();
 });
 
 test("Gelernte Erlöse als Kleinunternehmer, § 19 inzwischen aufgegeben: das Formular zeigt, was gebucht wird (#295)", async () => {
@@ -1136,10 +1139,8 @@ test("IBAN aus der E-Rechnung ohne Kontakt-IBAN: gesperrt bis zur Bestätigung, 
   await page.waitForLoadState("networkidle");
   await lieferantWaehlen(page, "Hosting Süd GmbH");
   // Die E-Rechnung bringt zwei Zeilen mit, je Zeile eine Kategorie (#1975)
-  await waehleKategorie(page.getByRole("combobox", { name: "Kategorie Zeile 1", exact: true }), "software");
-  await waehleKategorie(page.getByRole("combobox", { name: "Kategorie Zeile 2", exact: true }), "software");
-  // Auf dem Beleg bleiben: Ein anderer Test lässt einen Beleg offen, zu dem Haben sonst weiterspringt
-  await page.getByLabel("Nach dem Buchen zum nächsten offenen Beleg").uncheck();
+  await waehleKategorie(page.getByRole("combobox", { name: "Kategorie Position 1", exact: true }), "software");
+  await waehleKategorie(page.getByRole("combobox", { name: "Kategorie Position 2", exact: true }), "software");
   await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   await bestaetigen(page, "Buchen");
   await expect(page.getByText(/Gebucht .*festgeschrieben/)).toBeVisible();
@@ -1191,7 +1192,7 @@ test("Sammelrechnung des Dienstleisters: an der Gebührenzeile als bester Treffe
   await waehleKategorie(page.getByLabel("Kategorie"), "geldverkehr");
   await pickTaxRate(page.getByRole("combobox", { name: /^Satz/ }), "0");
   // Gebühren minus Gutschriften unten: 7,44 + 9,89 + 8,19 + 93,77 − 1,50 − 1,22
-  await page.getByLabel("Netto", { exact: true }).fill("116,57");
+  await nettoEintragen(page, "116,57");
   await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   await bestaetigen(page, "Buchen");
   await expect(page.locator(".page-head").getByText("Gebucht", { exact: true })).toBeVisible();
@@ -1499,7 +1500,7 @@ test("Direkt buchen auf ein eigenes Aufwandskonto: die Auswahl nennt Nummer und 
     await panel.getByRole("button", { name: "Buchen", exact: true }).click();
     await page.waitForLoadState("networkidle");
     // Die Zuordnung nennt das gebuchte Konto, nicht nur die Kategorie
-    await expect(panel.getByText(new RegExp(`Direkt: ${nummer} · Werkstattbedarf`))).toBeVisible();
+    await expect(panel.getByText(new RegExp(`Direkt: Werkstattbedarf \\(${nummer}\\)`))).toBeVisible();
   } finally {
     await sql.end();
   }

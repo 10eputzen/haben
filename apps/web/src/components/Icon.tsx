@@ -106,6 +106,8 @@ const PATHS = {
   logout: <path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 16l-4-4 4-4M6 12h10" />,
   check: <path d="M5 12l5 5L20 7" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  /** Entfernen einer Zeile: Mülleimer */
+  trash: <path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   "chevron-down": <path d="M6 9l6 6 6-6" />,
   "chevron-left": <path d="M15 6l-6 6 6 6" />,

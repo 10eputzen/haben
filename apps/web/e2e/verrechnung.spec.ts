@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { currentDay, day } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, gehe, ohneAxeVerstoesse } from "./einrichtung.ts";
+import { nettoEintragen } from "./beleg-positionen.ts";
 
 /**
  * Verrechnung zweier Eingangsbelege ohne Zahlung (#274), eigener Durchlauf mit leerer Datenbank (e2e/durchlaeufe.ts,
@@ -67,7 +68,7 @@ async function belegAnlegen(browser: Browser, beleg: { nummer: string; datum: st
   await page.getByLabel("Rechnungsnummer").fill(beleg.nummer);
   await page.getByLabel("Belegdatum").fill(beleg.datum);
   await waehleKategorie(page.getByLabel("Kategorie"), "telefon");
-  await page.getByLabel("Netto", { exact: true }).fill(beleg.netto);
+  await nettoEintragen(page, beleg.netto);
   await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   await bestaetigen(page, "Buchen");
   await expect(page.locator(".page-head").getByText("Gebucht", { exact: true })).toBeVisible();

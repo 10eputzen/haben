@@ -10,6 +10,7 @@ import { currentDay, currentYear, vorschauAnheften } from "./daten.ts";
 import { anzahlungsbilanzPruefen } from "./anzahlung-bilanz.ts";
 import { ericSenden, vermerkKarte } from "./elster-senden.ts";
 import { amHandy, perTastaturBisSpalte } from "./handy-tabelle.ts";
+import { aufNetto, nettoEintragen, nettoFeld } from "./beleg-positionen.ts";
 
 /**
  * Eine GmbH in eigener, leerer Datenbank (Projekt „gmbh“ in playwright.config.ts, eigener Server): einrichten mit
@@ -656,7 +657,7 @@ test("Beleg stornieren und neu erfassen: Gegenbuchung, Hinweis am Beleg, Entwurf
   await page.getByLabel("Belegdatum").fill(currentDay());
   await waehleKategorie(page.getByLabel("Kategorie"), "software");
   // Wie im Anlass (#237): der Bruttobetrag im Feld „Netto“
-  await page.getByLabel("Netto", { exact: true }).fill("119,00");
+  await nettoEintragen(page, "119,00");
   await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   await bestaetigen(page, "Buchen");
   await expect(page.getByText(/Gebucht .*festgeschrieben/)).toBeVisible();
@@ -676,9 +677,9 @@ test("Beleg stornieren und neu erfassen: Gegenbuchung, Hinweis am Beleg, Entwurf
   await page.waitForLoadState("networkidle");
   await expect(page.getByText("Neu erfasst aus einem")).toBeVisible();
   await expect(page.getByLabel("Lieferant", { exact: true })).toHaveValue("Codewerk Lizenzen GmbH");
-  await expect(page.getByLabel("Netto", { exact: true })).toHaveValue("119,00");
-  await page.getByLabel("Netto", { exact: true }).fill("100,00");
-  await page.getByLabel("Vorsteuer", { exact: true }).fill("19,00");
+  await aufNetto(page);
+  await expect(nettoFeld(page)).toHaveValue("119,00");
+  await nettoEintragen(page, "100,00");
   await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   await bestaetigen(page, "Buchen");
   await expect(page.getByText(/Gebucht .*festgeschrieben/)).toBeVisible();

@@ -319,6 +319,7 @@ function ComboboxPopup({
     label: option.label,
     meta: option.meta,
     selected: row === selectedRow,
+    ...(option.className ? { className: option.className } : {}),
   }));
   return (
     <OptionList

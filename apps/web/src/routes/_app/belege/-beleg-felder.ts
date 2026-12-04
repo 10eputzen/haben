@@ -1,26 +1,14 @@
-import {
-  formatDecimal,
-  formatExchangeRate,
-  parseEuro,
-  taxOf,
-  type AssetKind,
-  type AssetMethod,
-  type BasisPoints,
-  type ExpenseCategory,
-  type SelfAssessedTax,
-} from "@haben/core";
-import { useState } from "react";
-import { splitRow, type SplitRowState } from "../../../components/DocumentSplits.tsx";
+import { formatDecimal, formatExchangeRate, taxOf, type AssetKind, type AssetMethod, type BasisPoints, type SelfAssessedTax } from "@haben/core";
+import { useRef, useState } from "react";
 import { formatVorsteuerAnteil } from "../../../components/VorsteuerAnteil.tsx";
 import { inWeitereAngaben } from "../../../components/WeitereAngaben.tsx";
-import { betragszeileGespeichert } from "../../../lib/betragszeile.ts";
 import { confirmedRateOnLoad, taxRateDate } from "../../../lib/tax-rate-field.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
-import { type AmountState, nextRowKey } from "./-beleg-zeile.ts";
+import { abweichendeSteuer, type Basis, neuePosition, type PositionState, positionenAusDetail, type SteuerLautBeleg } from "./-beleg-positionen.ts";
 
-// Eingabestand des Belegformulars: Felder, Betragszeilen und Aufteilung (useDocumentForm in -beleg-zustand.ts)
+// Eingabestand des Belegformulars: Felder und Positionen (useDocumentForm in -beleg-zustand.ts)
 
-/** Lieferant, Daten, Kategorie, Zahlung, Notiz und Anlage, vorbelegt mit dem gespeicherten Stand */
+/** Lieferant, Daten, Zahlung, Notiz und Anlage, vorbelegt mit dem gespeicherten Stand */
 function useBelegdatenFields(doc: Detail["document"]) {
   const [supplierName, setSupplierName] = useState(doc.supplierName);
   const [supplierUstId, setSupplierUstId] = useState(doc.supplierUstId);
@@ -33,11 +21,6 @@ function useBelegdatenFields(doc: Detail["document"]) {
   // Leistungszeitraum (#693): worauf sich die Leistung bezieht, nicht wann die Rechnung kam
   const [serviceFrom, setServiceFrom] = useState(doc.serviceFrom ?? "");
   const [serviceTo, setServiceTo] = useState(doc.serviceTo ?? "");
-  const [category, setCategory] = useState(doc.category ?? "");
-  // Eigenes Sachkonto statt des Kontos der Kategorie (#270); leer = das Konto der Kategorie
-  const [ownAccountId, setOwnAccountId] = useState(doc.ownAccountId ?? "");
-  const [kost1Id, setKost1Id] = useState(doc.kost1Id ?? "");
-  const [kost2Id, setKost2Id] = useState(doc.kost2Id ?? "");
   const [payment, setPayment] = useState(doc.payment);
   // Angaben zur Anlage bei Kategorie „anlage“; Vorschläge laut AfA-Tabelle
   const [assetName, setAssetName] = useState(doc.asset?.name ?? "");
@@ -64,14 +47,6 @@ function useBelegdatenFields(doc: Detail["document"]) {
     setServiceFrom,
     serviceTo,
     setServiceTo,
-    category,
-    setCategory,
-    ownAccountId,
-    setOwnAccountId,
-    kost1Id,
-    setKost1Id,
-    kost2Id,
-    setKost2Id,
     payment,
     setPayment,
     assetName,
@@ -87,9 +62,8 @@ function useBelegdatenFields(doc: Detail["document"]) {
   };
 }
 
-/** Privatanteil, Vorsteuer, § 13b und Währung; dazu, ob „Weitere Angaben“ offen stehen */
-function useSteuerFields(doc: Detail["document"], issues: Detail["issues"], rates: readonly BasisPoints[]) {
-  const [privateShare, setPrivateShare] = useState(doc.privateShare ? String(doc.privateShare) : "");
+/** Vorsteuer, § 13b und Währung; dazu, ob „Weitere Angaben“ offen stehen */
+function useSteuerFields(doc: Detail["document"], issues: Detail["issues"], rates: readonly BasisPoints[], anteilWeichtAb: boolean) {
   // Leer = Firmenvorgabe, sonst wirtschaftlich zugeordneter Anteil mit bis zu zwei Nachkommastellen.
   const [vorsteuerAnteil, setVorsteuerAnteil] = useState(formatVorsteuerAnteil(doc.vorsteuerAnteil));
   // Gutschrift erstattet bereits Bezahltes (#786): die Vorsteuerminderung wartet auf den Ausgleich
@@ -113,10 +87,10 @@ function useSteuerFields(doc: Detail["document"], issues: Detail["issues"], rate
   const [exchangeRateGeladen] = useState(doc.exchangeRateSource === "ust" ? doc.exchangeRate : null);
   // „Weitere Angaben“ stehen offen, wo sie gebraucht werden: bei Fremdwährung (Kurs) und wenn ein Hinweis „Vor dem Buchen“ an
   // einem Feld darin liegt, etwa an der USt-IdNr. beim Erwerb
-  const [weitereOffen, setWeitereOffen] = useState(() => doc.currency !== "EUR" || issues.some((issue) => inWeitereAngaben(issue.feld)));
+  // Dazu bei anteiligem Vorsteuerabzug: Gilt laut Firmendaten keiner (ohne Vorsteuerabzug) oder steht am Beleg ein eigener
+  // Anteil, steht das Feld offen; sonst braucht es fast niemand (#433)
+  const [weitereOffen, setWeitereOffen] = useState(() => doc.currency !== "EUR" || issues.some((issue) => inWeitereAngaben(issue.feld)) || anteilWeichtAb);
   return {
-    privateShare,
-    setPrivateShare,
     vorsteuerAnteil,
     setVorsteuerAnteil,
     erstattetBezahltes,
@@ -139,47 +113,64 @@ function useSteuerFields(doc: Detail["document"], issues: Detail["issues"], rate
   };
 }
 
-/** Die Felder des Belegs außer Beträgen und Aufteilung */
-export function useDocumentFields(doc: Detail["document"], issues: Detail["issues"], rates: readonly BasisPoints[]) {
-  return { ...useBelegdatenFields(doc), ...useSteuerFields(doc, issues, rates) };
+/** Die Felder des Belegs außer den Positionen */
+export function useDocumentFields(doc: Detail["document"], issues: Detail["issues"], rates: readonly BasisPoints[], anteilWeichtAb = false) {
+  return { ...useBelegdatenFields(doc), ...useSteuerFields(doc, issues, rates, anteilWeichtAb) };
 }
 
 export type DocumentFields = ReturnType<typeof useDocumentFields>;
 
 /**
- * Die Zeilen der Aufteilung, wie der Beleg sie gespeichert hat. Eine Entnahme trägt ihre Steuer und die Steuer ihres Satzes
- * mit: Sie behält ihre Steuer beim Speichern nur, solange die Steuer des Satzes im Formular dieselbe bleibt
- * (gespeicherteSteuer in DocumentSplits.tsx, #1975); rechnet calculateInitialTax sie neu, verteilt Haben wieder nach Netto.
- * In Fremdwährung geht keine Steuer mit.
+ * Positionen, Basis der Beträge, Steuer und Vorsteueranteil je Satz, Gesamt laut Beleg und ob etwas ungespeichert ist.
+ * Bei § 13b und Erwerb stehen die Beträge netto, gezahlt wird ohne Steuer; sonst brutto wie auf dem Beleg.
  */
-export function aufteilungAusDetail({ document: doc, amounts, splits }: Pick<Detail, "document" | "amounts" | "splits">): SplitRowState[] {
-  const satzSteuer = (taxRate: number) => (doc.currency === "EUR" ? (amounts.find((a) => a.taxRate === taxRate)?.tax ?? null) : null);
-  return splits.map((s) => ({
-    ...splitRow(s.category as ExpenseCategory, s.taxRate, formatDecimal(s.net), s.ownAccountId ?? "", s.description ?? "", s.tax, satzSteuer(s.taxRate)),
-    ...(s.kost1Id ? { kost1Id: s.kost1Id } : {}),
-    ...(s.kost2Id ? { kost2Id: s.kost2Id } : {}),
-  }));
-}
-
-/** Betragszeilen, Aufteilung und ob etwas ungespeichert ist */
 export function useDocumentRows(data: Detail, calculateInitialTax: boolean) {
   const { document: doc, amounts } = data;
-  // Bei Fremdwährung stehen in den Zeilen die Beträge laut Beleg; Euro rechnet Haben mit dem Kurs aus
-  const [rows, setRows] = useState<AmountState[]>(() =>
-    (amounts.length > 0 ? amounts : [{ taxRate: 1900, net: 0, tax: 0, originalNet: null, originalTax: null, vorsteuerAnteil: null }]).map((a) => {
-      const net = doc.currency === "EUR" ? a.net : (a.originalNet ?? 0);
-      const tax = calculateInitialTax ? taxOf(net, a.taxRate) : doc.currency === "EUR" ? a.tax : (a.originalTax ?? 0);
-      return {
-        ...betragszeileGespeichert(nextRowKey(), a.taxRate, net, tax, amounts.length === 0),
-        vorsteuerAnteil: formatVorsteuerAnteil(a.vorsteuerAnteil),
-      };
-    }),
+  const fremd = doc.currency !== "EUR";
+  const [basis, setBasis] = useState<Basis>(doc.reverseCharge ? "netto" : "brutto");
+  const [positionen, setPositionen] = useState<PositionState[]>(() => {
+    const geladen = positionenAusDetail(data.positionen, amounts, fremd, basis);
+    return geladen.length > 0 ? geladen : [neuePosition([], 1900)];
+  });
+  // Steuer laut Beleg je Satz: ausgelesen (KI, E-Rechnung) steht sie da, wie sie auf dem Beleg steht; von Hand erfasst nur,
+  // wo sie von der gerechneten abweicht, sonst folgt sie dem Netto der Positionen. Bei § 13b rechnet Haben sie immer
+  const ausBeleg = doc.extractedBy !== null && doc.extractedBy !== "manuell";
+  const [steuerLautBeleg, setSteuerLautBeleg] = useState<SteuerLautBeleg>(() =>
+    doc.reverseCharge
+      ? {}
+      : Object.fromEntries(
+          abweichendeSteuer(data.positionen, amounts, fremd, ausBeleg).map((a) => [a.taxRate, formatDecimal((fremd ? a.originalTax : a.tax) ?? 0)]),
+        ),
   );
-  // Aufteilung auf mehrere Kategorien (#271); leer = die Kategorie gilt für den ganzen Beleg
-  const [splitRows, setSplitRows] = useState<SplitRowState[]>(() => aufteilungAusDetail(data));
-  const splitting = splitRows.length > 0;
+  // Sätze, deren Steuer laut Beleg Haben selbst festhielt (Umschalten brutto ↔ netto, Rest als Position netto): Ändert
+  // sich danach ein Betrag des Satzes, rechnet Haben sie wieder (updatePosition); eine eingetippte Steuer bleibt
+  const steuerGehalten = useRef(new Set<BasisPoints>());
+  // Vorsteueranteil je Satz (§ 15 Abs. 4 UStG); leer erbt den Anteil des Belegs
+  const [vorsteuerAnteile, setVorsteuerAnteile] = useState<Record<number, string>>(() =>
+    Object.fromEntries(amounts.map((a) => [a.taxRate, formatVorsteuerAnteil(a.vorsteuerAnteil)])),
+  );
+  // Gesamt laut Beleg (#1975), nur zum Abgleich; leer = kein Abgleich
+  const [gesamt, setGesamt] = useState(doc.statedGross === null ? "" : formatDecimal(doc.statedGross));
+  // Altbestand mit § 13b: Die frühere Maske ließ die selbst geschuldete Steuer von Hand ändern; Haben rechnet sie neu, und
+  // der Beleg gilt als geändert, damit auch „Buchen“ sie zuerst speichert
   const [dirty, setDirty] = useState(
-    () => calculateInitialTax && amounts.some((a, index) => parseEuro(rows[index]!.tax) !== (doc.currency === "EUR" ? a.tax : (a.originalTax ?? 0))),
+    () => calculateInitialTax && amounts.some((a) => (fremd ? (a.originalTax ?? 0) : a.tax) !== taxOf(fremd ? (a.originalNet ?? 0) : a.net, a.taxRate)),
   );
-  return { rows, setRows, splitRows, setSplitRows, splitting, dirty, setDirty };
+  return {
+    basis,
+    setBasis,
+    positionen,
+    setPositionen,
+    steuerLautBeleg,
+    setSteuerLautBeleg,
+    steuerGehalten,
+    vorsteuerAnteile,
+    setVorsteuerAnteile,
+    gesamt,
+    setGesamt,
+    dirty,
+    setDirty,
+  };
 }
+
+export type DocumentRows = ReturnType<typeof useDocumentRows>;

@@ -308,7 +308,7 @@ Aus [Belegen mit § 13b](belege-ausland.md#reverse-charge-als-leistungsempfänge
 | 84 / 85 | Andere Leistungen nach § 13b Abs. 2, hier Leistungen von Unternehmern aus dem Drittland: Netto in vollen Euro, Steuer centgenau |
 | 67 | Vorsteuer aus diesen Leistungen, bei Privatanteil nur der betriebliche Teil, bei anteiligem Abzug nur der abziehbare Teil; ohne Vorsteuerabzug 0 |
 
-Die Zeilen erscheinen nur, wenn es solche Belege gibt oder du die Werte von Hand überschreibst. Ein [auf mehrere Kategorien aufgeteilter Beleg](belege.md#auf-mehrere-kategorien-aufteilen) zählt mit seinen Beträgen je Satz, genau wie ohne Aufteilung. Ein Beleg mit geparkter Steuer steht darunter mit jeder Umbuchung im Zeitraum, ihrem Tag und ihrem Anteil, passend zum Journal.
+Die Zeilen erscheinen nur, wenn es solche Belege gibt oder du die Werte von Hand überschreibst. Ein [auf mehrere Kategorien aufgeteilter Beleg](belege.md#mehrere-kategorien-auf-einem-beleg) zählt mit seinen Beträgen je Satz, genau wie ohne Aufteilung. Ein Beleg mit geparkter Steuer steht darunter mit jeder Umbuchung im Zeitraum, ihrem Tag und ihrem Anteil, passend zum Journal.
 
 ### Innergemeinschaftlicher Erwerb
 

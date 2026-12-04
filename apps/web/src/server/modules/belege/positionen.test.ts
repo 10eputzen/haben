@@ -604,4 +604,22 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
       expect(positionenModul.positionenAusZeilen([], altbeleg(), saetze)).toEqual([]);
     });
   });
+
+  // Das Formular mit Positionen (#1975) speichert einen Entwurf auch ohne Kategorie; erst das Buchen verlangt sie
+  it("Position ohne Kategorie: gespeichert als Entwurf, Buchen verlangt die Kategorie", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg({
+      positions: [
+        { category: "telefon", taxRate: 1900, net: 1_000, description: "Tarif" },
+        { category: null, taxRate: 700, net: 500, description: "Noch offen" },
+      ],
+      statedGross: 1_725,
+    });
+    expect(await positionen(id)).toEqual([
+      { category: "telefon", taxRate: 1900, net: 1_000, tax: 190, description: "Tarif", originalNet: null },
+      { category: null, taxRate: 700, net: 500, tax: 35, description: "Noch offen", originalNet: null },
+    ]);
+    expect((await documents.getDocument(id))!.document.statedGross).toBe(1_725);
+    await expect(documents.bookDocument(actor, id)).rejects.toThrow(/Kategorie/);
+  });
 });

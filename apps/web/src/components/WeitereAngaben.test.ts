@@ -12,7 +12,7 @@ import {
   weitereAngabenKurz,
 } from "./WeitereAngaben.tsx";
 
-const leer: WeitereAngabenWerte = { currency: "EUR", ustId: "", dueDate: "", serviceFrom: "", serviceTo: "", note: "" };
+const leer: WeitereAngabenWerte = { currency: "EUR", ustId: "", note: "" };
 
 function render(offen: boolean, kurz: string) {
   return renderToStaticMarkup(createElement(WeitereAngaben, { kurz, offen, onOffen: () => {} }, createElement("input", { "aria-label": "Fällig am" })));
@@ -21,20 +21,12 @@ function render(offen: boolean, kurz: string) {
 describe("Weitere Angaben am Beleg", () => {
   it("nennt in der Überschrift die Währung und was sonst gesetzt ist", () => {
     expect(weitereAngabenKurz(leer)).toBe("EUR");
-    expect(weitereAngabenKurz({ ...leer, dueDate: "2026-11-30" })).toBe("EUR · fällig 30.11.2026");
     expect(weitereAngabenKurz({ ...leer, currency: "usd", ustId: " IE6388047V ", note: "Jahresabo" })).toBe("USD · USt-IdNr. IE6388047V · Notiz");
   });
 
-  it("zeigt den Leistungszeitraum vollständig oder einseitig", () => {
-    expect(weitereAngabenKurz({ ...leer, serviceFrom: "2026-10-01", serviceTo: "2026-10-31" })).toContain("Leistung 01.10.2026 bis 31.10.2026");
-    expect(weitereAngabenKurz({ ...leer, serviceFrom: "2026-10-01" })).toContain("Leistung ab 01.10.2026");
-    expect(weitereAngabenKurz({ ...leer, serviceTo: "2026-10-31" })).toContain("Leistung bis 31.10.2026");
-  });
-
-  it("nennt Teilleistungen je Monat als eigenen Teil hinter dem Zeitraum, nur wenn das Häkchen gilt (#2182)", () => {
-    const abo = { ...leer, serviceFrom: "2026-01-01", serviceTo: "2026-03-31" };
-    expect(weitereAngabenKurz({ ...abo, teilleistungen: true })).toBe("EUR · Leistung 01.01.2026 bis 31.03.2026 · Teilleistungen je Monat");
-    expect(weitereAngabenKurz({ ...abo, teilleistungen: false })).toBe("EUR · Leistung 01.01.2026 bis 31.03.2026");
+  it("nennt Teilleistungen je Monat als eigenen Teil, nur wenn das Häkchen gilt (#2182)", () => {
+    expect(weitereAngabenKurz({ ...leer, teilleistungen: true })).toBe("EUR · Teilleistungen je Monat");
+    expect(weitereAngabenKurz({ ...leer, teilleistungen: false })).toBe("EUR");
   });
 
   it("bietet das Häkchen nur bei § 13b mit EU-Leistung und Teilleistungen in mehreren Monaten an (#2182)", () => {
@@ -71,6 +63,11 @@ describe("Weitere Angaben am Beleg", () => {
       expect(inWeitereAngaben(feld), feld).toBe(true);
     }
     for (const feld of ["supplierName", "category", "amounts", "", undefined]) expect(inWeitereAngaben(feld), String(feld)).toBe(false);
+  });
+
+  it("Review #2463: kennt den Vorsteueranteil des Belegs und je Satz, der seit #1975 im Bereich steht", () => {
+    for (const feld of ["vorsteuer", "vorsteuer-1900", "vorsteuer-700", "vorsteuerAnteil"]) expect(inWeitereAngaben(feld), feld).toBe(true);
+    for (const feld of ["vorsteuer-", "vorsteuerx", "steuer-1900"]) expect(inWeitereAngaben(feld), feld).toBe(false);
   });
 
   it("hält eine USt-IdNr. aus der EU nur für gültig, wenn auch der Server sie beim Erwerb annimmt (Aufbau je Mitgliedstaat, #1413)", () => {

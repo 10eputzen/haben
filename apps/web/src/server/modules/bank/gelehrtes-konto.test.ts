@@ -124,7 +124,7 @@ describe.skipIf(!testDatabaseUrl)("Gelerntes eigenes Aufwandskonto (Postgres, #2
 
     // Sammelweg: Die Zeile nennt Nummer und Namen des Kontos, bestätigt wird genau das, was dasteht
     const zeile = await bestaetigung("Dritte");
-    expect(zeile?.text).toBe("4985 · Werkstattbedarf");
+    expect(zeile?.text).toBe("Werkstattbedarf (4985)");
     await bestaetigen.bestaetigeVorschlaege(actor, [await idVon("Dritte")]);
     expect(await salden()).toEqual({ "1200": -107_10, "4985": 107_10 });
     expect(await sql`select own_account_id from allocations where transaction_id = ${await idVon("Dritte")}`).toMatchObject([{ own_account_id: konto }]);

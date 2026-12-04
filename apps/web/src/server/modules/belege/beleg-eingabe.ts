@@ -11,7 +11,7 @@ import {
 } from "@haben/core";
 import { UserError } from "../../errors.ts";
 import { einzigePosition, ohnePlatz, positionenAusBeleg, type Belegposition, type NeuePosition } from "./positionen.ts";
-import type { SplitInput } from "./splits.ts";
+import type { PositionInput, SplitInput } from "./splits.ts";
 
 /*
  * Eingabe eines Belegs in Positionen (#1975, docs/adr/belege-positionen.md). Gespeichert werden nur Positionen; drei
@@ -46,7 +46,7 @@ export interface Kontierungseingabe {
   currency: string;
   amounts: Satzzeile[];
   splits: SplitInput[];
-  positions: SplitInput[];
+  positions: PositionInput[];
 }
 
 const fremd = (eingabe: { currency: string }) => eingabe.currency !== "EUR";

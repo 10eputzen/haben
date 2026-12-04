@@ -24,6 +24,11 @@ type ConfirmDialogProps = {
   acknowledge?: string;
   /** Die Aktion geht gerade nicht, etwa weil eine Prüfung im Dialog sie sperrt; der Grund steht in children */
   gesperrt?: boolean;
+  /**
+   * Eine zweite Form derselben Aktion neben der Hauptaktion, etwa „Buchen“ neben „Buchen und weiter“ (#1975): normaler
+   * Knopf, bei `gesperrt` ebenso gesperrt
+   */
+  zweite?: { label: string; onConfirm: () => void };
   /** Die Folgen, als ein oder mehrere Absätze */
   children: ReactNode;
 };
@@ -72,6 +77,7 @@ function OpenConfirmDialog({
   facts,
   acknowledge,
   gesperrt = false,
+  zweite,
   children,
 }: Omit<ConfirmDialogProps, "open">) {
   const titleId = useId();
@@ -121,6 +127,20 @@ function OpenConfirmDialog({
         <button ref={cancel} type="button" className="btn" onClick={onClose}>
           Abbrechen
         </button>
+        {zweite && (
+          <button
+            type="button"
+            className="btn"
+            disabled={gesperrt || (Boolean(acknowledge) && !acknowledged)}
+            onClick={(event) => {
+              if (event.detail > 1) return;
+              onClose();
+              zweite.onConfirm();
+            }}
+          >
+            {zweite.label}
+          </button>
+        )}
         <button
           type="button"
           className={danger ? "btn btn-destructive" : "btn btn-primary"}

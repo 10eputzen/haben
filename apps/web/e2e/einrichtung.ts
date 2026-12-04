@@ -207,7 +207,8 @@ export async function neuenLieferantenOeffnen(page: Page, text?: string): Promis
 export async function weitereAngabenOeffnen(page: Page): Promise<void> {
   const bereich = page.locator("details.weitere-angaben");
   if (await bereich.evaluate((el) => (el as HTMLDetailsElement).open)) return;
-  await bereich.locator("summary").click();
+  // Nur die eigene Überschrift: Darin steht etwa „Abweichend je Steuersatz“ mit eigenem <summary>
+  await bereich.locator(":scope > summary").click();
   await expect(bereich).toHaveJSProperty("open", true);
 }
 

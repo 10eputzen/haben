@@ -1,11 +1,8 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { type Ref, useEffect, useImperativeHandle, useState, useSyncExternalStore } from "react";
+import { type Ref, useEffect, useImperativeHandle, useState } from "react";
 import { isDialogOpen } from "../../../components/ConfirmDialog.tsx";
-import { Kuerzel } from "../../../components/Kuerzel.tsx";
-import { BUCHEN_KUERZEL } from "../../../lib/tastenkuerzel.ts";
 import { bookDocumentFn, deleteDocumentFn, reextractDocument } from "../../../server/functions/documents.ts";
-import { readContinuePreference, subscribeContinuePreference, writeContinuePreference } from "./-beleg-weiter.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 
@@ -22,25 +19,25 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
   const reextract = useServerFn(reextractDocument);
   const [confirming, setConfirming] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  // Nach dem Buchen zum nächsten offenen Beleg oder hierbleiben (etwa für den Bankabgleich); gemerkt im Browser
-  // Der Server kennt die Wahl nicht und rendert „an“; im Browser gilt der gemerkte Wert
-  const continueAfterBooking = useSyncExternalStore(subscribeContinuePreference, readContinuePreference, () => true);
-
-  const bookNow = () => {
+  /**
+   * Buchen; `weiter`: danach zum nächsten offenen Beleg („Buchen und weiter“ im Dialog, #1975), sonst auf dem Beleg
+   * bleiben, etwa für den Bankabgleich
+   */
+  const bookNow = (weiter: boolean) => {
     void run(async () => {
       await mitFeldfehlern(async () => {
         if (dirty) await persist();
         await book({ data: doc.id });
       });
       // Weiter zum nächsten Beleg „Zu prüfen“; der gebuchte rückt in der Liste zu den gebuchten nach hinten
-      if (continueAfterBooking && navigation.nextOpenId) {
+      if (weiter && navigation.nextOpenId) {
         await navigate({ to: "/belege/$id", params: { id: navigation.nextOpenId } });
         return;
       }
       // Bis zum Ende neu laden: Die Felder bleiben bis zum Neuaufbau als gebuchter Beleg gesperrt (#1824)
       await router.invalidate({ sync: true });
       // Keiner mehr offen: Meldung mit Link zur Liste
-      if (continueAfterBooking) await navigate({ to: "/belege/$id", params: { id: doc.id }, search: { geprueft: true }, replace: true });
+      if (weiter) await navigate({ to: "/belege/$id", params: { id: doc.id }, search: { geprueft: true }, replace: true });
     });
   };
 
@@ -74,7 +71,7 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
       await router.invalidate({ sync: true });
     });
 
-  return { confirming, setConfirming, confirmingDelete, setConfirmingDelete, continueAfterBooking, bookNow, deleteNow, onReextract };
+  return { confirming, setConfirming, confirmingDelete, setConfirmingDelete, weiterMoeglich: navigation.nextOpenId !== null, bookNow, deleteNow, onReextract };
 }
 
 /**
@@ -94,21 +91,4 @@ export function useBelegFormApi(api: Ref<BelegFormApi> | undefined, f: DocumentF
     delete: () => setConfirmingDelete(true),
     reextract: () => void onReextract(),
   }));
-}
-
-/** Unter dem Formular: die Wahl, nach dem Buchen weiterzugehen, und die Tastenkürzel */
-export function ContinueAfterBooking({ aktionen }: { aktionen: ReturnType<typeof useBelegAktionen> }) {
-  const { continueAfterBooking } = aktionen;
-  return (
-    <div className="stack" style={{ gap: 4 }}>
-      <label className="checkbox small">
-        <input type="checkbox" checked={continueAfterBooking} onChange={(e) => writeContinuePreference(e.target.checked)} />
-        Nach dem Buchen zum nächsten offenen Beleg
-      </label>
-      <span className="small muted pointer-fine">
-        Tastatur: <Kuerzel tasten={BUCHEN_KUERZEL} /> bucht, <Kuerzel tasten={["J"]} /> und <Kuerzel tasten={["K"]} /> wechseln den Beleg,{" "}
-        <Kuerzel tasten={["Esc"]} /> führt zurück zur Liste.
-      </span>
-    </div>
-  );
 }

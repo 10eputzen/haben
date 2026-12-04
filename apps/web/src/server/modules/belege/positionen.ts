@@ -142,6 +142,12 @@ export function belegKategorie(positionen: readonly Pick<Belegposition, "categor
 export const istEntnahme = (p: Pick<Belegposition, "category">) => p.category === PRIVATENTNAHME;
 
 /**
+ * Ob der Beleg ganz privat ist: nur Entnahmen. Er bucht wie früher 100 % Privatanteil am Beleg (documentPosting), nicht
+ * wie eine Aufteilung, also auch beim Erwerb und in Fremdwährung (Review #2463).
+ */
+export const ganzPrivat = (positionen: readonly Pick<Belegposition, "category">[]) => positionen.length > 0 && positionen.every(istEntnahme);
+
+/**
  * Der private Teil des Belegs für Buchung und Prüfung: Netto und Steuer seiner Entnahmen je Satz, beim Altbestand der
  * Prozentsatz am Beleg. Ein Beleg mit Positionen hat dort immer 0.
  */

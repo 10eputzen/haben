@@ -76,6 +76,9 @@
   --nav-ink-strong: #fff;
   --warn-ink: #8a3f05;
   --warn-soft: #fbebdd;
+  /* Ausgelesen und noch nicht geändert (#1975): Felder „laut Beleg“, getönt und gestrichelt, nie nur über die Farbe */
+  --ausgelesen-soft: #fffbea;
+  --ausgelesen-line: #8f7a2a;
   --warn-dot: #b45309;
   --info-ink: #1d4e89;
   --info-soft: #e6eef8;
@@ -147,6 +150,8 @@ html { scroll-padding-top: calc(var(--below-head) + 16px); scroll-padding-bottom
   --link: var(--accent-ink); --link-hover: var(--ink);
   --accent: #4cc29a; --accent-hover: #6dd0ad; --accent-ink: #7fd3b5; --accent-soft: #193a2f; --accent-tint: #162a23; --accent-fg: #111113;
   --warn-ink: #f0bd8c; --warn-soft: #30241a; --warn-dot: #e08a3c;
+  --ausgelesen-soft: #2a2614;
+  --ausgelesen-line: #9c8a45;
   --info-ink: #a3c4ee; --info-soft: #1a2536;
   --danger-ink: #f2a8a8; --danger-soft: #371d1e;
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
@@ -589,6 +594,8 @@ html:has(.combobox-popup:popover-open) { scroll-padding-block: 0; }
    (:focus-visible), nach innen versetzt, damit die Liste ihn nicht abschneidet. Kein Balken an einer Seite. Mit der Maus
    bleibt es bei der Tönung, sonst gäbe es zwei Markierungen; der Ring erreicht 3 : 1 (theme-kontrast.test.ts) */
 .combobox-option.active { background: var(--accent-tint); }
+/* Eigene Konten unter ihrer Kategorie (KategorieMitKonten): eingerückt wie eine Unterzeile */
+.combobox-option.combobox-option-einzug { padding-left: 28px; }
 .option-list-keyboard .combobox-option.active { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Combobox und Auswahl ohne Tastatur: Ist der aktive Eintrag der gewählte Wert (fett, in der Auswahl mit Haken), ändert
    Enter nichts, und getönt ist nur, was die Maus überfährt; sonst sähen nach dem Öffnen per Klick zwei Zeilen gleich aus.
@@ -744,10 +751,10 @@ select { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--
 .zeitraum-eigener-aktionen { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
 /* Lange Texte wachsen mit dem Inhalt, wo der Browser das kann */
 textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
-.field input, select, textarea, .combobox input { transition: border-color var(--fade), box-shadow var(--fade); }
+.field input, .zeilen-feld, select, textarea, .combobox input { transition: border-color var(--fade), box-shadow var(--fade); }
 .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Bei Feldern liegt der Fokusring auf dem eigenen Rahmen statt als zweiter Rahmen daneben */
-.field input:focus-visible, select:focus-visible, textarea:focus-visible, .combobox input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.field input:focus-visible, .zeilen-feld:focus-visible, select:focus-visible, textarea:focus-visible, .combobox input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .field-error { color: var(--danger-ink); font-size: 13px; }
 /* Einstellungen: Bereiche links, Inhalt rechts in einer Spalte */
 .settings-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
@@ -1409,7 +1416,7 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 /* Gesperrte Felder sehen gleich aus, gebucht, nur zum Lesen oder kurz beim Speichern (DESIGN.md › Felder). Nach den
    Grundregeln oben, die Schrift und Fläche fest setzen; ohne Deckkraft, damit der Wert lesbar bleibt (theme-kontrast.test.ts).
    Safari malt die Schrift gesperrter Felder mit -webkit-text-fill-color, Chromium dimmt Auswahllisten mit opacity */
-.field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .select-button:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .kz-row input:disabled { color: var(--muted); -webkit-text-fill-color: var(--muted); background-color: var(--ground); border-color: var(--line); opacity: 1; cursor: not-allowed; }
+.field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .select-button:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .zeilen-feld:disabled, .kz-row input:disabled { color: var(--muted); -webkit-text-fill-color: var(--muted); background-color: var(--ground); border-color: var(--line); opacity: 1; cursor: not-allowed; }
 /* -webkit-text-fill-color erbt auch der Platzhalter; er behält seine eigene Farbe, sonst sähe „Vorgabe“ aus wie ein Wert */
 :disabled::placeholder { -webkit-text-fill-color: currentColor; }
 
@@ -1509,40 +1516,155 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 }
 .doc-preview { width: 100%; height: var(--viewer-height); min-height: 520px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); }
 .doc-image { width: 100%; max-height: var(--viewer-height); object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); }
-/* Oben ausgerichtet wie die Aufteilung: Das Merkmal „Eigener Satz“ unter dem Satz (#696) verschiebt sonst die Felder daneben */
-.amount-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1fr) var(--control-h); gap: 8px; align-items: start; }
-/* Beleg mit Brutto (#917): Satz, Netto, Vorsteuer, Brutto, Entfernen */
-.amount-row.with-gross { grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--control-h); }
 /* Oben ausgerichtet: Ein Fehler unter einem Feld verschiebt sonst die Felder daneben */
 .split-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px var(--control-h); gap: 8px; align-items: start; }
 .split-row > .btn-icon { margin-top: 26px; }
 .split-row select, .split-row input { width: 100%; min-width: 0; }
-.amount-row input, .amount-row select { width: 100%; min-width: 0; }
-/* Aufteilung eines Belegs (#271): Kategorie, Satz, Netto mit Vorsteuer darunter, Entfernen */
-.document-split-row { display: grid; grid-template-columns: minmax(0, 2fr) 104px minmax(0, 1fr) var(--control-h); gap: 8px; align-items: start; }
-.document-split-row input, .document-split-row select { width: 100%; min-width: 0; }
-/* Entfernen auf Höhe des Felds, unter dem Feldnamen, in Beträgen und Aufteilung */
-.amount-row > .btn-icon, .document-split-row > .btn-icon { margin-top: 22px; }
-/* Auf dem Handy haben Felder 16 px Schrift: Beträge brauchen die halbe Breite, in schmaleren Spalten fehlten die Cent */
-@media (max-width: 560px) {
-  .amount-row, .amount-row.with-gross { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .amount-row > .field:first-child { grid-column: 1; grid-row: 1; }
-  .amount-row > .btn-icon { grid-column: 2; grid-row: 1; justify-self: end; }
-  .document-split-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .document-split-row .field:first-child { grid-column: 1 / -1; }
+/* Eingabefeld in einer Zeile ohne `Field` (Positionen und Summen des Belegs): Rahmen, Höhe und Fokus wie ein Feld */
+.zeilen-feld { width: 100%; min-width: 0; min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); }
+/* font: inherit oben setzt die Ziffern von .num zurück */
+.zeilen-feld.num { text-align: right; font-variant-numeric: tabular-nums; }
+.zeilen-feld[aria-invalid="true"] { border-color: var(--danger-ink); }
+/* Positionen eines Belegs (#1975): Griff, Kategorie, Beschreibung, Betrag, Satz, Mülleimer und ⋯; Spaltenkopf und aria-label
+   benennen die Felder. Bereiche je Zelle über ihre Klasse. Breit eine Zeile; neben dem Beleg (schmaler als 640 px) zwei:
+   oben Kategorie und Beschreibung, darunter rechtsbündig Betrag, Satz und Aktionen; ganz schmal (Handy) untereinander */
+/* clear: Die Überschrift der Karte schwebt (`.card-legend`); steht ein Hinweis davor, fiele die Liste sonst neben sie auf Breite 0 */
+.positionen { container-type: inline-size; clear: both; width: 100%; display: flex; flex-direction: column; --position-einzug: 48px; }
+.position-row { --aktionen-w: calc(2 * var(--control-h) + 4px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 104px 92px var(--aktionen-w); grid-template-areas: "kategorie text betrag satz weg"; gap: 8px; align-items: start; padding: 4px 0; }
+.mit-griff > * > .position-row, .mit-griff > .position-row { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) 104px 92px var(--aktionen-w); grid-template-areas: "griff kategorie text betrag satz weg"; }
+/* --name-h: Höhe des Feldnamens über dem Feld (zweizeilig und am Handy); Griff und Aktionen stehen um sie tiefer, mittig zum Feld */
+.position-griff { grid-area: griff; padding-top: var(--name-h, 0px); }
+.position-kategorie { grid-area: kategorie; min-width: 0; }
+.position-text { grid-area: text; }
+.position-kost { grid-area: kost; min-width: 0; }
+/* Felder füllen ihre Zelle über das Strecken des Rasters, nicht über width: 100 %; sonst ragt ein Feld mit Abstand links (schmal) um diesen hinaus */
+/* Feldname je Zelle, sobald die Zeile umbricht (zweizeilig und am Handy): Der Kopf der Spalten stünde dann über anderen Feldern */
+.zellen-name { display: none; }
+.position-betrag { grid-area: betrag; }
+.position-satz { grid-area: satz; gap: 4px; }
+.position-aktionen { grid-area: weg; display: flex; gap: 4px; justify-content: flex-end; padding-top: var(--name-h, 0px); }
+/* Mit Maus: Mülleimer und ⋯ als kleine Symbolknöpfe, mittig zur Feldhöhe; so bleibt Platz für Kategorie und Beschreibung */
+@media (pointer: fine) {
+  .position-row { --aktionen-w: 68px; }
+  .position-aktionen { padding-top: calc(var(--name-h, 0px) + (var(--control-h) - 32px) / 2); }
+  .position-aktionen .btn-icon, .position-aktionen .btn { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
+  .position-griff .btn { width: 32px; min-width: 32px; }
 }
-/* Neben dem Beleg ist das Formular bis 1088 px Arbeitsfläche (536 px je Spalte) zu schmal für drei Betragsfelder: zwei
-   Spalten wie am Handy. Ausgeklappt bis 1400 px Fenster, eingeklappt bis 1232 px; Medienabfragen wie bei .editor-grid */
-@media (min-width: 1201px) and (max-width: 1400px) {
-  :where(:root:not([data-nav="collapsed"])) .amount-row.with-gross { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  :where(:root:not([data-nav="collapsed"])) .amount-row.with-gross > .field:first-child { grid-column: 1; grid-row: 1; }
-  :where(:root:not([data-nav="collapsed"])) .amount-row.with-gross > .btn-icon { grid-column: 2; grid-row: 1; justify-self: end; }
+.positionen:not(.mit-griff) .position-griff { display: none; }
+/* Kostenstelle (#313) als eigene Spalte zwischen Beschreibung und Betrag, nur wenn die Firma welche hat */
+.mit-kost > * > .position-row, .mit-kost > .position-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px 104px 92px var(--aktionen-w); grid-template-areas: "kategorie text kost betrag satz weg"; }
+.mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) 120px 104px 92px var(--aktionen-w); grid-template-areas: "griff kategorie text kost betrag satz weg"; }
+.position-row.head { padding: 0 0 4px; font-size: 13px; color: var(--muted); }
+/* Der Kopf steht über dem Text im Feld, nicht über dessen Rand: „Brutto“ und „Satz“ lesen sich sonst wie ein Wort */
+.position-row.head .position-betrag { padding-right: 12px; }
+.position-row.head .position-satz { padding-left: 12px; }
+/* Linie zwischen Positionen: 12 px unter der vorigen (4 px Rand der Zeile und 8 px), darunter 8 px bis zur nächsten */
+.positionen .sortable-block + .sortable-block { border-top: 1px solid var(--line-soft); margin-top: 8px; padding-top: 4px; }
+/* Der Satz ohne eigenen Feldnamen: Merkmal „Eigener Satz“ bleibt, der Name steht im Spaltenkopf und verborgen im Label */
+.position-satz > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Die Liste der Kategorien braucht mehr Breite als die Spalte, sonst brechen „Software und Lizenzen (4964)“ und Gruppe um */
+.position-kategorie .combobox-popup { min-width: 280px; }
+.position-anteil { align-items: center; min-height: var(--control-h); }
+.position-anteil > .position-kategorie { padding-left: 24px; }
+.positionen .sortable-block > .field { margin: 4px 0 8px var(--position-einzug); max-width: 360px; }
+.position-meldungen, .position-hinweis { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px var(--position-einzug); }
+.positionen:not(.mit-griff) .position-meldungen, .positionen:not(.mit-griff) .position-hinweis, .positionen:not(.mit-griff) .sortable-block > .field { margin-left: 0; }
+/* „Position hinzufügen“ steht in der Liste und fluchtet mit der Spalte Kategorie: mit Griff hinter dessen Spalte, sonst links */
+.positionen-hinzufuegen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.mit-griff > .positionen-hinzufuegen { margin-left: 40px; }
+/* Mit Kostenstelle wird die Zeile früher zweizeilig: Die Kostenstelle steht unten links neben Betrag und Satz */
+@container (max-width: 760px) {
+  .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-columns: var(--griff, 0px) minmax(0, 1fr) minmax(0, 1fr) 104px 96px var(--aktionen-w); grid-template-areas: "griff kategorie kategorie text text text" "griff kost kost betrag satz weg"; column-gap: 0; row-gap: 8px; }
+  .mit-kost .position-row > * + * { margin-left: 8px; }
+  .mit-kost .position-row > .position-kategorie, .mit-kost .position-row > .position-kost { margin-left: 0; }
+  .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { --griff: 48px; }
+  .mit-kost.mit-griff > .positionen-hinzufuegen { margin-left: 48px; }
+  .mit-kost > .position-row.head { display: none; }
+  .mit-kost .zellen-name { display: block; margin-bottom: 4px; font-size: 13px; line-height: 16px; color: var(--muted); }
+  .mit-kost .position-satz > label { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin-bottom: 0; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--muted); }
+  .mit-kost .position-row { --name-h: 20px; }
 }
-@media (min-width: 1033px) and (max-width: 1232px) {
-  :where([data-nav="collapsed"]) .amount-row.with-gross { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  :where([data-nav="collapsed"]) .amount-row.with-gross > .field:first-child { grid-column: 1; grid-row: 1; }
-  :where([data-nav="collapsed"]) .amount-row.with-gross > .btn-icon { grid-column: 2; grid-row: 1; justify-self: end; }
+@container (max-width: 640px) {
+  .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row { grid-template-columns: var(--griff, 0px) minmax(0, 1fr) minmax(0, 1fr) 104px 96px var(--aktionen-w); grid-template-areas: "griff kategorie kategorie text text text" "griff . . betrag satz weg"; column-gap: 0; row-gap: 8px; }
+  .position-row > * + * { margin-left: 8px; }
+  .position-row > .position-kategorie, .position-row > .position-betrag { margin-left: 0; }
+  .mit-griff > * > .position-row, .mit-griff > .position-row { --griff: 48px; }
+  .mit-griff > .positionen-hinzufuegen { margin-left: 48px; }
+  .position-row.head { display: none; }
+  .zellen-name { display: block; margin-bottom: 4px; font-size: 13px; line-height: 16px; color: var(--muted); }
+  /* Der Abstand zum Feld kommt aus dem gap von .position-satz; ein eigener Rand setzte den Satz 4 px tiefer als den Betrag */
+  .position-satz > label { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin-bottom: 0; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--muted); }
+  /* Name 16 px und 4 px Abstand zum Feld */
+  .position-row { --name-h: 20px; }
 }
+/* Handy: je Feld eine Zeile, mit Namen wie zweizeilig; die Aktionen neben der Beschreibung, damit Betrag und Satz
+   die ganze Breite haben (10.000,00 € bleibt mit 16 px Schrift lesbar). Ohne feste Breiten passt die Zeile auch bei 320 px
+   und mit den 44 px der Touch-Knöpfe (WCAG 1.4.10) */
+@container (max-width: 460px) {
+  .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row, .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-columns: var(--griff, 0px) minmax(0, 3fr) minmax(0, 1fr) auto; grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff betrag satz satz"; column-gap: 8px; }
+  .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff kost kost kost" "griff betrag satz satz"; }
+  /* auch mit Kostenstelle: Deren Regel für 760 px ist spezifischer und ließe sonst 48 px stehen */
+  .mit-griff > * > .position-row, .mit-griff > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { --griff: 32px; }
+  .mit-griff > .positionen-hinzufuegen, .mit-kost.mit-griff > .positionen-hinzufuegen { margin-left: 40px; }
+  /* Ohne Griff ist dessen Spalte leer, der Abstand dahinter bliebe: Die Zeile rückt ihn nach links, so fluchten Feld und Knopf */
+  .positionen:not(.mit-griff) .position-row { margin-left: -8px; }
+  .position-row > *, .position-row > * + *, .mit-kost .position-row > * + * { margin-left: 0; }
+  .position-kost.leer { display: none; }
+}
+/* Am Handy mit Touch ist der Griff 44 px breit (--control-h); seine Spalte wächst mit, sonst ragt er ins Feld Kategorie */
+@media (pointer: coarse) {
+  @container (max-width: 460px) {
+    .mit-griff > * > .position-row, .mit-griff > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { --griff: 44px; }
+    .mit-griff > .positionen-hinzufuegen, .mit-kost.mit-griff > .positionen-hinzufuegen { margin-left: 52px; }
+  }
+}
+/* Sehr schmal (Handy mit 320 px): Betrag und Satz untereinander, sonst bliebe dem Betrag kaum Platz für 10.000,00 */
+@container (max-width: 300px) {
+  .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff betrag betrag betrag" "griff satz satz satz"; }
+  .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff kost kost kost" "griff betrag betrag betrag" "griff satz satz satz"; }
+}
+/* Belegdaten (#1975): Lieferant und Nummer, Belegdatum und Leistung, Fälligkeit und Bezahlung, darunter die Umsatzsteuer;
+   schmal (Beleg daneben, Handy) untereinander */
+.belegdaten-grid { container-type: inline-size; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.belegdaten-grid > * { grid-column: 1 / -1; min-width: 0; }
+@container (min-width: 520px) {
+  .belegdaten-grid > .bd-lieferant, .belegdaten-grid > .beleg-leistung, .belegdaten-grid > .beleg-bezahlung { grid-column: span 4; }
+  .belegdaten-grid > .bd-nummer, .belegdaten-grid > .bd-datum, .belegdaten-grid > .bd-faellig { grid-column: span 2; }
+  .belegdaten-grid > .bd-datum { grid-column: 1 / span 2; }
+  .belegdaten-grid > .bd-faellig { grid-column: 1 / span 2; }
+}
+/* „Details zur Voranmeldung“ unter der Umsatzsteuer: Abstand zum Feld und 24 px Zielfläche (WCAG 2.5.8) */
+.beleg-umsatzsteuer > details { margin-top: 8px; }
+.beleg-umsatzsteuer > details > summary { display: flex; align-items: center; min-height: 24px; cursor: pointer; }
+fieldset.beleg-leistung { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.beleg-leistung > legend { padding: 0; margin-bottom: 8px; }
+.beleg-leistung-felder { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.beleg-leistung-bis { font-size: 14px; color: var(--muted); }
+.positionen-basis { display: inline-flex; align-items: center; gap: 8px; }
+@media (pointer: fine) {
+  .positionen-basis .segmented .btn { min-height: 32px; padding-inline: 12px; font-size: 13px; }
+}
+/* Summen wie auf einer Rechnung, rechts; daneben, was auf dem Beleg steht */
+.beleg-summen { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.summen-tabelle { align-self: flex-end; width: min(100%, 420px); border-collapse: collapse; font-size: 14px; }
+.summen-tabelle th, .summen-tabelle td { padding: 4px 0 4px 12px; font-weight: 400; text-align: left; vertical-align: middle; }
+.summen-tabelle thead th { font-size: 12px; color: var(--muted); padding-bottom: 8px; }
+.summen-tabelle th[scope="row"] { padding-left: 0; color: var(--muted); }
+/* Gegen text-align: left der Zellen oben; die Ziffern setzt .num */
+.summen-tabelle .num { text-align: right; white-space: nowrap; }
+.summen-tabelle .summen-feld { width: 112px; }
+.summen-tabelle .summen-feld.ausgelesen { background-color: var(--ausgelesen-soft); border-style: dashed; border-color: var(--ausgelesen-line); }
+.summen-tabelle .summen-feld.ausgelesen[aria-invalid="true"] { border-style: solid; }
+.summen-legende { align-self: flex-end; width: min(100%, 420px); margin: 0; }
+.summen-legende .muster { display: inline-block; width: 16px; height: 12px; margin-right: 8px; vertical-align: -1px; border: 1px dashed var(--ausgelesen-line); border-radius: 3px; background: var(--ausgelesen-soft); }
+.summen-tabelle .summen-gesamt > * { border-top: 1px solid var(--line); padding-top: 12px; font-weight: 600; }
+.summen-gesamt th[scope="row"] { color: var(--ink); }
+.summen-ergebnis { align-self: flex-end; width: min(100%, 420px); }
+.summen-ergebnis > .banner { align-items: center; }
+.summen-ergebnis > .banner > .btn { margin-left: auto; flex: none; }
+.summen-ergebnis > .field-error { margin: 0; }
+.positionen-karte { margin: 0; }
+.positionen-karte > p { margin: 0; }
 .page-head .actions { align-items: center; }
 /* Kopf der Belegansicht: Titel links, rechts oben das Blättern, darunter die Aktionen. „Nächster“ steht so immer am
    rechten Rand, gleich wie lang der Lieferant heißt und ob die Vorschau angeheftet ist (#1975) */

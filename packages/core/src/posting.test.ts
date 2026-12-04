@@ -643,9 +643,9 @@ describe("Einfuhrumsatzsteuer (Bescheid des Zolls, Kz 62)", () => {
 });
 
 describe("kategorieMitKonto (#1438)", () => {
-  it("setzt die Nummer des Kontenrahmens vor die Bezeichnung", () => {
-    expect(kategorieMitKonto("SKR04", "telefon")).toBe("6805 · Telefon");
-    expect(kategorieMitKonto("SKR03", "telefon")).toBe("4920 · Telefon");
+  it("setzt die Nummer des Kontenrahmens in Klammern hinter die Bezeichnung", () => {
+    expect(kategorieMitKonto("SKR04", "telefon")).toBe("Telefon (6805)");
+    expect(kategorieMitKonto("SKR03", "telefon")).toBe("Telefon (4920)");
   });
 
   it("zeigt das Anlagegut ohne Nummer, denn gebucht wird auf das Anlagekonto der Art", () => {
@@ -659,7 +659,7 @@ describe("kategorieMitKonto (#1438)", () => {
 
   it("hat für jede Kategorie außer dem Anlagegut in beiden Kontenrahmen eine Nummer", () => {
     for (const kr of ["SKR03", "SKR04"] as const) {
-      for (const key of EXPENSE_CATEGORY_KEYS.filter((k) => k !== "anlage")) expect(kategorieMitKonto(kr, key)).toMatch(/^\d{4} · .+/);
+      for (const key of EXPENSE_CATEGORY_KEYS.filter((k) => k !== "anlage")) expect(kategorieMitKonto(kr, key)).toMatch(/^.+ \(\d{4}\)$/);
     }
   });
 });

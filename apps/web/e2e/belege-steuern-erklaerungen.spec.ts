@@ -30,6 +30,7 @@ import { eingabeNachAktion, fokusNachFehlschlag, gesperrtBisNeuGeladen, kurzNach
 import { TAX_TREATMENTS } from "@haben/core";
 import { pickOption } from "./pick-option.ts";
 import { pickTaxRate } from "./pick-tax-rate.ts";
+import { nettoEintragen, positionsKarte, steuerLautBeleg, umsatzsteuerWaehlen } from "./beleg-positionen.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -457,18 +458,22 @@ test("Beleg mit innergemeinschaftlichem Erwerb: 500 € netto, 95 € Erwerbsteu
   await weitereAngabenOeffnen(page);
   await page.getByLabel(/^USt-IdNr\. des Lieferanten/).fill("NL123456789B01");
   await waehleKategorie(page.getByLabel("Kategorie"), "wareneinkauf");
-  await page.getByLabel("Netto", { exact: true }).fill("500");
-  await page.getByLabel("Vorsteuer", { exact: true }).fill("0");
+  await nettoEintragen(page, "500");
+  await steuerLautBeleg(page, "19").fill("0");
   await expect(page.getByText(/bei Ware ein innergemeinschaftlicher Erwerb/)).toBeVisible();
-  await page.getByRole("combobox", { name: /^Wer schuldet die Umsatzsteuer/ }).selectOption("ig_erwerb");
-  const tax = page.getByLabel(/^Erwerbsteuer/);
-  await expect(tax).toHaveValue("95,00");
-  await expect(tax).toHaveAttribute("readonly", "");
-  await expect(page.getByText("Erwerbsteuer (automatisch)", { exact: true })).toBeVisible();
-  await page.getByLabel("Netto", { exact: true }).fill("600");
-  await expect(tax).toHaveValue("114,00");
+  await umsatzsteuerWaehlen(page, "ig_erwerb");
+  // Die Erwerbsteuer rechnet Haben aus dem Netto; es gibt kein Feld „laut Beleg“ dafür (#1975)
+  const tax = positionsKarte(page)
+    .locator(".summen-tabelle tr")
+    .filter({ hasText: /von dir geschuldet/ })
+    .locator("td")
+    .first();
+  await expect(tax).toHaveText(/^95,00\s€$/);
+  await expect(steuerLautBeleg(page, "19")).toHaveCount(0);
+  await nettoEintragen(page, "600");
+  await expect(tax).toHaveText(/^114,00\s€$/);
   await pickTaxRate(page.getByRole("combobox", { name: /^Satz/ }), "7");
-  await expect(tax).toHaveValue("42,00");
+  await expect(tax).toHaveText(/^42,00\s€$/);
   await page.getByText("Details zur Voranmeldung", { exact: true }).click();
   await expect(page.getByText(/Netto in Kz 89 \(19 %\) bzw\. Kz 93 \(7 %\), Vorsteuer in Kz 61/)).toBeVisible();
   await expect(page.getByText("Zu zahlen (netto)")).toBeVisible();

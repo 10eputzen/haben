@@ -217,11 +217,11 @@ export function aufladungPosting(angabe: KategorieAngabe, amount: Cents, kontenr
   return kategoriePosting(angabe, amount, kontenrahmen);
 }
 
-/** Wie `kategorieText`, nur für die Oberfläche: Ausgaben mit der Nummer des Kontos („6805 · Telefon“, #1438); der Buchungstext bleibt bei `kategorieText` */
+/** Wie `kategorieText`, nur für die Oberfläche: Ausgaben mit der Nummer des Kontos („Telefon (6805)“, #1438); der Buchungstext bleibt bei `kategorieText` */
 export function kategorieAnzeige(angabe: KategorieAngabe, kontenrahmen: Kontenrahmen): string {
   if (istEinnahme(angabe.kategorie)) return kategorieText(angabe);
   // Ein eigenes Konto steht nicht im Kontenplan: Nummer und Name kommen aus der aufgelösten Angabe (#270)
-  return angabe.ownAccount ? `${angabe.ownAccount.account} · ${angabe.ownAccount.name}` : kategorieMitKonto(kontenrahmen, angabe.kategorie);
+  return angabe.ownAccount ? `${angabe.ownAccount.name} (${angabe.ownAccount.account})` : kategorieMitKonto(kontenrahmen, angabe.kategorie);
 }
 
 /** Die Kategorien der Auswahl „Direkt buchen“ mit der Nummer des Kontos vor der Bezeichnung der Ausgaben (#1438); Einnahmen bleiben ohne */

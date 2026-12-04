@@ -272,9 +272,9 @@ describe("EÜR", () => {
 });
 
 describe("kategorieAnzeige (#1438)", () => {
-  it("setzt bei Ausgaben die Nummer des Kontos vor die Bezeichnung, je Kontenrahmen", () => {
-    expect(kategorieAnzeige({ kategorie: "telefon", steuersatz: 0 }, "SKR04")).toBe("6805 · Telefon");
-    expect(kategorieAnzeige({ kategorie: "telefon", steuersatz: 0 }, "SKR03")).toBe("4920 · Telefon");
+  it("setzt bei Ausgaben die Nummer des Kontos in Klammern hinter die Bezeichnung, je Kontenrahmen", () => {
+    expect(kategorieAnzeige({ kategorie: "telefon", steuersatz: 0 }, "SKR04")).toBe("Telefon (6805)");
+    expect(kategorieAnzeige({ kategorie: "telefon", steuersatz: 0 }, "SKR03")).toBe("Telefon (4920)");
   });
 
   it("lässt Einnahmen ohne Nummer, ihr Erlöskonto hängt am Steuersatz", () => {
@@ -288,9 +288,9 @@ describe("kategorieAnzeige (#1438)", () => {
 });
 
 describe("kategorienMitKonto (#1438)", () => {
-  it("setzt die Nummer vor die Ausgaben und lässt die Einnahmen, wie sie sind", () => {
+  it("setzt die Nummer hinter die Ausgaben und lässt die Einnahmen, wie sie sind", () => {
     const liste = kategorienMitKonto(direktKategorienFuer(), "SKR04");
-    expect(liste.find((k) => k.value === "telefon")?.label).toBe("6805 · Telefon");
+    expect(liste.find((k) => k.value === "telefon")?.label).toBe("Telefon (6805)");
     expect(liste.find((k) => k.value === "erloese")?.label).toBe("Erlöse");
     expect(liste.map((k) => k.value)).toEqual(direktKategorienFuer().map((k) => k.value));
   });
@@ -357,11 +357,11 @@ describe("eigenes Aufwandskonto (#270)", () => {
   });
 
   it("steht in Anzeige und Buchungsvorschlag mit Nummer und Namen, der Buchungstext bleibt die Kategorie", () => {
-    expect(kategorieAnzeige(mitKonto, "SKR03")).toBe("4985 · Werkstattbedarf");
+    expect(kategorieAnzeige(mitKonto, "SKR03")).toBe("Werkstattbedarf (4985)");
     expect(kategorieVorschlag(mitKonto, -35_70, "SKR03", 2026)).toEqual([{ konto: "4985", kontoName: "Werkstattbedarf", betrag: -35_70, steuer: "ohne" }]);
     expect(kategorieText(mitKonto)).toBe("Telefon");
     // Ohne eigenes Konto bleibt alles wie bisher
-    expect(kategorieAnzeige({ kategorie: "telefon", steuersatz: 0 }, "SKR03")).toBe("4920 · Telefon");
+    expect(kategorieAnzeige({ kategorie: "telefon", steuersatz: 0 }, "SKR03")).toBe("Telefon (4920)");
     expect(kategorieVorschlag({ kategorie: "telefon", steuersatz: 0 }, -35_70, "SKR03", 2026)).toEqual([
       { konto: "4920", kontoName: "Telefon", betrag: -35_70, steuer: "ohne" },
     ]);

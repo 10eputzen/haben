@@ -393,7 +393,7 @@ describe.skipIf(!testDatabaseUrl)("Direkt buchen mit Kategorie und Steuersatz (P
     expect(await salden()).toEqual({ "1200": -35_70, "4985": 35_70 });
     const [allocation] = await sql`select id, own_account_id, category, tax_rate from allocations`;
     expect(allocation).toMatchObject({ own_account_id: konto!.id, category: "telefon", tax_rate: 0 });
-    expect((await bank.transactionDetail(transactionId))?.allocations[0]?.kategorieLabel).toBe("4985 · Werkstattbedarf");
+    expect((await bank.transactionDetail(transactionId))?.allocations[0]?.kategorieLabel).toBe("Werkstattbedarf (4985)");
 
     await bank.reverseAllocation(actor, allocation!.id, "2026-05-31");
     const [reversal] = await sql`select own_account_id, amount from allocations where reverses_id = ${allocation!.id}`;

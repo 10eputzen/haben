@@ -107,6 +107,9 @@ async function prepareToken(page: Page) {
 
 test("Beleg: gehaltene Anbieter-Autorisierung schreibt nichts, Freigabe wiederholt genau einmal ohne Interaktion", async ({ page, browser }) => {
   const marker = `SSO-BELEG-${identities}`;
+  // Ein neuer Beleg ist kaum höher als das Fenster, und der Klick auf den angehefteten Knopf scrollt ein Stück zurück:
+  // Bei 720 px stünde die Seite danach schon ganz oben, und der Test könnte nicht sehen, ob sie ihre Stelle hält
+  await page.setViewportSize({ width: 1280, height: 480 });
   await page.goto("/belege", { waitUntil: "networkidle" });
   await page
     .locator("input[type=file][multiple]")

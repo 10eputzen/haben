@@ -15,6 +15,9 @@ import { taxOf, type BasisPoints, type Cents, type Prozent } from "./money.ts";
  * Privatanteil am Beleg weiter. privatanteilDerPositionen erkennt beide Rundungen.
  */
 
+/** Höchstzahl der Positionen eines Belegs (ohne Privatanteil-Unterzeilen, #1975) */
+export const MAX_BELEG_POSITIONEN = 50;
+
 /** Eine Position, soweit die Beträge sie brauchen; ohne Kategorie ist der Entwurf noch nicht zugeordnet */
 export interface Satzposition {
   category: ExpenseCategory | null;

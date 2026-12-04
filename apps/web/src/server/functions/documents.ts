@@ -1,6 +1,6 @@
 import { notFound } from "@tanstack/react-router";
-import { BELEGKATEGORIEN, kategorieMitKonto, type Kontenrahmen } from "@haben/core";
-import { loadInboxSettings } from "../modules/belege/index.ts";
+import { BELEGKATEGORIEN, kategorieMitKonto, type Kontenrahmen, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
+import { lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
@@ -18,7 +18,6 @@ import {
   documentNavigation,
   dauerbelegName,
   extractedAt,
-  formularansicht,
   duplicateDocument,
   getDocument,
   supplierCategory,
@@ -99,10 +98,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
     const result = await getDocument(data);
     if (!result) throw notFound();
     const company = await loadCompany();
-    // Das Formular kennt noch Kategorie und Privatanteil am Beleg (#1975): die Positionen in dieser Form, sonst als Aufteilung
-    const ansicht = formularansicht(result.document, result.positionen, (category) => (category ? company.privateShares[category] : undefined));
     // Rohdaten der Auslesung bleiben auf dem Server
-    const { extraction, ...document } = ansicht.document;
+    const { extraction, ...document } = result.document;
     const [asset] = await db.select({ id: schema.assets.id }).from(schema.assets).where(eq(schema.assets.documentId, data));
     const { cancellation, reentryId } = await documentCancellation(data);
     return {
@@ -113,6 +110,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       privatanteilAmBeleg: result.document.privateShare !== 0,
       // Nur der Zeitpunkt der Auslesung, für den Hinweis neben den Belegdaten
       extractedAt: extractedAt(extraction),
+      // Was die Auslesung als Gesamt und Steuer je Satz gelesen hat: Das Formular markiert diese Werte (#1975)
+      lautBeleg: lautBelegGelesen(extraction),
       cancellation,
       reentryId,
       // Buchung des Belegs, Freigabe der Vorsteuer (#693) und Storno im Journal (#1855)
@@ -141,7 +140,9 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       ohneVorsteuerabzug: company.ohneVorsteuerabzug,
       tageskurs: company.tageskurs,
       amounts: result.amounts,
-      splits: ansicht.splits,
+      // Positionen des Belegs (#1975), `parentId` als Platz (ab 1) der Ausgangsposition; bei festgeschriebenem Altbestand
+      // eine je Satz mit Kategorie und Konto des Belegs (positionenJeBeleg), sein Privatanteil steht dann am Beleg
+      positionen: result.positionen,
       // Je Hinweis das Feld, an dem er liegt: Die Seite klappt „Weitere Angaben“ dafür auf
       issues: result.document.lockedAt ? [] : pageBookingIssues(result.document, result.amounts, today(), result.positionen, company),
       // Andere Belege desselben Lieferanten mit derselben Rechnungsnummer: Hinweis auf eine mögliche Dublette (#1314)
@@ -151,6 +152,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       paymentHint: result.document.lockedAt ? null : await supplierPayment(result.document),
       aiAvailable: await extractionAvailable(),
       categories: categoryOptions(company.kontenrahmen),
+      // Eine ganz private Position (#1975): nur im Einzelunternehmen, nur an einer Position, nicht als Kategorie des Belegs
+      entnahme: privatZulaessig(company.rechtsform) ? { value: PRIVATENTNAHME, label: kategorieMitKonto(company.kontenrahmen, PRIVATENTNAHME) } : null,
       // Eigene Sachkonten (#270) zur Wahl bei der Kategorie und je Zeile der Aufteilung
       ownAccounts: (await ownAccountsOverview()).accounts,
       kostenstellen: await listCostCenters(),

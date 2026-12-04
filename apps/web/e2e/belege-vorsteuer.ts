@@ -3,8 +3,11 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { currentDay } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
-import { bestaetigen, belegLoeschen } from "./einrichtung.ts";
+import { bestaetigen, belegLoeschen, weitereAngabenOeffnen } from "./einrichtung.ts";
 import { pickTaxRate } from "./pick-tax-rate.ts";
+import { nettoEintragen, positionHinzufuegen, positionsKarte } from "./beleg-positionen.ts";
+
+const summen = (page: Page) => positionsKarte(page).locator(".summen-tabelle");
 
 /** In einem seriellen Abschnitt von belege-steuern registriert; die globale Firmenvorgabe bleibt dadurch isoliert. */
 export function vorsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
@@ -21,20 +24,15 @@ export function vorsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
       await share.fill("50");
       await expect(preview).toContainText("Abziehbare Vorsteuer 9,50");
       await expect(preview).toContainText("Aufwand 109,50");
-      await expect(page.getByLabel("Vorsteuer", { exact: true })).toHaveValue("19,00");
-      // Eine Betragszeile braucht der Beleg: „Entfernen“ fehlt an ihr und erscheint mit der zweiten (#2199)
-      const zeileEntfernen = page.getByRole("button", { name: /^Zeile \d+ entfernen$/ });
-      await expect(zeileEntfernen).toHaveCount(0);
-      await page.getByRole("button", { name: "+ Steuersatz", exact: true }).click();
-      await expect(zeileEntfernen).toHaveCount(2);
-      // Mit 19 %, 7 % und 0 % hat jeder Satz eine Zeile: „+ Steuersatz“ fehlt und erscheint nach dem Entfernen wieder (#2233)
-      const steuersatz = page.getByRole("button", { name: "+ Steuersatz", exact: true });
-      await steuersatz.click();
-      await expect(page.getByLabel("Satz", { exact: true }).nth(2)).toHaveValue("0\u00a0%");
-      await expect(steuersatz).toHaveCount(0);
-      await page.getByRole("button", { name: "Zeile 3 entfernen" }).click();
-      await expect(steuersatz).toBeVisible();
-      await page.getByLabel("Netto", { exact: true }).nth(1).fill("100,00");
+      await expect(summen(page)).toContainText("19,00");
+      // Eine Position braucht der Beleg: „Entfernen“ fehlt an ihr und erscheint mit der zweiten (#2199)
+      const positionEntfernen = positionsKarte(page).getByRole("button", { name: /^Position \d+ entfernen$/ });
+      await expect(positionEntfernen).toHaveCount(0);
+      await positionHinzufuegen(page);
+      await expect(positionEntfernen).toHaveCount(2);
+      // Die zweite Position zu 7 %: daraus wird der zweite Satz des Belegs
+      await pickTaxRate(positionsKarte(page).getByRole("combobox", { name: "Satz Position 2", exact: true }), "7");
+      await nettoEintragen(page, "100,00", 2);
       await page.getByText("Abweichend je Steuersatz", { exact: true }).click();
       const rateShare = page.getByLabel("Vorsteueranteil bei 7 % in %", { exact: true });
       await rateShare.fill("12,34");
@@ -78,7 +76,6 @@ export function vorsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
       await expect(preview).toContainText("Abziehbare Vorsteuer 0,86");
       await expect(preview).toContainText("Aufwand 225,14");
       await share.fill("50");
-      await page.getByLabel("Nach dem Buchen zum nächsten offenen Beleg").uncheck();
       await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
       await bestaetigen(page, "Buchen");
       await expect(page.getByText(/Gebucht .*festgeschrieben/)).toBeVisible();
@@ -89,7 +86,7 @@ export function vorsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
       await page.reload();
       await page.waitForLoadState("networkidle");
       await expect(preview).toContainText("Abziehbare Vorsteuer 10,36");
-      await expect(page.getByLabel("Vorsteuer", { exact: true }).first()).toHaveValue("19,00");
+      await expect(summen(page)).toContainText("19,00");
     } finally {
       await firmenvorgabe(sql, company!.ohne_vorsteuerabzug);
       await sql.end();
@@ -97,28 +94,6 @@ export function vorsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
   });
   steuerspaltePruefen(getPage);
   einfuhrumsatzsteuerPruefen(getPage, durchlauf);
-  privatanteilVorschauPruefen(getPage);
-}
-
-function privatanteilVorschauPruefen(getPage: () => Page) {
-  test("Privatanteil: ein ungültiger Anteil zeigt keine scheinbar gültige Vorsteuervorschau (#1221)", async ({ browser }) => {
-    const page = getPage();
-    const route = await belegAnlegen(page, browser);
-    try {
-      const preview = page.getByRole("status", { name: "Vorsteuervorschau" });
-      const privat = page.getByLabel("Privatanteil in %", { exact: true });
-      await expect(preview).toContainText("Abziehbare Vorsteuer 19,00");
-      await privat.fill("20");
-      await expect(preview).toContainText("Abziehbare Vorsteuer 15,20");
-      await expect(preview).toContainText("(nach Privatanteil)");
-      // Mehr als 100 % ist kein Privatanteil: Die Vorschau rechnet nicht still mit 0 %, sondern wartet auf eine gültige Eingabe
-      await privat.fill("150");
-      await expect(preview).toHaveText("Vorschau nach gültiger Eingabe der Beträge und Anteile.");
-    } finally {
-      await belegLoeschen(page);
-      await page.waitForURL((url) => url.pathname !== route && /^\/belege(?:\/[0-9a-f-]{36})?$/.test(url.pathname));
-    }
-  });
 }
 
 function einfuhrumsatzsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
@@ -127,8 +102,8 @@ function einfuhrumsatzsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
     const route = await belegAnlegen(page, browser);
     try {
       await waehleKategorie(page.getByLabel("Kategorie"), "einfuhrumsatzsteuer");
-      await pickTaxRate(page.getByLabel("Satz", { exact: true }), "0");
-      await page.getByLabel("Netto", { exact: true }).fill("380,00");
+      await pickTaxRate(positionsKarte(page).getByRole("combobox", { name: "Satz Position 1", exact: true }), "0");
+      await nettoEintragen(page, "380,00");
       const share = page.getByLabel("Abziehbare Vorsteuer in %", { exact: true });
       const preview = page.getByRole("status", { name: "Vorsteuervorschau" });
       await share.fill("100");
@@ -138,7 +113,7 @@ function einfuhrumsatzsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
       await expect(preview).toContainText("vollständigem Vorsteuerabzug");
       await expect(preview.locator(".amount")).toHaveCount(0);
       await share.fill("100");
-      await page.getByLabel("Netto", { exact: true }).fill("-380,00");
+      await nettoEintragen(page, "-380,00");
       await expect(preview).toContainText("Abziehbare Vorsteuer -380,00");
       await expect(preview).toContainText("Aufwand 0,00");
     } finally {
@@ -183,28 +158,23 @@ async function belegAnlegen(page: Page, browser: Browser): Promise<string> {
   await page.getByLabel("Rechnungsnummer").fill("TEST-433");
   await page.getByLabel("Belegdatum").fill(currentDay());
   await waehleKategorie(page.getByLabel("Kategorie"), "software");
-  await page.getByLabel("Netto", { exact: true }).fill("100,00");
+  await nettoEintragen(page, "100,00");
+  // Vorsteueranteil und Vorschau stehen unter „Weitere Angaben“ (#1975)
+  await weitereAngabenOeffnen(page);
   return new URL(page.url()).pathname;
 }
 
 function steuerspaltePruefen(getPage: () => Page) {
-  test("Ohne Vorsteuerabzug heißt die Steuerspalte „Umsatzsteuer“, auch in der Aufteilung (#978)", async ({ browser }) => {
+  test("Ohne Vorsteuerabzug legt die Summe keinen Vorsteuerabzug nahe (#978)", async ({ browser }) => {
     const page = getPage();
     const route = await belegAnlegen(page, browser);
     try {
       const share = page.getByLabel("Abziehbare Vorsteuer in %", { exact: true });
-      const split = page.locator("#aufteilung");
-      await expect(page.getByLabel("Vorsteuer", { exact: true })).toHaveValue("19,00");
-      // 0 % abziehbar: Die Steuer auf dem Beleg wird Aufwand, die Spalte darf keinen Vorsteuerabzug nahelegen
+      // Die Summen nennen die Steuer „USt“, wie sie auf dem Beleg steht, gleich ob und wie viel davon abziehbar ist
       await share.fill("0");
-      await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveValue("19,00");
-      await expect(page.getByLabel("Vorsteuer", { exact: true })).toHaveCount(0);
-      await page.getByRole("button", { name: "Auf mehrere Kategorien aufteilen" }).click();
-      await expect(split).toContainText("Die Umsatzsteuer verteilt Haben anteilig");
-      // Ein Teilabzug bleibt Vorsteuer
-      await share.fill("50");
-      await expect(page.getByLabel("Vorsteuer", { exact: true })).toHaveValue("19,00");
-      await expect(split).toContainText("Die Vorsteuer verteilt Haben anteilig");
+      await expect(summen(page)).toContainText(/USt 19\s%/);
+      await expect(summen(page)).not.toContainText("Vorsteuer");
+      await expect(page.getByRole("status", { name: "Vorsteuervorschau" })).toContainText("Abziehbare Vorsteuer 0,00");
     } finally {
       await belegLoeschen(page);
       await page.waitForURL((url) => url.pathname !== route && /^\/belege(?:\/[0-9a-f-]{36})?$/.test(url.pathname));

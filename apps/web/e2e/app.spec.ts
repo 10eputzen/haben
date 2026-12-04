@@ -24,6 +24,7 @@ import {
   lieferantWaehlen,
 } from "./einrichtung.ts";
 import { receiptJpeg } from "./belegbild.ts";
+import { nettoEintragen } from "./beleg-positionen.ts";
 
 /**
  * Ein Durchlauf wie im echten Betrieb, in einer leeren Datenbank: Konto einrichten, Kunden anlegen,
@@ -648,7 +649,7 @@ test("Beleg hochladen und buchen", async ({ browser }) => {
   await page.getByLabel("Rechnungsnummer").fill("MF-0815");
   await page.getByLabel("Belegdatum").fill(day(-9));
   await waehleKategorie(page.getByLabel("Kategorie"), "telefon");
-  await page.getByLabel("Netto", { exact: true }).fill("38,57");
+  await nettoEintragen(page, "38,57");
   await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
   await faktenZeigen(page, "Betrag");
   await bestaetigen(page, "Buchen");

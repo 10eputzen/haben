@@ -1,14 +1,10 @@
 import { mehrereTeilleistungsmonate, normalizeUstId, ustIdAufbauProblem, ustIdProblem } from "@haben/core";
 import type { ReactNode } from "react";
-import { formatDate } from "../lib/format.ts";
 import type { BookingIssue } from "../server/modules/belege/index.ts";
 
 export interface WeitereAngabenWerte {
   currency: string;
   ustId: string;
-  dueDate: string;
-  serviceFrom: string;
-  serviceTo: string;
   note: string;
   /** Häkchen „Teilleistungen je Monat“ (#2182), nur wenn es gilt */
   teilleistungen?: boolean;
@@ -27,10 +23,13 @@ const WEITERE_ANGABEN_FELDER = [
   "currency",
   "exchangeRate",
   "exchangeRateDate",
+  "vorsteuerAnteil",
   "note",
 ] as const satisfies readonly NonNullable<BookingIssue["feld"]>[];
-type WeitereAngabenFeld = (typeof WEITERE_ANGABEN_FELDER)[number];
-export const inWeitereAngaben = (feld: string | undefined): feld is WeitereAngabenFeld => (WEITERE_ANGABEN_FELDER as readonly string[]).includes(feld ?? "");
+/** Der Vorsteueranteil des Belegs und je Satz, wie die Prüfung im Browser sie nennt (`documentFieldErrors`) */
+const VORSTEUER_FELD = /^vorsteuer(-\d+)?$/;
+export const inWeitereAngaben = (feld: string | undefined): boolean =>
+  (WEITERE_ANGABEN_FELDER as readonly string[]).includes(feld ?? "") || VORSTEUER_FELD.test(feld ?? "");
 
 /**
  * USt-IdNr. aus einem anderen EU-Land, wie der Server sie beim Erwerb annimmt (`ustIdProblem`, Aufbau je Mitgliedstaat);
@@ -56,19 +55,9 @@ export const teilleistungenWaehlbar = (reverseCharge: string | null, serviceFrom
 
 /** Was in „Weitere Angaben“ gesetzt ist, für die Überschrift des zugeklappten Bereichs: „EUR · fällig 30.11.2026“ */
 export function weitereAngabenKurz(werte: WeitereAngabenWerte): string {
-  const leistung =
-    werte.serviceFrom && werte.serviceTo
-      ? `Leistung ${formatDate(werte.serviceFrom)} bis ${formatDate(werte.serviceTo)}`
-      : werte.serviceFrom
-        ? `Leistung ab ${formatDate(werte.serviceFrom)}`
-        : werte.serviceTo
-          ? `Leistung bis ${formatDate(werte.serviceTo)}`
-          : "";
   return [
     werte.currency.trim().toUpperCase(),
     werte.ustId.trim() && `USt-IdNr. ${werte.ustId.trim()}`,
-    werte.dueDate && `fällig ${formatDate(werte.dueDate)}`,
-    leistung,
     werte.teilleistungen && "Teilleistungen je Monat",
     werte.note.trim() && "Notiz",
   ]

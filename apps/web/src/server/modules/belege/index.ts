@@ -57,7 +57,7 @@ export {
   type DocumentSplit,
 } from "./positionen.ts";
 export { auswertungsKontierung, splitLines } from "./splits.ts";
-export { formularansicht } from "./beleg-eingabe.ts";
+export { lautBelegGelesen } from "./laut-beleg.ts";
 export { belegZeilen } from "./belegbuchung.ts";
 export { supplierDocuments } from "./lieferant-belege.ts";
 export { pdfPageTexts } from "./pdf-seitentext.ts";

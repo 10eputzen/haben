@@ -48,6 +48,14 @@ export const splitInputSchema = z.object({
 export type SplitInput = z.output<typeof splitInputSchema>;
 
 /**
+ * Eine Position des Formulars mit Positionen (#1975): wie eine Zeile der Aufteilung, nur darf die Kategorie im Entwurf
+ * noch fehlen. Gebucht wird erst mit Kategorie in jeder Position (splitBookingIssues).
+ */
+export const positionInputSchema = splitInputSchema.extend({ category: splitInputSchema.shape.category.nullable() });
+
+export type PositionInput = z.output<typeof positionInputSchema>;
+
+/**
  * Zeilen als Kontierungszeilen für Buchung, EÜR und Prüfung. Mit `eigene` (ID → Nummer, loadOwnAccountNumbers) bucht eine
  * Zeile auf ihr eigenes Sachkonto (#270); ohne gilt das Konto der Kategorie.
  */

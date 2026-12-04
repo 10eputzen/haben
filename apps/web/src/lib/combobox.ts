@@ -4,6 +4,8 @@ export interface ComboboxOption {
   /** Zweite Zeile, etwa Nummer und Ort */
   meta?: string;
   selected?: boolean;
+  /** Eigene Klasse der Zeile, etwa eingerückt unter dem Eintrag, zu dem sie gehört */
+  className?: string;
 }
 
 /** Mehr Zeilen zeigt keine Trefferliste; wer mehr braucht, grenzt die Suche ein */
