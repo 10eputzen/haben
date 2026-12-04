@@ -59,6 +59,12 @@ Die Kürzel wirken nicht, solange der Fokus in einem Eingabefeld steht; nur `Str
 - **Weniger Bewegung:** Ist im System „Bewegung reduzieren“ eingestellt, verzichtet Haben auf Übergänge.
 - **Sprache:** Die Seiten sind als Deutsch ausgezeichnet (`lang="de"`), damit Vorlese- und Übersetzungsprogramme richtig betonen.
 
+## PDFs
+
+In Rechnungen, Angeboten, Mahnungen und den übrigen PDFs, die Haben selbst setzt, findet ein Screenreader den Titel als Überschrift, erkennt Tabellen und liest den Firmennamen als Alternativtext zum Logo. Briefpapier, Falzmarken und den großen Entwurfsstempel überspringt er. Bei Entwürfen von Rechnungen und Mahnungen nennt der Dokumenttitel den Entwurfsstatus. Bei einem [eigenen Layout](belegvorlagen.md) bestimmt die Vorlage die Dokumentstruktur und den Titel. Das Übermittlungsprotokoll von ELSTER erzeugt ERiC.
+
+Bei ZUGFeRD-Rechnungen mit Dokumenttitel fordert Haben dessen Anzeige als Fenstertitel an. Bei anderen PDFs hängt die Anzeige vom PDF-Programm ab.
+
 ## Wie das geprüft wird
 
 `apps/web/e2e/barrierefreiheit.spec.ts` läuft in der CI nach dem Durchlauf in `app.spec.ts`, also mit Kunden, Rechnungen, Belegen und Bankumsätzen in der Datenbank. Seiten, deren Daten die Abschnitte `rechnungen-*.spec.ts` und `belege-steuern-*.spec.ts` anlegen (Angebote, Kasse, Anlagen, Darlehen, Zusammenfassende Meldung …), prüfen diese Dateien am Ende selbst mit axe, am Desktop und am Handy; die ELSTER-Einstellungen mit Zertifikat dazu hell und dunkel. Ebenso prüft `gmbh.spec.ts` Abschluss, Jahreserklärung und Archiv der GmbH am Handy und scrollt dort die DATEV-Buchungen nur mit `Tab` und Pfeiltaste bis zur letzten Spalte. Die Seiten sind auf mehrere Tests verteilt, die parallel laufen:

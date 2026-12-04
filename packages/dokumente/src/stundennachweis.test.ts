@@ -4,8 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { texts } from "./i18n.ts";
+import { BEISPIEL_PNG } from "./layout-beispiele.ts";
 import { gmbhSeller, sampleBuyer, sampleSeller } from "./samples.ts";
 import { timesheetPdf, timesheetPdfData, type TimesheetDocument, type TimesheetEntry } from "./stundennachweis.ts";
+import { lesbar } from "./test-pdf.ts";
 
 const hasPoppler = spawnSync("pdftotext", ["-v"]).status === 0;
 
@@ -129,6 +131,11 @@ describe("Stundennachweis (#417)", () => {
     expect(nachweis?.filename).toBe("Stundennachweis-RE-2026-042.pdf");
     expect(Buffer.from(nachweis!.pdf.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
     expect(timesheetPdf(doc({ language: "en" }))?.filename).toBe("Timesheet-2026-042.pdf");
+  });
+
+  it("Titel als Überschrift H1, das Logo mit dem Firmennamen als Alternativtext (#2399)", async () => {
+    const nachweis = timesheetPdf(doc({ logo: { data: BEISPIEL_PNG, format: "png" } }));
+    expect(await lesbar(nachweis!.pdf)).toEqual({ h1: ["Stundennachweis"], bilder: [sampleSeller.name] });
   });
 
   it("ohne Einträge gibt es keinen Nachweis", () => {

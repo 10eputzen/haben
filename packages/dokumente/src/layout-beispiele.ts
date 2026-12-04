@@ -1,5 +1,5 @@
 import { DEFAULT_OPTIONS, dunningAmounts, type LetterheadOptions, orderRateAmounts, planSchedule } from "@haben/core";
-import { dunningPdfData } from "./dunning.ts";
+import { dunningDraftPdfData, dunningPdfData } from "./dunning.ts";
 import { TEXTS } from "./i18n.ts";
 import { confirmationPdfData, deliveryNotePdfData } from "./order.ts";
 import { asDraft, pdfData, templateInputs } from "./pdf.ts";
@@ -165,6 +165,6 @@ export function layoutBeispiele(): LayoutBeispiel[] {
     beleg("Auftragsbestätigung", confirmationPdfData(angebot, "2026-10-05"), kopf),
     beleg("Lieferschein", deliveryNotePdfData(lieferschein), briefkopf()),
     { name: "Mahnung", art: "mahnung", data: templateInputs(dunningPdfData(mahnung), briefkopf()) },
-    { name: "Mahnung als Entwurf", art: "mahnung", data: templateInputs(asDraft(dunningPdfData(mahnung), TEXTS.de), briefkopf()) },
+    { name: "Mahnung als Entwurf", art: "mahnung", data: templateInputs(dunningDraftPdfData(mahnung), briefkopf()) },
   ];
 }

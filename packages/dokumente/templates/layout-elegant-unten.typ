@@ -20,7 +20,7 @@
 #bis-betreff()
 #info-ueberlauf(groesse: 8pt, label-farbe: accent)
 #grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
-  semibold(text(size: 12pt, d.title + if d.meta.len() > 0 { " " + d.meta.at(0).value })),
+  titel-h1(groesse: 12pt, semibold(d.title + if d.meta.len() > 0 { " " + d.meta.at(0).value })),
   if d.meta.len() > 1 { d.meta.at(1).value })
 #if d.reference != none { text(fill: muted, d.reference) }
 #v(8mm)

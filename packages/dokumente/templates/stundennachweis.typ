@@ -4,6 +4,7 @@
 
 #let d = json(bytes(sys.inputs.data))
 #import "footer-format.typ": footer-wrap, footer-layout-col, umbrechbar
+#import "barrierefreiheit.typ": logo-bild, titel-h1
 // Pflichtangaben einer GmbH oder UG (§ 35a GmbHG) unter den Spalten des Fußes, mit look.legalPosition „spalte“ als eigene
 // Spalte daneben; ohne sie bleibt der Fuß wie bisher
 #let legal = d.at("legal", default: none)
@@ -91,15 +92,12 @@
 // Logo wie im Briefkopf-Profil: Seite und Größe
 #let logo = d.at("logo", default: none)
 #if logo != none {
-  place(top + if look.logoLeft { left } else { right }, context {
-    let hoch = image(logo, height: look.logoHeight * 1mm)
-    if measure(hoch).width > look.logoWidth * 1mm { image(logo, width: look.logoWidth * 1mm) } else { hoch }
-  })
+  place(top + if look.logoLeft { left } else { right }, logo-bild(logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
 }
 
 // Der Titel beginnt unter dem Logo, auch wenn es links steht
 #v(if logo == none { 18mm } else { calc.max(18, look.logoHeight + 6) * 1mm })
-#semibold(text(size: 16pt, d.title))
+#titel-h1(groesse: 16pt, semibold(d.title))
 #v(2mm)
 #grid(
   columns: (auto, 1fr),

@@ -11,7 +11,7 @@ import {
   MAX_DUNNING_FEE,
   inCents,
 } from "@haben/core";
-import { asDraft, buildDunningDraftPdf, buildDunningPdf, type DraftPdf, type DunningDocument, dunningPdfData, dunningSheetText, texts } from "@haben/dokumente";
+import { buildDunningDraftPdf, buildDunningPdf, type DraftPdf, type DunningDocument, dunningDraftPdfData, dunningSheetText } from "@haben/dokumente";
 import { desc, eq, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -265,7 +265,7 @@ export async function dunningPreview(input: z.output<typeof dunningPreviewSchema
   const letterhead = withDesign(checked.letterhead, design);
   const doc = await dunningDocument(db, form, today, { ...checked, letterhead }, false);
   // Statt des GiroCodes ein Platzhalter, damit niemand eine Vorschau bezahlt; Mahnungen sind deutsch
-  const { draft: _noMark, ...sheet } = asDraft(dunningPdfData(doc), texts("de", "EUR"));
+  const { draft: _noMark, ...sheet } = dunningDraftPdfData(doc);
   return renderPreview("mahnung", "mahnung.typ", sheet, letterhead, () => dunningSheetText(sheet), design.layoutOptions);
 }
 

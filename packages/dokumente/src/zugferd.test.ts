@@ -24,6 +24,13 @@ describe("ZUGFeRD-PDF", () => {
     expect(Buffer.from(a.pdf).equals(Buffer.from(b.pdf))).toBe(true);
   });
 
+  it("fordert den Dokumenttitel im Fenster des PDF-Viewers an", async () => {
+    const { pdf } = await buildEInvoice(sampleDocument());
+    const doc = await load(pdf);
+    expect(doc.getTitle()).toBe("Rechnung 2026-034");
+    expect(doc.catalog.getViewerPreferences()?.getDisplayDocTitle()).toBe(true);
+  });
+
   it("hängt factur-x.xml als Alternative an und führt es im Katalog unter /AF", async () => {
     const { xml, pdf } = await buildEInvoice(sampleDocument());
     const doc = await load(pdf);
