@@ -69,8 +69,8 @@ export function ContactForm({
   /** IBAN vom Beleg (#329): nur ein Vorschlag, ins Feld erst auf ausdrücklichen Klick */
   ibanSuggestion?: IbanSuggestion | null;
   /**
-   * Gerade gespeichert: Die Seite baut das Formular mit der neuen Version neu auf (key), sein Zustand ginge dabei verloren.
-   * Deshalb merkt sich die Seite das Speichern (onUpdated) und gibt es hier zurück, damit die Meldung stehen bleibt.
+   * Gerade gespeichert: Die Seite baut das Formular nach dem Neuladen mit dem neuen Stand neu auf (key), sein Zustand ginge dabei
+   * verloren. Deshalb merkt sich die Seite das Speichern (onUpdated, nach dem Neuladen) und gibt es hier zurück, damit die Meldung stehen bleibt.
    */
   saved?: boolean;
   onUpdated?: () => void;
@@ -218,8 +218,8 @@ function useKontaktSpeichern({
         if (onSaved) {
           onSaved({ ...eingaben, id: result.id });
         } else if (contact) {
-          onUpdated?.();
           await router.invalidate({ sync: true });
+          onUpdated?.();
         } else {
           await navigate({ to: "/kontakte/$id", params: { id: result.id }, search: evatrPruefbar(eingaben.ustId) ? { bestaetigen: true } : {} });
         }

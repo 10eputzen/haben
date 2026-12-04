@@ -47,6 +47,7 @@ import {
   dataForVersion,
   ansprechpartnerSnapshot,
   contactPersonProblem,
+  deliveryAddressSchema,
   getContact,
   layoutRenderer,
   loadCompany,
@@ -57,7 +58,7 @@ import {
 import { deductedRefs } from "./advance-deductions.ts";
 import { buyerFrom, draftSeller, lineLayoutOf } from "./invoice-document.ts";
 import { directDebitFor } from "./lastschrift.ts";
-import { deliveryAddressSchema, documentDeliveryAddress } from "./delivery-address.ts";
+import { documentDeliveryAddress } from "./delivery-address.ts";
 import { documentReferences, referenceColumns, referenceFieldsSchema } from "./order-references.ts";
 import { quoteCalculation } from "./quotes.ts";
 import { outgoingTaxColumns, outgoingTaxDetailsSchema } from "./tax-details.ts";

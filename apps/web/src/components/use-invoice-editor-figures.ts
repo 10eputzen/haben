@@ -5,6 +5,7 @@ import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { einzigerAnsprechpartner } from "../lib/invoice.ts";
 import type { ContactChoice } from "./ContactCombobox.tsx";
 import type { SavedContact } from "./ContactForm.tsx";
+import { deliveryVorgabe } from "./DeliveryAddressFields.tsx";
 import { toSkontoRows } from "./SkontoFields.tsx";
 import { editorFieldErrors, editorLines, editorNumber, editorPayment } from "./invoice-editor-figures.ts";
 import type { InvoiceEditorState } from "./use-invoice-editor-state.ts";
@@ -54,12 +55,13 @@ export type InvoiceEditorFigures = InvoiceEditorState & ReturnType<typeof useInv
 
 /** Auswahl, die weitere Felder mitsetzt: Steuer, Kunde, Art, Angebot und abgezogene Abschläge */
 function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift: boolean, { term, termValid }: { term: number; termValid: boolean }) {
-  const { abschlaege, bankverbindungen, companySkonto, contactId, contactPersons, contacts, deducts, kind, mandates, quoteId, quotes, touch } = state;
+  const { abschlaege, bankverbindungen, companySkonto, contactId, contactPersons, contacts, deducts, delivery, kind, mandates, quoteId, quotes, touch } = state;
   const {
     setBankverbindungId,
     setContactId,
     setContactPersonId,
     setDeducts,
+    setDelivery,
     setFormat,
     setLanguage,
     setLines,
@@ -89,6 +91,11 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
     if (value !== contactId) {
       const vorgabe = contacts.find((c) => c.id === value)?.bankverbindungId;
       setBankverbindungId(bankverbindungen.some((b) => b.id === vorgabe) ? vorgabe! : "");
+    }
+    // Lieferanschrift (#913): die Vorgabe des neuen Kunden; ohne Vorgabe fällt nur eine gespeicherte des bisherigen weg
+    if (value !== contactId) {
+      const vorgabe = deliveryVorgabe(contacts.find((c) => c.id === value)?.lieferanschriften);
+      if (vorgabe.art === "gespeichert" || delivery.art === "gespeichert") setDelivery(vorgabe);
     }
     if (chosen?.defaultFormat) setFormat(chosen.defaultFormat);
     else if (chosen?.leitwegId) setFormat("xrechnung-cii");

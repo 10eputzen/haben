@@ -30,7 +30,7 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
   /** Rechnung oder Angebot, an dem Kunde und Steuer noch frei wählbar sind */
   const editable = kind === "rechnung" || quote;
 
-  const kopf = useKopfFelder(initial);
+  const kopf = useKopfFelder(initial, props.contacts);
   const steuer = useSteuerFelder(initial);
   const zahlung = useZahlungFelder(initial);
   const { setLines } = zahlung;
@@ -189,7 +189,7 @@ function editorProps({
 }
 
 /** Kunde, Daten, Format, Texte und Bezüge; dazu die Dialoge „Neuer Kunde“ und „Neuer Artikel“ */
-function useKopfFelder(initial: InvoiceEditorProps["initial"]) {
+function useKopfFelder(initial: InvoiceEditorProps["initial"], contacts: InvoiceEditorProps["contacts"]) {
   const [contactId, setContactId] = useState(initial.contactId ?? "");
   const [contactPersonId, setContactPersonId] = useState(initial.contactPersonId ?? "");
   /** Zahlungskonto (#1887); leer = Standard aus den Firmendaten */
@@ -206,7 +206,8 @@ function useKopfFelder(initial: InvoiceEditorProps["initial"]) {
   const [format, setFormat] = useState(initial.format);
   const [intro, setIntro] = useState(initial.intro ?? "");
   const [references, setReferences] = useState(() => orderReferenceValues(initial));
-  const [delivery, setDelivery] = useState(() => deliveryValues(initial.deliveryAddress));
+  // Gleicht die Kopie am Beleg einer gespeicherten des Kunden, steht „Gespeicherte“ (#913)
+  const [delivery, setDelivery] = useState(() => deliveryValues(initial.deliveryAddress, contacts.find((c) => c.id === initial.contactId)?.lieferanschriften));
   const [note, setNote] = useState(initial.note);
   const [propertyRetention, setPropertyRetention] = useState(initial.propertyRetention ?? false);
   return {

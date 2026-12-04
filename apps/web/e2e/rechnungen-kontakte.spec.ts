@@ -1438,6 +1438,113 @@ test("CSV-Import: Bei gleichem Namen wählt die Vorschau zuordnen, neu anlegen o
   await expect(page.getByRole("region", { name: "Kontaktliste" }).getByText("Weinhaus Ahr GmbH")).toHaveCount(2);
 });
 
+test("Lieferanschriften am Kontakt: anlegen mit Vorgabe, im Entwurf wählen, als Kopie gespeichert, am Handy ändern und löschen (#913)", async () => {
+  await go("/kontakte");
+  const kontakt = (await page.getByRole("link", { name: "Rheinpixel GmbH" }).first().getAttribute("href"))!;
+  await go(kontakt);
+  const karte = page.getByRole("region", { name: "Lieferanschriften" });
+  await expect(karte).toContainText("Noch keine Lieferanschrift.");
+
+  // Ungespeicherte Eingaben im Kontaktformular bleiben stehen, wenn die Karte daneben speichert
+  const telefon = page.getByLabel("Telefon", { exact: true });
+  await telefon.fill("+49 221 987654");
+  // Abbrechen gibt den Fokus an den Knopf zurück, Öffnen setzt ihn ins erste Feld
+  const hinzufuegen = karte.getByRole("button", { name: "Lieferanschrift hinzufügen" });
+  await hinzufuegen.click();
+  await expect(karte.getByLabel("Empfänger")).toBeFocused();
+  await karte.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(hinzufuegen).toBeFocused();
+  // Ohne Angaben nennt das Formular die fehlenden Felder und setzt den Fokus auf das erste
+  await hinzufuegen.click();
+  await karte.getByRole("button", { name: "Lieferanschrift anlegen" }).click();
+  await expect(karte.getByLabel("Empfänger")).toBeFocused();
+  await expect(karte.getByText("Trag den Ort der Lieferanschrift ein.")).toBeVisible();
+  expect(await axeVerstoesse(page)).toEqual([]);
+  // Die erste ist gleich die Vorgabe
+  await expect(karte.getByLabel("Vorgabe für neue Belege")).toBeChecked();
+  await karte.getByLabel("Empfänger").fill("Rheinpixel GmbH, Lager Deutz");
+  await karte.getByLabel("Adresszusatz (optional)").fill("Tor 3");
+  await karte.getByLabel("Straße und Hausnummer").fill("Deutz-Mülheimer Str. 9");
+  await karte.getByLabel("PLZ").fill("51063");
+  await karte.getByLabel("Ort").fill("Köln");
+  await karte.getByRole("button", { name: "Lieferanschrift anlegen" }).click();
+  await expect(karte.getByText("Lieferanschrift „Rheinpixel GmbH, Lager Deutz“ angelegt.")).toBeVisible();
+  await expect(hinzufuegen).toBeFocused();
+  await expect(telefon).toHaveValue("+49 221 987654");
+  await telefon.fill("");
+  await hinzufuegen.click();
+  await expect(karte.getByLabel("Vorgabe für neue Belege")).not.toBeChecked();
+  await karte.getByLabel("Empfänger").fill("Baustelle Rheinauhafen");
+  await karte.getByLabel("Straße und Hausnummer").fill("Harry-Blum-Platz 2");
+  await karte.getByLabel("PLZ").fill("50678");
+  await karte.getByLabel("Ort").fill("Köln");
+  await karte.getByRole("button", { name: "Lieferanschrift anlegen" }).click();
+  await expect(karte.getByText("Lieferanschrift „Baustelle Rheinauhafen“ angelegt.")).toBeVisible();
+  await expect(karte.getByText("Vorgabe", { exact: true })).toHaveCount(1);
+
+  // Rechnung schreiben: die Vorgabe steht drin, die andere gespeicherte ist wählbar und geht in die Vorschau
+  await page.locator(".main > .page-head").getByRole("link", { name: "Rechnung schreiben" }).click();
+  await page.waitForURL(/\/rechnungen\/neu\?kunde=[0-9a-f-]{36}$/);
+  await expect(page.getByLabel("Gespeicherte Anschrift", { exact: true })).toBeChecked();
+  const auswahl = page.getByRole("combobox", { name: "Gespeicherte Lieferanschrift" });
+  await expect(auswahl).toHaveText(/Rheinpixel GmbH, Lager Deutz/);
+  // Kundenwechsel im Entwurf: ein Kunde ohne Lieferanschriften setzt zurück auf „Wie Rechnungsanschrift“, zurück kommt die Vorgabe
+  await kundeWaehlen(page, "Nordwerk Software GmbH · Hamburg");
+  await expect(page.getByLabel("Wie Rechnungsanschrift", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Gespeicherte Anschrift", { exact: true })).toHaveCount(0);
+  await kundeWaehlen(page, "Rheinpixel GmbH · Köln");
+  await expect(page.getByLabel("Gespeicherte Anschrift", { exact: true })).toBeChecked();
+  await expect(auswahl).toHaveText(/Rheinpixel GmbH, Lager Deutz/);
+  await auswahl.click();
+  await page.getByRole("option", { name: /Baustelle Rheinauhafen/ }).click();
+  await expect(page.getByText("Harry-Blum-Platz 2, 50678 Köln")).toBeVisible();
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await page.getByLabel("Beschreibung Position 1").fill("Montage vor Ort");
+  await page.getByLabel(/Einzelpreis Position 1/).fill("500");
+  await expect(page.getByLabel("Vorschau der Rechnung")).toContainText("Harry-Blum-Platz 2");
+  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
+  const entwurf = page.url();
+  await page.waitForLoadState("networkidle");
+  await expect(auswahl).toHaveText(/Baustelle Rheinauhafen/);
+
+  // Am Handy: die gespeicherte am Kontakt ändern; der Entwurf behält seine Kopie, jetzt als „Nur für diesen Beleg“
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 375, height: 812 });
+  // Am Handy ohne axe-Verstöße, dunkel; neu geladen wie kontrasteInThemes, ohne Übergang der Farben
+  await page.evaluate(() => localStorage.setItem("haben-modus", "dunkel"));
+  await go(kontakt);
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await page.evaluate(() => localStorage.removeItem("haben-modus"));
+  await go(kontakt);
+  const aendern = karte.getByRole("button", { name: "Baustelle Rheinauhafen ändern" });
+  await aendern.click();
+  const strasse = karte.getByLabel("Straße und Hausnummer");
+  await strasse.scrollIntoViewIfNeeded();
+  await expect(strasse).toBeInViewport();
+  await strasse.fill("Harry-Blum-Platz 4");
+  await karte.getByRole("button", { name: "Speichern" }).click();
+  await expect(karte.getByText("Lieferanschrift „Baustelle Rheinauhafen“ gespeichert.")).toBeVisible();
+  await expect(aendern).toBeFocused();
+  await go(entwurf);
+  await expect(page.getByLabel("Nur für diesen Beleg", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Straße und Hausnummer")).toHaveValue("Harry-Blum-Platz 2");
+  await page.getByRole("button", { name: "Entwurf löschen" }).click();
+  await bestaetigen(page, "Entwurf löschen");
+  await page.waitForURL(/\/rechnungen$/);
+
+  // Löschen fragt nach; danach steht wieder „Noch keine Lieferanschrift.“
+  await go(kontakt);
+  for (const name of ["Rheinpixel GmbH, Lager Deutz", "Baustelle Rheinauhafen"]) {
+    await karte.getByRole("button", { name: `${name} löschen` }).click();
+    await bestaetigen(page, "Löschen");
+    await expect(karte.getByText(`Lieferanschrift „${name}“ gelöscht.`)).toBeVisible();
+    await expect(hinzufuegen).toBeFocused();
+  }
+  await expect(karte).toContainText("Noch keine Lieferanschrift.");
+  await page.setViewportSize(desktop);
+});
+
 test("Seiten mit den Daten dieses Abschnitts ohne axe-Verstöße", async () => {
   await ohneAxeVerstoesse(page, ["/kontakte", "/rechnungen", "/anlagen", "/einstellungen?bereich=ki"]);
 });

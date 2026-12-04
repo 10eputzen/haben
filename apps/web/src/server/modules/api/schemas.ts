@@ -123,6 +123,19 @@ export const contactSchema = z
     hourlyRateCents: inCents(z.number().int()).nullable().describe("Stundensatz für Leistungseinträge in Cent; null: keiner hinterlegt"),
     defaultFormat: z.enum(["zugferd", "xrechnung-cii", "xrechnung-ubl"]).nullable(),
     language: z.enum(["de", "en"]),
+    lieferanschriften: z
+      .array(
+        z.object({
+          name: z.string(),
+          adresszusatz: z.string(),
+          strasse: z.string(),
+          plz: z.string(),
+          ort: z.string(),
+          land: z.string(),
+          vorgabe: z.boolean().describe("Vorgabe für neue Rechnungen und Angebote im Editor; höchstens eine"),
+        }),
+      )
+      .describe("Gespeicherte Lieferanschriften (#913); der Beleg speichert eine Kopie in deliveryAddress"),
     version: z.number().int().describe("Steigt mit jeder Änderung; alte Stände bleiben in Haben erhalten"),
     archived: z.boolean(),
     url: z.url().describe("Seite des Kontakts in Haben"),

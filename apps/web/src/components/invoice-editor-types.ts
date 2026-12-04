@@ -15,7 +15,7 @@ import type { useAction } from "../lib/use-action.ts";
 import type { EditorLine } from "../lib/editor-lines.ts";
 import type { KIND_TITLE } from "../lib/invoice.ts";
 import type { DraftInput } from "../server/modules/rechnungen/index.ts";
-import type { MandateOption } from "../server/modules/stammdaten/index.ts";
+import type { Lieferanschrift, MandateOption } from "../server/modules/stammdaten/index.ts";
 import type { ArticleOption } from "./ArticleCombobox.tsx";
 import type { BankverbindungOption } from "./BankverbindungField.tsx";
 import type { ContactPersonOption } from "./ContactPersonField.tsx";
@@ -40,6 +40,8 @@ export interface ContactOption {
   isCustomer: boolean;
   /** Für den Hinweis auf eine Dublette beim Anlegen im Dialog */
   ustId: string;
+  /** Gespeicherte Lieferanschriften (#913); die Vorgabe übernimmt der Entwurf beim Wählen des Kunden */
+  lieferanschriften?: Lieferanschrift[];
   /** Bankverbindung für Belege an diesen Kunden (#1887); null = Standard */
   bankverbindungId?: string | null;
   /** Zuletzt an einer Rechnung oder einem Angebot (ISO-Zeitpunkt), für „Zuletzt verwendet“; null = nie */

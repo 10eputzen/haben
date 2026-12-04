@@ -76,9 +76,10 @@ describe("previewInput", () => {
     expect(previewInput(editor({ paidPayment: { amount: 1 } }))).toMatchObject({ paidPayment: { amount: 1 } });
   });
 
-  it("nimmt die Lieferanschrift nur, wenn „Abweichend“ gewählt ist (#913)", () => {
+  it("nimmt die Lieferanschrift, wenn eine gespeicherte oder eine nur für diesen Beleg gewählt ist (#913)", () => {
     const lager = { name: "Lager Süd", adresszusatz: "", strasse: "Lagerweg 7", plz: "80331", ort: "München", land: "DE" };
-    expect(previewInput(editor({ delivery: { ...lager, abweichend: true } })).deliveryAddress).toEqual(lager);
-    expect(previewInput(editor({ delivery: { ...lager, abweichend: false } })).deliveryAddress).toBeNull();
+    expect(previewInput(editor({ delivery: { ...lager, art: "abweichend" } })).deliveryAddress).toEqual(lager);
+    expect(previewInput(editor({ delivery: { ...lager, art: "gespeichert" } })).deliveryAddress).toEqual(lager);
+    expect(previewInput(editor({ delivery: { ...lager, art: "kunde" } })).deliveryAddress).toBeNull();
   });
 });

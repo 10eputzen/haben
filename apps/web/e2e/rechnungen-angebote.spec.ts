@@ -46,7 +46,7 @@ test("Angebot festschreiben, annehmen und abrechnen", async () => {
   // Bestellnummer des Kunden (BT-13) als eigenes Feld; geht in die Rechnung aus dem Angebot über (#389)
   await page.getByLabel("Bestellnummer (optional)").fill("4500012345");
   // Abweichende Lieferanschrift (#913): steht in der Vorschau und geht in die Rechnung aus dem Angebot über
-  await page.getByLabel("Abweichend", { exact: true }).check();
+  await page.getByLabel("Nur für diesen Beleg", { exact: true }).check();
   await page.getByLabel("Empfänger", { exact: true }).fill("Nordwerk Software GmbH, Lager Süd");
   await page.getByLabel("Straße und Hausnummer").fill("Lagerweg 7");
   await page.getByLabel("PLZ", { exact: true }).fill("80331");
@@ -84,7 +84,7 @@ test("Angebot festschreiben, annehmen und abrechnen", async () => {
   // Bestellnummer aus dem Angebot, als eigene Auftragsnummer (BT-14) dessen Nummer
   await expect(page.getByLabel("Bestellnummer (optional)")).toHaveValue("4500012345");
   await expect(page.getByLabel("Eigene Auftragsnummer (optional)")).toHaveValue(/^AN-\d{4}-001$/);
-  await expect(page.getByLabel("Abweichend", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Nur für diesen Beleg", { exact: true })).toBeChecked();
   await expect(page.getByLabel("Empfänger", { exact: true })).toHaveValue("Nordwerk Software GmbH, Lager Süd");
   // Den Entwurf wieder verwerfen; das Angebot lässt sich danach erneut abrechnen
   await page.getByRole("button", { name: "Entwurf löschen" }).click();

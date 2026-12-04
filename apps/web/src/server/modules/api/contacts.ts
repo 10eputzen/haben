@@ -26,6 +26,7 @@ export function contactOut(contact: Contact, baseUrl: string): ContactOut {
     hourlyRateCents: contact.hourlyRateCents,
     defaultFormat: contact.defaultFormat,
     language: contact.language,
+    lieferanschriften: contact.lieferanschriften.map((address) => ({ adresszusatz: "", ...address })),
     version: contact.version,
     archived: contact.archivedAt !== null,
     url: `${baseUrl}/kontakte/${contact.id}`,

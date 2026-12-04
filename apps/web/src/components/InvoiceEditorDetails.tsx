@@ -64,7 +64,14 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
         </Field>
         <ServiceHint state={serviceHint} />
         <OrderReferenceFields value={references} onChange={touch(setReferences)} disabled={!editable} />
-        <DeliveryAddressFields value={delivery} onChange={touch(setDelivery)} customerLand={contact?.land} error={error} disabled={!editable} />
+        <DeliveryAddressFields
+          value={delivery}
+          onChange={touch(setDelivery)}
+          customerLand={contact?.land}
+          saved={contact?.lieferanschriften ?? []}
+          error={error}
+          disabled={!editable}
+        />
         <Field label="Sprache" hint="Texte im PDF und in der E-Mail; die E-Rechnung selbst bleibt maschinenlesbar wie gehabt." style={{ gridColumn: "1 / -1" }}>
           {(control) => (
             <select {...control} value={language} onChange={(e) => touch(setLanguage)(e.target.value as "de" | "en")} disabled={!editable}>

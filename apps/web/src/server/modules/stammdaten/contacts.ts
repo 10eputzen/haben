@@ -21,6 +21,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { isUniqueViolation } from "../../errors.ts";
 import { assertBankverbindungWaehlbar } from "./bankverbindungen.ts";
+import { lieferanschriftenSchema } from "./lieferanschriften.ts";
 import { contactSearchFilter } from "./contact-search.ts";
 import { takeCustomerNumber } from "./customer-numbers.ts";
 import { customerNumberLocked } from "./kundennummer-sperre.ts";
@@ -91,6 +92,8 @@ export const contactSchema = z.object({
     const problem = skonto ? skontoProblem(skonto, 120) : null;
     if (problem) ctx.addIssue({ code: "custom", message: problem });
   }),
+  /** Gespeicherte Lieferanschriften (#913), höchstens eine als Vorgabe; fehlt = unverändert */
+  lieferanschriften: z.optional(lieferanschriftenSchema),
   /** Sprache von Rechnungen und Angeboten */
   language: z.enum(["de", "en"]).default("de"),
   /** Rollen; mindestens eine (cleanRoles). Fehlt = Kunde wie bisher */

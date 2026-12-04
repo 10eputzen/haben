@@ -29,4 +29,6 @@ export const SETTINGS_EXPORT_FORMAT = "haben-einstellungen";
 // 14: Herkunft aus dem Umzug aus MOCO am Kontakt (mocoId). Eine ältere Datei hat keine; ihre Kontakte bekommen keine
 // (kontaktZusatzSchema in stammdaten/uebernahme.ts).
 // 15: eigene Schriften für eigene Layouts (#1376). Eine ältere Datei hat keine.
-export const SETTINGS_EXPORT_VERSION = 15;
+// 16: gespeicherte Lieferanschriften am Kontakt (#913). Eine ältere Datei hat keine; ihre Kontakte kommen ohne an
+// (contactSchema in stammdaten/contacts.ts, die Spalte hat die Vorgabe []).
+export const SETTINGS_EXPORT_VERSION = 16;

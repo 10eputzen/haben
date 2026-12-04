@@ -2906,6 +2906,13 @@
       "when": 1796302289744,
       "tag": "0414_gesellschafterbeschluss_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 415,
+      "version": "7",
+      "when": 1796326781997,
+      "tag": "0415_lieferanschriften_kontakt",
+      "breakpoints": true
     }
   ]
 }

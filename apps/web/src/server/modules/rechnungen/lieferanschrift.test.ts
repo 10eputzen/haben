@@ -125,6 +125,19 @@ describe.skipIf(!testDatabaseUrl)("Lieferanschrift an Rechnung und Angebot (Post
     expect((await invoices.getInvoice(final.id))!.invoice.deliveryAddress).toEqual(LAGER);
   });
 
+  it("behält eine gespeicherte Lieferanschrift des Kontakts als Kopie, auch wenn sie am Kontakt geändert oder gelöscht wird", async () => {
+    const { setLieferanschriften } = await import("../stammdaten/index.ts");
+    await setLieferanschriften(actor, contactId, [{ ...LAGER, vorgabe: true }]);
+    const [{ vorgabe: _vorgabe, ...kopie }] = (await contacts.getContact(contactId))!.contact.lieferanschriften as [typeof LAGER & { vorgabe: boolean }];
+    const entwurf = await invoices.createDraft(actor, invoiceDraft({ deliveryAddress: kopie }));
+    const final = await invoices.finalizeInvoice(actor, entwurf.id, kleinunternehmerStand);
+    await setLieferanschriften(actor, contactId, [{ ...LAGER, strasse: "Neuer Weg 1", vorgabe: true }]);
+    expect((await invoices.getInvoice(final.id))!.invoice.deliveryAddress).toEqual(LAGER);
+    await setLieferanschriften(actor, contactId, []);
+    expect((await invoices.getInvoice(final.id))!.invoice.deliveryAddress).toEqual(LAGER);
+    expect(final.xml).toContain("<cbc:StreetName>Lagerweg 7</cbc:StreetName>");
+  });
+
   it("übernimmt die Lieferanschrift in Storno, Rechnungskorrektur und in die Felder für die API", async () => {
     const created = await invoices.createDraft(actor, invoiceDraft({ deliveryAddress: LAGER }));
     const { invoice, lines } = (await invoices.getInvoice(created.id))!;
