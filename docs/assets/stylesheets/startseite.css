@@ -57,8 +57,9 @@
   box-shadow: 0 0 0 1px var(--md-default-fg-color--lightest), 0 1.2rem 3.2rem rgb(0 0 0 / 22%);
 }
 
+/* 16rem höchstens, aber nie breiter als die Spalte: 1rem sind im Theme 20 px, mit großer Schrift mehr */
 .md-typeset .showcase-phone img {
-  max-width: 16rem;
+  max-width: min(16rem, 100%);
   margin: 0 auto;
   border-radius: 1.4rem;
 }
@@ -96,7 +97,8 @@
 
 .showcase-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  /* min(): mit großer Schrift sind 14rem breiter als die Spalte am Handy */
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 1rem;
   margin: 1.5rem 0 3rem;
 }
@@ -170,7 +172,7 @@
   }
 
   .md-typeset .showcase-shot img.showcase-schmal {
-    max-width: 16rem;
+    max-width: min(16rem, 100%);
     margin: 0 auto;
     border-radius: 1.4rem;
   }
