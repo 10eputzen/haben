@@ -3,6 +3,7 @@
 import type { Discount } from "@haben/core";
 import { KORREKTUREN_AUS_GESAMTSTAND, korrekturMitZuschlag } from "./beispielrechnungen-korrektur.ts";
 import { LIEFERANSCHRIFTEN } from "./beispielrechnungen-lieferanschrift.ts";
+import { NULLPOSITIONEN } from "./beispielrechnungen-nullposition.ts";
 import { PAKETPREISE } from "./beispielrechnungen-paketpreis.ts";
 import {
   discountLines,
@@ -358,6 +359,7 @@ export const BEISPIELRECHNUNGEN: Record<string, InvoiceDocument> = {
     ),
   ),
   ...PAKETPREISE,
+  ...NULLPOSITIONEN,
 };
 
 /**

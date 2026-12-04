@@ -1,4 +1,4 @@
-import { formatRateMonth, lineAmount, outgoingTaxIssues, rateMonth } from "@haben/core";
+import { formatRateMonth, outgoingTaxIssues, rateMonth } from "@haben/core";
 import { validateForFormat, type Buyer } from "@haben/dokumente";
 import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
@@ -65,7 +65,6 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
     issues.push("Die Schlussleistung ist am Rechnungsdatum noch nicht erbracht");
   }
   if (lines.length === 0) issues.push("Keine Positionen");
-  if (lines.some((line) => lineAmount(line.quantity, line.unitPrice) === 0)) issues.push("Position ohne Betrag");
   if (invoice.correctsId) {
     const [original] = await q.select().from(schema.invoices).where(eq(schema.invoices.id, invoice.correctsId));
     const problem = original

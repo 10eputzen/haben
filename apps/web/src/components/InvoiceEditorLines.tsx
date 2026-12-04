@@ -1,6 +1,6 @@
 import { continuesQuoteBlock, discountedLineAmount, formatEuro, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, lineSubtotals } from "@haben/core";
 import type { ReactNode } from "react";
-import { articleTexts, type LineState, type PositionsFeld, positionsFehler, positionsSchluessel, sameText } from "../lib/editor-lines.ts";
+import { articleTexts, type LineState, nullPosition, type PositionsFeld, positionsFehler, positionsSchluessel, sameText } from "../lib/editor-lines.ts";
 import { unitOptions } from "../lib/units.ts";
 import { ArbeitskostenField, LineArbeitskosten } from "./ArbeitskostenField.tsx";
 import { ArticleCombobox, CatalogCombobox } from "./ArticleCombobox.tsx";
@@ -21,7 +21,7 @@ import {
   removeLine,
 } from "./AngebotsPositionen.tsx";
 import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
-import { PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
+import { NullHinweis, nullHinweisId, PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
 import { PositionsZeilen } from "./PositionsZeilen.tsx";
 import { PropertyRetentionField } from "./PropertyRetentionField.tsx";
 import { TextBlockField } from "./TextBlockField.tsx";
@@ -169,11 +169,18 @@ function SortierbarePositionen({ editor }: { editor: InvoiceEditorModel }) {
 /** Am Feld selbst, damit Screenreader ihn mit Einleitung und Hinweis vorlesen; die Liste steht unter den Positionen */
 const PLATZHALTER_HINWEIS = "Platzhalter wie {nummer}, {betrag} oder {iban} setzt Haben in der Vorschau und beim Festschreiben ein; Liste unten.";
 
-/** aria-Attribute einer Zelle der Position; rot schon vor der Meldung, sobald die Position verlassen wurde */
+/**
+ * aria-Attribute einer Zelle der Position; rot schon vor der Meldung, sobald die Position verlassen wurde. Mit `hinweis`
+ * verweist die Zelle zusätzlich auf den Hinweis zur Position zu 0,00 € (`NullHinweis`)
+ */
 function zellenFehler(editor: InvoiceEditorModel, line: LineState) {
   const fehler = positionsFehler(line);
   const meldung = (feld: PositionsFeld) => editor.error(positionsSchluessel(line.key, feld));
-  return { meldung, zelle: (feld: PositionsFeld) => zellenAttribute(meldung, line.key, feld, editor.showError(line.key) && fehler[feld] !== null) };
+  return {
+    meldung,
+    zelle: (feld: PositionsFeld, hinweis = false) =>
+      zellenAttribute(meldung, line.key, feld, editor.showError(line.key) && fehler[feld] !== null, hinweis ? nullHinweisId(line.key) : undefined),
+  };
 }
 
 function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; index: number; nummer: string; alone: boolean; griff: ReactNode }) {
@@ -222,7 +229,7 @@ function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; ind
           placeholder="0,00"
           onChange={(e) => updateLine(line.key, { unitPrice: e.target.value })}
           onBlur={() => markTouched(line.key)}
-          {...zelle("einzelpreis")}
+          {...zelle("einzelpreis", nullPosition(p))}
         />
       </LineCell>
       <LineCell label="Rabatt">
@@ -256,6 +263,7 @@ function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; ind
       </LineAmount>
       <LineActions editor={editor} line={line} index={index} nummer={nummer} p={p} />
       {line.hidePrice && <LineHiddenPrice quote={quote} alone={alone} />}
+      {nullPosition(p) && <NullHinweis lineKey={line.key} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
     </div>
   );

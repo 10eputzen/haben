@@ -1056,6 +1056,41 @@ test("Festschreiben direkt nach „Entwurf speichern“: erst nach dem Neuladen,
   await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
 });
 
+test("Position zu 0,00 €: bleibt nach dem Neuladen mit 0,00 stehen, mit Hinweis, und sperrt das Festschreiben nicht (#2430)", async () => {
+  await go("/rechnungen/neu");
+  await kundeWaehlen(page);
+  await page.getByLabel("Beschreibung Position 1").fill("Wartung Feuerlöscher");
+  await page.getByLabel("Menge Position 1").fill("1");
+  await page.getByLabel(/Einzelpreis Position 1/).fill("50,00");
+  await page.getByRole("button", { name: "Position hinzufügen" }).click();
+  await page.getByLabel("Beschreibung Position 2").fill("Anfahrt");
+  await page.getByLabel("Menge Position 2").fill("1");
+  const preis = page.getByLabel(/Einzelpreis Position 2/);
+  await preis.fill("0,00");
+  const hinweis = "Position zu 0,00 €: So steht sie auf dem Beleg. Fehlt der Preis, trag ihn ein.";
+  await expect(preis).toHaveAccessibleDescription(hinweis);
+  await expect(page.getByLabel(/Einzelpreis Position 1/)).not.toHaveAccessibleDescription(hinweis);
+  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
+
+  // Neu geladen steht der gespeicherte Preis da; bisher war das Feld leer, die Position unvollständig
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByLabel("Beschreibung Position 2")).toHaveValue("Anfahrt");
+  await expect(preis).toHaveValue("0,00");
+  await expect(preis).not.toHaveAttribute("aria-invalid", "true");
+  await expect(preis).toHaveAccessibleDescription(hinweis);
+  await expect(page.locator(".banner", { hasText: "Vor dem Festschreiben" })).toHaveCount(0);
+  await page.locator(".main > .page-head").getByRole("button", { name: "Festschreiben" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Festschreiben", exact: true })).toBeVisible();
+
+  // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await bestaetigen(page, "Entwurf löschen");
+  await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
+});
+
 /**
  * Nach „Entwurf speichern“ baut die Seite den Editor mit dem gespeicherten Stand neu auf: beim ersten Speichern auf der
  * Adresse des neuen Entwurfs, danach mit dem neuen `updatedAt` im `key`. Was man bis dahin tippt, ginge verloren (#1148):

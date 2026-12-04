@@ -63,3 +63,51 @@ describe("RecurringLineRow", () => {
     expect(render(false, true)).toContain(`aria-label="Position 1 entfernen"`);
   });
 });
+
+describe("Position zu 0,00 € in der Vorlage (#2430)", () => {
+  const vorlage = { description: "Anfahrt", detail: "", quantity: 1000, unit: "Psch.", unitPrice: 0, taxRate: 1900 as const };
+
+  function zeile(unitPrice: number) {
+    const l = lineState({ ...vorlage, unitPrice });
+    const html = renderToStaticMarkup(
+      createElement(() =>
+        RecurringLineRow({
+          line: l,
+          parsed: parseLine(l, false),
+          index: 0,
+          special: false,
+          amountLabel: "Netto",
+          units: [],
+          meldung: () => undefined,
+          removable: false,
+          griff: null,
+          nummer: "1",
+          arbeitskosten: false,
+          update: () => undefined,
+          remove: () => undefined,
+        }),
+      ),
+    );
+    return { l, html };
+  }
+
+  it("steht nach dem Öffnen mit 0,00 da, die leere neue Zeile bleibt leer", () => {
+    expect(lineState(vorlage).unitPrice).toBe("0,00");
+    expect(parseLine(lineState(vorlage), false).valid).toBe(true);
+    expect(lineState({ ...vorlage, description: "" }).unitPrice).toBe("");
+  });
+
+  it("zeigt unter der Position den Hinweis, der Einzelpreis verweist darauf, ohne Fehler", () => {
+    const { l, html } = zeile(0);
+    const id = `pos-null-${l.key}`;
+    expect(html).toContain(`<p id="${id}" class="line-note small muted">Position zu 0,00 €: So steht sie auf dem Beleg. Fehlt der Preis, trag ihn ein.</p>`);
+    expect(eingabe(html, "Einzelpreis Position 1 in Euro")).toContain(`aria-describedby="${id}"`);
+    expect(eingabe(html, "Einzelpreis Position 1 in Euro")).not.toContain("aria-invalid");
+  });
+
+  it("mit Preis kein Hinweis", () => {
+    const { html } = zeile(9500);
+    expect(html).not.toContain("pos-null-");
+    expect(eingabe(html, "Einzelpreis Position 1 in Euro")).not.toContain("aria-describedby");
+  });
+});

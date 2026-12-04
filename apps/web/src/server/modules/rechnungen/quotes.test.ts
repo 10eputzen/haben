@@ -192,7 +192,8 @@ describe.skipIf(!testDatabaseUrl)("Angebote (Postgres)", () => {
     expect(draftAbschlag).toMatchObject({ variant: "abschlag", quoteId: quote.id, contactId, status: "draft" });
     const { lines: abschlagLines } = (await invoices.getInvoice(draftAbschlag.id))!;
     expect(abschlagLines.map((l) => [l.description, l.unitPrice, l.taxRate])).toEqual([["Abschlag gemäß Angebot AN-2026-001 vom 01.10.2026", 0, 1900]]);
-    expect(await invoices.finalizeIssues(draftAbschlag.id)).toContain("Position ohne Betrag");
+    // Der Betrag ist noch offen: Eine Position zu 0,00 € ist erlaubt (#2430), eine Rechnung über 0,00 € nicht
+    expect(await invoices.finalizeIssues(draftAbschlag.id)).toContain("Gesamtbetrag muss positiv sein");
     // Ein Abschlag rechnet das Angebot noch nicht ab: weitere Abschläge und die Schlussrechnung bleiben möglich
     expect((await quotes.getQuote(quote.id))!.quote).toMatchObject({ decision: "angenommen", invoiceId: null });
     await invoices.deleteDraft(actor, draftAbschlag.id);

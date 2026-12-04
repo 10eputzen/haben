@@ -1,5 +1,4 @@
 import {
-  formatDecimal,
   formatEuro,
   formatQuantity,
   groupedQuoteLineNumbers,
@@ -12,7 +11,7 @@ import {
   lineSubtotals,
 } from "@haben/core";
 import type { ReactNode } from "react";
-import { positionsSchluessel } from "../lib/editor-lines.ts";
+import { nullPosition, positionsSchluessel, preisEingabe } from "../lib/editor-lines.ts";
 import { unitOptions } from "../lib/units.ts";
 import { ArbeitskostenField, LineArbeitskosten, useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import { FormattedTextarea } from "./FormattedTextarea.tsx";
@@ -21,7 +20,7 @@ import { LineAmount, LineCell } from "./LineCell.tsx";
 import { aloneInBundle, GroupedNumberingField, LineHiddenPrice, lineLayoutActions, type LineLayoutState } from "./LineLayout.tsx";
 import { PositionsNummer } from "./AngebotsPositionen.tsx";
 import { MoreActionsMenu } from "./MoreActionsMenu.tsx";
-import { type PositionsMeldung, PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
+import { NullHinweis, nullHinweisId, type PositionsMeldung, PositionsMeldungen, zellenAttribute } from "./PositionsFehler.tsx";
 import { PositionsZeilen } from "./PositionsZeilen.tsx";
 
 /* Positionen einer Vorlage für wiederkehrende Rechnungen (RecurringForm.tsx) */
@@ -68,7 +67,7 @@ export const lineState = (line: RecurringLine): LineState => ({
   itemNumber: line.itemNumber ?? "",
   quantity: formatQuantity(line.quantity),
   unit: line.unit,
-  unitPrice: line.unitPrice ? formatDecimal(line.unitPrice) : "",
+  unitPrice: preisEingabe(line),
   taxRate: line.taxRate,
   arbeitskosten: line.arbeitskosten ?? false,
   heading: line.heading ? line.heading : null,
@@ -179,7 +178,15 @@ function LineTitle({
   );
 }
 
-function LineNumbers({ line, nummer, special, units, update, meldung }: Pick<RowProps, "line" | "nummer" | "special" | "units" | "update" | "meldung">) {
+function LineNumbers({
+  line,
+  parsed,
+  nummer,
+  special,
+  units,
+  update,
+  meldung,
+}: Pick<RowProps, "line" | "parsed" | "nummer" | "special" | "units" | "update" | "meldung">) {
   return (
     <>
       <LineCell label="Menge">
@@ -208,7 +215,7 @@ function LineNumbers({ line, nummer, special, units, update, meldung }: Pick<Row
           value={line.unitPrice}
           placeholder="0,00"
           onChange={(e) => update({ unitPrice: e.target.value })}
-          {...zellenAttribute(meldung, line.key, "einzelpreis")}
+          {...zellenAttribute(meldung, line.key, "einzelpreis", false, nullPosition(parsed) ? nullHinweisId(line.key) : undefined)}
         />
       </LineCell>
       <LineCell label="USt">
@@ -253,6 +260,7 @@ export function RecurringLineRow(props: RowProps) {
         <MoreActionsMenu label={`Mehr zu Position ${nummer}`} items={lineLayoutActions(line, update)} ghost />
       </div>
       {line.hidePrice && <LineHiddenPrice quote={false} alone={alone ?? false} />}
+      {nullPosition(p) && <NullHinweis lineKey={line.key} />}
       <PositionsMeldungen meldung={meldung} lineKey={line.key} />
     </div>
   );

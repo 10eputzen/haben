@@ -131,6 +131,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API POST /angebote/{id}/rechnung (Postgr
     expect(body.lines.map((l: { description: string }) => l.description)).toEqual(["Messgerät", "Wandhalter", "Seriennummer A-0001", "Seriennummer A-0002"]);
     expect(body.lines.slice(2)).toEqual([expect.objectContaining({ hidePrice: true, net: 0 }), expect.objectContaining({ hidePrice: true, net: 0 })]);
     expect(body.net).toBe(90_000 + 4000);
+    // Zeilen zu 0,00 € sperren das Festschreiben nicht (#2430)
+    expect(await rechnungen.finalizeIssues(body.id)).toEqual([]);
   });
 
   it("hängt lineDetails an den Text der Position an, und die Rechnung lässt sich festschreiben (#2473)", async () => {

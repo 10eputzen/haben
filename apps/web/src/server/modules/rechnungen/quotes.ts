@@ -9,7 +9,6 @@ import {
   discountSchema,
   discountedLineAmount,
   documentDiscountProblem,
-  lineAmount,
   lineDiscountProblem,
   netOf,
   orderRateAmounts,
@@ -498,7 +497,6 @@ export async function quoteIssues(id: string): Promise<string[]> {
   if (quote.taxTreatment === "steuerfrei" && !quote.exemptionReason) issues.push("Befreiungsvorschrift fehlt");
   issues.push(...buyerIssues(company.quoteNumberFormat, contact));
   if (lines.length === 0) issues.push("Keine Positionen");
-  if (lines.some((line) => lineAmount(line.quantity, line.unitPrice) === 0)) issues.push("Position ohne Betrag");
   if (quote.gross <= 0) issues.push("Angebotssumme muss positiv sein");
   const kindProblem = quoteLineKindProblem(lines);
   if (kindProblem) issues.push(kindProblem);
