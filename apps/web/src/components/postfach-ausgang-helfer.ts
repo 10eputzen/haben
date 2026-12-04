@@ -6,6 +6,14 @@ export const nummerOf = (dateiname: string) => dateiname.replace(/\.pdf$/i, "").
 /** „JABA e.K. <info@jaba.hosting>“ → „JABA e.K.“ */
 export const absenderOf = (absender: string) => absender.replace(/\s*<[^>]*>\s*$/, "").trim() || absender;
 
+/** Quelle einer wartenden Ausgangsrechnung: der Absender der Mail oder der Name des API-Tokens */
+export const quelleOf = (eintrag: { herkunft: "email" | "api"; sender: string }) =>
+  eintrag.herkunft === "api" ? `REST-API · ${eintrag.sender}` : absenderOf(eintrag.sender);
+
+/** Kopfzeile im Formular zum Übernehmen: wie die Datei gekommen ist */
+export const eingeliefertOf = (eintrag: { herkunft: "email" | "api"; sender: string }) =>
+  eintrag.herkunft === "api" ? `Über die REST-API (${eintrag.sender})` : `Per E-Mail von ${absenderOf(eintrag.sender)}`;
+
 /** Das PDF einer wartenden Ausgangsrechnung als Datei im Browser */
 export async function dateiOf(id: string): Promise<File> {
   const datei = await readInboxOutgoing({ data: { id } });

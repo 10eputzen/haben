@@ -1053,6 +1053,12 @@ export const inboxOutgoing = pgTable("inbox_outgoing", {
   /** Die daraus übernommene Rechnung */
   invoiceId: uuid("invoice_id").references(() => invoices.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Woher die Datei kam (#297): Abruf des Postfachs oder REST-API; bei der API steht in sender der Name des Tokens */
+  herkunft: text("herkunft", { enum: ["email", "api"] })
+    .notNull()
+    .default("email"),
+  /** Angaben, die das Fremdsystem über die API mitgeschickt hat; sie füllen das Formular vor, gebucht wird erst nach der Prüfung */
+  angaben: jsonb("angaben").$type<Record<string, unknown>>(),
 });
 
 /** Gesendete E-Mails; Fristen-Erinnerungen merken sich, welche Frist zu welcher Stufe schon erinnert wurde */

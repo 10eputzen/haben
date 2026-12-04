@@ -72,7 +72,17 @@ export {
   runDueInboxFetch,
   saveInboxSettings,
 } from "./inbox.ts";
-export { assertOutgoingOpen, discardOutgoing, listOutgoing, markOutgoingAdopted, outgoingFile } from "./inbox-ausgang.ts";
+export {
+  assertOutgoingOpen,
+  discardOutgoing,
+  einliefernAusgang,
+  listOutgoing,
+  markOutgoingAdopted,
+  outgoingBySha256,
+  outgoingEntry,
+  outgoingFile,
+  type OutgoingRow,
+} from "./inbox-ausgang.ts";
 export {
   createDauerbeleg,
   DAUERBELEG_AKTIONEN,

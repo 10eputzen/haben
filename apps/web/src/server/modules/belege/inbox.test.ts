@@ -543,6 +543,15 @@ describe.skipIf(!testDatabaseUrl)("Belege per E-Mail (Postgres)", () => {
       expect((await ausgang.listOutgoing()).map((r) => r.filename)).toEqual(["RE-1.pdf"]);
     });
 
+    it("eine Ausgangsrechnung aus dem Postfach steht mit Herkunft email da, nicht als REST-API (#297)", async () => {
+      await inbox.saveInboxSettings(actor, { ...settings, outboundFolder: "Ausgang" });
+      await deliverOut(rechnung("RE-H"));
+      await inbox.fetchInbox(actor);
+      expect((await ausgang.listOutgoing()).map((r) => ({ filename: r.filename, herkunft: r.herkunft, angaben: r.angaben }))).toEqual([
+        { filename: "RE-H.pdf", herkunft: "email", angaben: null },
+      ]);
+    });
+
     it("ohne Ausgangsordner wird nur der Eingangsordner gelesen", async () => {
       await inbox.saveInboxSettings(actor, settings);
       await deliverOut(rechnung("RE-2"));

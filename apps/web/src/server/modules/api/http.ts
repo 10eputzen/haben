@@ -29,6 +29,8 @@ export interface ApiRequest {
   query: Record<string, string>;
   /** Geparster JSON-Body bei POST und PATCH; bei multipart/form-data die Felder als Objekt, Dateien als File */
   body: unknown;
+  /** Name des Tokens, wie ihn der Inhaber vergeben hat; nennt in Haben die Quelle eingelieferter Dateien */
+  tokenName: string;
   /** Adresse von Haben ohne Schrägstrich am Ende, für Links in den Antworten */
   baseUrl: string;
   /** Heutiges Datum in Deutschland, JJJJ-MM-TT */

@@ -2076,7 +2076,7 @@ summary { cursor: pointer; min-height: 24px; }
   .tx-row.selected, .card:has(.tx-check) .tx-wrap:has(> .tx-row.selected) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
-/* Karte „Aus dem Postfach“ (Rechnungen): Tabelle mit festen Spalten, am Handy Absender und Eingang unter der Nummer */
+/* Karte „Zu übernehmen“ (Rechnungen): Tabelle mit festen Spalten, am Handy Quelle und Eingang unter der Nummer */
 .postfach-zeile {
   display: grid;
   grid-template-columns: 28px minmax(0, 1.3fr) minmax(0, 1fr) 96px 192px;

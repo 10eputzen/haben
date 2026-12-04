@@ -3,17 +3,17 @@ import { useEffect, useState } from "react";
 import { readForeignInvoice } from "../server/functions/fremdrechnung.ts";
 import { discardInboxOutgoing, getInboxOutgoing } from "../server/functions/inbox.ts";
 import type { Read } from "./ForeignInvoiceImport.tsx";
-import { dateiOf } from "./postfach-ausgang-helfer.ts";
+import { dateiOf, eingeliefertOf } from "./postfach-ausgang-helfer.ts";
 
 export type Eintrag = Awaited<ReturnType<typeof getInboxOutgoing>>[number];
 
-/** Das offene Formular zum Übernehmen: die Datei, was Haben daraus liest und welcher Eintrag im Postfach dazugehört */
-type Offen = { file: File; data: Read; postfach: string };
+/** Das offene Formular zum Übernehmen: die Datei, was Haben daraus liest, welcher Eintrag dazugehört und woher er kam */
+type Offen = { file: File; data: Read; postfach: string; quelle: string };
 
 const meldung = (e: unknown, sonst: string) => (e instanceof Error ? e.message : sonst);
 
 /**
- * Zustand und Aktionen der Karte „Aus dem Postfach“: Liste laden, Auswahl, Formular zum Übernehmen (einzeln oder als
+ * Zustand und Aktionen der Karte „Zu übernehmen“ (Postfach und REST-API): Liste laden, Auswahl, Formular zum Übernehmen (einzeln oder als
  * Reihe), PDF ansehen, Verwerfen.
  */
 export function usePostfachAusgang() {
@@ -33,7 +33,7 @@ export function usePostfachAusgang() {
       setListe(neu);
       setGewaehlt((alt) => new Set([...alt].filter((id) => neu.some((e) => e.id === id))));
     } catch (e) {
-      setError(meldung(e, "Die Ausgangsrechnungen aus dem Postfach lassen sich nicht laden."));
+      setError(meldung(e, "Die wartenden Ausgangsrechnungen lassen sich nicht laden."));
     }
   }
   // biome-ignore lint/correctness/useExhaustiveDependencies: einmal beim Öffnen der Seite laden
@@ -50,7 +50,10 @@ export function usePostfachAusgang() {
       const file = await dateiOf(id);
       const form = new FormData();
       form.set("file", file);
-      setOffen({ file, data: await readForeignInvoice({ data: form }), postfach: id });
+      // Mit dem Eintrag liest der Server auch die Angaben, die ein Fremdsystem über die REST-API mitgeschickt hat
+      form.set("postfach", id);
+      const eintrag = liste.find((e) => e.id === id);
+      setOffen({ file, data: await readForeignInvoice({ data: form }), postfach: id, quelle: eintrag ? eingeliefertOf(eintrag) : "Eingeliefert" });
       setDanach(ids.length > 1 ? rest : null);
     } catch (e) {
       setError(meldung(e, "Die Datei lässt sich nicht lesen."));

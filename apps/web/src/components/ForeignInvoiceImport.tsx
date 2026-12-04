@@ -25,9 +25,10 @@ export function ForeignInvoiceImport({
   vorgabe,
 }: {
   onClose: () => void;
-  /** Statt zur Rechnung zu springen: etwa zur nächsten wartenden Rechnung aus dem Postfach */
+  /** Statt zur Rechnung zu springen: etwa zur nächsten wartenden Rechnung unter „Zu übernehmen“ */
   onAdopted?: () => void;
-  vorgabe?: { file: File; data: Read; postfach: string };
+  /** Eine wartende Datei aus Postfach oder REST-API; `quelle` sagt, wie sie kam, etwa „Per E-Mail von Webshop“ */
+  vorgabe?: { file: File; data: Read; postfach: string; quelle: string };
 }) {
   const [read, setRead] = useState<{ file: File; data: Read } | null>(vorgabe ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +63,7 @@ export function ForeignInvoiceImport({
         )}
         {vorgabe ? (
           <p className="muted" style={{ margin: 0 }}>
-            Aus dem Postfach: <span className="mono small">{vorgabe.file.name}</span>
+            {vorgabe.quelle}: <span className="mono small">{vorgabe.file.name}</span>
           </p>
         ) : (
           <Field label="Original der Rechnung oder des Stornos (PDF, auch ZUGFeRD)">

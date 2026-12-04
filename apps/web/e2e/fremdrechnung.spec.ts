@@ -16,8 +16,9 @@ import { serverAufrufe } from "./warten.ts";
  * übernehmen. Fremde Nummer und Original bleiben, die Rechnung ist festgeschrieben und gebucht. Geprüft wird, was
  * der Nutzer sieht: PDF ohne E-Rechnung von Hand ausfüllen, Kunden im Formular neu anlegen, eine schon vorhandene
  * Nummer ablehnen und die Angaben aus einer E-Rechnung (ZUGFeRD aus Haben selbst) vorbelegen. Buchung, Zahlung und
- * die Steuerfälle (SKR03/SKR04 × Ist/Soll) prüft fremdrechnung.test.ts. Dazu die Karte „Aus dem Postfach“: PDFs, die der
- * Abruf aus dem Ordner für Ausgangsrechnungen geholt hat (inbox.test.ts), prüfen, verwerfen und übernehmen.
+ * die Steuerfälle (SKR03/SKR04 × Ist/Soll) prüft fremdrechnung.test.ts. Dazu die Karte „Zu übernehmen“: PDFs, die der
+ * Abruf aus dem Ordner für Ausgangsrechnungen geholt oder ein Fremdsystem über die REST-API eingeliefert hat (inbox.test.ts,
+ * fremdrechnungen.test.ts), prüfen, verwerfen und übernehmen.
  */
 test.describe.configure({ mode: "serial" });
 
@@ -269,12 +270,12 @@ async function imPostfachAblegen(sql: postgres.Sql, nummer: string, vorhanden?: 
     values (${sha256}, ${`Rechnung-${nummer}.pdf`}, 'application/pdf', ${pdf.byteLength}, 'Webshop <rechnung@shop.example>', ${`Rechnung ${nummer}`}, now())`;
 }
 
-test("Aus dem Postfach: eine wartende Ausgangsrechnung verwerfen, eine übernehmen, die dritte bleibt", async () => {
+test("Zu übernehmen: eine wartende Ausgangsrechnung verwerfen, eine übernehmen, die dritte bleibt", async () => {
   const sql = postgres(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
   try {
     for (const nummer of ["PG-1", "PG-2", "PG-3"]) await imPostfachAblegen(sql, nummer);
     await gehe(page, "/rechnungen");
-    const karte = page.getByRole("region", { name: "Aus dem Postfach" });
+    const karte = page.getByRole("region", { name: "Zu übernehmen" });
     await expect(karte.getByText("3 offen")).toBeVisible();
     await expect(karte.getByText("Webshop").first()).toBeVisible();
     expect(await axeVerstoesse(page)).toEqual([]);
@@ -289,7 +290,7 @@ test("Aus dem Postfach: eine wartende Ausgangsrechnung verwerfen, eine übernehm
     // Übernehmen öffnet das Formular mit dem PDF aus dem Postfach; gebucht wird erst nach der Bestätigung
     await karte.getByRole("button", { name: "Übernehmen PG-2" }).click();
     await expect(page.getByRole("form", { name: "Angaben zur Rechnung" })).toBeVisible();
-    await expect(page.getByText("Aus dem Postfach:")).toContainText("Rechnung-PG-2.pdf");
+    await expect(page.getByText("Per E-Mail von Webshop:")).toContainText("Rechnung-PG-2.pdf");
     await angabenEintragen("PG-2");
     await kundeWaehlen(page, KUNDE);
     await page.getByRole("button", { name: "Übernehmen" }).click();
@@ -311,7 +312,7 @@ test("Aus dem Postfach: eine wartende Ausgangsrechnung verwerfen, eine übernehm
   }
 });
 
-test("Aus dem Postfach: ein Storno übernehmen erledigt den Eintrag", async () => {
+test("Zu übernehmen: ein Storno übernehmen erledigt den Eintrag", async () => {
   const leistung = { issueDate: day(-20), dueDate: day(-6), serviceFrom: day(-20), serviceTo: day(-20) };
   const rechnung = { ...sampleDocument({ number: "SHOP-R2" }), ...leistung };
   const storno = {
@@ -324,7 +325,7 @@ test("Aus dem Postfach: ein Storno übernehmen erledigt den Eintrag", async () =
   await formularOeffnen(page);
   await datei(page, "SHOP-R2.pdf", Buffer.from((await buildEInvoice(rechnung)).pdf));
   await kundeWaehlen(page, KUNDE);
-  // Die Liste „Aus dem Postfach“ hat eigene Knöpfe „Übernehmen …“
+  // Die Liste „Zu übernehmen“ hat eigene Knöpfe „Übernehmen …“
   await page.getByRole("button", { name: "Übernehmen", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
 
@@ -332,7 +333,7 @@ test("Aus dem Postfach: ein Storno übernehmen erledigt den Eintrag", async () =
   try {
     await imPostfachAblegen(sql, "SHOP-S2", Buffer.from((await buildEInvoice(storno)).pdf));
     await gehe(page, "/rechnungen");
-    await page.getByRole("region", { name: "Aus dem Postfach" }).getByRole("button", { name: "Übernehmen SHOP-S2" }).click();
+    await page.getByRole("region", { name: "Zu übernehmen" }).getByRole("button", { name: "Übernehmen SHOP-S2" }).click();
     const form = page.getByRole("form", { name: "Storno aus dem Fremdsystem" });
     await form.getByRole("button", { name: "Storno übernehmen" }).click();
     await expect
@@ -349,7 +350,7 @@ async function postfachFormular(sql: postgres.Sql, seite: Page, nummern: string[
   await sql`delete from inbox_outgoing`;
   for (const nummer of nummern) await imPostfachAblegen(sql, nummer);
   await gehe(seite, "/rechnungen");
-  await seite.getByRole("region", { name: "Aus dem Postfach" }).getByRole("button", { name: knopf }).click();
+  await seite.getByRole("region", { name: "Zu übernehmen" }).getByRole("button", { name: knopf }).click();
   await expect(seite.getByRole("form", { name: "Angaben zur Rechnung" })).toBeVisible();
 }
 
@@ -373,7 +374,7 @@ const mitDatenbank = async (run: (sql: postgres.Sql) => Promise<void>) => {
   }
 };
 
-test("Aus dem Postfach: lässt sich der Eintrag nicht als übernommen markieren, entsteht auch keine Rechnung", async () => {
+test("Zu übernehmen: lässt sich der Eintrag nicht als übernommen markieren, entsteht auch keine Rechnung", async () => {
   await mitDatenbank(async (sql) => {
     await postfachFormular(sql, page, ["AB-1"], "Übernehmen AB-1");
     await ausfuellen(page, "AB-1");
@@ -390,13 +391,13 @@ test("Aus dem Postfach: lässt sich der Eintrag nicht als übernommen markieren,
   });
 });
 
-test("Aus dem Postfach: zwei Fenster übernehmen dieselbe Datei gleichzeitig, es entsteht nur eine Rechnung", async () => {
+test("Zu übernehmen: zwei Fenster übernehmen dieselbe Datei gleichzeitig, es entsteht nur eine Rechnung", async () => {
   await mitDatenbank(async (sql) => {
     await postfachFormular(sql, page, ["GL-1"], "Übernehmen GL-1");
     const zweite = await page.context().newPage();
     try {
       await gehe(zweite, "/rechnungen");
-      await zweite.getByRole("region", { name: "Aus dem Postfach" }).getByRole("button", { name: "Übernehmen GL-1" }).click();
+      await zweite.getByRole("region", { name: "Zu übernehmen" }).getByRole("button", { name: "Übernehmen GL-1" }).click();
       await ausfuellen(page, "GL-1a");
       await ausfuellen(zweite, "GL-1b");
       // Beide Anfragen kommen an der Prüfung vorbei und warten dann an der Sperre
@@ -418,27 +419,76 @@ test("Aus dem Postfach: zwei Fenster übernehmen dieselbe Datei gleichzeitig, es
   });
 });
 
-test("Aus dem Postfach: wer eine Reihe abbricht, sieht die schon übernommene Rechnung in der Liste", async () => {
+test("Zu übernehmen: wer eine Reihe abbricht, sieht die schon übernommene Rechnung in der Liste", async () => {
   await mitDatenbank(async (sql) => {
     await postfachFormular(sql, page, ["RH-1", "RH-2"], "Alle übernehmen");
     await ausfuellen(page, "RH-1");
     await absenden(page);
-    await expect(page.getByText("Aus dem Postfach:")).toContainText("Rechnung-RH-2.pdf");
+    await expect(page.getByText("Per E-Mail von Webshop:")).toContainText("Rechnung-RH-2.pdf");
     await page.getByRole("button", { name: "Abbrechen" }).click();
-    await expect(page.getByRole("region", { name: "Aus dem Postfach" }).getByText("1 offen")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Zu übernehmen" }).getByText("1 offen")).toBeVisible();
     await expect(page.getByRole("link", { name: /RH-1/ })).toBeVisible();
   });
 });
 
-test("Aus dem Postfach: wartet die nächste Datei der Reihe nicht mehr, steht die Meldung da und das erledigte Formular ist zu", async () => {
+test("Zu übernehmen: wartet die nächste Datei der Reihe nicht mehr, steht die Meldung da und das erledigte Formular ist zu", async () => {
   await mitDatenbank(async (sql) => {
     await postfachFormular(sql, page, ["RW-1", "RW-2", "RW-3"], "Alle übernehmen");
     await ausfuellen(page, "RW-1");
     // In einem anderen Fenster verworfen
     await sql`update inbox_outgoing set status = 'verworfen' where filename = 'Rechnung-RW-2.pdf'`;
     await absenden(page);
-    await expect(page.getByRole("region", { name: "Aus dem Postfach" })).toContainText("wartet nicht mehr");
+    await expect(page.getByRole("region", { name: "Zu übernehmen" })).toContainText("wartet nicht mehr");
     await expect(page.getByRole("form", { name: "Angaben zur Rechnung" })).toHaveCount(0);
+  });
+});
+
+test("Zu übernehmen: ein Fremdsystem liefert über die REST-API ein, die Angaben stehen im Formular, übernommen wird in Haben (#297)", async () => {
+  await mitDatenbank(async (sql) => {
+    await sql`delete from inbox_outgoing`;
+    await gehe(page, "/einstellungen?bereich=ki");
+    const zugang = page.getByLabel("Zugang für KI-Assistenten und API einschalten");
+    if (!(await zugang.isChecked())) await zugang.click();
+    await expect(zugang).toBeChecked();
+    const form = page.getByRole("form", { name: "Neues Token" });
+    const rechte = form.getByRole("group", { name: "Rechte" });
+    await form.getByLabel("Name").fill("Webshop-Anbindung");
+    await rechte.getByRole("checkbox", { name: /haben:lesen/ }).uncheck();
+    await rechte.getByRole("checkbox", { name: /rechnungen:extern/ }).check();
+    await form.getByRole("button", { name: "Token anlegen" }).click();
+    const auth = { Authorization: `Bearer ${await page.getByLabel(/Token für „Webshop-Anbindung“/).inputValue()}` };
+
+    const [kunde] = await sql`select id from contacts where name = ${CUSTOMERS[0]!.name}`;
+    const angaben = { number: "API-1", issueDate: day(-20), dueDate: day(-6), contactId: kunde!.id, taxes: [{ rate: 1900, net: 10_000, tax: 1_900 }] };
+    const antwort = await page.request.post("/api/v1/rechnungen/extern", {
+      headers: auth,
+      multipart: {
+        datei: { name: "Rechnung-API-1.pdf", mimeType: "application/pdf", buffer: await fremdesPdf(page, "API-1") },
+        angaben: JSON.stringify(angaben),
+      },
+    });
+    expect(antwort.status()).toBe(201);
+    const eintrag = (await antwort.json()) as { id: string; status: string };
+    expect(eintrag.status).toBe("offen");
+
+    // Die API bucht nichts: Die Datei wartet mit dem Namen des Tokens als Quelle
+    await gehe(page, "/rechnungen");
+    const karte = page.getByRole("region", { name: "Zu übernehmen" });
+    await expect(karte.getByText("REST-API · Webshop-Anbindung")).toBeVisible();
+    await karte.getByRole("button", { name: "Übernehmen API-1" }).click();
+    await expect(page.getByText("Über die REST-API (Webshop-Anbindung):")).toContainText("Rechnung-API-1.pdf");
+    await expect(page.getByLabel("Rechnungsnummer")).toHaveValue("API-1");
+    await expect(page.getByLabel("Netto 1 (€)")).toHaveValue("100,00");
+    await absenden(page);
+    await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole("heading", { name: "Rechnung API-1" })).toBeVisible();
+
+    const stand = (await (await page.request.get(`/api/v1/rechnungen/extern/${eintrag.id}`, { headers: auth })).json()) as {
+      status: string;
+      invoiceId: string;
+    };
+    expect(stand.status).toBe("uebernommen");
+    expect(page.url()).toContain(stand.invoiceId);
   });
 });
 

@@ -262,7 +262,7 @@ function OrdnerFelder({ settings }: { settings: Settings }) {
           label="Ordner für Ausgangsrechnungen (optional)"
           hint={
             <>
-              Für Rechnungen aus Shop oder Fremdsystem. PDFs aus ungelesenen Mails landen auf der Seite Rechnungen unter „Aus dem Postfach“; gebucht wird erst,
+              Für Rechnungen aus Shop oder Fremdsystem. PDFs aus ungelesenen Mails landen auf der Seite Rechnungen unter „Zu übernehmen“; gebucht wird erst,
               wenn du die Angaben dort geprüft hast. Der Ordner muss ein anderer sein als der Eingangsordner.
             </>
           }

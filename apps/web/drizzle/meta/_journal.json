@@ -2913,6 +2913,13 @@
       "when": 1796326781997,
       "tag": "0415_lieferanschriften_kontakt",
       "breakpoints": true
+    },
+    {
+      "idx": 416,
+      "version": "7",
+      "when": 1796377545691,
+      "tag": "0416_fremdrechnung_api",
+      "breakpoints": true
     }
   ]
 }
