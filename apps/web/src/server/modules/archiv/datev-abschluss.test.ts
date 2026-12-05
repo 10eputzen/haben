@@ -93,6 +93,24 @@ describe.skipIf(!testDatabaseUrl)("Abschluss aus dem DATEV-Stapel (Postgres)", (
       expect(jahr!.issues).toEqual([]);
     });
 
+    it("zählt Buchungen auf Unterkonten zur Hinzurechnung ihres Standardkontos (#1348)", async () => {
+      // Leasing zweier Fahrzeuge auf den Unterkonten von „Mietleasing Kfz“ (SKR03 4570, SKR04 6560), zusammen 9.600 €
+      const [erstes, zweites] = kontenrahmen === "SKR03" ? ["4571", "4572"] : ["6561", "6562"];
+      await setup("gmbh", kontenrahmen);
+      await upload(
+        2025,
+        stack(2025, kontenrahmen, [
+          [10_000_000, "S", k.bank, k.erloes, "", "1006"],
+          [480_000, "S", erstes, k.bank, "", "3101"],
+          [480_000, "S", zweites, k.bank, "", "3101"],
+        ]),
+      );
+      await kst.saveKapgAngaben(actor, 2025, { hebesatz: 400, verlustvortragKst: 0, verlustvortragGewst: 0 });
+
+      const jahr = await modul.datevAbschluss(2025);
+      expect(jahr!.steuern!.gewstHinzurechnungen).toEqual([expect.objectContaining({ art: "beweglich", brutto: 960_000, betrag: 192_000 })]);
+    });
+
     it("nimmt die Eröffnungsbuchungen aus dem Stapel statt der Vorjahre", async () => {
       await setup("gmbh", kontenrahmen);
       await upload(2024, stack(2024, kontenrahmen, [[999_900, "S", k.bank, k.kapital, "", "1001"]]));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { postenOf } from "./hgb.ts";
-import { GEWST_HINZURECHNUNG_KONTEN, KAPG_STEUER_KONTEN, kapgSteuern, mindestHebesatz } from "./koerperschaft.ts";
+import { GEWST_HINZURECHNUNG_STANDARDKONTEN, KAPG_STEUER_KONTEN, kapgSteuern, mindestHebesatz } from "./koerperschaft.ts";
 import { EXPENSE_CATEGORIES } from "./posting.ts";
 
 const ohneVortrag = { hebesatz: 400, verlustvortragKst: 0, verlustvortragGewst: 0 };
@@ -346,11 +346,63 @@ describe("Körperschaft- und Gewerbesteuer", () => {
     expect(s.gewstHinzurechnungen).toEqual([expect.objectContaining({ art: "beweglich", brutto: 1_200_000, betrag: 240_000, anteil: 2000 })]);
   });
 
-  it("Jede Gruppe der Hinzurechnung hat in SKR03 und SKR04 gleich viele Konten", () => {
+  // Die Unterkonten bis zum nächsten Standardkonto sind je Kontenrahmen verschieden viele, die Standardkonten nicht
+  it("Jede Gruppe der Hinzurechnung hat in SKR03 und SKR04 gleich viele Standardkonten", () => {
     const anzahl = (kontenrahmen: "SKR03" | "SKR04") =>
-      Object.fromEntries(Object.entries(GEWST_HINZURECHNUNG_KONTEN[kontenrahmen]).map(([art, konten]) => [art, konten.length]));
+      Object.fromEntries(Object.entries(GEWST_HINZURECHNUNG_STANDARDKONTEN[kontenrahmen]).map(([art, konten]) => [art, konten.length]));
     expect(anzahl("SKR04")).toEqual(anzahl("SKR03"));
   });
+
+  it.each([
+    ["SKR03", "4571", "4575", "4580"],
+    ["SKR04", "6561", "6565", "6570"],
+  ] as const)(
+    "%s: ein Unterkonto (%s) zählt zur Gruppe seines Standardkontos, das nächste Standardkonto nicht (#1348)",
+    (kontenrahmen, unterkonto, naechstes, danach) => {
+      const salden = [
+        { account: unterkonto, saldo: 960_000 },
+        { account: naechstes, saldo: 100_000 },
+        { account: danach, saldo: 50_000 },
+      ];
+      const s = kapgSteuern(kontenrahmen, 2026, salden, 1_000_000, ohneVortrag);
+      expect(s.gewstHinzurechnungen).toEqual([
+        expect.objectContaining({ art: "beweglich", brutto: 960_000 }),
+        expect.objectContaining({ art: "elektro", brutto: 100_000 }),
+      ]);
+      // Vor 2020 zählt das Unterkonto des Elektro-Leasings zum übrigen beweglichen
+      const vorher = kapgSteuern(kontenrahmen, 2019, [{ account: `${naechstes.slice(0, 3)}6`, saldo: 100_000 }], 1_000_000, ohneVortrag);
+      expect(vorher.gewstHinzurechnungen).toEqual([expect.objectContaining({ art: "beweglich", brutto: 100_000 })]);
+    },
+  );
+
+  it("SKR03: mit R reservierte Nummern beenden keinen Bereich (2130-39 hinter 2129)", () => {
+    const s = kapgSteuern("SKR03", 2026, [{ account: "2135", saldo: 100_000 }], 1_000_000, ohneVortrag);
+    expect(s.gewstHinzurechnungen).toEqual([expect.objectContaining({ art: "zinsen", brutto: 100_000 })]);
+  });
+
+  it.each([
+    ["SKR03", "4571"],
+    ["SKR04", "6561"],
+  ] as const)(
+    "%s: ein eigenes Konto zählt nach der gebuchten Nummer, wenn sie zu einer Gruppe gehört, sonst nach der Elternkategorie",
+    (kontenrahmen, nummer) => {
+      // Vorhandenes eigenes Konto 4571 unter „Kfz: Laden, Tanken, Wartung“: Die Steuerberatung rechnet es hinzu, Haben jetzt auch
+      const kfzBetrieb = EXPENSE_CATEGORIES.kfzBetrieb[kontenrahmen];
+      const leasing = EXPENSE_CATEGORIES.kfzLeasing[kontenrahmen];
+      const s = kapgSteuern(
+        kontenrahmen,
+        2026,
+        [
+          { account: kfzBetrieb, konto: nummer, saldo: 960_000 },
+          { account: leasing, konto: kontenrahmen === "SKR03" ? "4999" : "6999", saldo: 40_000 },
+          { account: kfzBetrieb, konto: kfzBetrieb, saldo: 70_000 },
+        ],
+        1_000_000,
+        ohneVortrag,
+      );
+      expect(s.gewstHinzurechnungen).toEqual([expect.objectContaining({ art: "beweglich", brutto: 1_000_000 })]);
+    },
+  );
 
   it.each(["SKR03", "SKR04"] as const)("%s: die Konten stehen im DATEV-Kontenrahmen, wo die Berechnung sie erwartet", (kontenrahmen) => {
     const k = KAPG_STEUER_KONTEN[kontenrahmen];

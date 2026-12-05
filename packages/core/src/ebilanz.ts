@@ -8,6 +8,7 @@ import { ACCOUNTS, EXPENSE_CATEGORIES, type Aufwandskategorie, type Kontenrahmen
 import { STEUER_KONTEN } from "./steuerzahlung.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
 import { hinzurechnungPositionen } from "./ebilanz-hinzurechnung.ts";
+import { hinzurechnungStandardkonto } from "./koerperschaft.ts";
 
 /*
  * Zuordnung der Konten zu den Positionen der E-Bilanz (§ 5b EStG, HGB-Taxonomien 6.9 und 6.10, Kerntaxonomie de-gaap-ci). Die
@@ -359,9 +360,13 @@ export const EBILANZ_AUFFANG: Record<Posten, string | null> = {
   steuern: null,
 };
 
-/** Position der E-Bilanz für ein Konto mit diesem Saldo (Soll − Haben); null: keine */
+/**
+ * Position der E-Bilanz für ein Konto mit diesem Saldo (Soll − Haben); null: keine. Ein Unterkonto der Gewerbesteuer-Hinzurechnung
+ * ohne eigene Zuordnung steht wie sein Standardkonto (4571 wie 4570, #1348): Die Buchführung trennt es schon, eine
+ * Auffangposition wäre falsch (BMF-Schreiben vom 28.09.2011, Rz. 19).
+ */
 export function ebilanzPosition(kontenrahmen: Kontenrahmen, account: string, saldo: Cents): string | null {
-  const ziel = EBILANZ_KONTEN[kontenrahmen][account];
+  const ziel = EBILANZ_KONTEN[kontenrahmen][account] ?? EBILANZ_KONTEN[kontenrahmen][hinzurechnungStandardkonto(kontenrahmen, account) ?? ""];
   if (ziel) return saldo < 0 && ziel[1] ? ziel[1] : ziel[0];
   const posten = postenForSaldo(kontenrahmen, account, saldo);
   return posten ? EBILANZ_AUFFANG[posten] : null;

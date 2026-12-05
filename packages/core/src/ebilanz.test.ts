@@ -184,6 +184,16 @@ describe("ebilanzPosition: Miete, Pacht, Leasing und Zinsen", () => {
     expect(position(beweglich)).toBe(`${OC}.leaseMoveable.shareholders`);
   });
 
+  it.each([
+    ["SKR03", "4571", "4570"],
+    ["SKR03", "2135", "2129"],
+    ["SKR04", "6561", "6560"],
+    ["SKR04", "6843", "6840"],
+  ] as const)("%s: das Unterkonto %s der Hinzurechnung steht wie sein Standardkonto %s (#1348)", (kontenrahmen, unterkonto, standardkonto) => {
+    expect(ebilanzPosition(kontenrahmen, unterkonto, 100_00)).toBe(ebilanzPosition(kontenrahmen, standardkonto, 100_00));
+  });
+
+  // Mit den Unterkonten bis zum nächsten Standardkonto (#1348)
   it.each(["SKR03", "SKR04"] as const)("%s: kein Konto der Hinzurechnung auf einer Auffangposition", (kontenrahmen) => {
     const auffang = new Set(Object.values(EBILANZ_AUFFANG));
     const konten = Object.values(GEWST_HINZURECHNUNG_KONTEN[kontenrahmen]).flat();

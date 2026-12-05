@@ -459,19 +459,25 @@ test("Änderungsprotokoll: Kontenkollisionen getrennt von Manipulation melden (#
     // Bestand, dessen Nummern erst eine spätere Haben-Version reserviert hat; auch archivierte Konten wirken weiter.
     await sql`insert into own_accounts (kontenrahmen, account, name, parent_category, archived_at, created_by)
       values ('SKR03', '4920', 'Eigene Software 03', 'software', null, 'test-user'),
-        ('SKR04', '6805', 'Eigene Software 04', 'software', now(), 'test-user')`;
+        ('SKR04', '6805', 'Eigene Software 04', 'software', now(), 'test-user'),
+        ('SKR03', '4571', 'Leasing Transporter', 'kfzBetrieb', null, 'test-user')`;
     await go("/einstellungen?bereich=betrieb");
     const card = page.getByRole("region", { name: "Änderungsprotokoll prüfen" });
     await card.getByRole("button", { name: "Kette prüfen" }).click();
-    await expect(card.getByRole("status")).toContainText("2 Kontenkollisionen");
+    await expect(card.getByRole("status")).toContainText("3 Kontenkollisionen");
     await expect(card.getByRole("status")).toHaveClass(/banner-info/);
     await expect(card.getByRole("alert")).toHaveCount(0);
     const collisions = card.getByRole("region", { name: "Kontenkollisionen" });
     await expect(collisions).toContainText("SKR03 · 4920 · Eigene Software 03");
     await expect(collisions).toContainText("SKR04 · 6805 · Eigene Software 04");
+    // Unterkonto von „Mietleasing Kfz“ unter einer Kategorie außerhalb der Gruppe (#1348)
+    await expect(collisions).toContainText("SKR03 · 4571 · Leasing Transporter");
+    await expect(collisions).toContainText(
+      "Elternkategorie Kfz: Laden, Tanken, Wartung (4530); die Gewerbesteuer rechnet die Nummer hinzu: Miete, Pacht und Leasing beweglicher Wirtschaftsgüter (§ 8 Nr. 1 d)",
+    );
     await expect(collisions).toContainText("Archivieren allein löst die Kollision nicht");
   } finally {
-    await sql`delete from own_accounts where created_by = 'test-user' and name in ('Eigene Software 03', 'Eigene Software 04')`;
+    await sql`delete from own_accounts where created_by = 'test-user' and name in ('Eigene Software 03', 'Eigene Software 04', 'Leasing Transporter')`;
     await sql.end();
   }
 });
