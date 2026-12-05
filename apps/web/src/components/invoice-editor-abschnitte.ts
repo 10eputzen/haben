@@ -1,4 +1,4 @@
-import { discountLabel, parseDiscount } from "@haben/core";
+import { discountLabel, parseDiscount, parseExchangeRate } from "@haben/core";
 import { formatDate } from "../lib/format.ts";
 import type { InvoiceFormat } from "../lib/invoice.ts";
 
@@ -41,7 +41,8 @@ function leistungKurz(von: string, bis: string): string {
 /** Was in „Weitere Angaben“ gesetzt ist, für die Überschrift: „Deutsch · USD (Kurs 1,0812) · ZUGFeRD · Bestellnr. 4500012345“ */
 export function weitereAngabenKurz(werte: WeitereWerte): string {
   const code = werte.currency?.trim().toUpperCase();
-  const kurs = werte.exchangeRate.trim();
+  // Nur ein Kurs, den der Editor liest; bei einem ungültigen steht der Fehler am Feld
+  const kurs = parseExchangeRate(werte.exchangeRate) ? werte.exchangeRate.trim() : "";
   const nummer = (titel: string, wert: string) => wert.trim() && `${titel} ${wert.trim()}`;
   return [
     werte.language === "en" ? "Englisch" : "Deutsch",
