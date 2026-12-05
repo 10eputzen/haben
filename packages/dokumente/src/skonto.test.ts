@@ -1,4 +1,4 @@
-import { parseEInvoiceXml } from "@firsttris/erechnung/lesen";
+import { parseEInvoiceXml } from "@speicherstadt/erechnung/lesen";
 import { parseSkontoTerms } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { pdfData, renderInvoicePdf } from "./pdf.ts";

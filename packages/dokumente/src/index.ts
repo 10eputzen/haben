@@ -1,5 +1,5 @@
 export * from "./types.ts";
-export { EINHEITENCODES, LAENDERCODES } from "@firsttris/erechnung/codelisten";
+export { EINHEITENCODES, LAENDERCODES } from "@speicherstadt/erechnung/codelisten";
 export { invoiceKindTitle, LANGUAGES, texts, type Language } from "./i18n.ts";
 export { fileSafe, invoiceFilename, type InvoiceFileFacts } from "./dateiname.ts";
 export { embedsInPdf } from "./typst-compiler.ts";
@@ -55,9 +55,9 @@ export { buildUstidBestaetigungPdf, ustidBestaetigungPdfData, type UstidBestaeti
 export { buildTimesheetDraftPdf, timesheetPdf, timesheetPdfData, type TimesheetDocument, type TimesheetEntry } from "./stundennachweis.ts";
 export { buildEInvoice } from "./xml.ts";
 export { validateForFormat } from "./validate.ts";
-export { extractFacturXXml } from "@firsttris/erechnung/zugferd";
+export { extractFacturXXml } from "@speicherstadt/erechnung/zugferd";
 export { girocodeSvg } from "./qr.ts";
-export { extractEmbeddedXml, readEInvoice } from "@firsttris/erechnung/lesen-pdf";
+export { extractEmbeddedXml, readEInvoice } from "@speicherstadt/erechnung/lesen-pdf";
 export {
   EInvoiceParseError,
   parseEInvoiceXml,
@@ -66,5 +66,5 @@ export {
   type IncomingBuyer,
   type IncomingSeller,
   type IncomingTax,
-} from "@firsttris/erechnung/lesen";
+} from "@speicherstadt/erechnung/lesen";
 export { buildGesellschafterbeschlussPdf, gesellschafterbeschlussPdfData } from "./gesellschafterbeschluss.ts";

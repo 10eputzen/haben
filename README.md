@@ -286,9 +286,8 @@ Aufbau und Abläufe beschreibt die [Architektur](https://haben.app/architektur.h
 | `packages/core` | Beträge, Zeiträume, Voranmeldung, EÜR, Buchungssätze, Zuordnungsvorschläge |
 | `packages/dokumente` | Druckfertige Dokumente aus Habens Daten: Rechnungs-PDF, Angebot, Mahnung, Lohn- und Steuerdokumente; E-Rechnung daraus |
 | `packages/elster` | ERiC-Anbindung im Worker-Prozess, XML für Anmeldungen und Erklärungen, Postfach |
-| `packages/erechnung` | Nur das Format der E-Rechnung: XRechnung (CII, UBL) und ZUGFeRD aus einem Rechnungsmodell schreiben und eingehende lesen, unabhängig von Haben |
-| `packages/gobd-kern` | Unveränderbare Ablage nach GoBD, unabhängig von Haben: Dateispeicher unter SHA-256, `index.xml` |
 | `packages/import` | Kontoauszüge und Zahlungsdienstleister, Kontoabruf (Enable Banking, FinTS), DATEV, Umzug aus Lexware Office und sevDesk, CSV-Import |
+| [bausteine](https://github.com/Speicherstadt/bausteine) | Mit anderen Apps geteilt: Format der E-Rechnung, unveränderbare Ablage nach GoBD, Bausteine für Anmeldung und Mail |
 | `apps/elster-helfer` | Browser-Erweiterung „Haben für Mein ELSTER“ (TypeScript, Vite): trägt die Werte aus Haben in die Formulare ein |
 | `apps/firmenportal` | [Firmenportal](https://haben.app/installation.html#firmenportal) für mehrere Firmen mit je eigener Instanz: zeigt nach der Anmeldung per SSO die eigenen Firmen, ohne Datenbank |
 

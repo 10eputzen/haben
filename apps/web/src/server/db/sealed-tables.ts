@@ -1,4 +1,4 @@
-import type { Abfrage } from "@firsttris/gobd-kern/sperren";
+import type { Abfrage } from "@speicherstadt/gobd-kern/sperren";
 
 /**
  * Tabellen, die in ein Siegel eingehen (#1580): jede mit einem Trigger auf haben_seal() oder haben_seal_asset() (#2039) und

@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { parseEInvoiceXml } from "@firsttris/erechnung/lesen";
+import { parseEInvoiceXml } from "@speicherstadt/erechnung/lesen";
 import { EINGEBAUTE_LAYOUTS, type InvoiceLineInput, layoutVorlagen, wertErlaubt } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { texts } from "./i18n.ts";

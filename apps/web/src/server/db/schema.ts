@@ -5666,7 +5666,7 @@ export const pspConnections = pgTable(
 
 /**
  * Angaben zum Betrieb für die Verfahrensdokumentation (#860), genau eine Zeile (id = 1): was Haben nicht wissen kann.
- * Felder und Längen aus dem gemeinsamen Schema in @firsttris/gobd-kern/verfahrensdoku; Firma, Rechtsform und Anschrift
+ * Felder und Längen aus dem gemeinsamen Schema in @speicherstadt/gobd-kern/verfahrensdoku; Firma, Rechtsform und Anschrift
  * kommen aus den Firmendaten. Jede Änderung steht im Audit-Log (Rz. 154: nachvollziehbare Änderungshistorie).
  */
 export const procedureDetails = pgTable(

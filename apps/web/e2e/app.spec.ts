@@ -1,5 +1,5 @@
 import { waehleKategorie } from "./kategorie.ts";
-import { pruefsumme, type Sollbestand } from "@firsttris/gobd-kern/sperren";
+import { pruefsumme, type Sollbestand } from "@speicherstadt/gobd-kern/sperren";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { zipSync } from "fflate";

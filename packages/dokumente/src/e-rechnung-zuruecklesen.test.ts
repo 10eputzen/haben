@@ -1,11 +1,11 @@
-import { readEInvoice } from "@firsttris/erechnung/lesen-pdf";
+import { readEInvoice } from "@speicherstadt/erechnung/lesen-pdf";
 import { UNITS } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { euBuyer, mixedRateLines, sampleDocument } from "./samples.ts";
 import type { InvoiceFormat, InvoiceKind } from "./types.ts";
 import { buildEInvoice } from "./xml.ts";
 
-/* Was Haben schreibt, liest @firsttris/erechnung/lesen-pdf wieder so, wie es im Dokument steht (Beleg-Upload eigener Rechnungen) */
+/* Was Haben schreibt, liest @speicherstadt/erechnung/lesen-pdf wieder so, wie es im Dokument steht (Beleg-Upload eigener Rechnungen) */
 
 const byRate = <T extends { rate: number }>(taxes: T[]) => [...taxes].sort((a, b) => b.rate - a.rate);
 

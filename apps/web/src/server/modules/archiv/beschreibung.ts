@@ -1,4 +1,4 @@
-import { beschreibungXml, csvKopfzeile, DTD_DATEI, mitKopfzeile, type SpaltenTyp } from "@firsttris/gobd-kern/beschreibung";
+import { beschreibungXml, csvKopfzeile, DTD_DATEI, mitKopfzeile, type SpaltenTyp } from "@speicherstadt/gobd-kern/beschreibung";
 import type { ArchiveFile } from "./export-zip.ts";
 
 export { csvKopfzeile, DTD_DATEI, type SpaltenTyp };
@@ -11,7 +11,7 @@ export { csvKopfzeile, DTD_DATEI, type SpaltenTyp };
  *
  * Die DTD (gdpdu-01-03-2019.dtd) darf nicht verändert werden und liegt dem Archiv nicht bei: Haben hat keine
  * Originalfassung; die Prüfsoftware oder die Prüfung stellt sie, siehe docs/auswertungen.md. Das XML schreibt
- * @firsttris/gobd-kern; hier steht, was nur Haben weiß: welche Spalten Beträge und Daten sind und welche Dateien Originale.
+ * @speicherstadt/gobd-kern; hier steht, was nur Haben weiß: welche Spalten Beträge und Daten sind und welche Dateien Originale.
  */
 
 const TEXT: SpaltenTyp = { art: "text" };

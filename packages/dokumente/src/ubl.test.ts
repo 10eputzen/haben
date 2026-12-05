@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Invoice } from "@firsttris/erechnung/modell";
+import type { Invoice } from "@speicherstadt/erechnung/modell";
 import { sampleDocument } from "./samples.ts";
-import { ublXml } from "@firsttris/erechnung/ubl";
+import { ublXml } from "@speicherstadt/erechnung/ubl";
 import { toEInvoiceData } from "./xml.ts";
 
 describe("ublXml", () => {

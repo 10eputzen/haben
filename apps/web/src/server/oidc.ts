@@ -247,8 +247,3 @@ async function oidcBefore(ctx: GenericEndpointContext): Promise<void> {
   ctx.body.requestSignUp = true;
   await addOAuthServerContext({ ssoIssuer: env().OIDC_ISSUER });
 }
-
-/** Keine langlebigen Provider-Zugangsdaten: gilt beim Anlegen UND Aktualisieren jedes Accounts */
-export function withoutProviderTokens<T extends Record<string, unknown>>(account: T): T {
-  return { ...account, accessToken: null, refreshToken: null, idToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null };
-}

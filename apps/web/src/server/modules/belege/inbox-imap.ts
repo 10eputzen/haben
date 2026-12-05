@@ -1,3 +1,4 @@
+import { gezieltMoeglich, imapOptionen } from "@speicherstadt/mail/imap";
 import { ImapFlow } from "imapflow";
 import type { schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
@@ -31,13 +32,12 @@ export type Connector = (settings: InboxSettings, password: string, folder: stri
  * Ohne das löscht EXPUNGE jede als \Deleted markierte Mail im Ordner, auch die anderer Mailprogramme (RFC 4315, 2.1).
  */
 export function unterstuetzt(capabilities: Map<string, unknown>, afterFetch: InboxSettings["afterFetch"]): void {
-  const targetedExpunge = capabilities.has("UIDPLUS");
-  if (afterFetch === "delete" && !targetedExpunge) {
+  if (afterFetch === "delete" && !gezieltMoeglich(capabilities, "loeschen")) {
     throw new InboxError(
       "Der Server unterstützt kein gezieltes Löschen (UIDPLUS); Haben würde sonst auch Mails anderer Programme löschen. Bitte „Als gelesen markieren“ wählen.",
     );
   }
-  if (afterFetch === "move" && !capabilities.has("MOVE") && !targetedExpunge) {
+  if (afterFetch === "move" && !gezieltMoeglich(capabilities, "verschieben")) {
     throw new InboxError(
       "Der Server unterstützt weder MOVE noch UIDPLUS; ein Verschieben könnte auch Mails anderer Programme löschen. Bitte „Als gelesen markieren“ wählen.",
     );
@@ -47,19 +47,11 @@ export function unterstuetzt(capabilities: Map<string, unknown>, afterFetch: Inb
 /**
  * Verbindungsoptionen für imapflow. Ohne `secure` (Port 143) muss STARTTLS gelingen: imapflow nutzt es sonst nur, wenn
  * der Server es anbietet, und meldet sich andernfalls im Klartext an. Wer auf dem Netzweg „STARTTLS“ aus der Antwort
- * des Servers streicht, läse dann das Postfachpasswort mit. Mit `secure` (Port 993) ist die Verbindung von Anfang an
- * verschlüsselt; dort darf `doSTARTTLS` nicht gesetzt sein.
+ * des Servers streicht, läse dann das Postfachpasswort mit.
  */
 export function imapOptions(settings: Pick<InboxSettings, "host" | "port" | "secure" | "username">, password: string) {
-  return {
-    host: settings.host,
-    port: settings.port,
-    secure: settings.secure,
-    doSTARTTLS: settings.secure ? undefined : true,
-    auth: { user: settings.username, pass: password },
-    logger: false as const,
-    socketTimeout: 60_000,
-  };
+  const sicherheit = settings.secure ? ("tls" as const) : ("starttls" as const);
+  return imapOptionen({ host: settings.host, port: settings.port, sicherheit, benutzer: settings.username, passwort: password });
 }
 
 export async function imapConnect(settings: InboxSettings, password: string, folder: string): Promise<InboxConnection> {

@@ -104,13 +104,12 @@ describe("Filter des Jobs changes in ci.yml", () => {
     expect(filterFuer({ verschieben: [["src/a.ts", "docs/a.md"]] }).code).toBe("true");
   });
 
-  // kosit und zugferd prüfen nur, was packages/dokumente mit packages/erechnung erzeugt; backup und db-upgrade nur Images und Migrationen
+  // kosit und zugferd prüfen nur, was packages/dokumente mit @speicherstadt/erechnung erzeugt (neue Version: bun.lock); backup und db-upgrade nur Images und Migrationen
   it.each([
     ["Code in apps/web", { schreiben: { "src/a.ts": "neu\n" } }, "false", "false"],
     ["Code in packages/import", { schreiben: { "packages/import/src/bank.ts": "neu\n" } }, "false", "false"],
     ["Abhängigkeit nur in apps/web/package.json", { schreiben: { "apps/web/package.json": "neu\n" } }, "false", "false"],
     ["Code in packages/dokumente", { schreiben: { "packages/dokumente/src/cii.ts": "neu\n" } }, "true", "false"],
-    ["Code in packages/erechnung", { schreiben: { "packages/erechnung/src/cii.ts": "neu\n" } }, "true", "false"],
     ["neue Datei in packages/dokumente", { schreiben: { "packages/dokumente/templates/neu.typ": "neu\n" } }, "true", "false"],
     ["Code in packages/core", { schreiben: { "packages/core/src/geld.ts": "neu\n" } }, "true", "false"],
     ["gelöschte Datei in packages/dokumente", { loeschen: ["packages/dokumente/src/cii.ts"] }, "true", "false"],

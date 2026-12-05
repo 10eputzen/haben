@@ -1,4 +1,4 @@
-import type { Invoice, PartyIdentification } from "@firsttris/erechnung/modell";
+import type { Invoice, PartyIdentification } from "@speicherstadt/erechnung/modell";
 import { collectedByDirectDebit } from "./format.ts";
 import { TEXTS } from "./i18n.ts";
 import { legalLine } from "./pdf.ts";

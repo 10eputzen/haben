@@ -142,7 +142,7 @@ export function reviewHint(pr: { draft?: boolean; author_association?: string; u
  * Schritt 2 („im Zweifel heikel“).
  */
 export const HEIKEL = [
-  /^packages\/(core|elster|gobd-kern)\//,
+  /^packages\/(core|elster)\//,
   /^apps\/web\/src\/server\/modules\/(buchhaltung|umsatzsteuer|elster|jahreserklaerung|auswertungen|lohn|sv-meldungen|ausschuettung|finanzamt|koerperschaft)\//,
   /^apps\/web\/drizzle\//,
 ];

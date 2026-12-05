@@ -1,10 +1,10 @@
-import { ciiXml } from "@firsttris/erechnung/cii";
+import { ciiXml } from "@speicherstadt/erechnung/cii";
 import { toEInvoiceData } from "./daten.ts";
 import { renderInvoicePdf } from "./pdf.ts";
 import type { InvoiceDocument } from "./types.ts";
-import { ublXml } from "@firsttris/erechnung/ubl";
+import { ublXml } from "@speicherstadt/erechnung/ubl";
 import { validateForFormat } from "./validate.ts";
-import { embedFacturX } from "@firsttris/erechnung/zugferd";
+import { embedFacturX } from "@speicherstadt/erechnung/zugferd";
 
 export { netUnitPrice } from "./daten-werte.ts";
 export { toEInvoiceData } from "./daten.ts";

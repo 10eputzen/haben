@@ -1,5 +1,5 @@
 import { treatmentIssues } from "@haben/core";
-import { EINHEITENCODES, LAENDERCODES, WAEHRUNGSCODES } from "@firsttris/erechnung/codelisten";
+import { EINHEITENCODES, LAENDERCODES, WAEHRUNGSCODES } from "@speicherstadt/erechnung/codelisten";
 import { unitCodeOf } from "./einheit-code.ts";
 import { isCreditNote, paidInvoicePayment } from "./format.ts";
 import type { InvoiceDocument } from "./types.ts";

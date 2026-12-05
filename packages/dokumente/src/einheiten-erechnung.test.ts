@@ -1,10 +1,10 @@
-import type * as Paket from "@firsttris/erechnung/lesen";
+import type * as Paket from "@speicherstadt/erechnung/lesen";
 import type { BasisPoints, Cents, Millis } from "@haben/core";
 import { describe, expectTypeOf, it } from "vitest";
 
-// Geprüft im Typecheck, zur Laufzeit tut expectTypeOf nichts. @firsttris/erechnung kennt @haben/core nicht und baut die
+// Geprüft im Typecheck, zur Laufzeit tut expectTypeOf nichts. @speicherstadt/erechnung kennt @haben/core nicht und baut die
 // Einheiten nach (lesen-typen.ts); hier, wo beide erreichbar sind, fällt auf, wenn sie auseinanderlaufen (#2249).
-describe("Einheiten aus @firsttris/erechnung", () => {
+describe("Einheiten aus @speicherstadt/erechnung", () => {
   it("sind dieselben wie Einheit<E> in @haben/core", () => {
     expectTypeOf<Paket.Cents>().toEqualTypeOf<Cents>();
     expectTypeOf<Paket.BasisPoints>().toEqualTypeOf<BasisPoints>();

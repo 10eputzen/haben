@@ -31,7 +31,7 @@ Die Squash-Commits auf `main` sind die PR-Beschreibungen; ihre erste Zeile ist d
 | RC läuft und ist beim Maintainer stabil | `patch` | `v0.8.0` |
 | Bruch mit bestehenden Instanzen | `major`, nur auf ausdrücklichen Wunsch | |
 
-Den Vorschlag des Skripts gegen die Tabelle halten: Es erkennt Migrationen, `packages/elster` und `packages/gobd-kern`; Änderungen an Festschreibung, Audit-Log, Siegeln oder an ERiC und Übermittlung in `apps/web` und ob neue Funktionen dabei sind, entscheiden die Titel.
+Den Vorschlag des Skripts gegen die Tabelle halten: Es erkennt Migrationen und `packages/elster`, nicht eine neue Version von `@speicherstadt/gobd-kern` in `apps/web/package.json` (zählt wie Siegel, `docs/entwicklung.md`, Pakete aus bausteine); Änderungen an Festschreibung, Audit-Log, Siegeln oder an ERiC und Übermittlung in `apps/web` und ob neue Funktionen dabei sind, entscheiden die Titel.
 
 ## 3. Vorher prüfen
 

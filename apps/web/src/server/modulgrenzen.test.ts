@@ -109,30 +109,16 @@ describe("Modulgrenzen", () => {
     expect(lint("modules/stammdaten/x.ts", `import { y } from "../neu/index.ts";`)).toHaveLength(1);
   });
 
-  it("Pakete importieren nichts aus der App, GoBD-Kern und E-Rechnung auch keine Pakete von Haben", () => {
+  it("Pakete importieren nichts aus der App", () => {
     const paket = (path: string, code: string) => checkFile(join(server, "../../../../packages", path), code).map((v) => v.message);
     expect(paket("core/src/money.ts", `import { db } from "../../../apps/web/src/server/db/index.ts";`)).toEqual([
       expect.stringContaining("Ein Paket importiert nichts aus apps/"),
     ]);
     expect(paket("elster/src/est.ts", `import type { Data } from "@haben/web/src/routes/x.ts";`)).toHaveLength(1);
-    expect(paket("gobd-kern/src/dateispeicher.ts", `import { formatEuro } from "@haben/core";`)).toEqual([
-      expect.stringContaining("Der GoBD-Kern kennt keine App"),
-    ]);
-    expect(paket("erechnung/src/cii.ts", `import { formatEuro } from "@haben/core";`)).toEqual([
-      expect.stringContaining("Das Paket erechnung kennt keine App"),
-    ]);
-    expect(paket("erechnung/src/cii.ts", `import { formatEuro } from "../../core/src/money.ts";`)).toHaveLength(1);
     // Erlaubt: eigene Dateien, andere Pakete, Bibliotheken
     expect(paket("elster/src/est.ts", `import { formatEuro } from "@haben/core";`)).toEqual([]);
     expect(paket("elster/src/est.ts", `import { amount } from "./erklaerung.ts";`)).toEqual([]);
-    expect(paket("gobd-kern/src/dateispeicher.ts", `import { createHash } from "node:crypto";`)).toEqual([]);
-    expect(paket("erechnung/src/ubl.ts", `import { el } from "./xml-baum.ts";`)).toEqual([]);
-  });
-
-  it("der GoBD-Kern greift auch nicht relativ in ein anderes Paket", () => {
-    const kern = join(server, "../../../../packages/gobd-kern/src");
-    expect(checkFile(join(kern, "dateispeicher.ts"), `import { formatEuro } from "../../core/src/money.ts";`)).toHaveLength(1);
-    expect(checkFile(join(kern, "sql/vorlage.ts"), `import { pruefwert } from "../pruefwert.ts";`)).toEqual([]);
+    expect(paket("dokumente/src/xml.ts", `import { ciiXml } from "@speicherstadt/erechnung/cii";`)).toEqual([]);
   });
 
   it("Ordner namens packages oder apps oberhalb des Repositorys ändern nichts", () => {

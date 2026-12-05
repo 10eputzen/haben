@@ -259,7 +259,7 @@ describe.skipIf(!testDatabaseUrl)("Authenticator (Postgres)", () => {
     const response = await factor("verify-backup-code", { code: data.backupCodes[0] }, pending);
     const cookie = cookieOf(response.headers);
     expect((await session(cookie))?.user.role).toBe("steuerberatung");
-    expect((await request("/update-user", { twoFactorEnabled: false }, cookie)).status).toBe(403);
+    expect((await request("/update-user", { twoFactorEnabled: false }, cookie)).status).toBe(404);
     expect(await database`select two_factor_enabled from "user" where email = ${email}`).toEqual([{ two_factor_enabled: true }]);
     expect((await factor("generate-backup-codes", { password }, cookie)).status).toBe(200);
   });
