@@ -1722,17 +1722,31 @@ test("Rechnungseditor: Seltenes steht unter „Weitere Angaben“, die Überschr
   await entwurfLoeschen();
 });
 
-test("Aufgeklappte Abschnitte im Editor: der Inhalt steht mindestens 12 px unter der Zeile zum Aufklappen (#2457)", async () => {
+test("Aufgeklappte Abschnitte im Editor: 12 px unter der Zeile, bündig mit den Karten, Auskunft unter der Überschrift (#2457)", async () => {
   // Das Angebot hat alle Abschnitte; die Anhänge gibt es erst am gespeicherten Entwurf
   await go("/angebote/neu");
   const vorher = page.viewportSize()!;
-  // Abstand zwischen der Unterkante der Überschriftenzeile und dem ersten Element des Inhalts
-  const abstand = (name: string) =>
+  // Messwerte in px: Abstand zwischen der Unterkante der Überschriftenzeile und dem ersten Element des Inhalts, Pfeil und erstes
+  // Feld von der Kante der Karte (wie die Überschrift „Positionen“, 21 px: Rand plus Polster), die Auskunft von der Überschrift
+  const messen = (name: string) =>
     abschnittKopf(name).evaluate((details) => {
-      const zeile = details.querySelector(":scope > summary")!.getBoundingClientRect();
-      return details.querySelector(".form-section-inhalt")!.firstElementChild!.getBoundingClientRect().top - zeile.bottom;
+      const links = (element: Element) => element.getBoundingClientRect().left;
+      const zeile = details.querySelector(":scope > summary")!;
+      const karte = links(details.closest(".card")!);
+      const ueberschrift = zeile.querySelector(":scope > :is(h2, h3)")!;
+      const auskunft = zeile.querySelector(":scope > .form-section-kurz");
+      const erstes = details.querySelector(".form-section-inhalt")!.firstElementChild!;
+      return {
+        abstand: erstes.getBoundingClientRect().top - zeile.getBoundingClientRect().bottom,
+        pfeil: links(zeile) + parseFloat(getComputedStyle(zeile).paddingLeft) - karte,
+        feld: links(erstes) - karte,
+        auskunft: auskunft ? links(auskunft) - links(ueberschrift) : null,
+        fokusring: getComputedStyle(zeile).outlineOffset,
+        inKarteMitSeitenpolster: Boolean(details.closest(".form-card-editor")),
+        positionen: links(document.getElementById("lines-heading")!) - links(document.getElementById("lines-heading")!.closest(".card")!),
+      };
     });
-  const messen = async (namen: string[]) => {
+  const pruefen = async (namen: string[]) => {
     for (const viewport of [
       { width: 1440, height: 900 },
       { width: 375, height: 800 },
@@ -1740,18 +1754,27 @@ test("Aufgeklappte Abschnitte im Editor: der Inhalt steht mindestens 12 px unter
       await page.setViewportSize(viewport);
       for (const name of namen) {
         await editorAbschnittOeffnen(page, name);
-        expect(await abstand(name), `${name} bei ${viewport.width} px`).toBeGreaterThanOrEqual(12);
+        const wo = `${name} bei ${viewport.width} px`;
+        const m = await messen(name);
+        expect(m.abstand, `${wo}: Abstand zur Zeile`).toBeGreaterThanOrEqual(12);
+        expect(m.pfeil, `${wo}: Pfeil`).toBeCloseTo(m.positionen, 0);
+        expect(m.feld, `${wo}: erstes Feld`).toBeCloseTo(m.positionen, 0);
+        if (m.auskunft !== null) expect(m.auskunft, `${wo}: Auskunft bündig unter der Überschrift`).toBeCloseTo(0, 0);
+        // Der Fokusring der Zeile liegt in der Karte, nicht über ihrem Rand
+        if (m.inKarteMitSeitenpolster) expect(m.fokusring, `${wo}: Fokusring`).toBe("-2px");
       }
     }
   };
   try {
-    await messen(["Weitere Angaben", "Gesamtrabatt", "Zahlungsplan"]);
+    const plan = await editorAbschnittOeffnen(page, "Zahlungsplan");
+    await plan.getByLabel("Vorlage übernehmen").selectOption("30/40/30");
+    await pruefen(["Weitere Angaben", "Gesamtrabatt", "Zahlungsplan"]);
     await page.setViewportSize(vorher);
     await einePositionAusfuellen();
     await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
     await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
     await page.waitForLoadState("networkidle");
-    await messen(["Anhänge"]);
+    await pruefen(["Anhänge"]);
     await page.setViewportSize(vorher);
     await entwurfLoeschen();
   } finally {
