@@ -1740,7 +1740,7 @@ test("Aufgeklappte Abschnitte im Editor: 12 px unter der Zeile, bündig mit den 
         abstand: erstes.getBoundingClientRect().top - zeile.getBoundingClientRect().bottom,
         pfeil: links(zeile) + parseFloat(getComputedStyle(zeile).paddingLeft) - karte,
         feld: links(erstes) - karte,
-        auskunft: auskunft ? links(auskunft) - links(ueberschrift) : null,
+        auskunft: auskunft ? links(auskunft) + parseFloat(getComputedStyle(auskunft).paddingLeft) - links(ueberschrift) : null,
         fokusring: getComputedStyle(zeile).outlineOffset,
         inKarteMitSeitenpolster: Boolean(details.closest(".form-card-editor")),
         positionen: links(document.getElementById("lines-heading")!) - links(document.getElementById("lines-heading")!.closest(".card")!),
