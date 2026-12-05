@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { formatDate } from "../lib/format.ts";
 import type { BwaBericht, BwaZeileWerte } from "../server/modules/auswertungen/index.ts";
-import { ScrollTable } from "./ScrollTable.tsx";
+import { ScrollBox } from "./ScrollTable.tsx";
 
 /*
  * Tabelle der BWA (#1380) für Form 43 und Form 01: Zeitraum mit Anteil (#1635), Vergleich mit Abweichung, kumuliert; eine
@@ -73,53 +73,56 @@ export function BwaTabelle({
       </div>
       {children}
       <p className="small muted">Anteil: {bericht.kapitalgesellschaft ? ANTEIL_01 : ANTEIL_43}.</p>
-      <ScrollTable className="report-table euer-table">
-        <caption className="visually-hidden">BWA {zeitraumText(zeitraum)}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Position</th>
-            <th scope="col" className="num">
-              {zeitraumText(zeitraum, true)}
-            </th>
-            <th scope="col" className="num">
-              Anteil
-            </th>
-            {mitVergleich && (
-              <>
-                <th scope="col" className="num">
-                  {zeitraumText(bericht.vergleich!, true)}
-                </th>
-                <th scope="col" className="num">
-                  Abweichung
-                </th>
-                <th scope="col" className="num">
-                  in %
-                </th>
-              </>
-            )}
-            <th scope="col" className="num">
-              Kumuliert {zeitraumText(bericht.kumuliert, true)}
-            </th>
-            {bericht.vergleichKumuliert && (
+      {/* Mit langen Spaltenköpfen (von–bis) und Vergleich ist die Tabelle auch am Desktop breiter als die Karte: Sie rollt darin */}
+      <ScrollBox label={`BWA ${zeitraumText(zeitraum)}`}>
+        <table className="report-table euer-table">
+          <caption className="visually-hidden">BWA {zeitraumText(zeitraum)}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Position</th>
               <th scope="col" className="num">
-                Kumuliert {zeitraumText(bericht.vergleichKumuliert, true)}
+                {zeitraumText(zeitraum, true)}
               </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {sichtbareZeilen(bericht.zeilen, leer).map((z) => (
-            <BwaZeile
-              key={z.key}
-              zeile={z}
-              mitVergleich={mitVergleich}
-              kumuliertVergleich={bericht.vergleichKumuliert !== null}
-              offen={z.key === offen}
-              aufklappbar={z.art === "zeile" && aufklappbar.includes(z.key)}
-            />
-          ))}
-        </tbody>
-      </ScrollTable>
+              <th scope="col" className="num">
+                Anteil
+              </th>
+              {mitVergleich && (
+                <>
+                  <th scope="col" className="num">
+                    {zeitraumText(bericht.vergleich!, true)}
+                  </th>
+                  <th scope="col" className="num">
+                    Abweichung
+                  </th>
+                  <th scope="col" className="num">
+                    in %
+                  </th>
+                </>
+              )}
+              <th scope="col" className="num">
+                Kumuliert {zeitraumText(bericht.kumuliert, true)}
+              </th>
+              {bericht.vergleichKumuliert && (
+                <th scope="col" className="num">
+                  Kumuliert {zeitraumText(bericht.vergleichKumuliert, true)}
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {sichtbareZeilen(bericht.zeilen, leer).map((z) => (
+              <BwaZeile
+                key={z.key}
+                zeile={z}
+                mitVergleich={mitVergleich}
+                kumuliertVergleich={bericht.vergleichKumuliert !== null}
+                offen={z.key === offen}
+                aufklappbar={z.art === "zeile" && aufklappbar.includes(z.key)}
+              />
+            ))}
+          </tbody>
+        </table>
+      </ScrollBox>
     </section>
   );
 }

@@ -39,6 +39,7 @@ const vorgang = (v: Partial<BwaVorgang>): BwaVorgang => ({
   rechnungId: null,
   belegId: null,
   text: "",
+  anlage: null,
   ...v,
 });
 const html = (v: BwaVorgang, rolle = "inhaber") => renderToStaticMarkup(createElement(BwaVorgangLink, { v, rolle }));
@@ -63,5 +64,13 @@ describe("Vorgang einer BWA-Zeile führt zu Rechnung, Beleg oder Buchung (#2270,
     expect(html(vorgang({ sourceType: "allocation" }))).toBe("Bank");
     // Das Kontenblatt darf auch die Steuerberatung öffnen (siehtSeite)
     expect(html(vorgang({ sourceType: "lohn", konto: "1741" }), "steuerberatung")).toContain('href="/konten/1741?');
+  });
+
+  it("Anteil aus dem Anlagenverzeichnis ohne Buchung: zur Anlage; gebuchte AfA ins Kontenblatt", () => {
+    const anlage = { id: "77777777-8888-4999-8aaa-bbbbbbbbbbbb", name: "Firmenwagen", ausPlan: true };
+    expect(html(vorgang({ sourceType: "asset", buchungId: "", text: "Firmenwagen · anteilig", anlage }))).toBe(
+      '<a href="/anlagen/77777777-8888-4999-8aaa-bbbbbbbbbbbb">Anlage Firmenwagen · anteilig</a>',
+    );
+    expect(html(vorgang({ sourceType: "asset", konto: "0320", text: "Firmenwagen", anlage: { ...anlage, ausPlan: false } }))).toContain('href="/konten/0320?');
   });
 });

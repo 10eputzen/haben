@@ -38,6 +38,7 @@ export * from "./bwa-zeitraum.ts";
 export * from "./bwa-ansicht.ts";
 export * from "./bwa-kennzahlen.ts";
 export * from "./bwa-warum.ts";
+export * from "./bwa-afa.ts";
 export * from "./vollstaendigkeit.ts";
 export * from "./lieferant.ts";
 export * from "./datev-eroeffnung.ts";

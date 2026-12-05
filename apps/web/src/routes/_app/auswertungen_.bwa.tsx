@@ -23,6 +23,7 @@ import { Icon } from "../../components/Icon.tsx";
 import { ZEITRAEUME } from "../../components/Ledger.tsx";
 import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { formatDate } from "../../lib/format.ts";
+import { siehtSeite } from "../../lib/rollen.ts";
 import { artZuCode, codeZuArt, ERSTES_JAHR, LETZTES_JAHR, naheJahre, zeitraumSchritt } from "../../lib/jahre.ts";
 import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../components/Zeitraumwahl.tsx";
 import { getBwa, getBwaKonten, getBwaWarum, getBwaZeile } from "../../server/functions/bwa.ts";
@@ -118,18 +119,7 @@ function BwaPage() {
       )}
 
       <BwaUnvollstaendig hinweise={bericht.unvollstaendig.hinweise} zeitraum={bericht.zeitraum} rolle={user.role} />
-      {bericht.afaOffen.length > 0 && (
-        <div className="banner banner-info" role="note">
-          <Icon name="info" />
-          <span>
-            Die Anlagen {bericht.afaOffen.join(", ")} sind im <Link to="/anlagen">Anlagenverzeichnis</Link> noch nicht gebucht. Bis dahin fehlen hier
-            Abschreibungen
-            {bericht.kapitalgesellschaft
-              ? " und Restbuchwerte, ebenso in der GuV."
-              : ", Restbuchwerte und die Privatnutzung von Fahrzeugen; die EÜR rechnet sie schon aus dem Anlagenverzeichnis, ihr Gewinn weicht deshalb ab."}
-          </span>
-        </div>
-      )}
+      {bericht.afaAnteilig && <AfaHinweis rolle={user.role} />}
       <BwaKennzahlen bericht={bericht} />
       {bericht.kapitalgesellschaft ? (
         <>
@@ -143,7 +133,15 @@ function BwaPage() {
           >
             <Form01Hinweis />
           </BwaTabelle>
-          {offeneZeile && konten && <BwaKonten titel={`${offeneZeile.label} · ${zeitraumText(zeitraum)}`} zeitraum={zeitraum} konten={konten} />}
+          {offeneZeile && konten && (
+            <BwaKonten
+              titel={`${offeneZeile.label} · ${zeitraumText(zeitraum)}`}
+              zeitraum={zeitraum}
+              konten={konten.konten}
+              anlagen={konten.anlagen}
+              rolle={user.role}
+            />
+          )}
         </>
       ) : (
         <>
@@ -175,6 +173,19 @@ function BwaPage() {
         </>
       )}
     </>
+  );
+}
+
+/** Hinweis zur AfA (#1635): Die BWA verteilt sie auf die Monate, gebucht wird sie erst zum Jahresende bzw. beim Abgang */
+function AfaHinweis({ rolle }: { rolle: string }) {
+  return (
+    <div className="banner banner-info" role="note">
+      <Icon name="info" />
+      <span>
+        Abschreibungen anteilig aus dem {siehtSeite(rolle, "/anlagen") ? <Link to="/anlagen">Anlagenverzeichnis</Link> : "Anlagenverzeichnis"}; gebucht wird zum
+        Jahresende.
+      </span>
+    </div>
   );
 }
 
@@ -266,6 +277,9 @@ function FreierZeitraum({ zeitraum, onChange }: { zeitraum: Zeitraum; onChange: 
   );
 }
 
+/** Die Monate einer Anlage im Drilldown (#1635), „Feb–Dez 2025“: am Handy umbrechen nur vor dem Jahr, nicht am Strich */
+const monateText = (monate: Zeitraum) => zeitraumText(monate, true).replace("–", "–\u2060");
+
 function ZeileDetails({ titel, jahr, gruppen, rolle, children }: { titel: string; jahr: number; gruppen: BwaGruppe[]; rolle: string; children?: ReactNode }) {
   return (
     <section className="card bwa-details" id="details" aria-labelledby="details-titel">
@@ -297,7 +311,7 @@ function ZeileDetails({ titel, jahr, gruppen, rolle, children }: { titel: string
           <tbody>
             {g.vorgaenge.map((v, i) => (
               <tr key={`${v.sourceId}-${i}`}>
-                <td>{formatDate(v.datum)}</td>
+                <td>{v.monate ? monateText(v.monate) : formatDate(v.datum)}</td>
                 <td>
                   <BwaVorgangLink v={v} rolle={rolle} />
                 </td>

@@ -72,7 +72,7 @@ export async function kleinunternehmerInYear(year: number, q: Db | Tx = db): Pro
  * Privatnutzung eines Jahres: Monate, Entnahme und Umsatzsteuer je Monat; in Monaten als Kleinunternehmer ohne
  * Umsatzsteuer (§ 19 UStG). privateUse.vat steht seit dem Anlegen fest, ein späterer Wechsel gilt trotzdem.
  */
-function privateUseForYear(asset: Asset, year: number, kleinunternehmer: KleinunternehmerInMonth = () => false) {
+export function privateUseForYear(asset: Asset, year: number, kleinunternehmer: KleinunternehmerInMonth = () => false) {
   if (!asset.privateUse) return null;
   const months = privateUseMonths(asset, year);
   const regular = privateUseMonth(asset.privateUse);
@@ -103,7 +103,7 @@ export function yearPlan(asset: Asset, year: number, kleinunternehmer: Kleinunte
   return { row, privateUse, withdrawal, hasWork, minderung };
 }
 
-async function bookedYears(ids: string[], q: Db | Tx = db): Promise<Map<string, number[]>> {
+export async function bookedYears(ids: string[], q: Db | Tx = db): Promise<Map<string, number[]>> {
   if (ids.length === 0) return new Map();
   const rows = await q
     .select({

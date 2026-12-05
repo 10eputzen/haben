@@ -224,6 +224,25 @@ describe("Abweichung einer BWA-Zeile nach Kontakt", () => {
       teile: [],
       unveraendert: 0,
       uebrige: null,
+      mitAnlagen: false,
     });
+  });
+
+  it("Anlagen bilden je eine Gruppe mit ihrem Namen, auch bei gleichem Namen wie ein Kontakt (#1635)", () => {
+    const w = zerlegeAbweichung(
+      [
+        { datum: "2027-03-31", betrag: 5_000, kontakt: { id: null, name: "Kamera", anlageId: "a1" } },
+        { datum: "2027-03-31", betrag: 2_000, kontakt: { id: null, name: "Kamera", anlageId: "a2" } },
+        { datum: "2027-03-12", betrag: 700, kontakt: { id: "k1", name: "Kamera" } },
+      ],
+      bwaZeitraum("monat", 2027, 3),
+      bwaZeitraum("monat", 2026, 3),
+    );
+    expect(w.teile.map((t) => [t.anlageId, t.kontaktId, t.differenz])).toEqual([
+      ["a1", null, 5_000],
+      ["a2", null, 2_000],
+      [null, "k1", 700],
+    ]);
+    expect(w.mitAnlagen).toBe(true);
   });
 });

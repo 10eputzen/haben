@@ -100,6 +100,8 @@
   --main-pad-x: 40px;
   /* Feiner Schatten unter Karten und Knöpfen, Fläche beim Überfahren, Dauer der Übergänge */
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
+  /* Schatten an der Kante einer Tabelle, hinter der es seitlich weitergeht (ScrollTable.tsx) */
+  --rand-schatten: rgb(0 0 0 / 0.14);
   --hover: var(--line-soft);
   --fade: 0.15s ease;
 }
@@ -157,6 +159,7 @@ html { scroll-padding-top: calc(var(--below-head) + 16px); scroll-padding-bottom
   --info-ink: #a3c4ee; --info-soft: #1a2536; --info-line: #34507a;
   --danger-ink: #f2a8a8; --danger-soft: #371d1e;
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --rand-schatten: rgb(0 0 0 / 0.55);
 }
 [data-theme="ozean"][data-mode="dark"] { --accent: #6aa8f0; --accent-hover: #8cbcf5; --accent-ink: #93bdf0; --accent-soft: #1b2d47; --accent-tint: #172338; }
 [data-theme="pflaume"][data-mode="dark"] { --accent: #c99ad8; --accent-hover: #d8b2e4; --accent-ink: #d7aee5; --accent-soft: #35233d; --accent-tint: #281d2e; }
@@ -1106,6 +1109,16 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .table-row .row-title { font-weight: 500; color: var(--accent-ink); }
 /* Rahmen von ScrollBox (components/ScrollTable.tsx); die Tabelle darin scrollt nie selbst, siehe unten bei 720 px */
 .table-scroll { overflow-x: auto; max-width: 100%; }
+/* Rollt eine Tabelle seitlich, liegt an der Kante, hinter der es weitergeht, ein Schatten wie beim Blatt der Vorschau
+   (SheetScroll); --rand-start und --rand-ende setzt ScrollTable.tsx. Ein innerer Schatten bleibt am Rahmen stehen und liegt
+   unter dem Inhalt. Kein Verlauf als Hintergrundbild: Davor kann axe den Kontrast eines Textes nicht bestimmen */
+.table-scroll, .report-table {
+  box-shadow:
+    inset 30px 0 20px -20px color-mix(in srgb, var(--rand-schatten) calc(var(--rand-start, 0) * 100%), transparent),
+    inset -30px 0 20px -20px color-mix(in srgb, var(--rand-schatten) calc(var(--rand-ende, 0) * 100%), transparent);
+}
+/* Die Tabelle in einer ScrollBox rollt mit: Sie erbt die Werte des Rahmens nicht, sonst stünde der Schatten doppelt */
+.table-scroll > * { --rand-start: 0; --rand-ende: 0; }
 .plan-cols { grid-template-columns: 60px repeat(5, minmax(100px, 1fr)) 80px; }
 .dunning-cols { grid-template-columns: 100px minmax(0, 1.4fr) 110px 120px minmax(0, 1.4fr) 170px; }
 /* Am Laptop sagt der Kopf der Spalte „Überfällig“ */

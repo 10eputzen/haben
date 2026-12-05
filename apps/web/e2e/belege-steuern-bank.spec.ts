@@ -15,6 +15,7 @@ import {
   lieferantWaehlen,
   neuenLieferantenOeffnen,
   ohneAxeVerstoesse,
+  kontrasteInThemes,
   axeVerstoesse,
   zahlungsdienstleisterKonto,
   belegLoeschen,
@@ -441,6 +442,51 @@ test("Anlage: Abgang als Entnahme ins Privatvermögen mit Entnahmewert und Vorst
   await angaben.getByRole("radio", { name: "Entnahme ins Privatvermögen" }).check();
   await expect(angaben.getByLabel("Entnahmewert netto (€)")).toHaveValue("");
   // Die Anlage gehört nur diesem Test
+  await page.locator(".page-head").getByRole("button", { name: "Löschen", exact: true }).click();
+  await bestaetigen(page, "Anlage löschen");
+  await expect(page).toHaveURL(/\/anlagen(?:\?.*)?$/);
+});
+
+test("BWA: Abschreibungen anteilig aus dem Anlagenverzeichnis, mit Hinweis und Link zur Anlage, ohne axe-Verstöße (#1635)", async () => {
+  // Zum 01.01. übernommen, 1.200 € auf 24 Restmonate: 50 € im Monat, im Vorjahr noch nichts
+  await go("/anlagen/neu");
+  const form = page.getByRole("region", { name: "Angaben" });
+  await form.getByLabel("Bezeichnung").fill("Kamera BWA");
+  await form.getByRole("combobox", { name: "Art", exact: true }).selectOption({ label: "Sonstige Betriebs- und Geschäftsausstattung" });
+  await form.getByLabel("Anschaffungsdatum").fill(`${YEAR - 2}-01-10`);
+  await form.getByLabel("Anschaffungskosten netto (€)").fill("2.400,00");
+  await form.getByLabel("Nutzungsdauer in Jahren").fill("4");
+  await form.getByLabel("Übernahmestichtag").fill(`${YEAR}-01-01`);
+  await form.getByLabel("Restbuchwert zum Stichtag (€)").fill("1.200,00");
+  await form.getByRole("button", { name: "Anlage übernehmen" }).click();
+  await page.waitForURL(/\/anlagen\/[0-9a-f-]{36}$/);
+  const anlage = new URL(page.url()).pathname;
+
+  const bwa = `/auswertungen/bwa?jahr=${YEAR}&zeitraum=m3&vergleich=vorjahr&zeile=abschreibungen`;
+  await go(bwa);
+  const hinweis = page.getByRole("note").filter({ hasText: "Abschreibungen anteilig aus dem Anlagenverzeichnis; gebucht wird zum Jahresende." });
+  await expect(hinweis).toBeVisible();
+  await expect(hinweis.getByRole("link", { name: "Anlagenverzeichnis" })).toHaveAttribute("href", "/anlagen");
+  // Drilldown: der Monatsanteil führt zur Anlage
+  const details = page.getByRole("region", { name: /^Abschreibungen · / });
+  const anteil = page.getByRole("link", { name: "Anlage Kamera BWA · anteilig" });
+  await expect(details.getByRole("row").filter({ has: anteil })).toContainText("50,00");
+  await expect(details.locator(anteil)).toHaveAttribute("href", anlage);
+  // „Warum?“: je Anlage, im Vorjahr ohne Anteil
+  const warum = details.getByRole("region", { name: "Warum?" });
+  await expect(warum.getByRole("columnheader", { name: "Kontakt oder Anlage" })).toBeVisible();
+  const zeile = warum.getByRole("row").filter({ has: page.getByRole("link", { name: "Kamera BWA", exact: true }) });
+  await expect(zeile.getByRole("link")).toHaveAttribute("href", anlage);
+  await expect(zeile).toContainText("neu");
+
+  // Ohne Vergleich nur der Hinweis; Desktop und Handy, alle Themes
+  const vorher = page.viewportSize();
+  await ohneAxeVerstoesse(page, [bwa, `/auswertungen/bwa?jahr=${YEAR}&zeitraum=m3`]);
+  await kontrasteInThemes(page, [bwa]);
+  if (vorher) await page.setViewportSize(vorher);
+
+  // Die Anlage gehört nur diesem Test
+  await go(anlage);
   await page.locator(".page-head").getByRole("button", { name: "Löschen", exact: true }).click();
   await bestaetigen(page, "Anlage löschen");
   await expect(page).toHaveURL(/\/anlagen(?:\?.*)?$/);

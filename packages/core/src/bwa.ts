@@ -1,3 +1,4 @@
+import type { AfaVerteilung } from "./bwa-afa.ts";
 import { kostenartOf, type Kostenart } from "./bwa-kostenart.ts";
 import { imZeitraum, type Zeitraum } from "./bwa-zeitraum.ts";
 import { EUER_LABELS, type EuerLineKey } from "./euer.ts";
@@ -201,6 +202,11 @@ export interface BwaQuelle {
    * ein anderes Jahr zählt (USt-Vorauszahlung bis 10. Januar, euer-jahreswechsel.ts)
    */
   buchungsdatum: string;
+  /**
+   * Die Anlage, wenn der Betrag aus dem Anlagenverzeichnis kommt (#1635); `ausPlan`, wenn ihn die BWA verteilt bzw. aus dem
+   * Plan nimmt und es keine Buchung dazu gibt (bwa-afa.ts); `verteilung` bei der regelmäßigen AfA
+   */
+  anlage?: { id: string; name: string; ausPlan: boolean; verteilung?: AfaVerteilung };
 }
 
 /**
