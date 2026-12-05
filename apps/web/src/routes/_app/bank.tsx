@@ -1,11 +1,12 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { z } from "zod/mini";
 import { TransactionStatus } from "../../components/BankStatus.tsx";
 import { UmsatzBetrag, useGebuehrZeilen } from "../../components/BankGebuehr.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { getBankOverview } from "../../server/functions/bank.ts";
-import { INPUT_SELECTOR, isDialogOpen } from "../../components/ConfirmDialog.tsx";
+import { BANK_WECHSEL_GRUPPE } from "../../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../../lib/use-tastenkuerzel.ts";
 import { BestaetigenLeiste, useBestaetigen, useLeertasteMarkiert, ZeilenMarkierung } from "../../components/BankBestaetigen.tsx";
 import { BankSortierKopf } from "../../components/BankSortierKopf.tsx";
 import { type Data, nextOpenAfter, umsatzGrenzeText } from "./-bank-daten.ts";
@@ -84,22 +85,13 @@ export const Route = createFileRoute("/_app/bank")({
 /** J/K springen zum nächsten bzw. vorigen Umsatz */
 function useUmsatzTasten(transactions: Data["transactions"], index: number) {
   const navigate = useNavigate({ from: "/bank" });
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement;
-      if (isDialogOpen() || target.closest(INPUT_SELECTOR) || event.metaKey || event.ctrlKey || event.altKey) return;
-      const step = event.key === "j" ? 1 : event.key === "k" ? -1 : 0;
-      if (!step) return;
-      const next = transactions[index + step];
-      if (next) {
-        event.preventDefault();
-        void navigate({ search: (prev) => ({ ...prev, umsatz: next.id }), replace: true });
-        document.getElementById(`tx-${next.id}`)?.focus();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [transactions, index, navigate]);
+  const jump = (step: number) => {
+    const next = transactions[index + step];
+    if (!next) return false;
+    void navigate({ search: (prev) => ({ ...prev, umsatz: next.id }), replace: true });
+    document.getElementById(`tx-${next.id}`)?.focus();
+  };
+  useTastenkuerzel(BANK_WECHSEL_GRUPPE, { naechster: () => jump(1), voriger: () => jump(-1) });
 }
 
 function BankPage() {

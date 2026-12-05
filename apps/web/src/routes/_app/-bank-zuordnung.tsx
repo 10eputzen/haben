@@ -24,7 +24,7 @@ import { RestAktionen } from "./-bank-zuordnung-rest.tsx";
 import { BuchungsartWahl, KandidatWahl } from "./-bank-zuordnung-wahl.tsx";
 import { buchungstag, ReassignmentField } from "./-bank-wiederzuordnung.tsx";
 import { BesterTreffer, DirektVorschlagKarte, UmsatzKopf, ZuordnungenListe } from "./-bank-zuordnung-teile.tsx";
-import { type Gebuehr, type Optionen, useZuordnung, type Zuordnung } from "./-bank-zuordnung-zustand.ts";
+import { type Gebuehr, type Optionen, useEnterOrdnetZu, useZuordnung, type Zuordnung } from "./-bank-zuordnung-zustand.ts";
 
 const bankRoute = getRouteApi("/_app/bank");
 
@@ -206,6 +206,7 @@ function Auswahl({ z }: { z: Zuordnung }) {
 function Knoepfe({ z }: { z: Zuordnung }) {
   const { wahl, busy, skontoRest } = z;
   const { mode } = wahl;
+  useEnterOrdnetZu(z.primaryButton);
   return (
     <>
       <Field label="Betrag" error={z.error("amount")}>

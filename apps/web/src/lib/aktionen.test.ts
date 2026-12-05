@@ -97,7 +97,7 @@ describe("Aktionen der Schnellsuche (#1052)", () => {
       kind: "command",
       command: "tastenkuerzel",
       title: "Tastenkürzel anzeigen",
-      meta: "Kürzel dieser Seite und allgemeine",
+      meta: "Kürzel dieser Seite und globale",
       icon: "info",
     });
     // Formulare bleiben dem Inhaber vorbehalten; die übrigen Treffer ändern sich nicht

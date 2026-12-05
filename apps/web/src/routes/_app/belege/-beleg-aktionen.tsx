@@ -1,7 +1,8 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { type Ref, useEffect, useImperativeHandle, useState } from "react";
-import { isDialogOpen } from "../../../components/ConfirmDialog.tsx";
+import { type Ref, useImperativeHandle, useState } from "react";
+import { BELEG_BUCHEN_GRUPPE } from "../../../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../../../lib/use-tastenkuerzel.ts";
 import { bookDocumentFn, deleteDocumentFn, reextractDocument } from "../../../server/functions/documents.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
@@ -52,17 +53,15 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
 
   // Strg+Enter (Mac: ⌘+Enter) wie ein Klick auf „Buchen“, auch aus einem Eingabefeld; gebucht wird
   // erst im Dialog, nicht mit einem zweiten Strg+Enter, das den Hinweis überginge
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (readOnly || isDialogOpen()) return;
-      if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
-        event.preventDefault();
+  useTastenkuerzel(
+    BELEG_BUCHEN_GRUPPE,
+    {
+      buchen: () => {
         if (!busy && !running && pruefen()) setConfirming(true);
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+      },
+    },
+    { aktiv: !readOnly },
+  );
 
   const onReextract = () =>
     run(async () => {

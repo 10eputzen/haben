@@ -21,7 +21,7 @@ Haben lässt sich vollständig mit der Tastatur bedienen und erfüllt nach den a
 | `Leertaste` | Knopf auslösen, Haken setzen, Abschnitt oder Gruppen-Flyout öffnen |
 | `Strg+K` / `⌘+K`, `/` | [Schnellsuche](suche.md) öffnen (`/` nur außerhalb von Eingabefeldern, am Handy auch über die Lupe neben **Menü**); darin `Pfeil hoch`/`runter`, `Home`/`End` und `Enter` zum Öffnen |
 | `Strg+B` / `⌘+B` | Seitenleiste am Desktop ein- und ausklappen (nicht in Eingabefeldern) |
-| `?` | Übersicht der Tastenkürzel öffnen: zuerst die der aktuellen Seite, dann die allgemeinen und die der Textfelder (nur außerhalb von Eingabefeldern; ohne Tastatur über **Tastenkürzel anzeigen** in der [Schnellsuche](suche.md#aktionen)) |
+| `?` | Übersicht der Tastenkürzel öffnen. Sie zeigt nur, was auf der aktuellen Seite wirkt: zuerst die Kürzel der Seite, zuletzt unter **Global** die, die überall gelten (nur außerhalb von Eingabefeldern; ohne Tastatur über **Tastenkürzel anzeigen** in der [Schnellsuche](suche.md#aktionen)) |
 | `Pfeil hoch`/`runter`, `Pfeil rechts`/`links` | In der eingeklappten Seitenleiste von Symbol zu Symbol, Marke und Schnellsuche eingeschlossen; `Pfeil rechts` öffnet das Flyout einer Gruppe, darin von Link zu Link, `Pfeil links` schließt es wieder |
 | `Esc` | Schließt ein Gruppen-Flyout der eingeklappten Seitenleiste, das Menü auf dem Handy, die Befehlspalette oder die Übersicht der Tastenkürzel und gibt den Fokus an den Auslöser zurück; blendet den Namen eines Symbols der eingeklappten Leiste aus |
 

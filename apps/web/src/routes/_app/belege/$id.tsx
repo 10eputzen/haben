@@ -13,6 +13,8 @@ import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { FILE_PREVIEW } from "../../../lib/vorschau.ts";
 import { getDocumentDetail } from "../../../server/functions/documents.ts";
 import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components/ConfirmDialog.tsx";
+import { BELEG_WECHSEL_GRUPPE } from "../../../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../../../lib/use-tastenkuerzel.ts";
 import type { BelegFormApi } from "./-beleg-aktionen.tsx";
 import { DocumentForm } from "./-beleg-formular.tsx";
 import { BelegActionBar, BelegHead, type BelegHeadState } from "./-beleg-head.tsx";
@@ -146,27 +148,13 @@ function BelegMeldungen({ data, inhaber, geprueft }: { data: Detail; inhaber: bo
 /** Tastatur und Wischen wechseln den Beleg; go fragt bei ungespeicherten Änderungen erst nach */
 function useBelegWechsel(navigation: { previousId: string | null; nextId: string | null }, go: (id: string | null) => void) {
   // J/K bzw. Pfeiltasten springen zum nächsten bzw. vorigen Beleg, wie im Bankabgleich
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement;
-      // defaultPrevented: Esc hat schon ein Menü geschlossen (`⋯` im Kopf, Vorschau), das führt nicht zur Liste; im offenen
-      // Menü gehören auch die übrigen Tasten ihm, Pfeil links/rechts wechselt dort nicht den Beleg
-      const inMenu = target.closest('[role="menu"]');
-      if (event.defaultPrevented || inMenu || isDialogOpen() || target.closest(INPUT_SELECTOR) || event.metaKey || event.ctrlKey || event.altKey) return;
-      const id =
-        event.key === "j" || event.key === "ArrowRight"
-          ? navigation.nextId
-          : event.key === "k" || event.key === "ArrowLeft"
-            ? navigation.previousId
-            : event.key === "Escape"
-              ? "liste"
-              : null;
-      if (!id) return;
-      event.preventDefault();
-      go(id);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  // Hat Esc schon ein Menü geschlossen (`⋯` im Kopf, Vorschau), führt es nicht zur Liste, und im offenen Menü wechselt
+  // Pfeil links/rechts nicht den Beleg: beides prüft useTastenkuerzel
+  const goTo = (id: string | null) => (id ? go(id) : false);
+  useTastenkuerzel(BELEG_WECHSEL_GRUPPE, {
+    naechster: () => goTo(navigation.nextId),
+    voriger: () => goTo(navigation.previousId),
+    liste: () => go("liste"),
   });
 
   // Auf dem Handy: nach links wischen zum nächsten, nach rechts zum vorigen Beleg (nicht in Eingabefeldern, nicht beim Scrollen)

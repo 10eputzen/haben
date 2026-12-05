@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { BESTAETIGEN_HOECHSTENS, ersteMarkierbare, markierenText, umschalten } from "../lib/bestaetigen-grenze.ts";
 import { useAction } from "../lib/use-action.ts";
 import { confirmProposalsFn } from "../server/functions/bank-bestaetigen.ts";
-import { isDialogOpen } from "./ConfirmDialog.tsx";
+import { BANK_MARKIEREN_GRUPPE } from "../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../lib/use-tastenkuerzel.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 
 /*
@@ -102,16 +103,16 @@ export function ZeilenMarkierung({ id, b, label }: { id: string; b: Bestaetigen;
 /** Leertaste markiert den Umsatz mit Fokus zum gemeinsamen Bestätigen */
 export function useLeertasteMarkiert(b: Bestaetigen) {
   const { markierbar, toggle } = b;
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement;
-      if (event.key !== " " || isDialogOpen() || !target.id?.startsWith("tx-")) return;
-      const id = target.id.slice(3);
-      if (!markierbar.includes(id)) return;
-      event.preventDefault();
-      toggle(id);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [markierbar, toggle]);
+  useTastenkuerzel(
+    BANK_MARKIEREN_GRUPPE,
+    {
+      markieren: (event) => {
+        const target = event.target as HTMLElement;
+        const id = target.id?.startsWith("tx-") ? target.id.slice(3) : "";
+        if (!markierbar.includes(id)) return false;
+        toggle(id);
+      },
+    },
+    { aktiv: markierbar.length > 0 },
+  );
 }

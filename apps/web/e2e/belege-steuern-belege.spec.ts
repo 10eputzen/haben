@@ -1952,8 +1952,9 @@ test("Eigene Konten: anlegen, je Position wählen, buchen, archivieren (#270)", 
   await expect(kategorieFeld(page, 1)).toHaveValue(konto);
   await expect(kategorieFeld(page, 2)).toHaveValue(kategorieName("buero"));
 
-  // Gebucht: die Buchung steht auf 4999
-  await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
+  // Gebucht: die Buchung steht auf 4999. Mit dem Kürzel statt dem Knopf, auch aus einem Eingabefeld (#2453)
+  await page.getByLabel("Lieferant", { exact: true }).focus();
+  await page.keyboard.press("ControlOrMeta+Enter");
   await bestaetigen(page, "Buchen");
   await expect(page.getByText(/Gebucht .*festgeschrieben/)).toBeVisible();
   await go(`/konten/4999?jahr=${YEAR}`);

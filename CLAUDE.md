@@ -31,6 +31,7 @@ the change before starting.
 | Yearly official values (PAP, social insurance, ERiC, taxonomy, laws) | `entwicklung.md`: Jahreswerte | `jahreswerte` |
 | New bank or payment provider (API adapter, file format) | `entwicklung.md`: Neues Bankformat, Neuer Zahlungsdienstleister | `anbindung-hinzufuegen` |
 | Quick search (command palette): new group, field or action | `architektur.md`: Schnellsuche, `suche.md` | `schnellsuche-erweitern` |
+| New or changed keyboard shortcut | `DESIGN.md`: Tastenkürzel, `barrierefreiheit.md` | `tastenkuerzel-hinzufuegen` |
 | Bug whose cause is unclear: a check that fails on it first, then hypotheses, then the fix | | `fehler-eingrenzen` |
 | Question the person about a plan or larger issue before building | | `vorhaben-klaeren` |
 | Writing or changing a skill (description, `references/`) | `entwicklung.md`: Befehle, „Skills“ | |

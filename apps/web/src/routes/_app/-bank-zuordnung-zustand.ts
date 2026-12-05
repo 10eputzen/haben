@@ -1,7 +1,8 @@
 import { amountError, formatDecimal, isKapitalgesellschaft, parseEuro, startwertFuerBuchungsart, type ZahlungMitKorrektur } from "@haben/core";
 import { getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
-import { type RefObject, useEffect, useRef, useState } from "react";
-import { isDialogOpen } from "../../components/ConfirmDialog.tsx";
+import { type RefObject, useRef, useState } from "react";
+import { BANK_ZUORDNEN_GRUPPE } from "../../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../../lib/use-tastenkuerzel.ts";
 import { type DarlehenOptionen, type DarlehenWahl, darlehenWahlFuer } from "../../components/DarlehenFelder.tsx";
 import { type KategorieOptionen, type KategorieWahl, kategorieWahlFuer } from "../../components/KategorieFelder.tsx";
 import { BEZUGSJAHR_FEHLER, type SteuerOptionen, type SteuerWahl, steuerangabe, steuerWahlFuer } from "../../components/SteuerFelder.tsx";
@@ -149,19 +150,15 @@ function zuordnung(
   return id ? () => allocateFn({ data: { ...base, ...itemTarget(type, id, amount) } }) : undefined;
 }
 
-/** Enter ordnet zu, solange der Fokus nicht in einem Eingabefeld liegt */
-function useEnterOrdnetZu(open: number, primaryButton: RefObject<HTMLButtonElement | null>) {
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== "Enter" || open === 0 || isDialogOpen()) return;
-      const target = event.target as HTMLElement;
-      if (target.closest("input, select, textarea, button, a")) return;
-      event.preventDefault();
-      primaryButton.current?.click();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, primaryButton]);
+/** Enter ordnet zu, solange der Fokus nicht in einem Eingabefeld liegt. Aufgerufen, wo der Knopf steht (`Knoepfe`): ohne ihn kein Kürzel */
+export function useEnterOrdnetZu(primaryButton: RefObject<HTMLButtonElement | null>) {
+  useTastenkuerzel(BANK_ZUORDNEN_GRUPPE, {
+    zuordnen: (event) => {
+      // Auf einem Knopf oder Link löst Enter ihn aus
+      if (!primaryButton.current || (event.target as HTMLElement).closest("button, a")) return false;
+      primaryButton.current.click();
+    },
+  });
 }
 
 /** Zwei Zahlteile brauchen je ihren eigenen Bezug. Weder Betrag noch Auswahl aus dem Hauptknopf übernehmen. */
@@ -286,7 +283,6 @@ export function useZuordnung(detail: Detail, optionen: Optionen, nextOpenId: str
     : mode === "best" && best?.skonto && best.item.type === "invoice" && signedAmount === tx.open && !passendeKorrektur(best.item, tx)
       ? best.skonto
       : 0;
-  useEnterOrdnetZu(tx.open, primaryButton);
   const rest = useRestBuchungen(wahl, detail, aufrufe, ausfuehren.run, reassignsId);
   // Zahlung mit der Gebühr ihrer Bewegung: ganze Zahlung auf eine Rechnung oder einen Beleg, die Gebühr gleich mit
   // Beim Treffer mit Korrektur bucht Zuordnen die Aufteilung; eine Gebühr der Bewegung käme dort nicht mit (#1398)

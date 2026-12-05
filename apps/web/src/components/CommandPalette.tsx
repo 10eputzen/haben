@@ -12,7 +12,8 @@ import { PaletteListbox } from "./PaletteListbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { Kuerzel } from "./Kuerzel.tsx";
 import { zeigeTastenkuerzel } from "./TastenkuerzelDialog.tsx";
-import { istEingabeziel } from "../lib/tastatur.ts";
+import { SUCHE_GRUPPE } from "../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../lib/use-tastenkuerzel.ts";
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -71,24 +72,19 @@ function useRemotePaletteSearch(open: boolean, trimmed: string) {
 }
 
 function useShortcutKey(open: boolean, openerRef: RefObject<HTMLElement | null>, onOpen: () => void, onClose: () => void) {
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      const isModK = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k";
-      const isSlash = !open && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === "/" && !istEingabeziel(event.target);
-      if (!isModK && !isSlash) return;
-      if (open) {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (isDialogOpen()) return;
-      event.preventDefault();
-      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      onOpen();
-    }
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, openerRef, onOpen, onClose]);
+  useTastenkuerzel(
+    SUCHE_GRUPPE,
+    {
+      oeffnen: (event) => {
+        // Offen schließt nur Strg+K; `/` tippt im Suchfeld und tut auf einem Treffer nichts
+        if (open) return event.key === "/" ? false : onClose();
+        if (isDialogOpen()) return false;
+        openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        onOpen();
+      },
+    },
+    { capture: true },
+  );
 }
 
 function navigatePaletteItem(router: ReturnType<typeof useRouter>, item: Exclude<PaletteItem, { kind: "command" }>) {
