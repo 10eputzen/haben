@@ -1,5 +1,5 @@
 import { currentTokenOwners, requireTokenOwner, takeoverProblem, tokenEvent } from "../../token-responsibility.ts";
-import { createHash, randomBytes } from "node:crypto";
+import { bearerToken, erzeugeApiToken, hashApiToken } from "@speicherstadt/auth-sicherheit/api-token";
 import { and, desc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -121,8 +121,6 @@ export interface McpAccess {
   finalizeSource: string | null;
 }
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
-
 export async function mcpEnabled(): Promise<boolean> {
   return (await loadCompany()).mcpEnabled;
 }
@@ -139,7 +137,7 @@ export async function createMcpToken(input: z.input<typeof mcpTokenInputSchema>,
   if (finalizeSource && !(await externalInvoiceSources()).includes(finalizeSource)) {
     throw new McpError(`Aus der Quelle „${finalizeSource}“ gibt es noch keine Rechnungen.`);
   }
-  const token = `${TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
+  const { token, hash, anzeige } = erzeugeApiToken(TOKEN_PREFIX);
   if (!actor) throw new McpError("Der verantwortliche Inhaber fehlt.");
   const row = await withActor(actor, async (tx) => {
     await requireTokenOwner(tx, actor);
@@ -149,8 +147,8 @@ export async function createMcpToken(input: z.input<typeof mcpTokenInputSchema>,
         name,
         createdBy: actor,
         responsibleId: actor,
-        tokenHash: hashToken(token),
-        prefix: token.slice(0, TOKEN_PREFIX.length + 4),
+        tokenHash: hash,
+        prefix: anzeige,
         scopes,
         finalizeSource,
         createdAt: now,
@@ -232,10 +230,8 @@ export async function listMcpTokens(now = new Date(), actor?: string) {
  * unbekannt, abgelaufen, widerrufen oder deaktiviert ist oder keinen aktuell bestätigten Verantwortlichen hat.
  */
 export async function authenticateMcp(request: Request, now = new Date()): Promise<McpAccess | null> {
-  const header = request.headers.get("authorization") ?? "";
-  const match = /^Bearer\s+(\S+)$/i.exec(header);
-  const token = match?.[1] ?? "";
-  if (!token.startsWith(TOKEN_PREFIX) && !token.startsWith(OAUTH_ACCESS_PREFIX)) return null;
+  const token = bearerToken(request.headers, [TOKEN_PREFIX, OAUTH_ACCESS_PREFIX]);
+  if (!token) return null;
   if (!(await mcpEnabled())) return null;
   // Gesucht wird über den Hash; ein Vergleich in konstanter Zeit ist damit nicht nötig. Ein OAuth-Access-Token gilt
   // zusätzlich nur bis access_expires_at, ein selbst angelegtes Token hat dort nichts stehen.
@@ -250,7 +246,7 @@ export async function authenticateMcp(request: Request, now = new Date()): Promi
     .from(schema.mcpTokens)
     .where(
       and(
-        eq(schema.mcpTokens.tokenHash, hashToken(token)),
+        eq(schema.mcpTokens.tokenHash, hashApiToken(token)),
         isNull(schema.mcpTokens.revokedAt),
         isNull(schema.mcpTokens.disabledAt),
         gt(schema.mcpTokens.expiresAt, now),

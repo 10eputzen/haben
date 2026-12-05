@@ -1,8 +1,18 @@
 import { z } from "zod";
 import { parseOrigin } from "@haben/core";
+import { liesNetz } from "@speicherstadt/auth-sicherheit/ip";
 import type { Betreiber } from "../lib/betreiber.ts";
 import { parseFirmen } from "../lib/firmen.ts";
 import { LOG_FORMATS, LOG_LEVELS } from "../lib/log-werte.ts";
+
+function gueltigesNetz(netz: string): boolean {
+  try {
+    liesNetz(netz);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Adresse, die als Link auf der Seite steht (#949): nur https, ohne Zugangsdaten, da sie im Quelltext und in der Anmeldeseite jedem zu sehen ist */
 const httpsAdresse = z
@@ -41,6 +51,15 @@ const envSchema = z
     BETTER_AUTH_URL: z.string().url(),
     /** Code für die Ersteinrichtung unter /setup; ohne ihn erzeugt Haben beim Start einen und schreibt ihn ins Log */
     HABEN_SETUP_CODE: z.union([z.literal(""), z.string().min(8)]).optional(),
+    /**
+     * Proxys, deren X-Forwarded-For für die Client-Adresse zählt (Rate-Limits), als Adressen oder Netze mit Komma; Standard:
+     * Loopback und private Netze, in denen Caddy aus compose.yml und den Quadlets oder ein Ingress läuft (client-ip.ts)
+     */
+    HABEN_TRUSTED_PROXIES: z
+      .string()
+      .optional()
+      .transform((wert) => (wert?.trim() ? wert.split(",").map((netz) => netz.trim()) : undefined))
+      .refine((netze) => !netze || netze.every(gueltigesNetz), "Adressen oder Netze wie 10.0.0.0/8, mit Komma getrennt"),
     /** 32 Byte, base64 – verschlüsselt die ELSTER-Zertifikatsdatei und die API-Schlüssel für Lexoffice und sevDesk */
     HABEN_ENCRYPTION_KEY: z.string().refine((value) => Buffer.from(value, "base64").length === 32, "muss 32 Byte (base64) sein"),
     /** Verzeichnis des entpackten ERiC-Pakets; fehlt es, sendet Haben nur simuliert */

@@ -193,6 +193,7 @@ describe("Struktur der Module", () => {
         "auth-session.ts",
         "body-limit.ts",
         "change-password.ts",
+        "client-ip.ts",
         "passwort-anmeldung.ts",
         "passwort-link.ts",
         "oidc.ts",

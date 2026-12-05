@@ -242,11 +242,11 @@ Läuft auf dem Server schon ein Reverse Proxy, etwa Apache, nginx, Nginx Proxy M
 - an `haben-app:3000` weiterleiten (Proxy im selben Container-Netz) oder an `127.0.0.1:3000` (Proxy direkt auf dem Host).
 - Anfragen bis 250 MB annehmen (Archivdateien bis 100 MB, mehrere Belege auf einmal), auch auf einer langsamen Leitung.
 - bis zu 300 Sekunden auf eine Antwort warten. Eine Übermittlung an ELSTER wartet in der Anfrage auf ERiC, und ein Lauf darf bis zu 120 Sekunden dauern. Die Belegerkennung läuft dagegen im Hintergrund. Der Standard liegt bei nginx und Apache bei 60 Sekunden (im Apache-Paket von Debian bei 300), bei Nginx Proxy Manager bei 90; danach sieht der Browser einen Fehler 502 oder 504.
-- `X-Forwarded-For` mit genau einer Adresse setzen, der des Clients. Haben begrenzt Anmeldeversuche je Client-Adresse; ohne den Header zählen alle Anfragen als eine Adresse. Apache, Caddy, Nginx Proxy Manager und Traefik setzen ihn von selbst, bei nginx und HAProxy trägst du ihn ein.
+- `X-Forwarded-For` setzen. Haben begrenzt Anmeldeversuche je Client-Adresse; ohne den Header zählen alle Anfragen als eine Adresse. Den Header glaubt Haben nur einem Proxy aus Loopback oder einem privaten Netz, also im selben Container-Netz oder auf dem Host, und nimmt den letzten Eintrag, den er angehängt hat. Läuft dein Proxy auf einem anderen Rechner mit öffentlicher Adresse, trag sie in `HABEN_TRUSTED_PROXIES` ein ([Konfiguration](installation-konfiguration.md)); die Variable ersetzt die Vorgabe. Apache, Caddy, Nginx Proxy Manager und Traefik setzen den Header von selbst, bei nginx und HAProxy trägst du ihn ein.
 - die Sicherheits-Header setzen wie in den Beispielen: HSTS, `X-Content-Type-Options`, `Referrer-Policy` und `X-Frame-Options: SAMEORIGIN` (nicht `DENY`, sonst bleiben die eingebetteten Vorschauen leer). Haben setzt nur `Content-Security-Policy: frame-ancestors 'self'` selbst, auf der Zustimmungsseite für [Connectors](ki-assistenten.md#connector-in-claudeai) `'none'` und `X-Frame-Options: DENY`.
 - den `Cache-Control` von Haben nicht überschreiben und keine Seiten, `/_serverFn` oder `/api` cachen, etwa mit „Cache Everything“ bei Cloudflare oder `proxy_cache` in nginx. Haben setzt den Header selbst: `private, no-store` für alles mit Daten, `no-cache` für Dateien wie `sw.js`, ein Jahr für `/assets/`.
 
-Port 3000 der App gehört nicht ins Internet: Dort könnte jeder `X-Forwarded-For` fälschen, und es gäbe kein HTTPS.
+Port 3000 der App gehört nicht ins Internet: Dort gäbe es kein HTTPS, und wer aus einem privaten Netz kommt, könnte `X-Forwarded-For` fälschen.
 
 ### Compose
 
@@ -337,7 +337,7 @@ set $haben http://haben-app:3000;
 proxy_pass $haben;
 ```
 
-**Mehrere Adressen in `X-Forwarded-For`:** Haben wertet den Header nur aus, wenn genau eine Adresse darin steht. Bei mehreren zählen alle diese Anfragen zusammen als ein Client. Einen Proxy, der an einen vom Client mitgeschickten Wert anhängt (`$proxy_add_x_forwarded_for`, `option forwardfor`), umgeht also niemand; wer den Header fälscht, landet in diesem gemeinsamen Zähler. Wichtig wird das bei zwei Proxys hintereinander, etwa einem CDN vor nginx: Reicht der innere die ganze Kette weiter, teilen sich alle Nutzer den Zähler, und die Anmeldung meldet schon nach wenigen Versuchen zu viele Anfragen. Der innere Proxy setzt dann die echte Client-Adresse als einzigen Wert.
+**Mehrere Adressen in `X-Forwarded-For`:** Ohne `HABEN_TRUSTED_PROXIES` zählt der letzte Eintrag, den dein Proxy angehängt hat. Was ein Client davor mitschickt, zählt nicht, auch wenn der Proxy daran anhängt (`$proxy_add_x_forwarded_for`, `option forwardfor`). Bei zwei Proxys hintereinander, etwa einem CDN vor nginx, wäre das die Adresse des CDN, und alle Nutzer teilten sich einen Zähler. Trag dann die Adresse, von der dein Proxy die App erreicht (im Container-Netz etwa `172.16.0.0/12`), und die Netze des CDN in `HABEN_TRUSTED_PROXIES` ein, oder lass den inneren Proxy die echte Client-Adresse als einzigen Wert setzen.
 
 **Nginx Proxy Manager:** Neuer Proxy Host mit deiner Domain, Scheme `http`, Forward Hostname `haben-app`, Forward Port `3000`. Unter SSL ein Let's-Encrypt-Zertifikat anfordern und „Force SSL“ und „HSTS“ einschalten, unter Advanced diese Zeilen eintragen:
 

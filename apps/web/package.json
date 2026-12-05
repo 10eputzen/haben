@@ -26,6 +26,7 @@
     "@haben/elster": "workspace:*",
     "@haben/import": "workspace:*",
     "@myriaddreamin/typst-ts-node-compiler": "0.7.0",
+    "@speicherstadt/auth-sicherheit": "https://github.com/Speicherstadt/bausteine/releases/download/auth-sicherheit-v0.1.3/auth-sicherheit.tgz",
     "@tanstack/react-router": "^1.170.41",
     "@tanstack/react-start": "^1.168.60",
     "@tanstack/redact": "0.3.1",

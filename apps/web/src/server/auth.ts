@@ -7,6 +7,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { count } from "drizzle-orm";
 import { INVITATION_HEADER, claimInvitation, linkInvitation, openInvitation } from "./anmeldung.ts";
 import { limitAuthBody } from "./body-limit.ts";
+import { CLIENT_IP_HEADER, mitClientIp } from "./client-ip.ts";
 import { atomicAuthCallback, authDatabase, authDatabaseProxy, passwordChangeTransaction } from "./auth-transaction.ts";
 import { changePasswordRequest } from "./change-password.ts";
 import { PASSWORD_LOGIN_PATH, passkeyMinimumResponse, passwordLoginRequest } from "./passwort-anmeldung.ts";
@@ -48,8 +49,8 @@ function createAuth() {
     emailAndPassword: { enabled: !sso, minPasswordLength: PASSWORT_MIN, maxPasswordLength: PASSWORT_MAX },
     disabledPaths: sso ? LOCAL_AUTH_PATHS : [],
     rateLimit: { enabled: true, window: 60, max: 20 },
-    // Haben läuft hinter Caddy; die Client-Adresse kommt aus X-Forwarded-For.
-    advanced: { ipAddress: { ipAddressHeaders: ["x-forwarded-for"] } },
+    // Für das Rate-Limit: die Adresse, die handleAuth aus Gegenstelle und vertrauten Proxys ermittelt hat (client-ip.ts)
+    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     account: {
       // Keine Verknüpfung und keine Zusammenführung anhand gleicher E-Mail; bestehende Konten übernimmt nur der Betreiber
       accountLinking: { enabled: false, disableImplicitLinking: true },
@@ -237,7 +238,7 @@ async function handleAuthRequest(request: Request): Promise<Response> {
 /** Keine SQL-Parameter, Codes oder Providerdetails aus unerwarteten Fehlern nach außen oder ins Log geben. */
 export async function handleAuth(original: Request): Promise<Response> {
   try {
-    const request = await limitAuthBody(original);
+    const request = await limitAuthBody(mitClientIp(original));
     if (!request) return new Response("Anfrage zu groß", { status: 413 });
     return await handleAuthRequest(request);
   } catch (error) {
