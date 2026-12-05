@@ -61,8 +61,18 @@ const STEUERBERATUNG_LAEDT = [
   "vorschaubild/$art.$id.ts",
 ];
 
-/** API-Routen ohne Sitzung: eigene Anmeldung (Better Auth), API-Token (MCP, REST), OAuth-Client (Registrierung, Token), geheimer Link (Kalender), eigenes Token (Metriken) oder öffentlicher Healthcheck */
-const OHNE_SITZUNG = ["auth/$.ts", "fristen/kalender.ts", "health.ts", "mcp.ts", "metrics.ts", "oauth/register.ts", "oauth/token.ts", "v1/$.ts"];
+/** API-Routen ohne Sitzung: eigene Anmeldung, API-/OAuth-Token, geheimer Link, Healthcheck oder signierter eBay-Empfang. */
+const OHNE_SITZUNG = [
+  "auth/$.ts",
+  "eingang/ebay-kontoloeschung.ts",
+  "fristen/kalender.ts",
+  "health.ts",
+  "mcp.ts",
+  "metrics.ts",
+  "oauth/register.ts",
+  "oauth/token.ts",
+  "v1/$.ts",
+];
 
 interface ServerFn {
   id: string;
@@ -91,7 +101,7 @@ const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
 
 function apiRoutes(): { id: string; code: string }[] {
-  return walk(routesApi).map((path) => ({ id: relative(routesApi, path), code: readFileSync(path, "utf8") }));
+  return walk(routesApi).map((path) => ({ id: relative(routesApi, path).replaceAll("\\", "/"), code: readFileSync(path, "utf8") }));
 }
 
 describe("Rechte der Rollen", () => {
@@ -220,7 +230,7 @@ describe("Wo Server-Code steht", () => {
   const src = fileURLToPath(new URL("..", import.meta.url));
   const files = walk(src)
     .filter((path) => !/\.test\.tsx?$/.test(path) && !path.endsWith("routeTree.gen.ts"))
-    .map((path) => ({ id: relative(src, path), code: readFileSync(path, "utf8") }));
+    .map((path) => ({ id: relative(src, path).replaceAll("\\", "/"), code: readFileSync(path, "utf8") }));
 
   // Nur dort lesen die Tests oben jede Server Function und jede Route; anderswo fiele eine ohne Rollenprüfung nicht auf
   it("Server Functions stehen nur direkt in server/functions", () => {

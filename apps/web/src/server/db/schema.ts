@@ -5606,14 +5606,15 @@ export const etsyConnections = pgTable(
   ],
 );
 
-/**
- * Zugänge zu Zahlungsdienstleistern über ihre API (Einstellungen › Bank, #1729), eine Zeile je Verbindung. Gemeinsam für
- * alle Anbieter mit Adapter (modules/zahlungsdienstleister/anbieter.ts); welcher es ist, sagt `provider`. Mehrere Verbindungen
- * beim selben Anbieter gehen, jede schreibt in ihr eigenes Konto. Der Zugang (Schlüssel, Client-ID und Secret, Tokens) liegt
- * als JSON-Objekt AES-256-GCM-verschlüsselt in ciphertext; `account_id` ist die Kennung des Kontos beim Anbieter, beim Speichern
- * über die API ermittelt und Kennung der Quellenbindung. Eigenheiten des Anbieters (PayPal: Sandbox, Zeitzone) stehen in
- * `config`, geprüft vom Adapter. Wird eine Verbindung entfernt, verschwindet die Zeile mit dem Abrufstand.
- */
+/** Verifizierte Meldungen mit Ergebnis für den Finanzabruf; keine Käuferkennungen oder Rohinhalte. */
+export const ebayDeletionNotifications = pgTable("ebay_deletion_notifications", {
+  id: text("id").primaryKey(),
+  eventAt: timestamp("event_at", { withTimezone: true }).notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  processedAt: timestamp("processed_at", { withTimezone: true }).notNull().defaultNow(),
+  result: text("result", { enum: ["keine_kaeuferdaten_finanzaufbewahrung"] }).notNull(),
+});
+
 /** Kurzlebige OAuth-Anmeldung, an den Inhaber gebunden. Zugang und Token liegen ausschließlich im Chiffrat. */
 export const pspOAuth = pgTable("psp_oauth", {
   id: text("id").primaryKey(),
@@ -5625,6 +5626,14 @@ export const pspOAuth = pgTable("psp_oauth", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Zugänge zu Zahlungsdienstleistern über ihre API (Einstellungen › Bank, #1729), eine Zeile je Verbindung. Gemeinsam für
+ * alle Anbieter mit Adapter (modules/zahlungsdienstleister/anbieter.ts); welcher es ist, sagt `provider`. Mehrere Verbindungen
+ * beim selben Anbieter gehen, jede schreibt in ihr eigenes Konto. Der Zugang (Schlüssel, Client-ID und Secret, Tokens) liegt
+ * als JSON-Objekt AES-256-GCM-verschlüsselt in ciphertext; `account_id` ist die Kennung des Kontos beim Anbieter, beim Speichern
+ * über die API ermittelt und Kennung der Quellenbindung. Eigenheiten des Anbieters (PayPal: Sandbox, Zeitzone) stehen in
+ * `config`, geprüft vom Adapter. Wird eine Verbindung entfernt, verschwindet die Zeile mit dem Abrufstand.
+ */
 export const pspConnections = pgTable(
   "psp_connections",
   {

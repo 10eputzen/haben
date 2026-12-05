@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { EBAY_PORT, databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { einrichten } from "./einrichtung.ts";
+import { EBAY_LOESCH_PUBLIC_KEY, pruefeEbayLoeschung } from "./ebay-loeschung.ts";
 
 /** eBay ist vollständig nachgebaut. Keine echten Zugangsdaten, Käufer oder Aufrufe an eBay. */
 let api: Server;
@@ -27,6 +28,7 @@ test.beforeAll(async () => {
         return json({ access_token: "test-access", refresh_token: "test-refresh", expires_in: 7200, refresh_token_expires_in: 47_304_000 });
       if (url.pathname.endsWith("/signing_key")) return json({ privateKey, jwe: "test-jwe", expirationTime: Math.floor(Date.now() / 1000) + 94_608_000 });
       if (url.pathname === "/commerce/identity/v1/user/") return json({ userId: "verkaeufer-test" });
+      if (url.pathname === "/commerce/notification/v1/public_key/e2e-key") return json({ key: EBAY_LOESCH_PUBLIC_KEY });
       if (!request.headers.signature || !request.headers["signature-input"]) {
         response.writeHead(403);
         return response.end();
@@ -70,7 +72,7 @@ test.afterAll(async () => {
   await new Promise<void>((resolve) => api?.close(() => resolve()));
 });
 
-test("eBay verbinden und ohne Dubletten abrufen", async ({ page }) => {
+test("eBay verbinden, ohne Dubletten abrufen und Löschmeldungen dokumentieren", async ({ page, request }) => {
   await einrichten(page);
   await page.goto("/bank/verbinden/ebay");
   await page.getByRole("radio", { name: /Über die API/ }).check();
@@ -98,6 +100,7 @@ test("eBay verbinden und ohne Dubletten abrufen", async ({ page }) => {
     await page.getByRole("button", { name: "eBay jetzt abrufen" }).click();
     await expect(page.getByText("eBay: Abruf durchgelaufen.")).toBeVisible();
     expect(await sql`select count(*)::int as n from bank_transactions`).toEqual([{ n: 3 }]);
+    await pruefeEbayLoeschung(page, request, sql);
   } finally {
     await sql.end();
   }

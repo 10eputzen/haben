@@ -5,6 +5,9 @@ import { useAmazonAbruf } from "../../components/AmazonAbruf.tsx";
 import { AmazonAbrufOben, AmazonSpApiCard } from "../../components/AmazonSpApiCard.tsx";
 import type { ImportMessage } from "../../components/BankImportMeldungen.tsx";
 import { ExcludedAccounts, KontoAusschliessenDialog } from "../../components/BankKontoAusschliessen.tsx";
+import { EbayLoeschmeldungen } from "../../components/EbayLoeschmeldungen.tsx";
+import { getEbayLoeschmeldungen } from "../../server/functions/ebay-loeschung.ts";
+import ebayLoeschStyles from "../../styles/ebay-loeschmeldungen.css?url";
 import { EtsyPaymentsCard } from "../../components/EtsyPaymentsCard.tsx";
 import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { QuelleFreigebenDialog } from "../../components/ExterneQuelle.tsx";
@@ -39,17 +42,24 @@ export const Route = createFileRoute("/_app/bank_/verbindungen")({
     meldung: z.optional(z.string().check(z.maxLength(500))),
   }),
   loader: async () => {
-    const [seite, quellen, stores, etsy, amazon, vivid] = await Promise.all([
+    const [seite, quellen, stores, etsy, amazon, vivid, ebayLoeschungen] = await Promise.all([
       getBankVerbindungen(),
       getExternalBankSources(),
       getStoreConnections(),
       getEtsySettings(),
       getAmazonSpSettings(),
       getVividSettings(),
+      getEbayLoeschmeldungen(),
     ]);
-    return { ...seite, ...quellen, stores, etsy, amazon, vivid };
+    return { ...seite, ...quellen, stores, etsy, amazon, vivid, ebayLoeschungen };
   },
-  head: () => ({ meta: [{ title: "Verbindungen · Haben" }], links: [{ rel: "stylesheet", href: bankStyles }] }),
+  head: () => ({
+    meta: [{ title: "Verbindungen · Haben" }],
+    links: [
+      { rel: "stylesheet", href: bankStyles },
+      { rel: "stylesheet", href: ebayLoeschStyles },
+    ],
+  }),
   component: VerbindungenPage,
 });
 
@@ -163,6 +173,7 @@ function VerbindungenPage() {
         zeilen={zeilenDerGruppe(data, "zahlungsdienstleister")}
         {...gruppe}
       />
+      <EbayLoeschmeldungen stand={data.ebayLoeschungen} />
       <StoresUndMarktplaetze
         stores={data.stores}
         etsy={data.etsy}

@@ -89,7 +89,7 @@ Mehrere Verbindungen beim selben Anbieter gehen, etwa zwei Stripe-Konten; jede s
 
 Unter **Bank › Konto verbinden › Zahlungsdienstleister hinzufügen › eBay › Über die API** verbindest du dein Verkäuferkonto.
 
-1. Im [eBay Developer Portal](https://developer.ebay.com/my/keys) ein freigeschaltetes Live- oder Sandbox-Keyset bereitstellen. [eBay gewährt die Ausnahme](https://developer.ebay.com/develop/guides/sell/marketplace-user-account-deletion) nur ohne gespeicherte eBay-Daten. Die erforderliche öffentliche HTTPS-Meldestelle folgt im gesonderten Empfangs-PR.
+1. Im [eBay Developer Portal](https://developer.ebay.com/my/keys) ein freigeschaltetes Live- oder Sandbox-Keyset bereitstellen. [eBay gewährt die Ausnahme](https://developer.ebay.com/develop/guides/sell/marketplace-user-account-deletion) nur ohne gespeicherte eBay-Daten. Den öffentlichen Empfang beschreibt [eBay-Kontolöschungs-Meldungen](bank-ebay-kontoloeschungen.md).
 2. Als akzeptierte OAuth-Rückleitung die HTTPS-Adresse von Haben mit `/api/zahlungsdienstleister/callback` hinterlegen. Den zugehörigen **RuName** sowie **Client-ID** und **Client Secret** in Haben eintragen und die passende Umgebung wählen. [eBay-Vorgaben für die Rückleitung](https://developer.ebay.com/api-docs/static/oauth-redirect-uri.html)
 3. **Mit eBay verbinden** und anschließend **Bei eBay freigeben** wählen. Haben benötigt den Finances-Zugang und die öffentliche Kennung deines Verkäuferkontos aus der Identity API. Nach der Rückleitung **Zugang prüfen** wählen, danach Name, Konto, Startdatum und Abrufrhythmus festlegen.
 

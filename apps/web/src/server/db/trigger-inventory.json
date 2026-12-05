@@ -1184,6 +1184,27 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.ebay_deletion_notifications",
+      "name": "ebay_deletion_notifications_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER ebay_deletion_notifications_append_only BEFORE DELETE OR UPDATE ON public.ebay_deletion_notifications FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.ebay_deletion_notifications",
+      "name": "ebay_deletion_notifications_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER ebay_deletion_notifications_audit AFTER INSERT OR DELETE OR UPDATE ON public.ebay_deletion_notifications FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.ebay_deletion_notifications",
+      "name": "ebay_deletion_notifications_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER ebay_deletion_notifications_no_truncate BEFORE TRUNCATE ON public.ebay_deletion_notifications FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.einrichtung",
       "name": "einrichtung_audit",
       "enabled": "O",
@@ -3946,8 +3967,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "cf621acc05a8ee51ba68340f047b270901370a6a7577f8937c56471c8d173cf8",
-      "definitionHash": "5891aef8d293ba9b45a07e4e4461a4c9154d6a20b44b76deedc328d8858228bd"
+      "sourceHash": "c50cf4e6e0815f95ab8a2099d4de13d6f756503a5d882df49ed5c8d263dcf682",
+      "definitionHash": "0205fd82b59ebdba23a33ad79f73296361b75ce0ce4deffe5a2f0c05d51d5ee1"
     },
     {
       "name": "public.haben_bank_duplicate(umsatz_id uuid)",
