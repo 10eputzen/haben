@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { BankError } from "./bank-error.ts";
 import {
   ACCOUNTS,
-  paymentProviderAccount,
+  geldkonto,
   type Kontenrahmen,
   type Cents,
   formatEuro,
@@ -35,14 +35,19 @@ import { documentBooking, invoiceBooking, type LockedTransaction, lockTransactio
 import { reassignmentSource } from "./allocation-reassignment.ts";
 
 /**
- * Buchungszeilen eines Umsatzes auf das richtige Geldkonto: Bank (1200/1800) bzw. beim Zahlungsdienstleister dessen
- * Verrechnungskonto (1361 … bzw. 1461 …). Die Buchungsfunktionen in @haben/core buchen immer auf die Bank.
+ * Buchungszeilen eines Umsatzes auf das Geldkonto seines Kontos (geldkonto): die Bank (1200/1800), ein eigenes
+ * Bank-Sachkonto (1201 … bzw. 1801 …, #1853) oder beim Zahlungsdienstleister dessen Verrechnungskonto (1361 … bzw.
+ * 1461 …). Die Buchungsfunktionen in @haben/core buchen immer auf die Bank.
  */
-export function onLedger(lines: PostingLine[], kontenrahmen: Kontenrahmen, ledgerIndex: number | null): PostingLine[] {
-  if (ledgerIndex === null) return lines;
+export function onLedger(
+  lines: PostingLine[],
+  kontenrahmen: Kontenrahmen,
+  konto: { ledgerIndex: number | null; bankLedgerIndex: number | null },
+): PostingLine[] {
   const bank = ACCOUNTS[kontenrahmen].bank;
-  const ledger = paymentProviderAccount(kontenrahmen, ledgerIndex);
-  return lines.map((l) => (l.account === bank ? { ...l, account: ledger } : l));
+  const ziel = geldkonto(kontenrahmen, konto);
+  if (ziel === bank) return lines;
+  return lines.map((l) => (l.account === bank ? { ...l, account: ziel } : l));
 }
 
 const DIRECT_KINDS = [
@@ -224,7 +229,7 @@ export async function bookPart(
     description,
     sourceType: "allocation",
     sourceId: allocation!.id,
-    lines: onLedger(lines, company.kontenrahmen, bank.ledgerIndex),
+    lines: onLedger(lines, company.kontenrahmen, bank),
   });
   // Zahlung vor der Ausführung (#693): Die vorausdatierte Freigabe zurücknehmen, den Rest wieder festschreiben —
   // nach der Buchung, damit der gezogene Anteil im Journal steht und der Saldo den Rest zeigt

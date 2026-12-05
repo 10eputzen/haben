@@ -1,4 +1,5 @@
 import { anlagenKonten } from "./ebilanz-anlagen.ts";
+import { bankSachkonten } from "./bank-sachkonto.ts";
 import { postenForSaldo, type Posten } from "./hgb.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
 import type { Cents } from "./money.ts";
@@ -261,7 +262,8 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
   const a = ACCOUNTS[kontenrahmen];
   const entries: [string, EbilanzZiel][] = [
     [a.kasse, ["bs.ass.currAss.cashEquiv.cash"]],
-    [a.bank, ["bs.ass.currAss.cashEquiv.bank", "bs.eqLiab.liab.bank.other"]],
+    // Die Bank und die weiteren Bank-Sachkonten (#1853): Guthaben bei Kreditinstituten
+    ...bankSachkonten(kontenrahmen).map((k): [string, EbilanzZiel] => [k, ["bs.ass.currAss.cashEquiv.bank", "bs.eqLiab.liab.bank.other"]]),
     // Guthaben bei Zahlungsdienstleistern und Geld unterwegs
     [a.geldtransit, ["bs.ass.currAss.cashEquiv.other", "bs.eqLiab.liab.other.other"]],
     // Im Haben: Überzahlungen von Kunden; Verbindlichkeiten im Soll: Guthaben bei Lieferanten (DATEV „A oder B“)

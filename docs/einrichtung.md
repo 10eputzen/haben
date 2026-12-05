@@ -260,7 +260,7 @@ Einige Beispiele:
 | Umsatzsteuer nicht fällig 19 % | 1766 | 3816 |
 | Vorsteuer 19 % | 1576 | 1406 |
 | Verbindlichkeiten | 1600 | 3300 |
-| Bank (alle Bankkonten) | 1200 | 1800 |
+| Bank (Bankkonten ohne eigenes [Sachkonto](bank.md#sachkonto)) | 1200 | 1800 |
 
 Die vollständige Zuordnung, auch die Aufwandskonten der Belegkategorien, steht in `packages/core/src/kontenplan.ts` und ist in [Buchhaltung](buchhaltung.md) beschrieben.
 

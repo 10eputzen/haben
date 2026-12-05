@@ -2864,6 +2864,12 @@ export const bankAccounts = pgTable(
     /** Nur Amazon: Marktplatz der Abrechnung (marketplace-name, z. B. „Amazon.de“); Pflicht beim Anlegen, nur solange das Konto keine Umsätze hat änderbar */
     marketplace: text("marketplace"),
     ledgerIndex: smallint("ledger_index").unique(),
+    /**
+     * Eigenes Bank-Sachkonto (#1853): Abstand zur Bank, 1 bis 88, also SKR03 1201–1288 bzw. SKR04 1801–1888; leer bucht auf
+     * die Bank 1200 bzw. 1800. Ein Zahlungsdienstleister hat entweder dies oder das Verrechnungskonto (ledgerIndex). Fest,
+     * sobald ein Umsatz des Kontos zugeordnet ist oder es einen Anfangsbestand hat (Trigger bank_accounts_geldkonto_fest).
+     */
+    bankLedgerIndex: smallint("bank_ledger_index").unique(),
     /** Gehört nicht zu dieser Firma (#462): ausgeblendet, kein Abruf, kein Import; nur solange kein Umsatz zugeordnet oder verrechnet ist */
     excludedAt: timestamp("excluded_at", { withTimezone: true }),
     /** Spaltenzuordnung für die CSV einer Bank, die Haben nicht kennt (#1275); gilt für Dateien mit genau dieser Kopfzeile */
@@ -2872,12 +2878,15 @@ export const bankAccounts = pgTable(
   },
   (t) => [
     check("bank_accounts_purpose", sql`${t.purpose} in ('geschaeft', 'steuer', 'ruecklage', 'privat', 'zahlungsdienstleister')`),
-    // Zahlungsdienstleister: Anbieter und Verrechnungskonto, keine IBAN; alle anderen: IBAN, kein Anbieter
+    // Zahlungsdienstleister: Anbieter, keine IBAN, Verrechnungskonto oder Bank-Sachkonto; alle anderen: IBAN, kein Anbieter
     check(
       "bank_accounts_provider",
-      sql`(${t.purpose} = 'zahlungsdienstleister' and ${t.provider} is not null and ${t.ledgerIndex} between 1 and 9 and ${t.iban} is null)
+      sql`(${t.purpose} = 'zahlungsdienstleister' and ${t.provider} is not null and ${t.iban} is null
+        and ((${t.ledgerIndex} between 1 and 9 and ${t.bankLedgerIndex} is null) or (${t.ledgerIndex} is null and ${t.bankLedgerIndex} is not null)))
       or (${t.purpose} <> 'zahlungsdienstleister' and ${t.provider} is null and ${t.ledgerIndex} is null and ${t.iban} is not null)`,
     ),
+    // Ein privates Konto bucht auf die Privatkonten, nie auf ein Bank-Sachkonto
+    check("bank_accounts_bank_ledger", sql`${t.bankLedgerIndex} is null or (${t.bankLedgerIndex} between 1 and 88 and ${t.purpose} <> 'privat')`),
   ],
 );
 

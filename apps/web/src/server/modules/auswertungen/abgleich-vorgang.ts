@@ -4,7 +4,7 @@ import {
   heutigesKonto,
   IST_NACH_ZAHLUNG,
   kennzahlenAusJournal,
-  paymentProviderAccount,
+  geldkonto,
   type Cents,
   type Kontenrahmen,
   type PostingLine,
@@ -169,7 +169,15 @@ async function zuordnungen(year: number, q: Db | Tx): Promise<VorgangZeile[]> {
   const t = schema.bankTransactions;
   const ba = schema.bankAccounts;
   const rows = await q
-    .select({ entryId: e.id, date: e.date, kontenrahmen: e.kontenrahmen, amount: a.amount, ledgerIndex: ba.ledgerIndex, name: t.counterpartyName })
+    .select({
+      entryId: e.id,
+      date: e.date,
+      kontenrahmen: e.kontenrahmen,
+      amount: a.amount,
+      ledgerIndex: ba.ledgerIndex,
+      bankLedgerIndex: ba.bankLedgerIndex,
+      name: t.counterpartyName,
+    })
     .from(e)
     .innerJoin(a, and(eq(e.sourceType, "allocation"), eq(a.id, e.sourceId)))
     .innerJoin(t, eq(t.id, a.transactionId))
@@ -181,7 +189,7 @@ async function zuordnungen(year: number, q: Db | Tx): Promise<VorgangZeile[]> {
   );
   return rows.flatMap((r) => {
     const kr = r.kontenrahmen as Kontenrahmen;
-    const konto = r.ledgerIndex === null ? ACCOUNTS[kr].bank : paymentProviderAccount(kr, r.ledgerIndex);
+    const konto = geldkonto(kr, r);
     const j = saldo(zeilen.get(r.entryId) ?? [], new Set([konto]));
     return j === r.amount
       ? []

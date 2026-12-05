@@ -174,7 +174,7 @@ function VerbindungenPage() {
       <ExcludedAccounts accounts={data.excludedAccounts} />
 
       {dialog?.art === "name" && konto && (
-        <NameUndZweckDialog account={konto} purposes={data.purposes} ledger={data.ledgers[konto.id]} onClose={() => setDialog(null)} />
+        <NameUndZweckDialog account={konto} purposes={data.purposes} ledger={data.ledgers[konto.id]} sachkonten={data} onClose={() => setDialog(null)} />
       )}
       {dialog?.art === "quelle" && konto && <QuelleFreigebenDialog account={konto} onClose={() => setDialog(null)} />}
       {dialog?.art === "ausschliessen" && konto && <KontoAusschliessenDialog account={konto} onClose={() => setDialog(null)} />}

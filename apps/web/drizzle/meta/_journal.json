@@ -2955,6 +2955,20 @@
       "when": 1796452552282,
       "tag": "0421_mail_benannte_vorlagen",
       "breakpoints": true
+    },
+    {
+      "idx": 422,
+      "version": "7",
+      "when": 1796454518080,
+      "tag": "0422_bank_sachkonto",
+      "breakpoints": true
+    },
+    {
+      "idx": 423,
+      "version": "7",
+      "when": 1796454522845,
+      "tag": "0423_bank_sachkonto_trigger",
+      "breakpoints": true
     }
   ]
 }

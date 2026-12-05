@@ -1552,6 +1552,63 @@ test("Direkt buchen auf ein eigenes Aufwandskonto: die Auswahl nennt Nummer und 
   }
 });
 
+test("Eigenes Sachkonto je Bankkonto: anlegen auf 1201 bzw. 1801, die Zahlung steht im Kontenblatt, danach ist es fest (#1853)", async () => {
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const [{ kontenrahmen }] = await sql<{ kontenrahmen: string }[]>`select kontenrahmen from company`.finally(() => sql.end());
+  const sachkonto = kontenrahmen === "SKR03" ? "1201" : "1801";
+  await go("/bank");
+  await kontoVerbinden(page, "Konto ohne Abruf anlegen");
+  const neuesKonto = page.locator("form", { has: page.getByRole("button", { name: "Konto anlegen" }) });
+  await neuesKonto.getByLabel("Name", { exact: true }).fill("Rücklagenkonto");
+  await neuesKonto.getByLabel("IBAN", { exact: true }).fill("DE02 1203 0000 0000 2020 51");
+  await expect(neuesKonto.getByLabel("Sachkonto")).toHaveValue("");
+  await neuesKonto.getByLabel("Sachkonto").selectOption({ label: `${sachkonto} Bank` });
+  await neuesKonto.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(page.getByText("Konto angelegt.")).toBeVisible();
+
+  const zeile = ["Buchungsdatum", "Wertstellung"]
+    .map(() => dkb(day(0)))
+    .concat(["Gebucht", "Max Mustermann", "Kontoführung Rücklage", "Kontoführung", "Ausgang", "", "-4,50", "", "", ""])
+    .map((v) => `"${v}"`)
+    .join(";");
+  const csv =
+    "\ufeff" +
+    `"Girokonto";"DE02 1203 0000 0000 2020 51"\n""\n` +
+    `"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n` +
+    `${zeile}\n`;
+  await page
+    .locator('input[type=file][aria-label="Kontoauszugsdateien"]')
+    .setInputFiles([{ name: "ruecklage.csv", mimeType: "text/csv", buffer: Buffer.from(csv) }]);
+  await expect(page.getByText("ruecklage.csv: 1 neue Umsätze für Rücklagenkonto")).toBeVisible({ timeout: 30_000 });
+  const panel = page.getByRole("complementary", { name: "Zuordnung" });
+  await page
+    .getByRole("link", { name: /Kontoführung Rücklage/ })
+    .first()
+    .click();
+  await page.waitForLoadState("networkidle");
+  if (await panel.getByRole("button", { name: "Direkt buchen" }).isVisible()) await panel.getByRole("button", { name: "Direkt buchen" }).click();
+  await panel.getByLabel("Buchen als").selectOption("kategorie");
+  await waehleKategorie(panel.getByRole("combobox", { name: "Kategorie", exact: true }), "telefon");
+  await panel.getByRole("button", { name: "Buchen", exact: true }).click();
+  await page.waitForLoadState("networkidle");
+  await expect(panel.getByText(/Direkt: Telefon \([0-9]{4}\)/)).toBeVisible();
+
+  // Gebucht auf das Sachkonto des Kontos, nicht auf die Bank
+  await go(`/konten/${sachkonto}`);
+  await expect(page.getByRole("main")).toContainText("Kontoführung Rücklage");
+  await expect(page.getByRole("main")).toContainText("4,50");
+
+  // Nach der ersten Buchung ist das Sachkonto fest; Name und Zweck bleiben änderbar
+  await go("/bank");
+  await page.getByRole("button", { name: "Aktionen für Rücklagenkonto" }).first().click();
+  await page.getByRole("menuitem", { name: "Name und Zweck …" }).click();
+  const dialog = page.getByRole("dialog", { name: "Name und Zweck" });
+  await expect(dialog.getByLabel("Sachkonto")).toBeDisabled();
+  await expect(dialog.getByLabel("Sachkonto").locator("option:checked")).toHaveText(`${sachkonto} Bank`);
+  await expect(dialog.getByText(/^Fest, weil ein Umsatz des Kontos gebucht ist/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+});
+
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
 });

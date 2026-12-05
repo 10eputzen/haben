@@ -32,8 +32,13 @@ export async function assertNotCancelled(tx: Tx, documentId: string): Promise<vo
   if (cancelled) throw new BankError("Der Beleg ist storniert.");
 }
 
-/** Sperrt den Umsatz für die Dauer der Zuordnung: Zwei gleichzeitige Zuordnungen sähen sonst denselben offenen Teil */
+/**
+ * Sperrt den Umsatz für die Dauer der Zuordnung: Zwei gleichzeitige Zuordnungen sähen sonst denselben offenen Teil. Erst
+ * sperren, dann lesen: Ändert jemand gleichzeitig das Sachkonto des Kontos (#1853), wartet die Sperre auf diese Änderung
+ * (Trigger bank_accounts_geldkonto_fest), und erst die zweite Abfrage sieht das Konto, auf das jetzt gebucht wird.
+ */
 export async function lockTransaction(tx: Tx, id: string) {
+  await tx.select({ id: schema.bankTransactions.id }).from(schema.bankTransactions).where(eq(schema.bankTransactions.id, id)).for("update");
   const [bank] = await tx
     .select({
       id: schema.bankTransactions.id,
@@ -42,13 +47,13 @@ export async function lockTransaction(tx: Tx, id: string) {
       counterpartyName: schema.bankTransactions.counterpartyName,
       counterpartyIban: schema.bankTransactions.counterpartyIban,
       ledgerIndex: schema.bankAccounts.ledgerIndex,
+      bankLedgerIndex: schema.bankAccounts.bankLedgerIndex,
       purpose: schema.bankAccounts.purpose,
       open: openAmountSql.mapWith(Number),
     })
     .from(schema.bankTransactions)
     .innerJoin(schema.bankAccounts, eq(schema.bankAccounts.id, schema.bankTransactions.bankAccountId))
-    .where(eq(schema.bankTransactions.id, id))
-    .for("update", { of: schema.bankTransactions });
+    .where(eq(schema.bankTransactions.id, id));
   if (!bank) throw new BankError("Umsatz nicht gefunden.");
   return bank;
 }

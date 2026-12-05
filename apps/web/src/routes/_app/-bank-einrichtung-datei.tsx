@@ -14,6 +14,7 @@ import { abrufNachtrag, useDateienImportieren } from "./-bank-datei-import.ts";
 import { hatMarktplatzKonto } from "./-bank-daten.ts";
 import { SchrittKarte } from "./-bank-einrichtung.tsx";
 import { MarktplatzRueckfrage } from "./-bank-konto-neu.tsx";
+import { SachkontoFeld } from "./-bank-sachkonto.tsx";
 import { type KontoWahl, kontoWaehlen, vorhandeneKonten } from "./-bank-einrichtung-konto.ts";
 
 export type { KontoWahl };
@@ -105,7 +106,7 @@ export function KontoSchritt({
 }: {
   provider: string;
   name: string;
-  daten: Pick<PspDaten, "alleKonten" | "verbindungen" | "abgerufeneKonten">;
+  daten: Pick<PspDaten, "alleKonten" | "verbindungen" | "abgerufeneKonten" | "sachkonten">;
   nummer: number;
   von: number;
   /** Ohne Datei: der Schritt legt das Konto an und führt zu ihm */
@@ -117,7 +118,7 @@ export function KontoSchritt({
   onWeiter: (wahl: KontoWahl) => void;
 }) {
   const vorhanden = vorhandeneKonten(daten, provider);
-  const [werte, setWerte] = useState<KontoWahl>(wahl ?? { name, marketplace: "", kontoId: null });
+  const [werte, setWerte] = useState<KontoWahl>(wahl ?? { name, marketplace: "", kontoId: null, bankLedgerIndex: null });
   const [rueckfrage, setRueckfrage] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -151,7 +152,7 @@ export function KontoSchritt({
           <div className="banner banner-info">
             {istStore(provider)
               ? `Haben holt die Finanzberichte von ${name} über den Zugang unter Geld › Verbindungen und schreibt sie in dieses Konto. Danach geht es dorthin.`
-              : `Für ${name} liest Haben keine Datei und ruft nichts ab. Das Konto bekommt sein Verrechnungskonto; die Umsätze erfasst du per Hand, und Auszahlungen findet der Bankabgleich als Geldtransit.`}
+              : `Für ${name} liest Haben keine Datei und ruft nichts ab. Das Konto bucht auf das gewählte Sachkonto; die Umsätze erfasst du per Hand, und Auszahlungen findet der Bankabgleich als Geldtransit.`}
           </div>
         )}
         {vorhanden.length > 0 && (!nurKonto || istStore(provider)) && (
@@ -190,9 +191,17 @@ export function KontoSchritt({
           </Field>
         )}
         {neu && (
-          <Field label="Name" hint="So heißt das Konto in Haben. Es bekommt ein eigenes Verrechnungskonto (SKR03 1361 …, SKR04 1461 …).">
+          <Field label="Name" hint="So heißt das Konto in Haben.">
             {(control) => <input {...control} value={werte.name} onChange={(e) => setWerte({ ...werte, name: e.target.value })} />}
           </Field>
+        )}
+        {neu && (
+          <SachkontoFeld
+            daten={daten.sachkonten}
+            wert={werte.bankLedgerIndex}
+            onChange={(bankLedgerIndex) => setWerte({ ...werte, bankLedgerIndex })}
+            dienstleister
+          />
         )}
         {fehler && (
           <div className="banner banner-danger" role="alert">
@@ -232,7 +241,12 @@ function useKontoAnlegen(provider: string) {
   return async (wahl: KontoWahl): Promise<string> => {
     if (wahl.kontoId) return wahl.kontoId;
     const { id } = await add({
-      data: { name: wahl.name.trim(), provider: provider as "amazon", marketplace: provider === "amazon" ? wahl.marketplace : undefined },
+      data: {
+        name: wahl.name.trim(),
+        provider: provider as "amazon",
+        marketplace: provider === "amazon" ? wahl.marketplace : undefined,
+        bankLedgerIndex: wahl.bankLedgerIndex,
+      },
     });
     return id;
   };

@@ -103,6 +103,7 @@ export async function allocateTransferIn(tx: Tx, input: z.infer<typeof transferS
         accountIban: schema.bankAccounts.iban,
         provider: schema.bankAccounts.provider,
         ledgerIndex: schema.bankAccounts.ledgerIndex,
+        bankLedgerIndex: schema.bankAccounts.bankLedgerIndex,
         purpose: schema.bankAccounts.purpose,
         open: openAmountSql.mapWith(Number),
       })
@@ -158,7 +159,7 @@ export async function allocateTransferIn(tx: Tx, input: z.infer<typeof transferS
         description: directBookingText("geldtransit", company.rechtsform, bank.counterpartyName),
         sourceType: "allocation",
         sourceId: allocation!.id,
-        lines: onLedger(directPosting("geldtransit", bank.amount, company.kontenrahmen, company.rechtsform), company.kontenrahmen, bank.ledgerIndex),
+        lines: onLedger(directPosting("geldtransit", bank.amount, company.kontenrahmen, company.rechtsform), company.kontenrahmen, bank),
       });
     }
   }

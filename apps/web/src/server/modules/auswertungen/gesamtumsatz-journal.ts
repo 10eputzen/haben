@@ -1,4 +1,4 @@
-import { ACCOUNTS, heutigesKonto, settlementTaxShares, type InvoiceTotals, type Kontenrahmen, type TaxShare } from "@haben/core";
+import { ACCOUNTS, heutigesKonto, istBankSachkonto, settlementTaxShares, type InvoiceTotals, type Kontenrahmen, type TaxShare } from "@haben/core";
 import { and, asc, eq, gte, inArray, lt, type SQL } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { externalSettlementLinks } from "./import-zahlungsbezuege.ts";
@@ -127,7 +127,7 @@ async function settlementItems(year: number, q: Db | Tx, entries: Journal[]) {
 
 function monetaryAccount(account: string, kr: Kontenrahmen) {
   const own = ACCOUNTS[kr];
-  return [own.bank, own.kasse, own.geldtransit].some((value) => value === account);
+  return istBankSachkonto(kr, account) || [own.kasse, own.geldtransit].some((value) => value === account);
 }
 
 /**

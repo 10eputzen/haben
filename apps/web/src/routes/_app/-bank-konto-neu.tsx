@@ -7,6 +7,7 @@ import { FormDialog } from "../../components/FormDialog.tsx";
 import type { ImportMessage } from "../../components/BankImportMeldungen.tsx";
 import { errorMessage } from "../../lib/format.ts";
 import { addBankAccount } from "../../server/functions/bank.ts";
+import { SachkontoFeld, type SachkontoDaten } from "./-bank-sachkonto.tsx";
 
 /**
  * Dialog „Konto hinzufügen“: ein Bankkonto ohne Abruf; über „Bank hinzufügen › Kontoauszüge als Datei“ (datei) mit dem
@@ -18,6 +19,7 @@ export function NeuesKontoForm({
   onCreated,
   onMessage,
   onZahlungsdienstleister,
+  sachkonten,
 }: {
   datei?: boolean;
   onClose: () => void;
@@ -25,15 +27,18 @@ export function NeuesKontoForm({
   onMessage: (messages: ImportMessage[]) => void;
   /** Öffnet „Zahlungsdienstleister hinzufügen“ */
   onZahlungsdienstleister: () => void;
+  /** Auswahl des Sachkontos (#1853) */
+  sachkonten: SachkontoDaten;
 }) {
   const router = useRouter();
   const addAccount = useServerFn(addBankAccount);
   const [busy, setBusy] = useState(false);
+  const [bankLedgerIndex, setBankLedgerIndex] = useState<number | null>(null);
 
   async function anlegen(name: string, iban: string) {
     setBusy(true);
     try {
-      const { id } = await addAccount({ data: { name, iban } });
+      const { id } = await addAccount({ data: { name, iban, bankLedgerIndex } });
       onClose();
       onCreated(id);
       await router.invalidate();
@@ -63,6 +68,7 @@ export function NeuesKontoForm({
         )}
         <Field label="Name">{(control) => <input {...control} name="name" required placeholder="N26 Business" />}</Field>
         <Field label="IBAN">{(control) => <input {...control} name="iban" required className="mono" spellCheck={false} autoCapitalize="off" />}</Field>
+        <SachkontoFeld daten={sachkonten} wert={bankLedgerIndex} onChange={setBankLedgerIndex} />
         <p className="small muted" style={{ margin: 0 }}>
           PayPal, Stripe, Amazon und andere Zahlungsdienstleister:{" "}
           <button type="button" className="link-button" onClick={onZahlungsdienstleister}>

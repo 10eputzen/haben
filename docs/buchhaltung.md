@@ -192,7 +192,8 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 
 | Zweck | SKR03 | SKR04 |
 | --- | --- | --- |
-| Bank (alle Bankkonten auf einem Finanzkonto) | 1200 | 1800 |
+| Bank (alle Bankkonten ohne eigenes [Sachkonto](bank.md#sachkonto)) | 1200 | 1800 |
+| Weitere Bankkonten, je Bankkonto wählbar | 1201–1288 | 1801–1888 |
 | Kasse ([Kassenbuch](kasse.md)) | 1000 | 1600 |
 | Forderungen aus Lieferungen und Leistungen | 1400 | 1200 |
 | Verbindlichkeiten aus Lieferungen und Leistungen | 1600 | 3300 |

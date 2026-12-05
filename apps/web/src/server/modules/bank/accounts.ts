@@ -9,6 +9,8 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { bankDuplicateConfirmedSql, bankOpenAmountSql as openAmountSql, echterImport } from "../../db/bank-open.ts";
 import { today } from "../../today.ts";
 import { nichtPrivat, zaehlePrivat } from "./privat-kennzeichnung.ts";
+import { bankLedgerIndexSchema, freierLedgerIndex, geldkontoAendern, geldkontoFest, neuesSachkontoPruefen } from "./sachkonto.ts";
+import { loadCompany } from "../stammdaten/index.ts";
 
 export const normalizeIban = (iban: string) => iban.replace(/\s/g, "").toUpperCase();
 
@@ -21,6 +23,8 @@ export const accountSchema = z.object({
     .string()
     .transform(normalizeIban)
     .pipe(z.string().regex(/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/, "IBAN ungültig")),
+  /** Eigenes Bank-Sachkonto (#1853); ohne Angabe die Bank 1200 bzw. 1800 */
+  bankLedgerIndex: bankLedgerIndexSchema.default(null),
 });
 
 export async function listAccounts() {
@@ -90,6 +94,8 @@ export async function listAccounts() {
         openCount,
         privateCount,
         hasTransactions: (gesamt?.n ?? 0) > 0,
+        /** Sachkonto fest (#1853): ein Umsatz ist zugeordnet oder es gibt einen Anfangsbestand */
+        geldkontoFest: await geldkontoFest(db, account.id),
         /**
          * Zeilen der Liste ohne Filter, für den Zähler der Filterleiste: Eine Gebühr in der Zeile ihrer Zahlung zählt nicht.
          * Gruppiert über alle Umsätze, wie die Liste „Alle“: Eine Dublette mit derselben Referenz trennt Zahlung und Gebühr
@@ -111,6 +117,7 @@ export async function createAccount(actor: string, input: z.input<typeof account
     if (existing?.excludedAt)
       throw new BankError(`Das Konto ${existing.name} mit dieser IBAN ist ausgeschlossen. Bitte erst unter „Ausgeschlossene Konten“ wieder aufnehmen.`);
     if (existing) throw new BankError("Ein Konto mit dieser IBAN gibt es schon.");
+    await neuesSachkontoPruefen(tx, data.purpose, data.bankLedgerIndex, (await loadCompany(tx)).kontenrahmen);
     const [created] = await tx.insert(schema.bankAccounts).values(data).returning();
     return created!;
   });
@@ -122,13 +129,15 @@ export const accountSettingsSchema = z.object({
   name: accountSchema.shape.name,
   purpose: purposeSchema.optional(),
   marketplace: z.string().trim().min(1).max(40).optional(),
+  /** Geldkonto (#1853): undefined lässt es; null die Bank bzw. beim Zahlungsdienstleister das Verrechnungskonto */
+  bankLedgerIndex: bankLedgerIndexSchema.optional(),
 });
 
 /**
- * Name und Zweck eines Kontos ändern. Beides ist nur Anzeige bzw. Vorschlag: Umsätze hängen an der ID,
- * der Import findet das Konto über die IBAN, Buchungen gehen weiter auf das eine Bankkonto. Den Marktplatz
- * eines Amazon-Kontos nimmt nur ein noch leeres Konto an — danach bleibt er fest, damit kein Report in das
- * falsche Konto läuft.
+ * Name, Zweck und Sachkonto eines Kontos ändern. Name und Zweck sind nur Anzeige bzw. Vorschlag: Umsätze hängen an der ID,
+ * der Import findet das Konto über die IBAN. Das Sachkonto (#1853) und den Marktplatz eines Amazon-Kontos nimmt nur ein
+ * Konto an, das noch nichts gebucht bzw. keine Umsätze hat — danach bleiben sie fest, damit die Buchungen eines Kontos auf
+ * einem Sachkonto stehen und kein Report in das falsche Konto läuft.
  */
 export async function updateAccount(actor: string, input: z.infer<typeof accountSettingsSchema>) {
   await withActor(actor, async (tx) => {
@@ -148,7 +157,11 @@ export async function updateAccount(actor: string, input: z.infer<typeof account
       if (belegt) throw new BankError("Der Marktplatz lässt sich nur ändern, solange das Konto keine Umsätze hat.");
       marketplace = input.marketplace;
     }
-    await tx.update(schema.bankAccounts).set({ name: input.name, purpose, marketplace }).where(eq(schema.bankAccounts.id, input.id));
+    const geldkonto = await geldkontoAendern(tx, account, purpose, input.bankLedgerIndex, (await loadCompany(tx)).kontenrahmen);
+    await tx
+      .update(schema.bankAccounts)
+      .set({ name: input.name, purpose, marketplace, ...geldkonto })
+      .where(eq(schema.bankAccounts.id, input.id));
   });
 }
 
@@ -157,6 +170,8 @@ export const providerAccountSchema = z
     name: z.string().trim().min(1, "Name fehlt").max(100),
     provider: z.enum(PAYMENT_PROVIDER_KEYS),
     marketplace: z.string().trim().max(40).optional(),
+    /** Bank-Sachkonto statt Verrechnungskonto (#1852 in #1853); ohne Angabe das Verrechnungskonto */
+    bankLedgerIndex: bankLedgerIndexSchema.default(null),
   })
   .superRefine((value, ctx) => {
     if (value.provider === "amazon") {
@@ -173,12 +188,10 @@ export async function createProviderAccount(actor: string, input: z.input<typeof
 }
 
 /** Legt das Konto in einer laufenden Transaktion an, etwa zusammen mit der Verbindung des Abrufs (zahlungsdienstleister/, #1729) */
-export async function providerKontoAnlegen(tx: Tx, data: z.output<typeof providerAccountSchema>) {
-  // Sperre gegen zwei gleichzeitige Anlagen mit derselben Nummer; die Spalte ist zusätzlich eindeutig
-  await tx.execute(sql`lock table bank_accounts in share row exclusive mode`);
-  const used = new Set((await tx.select({ i: schema.bankAccounts.ledgerIndex }).from(schema.bankAccounts)).map((r) => r.i));
-  const ledgerIndex = [1, 2, 3, 4, 5, 6, 7, 8, 9].find((i) => !used.has(i));
-  if (!ledgerIndex) throw new BankError("Es gibt schon neun Zahlungsdienstleister; mehr Verrechnungskonten sieht Haben nicht vor.");
+export async function providerKontoAnlegen(tx: Tx, data: z.input<typeof providerAccountSchema>) {
+  const bankLedgerIndex = data.bankLedgerIndex ?? null;
+  await neuesSachkontoPruefen(tx, "zahlungsdienstleister", bankLedgerIndex, (await loadCompany(tx)).kontenrahmen);
+  const ledgerIndex = bankLedgerIndex === null ? await freierLedgerIndex(tx) : null;
   const [created] = await tx
     .insert(schema.bankAccounts)
     .values({
@@ -188,6 +201,7 @@ export async function providerKontoAnlegen(tx: Tx, data: z.output<typeof provide
       provider: data.provider,
       marketplace: data.provider === "amazon" ? (data.marketplace ?? null) : null,
       ledgerIndex,
+      bankLedgerIndex,
     })
     .returning();
   return created!;

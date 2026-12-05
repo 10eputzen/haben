@@ -1,9 +1,10 @@
 import { ASSET_ACCOUNTS } from "./afa.ts";
+import { BANK_SACHKONTO_MAX, bankSachkonto } from "./bank-sachkonto.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
 import { fruehereKonten } from "./kontenaenderungen.ts";
 import { PAUSCHALE_KONTEN } from "./pauschalen.ts";
-import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen } from "./posting.ts";
+import { ACCOUNTS, EXPENSE_CATEGORIES, paymentProviderAccount, type Kontenrahmen } from "./posting.ts";
 import { SACHENTNAHME_KONTEN } from "./manual.ts";
 import { PRIVATE_USE_ACCOUNTS } from "./private-use.ts";
 import { STEUER_KONTEN } from "./steuerzahlung.ts";
@@ -35,6 +36,10 @@ function allePaare(): Paar[] {
     paare(konten.SKR03, konten.SKR04, out);
   for (const kategorie of Object.values(EXPENSE_CATEGORIES)) out.push([kategorie.SKR03, kategorie.SKR04]);
   for (const art of Object.values(PAUSCHALE_KONTEN)) out.push([art.SKR03.konto, art.SKR04.konto]);
+  // Geldkonten der Bankkonten mit demselben Abstand im anderen Rahmen: weitere Bank-Sachkonten (#1853) und die
+  // Verrechnungskonten der Zahlungsdienstleister
+  for (let i = 1; i <= BANK_SACHKONTO_MAX; i++) out.push([bankSachkonto("SKR03", i), bankSachkonto("SKR04", i)]);
+  for (let i = 1; i <= 9; i++) out.push([paymentProviderAccount("SKR03", i), paymentProviderAccount("SKR04", i)]);
   return out;
 }
 

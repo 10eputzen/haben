@@ -387,6 +387,13 @@
     },
     {
       "table": "public.bank_accounts",
+      "name": "bank_accounts_geldkonto_fest",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER bank_accounts_geldkonto_fest BEFORE UPDATE OF ledger_index, bank_ledger_index ON public.bank_accounts FOR EACH ROW EXECUTE FUNCTION public.haben_check_bank_account_ledger()",
+      "function": "public.haben_check_bank_account_ledger()"
+    },
+    {
+      "table": "public.bank_accounts",
       "name": "bank_accounts_no_truncate",
       "enabled": "O",
       "definition": "CREATE TRIGGER bank_accounts_no_truncate BEFORE TRUNCATE ON public.bank_accounts FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
@@ -4045,6 +4052,14 @@
       "securityDefiner": false,
       "sourceHash": "484c2ac361974179c9ac5f84e4a2f5d6b993e6e086b7e5de494b198fd19b2f1a",
       "definitionHash": "ab9fc84e458daa36b2a310f69d6684d8f31e3c84edc3a77e798b0657f770829a"
+    },
+    {
+      "name": "public.haben_check_bank_account_ledger()",
+      "config": [],
+      "language": "plpgsql",
+      "securityDefiner": false,
+      "sourceHash": "9310856da68c0a49c66650767e60dea2ec74d66602d810aa1464b4ac420b0ffb",
+      "definitionHash": "92d1a59517e7ad463d54fad7f284e5157dc138878afdeef8733b8fc9bf9973dc"
     },
     {
       "name": "public.haben_check_bank_duplicate_decision()",

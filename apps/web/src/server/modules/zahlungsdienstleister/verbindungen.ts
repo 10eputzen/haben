@@ -6,7 +6,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { today } from "../../today.ts";
-import { dateiGesperrteKonten, keineExterneQuelle, openConflicts, providerKontoAnlegen } from "../bank/index.ts";
+import { dateiGesperrteKonten, keineExterneQuelle, openConflicts, providerKontoAnlegen, sachkontoAuswahl } from "../bank/index.ts";
 import { type PspAdapter, STANDARD_SCHRITTE } from "./adapter.ts";
 import { ANBIETER, adapterFuer } from "./anbieter.ts";
 import { configHinweise, gleicheConfig } from "./config-hinweise.ts";
@@ -342,7 +342,7 @@ function configHinweis(row: Row): string | null {
 
 /** Für Bankseite und Einrichtung: alle Verbindungen ohne Zugang, die Anbieter mit ihren Feldern und die Konten zur Auswahl */
 export async function verbindungenUebersicht() {
-  const [rows, konten, konflikte, abgerufen] = await Promise.all([
+  const [rows, konten, konflikte, abgerufen, sachkonten] = await Promise.all([
     alleVerbindungen(),
     db
       .select({
@@ -356,6 +356,7 @@ export async function verbindungenUebersicht() {
       .orderBy(asc(schema.bankAccounts.createdAt)),
     openConflicts(),
     dateiGesperrteKonten(),
+    sachkontoAuswahl(),
   ]);
   const kontoName = new Map(konten.map((k) => [k.id, k.name]));
   return {
@@ -367,6 +368,8 @@ export async function verbindungenUebersicht() {
     alleKonten: konten,
     /** Konten mit einer Quelle (Abruf in Haben, auch Etsy, oder externe Quelle): keine Datei hinein (#1988); Amazon-Konten schon (#1947) */
     abgerufeneKonten: abgerufen,
+    /** Auswahl „Sachkonto“ eines neuen Kontos: Bank-Sachkonto statt Verrechnungskonto (#1852 in #1853) */
+    sachkonten,
     verbindungen: rows.map((row) => ({
       id: row.id,
       provider: row.provider,

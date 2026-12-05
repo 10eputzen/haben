@@ -2,6 +2,7 @@ import {
   ACCOUNT_NAMES,
   ACCOUNTS,
   ASSET_ACCOUNT_NAMES,
+  istBankSachkonto,
   EXPENSE_CATEGORIES,
   LOHN_KONTO_NAMEN,
   pauschaleKontoNamen,
@@ -69,7 +70,10 @@ const EXTRA_NAMES: Record<Kontenrahmen, Record<string, string>> = {
 };
 
 export function accountName(kontenrahmen: Kontenrahmen, account: string): string {
-  return ACCOUNT_NAMES[kontenrahmen][account] ?? EXTRA_NAMES[kontenrahmen][account] ?? ownAccountName(kontenrahmen, account) ?? "";
+  const name = ACCOUNT_NAMES[kontenrahmen][account] ?? EXTRA_NAMES[kontenrahmen][account] ?? ownAccountName(kontenrahmen, account);
+  // Ein eigenes Sachkonto eines Bankkontos (1201 …, #1853) heißt wie die Bank
+  if (name === undefined && istBankSachkonto(kontenrahmen, account)) return ACCOUNT_NAMES[kontenrahmen][ACCOUNTS[kontenrahmen].bank] ?? "";
+  return name ?? "";
 }
 
 /** Alle Konten mit Namen, die Haben kennt, z. B. als Hilfe beim Erfassen einer manuellen Buchung */

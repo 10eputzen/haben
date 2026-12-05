@@ -95,4 +95,17 @@ describe.skipIf(!testDatabaseUrl)("Gesamtumsatz: weitere Quellen und Herkunftsgr
     expect(result.items.filter((item) => item.source === "journal")).toHaveLength(1);
     expect(result.complete).toBe(false);
   });
+
+  it("zählt Bank-Sachkonten wie die Bank (#1853): Entgelt auf 1201, Umbuchung 1201 → 1200 ist kein Umsatz", async () => {
+    const zufluss = await f.journal("import", crypto.randomUUID(), [
+      { account: "1201", debit: 1_000, credit: 0, taxCode: null },
+      { account: "8195", debit: 0, credit: 1_000, taxCode: "KU" },
+    ]);
+    await f.journal("import", crypto.randomUUID(), [
+      { account: "1200", debit: 500, credit: 0, taxCode: null },
+      { account: "1201", debit: 0, credit: 500, taxCode: null },
+    ]);
+    const journal = (await read.gesamtumsatzForYear(2026)).items.filter((item) => item.source === "journal");
+    expect(journal).toEqual([expect.objectContaining({ sourceId: zufluss, gross: 1_000 })]);
+  });
 });

@@ -179,6 +179,27 @@ describe.skipIf(!testDatabaseUrl)("Anfangsbestand der Bankkonten aus sevDesk (Po
     }
   });
 
+  it.each([
+    ["SKR03", "1203"],
+    ["SKR04", "1803"],
+  ])("Bankkonto mit eigenem Sachkonto (#1853): in %s auf %s eröffnet; mit Anfangsbestand ist das Sachkonto fest", async (kontenrahmen, sachkonto) => {
+    await sql`update company set kontenrahmen = ${kontenrahmen}, rechtsform = 'gmbh'`;
+    // Mit Anfangsbestand lehnt die Datenbank ein anderes Sachkonto ab (Trigger bank_accounts_geldkonto_fest)
+    await expect(sql`update bank_accounts set bank_ledger_index = 3 where id = ${konto601}`).rejects.toThrow(/Anfangsbestand; das Sachkonto ist fest/);
+    const sachkontoSetzen = (index: number | null) =>
+      sql.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`;
+        await tx`update bank_accounts set bank_ledger_index = ${index} where id = ${konto601}`;
+      });
+    await sachkontoSetzen(3);
+    try {
+      const vorschlag = (await modul.eroeffnungAusSevdesk())!;
+      expect(vorschlag.zeilen.map((z) => z.konto)).toEqual([sachkonto]);
+    } finally {
+      await sachkontoSetzen(null);
+    }
+  });
+
   it("schlägt ein privates Konto nicht für die Eröffnung der GmbH vor", async () => {
     await sql`update company set kontenrahmen = 'SKR03', rechtsform = 'gmbh'`;
     await sql`update bank_accounts set purpose = 'privat' where id = ${konto605}`;
