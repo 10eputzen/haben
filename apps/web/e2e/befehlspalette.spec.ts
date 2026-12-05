@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { SETTINGS_AREAS } from "../src/lib/settings-areas.ts";
 import { SESSION } from "./daten.ts";
 
 /**
@@ -216,6 +217,56 @@ test("Aktionen öffnen nur ein Formular: Route „neu“, Formular der Liste, Fo
   await expect(page.getByRole("form", { name: "Neuer Eintrag" })).toBeVisible();
 
   expect(dateidialog).toBe(false);
+});
+
+/*
+ * Einstellungen (#2459): Die häufigen Bereiche stehen oben, die seltenen unter „Erweitert“; jeder Bereich bleibt in der Liste
+ * und über die Schnellsuche erreichbar, auch der Tageskurs, der nach Fremdwährung gewandert ist.
+ */
+const BEREICHE = (gruppe: "haeufig" | "erweitert") => SETTINGS_AREAS.filter((a) => a.gruppe === gruppe).map((a) => a.label);
+
+test("Einstellungen: Liste der Bereiche mit „Erweitert“ als eigener Gruppe, in der Reihenfolge der Anzeige (#2459)", async ({ page }) => {
+  await page.goto("/einstellungen", { waitUntil: "networkidle" });
+  const nav = page.getByRole("navigation", { name: "Bereiche der Einstellungen" });
+  const lists = nav.getByRole("list");
+  await expect(lists).toHaveCount(2);
+  await expect(lists.nth(0).getByRole("link").locator(".settings-nav-label")).toHaveText(BEREICHE("haeufig"));
+  // Die Überschrift benennt die zweite Liste und steht vor ihr
+  await expect(nav.getByRole("heading", { name: "Erweitert", level: 2 })).toBeVisible();
+  await expect(nav.getByRole("list", { name: "Erweitert" }).getByRole("link").locator(".settings-nav-label")).toHaveText(BEREICHE("erweitert"));
+  const reihenfolge = await nav.evaluate((el) => [...el.querySelectorAll("h2, a")].map((n) => n.tagName));
+  expect(reihenfolge.indexOf("H2"), "Überschrift steht zwischen den beiden Gruppen").toBe(BEREICHE("haeufig").length);
+  // Jeder Bereich der Liste öffnet seinen Bereich (?bereich=…), die Adressen bleiben
+  for (const { id, label } of SETTINGS_AREAS) {
+    await expect(nav.getByRole("link", { name: new RegExp(`^${label}`) }), label).toHaveAttribute("href", new RegExp(`bereich=${id}$`));
+  }
+});
+
+test("Einstellungen: Jeder Bereich ist über die Schnellsuche als Seite zu finden, auch der Tageskurs unter Fremdwährung (#2459)", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const dialog = page.getByRole("dialog", { name: "Befehlspalette" });
+  const suchen = async (text: string) => {
+    await page.keyboard.press("Control+k");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("combobox").fill(text);
+    return dialog.getByRole("group", { name: "Seiten" }).getByRole("option");
+  };
+  for (const { id, label } of SETTINGS_AREAS) {
+    const treffer = (await suchen(label))
+      .filter({ has: page.locator(".cmd-option-title", { hasText: new RegExp(`^${label}$`) }) })
+      .filter({ hasText: "Einstellungen" });
+    await expect(treffer.first(), label).toBeVisible();
+    await treffer.first().click();
+    await expect(page).toHaveURL(new RegExp(`/einstellungen\\?bereich=${id}$`));
+    await expect(dialog).toBeHidden();
+  }
+  await page.goto("/", { waitUntil: "networkidle" });
+  const tageskurs = await suchen("Tageskurs");
+  await expect(tageskurs).toHaveCount(1);
+  await expect(tageskurs).toContainText("Fremdwährung");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/einstellungen\?bereich=waehrung$/);
+  await expect(page.getByRole("checkbox", { name: /^Tageskurs statt/ })).toBeVisible();
 });
 
 // #2453: Übersicht der Tastenkürzel über `?` und über die Suche, mit den Kürzeln der Seite zuerst

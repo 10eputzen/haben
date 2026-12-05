@@ -12,7 +12,6 @@ import { parseSkontoRows, toSkontoRows } from "../SkontoFields.tsx";
 import { type FirmaAbschnitt, useOffeneAbschnitte } from "./EinklappAbschnitt.tsx";
 import { Bankverbindung } from "./Bankverbindung.tsx";
 import { firmaDaten } from "./firma-daten.ts";
-import { Fremdwaehrung } from "./Fremdwaehrung.tsx";
 import { Handelsregister } from "./Handelsregister.tsx";
 import { dunningErrors, Mahnwesen } from "./Mahnwesen.tsx";
 import { RechnungenAngebote } from "./RechnungenAngebote.tsx";
@@ -91,8 +90,6 @@ export function CompanyForm() {
       {gesellschaft && <Handelsregister company={company} letterIssues={letterIssues} {...abschnitt("company-register")} />}
 
       <Steuern company={company} locks={locks} rechtsform={rechtsform} onRechtsform={wechseln} />
-
-      <Fremdwaehrung tageskurs={company.tageskurs} {...abschnitt("company-currency")} />
 
       <Bankverbindung company={company} />
 

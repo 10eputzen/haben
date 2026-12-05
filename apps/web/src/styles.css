@@ -765,7 +765,11 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .settings-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
 /* Bereiche bleiben mit dem Kopf stehen, nur der Inhalt rechts scrollt; reicht das Fenster nicht, scrollt die Liste selbst;
    4px Innenabstand halten dort den Fokusrahmen der Links sichtbar */
-.settings-nav { position: sticky; top: calc(var(--below-head) + 16px); max-height: calc(100dvh - var(--below-head) - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 4px; margin: -4px; }
+.settings-nav { position: sticky; top: calc(var(--below-head) + 16px); max-height: calc(100dvh - var(--below-head) - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px; margin: -4px; }
+/* Je Gruppe eine Liste; „Erweitert“ steht als kleine Überschrift davor, wie die Gruppen der Navigation */
+.settings-nav-gruppe { display: flex; flex-direction: column; gap: 4px; }
+.settings-nav-gruppe h2 { margin: 0; padding: 0 12px; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--muted); }
+.settings-nav-gruppe ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 /* Der aktive Bereich trägt nur eine Fläche in --accent-soft, wie die Navigation nur eine Fläche hat; kein Rand, kein Ring */
 .settings-nav-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; padding: 10px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; font-weight: 500; }
 .settings-nav-label, .settings-nav-hint { grid-column: 1; }
@@ -788,11 +792,12 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
      von iOS und Android: ganze Zeilen mit Untertext und Pfeil. Im Bereich führt „‹ Einstellungen“ im Kopf zurück. */
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .settings-layout[data-uebersicht] .settings-content, .settings-layout:not([data-uebersicht]) .settings-nav { display: none; }
-  .settings-nav { position: static; max-height: none; overflow: visible; gap: 0; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .settings-nav { position: static; max-height: none; overflow: visible; gap: 24px; margin: 0; padding: 0; }
+  .settings-nav-gruppe { gap: 8px; }
+  .settings-nav-gruppe h2 { padding: 0 16px; font-size: 13px; line-height: 18px; }
+  .settings-nav-gruppe ul { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .settings-nav-link { min-height: 60px; align-content: center; padding: 10px 12px 10px 16px; border-radius: 0; font-size: 16px; line-height: 20px; }
-  .settings-nav-link:first-child { border-radius: 11px 11px 0 0; }
-  .settings-nav-link:last-child { border-radius: 0 0 11px 11px; }
-  .settings-nav-link + .settings-nav-link { border-top: 1px solid var(--line-soft); }
+  .settings-nav-gruppe li + li { border-top: 1px solid var(--line-soft); }
   .settings-nav-link > svg { display: block; }
   .settings-nav-link:is([aria-current="page"], [data-standard]) { background: none; }
   .settings-nav-link:is([aria-current="page"], [data-standard]) .settings-nav-label { color: inherit; }

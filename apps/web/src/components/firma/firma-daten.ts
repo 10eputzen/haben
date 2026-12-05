@@ -67,7 +67,6 @@ export function firmaDaten({
     kleinunternehmer: form.get("kleinunternehmer") === "on",
     foundedOn: text("foundedOn") || null,
     ohneVorsteuerabzug: form.get("ohneVorsteuerabzug") === "on",
-    tageskurs: form.get("tageskurs") === "on",
     einkunftsart: text("einkunftsart") === "gewerbe" ? "gewerbe" : text("einkunftsart") === "selbstaendig" ? "selbstaendig" : null,
     taetigkeit: text("taetigkeit"),
     dunning: {

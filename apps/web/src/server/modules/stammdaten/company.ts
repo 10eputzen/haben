@@ -126,9 +126,9 @@ export const companySchema = z
     /** Anlage EÜR: Gewerbebetrieb oder selbständige (freiberufliche) Arbeit und Art des Betriebs */
     einkunftsart: z.enum(["gewerbe", "selbstaendig"]).nullable().default(null),
     taetigkeit: z.string().trim().max(100).default(""),
+    /** Tageskurs statt der monatlichen USt-Umrechnungskurse, wenn das Finanzamt es gestattet hat; fehlt = unverändert (die Firmendaten schicken ihn nicht, er steht unter Fremdwährung, setTageskurs) */
+    tageskurs: z.boolean().optional(),
     /** Vorgabe für den Privatanteil je Belegkategorie in Prozent */
-    /** Tageskurs statt der monatlichen USt-Umrechnungskurse, wenn das Finanzamt es gestattet hat */
-    tageskurs: z.boolean().default(false),
     privateShares: z.partialRecord(z.enum(BELEGKATEGORIEN), inProzent(z.number().int().min(0).max(100))).default({}),
     dunning: z
       .object({
@@ -341,6 +341,15 @@ export async function setArchiveSearch(actor: string, enabled: boolean): Promise
 export async function setMindestbestand(actor: string, mindestbestand: Cents | null): Promise<void> {
   await loadCompany();
   await withActor(actor, (tx) => tx.update(schema.company).set({ mindestbestand, updatedAt: new Date() }).where(eq(schema.company.id, 1)));
+}
+
+/**
+ * Tageskurs statt der monatlichen USt-Umrechnungskurse (§ 16 Abs. 6 UStG, nur mit Gestattung des Finanzamts), Einstellungen › Fremdwährung (#2459).
+ * Gesperrt wird er nie: `settings-guard.ts` kennt ihn nicht.
+ */
+export async function setTageskurs(actor: string, tageskurs: boolean): Promise<void> {
+  await loadCompany();
+  await withActor(actor, (tx) => tx.update(schema.company).set({ tageskurs, updatedAt: new Date() }).where(eq(schema.company.id, 1)));
 }
 
 /** Lohn in der Liquiditätsvorschau (#1381): null = automatisch, true bzw. false ausdrücklich */

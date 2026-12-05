@@ -49,6 +49,7 @@ export {
   setArchiveSearch,
   setLiquiditaetLohn,
   setMindestbestand,
+  setTageskurs,
   versteuerungForYear,
   type Company,
   type CompanyInput,

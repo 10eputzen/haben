@@ -2,7 +2,7 @@ import { useLocation } from "@tanstack/react-router";
 import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
 /** Die einklappbaren Abschnitte der Firmendaten; der Schlüssel ist zugleich die Anker-ID (`#company-dunning`) */
-export const FIRMA_ABSCHNITTE = ["company-postanschrift", "company-register", "company-currency", "company-private", "company-dunning"] as const;
+export const FIRMA_ABSCHNITTE = ["company-postanschrift", "company-register", "company-private", "company-dunning"] as const;
 export type FirmaAbschnitt = (typeof FIRMA_ABSCHNITTE)[number];
 export type OffeneAbschnitte = Record<FirmaAbschnitt, boolean>;
 
@@ -17,7 +17,6 @@ export function useOffeneAbschnitte(angabenFehlen: boolean) {
   const [offen, setOffen] = useState<OffeneAbschnitte>({
     "company-postanschrift": false,
     "company-register": angabenFehlen,
-    "company-currency": false,
     "company-private": false,
     "company-dunning": false,
   });

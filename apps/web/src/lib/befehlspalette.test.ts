@@ -120,6 +120,7 @@ describe("Befehlspalette-Ergebnisse (#617)", () => {
     ["eric", "elster"],
     ["mcp", "ki"],
     ["bmf", "waehrung"],
+    ["tageskurs", "waehrung"],
     ["datev", "export"],
     ["ablage", "export"],
     ["steuerberatung", "export"],
@@ -152,6 +153,30 @@ describe("Befehlspalette-Ergebnisse (#617)", () => {
     for (const [bereich, text] of Object.entries(alt))
       for (const wort of text.split(/[\s,]+/).filter((w) => !["und", "des"].includes(w)))
         expect(buildPageSection(bereiche, wort)?.items.map((item) => item.id) ?? [], wort).toContain(`page-einstellungen-${bereich}`);
+  });
+
+  it("findet den Tageskurs nur unter Fremdwährung, nicht mehr unter Firma (#2459)", () => {
+    const bereiche = seiten.filter((s) => s.settingsArea);
+    expect(buildPageSection(bereiche, "tageskurs")?.items.map((item) => item.id)).toEqual(["page-einstellungen-waehrung"]);
+  });
+
+  it("führt jeden Bereich der Einstellungen als Seite der Schnellsuche, auch die erweiterten (#2459)", () => {
+    const gefunden = seiten.filter((s) => s.settingsArea).map((s) => s.settingsArea);
+    expect(gefunden).toEqual(SETTINGS_AREAS.map((area) => area.id));
+  });
+
+  it("stellt die Bereiche je Gruppe zusammen: erst die häufigen, dann „Erweitert“", () => {
+    const gruppen = SETTINGS_AREAS.map((area) => area.gruppe);
+    expect(gruppen).toEqual([...gruppen].sort((a, b) => Number(a === "erweitert") - Number(b === "erweitert")));
+    expect(SETTINGS_AREAS.filter((area) => area.gruppe === "erweitert").map((area) => area.id)).toEqual([
+      "bereiche",
+      "konten",
+      "waehrung",
+      "ki",
+      "seiten",
+      "export",
+      "betrieb",
+    ]);
   });
 
   it("hält die Untertexte der Bereiche in Klartext: eine Zeile, ohne Klammern", () => {
