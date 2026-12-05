@@ -218,7 +218,7 @@ function Rahmen({
     );
   }
   return (
-    <div className="card form-card">
+    <div className="card form-card form-card-editor">
       <EinklappAbschnitt id={id} titel={titel} kurz={kurz} ebene={2} {...aufklappen}>
         {children}
       </EinklappAbschnitt>

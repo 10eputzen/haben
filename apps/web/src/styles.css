@@ -896,9 +896,9 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .stack > .form-section-zu > details > summary, .stack > .form-section-zu .form-section-inhalt,
 .card:not(.form-card) > .form-section-zu > details > summary, .card:not(.form-card) > .form-section-zu .form-section-inhalt { padding-left: 0; padding-right: 0; }
 .stack > .form-section-zu, .card:not(.form-card) > .form-section-zu { border-top: 0; }
-/* Der Inhalt steht 12px unter der Zeile zum Aufklappen, nicht an ihr (4-px-Raster) */
-.stack > .form-section-zu .form-section-inhalt { padding-top: 12px; }
+/* Im Rechnungs- und Angebotseditor steht der Inhalt 12px unter der Zeile zum Aufklappen, nicht an ihr (4-px-Raster); Zahlungsplan und Anhänge sind `.card.form-card.form-card-editor`, andere `.form-card` bleiben, wie sie sind */
 .card:not(.form-card) > .form-section-zu .form-section-inhalt { padding-top: 12px; padding-bottom: 4px; }
+.form-card-editor > .form-section-zu .form-section-inhalt { padding-top: 12px; }
 /* In der schmalen Spalte steht die Auskunft unter der Überschrift, bündig mit ihr (12px Pfeil plus 12px Abstand) */
 .stack > .form-section-zu > details > summary > .form-section-kurz { flex-basis: 100%; padding-left: 24px; }
 /* Senden über ERiC, solange es nicht eingerichtet ist (ElsterSubmit, #2114): eine Zeile statt der Sendekarte, der Satz

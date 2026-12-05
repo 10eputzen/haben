@@ -8,7 +8,7 @@ import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 export function InvoiceEditorPlan({ editor }: { editor: InvoiceEditorModel }) {
   const { abschnitt, grossPrices, planAmounts, planInConfirmation, planRows, planTemplates, setPlanInConfirmation, setPlanRows, special, touch } = editor;
   return (
-    <div className="card form-card">
+    <div className="card form-card form-card-editor">
       <EinklappAbschnitt id={ABSCHNITT_ID.plan} titel="Zahlungsplan" kurz={planKurz(planRows.length)} ebene={2} {...abschnitt("plan")}>
         <p className="small muted" style={{ margin: 0 }}>
           Optional: in welchen Teilen der Auftrag abgerechnet wird, etwa 30 % bei Auftragserteilung, 40 % bei Lieferung und der Rest mit der Schlussrechnung.
