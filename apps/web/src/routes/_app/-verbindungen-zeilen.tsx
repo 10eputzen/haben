@@ -8,7 +8,7 @@ import { amazonMenuePunkt } from "../../components/AmazonAbruf.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
 import { Status } from "../../components/Status.tsx";
 import { RHYTHMUS_LABELS } from "../../components/ZahlungsdienstleisterFormular.tsx";
-import type { KartenStatus, Kontokarte } from "../../lib/kontenkarten.ts";
+import { type KartenStatus, type Kontokarte, saldoSeitText } from "../../lib/kontenkarten.ts";
 import { ibanKurz, nachDringlichkeit } from "../../lib/verbindungen.ts";
 import { type KontoAbruf, LoesungKnopf, type Zugang } from "./-bank-abruf.tsx";
 import type { Data } from "./-bank-daten.ts";
@@ -34,6 +34,8 @@ export type Zeile = {
   kennung: string;
   abruf: string;
   saldo: number | null;
+  /** Dienstleister ohne Anfangsbestand: Der Saldo zählt erst seit diesem Tag (#2503) */
+  saldoSeit: string | null;
   offen: number;
   status: KartenStatus | null;
   zugang: Zugang | null;
@@ -85,6 +87,7 @@ export function zeilenDerGruppe(data: Seite, gruppe: Kontokarte["gruppe"]): Zeil
         kontoId: k.id,
         ...weg(data, k, konto?.iban ?? null, konto?.provider ?? null),
         saldo: k.saldo,
+        saldoSeit: k.saldoSeit,
         offen: k.offen,
         status: k.status,
         zugang: k.zugang,
@@ -103,6 +106,7 @@ export function zeilenDerGruppe(data: Seite, gruppe: Kontokarte["gruppe"]): Zeil
         kennung: "Abruf · kein Konto in Haben",
         abruf: "",
         saldo: null,
+        saldoSeit: null,
         offen: 0,
         status: c.status === "fehler" ? fehlgeschlagen(c.lastError ?? "Fehler") : null,
         zugang: { art: "enablebanking", verbindungId: c.id },
@@ -116,6 +120,7 @@ export function zeilenDerGruppe(data: Seite, gruppe: Kontokarte["gruppe"]): Zeil
         kennung: "FinTS · kein Konto in Haben",
         abruf: "",
         saldo: null,
+        saldoSeit: null,
         offen: 0,
         status: c.status === "fehler" ? fehlgeschlagen(c.lastError ?? "Fehler") : null,
         zugang: { art: "fints", verbindungId: c.id },
@@ -130,6 +135,7 @@ export function zeilenDerGruppe(data: Seite, gruppe: Kontokarte["gruppe"]): Zeil
         kennung: kennungAus(data.zahlungsdienstleister.anbieter.find((a) => a.provider === v.provider)?.name ?? v.provider, "API", "kein Konto in Haben"),
         abruf: RHYTHMUS_LABELS[v.rhythmus],
         saldo: null,
+        saldoSeit: null,
         offen: 0,
         status: fehlgeschlagen(v.lastError),
         zugang: { art: "psp", verbindungId: v.id },
@@ -256,7 +262,10 @@ function VerbindungsZeile({
           </span>
         )}
       </td>
-      <td className={`num spalte-saldo${negativ ? " betrag-negativ" : ""}`}>{zeile.saldo === null ? "–" : formatEuro(zeile.saldo)}</td>
+      <td className={`num spalte-saldo${negativ ? " betrag-negativ" : ""}`}>
+        {zeile.saldo === null ? "–" : formatEuro(zeile.saldo)}
+        {zeile.saldoSeit && <span className="verbindung-saldo-seit">{saldoSeitText(zeile.saldoSeit)}</span>}
+      </td>
       <td className="num spalte-offen">
         {zeile.kontoId && zeile.offen > 0 ? (
           <Link to="/bank" search={{ konto: zeile.kontoId }} aria-label={`${zeile.offen} offene Umsätze von ${zeile.name}`}>

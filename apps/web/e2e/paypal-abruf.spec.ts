@@ -6,8 +6,8 @@ import { durchlaufSeite, einrichten, gehe, kontoVerbinden } from "./einrichtung.
 
 /**
  * PayPal über die Transaction Search (#1512) in eigener, leerer Datenbank (Projekt „paypal-abruf“, e2e/durchlaeufe.ts):
- * über die geführte Einrichtung (#1951) Zugang prüfen, speichern und zum ersten Mal abrufen, erneut abrufen ohne Dubletten,
- * entfernen. Nur der Server dieses Durchlaufs fragt
+ * über die geführte Einrichtung (#1951) Zugang prüfen, speichern und zum ersten Mal abrufen, den Anfangsbestand eintragen
+ * (#2503), erneut abrufen ohne Dubletten, entfernen. Nur der Server dieses Durchlaufs fragt
  * die nachgebaute API unten (PAYPAL_API_URL in playwright.config.ts). Sie kennt nur die Client-ID unten und liefert eine
  * Zahlung mit Gebühr und eine Abbuchung per Hand (T0403).
  */
@@ -170,6 +170,42 @@ test("Zugang prüfen, speichern und erster Abruf: Zahlung, Gebühr und Abbuchung
   await expect(page.getByRole("navigation", { name: "Konten" }).getByRole("link", { name: /^PayPal/ })).toHaveAttribute("aria-current", "page");
   await gehe(page, "/bank/verbindungen");
   await expect(verbindung().getByText(`PayPal · API · ${KONTO}`)).toBeVisible();
+});
+
+test("Anfangsbestand (#2503): ohne ihn steht „Summe seit“ am Saldo, mit ihm der Stand beim Anbieter", async () => {
+  // Der Buchungstag folgt der Zeitzone des PayPal-Kontos; aus der Datenbank, damit der Test um Mitternacht nicht wackelt
+  const [{ ersterUmsatz, tagDavor }] = await mitDatenbank(
+    (sql) =>
+      sql<
+        { ersterUmsatz: string; tagDavor: string }[]
+      >`select min(booking_date)::text as "ersterUmsatz", (min(booking_date) - 1)::text as "tagDavor" from bank_transactions`,
+  );
+  const karte = () => page.getByRole("navigation", { name: "Konten" }).getByRole("link", { name: /^PayPal/ });
+  await gehe(page, "/bank");
+  // Gegenrechnung: Zahlung 100,00 − Gebühr 3,00 − Abbuchung 50,00 = 47,00; mit Anfangsbestand 120,00 + 47,00 = 167,00
+  await expect(karte()).toContainText("47,00");
+  await expect(karte()).toContainText(`Summe seit ${ersterUmsatz.slice(8, 10)}.${ersterUmsatz.slice(5, 7)}.`);
+
+  await page.getByRole("button", { name: "Aktionen für PayPal" }).click();
+  await page.getByRole("menuitem", { name: "Name und Zweck …" }).click();
+  const dialog = page.getByRole("dialog", { name: "Name und Zweck" });
+  // Vorgefüllt ist der Tag vor dem ersten Umsatz: Bis dahin ändert sich der Stand nicht
+  await expect(dialog.getByLabel("Stichtag")).toHaveValue(tagDavor);
+  await dialog.getByLabel("Anfangsbestand").fill("12x");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByLabel("Anfangsbestand")).toHaveAccessibleDescription(/Trag den Stand am Stichtag ein, etwa 120,00/);
+  await dialog.getByLabel("Anfangsbestand").fill("120,00");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(karte()).toContainText("167,00");
+  await expect(karte()).toContainText("PayPal · heute");
+  expect(await mitDatenbank((sql) => sql`select cutoff::text, amount, source from bank_opening_balances`)).toEqual([
+    { cutoff: tagDavor, amount: 12_000, source: "eingabe" },
+  ]);
+  await gehe(page, "/bank/verbindungen");
+  await expect(verbindung()).toContainText("167,00");
+  await expect(verbindung()).not.toContainText("Summe seit");
 });
 
 const umsaetze = () => mitDatenbank((sql) => sql`select amount, counterparty_name from bank_transactions order by amount`);

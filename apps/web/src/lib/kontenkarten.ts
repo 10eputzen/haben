@@ -41,6 +41,8 @@ export type KontoEingabe = {
   purpose: string;
   openCount: number;
   providerBalance: number | null;
+  /** Dienstleister ohne Anfangsbestand: Tag des ersten Umsatzes, ab dem der Saldo zählt (#2503) */
+  providerBalanceSince: string | null;
   lastImport: { format: string; createdAt: string | Date; closingBalance: number | null } | null;
 };
 
@@ -50,8 +52,10 @@ export type Kontokarte = {
   id: string;
   name: string;
   gruppe: "banken" | "zahlungsdienstleister";
-  /** Kontostand der letzten Datei bzw. beim Dienstleister die Summe der Umsätze; null, wenn keiner bekannt ist */
+  /** Kontostand der letzten Datei bzw. beim Dienstleister Anfangsbestand plus Umsätze; null, wenn keiner bekannt ist */
   saldo: number | null;
+  /** Beim Dienstleister ohne Anfangsbestand: Der Saldo ist nur die Summe der Umsätze seit diesem Tag */
+  saldoSeit: string | null;
   offen: number;
   /** Leise Zeile im Normalfall: Weg und Zeit, etwa „FinTS · heute 06:00“ */
   quelle: string;
@@ -82,6 +86,9 @@ export function importWeg(format: string): string {
   };
   return abruf[format] ?? "Datei";
 }
+
+/** Was der Saldo eines Dienstleisters ohne Anfangsbestand ist, auf Karte, unter Verbindungen und in der Liquidität (#2503) */
+export const saldoSeitText = (seit: string) => `Summe seit ${formatDayMonth(seit)}`;
 
 /** „heute 06:00“ am selben Tag, sonst „13.11.“ */
 export function zeitText(zeit: string | Date, jetzt: Date): string {
@@ -126,11 +133,13 @@ export function kontenkarten(input: {
     const stand = spaeter(zugang?.lastSyncAt, account.lastImport?.createdAt);
     const weg = zugang?.weg ?? (account.lastImport ? importWeg(account.lastImport.format) : null);
     const zahlungsdienstleister = account.purpose === "zahlungsdienstleister";
+    const saldoSeit = zahlungsdienstleister ? account.providerBalanceSince : null;
     return {
       id: account.id,
       name: account.name,
       gruppe: zahlungsdienstleister ? "zahlungsdienstleister" : "banken",
       saldo: zahlungsdienstleister ? account.providerBalance : (account.lastImport?.closingBalance ?? null),
+      saldoSeit,
       offen: account.openCount,
       quelle: weg ? (stand ? `${weg} · ${zeitText(stand, input.jetzt)}` : weg) : "Noch kein Import",
       status: kartenStatus(zugang, konflikte, stand, input.jetzt),

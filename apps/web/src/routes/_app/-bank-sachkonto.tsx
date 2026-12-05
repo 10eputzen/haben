@@ -34,7 +34,7 @@ export function SachkontoFeld({
     ? `Verrechnungskonto ${verrechnungskonto ?? (kontenrahmen === "SKR03" ? "(1361–1369)" : "(1461–1469)")}`
     : `${bankSachkonto(kontenrahmen, null)} Bank`;
   const hint = fest
-    ? "Fest, weil ein Umsatz des Kontos gebucht ist oder es einen Anfangsbestand aus einem Umzug hat. Haben bucht nichts um."
+    ? "Fest, weil ein Umsatz des Kontos gebucht ist oder es einen Anfangsbestand hat. Haben bucht nichts um."
     : dienstleister
       ? "Statt des Verrechnungskontos geht auch ein Bank-Sachkonto. Ob das Guthaben als Bankguthaben gilt, klärst du mit deiner Steuerberatung. Änderbar bis zur ersten Buchung."
       : "Ein eigenes Sachkonto je Bankkonto, etwa wie bei deiner Steuerberatung. Änderbar bis zur ersten Buchung.";

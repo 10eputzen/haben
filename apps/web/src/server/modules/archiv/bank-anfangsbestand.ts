@@ -44,6 +44,8 @@ export interface Anfangsbestand {
 }
 
 const l = schema.legacyBankTransactions;
+/** Nur Entscheidungen zum Stand aus sevDesk; einen Anfangsbestand von Hand am Dienstleister (#2503) übergeht der Umzug */
+const ausSevdesk = eq(schema.bankOpeningBalances.source, "sevdesk");
 const b = schema.sevdeskCheckAccountBalances;
 
 /** Stichtag der Übernahme; ein ungültig gewählter fällt wie bei den offenen Posten auf den aus den Daten zurück */
@@ -161,7 +163,7 @@ export async function anfangsbestaende(requested?: string | null): Promise<Anfan
     const [entscheidung] = await db
       .select()
       .from(schema.bankOpeningBalances)
-      .where(and(eq(schema.bankOpeningBalances.bankAccountId, account.id), eq(schema.bankOpeningBalances.cutoff, tag)))
+      .where(and(eq(schema.bankOpeningBalances.bankAccountId, account.id), eq(schema.bankOpeningBalances.cutoff, tag), ausSevdesk))
       .orderBy(desc(schema.bankOpeningBalances.createdAt))
       .limit(1);
     const differenz = haben.stand === null ? null : haben.stand - sevdesk;
@@ -268,7 +270,7 @@ export async function eroeffnungAusSevdesk(): Promise<EroeffnungAusSevdesk | nul
       const [andere] = await db
         .select({ cutoff: schema.bankOpeningBalances.cutoff })
         .from(schema.bankOpeningBalances)
-        .where(eq(schema.bankOpeningBalances.bankAccountId, a.bankAccountId))
+        .where(and(eq(schema.bankOpeningBalances.bankAccountId, a.bankAccountId), ausSevdesk))
         .orderBy(desc(schema.bankOpeningBalances.createdAt))
         .limit(1);
       if (andere) anderesDatum.push({ name: a.name, bestaetigtZum: andere.cutoff });

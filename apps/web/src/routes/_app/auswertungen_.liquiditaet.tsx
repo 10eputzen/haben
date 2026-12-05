@@ -174,7 +174,7 @@ function MindestbestandHinweis({ vorschau, mindestbestand }: { vorschau: Vorscha
 }
 
 /**
- * Was den Startwert unsicher macht (fehlende oder alte Kontostände, noch nicht zugeordnete Umsätze) und was in der Vorschau
+ * Was den Startwert unsicher macht (fehlende oder alte Kontostände, Dienstleister ohne Anfangsbestand, noch nicht zugeordnete Umsätze) und was in der Vorschau
  * fehlt (`weitere`, etwa ein Darlehen ohne zugeordnete Rate oder der Lohn eines Teilmonats)
  */
 function Hinweise({ konten, weitere, rolle }: { konten: Kontostaende; weitere: string[]; rolle: string }) {
@@ -184,6 +184,12 @@ function Hinweise({ konten, weitere, rolle }: { konten: Kontostaende; weitere: s
   const hinweise = [
     ...ohne.map((k) => `Für ${k.name} kennt Haben keinen Kontostand; er fehlt im Startwert.`),
     ...alt.map((k) => `Der Kontostand von ${k.name} ist vom ${formatDate(k.datum!)}.`),
+    // Ohne Anfangsbestand fehlt, was vor dem ersten Umsatz schon beim Dienstleister lag (#2503)
+    ...konten.konten
+      .filter((k) => k.seit)
+      .map(
+        (k) => `Für ${k.name} zählt nur die Summe der Umsätze seit ${formatDate(k.seit!)}; den Anfangsbestand trägst du unter Bank bei „Name und Zweck“ ein.`,
+      ),
     ...(offen > 0
       ? [`${offen} ${offen === 1 ? "Umsatz ist" : "Umsätze sind"} noch nicht zugeordnet; die Rechnung oder der Beleg dazu kann hier noch als offen zählen.`]
       : []),

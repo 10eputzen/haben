@@ -14,6 +14,7 @@ import { ImportMeldungen, importMessages, type ImportMessage } from "../../compo
 import type { FintsZustand } from "../../components/FintsAbruf.tsx";
 import { DateiAnleitung } from "../../components/DateiAnleitung.tsx";
 import { type DateiWeg, dateiWeg } from "../../lib/psp-wege.ts";
+import { AnfangsbestandFelder, useAnfangsbestand } from "./-bank-anfangsbestand.tsx";
 import { NeuesKontoForm } from "./-bank-konto-neu.tsx";
 import { SachkontoFeld, type SachkontoDaten } from "./-bank-sachkonto.tsx";
 import { useDateiMeldungen } from "./-bank-datei-import.ts";
@@ -22,7 +23,7 @@ import type { Data } from "./-bank-daten.ts";
 
 /**
  * Name und Zweck eines Kontos im Dialog (#1951), etwa „Geschäftskonto“ und „Steuerkonto“ bei derselben Bank, dazu das
- * Sachkonto bis zur ersten Buchung (#1853)
+ * Sachkonto bis zur ersten Buchung (#1853) und beim Dienstleister der Anfangsbestand (#2503)
  */
 export function NameUndZweckDialog({
   account,
@@ -44,8 +45,12 @@ export function NameUndZweckDialog({
   const [marketplace, setMarketplace] = useState(account.marketplace ?? "");
   const [bankLedgerIndex, setBankLedgerIndex] = useState(account.bankLedgerIndex);
   const dienstleister = account.purpose === "zahlungsdienstleister";
+  const anfangsbestand = useAnfangsbestand(account);
   const { busy, notice, run } = useAction();
-  const { form, error, check } = useSubmitCheck({ name: name.trim() === "" ? "Trag einen Namen ein." : null });
+  const { form, error, check } = useSubmitCheck({
+    name: name.trim() === "" ? "Trag einen Namen ein." : null,
+    ...(dienstleister ? anfangsbestand.fehler : { anfangsbestand: null, stichtag: null }),
+  });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,6 +64,7 @@ export function NameUndZweckDialog({
           marketplace: account.provider === "amazon" ? marketplace : undefined,
           // Nach der ersten Buchung fest; ein privates Konto hat keins (der Server setzt es dann zurück)
           bankLedgerIndex: account.geldkontoFest || purpose === "privat" ? undefined : bankLedgerIndex,
+          anfangsbestand: dienstleister ? anfangsbestand.wert : undefined,
         },
       });
       await router.invalidate();
@@ -76,7 +82,7 @@ export function NameUndZweckDialog({
         <Field label="Name des Kontos" error={error("name")}>
           {(control) => <input {...control} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />}
         </Field>
-        {account.purpose !== "zahlungsdienstleister" && (
+        {!dienstleister && (
           <Field label="Zweck">
             {(control) => (
               <select {...control} value={purpose} onChange={(e) => setPurpose(e.target.value as typeof purpose)}>
@@ -126,11 +132,15 @@ export function NameUndZweckDialog({
               : "Jede Amazon-Abrechnung gehört zu ihrem Marktplatz; ein Report für einen anderen Marktplatz wird abgelehnt."}
           </span>
         )}
-        <span className="small muted">
-          Der Name ist nur Anzeige; Umsätze und Import über die IBAN bleiben, wie sie sind. Der Zweck steuert Vorschläge im Bankabgleich (Geldtransit zwischen
-          eigenen Konten, Umsatzsteuer auf dem Steuerkonto, Privat beim Privatkonto), die IBAN für „Bankverbindung ändern“ beim Finanzamt und die Deckung der
-          Zahllast in der Übersicht.
-        </span>
+        {dienstleister ? (
+          <AnfangsbestandFelder a={anfangsbestand} error={error} />
+        ) : (
+          <span className="small muted">
+            Der Name ist nur Anzeige; Umsätze und Import über die IBAN bleiben, wie sie sind. Der Zweck steuert Vorschläge im Bankabgleich (Geldtransit zwischen
+            eigenen Konten, Umsatzsteuer auf dem Steuerkonto, Privat beim Privatkonto), die IBAN für „Bankverbindung ändern“ beim Finanzamt und die Deckung der
+            Zahllast in der Übersicht.
+          </span>
+        )}
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>

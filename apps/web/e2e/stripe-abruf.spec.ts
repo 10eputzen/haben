@@ -233,11 +233,11 @@ test("Zugang prüfen nennt das Konto bei Stripe und speichert nichts; Name und Z
   });
 
   // „Zum Konto“: die Bankseite mit der Karte des neuen Kontos gewählt; Weg und Stand stehen über der Liste, ohne Karte
-  // der Verbindung dazwischen (#1951)
+  // der Verbindung dazwischen (#1951). Ohne Anfangsbestand sagt die Karte statt Weg und Zeit, seit wann ihr Saldo zählt (#2503)
   await ergebnis.getByRole("link", { name: "Zum Konto" }).click();
   const karte = page.getByRole("navigation", { name: "Konten" }).getByRole("link", { name: /^Shop DE/ });
   await expect(karte).toHaveAttribute("aria-current", "page");
-  await expect(karte).toContainText("Stripe · heute");
+  await expect(karte).toContainText(/Summe seit \d\d\.\d\d\./);
   const liste = page.getByRole("region", { name: "Umsätze" });
   await expect(liste.getByText(/^Stripe · heute/)).toBeVisible();
   await expect(liste.getByRole("button", { name: "Jetzt abrufen" })).toBeEnabled();

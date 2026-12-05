@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { importWeg, type KontoEingabe, kontenkarten, kartenStatus, zeitText } from "./kontenkarten.ts";
+import { importWeg, type KontoEingabe, kontenkarten, kartenStatus, saldoSeitText, zeitText } from "./kontenkarten.ts";
 
 // 26.11.2026, 12:00 in Deutschland
 const jetzt = new Date("2026-11-26T11:00:00Z");
@@ -9,6 +9,7 @@ const konto = (teil: Partial<KontoEingabe> & { id: string }): KontoEingabe => ({
   purpose: "geschaeft",
   openCount: 0,
   providerBalance: null,
+  providerBalanceSince: null,
   lastImport: null,
   ...teil,
 });
@@ -147,6 +148,15 @@ describe("kontenkarten", () => {
     expect(karten[0]?.status?.text).toBe("Fehlgeschlagen");
     // Die Karte nennt den fehlgeschlagenen Zugang und seinen Fehler, damit der Hinweis ihn lösen kann
     expect(karten[0]).toMatchObject({ zugang: { art: "fints", verbindungId: "v-giro" }, fehler: "PIN ungültig" });
+  });
+
+  it("ein Dienstleister ohne Anfangsbestand nennt, seit wann sein Saldo zählt; mit Anfangsbestand nicht (#2503)", () => {
+    const karte = (teil: Partial<KontoEingabe>) => kontenkarten({ accounts: [{ ...accounts[0]!, ...teil }], zugaenge: [], konflikte: [], jetzt }).karten[0];
+    expect(karte({ providerBalanceSince: "2026-11-19" })).toMatchObject({ saldo: 8820, saldoSeit: "2026-11-19" });
+    expect(karte({ providerBalanceSince: null })).toMatchObject({ saldo: 8820, saldoSeit: null });
+    // Ein Bankkonto hat den Saldo der Bank, nie „seit“
+    expect(karte({ purpose: "geschaeft", providerBalanceSince: "2026-11-19" })).toMatchObject({ saldoSeit: null });
+    expect(saldoSeitText("2026-11-19")).toBe("Summe seit 19.11.");
   });
 
   it("ein Konto ohne Zugang hat weder Verbindung noch Fehler", () => {

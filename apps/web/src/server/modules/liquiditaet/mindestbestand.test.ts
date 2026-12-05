@@ -117,6 +117,27 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Mindestbestand (Postgre
     expect(await liquiditaet.mindestbestandWarnung("2026-11-20")).toMatchObject({ datum: "2026-12-01", stand: 500_000 });
   });
 
+  it("ein Dienstleister kennt seinen Stand mit Anfangsbestand; ohne zählt nur die Summe seit dem ersten Umsatz (#2503)", async () => {
+    await bestand();
+    await leeren(sql)`truncate bank_imports, bank_accounts, bank_opening_balances cascade`;
+    const [paypal] = await sql<{ id: string }[]>`insert into bank_accounts (name, purpose, provider, ledger_index)
+      values ('PayPal', 'zahlungsdienstleister', 'paypal', 1) returning id`;
+    const konten = async () => (await liquiditaet.liquiditaetsvorschau("2026-11-20", "13w")).konten;
+
+    // Nur ein Anfangsbestand, noch kein Umsatz: Der Stand ist bekannt
+    await sql`insert into bank_opening_balances (bank_account_id, cutoff, amount, kind, source, decided_by)
+      values (${paypal!.id}, '2026-11-17', 10000, 'set', 'eingabe', ${ACTOR})`;
+    expect(await konten()).toMatchObject({ bekannt: true, bestand: 10_000, konten: [{ name: "PayPal", stand: 10_000, seit: null }] });
+
+    // Ohne Anfangsbestand mit Umsätzen: wie bisher bekannt, aber nur als Summe seit dem ersten
+    await leeren(sql)`truncate bank_opening_balances`;
+    const [imp] = await sql<{ id: string }[]>`insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped)
+      values (${paypal!.id}, 'paypal.csv', ${"p".repeat(64)}, 'paypal', 1, 0) returning id`;
+    await sql`insert into bank_transactions (bank_account_id, import_id, booking_date, amount, purpose, dedup_hash)
+      values (${paypal!.id}, ${imp!.id}, '2026-11-18', 2500, 'Zahlung', 'paypal-1')`;
+    expect(await konten()).toMatchObject({ bekannt: true, bestand: 2_500, konten: [{ stand: 2_500, seit: "2026-11-18" }] });
+  });
+
   it("die Datenbank nimmt keinen negativen Mindestbestand", async () => {
     await bestand();
     await expect(stammdaten.setMindestbestand(ACTOR, -1)).rejects.toThrow();
