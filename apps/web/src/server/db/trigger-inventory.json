@@ -3991,8 +3991,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "619782fbe2b43b6f60cb2f9f74deeadaf0c58b697396d4cc52f02d6c29f1cfdd",
-      "definitionHash": "8fe375dc8003d2bc065bae3591559cc9d4993d79cb30dddbd321c0ab4ee293df"
+      "sourceHash": "993d662f95fcf94f823ee5543ccc086960583d575bac157d427efcbdda7f4f02",
+      "definitionHash": "eb57d5e367f049d6ec935edbb3f7e531f60f16f7ac6f9dc4db57b82287560152"
     },
     {
       "name": "public.haben_bank_duplicate_offen_block_reason(candidate_id uuid, original_id uuid, manual boolean)",

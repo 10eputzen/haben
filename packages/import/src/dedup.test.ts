@@ -81,6 +81,20 @@ describe("withDedupHashes", () => {
     expect(bekannt.has(andere[6]!.dedupHash)).toBe(false);
   });
 
+  it("erkennt dieselben Consorsbank-Umsätze in überlappenden Exporten", () => {
+    const text = new TextDecoder().decode(fixture("consorsbank.csv")).replace(/^\uFEFF/, "");
+    const zeilen = text.trimEnd().split("\n");
+    const [kopf, daten] = [zeilen.slice(0, 9), zeilen.slice(9)];
+    // Zweiter Export: vorgemerkter und jüngster gebuchter Umsatz fehlen, ein älterer ist dazugekommen
+    const aelter = "10.09.2026;10.09.2026;Kunde Süd GmbH;DE89370400440532013000;COBADEFFXXX;EURO-Überweisung;RE 2026-029;Einnahmen;n/a;n/a;300,00;EUR";
+    const zweiter = new TextEncoder().encode([...kopf, ...daten.slice(2), aelter].join("\n"));
+    const erste = withDedupHashes(parseStatement(fixture("consorsbank.csv")).transactions);
+    const andere = withDedupHashes(parseStatement(zweiter).transactions);
+    const bekannt = new Set(erste.map((t) => t.dedupHash));
+    expect(andere.filter((t) => bekannt.has(t.dedupHash)).map((t) => t.index)).toEqual([0, 1, 2, 3, 4]);
+    expect(bekannt.has(andere[5]!.dedupHash)).toBe(false);
+  });
+
   it("erkennt dieselben Umsätze in CSV und CAMT der gleichen Bank", () => {
     const camt = withDedupHashes(parseStatement(fixture("camt053-001-02.xml")).transactions);
     const altHashes = new Set(alt.map((t) => t.dedupHash));

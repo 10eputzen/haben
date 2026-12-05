@@ -16,6 +16,8 @@ export type StatementFormat =
   | "c24-csv"
   /** Umsätze aus dem Online-Banking der Deutschen Bank, Norisbank und Postbank (Semikolon-CSV mit Kopfblock) */
   | "deutsche-bank-group-csv"
+  /** Umsatzübersicht der Consorsbank (Semikolon-CSV mit Kopfblock, ohne eigene IBAN) */
+  | "consorsbank-csv"
   /** Unbekannte Bank-CSV, Spalten von Hand zugeordnet (#1275) */
   | "csv-zuordnung"
   | "camt053"

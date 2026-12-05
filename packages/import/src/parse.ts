@@ -3,6 +3,7 @@ import { isCamt053, parseCamt053 } from "./camt.ts";
 import { parseCsv } from "./csv.ts";
 import { decodeText } from "./decode.ts";
 import { isCommerzbankHeader, parseCommerzbank } from "./commerzbank.ts";
+import { isConsorsbankHeader, parseConsorsbank } from "./consorsbank.ts";
 import { isDeutscheBankGroupAltHeader, isDeutscheBankGroupHeader, parseDeutscheBankGroup } from "./deutsche-bank-group.ts";
 import { isDkbAltHeader, isDkbHeader, parseDkb, parseDkbAlt } from "./dkb.ts";
 import { isAmazonSettlementHeader, parseAmazonSettlement } from "./amazon.ts";
@@ -72,6 +73,8 @@ function detect(text: string, label: string): Detected {
   if (deutscheBank >= 0) return { format: "deutsche-bank-group-csv", rows: parseCsv(text, ";"), headerRow: deutscheBank };
   const deutscheBankAlt = findHeaderRow(semicolon, isDeutscheBankGroupAltHeader);
   if (deutscheBankAlt >= 0) return { format: "deutsche-bank-group-csv", rows: parseCsv(text, ";"), headerRow: deutscheBankAlt };
+  const consorsbank = findHeaderRow(semicolon, isConsorsbankHeader);
+  if (consorsbank >= 0) return { format: "consorsbank-csv", rows: parseCsv(text, ";"), headerRow: consorsbank };
   const ebaySemicolon = findHeaderRow(semicolon, isEbayHeader);
   if (ebaySemicolon >= 0) return { format: "ebay-csv", rows: parseCsv(text, ";"), headerRow: ebaySemicolon };
 
@@ -97,7 +100,7 @@ function detect(text: string, label: string): Detected {
   if (etsy >= 0) return { format: "etsy-csv", rows: parseCsv(text, ","), headerRow: etsy };
 
   throw new StatementParseError(
-    `${label} wurde nicht erkannt. Unterstützt werden CSV-Exporte von DKB, Commerzbank, BW-Bank, Deutscher Bank, Norisbank, Postbank, ING, C24, N26 und Swan, CAMT.053 (XML) sowie die Exporte von PayPal, Stripe, Shopify Payments, der Transaktionsbericht von eBay, die Abrechnung von Amazon und die Monatsabrechnung von Etsy.`,
+    `${label} wurde nicht erkannt. Unterstützt werden CSV-Exporte von DKB, Commerzbank, BW-Bank, Deutscher Bank, Norisbank, Postbank, ING, C24, Consorsbank, N26 und Swan, CAMT.053 (XML) sowie die Exporte von PayPal, Stripe, Shopify Payments, der Transaktionsbericht von eBay, die Abrechnung von Amazon und die Monatsabrechnung von Etsy.`,
   );
 }
 
@@ -133,6 +136,8 @@ export function parseStatement(bytes: Uint8Array, filename?: string): ParsedStat
       return parseC24(detected.rows, detected.headerRow);
     case "deutsche-bank-group-csv":
       return parseDeutscheBankGroup(detected.rows, detected.headerRow);
+    case "consorsbank-csv":
+      return parseConsorsbank(detected.rows, detected.headerRow);
     case "paypal-csv":
       return parsePayPal(detected.rows, detected.headerRow);
     case "stripe-csv":
