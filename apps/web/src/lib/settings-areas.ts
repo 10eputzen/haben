@@ -8,7 +8,7 @@ export const SETTINGS_AREAS = [
   { id: "rechnungen", label: "Rechnungen", hint: "Nummern, Zahlungspläne, Anhänge" },
   { id: "gestaltung", label: "Beleggestaltung", hint: "Logo, Briefpapier, Farbe, Fußzeile" },
   { id: "elster", label: "ELSTER", hint: "Zertifikat und Übermittlung", keywords: "ERiC" },
-  { id: "email", label: "E-Mail", hint: "Versand, Postfach für Belege" },
+  { id: "email", label: "E-Mail", hint: "Versand, Vorlagen, Postfach für Belege" },
   { id: "bank", label: "Bank", hint: "Zugang für den Kontoabruf über Enable Banking und FinTS" },
   { id: "konten", label: "Eigene Konten", hint: "Eigene Sachkonten und Kostenstellen" },
   { id: "sicherheit", label: "Sicherheit", hint: "Passkeys, Authenticator, Passwort, Zugänge" },

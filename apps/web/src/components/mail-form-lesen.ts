@@ -1,14 +1,16 @@
-import type { MailTemplates } from "@haben/core";
 import { MAX_PEM_SIZE } from "./MailGraphFields.tsx";
 import type { SmtpServer } from "./MailSmtpFields.tsx";
 
 /* Liest das Formular des E-Mail-Versands (MailCard.tsx) zu den Daten für saveMail. Ohne React, damit es sich für sich prüfen lässt. */
 
-/** Was MailCard außerhalb der Formularfelder hält: Versandweg, Anmeldung bei Microsoft 365, SMTP-Server, Tage und Vorlagen */
-export type MailState = { transport: "smtp" | "graph"; graphAuth: "secret" | "certificate"; server: SmtpServer; days: number[]; templates: MailTemplates };
+/**
+ * Was MailCard außerhalb der Formularfelder hält: Versandweg, Anmeldung bei Microsoft 365, SMTP-Server und Tage. Die
+ * Vorlagen hat die Karte „E-Mail-Vorlagen“ (#2501); ohne sie lässt das Speichern die gespeicherten stehen.
+ */
+export type MailState = { transport: "smtp" | "graph"; graphAuth: "secret" | "certificate"; server: SmtpServer; days: number[] };
 
 /** Eingaben des Formulars für saveMail; Zertifikat und Schlüssel liest es aus den gewählten Dateien */
-export async function mailInput(form: FormData, { transport, graphAuth, server, days, templates }: MailState) {
+export async function mailInput(form: FormData, { transport, graphAuth, server, days }: MailState) {
   const text = (name: string) => String(form.get(name) ?? "").trim();
   const common = {
     fromAddress: text("fromAddress"),
@@ -17,7 +19,6 @@ export async function mailInput(form: FormData, { transport, graphAuth, server, 
     reminderTo: text("reminderTo"),
     remindersEnabled: form.get("remindersEnabled") === "on",
     reminderDays: days,
-    templates,
     pruefwertMail: form.get("pruefwertMail") === "on",
   };
   if (transport === "smtp") {

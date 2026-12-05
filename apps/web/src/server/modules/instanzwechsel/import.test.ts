@@ -609,6 +609,37 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", () => 
     expect(await sql`select from_name, reply_to from mail_settings`).toEqual([{ from_name: "Muster Design", reply_to: "" }]);
   });
 
+  describe("benannte E-Mail-Vorlagen (#2501)", () => {
+    const wartung = { id: "w1", name: "Wartung", kind: "rechnung", language: "de", subject: "Wartung {nummer}", body: "Nächster Termin im Mai" };
+    const webdesign = { id: "w2", name: "Webdesign", kind: "angebot", language: "en", subject: "Website quote {nummer}", body: "" };
+
+    it("übernimmt die benannten Vorlagen aus einer Datei der Version 17", async () => {
+      await testinstanz();
+      await sql`update mail_settings set named_templates = ${JSON.stringify([wartung, webdesign])}::jsonb`;
+      const zip = await exportierenUndNeu();
+      expect(einstellungen(zip).mail.namedTemplates).toEqual([wartung, webdesign]);
+      await mailEinrichten();
+
+      expect((await instanzwechsel.importSettings(actor, zip, HEUTE)).mail).toBe(true);
+
+      expect(await sql`select named_templates from mail_settings`).toEqual([{ named_templates: [wartung, webdesign] }]);
+    });
+
+    it("eine Datei der Version 16 hat keine; die Instanz behält ihre", async () => {
+      await testinstanz();
+      const zip = await exportierenUndNeu();
+      const { sha256: _, ...inhalt } = einstellungen(zip);
+      const { namedTemplates: _n, ...mail } = inhalt.mail;
+      const alt = withChecksum({ ...inhalt, version: 16, mail });
+      await mailEinrichten();
+      await sql`update mail_settings set named_templates = ${JSON.stringify([wartung])}::jsonb`;
+
+      await instanzwechsel.importSettings(actor, neuGepackt(unzipSync(zip), { "einstellungen.json": strToU8(JSON.stringify(alt)) }), HEUTE);
+
+      expect(await sql`select named_templates from mail_settings`).toEqual([{ named_templates: [wartung] }]);
+    });
+  });
+
   it("liest eine Datei der Version 7: Firmendaten ohne Mindestbestand bekommen keinen (#1381)", async () => {
     await testinstanz();
     const zip = await exportierenUndNeu();

@@ -177,6 +177,22 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
     expect(contacts.contactSchema.parse({ ...base, email: " a@x.de ;b@x.de " }).email).toBe("a@x.de, b@x.de");
   });
 
+  it("bietet benannte Vorlagen mit eingesetzten Platzhaltern zur Wahl, die Vorgabe zuerst (#2501)", async () => {
+    await mail.saveMailSettings(actor, settings);
+    await mail.saveMailTemplates(actor, {
+      templates: {},
+      namedTemplates: [
+        { id: "w", name: "Wartung", kind: "rechnung", language: "de", subject: "Wartung {nummer}", body: "Die Wartung für {kunde} ist erledigt." },
+        { id: "e", name: "Maintenance", kind: "rechnung", language: "en", subject: "Maintenance", body: "Done" },
+      ],
+    });
+    const draft = await invoiceMail.invoiceMailDraft(invoiceId);
+    expect(draft.templates).toEqual([
+      { id: null, name: "Standard", subject: draft.subject, body: draft.body },
+      { id: "w", name: "Wartung", subject: `Wartung ${draft.subject.match(/\d{4}-\d{3}/)![0]}`, body: "Die Wartung für Nordwerk Software GmbH ist erledigt." },
+    ]);
+  });
+
   it("hängt bei XRechnung das XML an, nutzt eigene Vorlagen und lehnt Entwürfe und falsche Adressen ab", async () => {
     await mail.saveMailSettings(actor, {
       ...settings,

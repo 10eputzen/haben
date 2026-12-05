@@ -31,4 +31,6 @@ export const SETTINGS_EXPORT_FORMAT = "haben-einstellungen";
 // 15: eigene Schriften für eigene Layouts (#1376). Eine ältere Datei hat keine.
 // 16: gespeicherte Lieferanschriften am Kontakt (#913). Eine ältere Datei hat keine; ihre Kontakte kommen ohne an
 // (contactSchema in stammdaten/contacts.ts, die Spalte hat die Vorgabe []).
-export const SETTINGS_EXPORT_VERSION = 16;
+// 17: benannte E-Mail-Vorlagen (#2501). Eine ältere Datei hat keine; die Instanz behält ihre (mailCommonSchema in
+// mail/settings.ts, das Feld ist optional).
+export const SETTINGS_EXPORT_VERSION = 17;

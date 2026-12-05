@@ -14,11 +14,13 @@ export {
   mailCommonSchema,
   mailSettingsSchema,
   mailSettingsSummary,
+  mailTemplatesSchema,
   putMailTemplates,
   saveMailSettings,
+  saveMailTemplates,
   SMTP_PRESETS,
 } from "./settings.ts";
-export type { MailSettingsInput } from "./settings.ts";
+export type { MailSettingsInput, MailTemplatesInput } from "./settings.ts";
 export { setMailTransportForTests } from "./transport.ts";
 export { setSentFolderForTests } from "./ablage.ts";
 

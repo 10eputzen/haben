@@ -54,6 +54,7 @@ import {
   type AssetMethod,
   type CarPrivateUse,
   type AssetWithdrawal,
+  type MailNamedTemplate,
   type MailTemplates,
   type SkontoStufe,
   type TaxShare,
@@ -949,6 +950,8 @@ export const mailSettings = pgTable(
      * gilt die allgemeine der Gruppe, sonst der Standardtext (MAIL_TEMPLATE_KINDS in @haben/core)
      */
     templates: jsonb("templates").$type<MailTemplates>().notNull().default({}),
+    /** Weitere Vorlagen mit eigenem Namen je Art und Sprache, zur Wahl beim Versand (#2501, mailTemplateChoices in @haben/core) */
+    namedTemplates: jsonb("named_templates").$type<MailNamedTemplate[]>().notNull().default([]),
     /** Kopf der Kette im Audit-Log wöchentlich an reminder_to, damit er außerhalb des Servers liegt */
     pruefwertMail: boolean("pruefwert_mail").notNull().default(true),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

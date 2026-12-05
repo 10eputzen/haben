@@ -692,7 +692,7 @@ Aufgehoben wird im selben Abschnitt mit Datum und Grund; die Gegenbuchung steht 
 
 Mit einem E-Mail-Zugang ([Einstellungen › E-Mail › E-Mail-Versand](einrichtung-email.md)) verschickt Haben festgeschriebene Rechnungen, Stornos, Korrekturen und Mahnungen. Auf der Seite der Rechnung unter **Per E-Mail**:
 
-1. **Rechnung senden** (die Schaltfläche nennt die Art, etwa „Stornorechnung senden“; nach einem erfolgreichen Versand heißt sie **Erneut senden**) öffnet das Formular. Vorbelegt sind alle E-Mail-Adressen aus dem Kontakt (etwa Rechnungseingang und Freigeber), sonst die Adresse auf der Rechnung, dazu Betreff und Text aus der Vorlage. Alles lässt sich vor dem Senden ändern; mehrere Empfänger trennst du mit Komma (höchstens fünf).
+1. **Rechnung senden** (die Schaltfläche nennt die Art, etwa „Stornorechnung senden“; nach einem erfolgreichen Versand heißt sie **Erneut senden**) öffnet das Formular. Vorbelegt sind alle E-Mail-Adressen aus dem Kontakt (etwa Rechnungseingang und Freigeber), sonst die Adresse auf der Rechnung, dazu Betreff und Text aus der Vorlage. Gibt es für die Art mehrere Vorlagen, wählst du unter **Vorlage** eine andere; hast du Betreff oder Text schon geändert, fragt Haben vorher. Alles lässt sich vor dem Senden ändern; mehrere Empfänger trennst du mit Komma (höchstens fünf).
 2. Hat die Rechnung [zusätzliche Anhänge](#zusätzliche-anhänge), stehen sie unter **Zusätzliche Anhänge mitsenden**, alle angehakt. Was nicht mitgehen soll, hakst du ab.
 3. **Blindkopie an mich** schickt eine Kopie an den Absender aus den Einstellungen.
 4. **Jetzt senden** verschickt die Mail sofort.
@@ -709,7 +709,7 @@ Ausgewählte zusätzliche Anhänge kommen bei Rechnungen nach PDF und XML dazu, 
 
 Jeder Versand steht mit Zeitpunkt, Empfänger und den Dateinamen der tatsächlich versandten Anhänge unter **Per E-Mail**, auch fehlgeschlagene mit der Meldung des Servers, dazu der Ordner, in dem die Mail im Postfach liegt, oder warum sie dort nicht abgelegt wurde ([Ablage gesendeter Mails](einrichtung-email.md#e-mail-versand)). In der Rechnungsliste markiert ✉ per E-Mail versendete Rechnungen. Das Protokoll ist unveränderlich.
 
-**Vorlagen:** Betreff und Text stellst du unter Einstellungen › E-Mail › E-Mail-Versand › Vorlagen ein, je Sprache (Deutsch, Englisch) und Art:
+**Vorlagen:** Betreff und Text stellst du unter Einstellungen › E-Mail in der Karte **E-Mail-Vorlagen** ein, je Sprache (Deutsch, Englisch) und Art:
 
 | Vorlage | gilt für | leer |
 | --- | --- | --- |
@@ -719,7 +719,11 @@ Jeder Versand steht mit Zeitpunkt, Empfänger und den Dateinamen der tatsächlic
 | Mahnung (allgemein) | alle Mahnstufen ohne eigene Vorlage | Standardtext |
 | Zahlungserinnerung, 1. Mahnung, Letzte Mahnung | diese Stufe | Vorlage Mahnung, sonst Standardtext |
 
-Es gilt die Sprache der Rechnung bzw. des Angebots. Mahnungen sind immer deutsch, auch zu einer englischen Rechnung, weil das PDF der Mahnung deutsch ist. Betreff und Text fallen einzeln zurück: Trägst du nur einen Betreff ein, bleibt der Text der allgemeinen Vorlage bzw. der Standardtext. Unter dem Feld steht, was gilt, wenn es leer bleibt. Platzhalter:
+Es gilt die Sprache der Rechnung bzw. des Angebots. Mahnungen sind immer deutsch, auch zu einer englischen Rechnung, weil das PDF der Mahnung deutsch ist. Betreff und Text fallen einzeln zurück: Trägst du nur einen Betreff ein, bleibt der Text der allgemeinen Vorlage bzw. der Standardtext. Unter dem Feld steht, was gilt, wenn es leer bleibt.
+
+**Mehrere Vorlagen je Art:** Unter **Vorlage** ist **Standard** die Vorlage aus der Tabelle und der Vorschlag beim Versand. **+ Vorlage hinzufügen** legt daneben eine mit eigenem Namen an, etwa je Leistung mit eigenen Hinweisen. Eine Vorlage zu „Rechnung (allgemein)“ steht bei allen Rechnungen zur Wahl, eine zu „Abschlagsrechnung“ nur bei Abschlagsrechnungen; ebenso bei den Mahnungen. Bleibt ihr Betreff oder Text leer, gilt der von **Standard** für die Art des Belegs. Für Rechnungen, Angebote und Mahnungen gibt es je Sprache jeden Namen einmal, keiner heißt „Standard“, und es gibt höchstens 50 weitere Vorlagen. Die Karte hat ihr eigenes **Vorlagen speichern**; ihre Felder erscheinen erst mit eingerichtetem E-Mail-Zugang, und **Entfernen** beim Zugang löscht auch die Vorlagen.
+
+Platzhalter:
 
 | Platzhalter | Inhalt |
 | --- | --- |

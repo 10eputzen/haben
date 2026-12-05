@@ -103,7 +103,7 @@ Ein festgeschriebenes Angebot ändert sich nicht mehr, so wie eine Rechnung. Fü
 
 **Angebot senden** schickt das PDF über deinen [E-Mail-Zugang](einrichtung-email.md):
 
-- Empfänger, Betreff und Text sind vorbelegt und lassen sich ändern. Betreff und Text kommen aus der Vorlage Angebot (siehe [Vorlagen](rechnungen.md#per-e-mail-versenden)).
+- Empfänger, Betreff und Text sind vorbelegt und lassen sich ändern. Betreff und Text kommen aus der Vorlage Angebot (siehe [Vorlagen](rechnungen.md#per-e-mail-versenden)); gibt es mehrere, wählst du unter **Vorlage** eine andere.
 - Hat das Angebot [Anhänge](#anhänge), stehen sie unter **Zusätzliche Anhänge mitsenden**, alle angehakt. Was nicht mitgehen soll, hakst du ab; sie kommen nach dem PDF des Angebots in die E-Mail.
 - Auf Wunsch geht eine Blindkopie an dich.
 - Jeder Versand steht beim Angebot mit Empfänger und den Dateinamen der tatsächlich versandten Anhänge, in der Liste markiert ✉ versendete Angebote.

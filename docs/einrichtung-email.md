@@ -14,7 +14,7 @@ Für [Rechnungen, Angebote und Mahnungen per E-Mail](rechnungen.md#per-e-mail-ve
 
 **Gesendete Mails ablegen in Ordner** (nur SMTP): Über SMTP gesendete Mails landen sonst nirgends in deinem Postfach, außer bei Gmail: Es legt sie selbst in „Gesendet“ ab, dort bleibt das Feld leer. Trägst du einen Ordner ein, etwa „Gesendet“, legt Haben jede gesendete Mail mit ihren Anhängen als gelesen dort ab, auch Rechnungen, die eine [wiederkehrende Rechnung](rechnungen.md#wiederkehrende-rechnungen) oder die [REST-API](api.md#festschreiben-und-versenden) versendet. Fehlt der Ordner, legt Haben ihn an. Haben meldet sich dafür per IMAP mit Benutzername und Passwort des SMTP-Zugangs an, auf Port 993 mit TLS; der **IMAP-Server** ist leer der SMTP-Server mit „imap.“ statt „smtp.“ (`smtp.example.de` → `imap.example.de`), sonst trägst du ihn ein. Scheitert die Ablage, ist die Mail trotzdem gesendet: Unter den zuletzt gesendeten Mails steht „gesendet, nicht abgelegt“ (den Grund zeigt der Hinweis beim Darüberfahren), an der Rechnung unter **Per E-Mail** der Grund, und **Test-Mail senden** meldet ihn. Mit Microsoft 365 liegt jede Mail ohnehin in „Gesendete Elemente“.
 
-Unter **Vorlagen** legst du Betreff und Text der E-Mails je Art und Sprache fest (siehe [Per E-Mail versenden](rechnungen.md#per-e-mail-versenden)).
+In der Karte **E-Mail-Vorlagen** legst du Betreff und Text der E-Mails je Art und Sprache fest, auf Wunsch mehrere mit eigenem Namen zur Wahl beim Versand (siehe [Per E-Mail versenden](rechnungen.md#per-e-mail-versenden)).
 
 Das Passwort speichert Haben AES-256-GCM-verschlüsselt wie das ELSTER-Zertifikat; es steht nicht im Audit-Log und wird nie angezeigt. Zum Ändern anderer Angaben das Passwortfeld leer lassen.
 

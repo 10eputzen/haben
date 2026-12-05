@@ -5,7 +5,6 @@ import {
   invoiceTemplateKind,
   joinEmails,
   MAX_EMAIL_RECIPIENTS,
-  resolveMailTemplate,
   skontoFristen,
   splitEmails,
   legalInfo,
@@ -24,10 +23,11 @@ import { invoiceDocumentTotals } from "./invoice-taxes.ts";
 import { invoiceTitle, withCurrentBuyer } from "./invoice-document.ts";
 import { escapeHtml, loadMailSettings, MailError, send } from "../mail/index.ts";
 import { fillTemplate } from "./beleg-platzhalter.ts";
+import { mailChoices } from "./mail-vorlagen.ts";
 
 /**
  * Rechnungen, Angebote und Mahnungen per E-Mail: Empfänger aus der Rechnung bzw. dem Kontakt, Betreff und Text aus
- * der Vorlage der Art in der Sprache des Belegs (resolveMailTemplate in @haben/core), PDF und bei XRechnung das XML im
+ * der Vorlage der Art in der Sprache des Belegs oder einer benannten zur Wahl (mailTemplateChoices in @haben/core), PDF und bei XRechnung das XML im
  * Anhang. Jeder Versand steht im Mail-Protokoll.
  */
 
@@ -183,11 +183,12 @@ function invoiceAttachments(invoice: typeof schema.invoices.$inferSelect & { num
 export async function invoiceMailDraft(invoiceId: string) {
   const [invoice, company, settings] = await Promise.all([loadInvoice(invoiceId), loadCompany(), loadMailSettings()]);
   const values = invoiceValues(invoice, company.name, await displayGross(invoice));
-  const template = resolveMailTemplate(settings?.templates, invoiceTemplateKind(invoice), invoice.language);
+  const templates = mailChoices(settings, invoiceTemplateKind(invoice), invoice.language, values);
   return {
     to: await customerEmail(invoice),
-    subject: fillTemplate(template.subject, values),
-    body: fillTemplate(template.body, values),
+    subject: templates[0]!.subject,
+    body: templates[0]!.body,
+    templates,
     signature: legalSignature(company, invoice.language),
     attachments: invoiceAttachments(invoice).map((a) => a.filename),
     /** Zusätzliche Anhänge an der Rechnung zur Auswahl */
@@ -246,11 +247,12 @@ const dunningFilename = (dunning: typeof schema.dunnings.$inferSelect, number: s
 export async function dunningMailDraft(dunningId: string) {
   const [{ dunning, invoice }, company, settings] = await Promise.all([loadDunning(dunningId), loadCompany(), loadMailSettings()]);
   const values = dunningValues(dunning, invoice, company.name);
-  const template = resolveMailTemplate(settings?.templates, `mahnung-${dunning.level as DunningLevel}` satisfies MailTemplateKind, "de");
+  const templates = mailChoices(settings, `mahnung-${dunning.level as DunningLevel}` satisfies MailTemplateKind, "de", values);
   return {
     to: await customerEmail(invoice),
-    subject: fillTemplate(template.subject, values),
-    body: fillTemplate(template.body, values),
+    subject: templates[0]!.subject,
+    body: templates[0]!.body,
+    templates,
     signature: legalSignature(company),
     attachments: [dunningFilename(dunning, invoice.number!)],
     configured: Boolean(settings),
@@ -336,11 +338,12 @@ function quoteValues(quote: typeof schema.quotes.$inferSelect, firma: string) {
 export async function quoteMailDraft(quoteId: string) {
   const [quote, company, settings] = await Promise.all([loadQuote(quoteId), loadCompany(), loadMailSettings()]);
   const values = quoteValues(quote, company.name);
-  const template = resolveMailTemplate(settings?.templates, "angebot", quote.language);
+  const templates = mailChoices(settings, "angebot", quote.language, values);
   return {
     to: await customerEmail(quote),
-    subject: fillTemplate(template.subject, values),
-    body: fillTemplate(template.body, values),
+    subject: templates[0]!.subject,
+    body: templates[0]!.body,
+    templates,
     signature: legalSignature(company, quote.language),
     attachments: [`Angebot-${quote.number}.pdf`],
     /** Zusätzliche Anhänge am Angebot zur Auswahl */

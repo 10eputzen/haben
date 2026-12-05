@@ -1,12 +1,3 @@
-import {
-  MAIL_LANGUAGES,
-  MAIL_TEMPLATE_KINDS,
-  mailTemplateFallback,
-  mailTemplateKey,
-  type MailLanguage,
-  type MailTemplateKind,
-  type MailTemplates,
-} from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
@@ -19,7 +10,6 @@ import { mailInput } from "./mail-form-lesen.ts";
 import { MailGraphFields } from "./MailGraphFields.tsx";
 import { MailSmtpFields, type SmtpServer } from "./MailSmtpFields.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
-import { Optionsfelder } from "./Optionsfelder.tsx";
 import { removeMail, saveMail, sendMailTest, type getMailSettings } from "../server/functions/mail.ts";
 
 type Data = Awaited<ReturnType<typeof getMailSettings>>;
@@ -37,7 +27,6 @@ export function MailCard({ data }: { data: Data }) {
   const [graphAuth, setGraphAuth] = useState<"secret" | "certificate">(s?.graphAuth ?? "certificate");
   const [server, setServer] = useState<SmtpServer>({ host: s?.host ?? "", port: String(s?.port ?? 465), secure: s?.secure ?? true });
   const [days, setDays] = useState<number[]>(s?.reminderDays ?? [7, 1]);
-  const [templates, setTemplates] = useState<MailTemplates>(s?.templates ?? {});
   const action = useAction();
   const [removing, setRemoving] = useState(false);
   const { busy, notice } = action;
@@ -53,7 +42,7 @@ export function MailCard({ data }: { data: Data }) {
     const element = event.currentTarget;
     const form = new FormData(element);
     void run(async () => {
-      await save({ data: await mailInput(form, { transport, graphAuth, server, days, templates }) });
+      await save({ data: await mailInput(form, { transport, graphAuth, server, days }) });
       if (transport === "smtp") {
         element.querySelector<HTMLInputElement>("input[name=password]")!.value = "";
       } else {
@@ -104,7 +93,6 @@ export function MailCard({ data }: { data: Data }) {
           nachträglich verändert wurde (Einstellungen › Prüfung und Betrieb).
         </span>
       </div>
-      <TemplateEditor templates={templates} onChange={setTemplates} />
       <ConfirmDialog
         open={removing}
         title="E-Mail-Zugang entfernen?"
@@ -211,61 +199,5 @@ function SentMails({ last }: { last: Data["last"] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** Betreff und Text je Art und Sprache; leer heißt: die allgemeine Vorlage bzw. der Standardtext gilt */
-function TemplateEditor({ templates, onChange }: { templates: MailTemplates; onChange: (templates: MailTemplates) => void }) {
-  const [language, setLanguage] = useState<MailLanguage>("de");
-  const [kind, setKind] = useState<MailTemplateKind>("rechnung");
-  const kinds = (Object.keys(MAIL_TEMPLATE_KINDS) as MailTemplateKind[]).filter((k) =>
-    (MAIL_TEMPLATE_KINDS[k].languages as readonly MailLanguage[]).includes(language),
-  );
-  const current = kinds.includes(kind) ? kind : "rechnung";
-  const key = mailTemplateKey(current, language);
-  const value = templates[key] ?? { subject: "", body: "" };
-  const set = (field: "subject" | "body", text: string) => onChange({ ...templates, [key]: { ...value, [field]: text } });
-  const fallback = (field: "subject" | "body") => mailTemplateFallback(templates, current, language, field);
-  const hint = (field: "subject" | "body") => {
-    const source = fallback(field).source;
-    return source === "standard" ? "Leer: Standardtext" : `Leer: Vorlage ${MAIL_TEMPLATE_KINDS[source.kind].label.replace(" (allgemein)", "")}`;
-  };
-  const custom = (k: MailTemplateKind) => Boolean(templates[mailTemplateKey(k, language)]?.subject || templates[mailTemplateKey(k, language)]?.body);
-  return (
-    <details>
-      <summary style={{ cursor: "pointer", fontWeight: 500 }}>Vorlagen für Rechnungen, Angebote und Mahnungen</summary>
-      <div className="stack" style={{ gap: 10, marginTop: 10 }}>
-        <p className="small muted" style={{ margin: 0 }}>
-          Je Art und Sprache; es gilt die Sprache des Belegs. Leer lassen: Dann gilt die allgemeine Vorlage (etwa Rechnung für eine Abschlagsrechnung), sonst
-          der Standardtext. Platzhalter: {"{art}"} (Rechnung, Abschlagsrechnung, Stornorechnung …), {"{nummer}"}, {"{datum}"}, {"{betrag}"}, {"{faellig}"},{" "}
-          {"{zahlbar}"} („, zahlbar bis zum …“, nur bei Rechnungen), {"{kunde}"}, {"{firma}"}; bei Angeboten {"{gueltig}"}; bei Mahnungen {"{stufe}"} und{" "}
-          {"{frist}"}, {"{betrag}"} ist dort der offene Gesamtbetrag. Mahnungen gibt es nur auf Deutsch.
-        </p>
-        <Optionsfelder
-          label="Sprache der Vorlage"
-          options={(Object.keys(MAIL_LANGUAGES) as MailLanguage[]).map((l) => ({ value: l, label: MAIL_LANGUAGES[l] }))}
-          value={language}
-          onChange={setLanguage}
-        />
-        <Field label="Vorlage für">
-          {(control) => (
-            <select {...control} value={current} onChange={(e) => setKind(e.target.value as MailTemplateKind)}>
-              {kinds.map((k) => (
-                <option key={k} value={k}>
-                  {MAIL_TEMPLATE_KINDS[k].label}
-                  {custom(k) ? " · eigene Vorlage" : ""}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label="Betreff" hint={hint("subject")}>
-          {(control) => <input {...control} value={value.subject} onChange={(e) => set("subject", e.target.value)} placeholder={fallback("subject").text} />}
-        </Field>
-        <Field label="Text" hint={hint("body")}>
-          {(control) => <textarea {...control} value={value.body} onChange={(e) => set("body", e.target.value)} rows={6} placeholder={fallback("body").text} />}
-        </Field>
-      </div>
-    </details>
   );
 }

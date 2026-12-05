@@ -29,6 +29,7 @@ import { PlanTemplatesCard } from "../../components/PlanTemplatesCard.tsx";
 import { InvoiceAttachments } from "../../components/InvoiceAttachments.tsx";
 import { getQuoteDefaultAttachments } from "../../server/functions/invoice-attachments.ts";
 import { MailCard } from "../../components/MailCard.tsx";
+import { MailTemplatesCard } from "../../components/MailTemplatesCard.tsx";
 import { EigeneSeitenCard } from "../../components/EigeneSeitenCard.tsx";
 import { OwnAccountsCard } from "../../components/OwnAccountsCard.tsx";
 import { CostCentersCard } from "../../components/CostCentersCard.tsx";
@@ -279,6 +280,7 @@ function SettingsPage() {
           {bereich === "email" && (
             <>
               <MailCard data={mail} />
+              <MailTemplatesCard data={mail} />
               <InboxCard data={inbox} />
             </>
           )}
