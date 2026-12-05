@@ -24,8 +24,8 @@ export interface LiquiditaetsBericht {
 
 /**
  * Liquiditätsvorschau für die Seite Auswertungen › Liquidität (#1381): Kontostände plus offene Posten, künftige Dauerbelege
- * und wiederkehrende Rechnungen, Vorauszahlungen, Darlehensraten, Löhne und die Umsatzsteuer der noch nicht abgegebenen Zeiträume. Rechnet nur,
- * bucht nichts. `ueberfaellige: false` lässt überfällige Forderungen weg.
+ * und wiederkehrende Rechnungen, Vorauszahlungen, Darlehensraten, Löhne mit Lohnsteuer und Beiträgen und die Umsatzsteuer
+ * der noch nicht abgegebenen Zeiträume. Rechnet nur, bucht nichts. `ueberfaellige: false` lässt überfällige Forderungen weg.
  */
 export async function liquiditaetsvorschau(
   heute: string,

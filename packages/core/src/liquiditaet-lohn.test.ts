@@ -114,6 +114,9 @@ const anteil = (jahr: number, monat: number, betrag: number, herkunft: LohnAntei
   betrag,
   herkunft,
   ...(zahltag ? { zahltag } : {}),
+  lohnsteuer: 0,
+  sozialversicherung: 0,
+  einzugsstelle: null,
 });
 
 /** Heute Sonntag, 29.11.2026; Oktober und November gebucht, Dezember gerechnet, Januar halb gerechnet, halb fortgeschrieben */
@@ -296,9 +299,9 @@ describe("lohnPosten", () => {
       }),
     );
     expect(r.hinweise).toEqual([
-      "Eintritt oder Austritt im Dezember 2026: Den Lohn dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.",
-      "Für Januar 2027 lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt.",
-      "Im Dezember des Vorjahres gab es eine Sonderzahlung; sie ist hier nicht eingerechnet.",
+      "Eintritt oder Austritt im Dezember 2026: Lohn, Lohnsteuer und Beiträge dieses Teilmonats kennt die Vorschau erst mit der Abrechnung.",
+      "Für Januar 2027 lässt sich ein Lohn weder aus den Stammdaten rechnen noch aus einer früheren Abrechnung fortschreiben; er fehlt mit Lohnsteuer und Beiträgen.",
+      "Im Dezember des Vorjahres gab es eine Sonderzahlung; sie ist mit Lohnsteuer und Beiträgen hier nicht eingerechnet.",
     ]);
   });
 });

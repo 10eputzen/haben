@@ -31,6 +31,8 @@ export const LIQUIDITAET_QUELLEN = {
   vorauszahlung: "Vorauszahlung",
   darlehen: "Darlehen",
   lohn: "Lohn",
+  lohnsteuer: "Lohnsteuer",
+  sozialversicherung: "Sozialversicherung",
 } as const;
 export type LiquiditaetsQuelle = keyof typeof LIQUIDITAET_QUELLEN;
 

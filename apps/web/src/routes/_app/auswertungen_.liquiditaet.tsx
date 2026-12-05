@@ -101,9 +101,10 @@ function LiquiditaetPage() {
       <section className="card" aria-labelledby="liq-verlauf-titel">
         <h2 id="liq-verlauf-titel">Verlauf</h2>
         <p className="small muted">
-          Eigene Vorschau aus Kontoständen, offenen Posten, Dauerbelegen, wiederkehrenden Rechnungen, Umsatzsteuer, Vorauszahlungen, Darlehensraten und Löhnen;
-          sie bucht nichts. Sicherheit: fest heißt Betrag und Termin stehen, erwartet heißt der Betrag kommt aus Rechnung, Voranmeldung, Vorlage, Abrechnung
-          oder letzter Zahlung, ob und wann er fließt, ist offen, geschätzt heißt Haben hat ihn gerechnet. Ein Zeitraum öffnet seine Posten.
+          Eigene Vorschau aus Kontoständen, offenen Posten, Dauerbelegen, wiederkehrenden Rechnungen, Umsatzsteuer, Vorauszahlungen, Darlehensraten und Löhnen
+          samt Lohnsteuer und Beiträgen; sie bucht nichts. Sicherheit: fest heißt Betrag und Termin stehen, erwartet heißt der Betrag kommt aus Rechnung,
+          Voranmeldung, Vorlage, Abrechnung oder letzter Zahlung, ob und wann er fließt, ist offen, geschätzt heißt Haben hat ihn gerechnet. Ein Zeitraum öffnet
+          seine Posten.
         </p>
         <LiquiditaetVerlauf vorschau={vorschau} offen={suche.zeitraum} rolle={user.role} />
       </section>

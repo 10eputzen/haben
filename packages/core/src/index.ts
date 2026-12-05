@@ -73,6 +73,7 @@ export * from "./holidays.ts";
 export * from "./liquiditaet.ts";
 export * from "./liquiditaet-darlehen.ts";
 export * from "./liquiditaet-lohn.ts";
+export * from "./liquiditaet-lohnabgaben.ts";
 export * from "./liquiditaet-steuern.ts";
 export * from "./afa.ts";
 export * from "./afa-sonder.ts";

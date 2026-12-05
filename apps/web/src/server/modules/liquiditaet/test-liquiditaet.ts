@@ -1,8 +1,9 @@
 import type postgres from "postgres";
 import { leeren } from "../../test-db.ts";
+import type { EmployeeInput } from "../lohn/index.ts";
 
 /*
- * Gemeinsames für die Postgres-Tests der Liquiditätsvorschau: Firma anlegen, Kontoauszug als DKB-CSV, Kunde. Nur von Tests
+ * Gemeinsames für die Postgres-Tests der Liquiditätsvorschau: Firma anlegen, Kontoauszug als DKB-CSV, Kunde, Mitarbeiter. Nur von Tests
  * importiert.
  */
 
@@ -57,3 +58,60 @@ export async function kunde(contacts: Pick<typeof import("../stammdaten/index.ts
   });
   return contact.id;
 }
+
+/** Gesellschafter-Geschäftsführerin ohne SV, Beschäftigter bei der TK, Minijobberin */
+export const GGF: EmployeeInput = {
+  vorname: "Erika",
+  nachname: "Muster",
+  strasse: "Lindenweg 1",
+  plz: "93047",
+  ort: "Regensburg",
+  geburtsdatum: "1980-04-12",
+  steuerId: "86095742719",
+  steuerklasse: 1,
+  konfession: "ev",
+  art: "ggf",
+  monatsgehalt: 6000_00,
+  krankenversicherung: "gesetzlich",
+  zusatzbeitrag: 290,
+  kinderlosenzuschlag: true,
+  statusfeststellung: "versicherungsfrei",
+  eintritt: "2024-01-01",
+  iban: "DE89 3704 0044 0532 0130 00",
+};
+
+export const ANGESTELLT: EmployeeInput = {
+  ...GGF,
+  vorname: "Max",
+  nachname: "Beispiel",
+  steuerId: "47291830467",
+  konfession: null,
+  art: "beschaeftigt",
+  monatsgehalt: 4000_00,
+  zusatzbeitrag: 310,
+  krankenkasse: "Techniker Krankenkasse",
+  krankenkasseBetriebsnummer: "15027365",
+  kinderlosenzuschlag: false,
+  kinderUnter25: 4,
+  u1Satz: 160,
+  u2Satz: 44,
+  personengruppe: "101",
+  beitragsgruppen: "1111",
+  taetigkeitsschluessel: "431143111",
+  svNummer: "12120480m123",
+  statusfeststellung: "",
+};
+
+export const MINIJOB: EmployeeInput = {
+  ...ANGESTELLT,
+  vorname: "Mia",
+  nachname: "Aushilfe",
+  steuerId: "57549285017",
+  art: "minijob",
+  monatsgehalt: 603_00,
+  personengruppe: "109",
+  beitragsgruppen: "6500",
+  u1Satz: 80,
+  u2Satz: 22,
+  kinderUnter25: 0,
+};
