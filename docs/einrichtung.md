@@ -81,7 +81,7 @@ Unter **Einstellungen › Bereiche** öffnet „Fragen erneut durchgehen“ die 
 
 Unter **Einstellungen › Bereiche** blendest du Funktionen mit einem Haken ein oder aus. Im Einrichtungsassistenten blendet die Antwort „Nein“ den jeweiligen Bereich aus.
 
-- **Angebote, Personal, Kasse, Lastschriften, Anlagen und Darlehen, Artikel, Zeiteinträge und Textbausteine:** Haben blendet die jeweiligen Menüpunkte und Seiten in der [Schnellsuche](suche.md) aus. Das betrifft auch den Knopf „Zeiteinträge“ am Kontakt und den Link zu den Textbausteinen in den Firmendaten.
+- **Angebote, Personal, Kasse, Lastschriften, Anlagen und Darlehen, Artikel, Zeiteinträge und Textbausteine:** Haben blendet die jeweiligen Menüpunkte und Seiten in der [Schnellsuche](suche.md) aus, mit den Angeboten auch die Auftragsbestätigungen. Das betrifft auch den Knopf „Zeiteinträge“ am Kontakt und den Link zu den Textbausteinen in den Firmendaten.
 - **Rechnungen schreiben:** Die Knöpfe zum Schreiben, Abrechnen und Kopieren entfallen. Wiederkehrende Rechnungen, Storno, Korrektur, Ersatzrechnung und das Hochladen von Ausgangsrechnungen bleiben verfügbar.
 - **Mahnwesen:** Haben blendet den Reiter und die Einstiege zum Mahnen aus. Überfällige Rechnungen führen von der Übersicht zur Rechnungsliste.
 
@@ -173,7 +173,7 @@ Unter **Einstellungen › Firma**, eingeklappt unter der Anschrift, trägst du e
 
 Sie steht in Absenderzeile und Fußzeile der Belege und in der E-Rechnung, der Zusatz dort als zweite Zeile der Anschrift (BT-36). Straße, PLZ und Ort gehen nur zusammen; bleiben sie leer, steht die Anschrift oben auf den Belegen, ein Zusatz trotzdem. ELSTER, Lohn und Bescheinigungen nehmen immer die Anschrift oben.
 
-Festgeschriebene Rechnungen behalten die Anschrift vom Festschreiben; Mahnung, Auftragsbestätigung und Lieferschein nehmen die aktuelle ([Festgeschriebene Rechnungen bleiben, wie sie sind](rechnungen.md#pflichtangaben-einer-gmbh-oder-ug)).
+Festgeschriebene Rechnungen und [Auftragsbestätigungen](angebote.md#auftragsbestätigung-und-lieferschein) behalten die Anschrift vom Festschreiben; Mahnung, Lieferschein und die Auftragsbestätigung auf Abruf am Angebot nehmen die aktuelle ([Festgeschriebene Rechnungen bleiben, wie sie sind](rechnungen.md#pflichtangaben-einer-gmbh-oder-ug)).
 
 ### Zeichen in der Navigation
 
@@ -376,7 +376,7 @@ Rechnungsnummern haben ab Werk die Form `JAHR-NNN`, zum Beispiel `2026-034`; das
 
 Lückenlos und fortlaufend sollen die Nummern sein, damit das Finanzamt bei einer Prüfung sieht, dass keine Rechnung fehlt.
 
-Unter **Einstellungen › Rechnungen › Rechnungsnummern** siehst du die nächste Nummer des laufenden Jahres, bei durchlaufendem Zähler die nächste überhaupt; **Angebotsnummern** darunter dasselbe für Angebote. Kommst du aus Lexoffice oder sevDesk, trägst du dort die nächste laufende Nummer ein (z. B. `35`, wenn die letzte Rechnung `2026-034` war). Der Wert muss größer sein als die zuletzt vergebene Nummer; zurücksetzen geht nicht. Die letzte Lexoffice-Nummer zeigt dir auch der Abgleich in [Umzug aus Lexoffice](lexoffice.md).
+Unter **Einstellungen › Rechnungen › Rechnungsnummern** siehst du die nächste Nummer des laufenden Jahres, bei durchlaufendem Zähler die nächste überhaupt; **Angebotsnummern** darunter dasselbe für Angebote. Auftragsbestätigungen haben einen festen Nummernkreis ohne Einstellung ([Auftragsbestätigung](angebote.md#auftragsbestätigung-und-lieferschein)). Kommst du aus Lexoffice oder sevDesk, trägst du dort die nächste laufende Nummer ein (z. B. `35`, wenn die letzte Rechnung `2026-034` war). Der Wert muss größer sein als die zuletzt vergebene Nummer; zurücksetzen geht nicht. Die letzte Lexoffice-Nummer zeigt dir auch der Abgleich in [Umzug aus Lexoffice](lexoffice.md).
 
 ### Nummernformat
 

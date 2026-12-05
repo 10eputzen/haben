@@ -15,6 +15,7 @@ import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { copyQuoteFn, decideQuote, type getQuoteDetail, invoiceFromQuote } from "../../../server/functions/quotes.ts";
 import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import { OutcomeStatus } from "../../../components/Status.tsx";
+import { OrderConfirmationsCard } from "./-auftragsbestaetigungen.tsx";
 
 export type Detail = Awaited<ReturnType<typeof getQuoteDetail>>;
 
@@ -102,6 +103,8 @@ export function FinalQuote({ data }: { data: Detail }) {
           )}
 
           {billing.length > 0 && <BillingCard billing={billing} gross={quote.gross} />}
+
+          {data.orderConfirmations.length > 0 && <OrderConfirmationsCard confirmations={data.orderConfirmations} />}
 
           <FactsCard quote={quote} />
 
@@ -368,6 +371,9 @@ function AnswerCard({
           <a className="btn btn-sm" href={`/api/dokument/lieferschein-angebot/${quote.id}`} target="_blank" rel="noreferrer">
             Lieferschein (PDF)
           </a>
+          <Link className="btn btn-sm" to="/auftragsbestaetigungen/neu" search={{ angebot: quote.id }}>
+            Bestätigung festschreiben
+          </Link>
         </div>
       )}
     </section>

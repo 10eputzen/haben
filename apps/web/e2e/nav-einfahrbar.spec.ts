@@ -360,7 +360,7 @@ test("eingeklappt: Pfeiltasten wandern durch Leiste und Flyout, → öffnet, ←
   await expect(verkauf).toHaveAttribute("aria-expanded", "true");
   await expect(nav(page).getByRole("link", { name: "Angebote" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(nav(page).getByRole("link", { name: "Rechnungen", exact: true })).toBeFocused();
+  await expect(nav(page).getByRole("link", { name: "Auftragsbestätigungen", exact: true })).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await expect(nav(page).getByRole("link", { name: "Angebote" })).toBeFocused();
   await page.keyboard.press("ArrowLeft");

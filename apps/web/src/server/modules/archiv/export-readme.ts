@@ -38,6 +38,9 @@ angebote/                Nur wenn vorhanden: festgeschriebene Angebote des Jahre
                          angebote.csv mit Antwort des Kunden und daraus entstandener
                          Rechnung. Nur wenn vorhanden: zusätzliche Anhänge der Angebote
                          unter anhaenge/, Name: Nummer_Dateiname, mit anhaenge.csv.
+auftragsbestaetigungen/  Nur wenn vorhanden: festgeschriebene Auftragsbestätigungen als
+                         gespeichertes PDF; auftragsbestaetigungen.csv mit Beträgen,
+                         der Angebotsnummer, sofern vorhanden, und SHA-256.
 belege/                  Eingangsrechnungen und Quittungen als Originaldatei,
                          Name: Datum_Lieferant_Kurz-ID; belege.csv mit Beträgen je
                          Steuersatz, Status, Storno (Datum und Grund), SHA-256 und

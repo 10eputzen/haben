@@ -82,6 +82,10 @@ describe.skipIf(!testDatabaseUrl)("Jahresarchiv (Postgres)", () => {
     };
     invoice = await finalize("2026-09-05", "Leistungen August");
     await finalize("2025-12-15", "Leistungen Dezember");
+    const confirmation = JSON.stringify({ buyer: { name: "Nordwerk Software GmbH" }, totals: { net: 5000, tax: 950, gross: 5950 } });
+    await sql`insert into order_confirmations (number, number_year, number_counter, issue_date, contact_id, document, pdf) values
+      ('AB-2026-001', 2026, 1, '2026-09-05', ${contact.id}, ${confirmation}::jsonb, ${Buffer.from("%PDF-Archivtest")}),
+      ('AB-2022-001', 2022, 1, '2022-09-05', ${contact.id}, ${confirmation}::jsonb, ${Buffer.from("%PDF-Anderes Jahr")})`;
 
     const upload = async (bytes: Uint8Array, supplierName: string, documentDate: string) => {
       const { id } = await documents.uploadDocument(actor, { bytes, filename: "quittung foto.jpg" });
@@ -194,12 +198,23 @@ describe.skipIf(!testDatabaseUrl)("Jahresarchiv (Postgres)", () => {
     expect(safeName("x".repeat(100)).length).toBe(40);
   });
 
+  it("nimmt die gespeicherten Auftragsbestätigungen des gewählten Jahres auf", () => {
+    const pdf = files["auftragsbestaetigungen/AB-2026-001.pdf"];
+    expect(text(pdf)).toBe("%PDF-Archivtest");
+    expect(files["auftragsbestaetigungen/AB-2022-001.pdf"]).toBeUndefined();
+    expect(text(files["auftragsbestaetigungen/auftragsbestaetigungen.csv"])).toContain(
+      `AB-2026-001;2026-09-05;Nordwerk Software GmbH;;50,00;9,50;59,50;${sha256(pdf!)};AB-2026-001.pdf;`,
+    );
+  });
+
   it("enthält die erwartete Dateistruktur", () => {
     const names = Object.keys(files).sort();
     expect(names).toEqual(
       [
         "LIESMICH.txt",
         "index.xml",
+        "auftragsbestaetigungen/AB-2026-001.pdf",
+        "auftragsbestaetigungen/auftragsbestaetigungen.csv",
         `rechnungen/${invoice.number}.pdf`,
         `rechnungen/${invoice.number}.xml`,
         "rechnungen/rechnungen.csv",
@@ -435,7 +450,7 @@ describe.skipIf(!testDatabaseUrl)("Jahresarchiv (Postgres)", () => {
   });
 
   it("listet Jahre mit Daten", async () => {
-    expect(await exporter.exportYears(new Date("2026-10-02T10:00:00Z"))).toEqual([2026, 2025]);
+    expect(await exporter.exportYears(new Date("2026-10-02T10:00:00Z"))).toEqual([2026, 2025, 2022]);
     expect(exporter.exportFilename(2025, new Date("2026-10-02T10:00:00Z"))).toBe("Haben-2025-2026-10-02.zip");
   });
 });

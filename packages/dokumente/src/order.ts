@@ -2,7 +2,7 @@ import { texts, type Language } from "./i18n.ts";
 import { deliveryAddressData, recipientLines, senderLine } from "./anschrift.ts";
 import { belegText, footerData, itemNumberColumn, renderQuotePdfData, showsCustomerNumber, showsGrossPrices, templateLabels } from "./pdf.ts";
 import { headingField, lineNumbers } from "./positionen.ts";
-import { quoteDetails, quotePdfData, type QuoteDocument } from "./quote.ts";
+import { pricedOrderPdfData, quoteDetails, type PricedOrderDocument, type QuoteDocument } from "./quote.ts";
 import { type MetaZeile, referenceMeta } from "./format.ts";
 import type { Buyer, DeliveryAddress, InvoiceDocumentLine, Letterhead, OrderReferences, Seller } from "./types.ts";
 
@@ -11,16 +11,33 @@ import type { Buyer, DeliveryAddress, InvoiceDocumentLine, Letterhead, OrderRefe
  * gesetzt mit derselben Vorlage wie Rechnung und Angebot.
  */
 
-/** Auftragsbestätigung zum angenommenen Angebot: gleiche Positionen und Preise, Dank statt Gültigkeit */
+/** Auftragsbestätigung auf Abruf zum angenommenen Angebot: Angebotsbezug statt eigener Nummer, Dank statt Gültigkeit */
 export function confirmationPdfData(doc: QuoteDocument, date: string) {
+  return confirmationData(doc, date, { number: doc.number, issueDate: doc.issueDate }, false);
+}
+
+/** Festgeschriebene Auftragsbestätigung (#1572) mit eigener Nummer; der Angebotsbezug nur, wenn sie aus einem Angebot stammt */
+export interface NumberedConfirmationDocument extends PricedOrderDocument {
+  quoteReference?: { number: string; issueDate: string };
+}
+
+export function numberedConfirmationPdfData(doc: NumberedConfirmationDocument) {
+  return confirmationData(doc, doc.issueDate, doc.quoteReference, true);
+}
+
+function confirmationData(doc: PricedOrderDocument, date: string, quote: NumberedConfirmationDocument["quoteReference"], numbered: boolean) {
   const t = texts(doc.language);
-  const base = quotePdfData(doc);
+  const base = pricedOrderPdfData(doc);
   return {
     ...base,
     docTitle: `${t.confirmation} ${doc.number}`,
     title: t.confirmation,
-    // Angebotsnummer, -datum und Gültigkeit ersetzt der Bezug aufs Angebot
-    meta: [{ label: t.date_, value: t.date(date) }, { label: t.quoteRef, value: `${doc.number} (${t.date(doc.issueDate)})` }, ...quoteDetails(doc, t)],
+    meta: [
+      ...(numbered ? [{ label: t.confirmationNumber, value: doc.number }] : []),
+      { label: t.date_, value: t.date(date) },
+      ...(quote ? [{ label: t.quoteRef, value: `${quote.number} (${t.date(quote.issueDate)})` }] : []),
+      ...quoteDetails(doc, t),
+    ],
     totals: { ...base.totals, gross: { ...base.totals.gross, label: showsGrossPrices(doc) ? t.inclVat(t.orderTotal) : t.orderTotal } },
     payment: t.confirmationText,
   };
@@ -28,6 +45,10 @@ export function confirmationPdfData(doc: QuoteDocument, date: string) {
 
 export function buildConfirmationPdf(doc: QuoteDocument, date: string): Uint8Array {
   return renderQuotePdfData(confirmationPdfData(doc, date), date, doc);
+}
+
+export function buildNumberedConfirmationPdf(doc: NumberedConfirmationDocument): Uint8Array {
+  return renderQuotePdfData(numberedConfirmationPdfData(doc), doc.issueDate, doc);
 }
 
 export interface DeliveryNoteDocument extends Letterhead {

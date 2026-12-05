@@ -46,6 +46,7 @@ export const TEXTS = {
     titles: { rechnung: "Rechnung", storno: "Stornorechnung", korrektur: "Rechnungskorrektur", angebot: "Angebot" } as Record<InvoiceKind | "angebot", string>,
     variants: { abschlag: "Abschlagsrechnung", schluss: "Schlussrechnung" },
     confirmation: "Auftragsbestätigung",
+    confirmationNumber: "Bestätigungsnummer",
     deliveryNote: "Lieferschein",
     /** Zeile im Empfängerblock: der Ansprechpartner des Kunden (#424) */
     attention: (name: string) => `z. Hd. ${name}`,
@@ -169,6 +170,7 @@ export const TEXTS = {
     >,
     variants: { abschlag: "Partial invoice", schluss: "Final invoice" },
     confirmation: "Order confirmation",
+    confirmationNumber: "Confirmation number",
     deliveryNote: "Delivery note",
     attention: (name: string) => `FAO ${name}`,
     date_: "Date",

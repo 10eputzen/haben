@@ -16,7 +16,13 @@ export const BEREICHE = [
   { id: "artikel", label: "Artikel", frage: "Nutzt du einen Artikelkatalog?", wirkung: "Im Menü: Artikel", seiten: ["/artikel"] },
   { id: "zeiteintraege", label: "Zeiteinträge", frage: "Erfasst du Zeiten für deine Kunden?", wirkung: "Im Menü: Zeiteinträge", seiten: ["/leistungen"] },
   { id: "textbausteine", label: "Textbausteine", frage: "Nutzt du Textbausteine?", wirkung: "Im Menü: Textbausteine", seiten: ["/textbausteine"] },
-  { id: "angebote", label: "Angebote", frage: "Schreibst du Angebote?", wirkung: "Im Menü: Angebote", seiten: ["/angebote"] },
+  {
+    id: "angebote",
+    label: "Angebote",
+    frage: "Schreibst du Angebote?",
+    wirkung: "Im Menü: Angebote, Auftragsbestätigungen",
+    seiten: ["/angebote", "/auftragsbestaetigungen"],
+  },
   {
     id: "personal",
     label: "Personal",

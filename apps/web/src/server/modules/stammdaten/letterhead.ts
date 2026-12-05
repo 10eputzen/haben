@@ -73,8 +73,8 @@ export async function loadDesign(q: Db | Tx = db): Promise<LetterheadDesign> {
 }
 
 /** Heutige Gestaltung für jedes neu erzeugte PDF, auch für Mahnung und Lieferschein zu älteren Belegen; schon festgeschriebene PDFs bleiben */
-export async function loadLetterhead(): Promise<Letterhead> {
-  const [logo, background, design] = await Promise.all([loadLogo(), loadBackground(), loadDesign()]);
+export async function loadLetterhead(q: Db | Tx = db): Promise<Letterhead> {
+  const [logo, background, design] = await Promise.all([loadLogo(q), loadBackground(q), loadDesign(q)]);
   const { accent, layouts: _layouts, layoutOptions: _layoutOptions, ...options } = design;
   return { accent, options, ...(logo ? { logo } : {}), ...(background ? { background } : {}) };
 }

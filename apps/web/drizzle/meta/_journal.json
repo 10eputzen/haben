@@ -2934,6 +2934,20 @@
       "when": 1796419836794,
       "tag": "0418_psp_oauth_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 419,
+      "version": "7",
+      "when": 1796451375606,
+      "tag": "0419_auftragsbestaetigungen",
+      "breakpoints": true
+    },
+    {
+      "idx": 420,
+      "version": "7",
+      "when": 1796451391084,
+      "tag": "0420_auftragsbestaetigungen_trigger",
+      "breakpoints": true
     }
   ]
 }

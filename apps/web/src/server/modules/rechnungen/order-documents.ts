@@ -2,8 +2,8 @@ import { UserError } from "../../errors.ts";
 import { buildConfirmationPdf, buildDeliveryNotePdf, type Buyer, type DeliveryAddress, type OrderReferences, type Seller } from "@haben/dokumente";
 import type { UnitLabel } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
-import { db, schema } from "../../db/index.ts";
-import { loadCompany, loadLetterhead, standardTexte, withCustomLayout } from "../stammdaten/index.ts";
+import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { type Company, loadCompany, loadLetterhead, standardTexte, withCustomLayout } from "../stammdaten/index.ts";
 import { withCurrentBuyer, withCurrentSeller } from "./invoice-document.ts";
 import { quoteChoices } from "./quote-choices.ts";
 import { documentDeliveryAddress } from "./delivery-address.ts";
@@ -20,38 +20,47 @@ import { angebotMitPlatzhaltern, mitVorlage } from "./beleg-platzhalter.ts";
 
 export class OrderDocumentError extends UserError {}
 
-async function acceptedQuote(id: string) {
-  const [quote] = await db.select().from(schema.quotes).where(eq(schema.quotes.id, id));
+/** Mit tx, wie beim Festschreiben einer Auftragsbestätigung (#1572), gesperrt bis zum Ende der Transaktion */
+export async function acceptedQuote(id: string, tx?: Tx) {
+  const q = tx ?? db;
+  const query = q.select().from(schema.quotes).where(eq(schema.quotes.id, id));
+  // Die Auswahl der Kundschaft ändert sich zusammen mit der Entscheidung; beim Festschreiben beides gemeinsam lesen
+  const [quote] = await (tx ? query.for("share") : query);
   if (quote?.status !== "final" || !quote.number || !quote.seller || !quote.buyer) {
     throw new OrderDocumentError("Nur festgeschriebene Angebote haben Auftragsbestätigung und Lieferschein.");
   }
   if (quote.decision !== "angenommen" || !quote.decidedAt) throw new OrderDocumentError("Das Angebot ist nicht als angenommen markiert.");
-  const lines = await db.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
-  const choices = await quoteChoices(id);
+  const lines = await q.select().from(schema.quoteLines).where(eq(schema.quoteLines.quoteId, id)).orderBy(asc(schema.quoteLines.position));
+  const choices = await quoteChoices(id, q);
   return { quote: { ...quote, number: quote.number, seller: quote.seller, buyer: quote.buyer, decidedAt: quote.decidedAt }, lines, choices };
 }
 
+type AcceptedQuote = Awaited<ReturnType<typeof acceptedQuote>>;
+
 /**
- * Auftragsbestätigung zum angenommenen Angebot, datiert auf die Annahme: nur die Positionen nach der Auswahl des Kunden,
- * auf Wunsch mit dem Zahlungsplan
+ * Inhalt der Auftragsbestätigung zum angenommenen Angebot, auf Abruf wie festgeschrieben (#1572): nur die Positionen nach
+ * der Auswahl des Kunden, auf Wunsch mit dem Zahlungsplan, Anschriften aus den aktuellen Stammdaten. Ohne Entwurf greift
+ * der Standardtext beim Erzeugen (#1494), aber nur, wo das Angebot keinen eigenen Text hat
  */
-export async function confirmationPdf(quoteId: string) {
-  const { quote, lines, choices } = await acceptedQuote(quoteId);
-  const buyer = await withCurrentBuyer(db, quote.buyer, quote.contactId);
-  // Ohne Entwurf greift der Standard beim Erzeugen (#1494), aber nur, wo das Angebot keinen eigenen Text hat
-  const standard = await standardTexte("auftragsbestaetigung");
+export async function confirmationQuoteDocument(q: Db | Tx, { quote, lines, choices }: AcceptedQuote, company: Company) {
+  const standard = await standardTexte("auftragsbestaetigung", q);
   const texte = mitVorlage(quote);
   const mitStandard = { intro: texte.intro || standard.kopf, note: texte.note || standard.fuss };
+  const buyer = await withCurrentBuyer(q, quote.buyer, quote.contactId);
+  return quoteDocumentFor({ ...quote, ...mitStandard }, lines, withCurrentSeller(quote.seller, company), buyer, quote.number, {
+    choices,
+    withPlan: quote.paymentPlanInConfirmation,
+  });
+}
+
+/** Auftragsbestätigung auf Abruf zum angenommenen Angebot, datiert auf die Annahme */
+export async function confirmationPdf(quoteId: string) {
+  const accepted = await acceptedQuote(quoteId);
+  const { quote } = accepted;
   const company = await loadCompany();
   // Platzhalter mit den Werten der Bestätigung (gewählte Positionen), nicht mit denen des Angebots (#1334); unter der Summe
   // steht der eigene Satz der Bestätigung (confirmationText), nicht der Schlusssatz des Angebots (#1211)
-  const doc = angebotMitPlatzhaltern(
-    quoteDocumentFor({ ...quote, ...mitStandard }, lines, withCurrentSeller(quote.seller, company), buyer, quote.number, {
-      choices,
-      withPlan: quote.paymentPlanInConfirmation,
-    }),
-    company,
-  );
+  const doc = angebotMitPlatzhaltern(await confirmationQuoteDocument(db, accepted, company), company);
   const pdf = await withCustomLayout("auftragsbestaetigung", await loadLetterhead(), (letterhead) =>
     buildConfirmationPdf({ ...doc, ...letterhead }, today(quote.decidedAt)),
   );

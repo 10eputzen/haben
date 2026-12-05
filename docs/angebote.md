@@ -149,7 +149,15 @@ Bei größeren Aufträgen rechnest du das Angebot in Teilen ab (siehe [Abschlags
 
 ## Auftragsbestätigung und Lieferschein
 
-Bei einem angenommenen Angebot stehen unter **Antwort des Kunden** zwei weitere PDFs:
+Eine **festgeschriebene Auftragsbestätigung** hat eine eigene Nummer und ein gespeichertes PDF. Es entsteht keine Rechnung, keine Buchung und keine E-Mail.
+
+- **Direkt:** unter **Verkauf › Auftragsbestätigungen** mit Kunde, Belegdatum und Positionen.
+- **Aus einem Angebot:** bei einem angenommenen Angebot mit **Bestätigung festschreiben** unter **Antwort des Kunden**. Sie übernimmt die bestätigte Auswahl mit Preisen und Rabatten und die Lieferanschrift, auf Wunsch auch den Zahlungsplan; ihr Belegdatum liegt frühestens am Tag der Annahme. Zu einem Angebot kann es mehrere geben: Am Angebot stehen sie unter **Auftragsbestätigungen zu diesem Angebot**, und vor einer weiteren nennt der Dialog die vorhandenen.
+- **Über die [REST-API](api.md#auftragsbestätigungen):** direkt oder aus einem Angebot.
+
+Die Nummer hat die feste Form `AB-JJJJ-NNN`, etwa `AB-2026-001`: Das Jahr ist das Kalenderjahr des Belegdatums, der Zähler beginnt in jedem Jahr bei 001. Anders als bei Angeboten lassen sich Format und Zähler nicht einstellen.
+
+Davon getrennt stehen bei einem angenommenen Angebot unter **Antwort des Kunden** zwei PDFs auf Abruf, ohne eigene Nummer:
 
 - **Auftragsbestätigung:** dieselben Positionen, Preise und Rabatte wie im Angebot, nach der Auswahl des Kunden bei optionalen und alternativen Positionen, datiert auf den Tag der Annahme, mit Bezug auf das Angebot, Bestell-, Auftrags- und Lieferscheinnummer und der Auftragssumme; auf Wunsch mit dem Zahlungsplan, gerechnet auf die Auftragssumme.
 - **Lieferschein:** die gewählten Positionen mit Menge und Text zur Position, ohne Preise, mit Bestell- und Auftragsnummer, mit einem Feld für die Empfangsbestätigung des Kunden. Der Kopf nennt den **Leistungszeitraum**, wenn die Leistung über mehrere Tage geht, sonst als Lieferdatum den Tag der Leistung. Ohne Leistungsdatum gilt der Tag der Annahme, bei einer Rechnung der Rechnungstag.
@@ -162,3 +170,4 @@ Angebote sind Handelsbriefe (§ 257 HGB, § 147 AO) und werden sechs Jahre aufbe
 
 - In der Datenbank sind sie nach dem Festschreiben gesperrt, mit Rabatten, Art der Positionen, Zahlungsplan und Anhängen. Ein Trigger lässt nur noch die Antwort des Kunden und den Verweis auf die Rechnung zu. Ab dem Festschreiben tragen sie samt Positionen, Anhängen und PDF ein [Siegel](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel); Antwort und Rechnung gehören nicht dazu. Die Auswahl des Kunden steht in einer eigenen Tabelle mit Änderungsprotokoll und ist fest, sobald eine Rechnung zum Angebot festgeschrieben ist.
 - Im [Jahresarchiv](auswertungen.md#jahresexport) liegen sie unter `angebote/`: die PDFs plus `angebote.csv` mit Beträgen, Antwort, Rechnungsnummer und SHA-256, die Anhänge unter `angebote/anhaenge/` mit `anhaenge.csv`.
+- Festgeschriebene Auftragsbestätigungen lassen sich weder ändern noch löschen; das Änderungsprotokoll hält ihr Anlegen mit dem SHA-256 des PDFs fest, ein Siegel tragen sie nicht.

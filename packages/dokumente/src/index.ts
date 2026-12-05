@@ -36,7 +36,15 @@ export { fehlendeAngaben, ungenutztePflichtfelder } from "./layout-pflicht.ts";
 export { type GestaltungsHinweis, gestaltungsHinweise, kenntPflichtangabenFelder, type LayoutJeBeleg, ungenutzteGestaltung } from "./layout-gestaltung.ts";
 export { eingebauteLayoutDateien, eingebautesLayoutAlsDatei, startvorlage, vorlageAlsDatei } from "./layout-startvorlage.ts";
 export { buildQuoteDraftPdf, buildQuotePdf, quotePdfData, type QuoteDocument, type QuoteDocumentLine } from "./quote.ts";
-export { buildConfirmationPdf, buildDeliveryNotePdf, confirmationPdfData, deliveryNotePdfData, type DeliveryNoteDocument } from "./order.ts";
+export {
+  buildConfirmationPdf,
+  buildDeliveryNotePdf,
+  buildNumberedConfirmationPdf,
+  confirmationPdfData,
+  deliveryNotePdfData,
+  type DeliveryNoteDocument,
+  type NumberedConfirmationDocument,
+} from "./order.ts";
 export { buildSteuerbescheinigungPdf, steuerbescheinigungPdfData, type SteuerbescheinigungDocument } from "./steuerbescheinigung.ts";
 export { buildLohnabrechnungPdf, lohnabrechnungPdfData, type LohnabrechnungDocument } from "./lohnabrechnung.ts";
 export { buildLohnkontoPdf, lohnkontoPdfData, type LohnkontoDocument } from "./lohnkonto.ts";

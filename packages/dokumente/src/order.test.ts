@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildConfirmationPdf, buildDeliveryNotePdf, confirmationPdfData, deliveryNotePdfData } from "./order.ts";
+import { buildConfirmationPdf, buildDeliveryNotePdf, confirmationPdfData, deliveryNotePdfData, numberedConfirmationPdfData } from "./order.ts";
 import { mixedRateLines, sampleDocument } from "./samples.ts";
 
 const sample = sampleDocument({ lines: mixedRateLines });
@@ -26,6 +26,20 @@ describe("Auftragsbestätigung und Lieferschein", () => {
     expect(data.payment).toMatch(/^Vielen Dank für Ihren Auftrag/);
     expect(confirmationPdfData({ ...quote, language: "en" }, "2026-09-25").title).toBe("Order confirmation");
     expect(Buffer.from(buildConfirmationPdf(quote, "2026-09-25").subarray(0, 5)).toString()).toBe("%PDF-");
+  });
+
+  it("Festgeschriebene Bestätigung führt eine eigene Nummer und den Angebotsbezug nur bei Übernahme", () => {
+    const direct = { ...quote, number: "AB-2026-001", issueDate: "2026-09-25" };
+    expect(numberedConfirmationPdfData(direct).meta.slice(0, 2)).toEqual([
+      { label: "Bestätigungsnummer", value: "AB-2026-001" },
+      { label: "Datum", value: "25.09.2026" },
+    ]);
+    const { meta } = numberedConfirmationPdfData({
+      ...direct,
+      quoteReference: { number: quote.number, issueDate: quote.issueDate },
+    });
+    expect(meta).toContainEqual({ label: "Zu Angebot", value: "AN-2026-004 (20.09.2026)" });
+    expect(meta.map(({ label }) => label)).not.toContain("Gültig bis");
   });
 
   it("Lieferschein: Mengen ohne Preise, Feld für die Unterschrift", () => {

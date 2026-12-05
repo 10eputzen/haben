@@ -161,6 +161,15 @@ describe("sichtbareNavSeiten", () => {
     expect(pfade).toContain("/lohn");
   });
 
+  it("blendet mit den Angeboten auch die Auftragsbestätigungen aus", () => {
+    const pfade = sichtbareNavSeiten({ inhaber: true, gesellschaft: false, hatMitarbeiter: false, ausgeblendet: ["angebote"], eigeneSeiten: [] }).map(
+      (s) => s.to,
+    );
+    expect(pfade).not.toContain("/angebote");
+    expect(pfade).not.toContain("/auftragsbestaetigungen");
+    expect(pfade).toContain("/rechnungen");
+  });
+
   it("begrenzt die Navigation für die Steuerberatung auf Lesepfade ohne Einstellungen und eigene Seiten", () => {
     const stb = sichtbareNavSeiten({
       inhaber: false,
