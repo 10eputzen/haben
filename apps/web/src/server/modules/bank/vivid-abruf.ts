@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import { addDays } from "@haben/core";
 import { type VividClient, type VividClientOptions, vividAbruf, vividClient, vividEventOf, VIVID_PROVIDER, vividZugangAbgelehnt } from "@haben/import";
 import { eq, isNotNull } from "drizzle-orm";
 import { lastOtherBooking } from "./andere-importe.ts";
@@ -12,9 +11,9 @@ import { decrypt } from "../../crypto.ts";
 import { withActor } from "../../db/actor.ts";
 import { env } from "../../env.ts";
 import { db, schema } from "../../db/index.ts";
-import type { BankConnectionAccount } from "../../db/schema.ts";
 import { sha256Of } from "../../storage.ts";
 import { today as todayInGermany } from "../../today.ts";
+import { vividStart } from "./vivid-start.ts";
 
 /*
  * Kontoabruf über die Vivid Business API (#1393): je Konto alle Umsätze, die Vivid herausgibt, als Lieferung des
@@ -22,9 +21,6 @@ import { today as todayInGermany } from "../../today.ts";
  * deshalb das ganze Fenster und erkennt Schon-Abgerufenes an der id. So kommt auch eine Vormerkung an, die erst nach
  * Tagen gebucht wird: Ihr Tag bleibt der Tag der Kartenzahlung.
  */
-
-/** Vivid: „from 00:00 UTC 90 days before the day of the request“; ein Tag Abstand für die Zeitzone */
-const HISTORY_DAYS = 89;
 
 let clientFactory = (options: VividClientOptions): VividClient => vividClient({ baseUrl: env().VIVID_API_URL || undefined, ...options });
 
@@ -35,26 +31,6 @@ export function setVividClientFactory(factory: (options: VividClientOptions) => 
 
 export function vividClientFor(apiKey: string): VividClient {
   return clientFactory({ apiKey });
-}
-
-/**
- * Erster Tag des Abrufs: nicht vor den 90 Tagen, die Vivid herausgibt, nicht in Tage, die eine Datei oder ein anderer
- * Abrufweg schon abdeckt (sonst stünde dieselbe Zahlung mit anderem Verwendungszweck zweimal da), nicht vor „Umsätze abrufen
- * ab“. Beim ersten Abruf ohne gewählten Tag ab Jahresbeginn. `gekappt`: Der gewünschte Beginn lag vor den 90 Tagen.
- */
-export function vividStart(
-  account: Pick<BankConnectionAccount, "syncedTo" | "fetchFrom">,
-  lastOther: string | null,
-  today: string,
-): { from: string; gekappt: string | null } {
-  const frueheste = addDays(today, -HISTORY_DAYS);
-  const gewuenscht = [account.fetchFrom ?? (account.syncedTo ? null : `${today.slice(0, 4)}-01-01`), lastOther ? addDays(lastOther, 1) : null]
-    .filter((d): d is string => d !== null)
-    .sort()
-    .at(-1);
-  if (gewuenscht && gewuenscht > today) return { from: today, gekappt: null };
-  if (gewuenscht && gewuenscht >= frueheste) return { from: gewuenscht, gekappt: null };
-  return { from: frueheste, gekappt: !account.syncedTo && gewuenscht ? gewuenscht : null };
 }
 
 export interface VividErgebnis {

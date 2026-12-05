@@ -2,6 +2,7 @@ import type { VividAccount, VividClient, VividTransaction } from "@haben/import"
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { vividStart } from "./vivid-start.ts";
 
 const ACTOR = "test-user";
 const HEUTE = "2026-11-18";
@@ -316,8 +317,7 @@ describe.skipIf(!testDatabaseUrl)("Kontoabruf über Vivid (Postgres)", () => {
 });
 
 describe("vividStart", () => {
-  it("beginnt nach der Datei, nie vor den 90 Tagen und nie nach heute", async () => {
-    const { vividStart } = await import("./vivid-abruf.ts");
+  it("beginnt nach der Datei, nie vor den 90 Tagen und nie nach heute", () => {
     expect(vividStart({ syncedTo: null }, "2026-09-30", HEUTE)).toEqual({ from: "2026-10-01", gekappt: null });
     expect(vividStart({ syncedTo: null }, null, HEUTE)).toEqual({ from: "2026-08-21", gekappt: "2026-01-01" });
     expect(vividStart({ syncedTo: "2026-11-01" }, null, HEUTE)).toEqual({ from: "2026-08-21", gekappt: null });
