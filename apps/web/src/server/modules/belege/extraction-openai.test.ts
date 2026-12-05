@@ -258,6 +258,26 @@ describe("OpenAI-kompatibler Dienst", () => {
     expect(service.requests[1]!.body.response_format).toBeUndefined();
   });
 
+  it("schaltet Buns eigene Leerlauf-Frist ab, damit nur EXTRACTION_TIMEOUT_SECONDS gilt, auch bei der Wiederholung (#2510)", async () => {
+    // Bun bricht fetch sonst nach 5 Minuten Stille ab (bun-types, globals.d.ts: BunFetchRequestInit.timeout)
+    const inits: Array<RequestInit & { timeout?: unknown }> = [];
+    const recordingFetch: typeof fetch = (url, init) => {
+      inits.push(init ?? {});
+      return fetch(url, init);
+    };
+    service.reply((_request, index) =>
+      index === 0
+        ? { status: 400, body: { error: { message: "response_format json_schema is not supported" } } }
+        : { body: completion(JSON.stringify(ANSWER)) },
+    );
+    await extractWithOpenAiCompatible({ ...config }, JPEG, "jpeg", openGate, { fetch: recordingFetch, pdfToImages: noPdf, pdfToText: noText });
+    expect(inits).toHaveLength(2);
+    for (const init of inits) {
+      expect(init.timeout).toBe(false);
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
   it("falsches JSON oder fremdes Schema: verständlicher Fehler, keine Felder", async () => {
     service.reply(() => ({ body: completion("Ich kann den Beleg nicht lesen.") }));
     await expect(extract()).rejects.toThrow(/passt nicht zum Belegschema/);
