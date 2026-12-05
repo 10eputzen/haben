@@ -1,4 +1,12 @@
-import { arbeitskostenAnteil, discountFromColumns, outgoingTaxDetailConflict, type PriceMode, type TaxTreatment, type UnitLabel } from "@haben/core";
+import {
+  arbeitskostenAnteil,
+  discountFromColumns,
+  outgoingTaxDetailConflict,
+  type PriceMode,
+  TAX_TREATMENTS,
+  type TaxTreatment,
+  type UnitLabel,
+} from "@haben/core";
 import { texts } from "@haben/dokumente";
 import { and, asc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -88,7 +96,7 @@ export function deductionLinesFor(abschlaege: OpenAbschlag[], language: "de" | "
     a.rates
       .filter((r) => r.base !== 0)
       .map((r) => ({
-        description: t.deduction(a.number, t.date(a.issueDate), t.money(r.base), taxTreatment === "regulaer" ? t.money(r.tax) : null),
+        description: t.deduction(a.number, t.date(a.issueDate), t.money(r.base), TAX_TREATMENTS[taxTreatment].showsVat ? t.money(r.tax) : null),
         quantity: 1000,
         unit: "Psch." as UnitLabel,
         unitPrice: -(priceMode === "brutto" ? r.base + r.tax : r.base),

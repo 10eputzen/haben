@@ -1,4 +1,4 @@
-import type { TaxTreatment } from "@haben/core";
+import { fixedRate, type TaxTreatment } from "@haben/core";
 import { useMemo } from "react";
 import { POSITIONS_FELDER, positionsSchluessel } from "../lib/editor-lines.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
@@ -77,8 +77,9 @@ function editorChoices(state: InvoiceEditorState, schluss: boolean, lastschrift:
 
   function chooseTreatment(value: TaxTreatment) {
     touch(setTaxTreatment)(value);
-    // Ohne Steuerausweis stehen alle Positionen auf 0 %
-    if (value !== "regulaer") setLines((prev) => prev.map((line) => ({ ...line, taxRate: 0 })));
+    // Ein fester Satz der Behandlung (ohne Steuerausweis 0 %) gilt für alle Positionen
+    const rate = fixedRate(value);
+    if (rate !== null) setLines((prev) => prev.map((line) => ({ ...line, taxRate: rate })));
   }
 
   /** saved: gerade im Dialog angelegt, steht also noch nicht in contacts */

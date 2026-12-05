@@ -1,4 +1,4 @@
-import { advanceUsesPayments, CURRENCY_CODE, parseExchangeRate, vatTerritory } from "@haben/core";
+import { advanceUsesPayments, CURRENCY_CODE, parseExchangeRate, TAX_TREATMENTS, vatTerritory } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import { FORMAT_LABEL, FORMATS } from "../lib/invoice.ts";
@@ -143,10 +143,10 @@ export function InvoiceVariantFields({ editor }: { editor: InvoiceEditorModel })
           </label>
           <span id="invoice-advance-hint" className="field-hint">
             {advanceType === "teilleistung"
-              ? taxTreatment === "regulaer"
+              ? TAX_TREATMENTS[taxTreatment].vatPayable
                 ? "Bei Soll-Versteuerung entsteht die Umsatzsteuer mit der Teilleistung."
                 : "Tatsächliches Leistungsdatum der Teilleistung angeben. Der Meldezeitpunkt richtet sich nach der gewählten Steuerbehandlung."
-              : taxTreatment === "regulaer"
+              : TAX_TREATMENTS[taxTreatment].vatPayable
                 ? "Umsatzsteuer entsteht bei Zahlungseingang; bei Soll-Versteuerung spätestens mit der Schlussleistung."
                 : taxTreatment === "kleinunternehmer"
                   ? "Als Kleinunternehmer weist du auf der Anzahlung keine Umsatzsteuer aus."

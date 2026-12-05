@@ -4,7 +4,7 @@ import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 // Karte „Zahlungsplan“ des Angebots
 
 export function InvoiceEditorPlan({ editor }: { editor: InvoiceEditorModel }) {
-  const { grossPrices, planAmounts, planInConfirmation, planRows, planTemplates, setPlanInConfirmation, setPlanRows, special, touch } = editor;
+  const { grossPrices, planAmounts, planInConfirmation, planRows, planTemplates, setPlanInConfirmation, setPlanRows, showsVat, touch } = editor;
   return (
     <section className="card" aria-labelledby="plan-heading">
       <h2 id="plan-heading">Zahlungsplan</h2>
@@ -19,7 +19,7 @@ export function InvoiceEditorPlan({ editor }: { editor: InvoiceEditorModel }) {
         templates={planTemplates}
         amounts={planAmounts}
         priceMode={grossPrices ? "brutto" : "netto"}
-        taxed={!special}
+        taxed={showsVat}
       />
       {planRows.length > 0 && (
         <label className="checkbox">

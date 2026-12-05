@@ -4,6 +4,7 @@ import {
   formatQuantity,
   formatRate,
   SATZ_VORGABE,
+  TAX_TREATMENTS,
   treatmentNote,
   type Cents,
   type Millis,
@@ -26,7 +27,9 @@ const EN_UNITS: Record<UnitLabel, [string, string]> = {
   km: ["km", "km"],
 };
 
-const EN_NOTES: Record<Exclude<TaxTreatment, "regulaer">, string> = {
+/** Englischer Standardhinweis; null, wo die Behandlung keinen Hinweis hat (`note` in TAX_TREATMENTS) */
+const EN_NOTES: Record<TaxTreatment, string | null> = {
+  regulaer: null,
   reverse_charge: "Reverse charge: VAT liability of the recipient (Art. 196 VAT Directive).",
   bauleistung_13b: "Reverse charge: VAT liability of the recipient for construction services (§ 13b(2) No. 4, (5) UStG).",
   drittland: "Not taxable in Germany (place of supply outside the EU).",
@@ -282,7 +285,7 @@ export const TEXTS = {
       const [one, many] = Object.hasOwn(EN_UNITS, unit) ? EN_UNITS[unit as UnitLabel] : [unit, unit];
       return `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 }).format(value)} ${value === 1 ? one : many}`;
     },
-    note: (treatment: TaxTreatment, reason?: string | null) => (treatment === "regulaer" ? null : reason?.trim() || EN_NOTES[treatment]),
+    note: (treatment: TaxTreatment, reason?: string | null) => (TAX_TREATMENTS[treatment].note === null ? null : reason?.trim() || EN_NOTES[treatment]),
     arbeitskosten: (amount: string, inclVat: boolean, beforeDeductions: boolean) =>
       `${beforeDeductions ? "The total work before deducting the advance invoices includes" : "This includes"} labour, machinery and travel costs of ${amount}${inclVat ? " incl. VAT" : ""} (§ 35a EStG).`,
     arbeitskostenRest: (abschlaege: string, rest: string) => `Of this, ${abschlaege} relates to the advance invoices and ${rest} to this invoice.`,

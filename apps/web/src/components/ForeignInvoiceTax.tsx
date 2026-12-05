@@ -1,4 +1,4 @@
-import { formatDecimal, type OutgoingTaxDetails, parseEuro, TAX_TREATMENTS, type TaxTreatment } from "@haben/core";
+import { fixedRate, formatDecimal, type OutgoingTaxDetails, parseEuro, TAX_TREATMENTS, type TaxTreatment } from "@haben/core";
 import { Field } from "./Field.tsx";
 import { EMPTY_DETAILS, ForeignTaxFields, treatmentHint } from "./OutgoingTaxFields.tsx";
 
@@ -45,11 +45,11 @@ export function nurNetto(rows: TaxRow[]): TaxRow[] {
  */
 export function startZeilen(taxes: { rate: number; net: number; tax: number }[], treatment: TaxTreatment): TaxRow[] {
   if (taxes.length > 0) return taxes.map((t) => ({ rate: String(t.rate), net: formatDecimal(t.net), tax: formatDecimal(t.tax) }));
-  return treatment === "regulaer" ? [{ rate: "1900", net: "", tax: "" }] : nurNetto([{ rate: "1900", net: "", tax: "" }]);
+  return fixedRate(treatment) === 0 ? nurNetto([{ rate: "1900", net: "", tax: "" }]) : [{ rate: "1900", net: "", tax: "" }];
 }
 
 /** Nur der Nettobetrag, wenn ohne deutsche Umsatzsteuer eine Zeile zu 0 % bleibt; sonst Satz, Netto und Steuer je Zeile */
-const nurNettoFeld = (treatment: TaxTreatment, rows: TaxRow[]) => treatment !== "regulaer" && rows.length === 1 && rows[0]!.rate === "0";
+const nurNettoFeld = (treatment: TaxTreatment, rows: TaxRow[]) => fixedRate(treatment) === 0 && rows.length === 1 && rows[0]!.rate === "0";
 
 export function TaxSection({
   treatment,

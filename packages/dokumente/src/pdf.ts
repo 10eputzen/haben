@@ -12,6 +12,7 @@ export { belegText, layoutTemplate, templateInputs };
 import { girocodeSvg } from "./qr.ts";
 import {
   needsSellerVatId,
+  TAX_TREATMENTS,
   type TaxTreatment,
   activeFooterColumns,
   bildFormat,
@@ -45,9 +46,9 @@ export function templateLabels(t: Texts, gross = false) {
   };
 }
 
-/** Bruttopreise gibt es nur bei regulärer Besteuerung; ohne Steuerausweis sind netto und brutto gleich */
+/** Bruttopreise gibt es nur mit Steuerausweis; ohne sind netto und brutto gleich */
 export function showsGrossPrices(doc: Pick<InvoiceDocument, "taxTreatment" | "priceMode">): boolean {
-  return (doc.taxTreatment ?? "regulaer") === "regulaer" && doc.priceMode === "brutto";
+  return TAX_TREATMENTS[doc.taxTreatment ?? "regulaer"].showsVat && doc.priceMode === "brutto";
 }
 
 /** Abzug als Text mit Minus; bei Storno und Korrektur (negativer Abzug) ohne */
@@ -105,7 +106,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
   const gross = showsGrossPrices(doc);
   const multipleRates = doc.totals.taxes.length > 1;
   // Ohne Steuerausweis (Kleinunternehmer, Reverse Charge usw.) keine Zeile „Umsatzsteuer 0 %“
-  const taxes = treatment === "regulaer" ? doc.totals.taxes : [];
+  const taxes = TAX_TREATMENTS[treatment].showsVat ? doc.totals.taxes : [];
   const taxRows = taxes.map((tax) => ({
     label: t.vat(t.rate(tax.rate), multipleRates ? t.money(tax.base) : undefined),
     value: t.money(tax.tax),
@@ -127,7 +128,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
     included: gross ? { label: t.included, rows: includedRows } : null,
     grossLabel: (label: string) => (gross ? t.inclVat(label) : label),
     taxNote: mitArbeitskostenHinweis(t.note(treatment, doc.exemptionReason), doc, t),
-    hideVatColumn: !showsVatColumn(doc.options?.vatColumn ?? true, treatment === "regulaer" ? distinctVatRates(doc.lines) : doc.totals.taxes.length),
+    hideVatColumn: !showsVatColumn(doc.options?.vatColumn ?? true, TAX_TREATMENTS[treatment].showsVat ? distinctVatRates(doc.lines) : doc.totals.taxes.length),
     ...belegText("intro", doc.intro),
     ...belegText("note", doc.note),
     ...footerData(showBank ? seller : { ...seller, bank: "", iban: "", bic: "", kontoinhaber: "" }, t, doc, treatment),

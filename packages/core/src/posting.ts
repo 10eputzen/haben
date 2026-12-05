@@ -1,6 +1,6 @@
 import type { BasisPoints, Cents } from "./money.ts";
-import type { InvoiceTotals, TaxRate } from "./invoice.ts";
-import type { TaxTreatment } from "./treatment.ts";
+import { formatRate, type InvoiceTotals, type TaxRate } from "./invoice.ts";
+import { fixedRate, type TaxTreatment } from "./treatment.ts";
 import { anlagenverkaufKonto } from "./anlagenverkauf.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";
 import { paidTaxShares, type TaxShare } from "./steueranteile.ts";
@@ -88,8 +88,9 @@ const TREATMENT_TAX_CODES = {
 } satisfies Record<TaxTreatment, TaxCode | null>;
 
 export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "regulaer"): TaxCode | null {
-  if (treatment !== "regulaer") {
-    if (rate !== 0) throw new RangeError(`${treatment}: Steuersatz muss 0 % sein`);
+  const fixed = fixedRate(treatment); // fester Satz: Schlüssel der Behandlung, sonst der des Satzes
+  if (fixed !== null) {
+    if (rate !== fixed) throw new RangeError(`${treatment}: Steuersatz muss ${formatRate(fixed)} sein`);
     return TREATMENT_TAX_CODES[treatment];
   }
   if (rate === 1900) return "USt19";
@@ -128,7 +129,7 @@ export function side(account: string, amount: Cents, debitIfPositive: boolean, t
   return { account, debit: debit ? Math.abs(amount) : 0, credit: debit ? 0 : Math.abs(amount), taxCode };
 }
 
-/** Erlöskonto einer Ausgangsrechnung je Satz; bei „Verkauf aus dem Anlagevermögen“ das Verkaufskonto, wo es eins gibt (#2022) */
+/** Erlöskonto je Behandlung (eine neue bekommt ein eigenes, #2557) und Satz; bei „Verkauf aus dem Anlagevermögen“ das Verkaufskonto, wo es eins gibt (#2022) */
 function revenueAccount(kontenrahmen: Kontenrahmen, treatment: TaxTreatment, rate: BasisPoints, assetDisposal: boolean): string {
   const verkauf = assetDisposal ? anlagenverkaufKonto(kontenrahmen, treatment, rate) : null;
   if (verkauf) return verkauf;

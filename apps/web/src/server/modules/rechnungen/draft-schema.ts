@@ -8,6 +8,7 @@ import {
   PRICE_MODES,
   skontoProblem,
   TAX_TREATMENT_KEYS,
+  TAX_TREATMENTS,
   type PriceMode,
   type TaxTreatment,
 } from "@haben/core";
@@ -116,5 +117,5 @@ export type LineInput = DraftInput["lines"][number] & { deductionOf?: string };
 
 /** Ohne Steuerausweis gibt es keine Bruttopreise: dort sind netto und brutto gleich */
 export function effectivePriceMode(input: { priceMode?: PriceMode | undefined; taxTreatment?: TaxTreatment | undefined }): PriceMode {
-  return (input.taxTreatment ?? "regulaer") === "regulaer" ? (input.priceMode ?? "netto") : "netto";
+  return TAX_TREATMENTS[input.taxTreatment ?? "regulaer"].showsVat ? (input.priceMode ?? "netto") : "netto";
 }

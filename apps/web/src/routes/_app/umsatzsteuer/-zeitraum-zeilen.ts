@@ -5,6 +5,7 @@ export type Ustva = ReturnType<typeof computeUstva>;
 
 /** Zeilen der Umsätze, des § 13b und des innergemeinschaftlichen Erwerbs, je mit den Buchungen dahinter */
 export function kennzahlZeilen(data: PageData, shown: Ustva, computed: Ustva, editable: boolean) {
+  // Die Kennzahl folgt der Behandlung: Kz 81/86 gehört zu „regulaer“, jede andere Behandlung hat ihre eigene Zeile (#2557)
   const revenue = (rate: number) => data.figures.revenue.filter((r) => r.treatment === "regulaer" && r.rate === rate);
   const treated = (treatment: string) => data.figures.revenue.filter((r) => r.treatment === treatment);
   const kz48 = [...treated("steuerfrei"), ...data.figures.kleinunternehmerUmsaetze]; // samt Umsätzen als Kleinunternehmer (#1268)

@@ -6,6 +6,7 @@ import {
   lineDiscountAmount,
   lineSubtotals,
   positionNumbers,
+  TAX_TREATMENTS,
   type TaxTreatment,
 } from "@haben/core";
 import { belegText } from "./format.ts";
@@ -71,7 +72,7 @@ export function sheetLines<L extends InvoiceDocumentLine>(
       ...belegText("detail", line.detail),
       quantity: t.quantity(line.quantity, line.unit),
       unitPrice: line.hidePrice ? "" : t.money(line.unitPrice),
-      rate: treatment === "regulaer" ? t.rate(line.taxRate) : "–",
+      rate: TAX_TREATMENTS[treatment].showsVat ? t.rate(line.taxRate) : "–",
       net: line.hidePrice ? "" : t.money(columnAmount(line, gross)),
       discount: line.hidePrice ? null : lineDiscountText(line, t),
       ...(subtotal === null || subtotal === undefined ? {} : { subtotal: { label: t.subtotal, value: t.money(subtotal) } }),

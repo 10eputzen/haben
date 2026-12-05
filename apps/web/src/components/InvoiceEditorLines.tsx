@@ -185,7 +185,7 @@ function zellenFehler(editor: InvoiceEditorModel, line: LineState) {
 
 function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; index: number; nummer: string; alone: boolean; griff: ReactNode }) {
   const { editor, line, index, nummer, alone, griff } = props;
-  const { amountLabel, markTouched, parsed, quote, special, units, updateLine } = editor;
+  const { amountLabel, fixedRate, markTouched, parsed, quote, units, updateLine } = editor;
   const p = parsed[index]!;
   const { meldung, zelle } = zellenFehler(editor, line);
   return (
@@ -249,7 +249,7 @@ function EditorLineRow(props: { editor: InvoiceEditorModel; line: LineState; ind
         <select
           aria-label={`Steuersatz Position ${nummer}`}
           value={line.taxRate}
-          disabled={special}
+          disabled={fixedRate !== null}
           onChange={(e) => updateLine(line.key, { taxRate: Number(e.target.value) as 1900 | 700 | 0 })}
         >
           <option value={1900}>19 %</option>

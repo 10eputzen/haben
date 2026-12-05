@@ -1,4 +1,4 @@
-import { amountError, type OutgoingTaxDetails, parseEuro, type TaxTreatment } from "@haben/core";
+import { amountError, fixedRate, type OutgoingTaxDetails, parseEuro, type TaxTreatment } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import type { UmsatzgrenzeBestaetigung } from "../lib/kleinunternehmer.ts";
@@ -226,7 +226,7 @@ function ForeignInvoiceForm({
           treatment={treatment}
           onTreatment={(value) => {
             setTreatment(value);
-            if (value !== "regulaer") setRows(nurNetto);
+            if (fixedRate(value) === 0) setRows(nurNetto);
             // Wie im Rechnungseditor: Eine neue Behandlung braucht eine erneute Bestätigung des Leistungsorts
             setForeignPlace(null);
           }}

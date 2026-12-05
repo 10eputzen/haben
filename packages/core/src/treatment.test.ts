@@ -1,5 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { inEuVatArea, kundenUstIdSperre, TAX_TREATMENTS, treatmentIssues, treatmentNote } from "./treatment.ts";
+import { fixedRate, inEuVatArea, kundenUstIdSperre, TAX_TREATMENT_KEYS, TAX_TREATMENTS, treatmentIssues, treatmentNote } from "./treatment.ts";
+
+// #2557: Die Aufrufer fragen diese Eigenschaften ab statt „regulaer“ zu vergleichen; die Tabelle hält den heutigen Stand fest
+describe("Eigenschaften je Behandlung", () => {
+  it("nur „regulaer“ weist Steuer aus, schuldet sie und lässt 19 %, 7 % und 0 % zu", () => {
+    const eigenschaften = Object.fromEntries(
+      TAX_TREATMENT_KEYS.map((key) => {
+        const { showsVat, vatPayable, rates, category, note } = TAX_TREATMENTS[key];
+        return [key, { showsVat, vatPayable, rates, fixedRate: fixedRate(key), category, hasNote: note !== null }];
+      }),
+    );
+    const ohneSteuer = { showsVat: false, vatPayable: false, rates: [0], fixedRate: 0, hasNote: true };
+    expect(eigenschaften).toEqual({
+      regulaer: { showsVat: true, vatPayable: true, rates: [1900, 700, 0], fixedRate: null, category: null, hasNote: false },
+      reverse_charge: { ...ohneSteuer, category: "AE" },
+      bauleistung_13b: { ...ohneSteuer, category: "AE" },
+      drittland: { ...ohneSteuer, category: "O" },
+      nicht_steuerbar: { ...ohneSteuer, category: "O" },
+      eu_sonstige: { ...ohneSteuer, category: "O" },
+      ig_lieferung: { ...ohneSteuer, category: "K" },
+      ausfuhr: { ...ohneSteuer, category: "G" },
+      steuerfrei: { ...ohneSteuer, category: "E" },
+      kleinunternehmer: { ...ohneSteuer, category: "E" },
+    });
+  });
+
+  it("ohne Kategorie keine Befreiung: Kategorie nach dem Satz und kein Hinweis gehören zusammen", () => {
+    for (const key of TAX_TREATMENT_KEYS) {
+      const { category, note } = TAX_TREATMENTS[key];
+      expect(category === null, key).toBe(note === null);
+    }
+  });
+});
 
 describe("treatmentIssues", () => {
   it("Reverse Charge braucht beide USt-IdNrn. und einen Kunden im Ausland", () => {
@@ -174,5 +206,13 @@ describe("Nicht steuerbarer Schadensersatz", () => {
     });
     expect(treatmentIssues("nicht_steuerbar", { rates: [0] })).toEqual([]);
     expect(treatmentIssues("nicht_steuerbar", { rates: [1900] })).toContain("Bei der gewählten Umsatzsteuer müssen alle Positionen 0 % haben");
+  });
+});
+
+// #2557: Die Vorschau des Dauerbelegs (RecurringPreview) zeigt den Hinweis jetzt allein nach
+// treatmentNote; im Formular bleibt der Befreiungsgrund stehen, wenn man von „steuerfrei“ zurück auf „regulaer“ wechselt
+describe("treatmentNote", () => {
+  it("regulär kein Hinweis, auch wenn noch ein Befreiungsgrund übergeben wird", () => {
+    expect(treatmentNote("regulaer", "Steuerfrei nach § 4 Nr. 21 UStG")).toBeNull();
   });
 });

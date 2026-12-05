@@ -94,7 +94,7 @@ export function FinalQuote({ data }: { data: Detail }) {
           {data.plan && (
             <QuotePlan
               plan={data.plan}
-              taxed={quote.taxTreatment === "regulaer"}
+              taxed={TAX_TREATMENTS[quote.taxTreatment].showsVat}
               canBill={schreiben && quote.decision !== "abgelehnt" && !invoice}
               busy={busy}
               onAbschlag={(row) => void onPlanRow(row)}
@@ -177,6 +177,7 @@ function FactsCard({ quote }: { quote: Detail["quote"] }) {
             <dd>brutto, inklusive Umsatzsteuer</dd>
           </>
         )}
+        {/* Die Standardbehandlung wird nicht eigens genannt */}
         {quote.taxTreatment !== "regulaer" && (
           <>
             <dt>Besteuerung</dt>

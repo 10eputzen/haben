@@ -100,7 +100,7 @@ export type ParsedLine = RecurringLine & {
   valid: boolean;
 };
 
-/** Position mit gelesenen Zahlen; ohne Steuerausweis (special) immer 0 % */
+/** Position mit gelesenen Zahlen; special: die Behandlung lässt nur 0 % zu (`fixedRate`), dann immer 0 % */
 export function parseLine(line: LineState, special: boolean): ParsedLine {
   const quantity = parseQuantity(line.quantity);
   const unitPrice = parseEuro(line.unitPrice);

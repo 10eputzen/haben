@@ -227,6 +227,7 @@ function invoiceDocument(
     ...(input.note ? { note: input.note } : {}),
     ...(input.propertyRetention ? { propertyRetention: true } : {}),
     ...(input.groupedNumbering ? { groupedNumbering: true } : {}),
+    // Die Standardbehandlung fehlt im Dokument (fehlt = regulär, InvoiceDocument.taxTreatment)
     ...(treatment !== "regulaer" ? { taxTreatment: treatment } : {}),
     ...(input.priceMode === "brutto" ? { priceMode: input.priceMode } : {}),
     ...(exemptionReason ? { exemptionReason } : {}),
@@ -276,6 +277,7 @@ function quoteDocument(input: Input, seller: Seller, buyer: Buyer, letterhead: L
     ...(input.note ? { note: input.note } : {}),
     ...documentReferences(referenceColumns(input)),
     ...documentDeliveryAddress(input),
+    // Die Standardbehandlung fehlt im Dokument (fehlt = regulär, InvoiceDocument.taxTreatment)
     ...(input.taxTreatment !== "regulaer" ? { taxTreatment: input.taxTreatment } : {}),
     ...(exemptionReason ? { exemptionReason } : {}),
     ...(input.priceMode === "brutto" ? { priceMode: input.priceMode } : {}),

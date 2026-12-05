@@ -10,6 +10,7 @@ import {
   recurrenceParts,
   servicePeriodModes,
   type ServicePeriodMode,
+  TAX_TREATMENTS,
   type TaxTreatment,
   treatmentNote,
 } from "@haben/core";
@@ -179,11 +180,11 @@ export function RecurringPreview(props: {
   amountLabel: string;
   sum: number;
   parsed: ParsedLine[];
-  special: boolean;
   taxTreatment: TaxTreatment;
   taxNote: string;
 }) {
   const { period, reference } = props;
+  const taxNote = treatmentNote(props.taxTreatment, props.taxNote);
   return (
     <section className="card stack" aria-label="Vorschau">
       <h2>Nächste Rechnung</h2>
@@ -205,9 +206,9 @@ export function RecurringPreview(props: {
             </li>
           ))}
       </ul>
-      {props.special && (
+      {taxNote !== null && (
         <p className="small" style={{ margin: 0 }}>
-          {treatmentNote(props.taxTreatment, props.taxNote)}
+          {taxNote}
         </p>
       )}
     </section>
@@ -269,7 +270,7 @@ export function RecurringTax({ v, set, error, kleinunternehmer }: TeilProps & { 
         onDetailsChange={(taxDetails) => set({ taxDetails })}
         onReasonChange={(exemptionReason) => set({ exemptionReason })}
       />
-      {v.taxTreatment === "regulaer" && (
+      {TAX_TREATMENTS[v.taxTreatment].showsVat && (
         <Field label="Preise">
           {(control) => (
             <select {...control} value={v.priceMode} onChange={(e) => set({ priceMode: e.target.value as PriceMode })}>

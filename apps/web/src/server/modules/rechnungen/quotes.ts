@@ -466,6 +466,7 @@ export function quoteDocumentFor(
     ...(quote.intro ? { intro: quote.intro } : {}),
     ...(quote.note ? { note: quote.note } : {}),
     ...documentReferences(quote),
+    // Die Standardbehandlung fehlt im Dokument (fehlt = regulär, InvoiceDocument.taxTreatment)
     ...(quote.taxTreatment !== "regulaer" ? { taxTreatment: quote.taxTreatment } : {}),
     ...(quote.exemptionReason ? { exemptionReason: quote.exemptionReason } : {}),
     ...(quote.priceMode === "brutto" ? { priceMode: quote.priceMode } : {}),

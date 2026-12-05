@@ -1,4 +1,4 @@
-import { formatRateMonth, outgoingTaxIssues, rateMonth } from "@haben/core";
+import { formatRateMonth, outgoingTaxIssues, rateMonth, TAX_TREATMENTS } from "@haben/core";
 import { validateForFormat, type Buyer } from "@haben/dokumente";
 import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
@@ -164,7 +164,7 @@ function currencyIssues(invoice: Invoice, lines: InvoiceLine[], company: Company
     invoice.kind === "rechnung" &&
     !company.kleinunternehmer &&
     company.versteuerung === "ist" &&
-    invoice.taxTreatment === "regulaer" &&
+    TAX_TREATMENTS[invoice.taxTreatment].vatPayable &&
     lines.some((line) => line.taxRate > 0)
   ) {
     issues.push("Rechnungen in Fremdwährung mit deutscher Umsatzsteuer gehen nur bei Soll-Versteuerung; bei Ist-Versteuerung in Euro abrechnen");

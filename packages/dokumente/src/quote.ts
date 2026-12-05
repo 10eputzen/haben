@@ -6,6 +6,7 @@ import {
   type PriceMode,
   type QuoteLineKind,
   type ScheduledRow,
+  TAX_TREATMENTS,
   type TaxTreatment,
 } from "@haben/core";
 import { texts, type Language, type Texts } from "./i18n.ts";
@@ -72,7 +73,7 @@ export function quoteDetails(doc: PricedOrderDocument, t: Texts): MetaZeile[] {
 /** Zahlungsplan für die Vorlage: je Zeile Bezeichnung, Fälligkeit, Anteil und Betrag; null ohne Plan */
 export function planPdfData(doc: PricedOrderDocument, t: Texts) {
   if (!doc.paymentPlan || doc.paymentPlan.length === 0) return null;
-  const taxed = (doc.taxTreatment ?? "regulaer") === "regulaer";
+  const taxed = TAX_TREATMENTS[doc.taxTreatment ?? "regulaer"].showsVat;
   const netPrices = !showsGrossPrices(doc);
   return {
     title: t.plan.title,

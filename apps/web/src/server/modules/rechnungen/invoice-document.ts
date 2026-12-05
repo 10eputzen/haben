@@ -194,6 +194,7 @@ export function documentFor(
     ...(invoice.groupedNumbering ? { groupedNumbering: true } : {}),
     ...documentReferences(invoice),
     ...documentDeliveryAddress(invoice),
+    // Die Standardbehandlung fehlt im Dokument (fehlt = regulär, InvoiceDocument.taxTreatment)
     ...(invoice.taxTreatment !== "regulaer" ? { taxTreatment: invoice.taxTreatment } : {}),
     ...(invoice.taxDetails?.foreignPlace ? { foreignPlace: invoice.taxDetails.foreignPlace } : {}),
     ...(invoice.exemptionReason ? { exemptionReason: invoice.exemptionReason } : {}),
