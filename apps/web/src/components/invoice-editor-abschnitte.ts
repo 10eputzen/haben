@@ -84,16 +84,16 @@ const FELDER = {
 } as const;
 
 /**
- * Die Abschnitte, in denen ein Fehler liegt, je mit dem ersten Feld, in der Reihenfolge der Meldung. Der Server nennt bei einem
- * Rabatt an einer Position `lines` und `discount`: Der Gesamtrabatt heißt allein `discount`.
+ * Die Abschnitte, in denen ein Fehler liegt, je mit dem ersten Feld, in der Reihenfolge der Meldung. Der Server nennt die
+ * Pfadteile flach (`issueFelder`): Der Rabatt einer Position (`lines.0.discount`) und der Gesamtrabatt (`discount`) lassen sich
+ * nicht unterscheiden. shortcut: `discount` öffnet immer den Gesamtrabatt, auch bei einem Fehler allein an einer Position;
+ * lieber zu viel öffnen als einen Fehler verbergen. Eine saubere Trennung bräuchte den vollen Pfad im UserError.
  */
 export function abschnitteFuerFelder(felder: readonly string[]): { abschnitt: keyof typeof FELDER; feld: string }[] {
-  const eineZeile = felder.includes("lines");
   const treffer: { abschnitt: keyof typeof FELDER; feld: string }[] = [];
   for (const feld of felder) {
     for (const abschnitt of Object.keys(FELDER) as (keyof typeof FELDER)[]) {
-      if (FELDER[abschnitt].test(feld) && !(eineZeile && abschnitt === "rabatt") && !treffer.some((t) => t.abschnitt === abschnitt))
-        treffer.push({ abschnitt, feld });
+      if (FELDER[abschnitt].test(feld) && !treffer.some((t) => t.abschnitt === abschnitt)) treffer.push({ abschnitt, feld });
     }
   }
   return treffer;
