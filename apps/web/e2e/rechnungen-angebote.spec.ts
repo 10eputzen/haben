@@ -1723,7 +1723,7 @@ test("Rechnungseditor: Seltenes steht unter „Weitere Angaben“, die Überschr
 });
 
 test("Aufgeklappte Abschnitte im Editor: der Inhalt steht mindestens 12 px unter der Zeile zum Aufklappen (#2457)", async () => {
-  // Zahlungsplan und Anhänge stehen in einer ganz gefüllten Karte (`.form-card`) mit dem Einzug des Formulars, nicht hier
+  // Das Angebot hat alle Abschnitte; die Anhänge gibt es erst am gespeicherten Entwurf
   await go("/angebote/neu");
   const vorher = page.viewportSize()!;
   // Abstand zwischen der Unterkante der Überschriftenzeile und dem ersten Element des Inhalts
@@ -1732,17 +1732,28 @@ test("Aufgeklappte Abschnitte im Editor: der Inhalt steht mindestens 12 px unter
       const zeile = details.querySelector(":scope > summary")!.getBoundingClientRect();
       return details.querySelector(".form-section-inhalt")!.firstElementChild!.getBoundingClientRect().top - zeile.bottom;
     });
-  try {
+  const messen = async (namen: string[]) => {
     for (const viewport of [
       { width: 1440, height: 900 },
       { width: 375, height: 800 },
     ]) {
       await page.setViewportSize(viewport);
-      for (const name of ["Weitere Angaben", "Gesamtrabatt"]) {
+      for (const name of namen) {
         await editorAbschnittOeffnen(page, name);
         expect(await abstand(name), `${name} bei ${viewport.width} px`).toBeGreaterThanOrEqual(12);
       }
     }
+  };
+  try {
+    await messen(["Weitere Angaben", "Gesamtrabatt", "Zahlungsplan"]);
+    await page.setViewportSize(vorher);
+    await einePositionAusfuellen();
+    await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+    await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
+    await page.waitForLoadState("networkidle");
+    await messen(["Anhänge"]);
+    await page.setViewportSize(vorher);
+    await entwurfLoeschen();
   } finally {
     await page.setViewportSize(vorher);
   }
