@@ -161,6 +161,18 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen (Postgres)", () => 
     await expect(recurring.createRecurring(actor, template({ recurrence: "P12M" as Recurrence }))).rejects.toThrow("Intervall nicht unterstützt.");
   });
 
+  it("vierteljährlich am Quartalsende rechnet das abgelaufene Quartal ab (#2516)", async () => {
+    const input = template({ recurrence: "P3M", nextDate: "2026-12-31", servicePeriod: "bis", note: "Wartung {quartal}: {zeitraum}" });
+    const created = await recurring.createRecurring(actor, input);
+    expect(created).toMatchObject({ servicePeriod: "bis", anchorDay: 31 });
+    expect((await recurring.runDueRecurring("2027-03-31", kleinunternehmerStand)).created).toBe(2);
+    const rows = await sql`select issue_date, service_from, service_to, note from invoices order by issue_date`;
+    expect(rows.map((r) => [r.issue_date, r.service_from, r.service_to, r.note])).toEqual([
+      ["2026-12-31", "2026-10-01", "2026-12-31", "Wartung Q4: Oktober – Dezember 2026"],
+      ["2027-03-31", "2027-01-01", "2027-03-31", "Wartung Q1: Januar – März 2027"],
+    ]);
+  });
+
   it("Wechsel von Wochen auf Monate nimmt den Ankertag vom nächsten Termin, auch wenn er unverändert bleibt", async () => {
     const input = template({ recurrence: "P2W", nextDate: "2026-11-23" });
     const created = await recurring.createRecurring(actor, input);

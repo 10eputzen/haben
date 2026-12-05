@@ -86,6 +86,14 @@ describe.skipIf(!testDatabaseUrl)("REST-API für wiederkehrende Vorlagen (#1899,
     expect((await rechnungen.getRecurring(id))?.recurring).toMatchObject({ endDate: null, note: "Erledigt", lines });
   });
 
+  it("nimmt den Leistungszeitraum bis zum Rechnungsmonat an und liest ihn zurück (#2516)", async () => {
+    const id = await create();
+    expect((await call(editToken, "PATCH", path(id), { servicePeriod: "bis" })).status).toBe(200);
+    expect((await rechnungen.getRecurring(id))?.recurring.servicePeriod).toBe("bis");
+    expect(await (await call(readToken, "GET", path(id))).json()).toMatchObject({ id, servicePeriod: "bis" });
+    expect((await call(editToken, "PATCH", path(id), { servicePeriod: "danach" })).status).toBe(400);
+  });
+
   it("setzt beim Wechsel von Wochen auf Monate den Ankertag des bestehenden nächsten Termins", async () => {
     const id = await create();
     expect((await call(editToken, "PATCH", path(id), { recurrence: "P1W" })).status).toBe(200);

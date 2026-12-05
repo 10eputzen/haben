@@ -1,4 +1,4 @@
-import { PAYMENT_METHODS, PRICE_MODES, RECURRENCE_KEYS, TAX_TREATMENT_KEYS } from "@haben/core";
+import { PAYMENT_METHODS, PRICE_MODES, RECURRENCE_KEYS, SERVICE_PERIOD_KEYS, TAX_TREATMENT_KEYS } from "@haben/core";
 import { z } from "zod";
 import { draftLineSchema } from "./draft-line.ts";
 import { outgoingTaxDetailsSchema } from "./tax-details.ts";
@@ -27,7 +27,7 @@ export const recurringInputSchema = z.object({
   recurrence: z.enum(RECURRENCE_KEYS, { error: "Intervall nicht unterstützt." }),
   nextDate: isoDate,
   endDate: isoDate.nullable(),
-  servicePeriod: z.enum(["laufend", "vorher", "keiner"]),
+  servicePeriod: z.enum(SERVICE_PERIOD_KEYS),
   mode: z.enum(["entwurf", "festschreiben"]),
   /** Nur mit festschreiben wirksam */
   sendByMail: z.boolean().default(false),

@@ -74,6 +74,7 @@ import {
   type Prozent,
   PAYMENT_PROVIDER_KEYS,
   RECURRENCE_KEYS,
+  SERVICE_PERIOD_KEYS,
 } from "@haben/core";
 import type { DauerbelegBetrag, LstbWerte } from "@haben/core";
 import { freitexte, positionsText, textebeneVektor } from "./volltext.ts";
@@ -4906,9 +4907,7 @@ export const recurringInvoices = pgTable(
     anchorDay: smallint("anchor_day").notNull(),
     nextDate: date("next_date", { mode: "string" }).notNull(),
     endDate: date("end_date", { mode: "string" }),
-    servicePeriod: text("service_period", { enum: ["laufend", "vorher", "keiner"] })
-      .notNull()
-      .default("laufend"),
+    servicePeriod: text("service_period", { enum: SERVICE_PERIOD_KEYS }).notNull().default("laufend"),
     /** entwurf = nur anlegen, festschreiben = Nummer ziehen und buchen */
     mode: text("mode", { enum: ["entwurf", "festschreiben"] })
       .notNull()

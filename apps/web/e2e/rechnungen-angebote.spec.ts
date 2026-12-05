@@ -1415,6 +1415,22 @@ test("Wiederkehrende Rechnung: Speichern schlägt fehl, der Fokus steht danach w
   await expect(page).toHaveURL(/\/rechnungen\/wiederkehrend(?:\?.*)?$/);
 });
 
+test("Wiederkehrende Rechnung: Leistungszeitraum bis zum Rechnungsmonat, die Vorschau nennt das abgelaufene Quartal (#2516)", async () => {
+  await go("/rechnungen/wiederkehrend/neu");
+  await page.getByLabel("Nächste Rechnung am").fill("2026-12-31");
+  await page.getByLabel("Intervall").selectOption({ label: "vierteljährlich" });
+  const zeitraum = page.getByLabel("Leistungszeitraum", { exact: true });
+  await zeitraum.selectOption({ label: "Bis zum Rechnungsmonat (die Monate bis einschließlich Rechnungsmonat)" });
+  await page.getByLabel("Beschreibung Position 1").fill("Wartung {quartal} {jahr}");
+  const vorschau = page.getByRole("region", { name: "Vorschau" });
+  await expect(vorschau).toContainText("Am 31.12.2026, Leistungszeitraum 01.10.2026 – 31.12.2026");
+  await expect(vorschau.getByRole("listitem").first()).toHaveText("Wartung Q4 2026");
+  // Bei Wochen heißt derselbe Modus nach dem Rechnungsdatum und endet an ihm
+  await page.getByLabel("Intervall").selectOption({ label: "alle 2 Wochen" });
+  await expect(zeitraum.locator("option:checked")).toHaveText("Bis zum Rechnungsdatum (die Tage bis einschließlich Rechnungsdatum)");
+  await expect(vorschau).toContainText("Am 31.12.2026, Leistungszeitraum 18.12.2026 – 31.12.2026");
+});
+
 test("Artikel-API: Rechte, Anlegen, Suchen und Ändern im Katalog (#297)", async ({ request }) => {
   await go("/einstellungen?bereich=ki");
   const access = page.getByLabel("Zugang für KI-Assistenten und API einschalten");

@@ -5,23 +5,29 @@ import { type Recurrence, recurrenceParts } from "./recurrence.ts";
  * Rechnungen und Dauerbelege (dauerbeleg.ts) mit einer Dauer nach ISO 8601 (recurrence.ts, #1691).
  */
 /**
- * Leistungszeitraum der Rechnung, in ganzen Kalendermonaten:
- * laufend = ab dem Monat des Rechnungsdatums (Vorauszahlung), vorher = die Monate davor (Abrechnung), keiner = ohne.
+ * Leistungszeitraum der Rechnung, in ganzen Kalendermonaten: laufend = ab dem Monat des Rechnungsdatums (Vorauszahlung),
+ * vorher = die Monate davor (Abrechnung), bis = die Monate bis einschließlich Rechnungsmonat (Abrechnung zum Ende des
+ * Zeitraums, #2516), keiner = ohne.
  */
 export const SERVICE_PERIOD_MODES = {
   laufend: "Laufender Zeitraum (ab dem Rechnungsmonat)",
   vorher: "Vergangener Zeitraum (die Monate vor dem Rechnungsmonat)",
+  bis: "Bis zum Rechnungsmonat (die Monate bis einschließlich Rechnungsmonat)",
   keiner: "Kein Leistungszeitraum",
 } as const;
 
 export type ServicePeriodMode = keyof typeof SERVICE_PERIOD_MODES;
 
-/** Bezeichnungen für ein Intervall: bei Wochen ab dem Rechnungsdatum bzw. die Wochen davor */
+/** Die Modi in der Reihenfolge der Auswahl; Spalte recurring_invoices.service_period und REST-API */
+export const SERVICE_PERIOD_KEYS = Object.keys(SERVICE_PERIOD_MODES) as [ServicePeriodMode, ...ServicePeriodMode[]];
+
+/** Bezeichnungen für ein Intervall: bei Wochen ab dem Rechnungsdatum, die Wochen davor bzw. bis zum Rechnungsdatum */
 export function servicePeriodModes(recurrence: Recurrence): Record<ServicePeriodMode, string> {
   if (recurrenceParts(recurrence).weeks === null) return SERVICE_PERIOD_MODES;
   return {
     laufend: "Laufender Zeitraum (ab dem Rechnungsdatum)",
     vorher: "Vergangener Zeitraum (die Wochen vor dem Rechnungsdatum)",
+    bis: "Bis zum Rechnungsdatum (die Tage bis einschließlich Rechnungsdatum)",
     keiner: "Kein Leistungszeitraum",
   };
 }
@@ -48,7 +54,7 @@ export function servicePeriodFor(issueDate: string, interval: number, mode: Serv
   if (mode === "keiner") return null;
   const year = Number(issueDate.slice(0, 4));
   const month = Number(issueDate.slice(5, 7)) - 1;
-  const startMonth = mode === "laufend" ? month : month - interval;
+  const startMonth = mode === "laufend" ? month : mode === "bis" ? month - interval + 1 : month - interval;
   const startYear = year + Math.floor(startMonth / 12);
   const start = ((startMonth % 12) + 12) % 12;
   const endMonth = start + interval - 1;
@@ -76,14 +82,16 @@ export function nthRecurrenceDate(start: string, recurrence: Recurrence, anchorD
 
 /**
  * Leistungszeitraum einer Rechnung. Monate wie servicePeriodFor; Wochen: laufend = die Tage ab dem Rechnungsdatum,
- * vorher = die Tage bis zum Vortag.
+ * vorher = die Tage bis zum Vortag, bis = die Tage bis einschließlich Rechnungsdatum.
  */
 export function invoiceServicePeriod(issueDate: string, recurrence: Recurrence, mode: ServicePeriodMode): { from: string; to: string } | null {
   const { weeks, months } = recurrenceParts(recurrence);
   if (weeks === null) return servicePeriodFor(issueDate, months, mode);
   if (mode === "keiner") return null;
   const days = 7 * weeks;
-  return mode === "laufend" ? { from: issueDate, to: addDays(issueDate, days - 1) } : { from: addDays(issueDate, -days), to: addDays(issueDate, -1) };
+  if (mode === "laufend") return { from: issueDate, to: addDays(issueDate, days - 1) };
+  if (mode === "bis") return { from: addDays(issueDate, 1 - days), to: issueDate };
+  return { from: addDays(issueDate, -days), to: addDays(issueDate, -1) };
 }
 
 /** Alle fälligen Termine einer Rechnungsvorlage bis einschließlich heute, höchstens bis zum Enddatum */

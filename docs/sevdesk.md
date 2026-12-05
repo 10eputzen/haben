@@ -174,14 +174,16 @@ sevDesk liefert die Vorlagen nur mit dem Filter `invoiceType=WKR`; belegt ist da
 
 **Platzhalter** wie `[%KONTAKTPERSON%]`, `[%ZAHLUNGSZIEL%]` oder `[%Rechnungsnummer%]` stehen als Text in der Vorlage; Haben ersetzt sie nicht. Der Abruf und die Seite der Vorlage listen, welche vorkommen. Ersetze sie vor dem Aktivieren, etwa durch die [Platzhalter von Haben](rechnungen.md#wiederkehrende-rechnungen) oder festen Text.
 
-**Nachfällig oder vorschüssig** steht in sevDesk in keinem Feld der Vorlage. Haben liest es an den Rechnungen ab, die sevDesk aus ihr erzeugt hat (`origin` zeigt auf die Vorlage): Rechnungsdatum gleich Ende des Leistungszeitraums heißt nachfällig, gleich Anfang vorschüssig. Belegt ist das für das Monatsintervall in Version 1.0, an 39 Rechnungen einer nachfälligen Vorlage und einer Rechnung einer vorschüssigen, und in Version 2.0 an vorschüssigen Vorlagen mit Monats- und Quartalsintervall. Weicht das Rechnungsdatum einer erzeugten Rechnung vom Beginn und vom Ende des Zeitraums ab, etwa weil sie später fertiggestellt wurde, bleibt die Vorlage unklar, und du setzt den Leistungszeitraum selbst.
+**Nachfällig oder vorschüssig** steht in sevDesk in keinem Feld der Vorlage. Haben liest es an den Rechnungen ab, die sevDesk aus ihr erzeugt hat (`origin` zeigt auf die Vorlage): Rechnungsdatum gleich Ende des Leistungszeitraums heißt nachfällig, gleich Anfang vorschüssig. Belegt ist das für das Monatsintervall in Version 1.0, an 39 Rechnungen einer nachfälligen Vorlage und einer Rechnung einer vorschüssigen, und in Version 2.0 an vorschüssigen Vorlagen mit Monats- und Quartalsintervall. Bei Wochen und mehreren Monaten folgt aus „nachfällig“ nur das Ende des Zeitraums. Deshalb vergleicht Haben dort den ganzen Zeitraum jeder erzeugten Rechnung mit dem, den Haben rechnen würde (Tabelle). Weicht das Rechnungsdatum einer erzeugten Rechnung vom Beginn und vom Ende des Zeitraums ab, etwa weil sie später fertiggestellt wurde, bleibt die Vorlage unklar, und du setzt den Leistungszeitraum selbst.
 
 | Ergebnis | Leistungszeitraum in Haben |
 | --- | --- |
 | vorschüssig | Laufend |
 | nachfällig, monatlich | Laufend; liegt der nächste Termin am Monatsende, bleiben alle Termine am Monatsende |
-| nachfällig, mehrere Monate | Keiner, mit Hinweis: Haben hat keinen Zeitraum, der im Rechnungsmonat endet |
-| nachfällig, Wochen | Keiner, mit Hinweis: „Vergangen“ endet in Haben am Vortag, in sevDesk am Rechnungsdatum |
+| nachfällig, mehrere Monate: nächster Termin am Monatsende und jede erzeugte Rechnung mit dem Zeitraum, den „Bis zum Rechnungsmonat“ ergäbe | Bis zum Rechnungsmonat; alle Termine bleiben am Monatsende |
+| nachfällig, mehrere Monate, sonst | Keiner, mit Hinweis |
+| nachfällig, Wochen: jede erzeugte Rechnung mit dem Zeitraum, den „Bis zum Rechnungsdatum“ ergäbe | Bis zum Rechnungsdatum |
+| nachfällig, Wochen, sonst | Keiner, mit Hinweis |
 | unklar (keine erzeugte Rechnung oder widersprüchlich) | Keiner, mit Hinweis |
 
 Ist es unklar, sieh in sevDesk an der Vorlage nach und setze den Leistungszeitraum selbst. Die Seite der Vorlage zeigt unter „Aus sevDesk übernommen“ den Status in sevDesk, das Ergebnis, die Platzhalter und die Hinweise. Prüfe vor dem Aktivieren „Nächste Rechnung am“: Liegt der Termin in der Vergangenheit, holt Haben die verpassten Termine nach.

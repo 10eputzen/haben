@@ -76,3 +76,34 @@ describe("wiederkehrende Rechnungen mit Dauer nach ISO 8601 (#1691)", () => {
     expect(servicePeriodModes("P4W").laufend).toBe("Laufender Zeitraum (ab dem Rechnungsdatum)");
   });
 });
+
+describe("Leistungszeitraum bis zum Rechnungsmonat (#2516)", () => {
+  it("endet mit dem Rechnungsmonat: vierteljährlich am 31.12. das abgelaufene Quartal", () => {
+    expect(invoiceServicePeriod("2026-12-31", "P3M", "bis")).toEqual({ from: "2026-10-01", to: "2026-12-31" });
+    expect(invoiceServicePeriod("2026-12-31", "P1M", "bis")).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+    expect(invoiceServicePeriod("2026-12-31", "P1Y", "bis")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+    expect(invoiceServicePeriod("2026-06-30", "P6M", "bis")).toEqual({ from: "2026-01-01", to: "2026-06-30" });
+    // Über den Jahreswechsel und mit einem Termin mitten im Monat: ganze Monate bis einschließlich Rechnungsmonat
+    expect(invoiceServicePeriod("2027-02-15", "P3M", "bis")).toEqual({ from: "2026-12-01", to: "2027-02-28" });
+    expect(invoiceServicePeriod("2027-01-31", "P2M", "bis")).toEqual({ from: "2026-12-01", to: "2027-01-31" });
+    expect(servicePeriodFor("2028-02-29", 1, "bis")).toEqual({ from: "2028-02-01", to: "2028-02-29" });
+  });
+
+  it("bei Wochen die Tage bis einschließlich Rechnungsdatum", () => {
+    expect(invoiceServicePeriod("2027-01-03", "P1W", "bis")).toEqual({ from: "2026-12-28", to: "2027-01-03" });
+    expect(invoiceServicePeriod("2026-12-06", "P2W", "bis")).toEqual({ from: "2026-11-23", to: "2026-12-06" });
+    expect(invoiceServicePeriod("2026-12-13", "P4W", "bis")).toEqual({ from: "2026-11-16", to: "2026-12-13" });
+  });
+
+  it("Platzhalter nennen den abgelaufenen Zeitraum", () => {
+    const quartal = invoiceServicePeriod("2026-12-31", "P3M", "bis")!;
+    expect(fillPlaceholders("Wartung {quartal} {jahr}: {zeitraum}", quartal)).toBe("Wartung Q4 2026: Oktober – Dezember 2026");
+  });
+
+  it("steht in der Auswahl nach dem vergangenen Zeitraum, mit eigener Bezeichnung für Wochen", () => {
+    expect(Object.keys(servicePeriodModes("P3M"))).toEqual(["laufend", "vorher", "bis", "keiner"]);
+    expect(servicePeriodModes("P3M").bis).toBe("Bis zum Rechnungsmonat (die Monate bis einschließlich Rechnungsmonat)");
+    expect(servicePeriodModes("P2W").bis).toBe("Bis zum Rechnungsdatum (die Tage bis einschließlich Rechnungsdatum)");
+    expect(Object.keys(servicePeriodModes("P2W"))).toEqual(["laufend", "vorher", "bis", "keiner"]);
+  });
+});
