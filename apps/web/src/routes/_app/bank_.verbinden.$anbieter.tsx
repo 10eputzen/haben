@@ -1,11 +1,12 @@
 import { PAYMENT_PROVIDERS } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { z } from "zod";
 import type { ImportMessage } from "../../components/BankImportMeldungen.tsx";
 import { type Config, type Einstellungen, type PspAnbieter, type PspDaten, standardConfig } from "../../components/ZahlungsdienstleisterFormular.tsx";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { bereichAnker, istStore, type PspWeg, wegeVon } from "../../lib/psp-wege.ts";
-import { getPspSettings } from "../../server/functions/zahlungsdienstleister.ts";
+import { getPspSettings, getPspOAuthFn } from "../../server/functions/zahlungsdienstleister.ts";
 import bankStyles from "../../styles/bank.css?url";
 import { AbrufSchritt, EinstellungenSchritt, type Pruefung, Schrittleiste, useSpeichern, ZugangSchritt } from "./-bank-einrichtung.tsx";
 import { DateiSchritt, ErgebnisSchritt, KontoSchritt, type KontoWahl, WegSchritt } from "./-bank-einrichtung-datei.tsx";
@@ -19,7 +20,14 @@ import { DateiSchritt, ErgebnisSchritt, KontoSchritt, type KontoWahl, WegSchritt
  */
 
 export const Route = createFileRoute("/_app/bank_/verbinden/$anbieter")({
-  loader: () => getPspSettings(),
+  validateSearch: z.object({
+    ticket: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
+  }),
+  loaderDeps: ({ search }) => ({ ticket: search.ticket }),
+  loader: async ({ deps }) => ({ ...(await getPspSettings()), oauth: deps.ticket ? await getPspOAuthFn({ data: { ticket: deps.ticket } }) : null }),
   head: () => ({ meta: [{ title: "Zahlungsdienstleister verbinden · Haben" }], links: [{ rel: "stylesheet", href: bankStyles }] }),
   component: EinrichtungPage,
 });
@@ -122,11 +130,14 @@ type Lauf = { schritt: number; vorher: number; von: number; setSchritt: (n: numb
 
 /** Weg über die API: Zugang, Name und Zeitraum, erster Abruf, wie der Adapter sie nennt */
 function ApiWeg({ anbieter, daten, lauf }: { anbieter: PspAnbieter; daten: PspDaten; lauf: Lauf }) {
-  const [config, setConfig] = useState<Config>(standardConfig(anbieter));
+  const oauth = Route.useLoaderData().oauth;
+  const fertig = oauth?.provider === anbieter.provider ? oauth : null;
+  const [config, setConfig] = useState<Config>(fertig?.config ?? standardConfig(anbieter));
   const [eingabe, setEingabe] = useState<Record<string, string>>({});
   const [pruefung, setPruefung] = useState<Pruefung | null>(null);
   const [gespeichert, setGespeichert] = useState<{ id: string; werte: Einstellungen } | null>(null);
-  const speichern = useSpeichern(anbieter, eingabe, config);
+  const speichern = useSpeichern(anbieter, eingabe, config, fertig?.verbindungId);
+  const bisher = daten.verbindungen.find((v) => v.id === fertig?.verbindungId && v.accountId === pruefung?.accountId);
   const { schritt, vorher, von, setSchritt } = lauf;
   const art = anbieter.schritte[schritt];
   return (
@@ -144,6 +155,7 @@ function ApiWeg({ anbieter, daten, lauf }: { anbieter: PspAnbieter; daten: PspDa
             setEingabe(e);
           }}
           onWeiter={() => setSchritt(schritt + 1)}
+          oauthTicket={fertig?.ticket}
         />
       )}
       {art === "einstellungen" && pruefung && (
@@ -154,6 +166,7 @@ function ApiWeg({ anbieter, daten, lauf }: { anbieter: PspAnbieter; daten: PspDa
           vorher={vorher}
           pruefung={pruefung}
           speichern={speichern}
+          bisher={bisher ? { name: bisher.name, bankAccountId: bisher.bankAccountId ?? "", fetchFrom: bisher.fetchFrom, rhythmus: bisher.rhythmus } : undefined}
           onZurueck={() => setSchritt(schritt - 1)}
           onGespeichert={(id, werte) => {
             setGespeichert({ id, werte });

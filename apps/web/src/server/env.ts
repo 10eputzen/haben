@@ -139,6 +139,9 @@ const envSchema = z
     ETSY_AUTH_URL: z.string().url().optional(),
     /** Transaction Search von PayPal: nur im E2E-Durchlauf „paypal-abruf“ auf die nachgebaute API gesetzt, für Live und Sandbox */
     PAYPAL_API_URL: z.string().url().optional(),
+    EBAY_API_URL: z.string().url().optional(),
+    EBAY_TOKEN_URL: z.string().url().optional(),
+    EBAY_AUTH_URL: z.string().url().optional(),
     /** Stripe-API: nur im E2E-Durchlauf „stripe-abruf“ auf die nachgebaute API gesetzt, sonst gilt https://api.stripe.com */
     STRIPE_API_URL: z.string().url().optional(),
     /** Selling Partner API von Amazon (#1947): nur im E2E-Durchlauf „amazon-abruf“ auf die nachgebaute API gesetzt, sonst https://sellingpartnerapi-eu.amazon.com */

@@ -17,7 +17,7 @@ Wie Umsätze nach Haben kommen, steht für Menschen in `docs/bank.md` und `docs/
 | Anbieter liefert fertige Abrechnungen statt Bewegungen (App-Stores, Amazon #1947) | eigenes Modul nach Vorbild `modules/stores/`: ein Zugang, das Konto aus dem Bericht (etwa Marktplatz), Speichern über den Parser der Datei mit `storeStatement`; kein Adapter, `psp_connections` gilt nur für Bewegungen | – |
 | Bank mit PSD2 oder FinTS | nichts Neues: Enable Banking und FinTS decken sie ab (`docs/bank.md`, „Automatischer Abruf“). Nur eine Eigenheit der Bank kommt in `packages/import/src/enablebanking/` bzw. `modules/bank/fints*.ts`. | – |
 | Dienst eines Dritten, der selbst abholt und liefert | REST-Import nach dem Importvertrag (`docs/api.md`, „Bankimporte“): keine Änderung an Haben | – |
-| Anmeldung mit OAuth (Weiterleitung zum Anbieter, wie Etsy) | Der Vertrag `PspAdapter` kennt nur Zugänge, die der Nutzer einträgt. Erst mit dem Maintainer klären, ob der Vertrag wächst oder ein eigenes Modul wie `etsy/` entsteht. | – |
+| Zahlungsdienstleister mit OAuth-Weiterleitung (wie eBay) | Adapter in `modules/zahlungsdienstleister/` mit `oauth` und `zugangErneuern`; der gemeinsame Ablauf speichert Anmeldung und erneuerte Zugänge verschlüsselt. Etsy hat weiterhin ein eigenes Modul. | [references/zahlungsdienstleister-api.md](references/zahlungsdienstleister-api.md) |
 
 Gibt es API und Datei (wie bei Stripe), sind das getrennte Pull Requests, die Datei zuerst: Der Abruf liest über ihren Parser. Passt keiner der Wege, erst ein Issue (Skill `issue-schreiben`).
 

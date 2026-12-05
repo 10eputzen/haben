@@ -5574,6 +5574,17 @@ export const etsyConnections = pgTable(
  * über die API ermittelt und Kennung der Quellenbindung. Eigenheiten des Anbieters (PayPal: Sandbox, Zeitzone) stehen in
  * `config`, geprüft vom Adapter. Wird eine Verbindung entfernt, verschwindet die Zeile mit dem Abrufstand.
  */
+/** Kurzlebige OAuth-Anmeldung, an den Inhaber gebunden. Zugang und Token liegen ausschließlich im Chiffrat. */
+export const pspOAuth = pgTable("psp_oauth", {
+  id: text("id").primaryKey(),
+  actor: text("actor").notNull(),
+  provider: text("provider").notNull(),
+  phase: text("phase").notNull(),
+  ciphertext: bytea("ciphertext").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const pspConnections = pgTable(
   "psp_connections",
   {

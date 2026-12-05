@@ -2920,6 +2920,20 @@
       "when": 1796377545691,
       "tag": "0416_fremdrechnung_api",
       "breakpoints": true
+    },
+    {
+      "idx": 417,
+      "version": "7",
+      "when": 1796419807210,
+      "tag": "0417_psp_oauth",
+      "breakpoints": true
+    },
+    {
+      "idx": 418,
+      "version": "7",
+      "when": 1796419836794,
+      "tag": "0418_psp_oauth_trigger",
+      "breakpoints": true
     }
   ]
 }

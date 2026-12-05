@@ -360,7 +360,7 @@ test("Verbindung entfernen löscht den Schlüssel, die Umsätze bleiben", async 
   await gehe(page, "/einstellungen?bereich=bank");
   const hinweis = page.getByRole("region", { name: "Zahlungsdienstleister und Stores", exact: true });
   await expect(hinweis).toContainText(
-    "Stripe und PayPal, Etsy Payments und die Berichte von Google Play und App Store verbindest du unter Geld › Verbindungen.",
+    "Stripe, PayPal und eBay, Etsy Payments und die Berichte von Google Play und App Store verbindest du unter Geld › Verbindungen.",
   );
   await expect(hinweis.getByRole("button")).toHaveCount(0);
 });

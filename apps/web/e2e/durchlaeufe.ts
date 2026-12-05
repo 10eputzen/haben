@@ -74,6 +74,7 @@ export const DURCHLAEUFE = {
   "vivid-abruf": 56,
   // 57 gehört der nachgebauten Vivid-API.
   gesellschafterbeschluss: 58,
+  "ebay-abruf": 59,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -121,7 +122,18 @@ export const TEILE = {
   rechnungen: ["rechnungen", "rechnungen-kontakte", "rechnungen-artikel", "rechnungen-kasse", "rechnungen-angebote"],
   ablauf: ["ablauf", "abzug", "mit-daten", "fremdrechnung-kleinunternehmer", "fints-abruf", "etsy-abruf"],
   "ablauf-2": ["ablauf", "abzug", "mit-daten-2", "zahlung-gebuehr", "bank-dubletten", "bank-bestaetigen"],
-  "ablauf-3": ["ablauf", "abzug", "mit-daten-3", "handy-webkit", "paypal-abruf", "stripe-abruf", "ki-warteschlange", "amazon-abruf", "vivid-abruf"],
+  "ablauf-3": [
+    "ablauf",
+    "abzug",
+    "mit-daten-3",
+    "handy-webkit",
+    "paypal-abruf",
+    "stripe-abruf",
+    "ki-warteschlange",
+    "amazon-abruf",
+    "vivid-abruf",
+    "ebay-abruf",
+  ],
   gmbh: [
     "gmbh",
     "rueckfragen",
@@ -235,3 +247,6 @@ export const BETREIBER = {
 /** HABEN_FIRMEN für einen Server unter `eigene`: er selbst als „Studio Nord“ und die anderen */
 export const habenFirmen = (eigene: string, andere = ANDERE_FIRMEN) =>
   [{ name: "Studio Nord", url: eigene }, ...andere].map((firma) => `${firma.name}|${firma.url}`).join(";");
+
+/** Nachgebaute eBay-API, neben dem eigenen Browserdurchlauf. */
+export const EBAY_PORT = PORT + 60;

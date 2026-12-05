@@ -16,6 +16,7 @@ import {
   habenFirmen,
   LAYOUT_PAKETE_PORT,
   PAYPAL_PORT,
+  EBAY_PORT,
   MIT_DATEN,
   type Projekt,
   portFuer,
@@ -104,6 +105,13 @@ function webServer(durchlauf?: Durchlauf) {
       // PayPal (#1512) nur im Durchlauf „paypal-abruf“ gegen die nachgebaute API; sonst die echten Hosts, die ohne
       // gespeicherten Zugang nie gefragt werden
       ...(durchlauf === "paypal-abruf" ? { PAYPAL_API_URL: `http://127.0.0.1:${PAYPAL_PORT}` } : {}),
+      ...(durchlauf === "ebay-abruf"
+        ? {
+            EBAY_API_URL: `http://127.0.0.1:${EBAY_PORT}`,
+            EBAY_TOKEN_URL: `http://127.0.0.1:${EBAY_PORT}/token`,
+            EBAY_AUTH_URL: `http://127.0.0.1:${EBAY_PORT}/authorize`,
+          }
+        : {}),
       // Stripe (#1280) nur im Durchlauf „stripe-abruf“ gegen die nachgebaute API; sonst die echte, die ohne gespeicherten
       // Schlüssel nie gefragt wird
       ...(durchlauf === "stripe-abruf" ? { STRIPE_API_URL: `http://127.0.0.1:${STRIPE_PORT}` } : {}),

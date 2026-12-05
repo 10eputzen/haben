@@ -6,6 +6,7 @@ import { useAction } from "../lib/use-action.ts";
 import { datumFehler, useSubmitCheck } from "../lib/use-submit-check.ts";
 import { Field } from "./Field.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
+import { ZahlungsdienstleisterOAuth } from "./ZahlungsdienstleisterOAuth.tsx";
 import { type getPspSettings, savePspConnectionFn } from "../server/functions/zahlungsdienstleister.ts";
 
 export type PspDaten = Awaited<ReturnType<typeof getPspSettings>>;
@@ -178,6 +179,7 @@ export function VerbindungFormular({
         fehler={pruefung.error}
       />
       {anbieter && <ZugangFelder anbieter={anbieter} gespeichert config={config} setConfig={setConfig} fehler={zugangFehler.fehler} />}
+      {anbieter?.oauth && <ZahlungsdienstleisterOAuth anbieter={anbieter} config={config} form={zugangFehler.form} verbindungId={verbindung.id} nebenaktion />}
       {/* Vor der Knopfzeile: Sie bleibt als letztes Element im Dialog unten stehen */}
       <NoticeBanner notice={notice} />
       <div className="actions">

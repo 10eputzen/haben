@@ -3,6 +3,7 @@ import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { redact } from "@tanstack/redact/vite";
 
@@ -15,11 +16,11 @@ const VERSION = (JSON.parse(readFileSync(new URL("../../package.json", import.me
  * eines CDN zu nehmen. Je Datei eine Regel, damit sie sich nicht mit `/assets/**` (immutable, von Nitro) oder den
  * Seiten überschneidet; die bekommen ihren Cache-Control in src/start.ts.
  */
-const PUBLIC_DIR = new URL("public/", import.meta.url).pathname;
+const PUBLIC_DIR = fileURLToPath(new URL("public/", import.meta.url));
 const publicRouteRules = Object.fromEntries(
   readdirSync(PUBLIC_DIR, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => [`/${relative(PUBLIC_DIR, join(entry.parentPath, entry.name))}`, { headers: { "cache-control": "no-cache" } }]),
+    .map((entry) => [`/${relative(PUBLIC_DIR, join(entry.parentPath, entry.name)).replaceAll("\\", "/")}`, { headers: { "cache-control": "no-cache" } }]),
 );
 
 const NATIVE = ["@myriaddreamin/typst-ts-node-compiler"];

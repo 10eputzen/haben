@@ -11,6 +11,7 @@ import { type PspAdapter, STANDARD_SCHRITTE } from "./adapter.ts";
 import { ANBIETER, adapterFuer } from "./anbieter.ts";
 import { configHinweise, gleicheConfig } from "./config-hinweise.ts";
 import { RHYTHMEN, type Rhythmus } from "./regeln.ts";
+import { oauthEingabe, oauthStand } from "./oauth.ts";
 
 /*
  * Verbindungen zu Zahlungsdienstleistern speichern, prüfen, lesen und entfernen (#1729; eingerichtet auf der Bankseite, #1951). Eine Zeile in
@@ -209,7 +210,8 @@ export async function speichereVerbindung(actor: string, input: z.input<typeof v
   if (existing && existing.row.provider !== adapter.provider) throw new ZahlungsdienstleisterError("Der Anbieter einer Verbindung lässt sich nicht ändern.");
   const id = existing?.row.id ?? null;
   const gewaehlt = data.bankAccountId ? await gewaehltesKonto(data.bankAccountId, adapter.provider, id) : null;
-  const neuerZugang = adapter.zugangAusEingabe(data.eingabe, config, existing ? { zugang: existing.zugang, config: existing.config } : null);
+  const eingabe = await oauthEingabe(actor, data.provider, data.eingabe, config);
+  const neuerZugang = adapter.zugangAusEingabe(eingabe, config, existing ? { zugang: existing.zugang, config: existing.config } : null);
   const zugang = neuerZugang ?? existing!.zugang;
   const pruefung = neuerZugang ? await adapter.pruefen(neuerZugang, config) : null;
   // Geänderte Einstellungen ohne neuen Zugang: Hinweise mit dem gespeicherten
@@ -271,15 +273,16 @@ export async function speichereVerbindung(actor: string, input: z.input<typeof v
  * Kontokennung, ob dieses Konto beim Anbieter schon als Verbindung besteht, und das Konto in Haben, das „Automatisch“
  * nähme. Hält die Quellenbindung (#306) das Konto beim Anbieter schon an einem Konto in Haben, ist es dieses (gebunden).
  */
-export async function zugangPruefen(provider: string, eingabe: Record<string, string>, rohConfig: unknown) {
+export async function zugangPruefen(provider: string, eingabe: Record<string, string>, rohConfig: unknown, actor = "") {
   const adapter = adapterOderFehler(provider);
   const config = configLesen(adapter, rohConfig);
-  const zugang = adapter.zugangAusEingabe(eingabe, config, null);
+  const zugang = adapter.zugangAusEingabe(await oauthEingabe(actor, provider, eingabe, config), config, null);
   const pruefung = await adapter.pruefen(zugang, config);
-  const verbunden = await verbindungZumKonto(adapter, pruefung.accountId, null);
+  const verbindungId = eingabe._oauthTicket ? ((await oauthStand(actor, eingabe._oauthTicket)).verbindungId ?? null) : null;
+  const verbunden = await verbindungZumKonto(adapter, pruefung.accountId, verbindungId);
   // Schon verbunden: Speichern lehnte ab, ein Konto in Haben gibt es dann nicht zu wählen
-  const gebunden = verbunden ? null : await gebundenesKonto(adapter, pruefung.accountId, null);
-  const frei = verbunden || gebunden ? null : await freiesKonto(db, adapter.provider, null, pruefung.accountId);
+  const gebunden = verbunden ? null : await gebundenesKonto(adapter, pruefung.accountId, verbindungId);
+  const frei = verbunden || gebunden ? null : await freiesKonto(db, adapter.provider, verbindungId, pruefung.accountId);
   return {
     accountId: pruefung.accountId,
     keyHint: pruefung.keyHint,
@@ -327,6 +330,7 @@ const anbieterFuerOberflaeche = (a: PspAdapter) => ({
   zugangName: a.zugangName,
   felder: a.felder,
   schritte: a.schritte ?? STANDARD_SCHRITTE,
+  oauth: Boolean(a.oauth),
 });
 
 /** Hinweis des Adapters zur gespeicherten config; eine ungültige zeigt keinen */

@@ -194,6 +194,10 @@ Danach bietet **Konto verbinden › Bank hinzufügen** unter **Bank** den Weg **
 
 Was an Enable Banking geht: beim Verbinden die gewählte Bank und die Rückleitungsadresse, danach nur Abrufe von Umsätzen und Kontoständen der freigegebenen Konten. Die Anmeldung bei der Bank geschieht auf deren Seite; Haben sieht weder Zugangsdaten noch TAN. Zahlungen auslösen kann Haben nicht.
 
+## eBay-Abruf
+
+Der Server muss für Finances, Identity und Key Management `apiz.ebay.com` sowie für OAuth `api.ebay.com` auf Port 443 erreichen. In der Sandbox gelten `apiz.sandbox.ebay.com` und `api.sandbox.ebay.com`. Die Freigabe erfolgt im Browser über `auth.ebay.com` beziehungsweise `auth.sandbox.ebay.com`. Zugangsdaten trägst du in Haben ein. Die OAuth-Rückleitung verlangt eine angemeldete Inhaber-Sitzung. [Einrichtung](bank-zahlungsdienstleister.md#ebay-umsätze-über-die-api)
+
 ## PayPal-Abruf
 
 Der Abruf der PayPal-Umsätze braucht auf dem Server nichts Eigenes: keine Umgebungsvariable und kein Secret für PayPal. Die Zugangsdaten verschlüsselt Haben wie alle anderen mit dem vorhandenen Schlüssel der Installation; wechselst du ihn, musst du sie neu eintragen. Client-ID und Secret der PayPal-App trägst du in Haben ein (Bank › Konto verbinden › Zahlungsdienstleister hinzufügen, siehe [PayPal-Umsätze über die API](bank-zahlungsdienstleister.md#paypal-umsätze-über-die-api)); sie liegen verschlüsselt in der Datenbank. Der Server muss `api-m.paypal.com` (Sandbox: `api-m.sandbox.paypal.com`) auf Port 443 erreichen.
