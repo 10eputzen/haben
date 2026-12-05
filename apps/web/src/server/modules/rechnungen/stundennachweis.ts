@@ -16,9 +16,9 @@ import { attachStoredToInvoice, listInvoiceAttachments, storeAttachmentFile } fr
 
 /**
  * Abrechenbare Einträge einer Rechnung, nach Arbeitstag. lock beim Festschreiben: Bis dahin ändert niemand einen
- * Eintrag, danach sperrt sie haben_reject_billed_service_entry.
+ * Eintrag, danach sperrt sie haben_reject_billed_service_entry. Auch für den Nachweis zum Entwurf (draft-pdf.ts).
  */
-async function timesheetEntries(q: Db | Tx, invoiceId: string, lock = false): Promise<TimesheetEntry[]> {
+export async function timesheetEntries(q: Db | Tx, invoiceId: string, lock = false): Promise<TimesheetEntry[]> {
   const query = q
     .select({
       workedOn: schema.serviceEntries.workedOn,

@@ -161,7 +161,13 @@ function keptDeductions(data: Detail, invoice: Detail["invoice"]): InvoiceEditor
       );
 }
 
-/** Nachweis der Leistungen, aus denen die Rechnung entstanden ist (#417) */
+/** Nachweis der Leistungen, aus denen die Rechnung entstanden ist (#417); im Entwurf mit dem Stundennachweis zum Ansehen (#2397) */
 function Leistungsnachweis({ data }: { data: Detail }) {
-  return <InvoiceServiceEntries entries={data.serviceEntries} />;
+  const { invoice } = data;
+  return (
+    <InvoiceServiceEntries
+      entries={data.serviceEntries}
+      timesheetHref={invoice.status === "draft" ? `/api/entwurf/stundennachweis/${invoice.id}` : undefined}
+    />
+  );
 }
