@@ -36,6 +36,9 @@ describe("Weitere Angaben im Rechnungs- und Angebotseditor: Überschrift", () =>
   it("nennt bei Fremdwährung den Kurs, sofern gesetzt", () => {
     expect(weitereAngabenKurz({ ...rechnung, currency: "usd", exchangeRate: " 1,0812 " })).toBe("Deutsch · USD (Kurs 1,0812) · ZUGFeRD");
     expect(weitereAngabenKurz({ ...rechnung, currency: "USD" })).toBe("Deutsch · USD · ZUGFeRD");
+    // Ein Kurs, den der Editor nicht liest, steht nicht in der Überschrift: Am Feld steht der Fehler
+    expect(weitereAngabenKurz({ ...rechnung, currency: "USD", exchangeRate: "abc" })).toBe("Deutsch · USD · ZUGFeRD");
+    expect(weitereAngabenKurz({ ...rechnung, currency: "USD", exchangeRate: "0" })).toBe("Deutsch · USD · ZUGFeRD");
     // Bei Euro gibt es keinen Kurs, auch wenn im Feld noch einer stünde
     expect(weitereAngabenKurz({ ...rechnung, exchangeRate: "1,08" })).toBe("Deutsch · EUR · ZUGFeRD");
   });
