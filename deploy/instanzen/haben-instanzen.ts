@@ -45,6 +45,7 @@ Braucht Bun, diesen Checkout und docker mit Compose 2.23 oder neuer.
 
 Optionen für neu (--oidc-… ohne --sso auch für das erste portal):
   --hersteller-id ID         ELSTER_HERSTELLER_ID setzen (sonst bleibt sie leer)
+  --fints-produkt-id NR      FINTS_PRODUKT_ID setzen, die Registrierungsnummer für FinTS (sonst bleibt sie leer)
   --firmenname NAME          Eintrag dieser Instanz in der Liste von firmen (HABEN_FIRMENNAME, Vorgabe: <name>)
   --betreiber-name NAME      HABEN_BETREIBER_NAME: „Betrieben von NAME“ in Navigation und Anmeldeseite
   --betreiber-support-url URL
@@ -71,6 +72,7 @@ const OPTIONEN = {
   basis: { type: "string" },
   help: { type: "boolean", short: "h" },
   "hersteller-id": { type: "string" },
+  "fints-produkt-id": { type: "string" },
   firmenname: { type: "string" },
   "betreiber-name": { type: "string" },
   "betreiber-support-url": { type: "string" },
@@ -168,6 +170,7 @@ function neuAngaben(werte: Werte, positionen: string[], a: Abhaengigkeiten): Neu
     name,
     domain,
     herstellerId: werte["hersteller-id"],
+    fintsProduktId: werte["fints-produkt-id"],
     firmenname: werte.firmenname,
     ericHome: werte["eric-home"],
     betreiber: betreiberAus(werte),

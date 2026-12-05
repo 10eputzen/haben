@@ -237,6 +237,8 @@ FinTS-Zugang gibt es nur für Software, die bei der Deutschen Kreditwirtschaft (
     systemctl --user restart haben-app
     ```
 
+    Mit dem [Werkzeug für mehrere Instanzen](installation.md#mehrere-instanzen) setzt `neu --fints-produkt-id <Registrierungsnummer>` sie gleich beim Anlegen.
+
 3. Unter **Einstellungen › Bank** steht dann bei **Kontoabruf über FinTS** „Eingerichtet“ (die Nummer zeigt Haben nicht), unter **Bank** bietet **Konto verbinden › Bank hinzufügen** den Weg **FinTS (PIN/TAN)** an. Ablauf, TAN und Fehler stehen in [Abruf über FinTS](bank-fints.md).
 
 > [!NOTE]

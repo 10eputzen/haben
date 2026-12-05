@@ -15,6 +15,8 @@ export interface NeuAngaben {
   name: string;
   domain: string;
   herstellerId?: string;
+  /** FINTS_PRODUKT_ID (#2555): Registrierungsnummer der Deutschen Kreditwirtschaft */
+  fintsProduktId?: string;
   /** Eintrag in der Liste von firmen (HABEN_FIRMENNAME); ohne gilt der Name */
   firmenname?: string;
   ericHome?: string;
@@ -54,6 +56,9 @@ export function pruefeAngaben(a: NeuAngaben): void {
   pruefeDomain(a.domain);
   // Wie ELSTER_HERSTELLER_ID in apps/web/src/server/env.ts: die App startet sonst nicht
   if (a.herstellerId !== undefined && !/^\d{5}$/.test(a.herstellerId)) abbrechen("Die Hersteller-ID besteht aus fünf Ziffern.");
+  // Wie FINTS_PRODUKT_ID in apps/web/src/server/env.ts
+  if (a.fintsProduktId !== undefined && !/^[0-9A-Za-z]{1,25}$/.test(a.fintsProduktId))
+    abbrechen("--fints-produkt-id: die Registrierungsnummer der Deutschen Kreditwirtschaft, bis 25 Buchstaben und Ziffern.");
   if (a.firmenname !== undefined) pruefeFirmenname(a.firmenname, "--firmenname");
   if (a.ericHome !== undefined && !/^\/[A-Za-z0-9._/-]+$/.test(a.ericHome)) abbrechen("--eric-home braucht einen absoluten Pfad ohne Leerzeichen.");
   if (a.betreiber) pruefeBetreiber(a.betreiber);

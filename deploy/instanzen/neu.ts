@@ -39,6 +39,7 @@ export function envFuer(vorlage: string, a: NeuAngaben): string {
     ["BACKUP_HOST", projekt],
   ];
   if (a.herstellerId !== undefined) werte.push(["ELSTER_HERSTELLER_ID", a.herstellerId]);
+  if (a.fintsProduktId !== undefined) werte.push(["FINTS_PRODUKT_ID", a.fintsProduktId]);
   if (a.firmenname !== undefined) werte.push(["HABEN_FIRMENNAME", a.firmenname, true]);
   if (a.ericHome !== undefined) werte.push(["ERIC_HOME", a.ericHome]);
   const b = a.betreiber;
