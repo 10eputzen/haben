@@ -54,6 +54,7 @@ test("Angebot festschreiben, annehmen und abrechnen", async () => {
   await page.getByLabel("Menge Position 1").fill("16");
   await page.getByLabel(/Einzelpreis Position 1/).fill("110");
   // Bestellnummer des Kunden (BT-13) als eigenes Feld; geht in die Rechnung aus dem Angebot über (#389)
+  await editorAbschnittOeffnen(page, "Weitere Angaben");
   await page.getByLabel("Bestellnummer (optional)").fill("4500012345");
   // Abweichende Lieferanschrift (#913): steht in der Vorschau und geht in die Rechnung aus dem Angebot über
   await page.getByLabel("Nur für diesen Beleg", { exact: true }).check();
@@ -131,6 +132,7 @@ test("Angebot mit Rabatt, Wahlpositionen und Zahlungsplan: Abschlag per Klick au
   await optionalePositionHinzufuegen();
   await page.getByLabel("Beschreibung Position 2", { exact: true }).fill("Schulung");
   await page.getByLabel("Einzelpreis Position 2 in Euro", { exact: true }).fill("1000");
+  await editorAbschnittOeffnen(page, "Gesamtrabatt");
   await page.getByLabel("Gesamtrabatt (optional)").fill("500");
   const vorschau = page.getByLabel("Vorschau des Angebots");
   // 10.000 € − 10 % = 9.000 €, Gesamtrabatt 500 € → 8.500 € netto, 10.115 € brutto; Alternative und Schulung zählen nicht
@@ -141,7 +143,7 @@ test("Angebot mit Rabatt, Wahlpositionen und Zahlungsplan: Abschlag per Klick au
   await expect(vorschau).toContainText("abzüglich 10 % Rabatt (1.000,00 €)");
   await expect(vorschau).toContainText("10.115,00 €");
 
-  const plan = page.getByRole("region", { name: "Zahlungsplan" });
+  const plan = await editorAbschnittOeffnen(page, "Zahlungsplan");
   await plan.getByLabel("Vorlage übernehmen").selectOption("30/40/30");
   await expect(plan.getByText("2.550,00 € netto · 3.034,50 € brutto").first()).toBeVisible();
   await expect(plan.getByText("3.400,00 € netto · 4.046,00 € brutto")).toBeVisible();
@@ -189,6 +191,7 @@ test("Rechnung mit Positions- und Gesamtrabatt in der Vorschau", async () => {
   await page.getByLabel("Menge Position 1").fill("10");
   await page.getByLabel("Einzelpreis Position 1 in Euro", { exact: true }).fill("100");
   await page.getByLabel("Rabatt Position 1, Prozent oder Betrag").fill("50");
+  await editorAbschnittOeffnen(page, "Gesamtrabatt");
   await page.getByLabel("Gesamtrabatt (optional)").fill("10 %");
   const vorschau = page.getByLabel("Vorschau der Rechnung");
   // 1.000 € − 50 € = 950 €, abzüglich 10 % = 855 € netto, 1.017,45 € brutto
@@ -546,7 +549,7 @@ test("Anhänge an der Rechnung: PDF hochladen, entfernen, festschreiben und beim
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
 
-  const anhaenge = page.getByRole("region", { name: "Anhänge" });
+  const anhaenge = await editorAbschnittOeffnen(page, "Anhänge");
   const auswahl = page.getByLabel("PDF-Anhänge auswählen");
   await auswahl.setInputFiles([
     { name: "stundenzettel.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Stundenzettel") },
@@ -614,7 +617,7 @@ test("Anhänge am Angebot: PDF im Entwurf hochladen, festschreiben, beim Versand
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
 
-  const anhaenge = page.getByRole("region", { name: "Anhänge" });
+  const anhaenge = await editorAbschnittOeffnen(page, "Anhänge");
   const auswahl = page.getByLabel("PDF-Anhänge auswählen");
   await auswahl.setInputFiles([
     { name: "AGB.pdf", mimeType: "application/pdf", buffer: attachmentPdf("AGB") },
@@ -657,7 +660,7 @@ test("Anhänge am Angebot: PDF im Entwurf hochladen, festschreiben, beim Versand
   await page.getByRole("button", { name: "Kopieren" }).click();
   await page.waitForURL((url) => /angebote\/[0-9a-f-]{36}$/.test(url.pathname) && url.href !== original);
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("region", { name: "Anhänge" }).getByRole("button", { name: "AGB.pdf entfernen" })).toBeVisible();
+  await expect((await editorAbschnittOeffnen(page, "Anhänge")).getByRole("button", { name: "AGB.pdf entfernen" })).toBeVisible();
 });
 
 test("Standardanhänge: AGB in den Einstellungen, jedes neue Angebot hat sie, im Entwurf abwählbar (#415)", async () => {
@@ -678,7 +681,7 @@ test("Standardanhänge: AGB in den Einstellungen, jedes neue Angebot hat sie, im
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
-  const anhaenge = page.getByRole("region", { name: "Anhänge" });
+  const anhaenge = await editorAbschnittOeffnen(page, "Anhänge");
   await expect(anhaenge.getByRole("link", { name: "AGB.pdf", exact: true })).toBeVisible();
   // Für dieses Angebot ohne Widerrufsbelehrung; die Einstellung bleibt
   await anhaenge.getByRole("button", { name: "Widerrufsbelehrung.pdf entfernen" }).click();
@@ -1280,6 +1283,7 @@ test("Kopieren mit Fehler im Entwurf: der Fokus steht auf dem Feld mit Fehler, n
   await page.getByLabel(/Einzelpreis Position 1/).fill("100,00");
   await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
   await expect(page.getByRole("button", { name: "Entwurf löschen", exact: true })).toBeVisible();
+  await editorAbschnittOeffnen(page, "Gesamtrabatt");
   const rabatt = page.getByLabel("Gesamtrabatt (optional)");
   await rabatt.fill("2000");
   // Kopieren prüft vorher die Angaben; während die Aktion läuft, sind die Felder gesperrt und nehmen keinen Fokus an
@@ -1503,6 +1507,7 @@ test("Stornierte Rechnung als Ersatz erneut ausstellen, Leistungszeitraum und Be
   await go("/rechnungen/neu");
   await kundeWaehlen(page, "Nordwerk Software GmbH · Hamburg");
   await page.getByLabel("Rechnungsdatum").fill(currentDay());
+  await editorAbschnittOeffnen(page, "Weitere Angaben");
   await page.getByLabel("Leistung von").fill(day(-24));
   await page.getByLabel("Leistung bis").fill(day(-23));
   await page.getByLabel("Beschreibung Position 1").fill("Beratung zur Website");

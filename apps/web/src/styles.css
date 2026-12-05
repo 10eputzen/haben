@@ -891,10 +891,12 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .form-section-zu > details[open] > summary::before { transform: rotate(90deg); }
 .form-section-zu > details > summary > :is(h2, h3) { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
 .form-section-kurz { font-size: 13px; color: var(--ink); }
-/* Einklappabschnitt unmittelbar auf der Seite (Voranmeldung, #1253): bündig mit den Karten, ohne Einzug des Formulars */
+/* Einklappabschnitt unmittelbar auf der Seite (Voranmeldung, #1253) oder in einer Karte (Weitere Angaben, Gesamtrabatt im Editor, #2457): bündig mit den Karten, ohne Einzug des Formulars */
 .main > .form-section-zu > details > summary, .main > .form-section-zu .form-section-inhalt,
-.stack > .form-section-zu > details > summary, .stack > .form-section-zu .form-section-inhalt { padding-left: 0; padding-right: 0; }
-.stack > .form-section-zu { border-top: 0; }
+.stack > .form-section-zu > details > summary, .stack > .form-section-zu .form-section-inhalt,
+.card:not(.form-card) > .form-section-zu > details > summary, .card:not(.form-card) > .form-section-zu .form-section-inhalt { padding-left: 0; padding-right: 0; }
+.stack > .form-section-zu, .card:not(.form-card) > .form-section-zu { border-top: 0; }
+.card:not(.form-card) > .form-section-zu .form-section-inhalt { padding-bottom: 4px; }
 /* In der schmalen Spalte steht die Auskunft unter der Überschrift, bündig mit ihr (12px Pfeil plus 12px Abstand) */
 .stack > .form-section-zu > details > summary > .form-section-kurz { flex-basis: 100%; padding-left: 24px; }
 /* Senden über ERiC, solange es nicht eingerichtet ist (ElsterSubmit, #2114): eine Zeile statt der Sendekarte, der Satz
