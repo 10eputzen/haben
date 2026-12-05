@@ -130,8 +130,10 @@ describe("Fehlerfeld → Abschnitt", () => {
     expect(abschnitteFuerFelder([])).toEqual([]);
   });
 
-  it("zählt den Rabatt einer Position nicht zum Gesamtrabatt: der Pfad des Servers nennt `lines` und `discount`", () => {
-    expect(abschnitteFuerFelder(["lines", "discount"])).toEqual([]);
+  it("öffnet den Gesamtrabatt bei jedem `discount`, auch neben einer Positionsmeldung: lieber zu viel öffnen als einen Fehler verbergen", () => {
+    // Der Server nennt die Pfadteile flach: `lines.0.discount` ergibt lines, 0, discount, genau wie ein Gesamtrabatt neben einer Position
+    expect(abschnitteFuerFelder(["lines", "0", "discount"])).toEqual([{ abschnitt: "rabatt", feld: "discount" }]);
+    expect(abschnitteFuerFelder(["lines", "discount"])).toEqual([{ abschnitt: "rabatt", feld: "discount" }]);
     expect(abschnitteFuerFelder(["discount"])).toHaveLength(1);
   });
 
