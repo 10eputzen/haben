@@ -19,7 +19,7 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
   const territoryHintId = useId();
   const territoryDescription = editable && vatTerritory(contact?.land, contact?.plz) ? territoryHintId : undefined;
   return (
-    <section className="card" aria-label={quote ? "Angebotsdaten" : "Rechnungsdaten"}>
+    <section className="card card-editor" aria-label={quote ? "Angebotsdaten" : "Rechnungsdaten"}>
       <div className="form-grid">
         <InvoiceVariantFields editor={editor} />
         <InvoiceCustomerFields editor={editor} territoryDescription={territoryDescription} />

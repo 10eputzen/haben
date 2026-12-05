@@ -61,7 +61,7 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
     touch,
   } = editor;
   return (
-    <section className="card" aria-labelledby="lines-heading">
+    <section className="card card-editor" aria-labelledby="lines-heading">
       <h2 id="lines-heading">Positionen</h2>
       <TextBlockField
         label="Einleitung über den Positionen (optional)"
