@@ -15,9 +15,9 @@
     "zugferd": "bun scripts/zugferd-check.ts"
   },
   "dependencies": {
-    "@speicherstadt/erechnung": "https://github.com/Speicherstadt/bausteine/releases/download/erechnung-v0.2.6/erechnung.tgz",
     "@haben/core": "workspace:*",
     "@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
+    "@speicherstadt/erechnung": "https://github.com/Speicherstadt/bausteine/releases/download/erechnung-v0.2.9/erechnung.tgz",
     "pdf-lib": "^1.17.1",
     "uqr": "0.1.3",
     "zod": "^4.6.5"

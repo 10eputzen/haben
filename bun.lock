@@ -51,7 +51,7 @@
         "@haben/elster": "workspace:*",
         "@haben/import": "workspace:*",
         "@myriaddreamin/typst-ts-node-compiler": "0.7.0",
-        "@speicherstadt/auth-grundlage": "https://github.com/Speicherstadt/bausteine/releases/download/auth-grundlage-v0.1.4/auth-grundlage.tgz",
+        "@speicherstadt/auth-grundlage": "https://github.com/Speicherstadt/bausteine/releases/download/auth-grundlage-v0.1.7/auth-grundlage.tgz",
         "@speicherstadt/auth-sicherheit": "https://github.com/Speicherstadt/bausteine/releases/download/auth-sicherheit-v0.1.3/auth-sicherheit.tgz",
         "@speicherstadt/gobd-kern": "https://github.com/Speicherstadt/bausteine/releases/download/gobd-kern-v0.3.6/gobd-kern.tgz",
         "@speicherstadt/mail": "https://github.com/Speicherstadt/bausteine/releases/download/mail-v0.1.5/mail.tgz",
@@ -101,7 +101,7 @@
       "dependencies": {
         "@haben/core": "workspace:*",
         "@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
-        "@speicherstadt/erechnung": "https://github.com/Speicherstadt/bausteine/releases/download/erechnung-v0.2.6/erechnung.tgz",
+        "@speicherstadt/erechnung": "https://github.com/Speicherstadt/bausteine/releases/download/erechnung-v0.2.9/erechnung.tgz",
         "pdf-lib": "^1.17.1",
         "uqr": "0.1.3",
         "zod": "^4.6.5",
@@ -537,11 +537,11 @@
 
     "@simplewebauthn/server": ["@simplewebauthn/server@13.3.3", "", { "dependencies": { "@hexagon/base64": "^1.1.27", "@levischuck/tiny-cbor": "^0.2.2", "@peculiar/asn1-android": "^2.6.0", "@peculiar/asn1-ecc": "^2.6.1", "@peculiar/asn1-rsa": "^2.6.1", "@peculiar/asn1-schema": "^2.6.0", "@peculiar/asn1-x509": "^2.6.1", "@peculiar/x509": "^1.14.3" } }, "sha512-LelX/lcy5cjc15A86i/aNxHhB5eU7dd20QsbP0VLAf9e38+SLlsnqCCyecx3xqfGofhmX05h1J9fKRYWxw+luA=="],
 
-    "@speicherstadt/auth-grundlage": ["@speicherstadt/auth-grundlage@https://github.com/Speicherstadt/bausteine/releases/download/auth-grundlage-v0.1.4/auth-grundlage.tgz", { "peerDependencies": { "better-auth": "^1.7.14" } }, "sha512-pvTp80X9yJgHrnBaqgkO7ZVuXJkPYXUUxkjnwD5W+SRze5Bbf87D/FiZLZzRK13RB+FNNfBgZUpZQFG/zMM+iQ=="],
+    "@speicherstadt/auth-grundlage": ["@speicherstadt/auth-grundlage@https://github.com/Speicherstadt/bausteine/releases/download/auth-grundlage-v0.1.7/auth-grundlage.tgz", { "peerDependencies": { "better-auth": "^1.7.14" } }, "sha512-Qc/ZlWmhBk9LTbgel1ITuVUxYvOZyQto51LaCXVXVsiN3IXq+cuw4ygSBlB++ucEqdsyF+mKpRjd7GV7oKQIRg=="],
 
     "@speicherstadt/auth-sicherheit": ["@speicherstadt/auth-sicherheit@https://github.com/Speicherstadt/bausteine/releases/download/auth-sicherheit-v0.1.3/auth-sicherheit.tgz", {}, "sha512-uqkpQBjcJOB3KinKIVHqGOKZFTy3MDqthQxb2EHYyi8ZeM4ztAPuAtT34Tp7g1Ww3JyciEnLXO23j1eBbYH/SA=="],
 
-    "@speicherstadt/erechnung": ["@speicherstadt/erechnung@https://github.com/Speicherstadt/bausteine/releases/download/erechnung-v0.2.6/erechnung.tgz", { "dependencies": { "fast-xml-parser": "^5.11.2", "pdf-lib": "^1.17.1" } }, "sha512-abq2iyraGqFL9JLA2QZHkEh+EZYhdo1RNQwmfwKNdBfjM4jVie33Ulo2G/gKFDCecd9PzvGVyGnEQ7wmJ4613w=="],
+    "@speicherstadt/erechnung": ["@speicherstadt/erechnung@https://github.com/Speicherstadt/bausteine/releases/download/erechnung-v0.2.9/erechnung.tgz", { "dependencies": { "fast-xml-parser": "^5.11.2", "pdf-lib": "^1.17.1" } }, "sha512-d4aiyDfbS97LmPRzkvFahXLn0ZDpYEzRhqshX0dY+gi49ohdvotoIUsQSUZoNeuQegWZFECu7T1LWtaGVF4bmQ=="],
 
     "@speicherstadt/gobd-kern": ["@speicherstadt/gobd-kern@https://github.com/Speicherstadt/bausteine/releases/download/gobd-kern-v0.3.6/gobd-kern.tgz", { "dependencies": { "zod": "^4.6.5" } }, "sha512-jY5WkZGqIC6FTKC5Z5xTJXR5k1S8qSGfa6D98/nGZdjUEit9VmuoFYHEcvKMTFTeAtmNyvnIhpk34mOjaxqFgQ=="],
 
