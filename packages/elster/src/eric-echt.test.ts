@@ -390,6 +390,11 @@ const faelle: [string, () => string][] = [
   ["UStVA 2026 alle Kennzahlen", ustva(2026, alleKennzahlen)],
   ["UStVA 2025 alle Kennzahlen", ustva(2025, alleKennzahlen)],
   ["UStVA § 13b als Leistungsempfänger", ustva(2026, { kz81: 0, kz86: 0, kz66: 0, kz46: 12_345, kz47: 2_345, kz84: 5_000, kz85: 950, kz67: 3_295 })],
+  ["UStVA § 13b unter 1 € mit Steuer (#2456)", ustva(2026, { kz81: 0, kz86: 0, kz66: 0, kz46: 50, kz47: 10, kz84: 99, kz85: 19, kz67: 29 })],
+  ["UStVA 2027 § 13b unter 1 € mit Steuer (#2456)", ustva(2027, { kz81: 0, kz86: 0, kz66: 0, kz46: 50, kz47: 10, kz84: 99, kz85: 19, kz67: 29 })],
+  ["UStVA 2025 § 13b unter 1 € mit Steuer (#2456)", ustva(2025, { kz81: 0, kz86: 0, kz66: 0, kz46: 50, kz47: 10, kz84: 99, kz85: 19, kz67: 29 })],
+  ["UStVA § 13b Gutschrift unter 1 € (#2456)", ustva(2026, { kz81: 0, kz86: 0, kz66: 0, kz46: -50, kz47: -10, kz67: -10 })],
+  ["UStVA § 13b ohne Steuer (#2456)", ustva(2026, { kz81: 0, kz86: 0, kz66: 0, kz46: 12_300, kz47: 0, kz84: 5_000, kz85: 0 })],
   [
     "UStVA innergemeinschaftliche Lieferung, Ausfuhr und Erwerb",
     ustva(2026, { kz81: 100_000, kz86: 0, kz66: 0, kz41: 300_000, kz43: 120_000, kz89: 50_000, kz93: 10_000, kz61: 10_200 }),
@@ -455,6 +460,24 @@ const faelle: [string, () => string][] = [
           ...envelope(year),
           versteuerung: "ist",
           figures: { base19: 0, tax19: 0, base7: 1_000_000, tax7: 70_000, vorsteuer: 0, vorauszahlungen: 70_000 },
+        }),
+    ],
+    [
+      `USt-Erklärung ${year} § 13b unter 1 € mit Steuer (#2456)`,
+      () =>
+        buildUstErklaerungXml({
+          ...envelope(year),
+          versteuerung: "ist",
+          figures: { base19: 0, tax19: 0, base7: 0, tax7: 0, vorsteuer: 29, vorauszahlungen: 0, kz46: 0, kz47: 10, kz84: 0, kz85: 19, kz67: 29 },
+        }),
+    ],
+    [
+      `USt-Erklärung ${year} § 13b ohne Steuer (#2456)`,
+      () =>
+        buildUstErklaerungXml({
+          ...envelope(year),
+          versteuerung: "ist",
+          figures: { base19: 0, tax19: 0, base7: 0, tax7: 0, vorsteuer: 0, vorauszahlungen: 0, kz46: 12_300, kz47: 0, kz84: 5_000, kz85: 0 },
         }),
     ],
     [

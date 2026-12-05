@@ -211,38 +211,10 @@ export function ustvaNutzdaten(input: UstvaNutzdatenInput): string[] {
     throw new ElsterEingabeError(`Ungültiger Zeitraum: ${period.month}`);
   }
 
-  // Kennzahlen in aufsteigender Reihenfolge, wie im Schema
-  const kennzahlen: string[] = [];
-  const base = (kz: string, cents: Cents | undefined) => {
-    if (cents !== undefined && Math.trunc(cents / 100) !== 0) kennzahlen.push(element(`Kz${kz}`, wholeEuros(cents)));
-  };
-  if (input.berichtigt) kennzahlen.push(element("Kz10", "1"));
   // Steuerbeträge in der Voranmeldung mit Punkt ("17.35"), anders als in den Jahreserklärungen
-  const tax = (kz: string, cents: Cents | undefined) => {
-    if (cents !== undefined && cents !== 0) kennzahlen.push(element(`Kz${kz}`, elsterDecimal(cents).replace(",", ".")));
-  };
-  base("21", figures.kz21);
-  tax("39", figures.kz39);
-  base("41", figures.kz41);
-  base("43", figures.kz43);
-  base("45", figures.kz45);
-  base("46", figures.kz46);
-  tax("47", figures.kz47);
-  base("48", figures.kz48);
-  base("50", figures.kz50);
-  base("60", figures.kz60);
-  tax("61", figures.kz61);
-  tax("62", figures.kz62);
-  tax("66", figures.kz66);
-  tax("67", figures.kz67);
-  base("81", figures.kz81);
-  kennzahlen.push(element("Kz83", elsterDecimal(figures.kz83).replace(",", ".")));
-  base("84", figures.kz84);
-  tax("85", figures.kz85);
-  base("86", figures.kz86);
-  base("89", figures.kz89);
-  base("93", figures.kz93);
-
+  const kennzahlen = ustvaKennzahlen(figures).map(({ kz, cents, basis }) =>
+    element(`Kz${kz}`, basis ? wholeEuros(cents) : elsterDecimal(cents).replace(",", ".")),
+  );
   return anmeldungssteuern(period.year, dl, input.erstellungsdatum, [
     `<Umsatzsteuervoranmeldung>`,
     element("Jahr", String(period.year)),
@@ -250,9 +222,57 @@ export function ustvaNutzdaten(input: UstvaNutzdatenInput): string[] {
     element("Steuernummer", input.steuernummer13),
     // Pflichtfeld: Hersteller-ID der Software
     element("Kz09", input.herstellerId),
+    ...(input.berichtigt ? [element("Kz10", "1")] : []),
     ...kennzahlen,
     `</Umsatzsteuervoranmeldung>`,
   ]);
+}
+
+export interface UstvaKennzahl {
+  kz: number;
+  cents: Cents;
+  /** Bemessungsgrundlage in vollen Euro, sonst Steuerbetrag in Cent */
+  basis: boolean;
+}
+
+/**
+ * Die Kennzahlen, die die Voranmeldung meldet, in aufsteigender Reihenfolge wie im Schema: Bemessungsgrundlagen ab 1 €,
+ * Steuerbeträge ab 1 Cent, Kz 83 immer. Das XML und die Ausfüllliste für Mein ELSTER nehmen beide diese Liste.
+ */
+export function ustvaKennzahlen(figures: UstvaXmlInput["figures"]): UstvaKennzahl[] {
+  const liste: UstvaKennzahl[] = [];
+  const base = (kz: number, cents: Cents | undefined) => {
+    if (cents !== undefined && Math.trunc(cents / 100) !== 0) liste.push({ kz, cents, basis: true });
+  };
+  const tax = (kz: number, cents: Cents | undefined) => {
+    if (cents !== undefined && cents !== 0) liste.push({ kz, cents, basis: false });
+  };
+  // § 13b: Bemessungsgrundlage und Steuer nur gemeinsam, das fehlende Feld mit 0, etwa bei Netto unter 1 € und Steuer ab
+  // 1 Cent; sonst lehnt ERiC ab (Regeln UStVA_Kz46_47_Gemeinsam und UStVA_Kz84_85_Gemeinsam, #2456)
+  const paar = (kzBase: number, baseCents: Cents | undefined, kzTax: number, taxCents: Cents | undefined) => {
+    if (Math.trunc((baseCents ?? 0) / 100) === 0 && !taxCents) return;
+    liste.push({ kz: kzBase, cents: baseCents ?? 0, basis: true }, { kz: kzTax, cents: taxCents ?? 0, basis: false });
+  };
+  base(21, figures.kz21);
+  tax(39, figures.kz39);
+  base(41, figures.kz41);
+  base(43, figures.kz43);
+  base(45, figures.kz45);
+  paar(46, figures.kz46, 47, figures.kz47);
+  base(48, figures.kz48);
+  base(50, figures.kz50);
+  base(60, figures.kz60);
+  tax(61, figures.kz61);
+  tax(62, figures.kz62);
+  tax(66, figures.kz66);
+  tax(67, figures.kz67);
+  base(81, figures.kz81);
+  liste.push({ kz: 83, cents: figures.kz83, basis: false });
+  paar(84, figures.kz84, 85, figures.kz85);
+  base(86, figures.kz86);
+  base(89, figures.kz89);
+  base(93, figures.kz93);
+  return liste;
 }
 
 /**

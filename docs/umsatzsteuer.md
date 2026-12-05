@@ -342,7 +342,7 @@ ELSTER erwartet die Bemessungsgrundlagen in vollen Euro. Haben schneidet die Cen
 | 50 | Minderung der Bemessungsgrundlage bei Forderungsausfall, in 81 und 86 enthalten | volle Euro, Cent abgeschnitten; nie negativ |
 | 89, 93 | Innergemeinschaftliche Erwerbe 19 % und 7 % | volle Euro, Cent abgeschnitten; Steuer = 19 % bzw. 7 % davon, auf Cent gerundet |
 | 66 | Vorsteuer aus Rechnungen anderer Unternehmer | centgenau |
-| 46, 84 | Leistungen nach § 13b | volle Euro, Cent abgeschnitten |
+| 46, 84 | Leistungen nach § 13b | volle Euro, Cent abgeschnitten; mit der Steuer in Kz 47 bzw. 85 nur gemeinsam gemeldet, das leere Feld als 0, etwa unter 1 €; ein Feld allein lehnt ERiC ab (Plausibilitätsregeln `UStVA_Kz46_47_Gemeinsam` und `UStVA_Kz84_85_Gemeinsam`) |
 | 47, 85, 67 | Steuer und Vorsteuer nach § 13b | centgenau |
 | 61, 62 | Vorsteuer aus innergemeinschaftlichem Erwerb, Einfuhrumsatzsteuer | centgenau |
 | 39 | Abzug der Sondervorauszahlung (nur letzte Voranmeldung des Jahres, siehe [Dauerfristverlängerung](#dauerfristverlängerung)) | centgenau |

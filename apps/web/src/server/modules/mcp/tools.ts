@@ -516,7 +516,8 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Ausfüllliste Voranmeldung für Mein ELSTER",
     description:
       "Die Werte der Umsatzsteuer-Voranmeldung eines Monats oder Quartals zum Eintragen in Mein ELSTER: Kennzahl, Abschnitt und Bezeichnung in der " +
-      "Reihenfolge des Formulars und der Wert so, wie er eingetippt wird. Nur Felder mit Wert; alle anderen bleiben leer. Dazu die Werte, " +
+      "Reihenfolge des Formulars und der Wert so, wie er eingetippt wird. Nur Felder mit Wert, bei § 13b (Kz 46/47, 84/85) beide Felder " +
+      "eines Paars; alle anderen bleiben leer. Dazu die Werte, " +
       "die Mein ELSTER selbst rechnet (Steuer zu Kz 81 und 86, Kz 83), zum Vergleich nach „Prüfen“. Ohne Zeitraum der Monat, der als " +
       "Nächstes abzugeben ist. Absenden darf nur der Nutzer selbst.",
     scope: "haben:lesen",

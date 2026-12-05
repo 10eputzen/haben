@@ -212,6 +212,20 @@ describe("Umsatzsteuererklärung (E50)", () => {
     expect(tag(xml, "E3010201")).toBe("0,00");
   });
 
+  it("schreibt § 13b nur als Paar: Bemessungsgrundlage unter 1 € als 0, fehlende Steuer als 0,00 (#2456)", () => {
+    const leer = { base19: 0, tax19: 0, base7: 0, tax7: 0, vorsteuer: 0, vorauszahlungen: 0 };
+    const nurSteuer = buildUstErklaerungXml({ ...base, versteuerung: "ist", figures: { ...leer, kz46: 0, kz47: 10, kz84: 0, kz85: 19 } });
+    expect(tag(nurSteuer, "E3102205")).toBe("0");
+    expect(tag(nurSteuer, "E3102206")).toBe("0,10");
+    expect(tag(nurSteuer, "E3102503")).toBe("0");
+    expect(tag(nurSteuer, "E3102504")).toBe("0,19");
+    const nurBasis = buildUstErklaerungXml({ ...base, versteuerung: "ist", figures: { ...leer, kz46: 12_300, kz47: 0, kz84: 5_000 } });
+    expect(tag(nurBasis, "E3102205")).toBe("123");
+    expect(tag(nurBasis, "E3102206")).toBe("0,00");
+    expect(tag(nurBasis, "E3102503")).toBe("50");
+    expect(tag(nurBasis, "E3102504")).toBe("0,00");
+  });
+
   it("schreibt Umsatzsteuer/Überschuss als 0,00, wenn der verbleibende Betrag 0 ist (USt_30914)", () => {
     // Nur Leistungen ins EU-Ausland (Kz 21) und ein EU-Abo nach § 13b mit vollem Vorsteuerabzug: Steuer 0
     const nur13b = { base19: 0, tax19: 0, base7: 0, tax7: 0, vorsteuer: 0, vorauszahlungen: 0, kz21: 3_000_000, kz46: 24_000, kz47: 4_560, kz67: 4_560 };

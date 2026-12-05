@@ -203,6 +203,19 @@ function ust2aIgErw(f: UstErklaerungFigures, igErwerbSteuer: Cents): XmlNode | f
   );
 }
 
+/**
+ * Bemessungsgrundlage und Steuer nach § 13b nur gemeinsam, das fehlende Feld mit 0, etwa bei Netto unter 1 € und Steuer ab
+ * 1 Cent. Sonst lehnt ERiC ab: „… müssen die Bemessungsgrundlage ohne Umsatzsteuer und die Steuer gemeinsam angegeben
+ * werden“ (Regeln USt_30137 und USt_30147, #2456)
+ */
+const paar13b = (basis: string, basisCents: Cents | undefined, steuer: string, steuerCents: Cents | undefined): XmlNode[] =>
+  kz(basisCents) === 0 && kz(steuerCents) === 0
+    ? []
+    : [
+        [basis, wholeEuros(kz(basisCents))],
+        [steuer, elsterDecimal(kz(steuerCents))],
+      ];
+
 /** Leistungen nach § 13b UStG als Leistungsempfänger: EU (Kz 46/47) und Drittland (Kz 84/85) mit Summe der Steuer */
 function ust2a13b(f: UstErklaerungFigures, s13bSteuer: Cents): XmlNode | false {
   return (
@@ -212,10 +225,8 @@ function ust2a13b(f: UstErklaerungFigures, s13bSteuer: Cents): XmlNode | false {
         [
           "Tabelle",
           [
-            kz(f.kz46) !== 0 && ["E3102205", wholeEuros(f.kz46!)],
-            kz(f.kz47) !== 0 && ["E3102206", elsterDecimal(f.kz47!)],
-            kz(f.kz84) !== 0 && ["E3102503", wholeEuros(f.kz84!)],
-            kz(f.kz85) !== 0 && ["E3102504", elsterDecimal(f.kz85!)],
+            ...paar13b("E3102205", f.kz46, "E3102206", f.kz47),
+            ...paar13b("E3102503", f.kz84, "E3102504", f.kz85),
             ["Ums_13b_Sum", [["E3102601", elsterDecimal(s13bSteuer)]]],
           ],
         ],

@@ -22,6 +22,21 @@ describe("Ausfüllliste für Mein ELSTER", () => {
     expect(liste.zumVergleich).toEqual([{ bezeichnung: "Kz 83 Verbleibender Überschuss", wert: "-10,05" }]);
   });
 
+  it("nennt § 13b nur als Paar wie das XML: Bemessungsgrundlage unter 1 € mit 0, fehlende Steuer mit 0,00 (#2456)", () => {
+    const nurSteuer = ustvaAusfuellliste(computeUstva({ kz81: 0, kz86: 0, kz66: 0, kz46: 50, kz47: 10, kz84: 99, kz85: 19 }), false);
+    expect(nurSteuer.felder.map((f) => [f.kz, f.eingabe])).toEqual([
+      [46, "0"],
+      [47, "0,10"],
+      [84, "0"],
+      [85, "0,19"],
+    ]);
+    const nurBasis = ustvaAusfuellliste(computeUstva({ kz81: 0, kz86: 0, kz66: 0, kz46: 12_300, kz47: 0 }), false);
+    expect(nurBasis.felder.map((f) => [f.kz, f.eingabe])).toEqual([
+      [46, "123"],
+      [47, "0,00"],
+    ]);
+  });
+
   it("schreibt negative Bemessungsgrundlagen mit Minus", () => {
     const liste = ustvaAusfuellliste(computeUstva({ kz81: -50_000, kz86: 0, kz66: 0 }), false);
     expect(liste.felder).toEqual([expect.objectContaining({ kz: 81, eingabe: "-500" })]);
