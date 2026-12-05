@@ -1,4 +1,4 @@
-import { lastMonthOfPeriod, periodRange, type Cents, type TaxTreatment, type VatPeriod } from "@haben/core";
+import { lastMonthOfPeriod, periodRange, type Cents, type ReverseChargeIn, type TaxTreatment, type VatPeriod } from "@haben/core";
 import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
 import { entnahmeQuellen } from "./entnahme-quellen.ts";
 import { vorsteuerAusBelegen } from "./vorsteuer-belege.ts";
@@ -49,7 +49,7 @@ export interface InputTaxSource {
 
 /** Beleg, bei dem du die Steuer als Leistungsempfänger schuldest (§ 13b UStG) */
 export interface ReverseChargeSource extends InputTaxSource {
-  reverseCharge: "eu" | "drittland";
+  reverseCharge: ReverseChargeIn;
   /** Davon als Vorsteuer abziehbar (Kz 67): betrieblicher Teil, bei Kleinunternehmern 0 */
   deductible: Cents;
 }

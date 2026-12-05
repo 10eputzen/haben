@@ -77,7 +77,7 @@ export function buchungstagBeleg(angabe: Leistungsangabe & { reverseCharge?: str
     const erste = teilleistungsmonate(angabe.leistungVon!, angabe.leistungBis!)[0]!;
     return erste.localeCompare(belegdatum) < 0 ? erste : belegdatum;
   }
-  // Nur wer die Steuer selbst schuldet (eu, drittland, ig_erwerb), hat einen eigenen Zeitpunkt
+  // Nur wer die Steuer selbst schuldet (eu, drittland, bau, ig_erwerb), hat einen eigenen Zeitpunkt
   if (!reverseCharge || leistungNichtAusgefuehrt(angabe)) return belegdatum;
   const spaetestens = monatsende(leistungsdatum(angabe), reverseCharge === "eu" ? 0 : 1);
   // Datumsangaben JJJJ-MM-TT: der Vergleich der Schreibweise ordnet sie; Math.min geht für Text nicht

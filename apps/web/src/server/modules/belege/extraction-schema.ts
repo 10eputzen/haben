@@ -58,7 +58,9 @@ export const extractionSchema = z.object({
     .enum(SELF_ASSESSED_TAX_KEYS)
     .nullable()
     .default(null)
-    .describe("Steuerbehandlung nach § 13b, wenn der Beleg sie nennt: eu (EU-Ausland), drittland (Drittes Land), ig_erwerb (Ware aus der EU), sonst null"),
+    .describe(
+      "Steuerbehandlung nach § 13b, wenn der Beleg sie nennt: eu (EU-Ausland), drittland (Drittes Land), bau (Bauleistung eines Unternehmers in Deutschland), ig_erwerb (Ware aus der EU), sonst null",
+    ),
   hinweis: z.string().nullable().describe("Kurzer Hinweis, wenn etwas unklar oder unleserlich ist"),
   // Beilagen aus dem Postfach (#2353): AGB, Kataloge, Prüfprotokolle … Ältere Antworten ohne das Feld gelten als Beleg
   keinBeleg: z
@@ -126,7 +128,7 @@ Weise die Beträge je Umsatzsteuersatz (19, 7 oder 0 %) aus. Wenn der Beleg nur 
 Trage außerdem die Zeilen des Belegs in positionen ein, so wie sie dastehen: je Zeile eine kurze Beschreibung (Produkt- oder Leistungsname), den Steuersatz und den Nettobetrag dieser Zeile. Die Zeilen eines Steuersatzes müssen zusammen genau den Nettobetrag ergeben, den du für diesen Satz in betraege nennst; weicht es ab, prüfe die Zeilen noch einmal. Lässt der Beleg keine Zeilen erkennen (etwa nur eine Summe), setze positionen auf null und fülle nur betraege. Erfinde keine Zeilen, um eine Summe zu treffen.
 Wähle die passende Ausgabenkategorie:
 ${CATEGORY_LIST}
-Steht ein Reverse-Charge-Hinweis auf dem Beleg (Steuerschuldnerschaft des Leistungsempfängers, Art. 196 MwStSystRL, „0 % USt. ausgewiesen“, „reverse charge“), dann setze reverseCharge: eu bei einem Rechnungssteller in der EU, drittland bei einem Dritten Land, ig_erwerb bei Ware aus der EU. Die Beträge bleiben wie auf dem Beleg, also mit 0 % USt.; Haben rechnet die Steuer aus dem Netto. Wähle für sonstige Leistungen in diesem Fall fremdleistung statt sonstiges.
+Steht ein Reverse-Charge-Hinweis auf dem Beleg (Steuerschuldnerschaft des Leistungsempfängers, Art. 196 MwStSystRL, „0 % USt. ausgewiesen“, „reverse charge“), dann setze reverseCharge: eu bei einem Rechnungssteller im EU-Ausland, drittland bei einem Dritten Land, ig_erwerb bei Ware aus der EU, bau bei einem Rechnungssteller in Deutschland, der eine Bauleistung abrechnet (Hinweis auf § 13b UStG, etwa Montage, Einbau, Abbruch oder Reparatur an einem Gebäude). Die Beträge bleiben wie auf dem Beleg, also mit 0 % USt.; Haben rechnet die Steuer aus dem Netto. Wähle für sonstige Leistungen in diesem Fall fremdleistung statt sonstiges.
 Beschreibe Unklarheiten kurz im Feld hinweis.
 Ist das Dokument gar keine Rechnung und kein Beleg, etwa Allgemeine Geschäftsbedingungen, eine Widerrufsbelehrung, ein Angebot, ein Katalog oder Werbung, ein Lieferschein oder eine Zustellbestätigung ohne Beträge oder das Prüfprotokoll zu einer E-Rechnung, dann setze keinBeleg auf true und nenne in hinweis in einem Satz, was es ist. Jede Rechnung, Quittung, Gutschrift und jeder Kassenbon ist ein Beleg, auch eine Rechnung, die der Empfänger selbst ausgestellt hat.`;
 
@@ -203,9 +205,12 @@ export function toFields(extraction: Extraction): ExtractedFields {
   // § 13b nur als Vorschlag; die Beträge bleiben wie auf dem Beleg. Ob er gilt und welcher Satz dann statt 0 % steht,
   // entscheidet applyFields in documents.ts (nicht bei einer eigenen Ausgangsrechnung)
   const supplierUstId = extraction.lieferantUstId?.replace(/\s/g, "").toUpperCase().slice(0, 20) ?? "";
-  // Kein Vorschlag, wenn der Beleg Steuer ausweist (§ 14a Abs. 5 UStG: bei § 13b keine) oder aus Deutschland kommt:
-  // Haben kennt § 13b nur für Leistungen aus dem EU-Ausland und dem Drittland
-  const reverseCharge = amounts.some((a) => a.tax !== 0) || supplierUstId.startsWith("DE") ? null : (extraction.reverseCharge ?? null);
+  // Kein Vorschlag, wenn der Beleg Steuer ausweist (§ 14a Abs. 5 UStG: bei § 13b keine). Eine Bauleistung im Inland (§ 13b
+  // Abs. 2 Nr. 4, #1934) kommt aus Deutschland, die übrigen Fälle (EU-Ausland, Drittland, Erwerb) nicht
+  const ausDeutschland = supplierUstId.startsWith("DE");
+  const vorgeschlagen = extraction.reverseCharge ?? null;
+  const passtZumLand = vorgeschlagen === "bau" ? ausDeutschland || supplierUstId === "" : !ausDeutschland;
+  const reverseCharge = amounts.some((a) => a.tax !== 0) || !passtZumLand ? null : vorgeschlagen;
   const grossBetrag = extraction.brutto ? decimalToCentsGerundet(extraction.brutto) : null;
   const gross = grossBetrag?.cents ?? null;
   // Angegeben, aber nicht lesbar: etwa genau drei Nachkommastellen oder ein Betrag über der Obergrenze (#1922). Ohne diesen Hinweis fiele die

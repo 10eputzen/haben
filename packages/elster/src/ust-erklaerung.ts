@@ -36,7 +36,7 @@ export interface UstErklaerungFigures {
   /** § 13b als Leistungsempfänger: Bemessung und Steuer EU (Kz 46/47, E3102205/E3102206) */
   kz46?: Cents;
   kz47?: Cents;
-  /** § 13b Drittland (Kz 84/85, E3102503/E3102504) */
+  /** § 13b Drittland und Bauleistung im Inland (Kz 84/85, E3102503/E3102504) */
   kz84?: Cents;
   kz85?: Cents;
   /** Im Inland nicht steuerbare Leistungen, Ort im EU-Ausland (Kz 21, E3105702) */
@@ -216,7 +216,7 @@ const paar13b = (basis: string, basisCents: Cents | undefined, steuer: string, s
         [steuer, elsterDecimal(kz(steuerCents))],
       ];
 
-/** Leistungen nach § 13b UStG als Leistungsempfänger: EU (Kz 46/47) und Drittland (Kz 84/85) mit Summe der Steuer */
+/** Leistungen nach § 13b UStG als Leistungsempfänger: EU (Kz 46/47) sowie Drittland und Bauleistung im Inland (Kz 84/85) mit Summe der Steuer */
 function ust2a13b(f: UstErklaerungFigures, s13bSteuer: Cents): XmlNode | false {
   return (
     hat13bZeilen(f) && [

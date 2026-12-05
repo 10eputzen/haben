@@ -9,6 +9,7 @@ import {
   type Rechtsform,
   buchungstagBeleg,
   steuerWartetAufAusfuehrung,
+  istReverseChargeIn,
 } from "@haben/core";
 import { splitEntry } from "@haben/import";
 import type { schema, Tx } from "../../db/index.ts";
@@ -152,8 +153,8 @@ export function belegZeilen(
       books.rechtsform,
       doc.payment,
       vorsteuerAbzug,
-      // ig_erwerb lehnt splitBookingIssues mit Aufteilung ab; § 13b (#508) bucht je Zeile mit RC13bEU bzw. RC13bDrittland
-      doc.reverseCharge === "eu" || doc.reverseCharge === "drittland" ? doc.reverseCharge : null,
+      // ig_erwerb lehnt splitBookingIssues mit Aufteilung ab; § 13b (#508) bucht je Zeile mit RC13bEU, RC13bDrittland bzw. RC13bInland
+      istReverseChargeIn(doc.reverseCharge) ? doc.reverseCharge : null,
       // Gutschrift, die bereits Bezahltes erstattet: Vorsteuerminderung erst mit dem Ausgleich (#786)
       doc.erstattetBezahltes,
       // Leistung beim Buchen noch nicht ausgeführt: Vorsteuer, bei § 13b auch die Steuer, auf die Parkkonten bis zur

@@ -1,4 +1,4 @@
-import type { computeUstva } from "@haben/core";
+import type { computeUstva, ReverseChargeIn } from "@haben/core";
 import type { PageData } from "./-zeitraum-quellen.tsx";
 
 export type Ustva = ReturnType<typeof computeUstva>;
@@ -63,7 +63,7 @@ export function kennzahlZeilen(data: PageData, shown: Ustva, computed: Ustva, ed
     // Kz 21, 45, 50, 48, 41 und 43 nur zeigen, wenn es dort etwas gibt oder von Hand eingetragen wird
   ].filter((row) => ["81", "86"].includes(row.kz) || editable || row.base !== 0 || computed[row.field] !== 0);
   // § 13b als Leistungsempfänger: Bemessungsgrundlage und Steuer, nur wenn belegt oder von Hand
-  const rcSources = (kind: "eu" | "drittland") => data.figures.reverseCharge.filter((r) => r.reverseCharge === kind);
+  const rcSources = (...kinds: ReverseChargeIn[]) => data.figures.reverseCharge.filter((r) => kinds.includes(r.reverseCharge));
   const rcRows = [
     {
       kz: "46",
@@ -79,7 +79,8 @@ export function kennzahlZeilen(data: PageData, shown: Ustva, computed: Ustva, ed
       base: "kz84" as const,
       tax: "kz85" as const,
       label: "Andere Leistungen, für die du die Steuer schuldest (§ 13b Abs. 2 UStG)",
-      sources: rcSources("drittland"),
+      // Zeile 32: Drittland (Abs. 2 Nr. 1) und Bauleistungen im Inland (Abs. 2 Nr. 4, #1934)
+      sources: rcSources("drittland", "bau"),
     },
   ].filter((row) => editable || shown[row.base] !== 0 || shown[row.tax] !== 0 || computed[row.base] !== 0 || computed[row.tax] !== 0);
   // Innergemeinschaftlicher Erwerb: Bemessungsgrundlage 89/93, die Steuer rechnet das Formular daraus; Vorsteuer in Kz 61

@@ -74,6 +74,7 @@ const UMSATZSTEUER = {
   "": "Vom Lieferanten ausgewiesen",
   eu: "§ 13b, EU-Leistung",
   drittland: "§ 13b, Drittland-Leistung",
+  bau: "§ 13b, Bauleistung im Inland",
   ig_erwerb: "Erwerb aus der EU (§ 1a)",
 } as const;
 

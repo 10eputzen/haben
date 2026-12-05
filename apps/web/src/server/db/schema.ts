@@ -2617,7 +2617,7 @@ export const documents = pgTable(
      */
     averageTaxRateApplies: boolean("average_tax_rate_applies").notNull().default(false),
     /**
-     * § 13b (eu, drittland) oder innergemeinschaftlicher Erwerb (ig_erwerb, § 1a UStG): Die Steuer schuldest du selbst.
+     * § 13b (eu, drittland, bau) oder innergemeinschaftlicher Erwerb (ig_erwerb, § 1a UStG): Die Steuer schuldest du selbst.
      * Die Beträge tragen die selbst berechnete Steuer, gezahlt wird nur netto (gross = net).
      */
     reverseCharge: text("reverse_charge", { enum: SELF_ASSESSED_TAX_KEYS }),

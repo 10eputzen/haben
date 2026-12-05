@@ -306,3 +306,19 @@ describe.each(KONTENRAHMEN)("EÜR-Zeilen aus dem Journal wie computeEuer (%s)", 
     for (const account of [...Object.values(a.ustIge), ...Object.values(a.vorsteuerIge)]) expect(euerZuordnung(kr, account), account).toBeNull();
   });
 });
+
+// #1934: Die selbst geschuldete Steuer einer Bauleistung im Inland wirkt in der EÜR wie bei der Drittland-Leistung (SELBST_GESCHULDET);
+// ohne RC13bInland stünde sie bei einem Kleinunternehmer doppelt als Ausgabe
+describe.each(["SKR03", "SKR04"] as const)("EÜR: § 13b Bauleistung im Inland (%s)", (kr) => {
+  it.each([
+    [true, 0],
+    [false, 0],
+    [true, 40],
+    [false, 40],
+  ] as const)("wirkt wie die Drittland-Leistung (Vorsteuerabzug %s, privat %i %%)", (abzug, privat) => {
+    const t = { net: 50_000, tax: 9_500, gross: 50_000, taxes: [{ rate: 1900, base: 50_000, tax: 9_500 }] };
+    const bau = documentPosting(t, "fremdleistung", kr, "einzelunternehmen", "bank", abzug, undefined, privat, "bau");
+    const drittland = documentPosting(t, "fremdleistung", kr, "einzelunternehmen", "bank", abzug, undefined, privat, "drittland");
+    expect(euerAusZeilen(kr, bau)).toEqual(euerAusZeilen(kr, drittland));
+  });
+});

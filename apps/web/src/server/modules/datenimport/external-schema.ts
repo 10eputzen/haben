@@ -91,6 +91,7 @@ const taxCodes = [
   "keineVSt",
   "RC13bEU",
   "RC13bDrittland",
+  "RC13bInland",
   "VSt13b",
   "IGL",
   "Ausfuhr",

@@ -209,7 +209,7 @@ export function bookingIssueList(
   else if (doc.reverseCharge) {
     if (amounts.some((a) => a.taxRate === 0)) add("Bei § 13b steht jede Zeile auf 19 % oder 7 %");
     if (category === "anlage") add("Bei Anlagegütern wird § 13b nicht unterstützt");
-    // § 13b Abs. 1 und Abs. 2 Nr. 1 UStG: nur sonstige Leistungen und Werklieferungen; Waren sind innergemeinschaftlicher Erwerb (§ 1a UStG) oder Einfuhr
+    // § 13b Abs. 1, Abs. 2 Nr. 1 und Nr. 4 UStG: nur sonstige Leistungen und Werklieferungen; Waren sind innergemeinschaftlicher Erwerb (§ 1a UStG) oder Einfuhr
     if (category === "wareneinkauf") add("Bei Wareneinkäufen gilt § 13b nicht");
   }
   const teilleistungen = teilleistungenIssue(doc, foreign);

@@ -16,6 +16,7 @@ const incomingCodes = new Set([
   "keineVSt",
   "RC13bEU",
   "RC13bDrittland",
+  "RC13bInland",
   "VSt13b",
   "IGE19",
   "IGE7",
