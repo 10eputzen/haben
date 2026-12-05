@@ -1722,6 +1722,32 @@ test("Rechnungseditor: Seltenes steht unter „Weitere Angaben“, die Überschr
   await entwurfLoeschen();
 });
 
+test("Aufgeklappte Abschnitte im Editor: der Inhalt steht mindestens 12 px unter der Zeile zum Aufklappen (#2457)", async () => {
+  // Zahlungsplan und Anhänge stehen in einer ganz gefüllten Karte (`.form-card`) mit dem Einzug des Formulars, nicht hier
+  await go("/angebote/neu");
+  const vorher = page.viewportSize()!;
+  // Abstand zwischen der Unterkante der Überschriftenzeile und dem ersten Element des Inhalts
+  const abstand = (name: string) =>
+    abschnittKopf(name).evaluate((details) => {
+      const zeile = details.querySelector(":scope > summary")!.getBoundingClientRect();
+      return details.querySelector(".form-section-inhalt")!.firstElementChild!.getBoundingClientRect().top - zeile.bottom;
+    });
+  try {
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 375, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      for (const name of ["Weitere Angaben", "Gesamtrabatt"]) {
+        await editorAbschnittOeffnen(page, name);
+        expect(await abstand(name), `${name} bei ${viewport.width} px`).toBeGreaterThanOrEqual(12);
+      }
+    }
+  } finally {
+    await page.setViewportSize(vorher);
+  }
+});
+
 test("Rechnungseditor: ein gesetzter Leistungszeitraum und die Teilleistung klappen „Weitere Angaben“ auf (#2457)", async () => {
   await go("/rechnungen/neu");
   await abschnittOffen("Weitere Angaben", false);
