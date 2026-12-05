@@ -5,7 +5,7 @@
 import { join } from "node:path";
 import type { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import type { RenderRequest, RenderResponse, RenderedSheet } from "./render-protocol.ts";
-import { createCompiler } from "./typst-compiler.ts";
+import { createCompiler, exportPdf } from "./typst-compiler.ts";
 
 let current: { key: string; typst: NodeCompiler } | undefined;
 /**
@@ -61,7 +61,7 @@ function render({ workspace, main, data, files, pdf, fonts: requested }: RenderR
       throw new Error(JSON.stringify(error ? typst.fetchDiagnostics(error) : []));
     }
     if (pdf) {
-      const bytes = typst.pdf(document, { pdfStandard: "a-3b", creationTimestamp: Math.floor(Date.parse(`${pdf.date}T12:00:00Z`) / 1000) });
+      const bytes = exportPdf(typst, document, pdf.date);
       typst.evictCache(10);
       return Buffer.from(bytes).toString("base64");
     }

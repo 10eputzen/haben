@@ -97,7 +97,11 @@ describe("Antwort des BZSt als PDF", () => {
     }
   });
 
-  it("Titel als Überschrift H1 (#2399)", async () => {
-    expect((await lesbar(buildUstidBestaetigungPdf(qualifiziert))).h1).toEqual([ustidBestaetigungPdfData(qualifiziert).title]);
+  it("Titel als Überschrift H1 und im Fenster (#2399, #2497)", async () => {
+    expect(await lesbar(buildUstidBestaetigungPdf(qualifiziert))).toEqual({
+      h1: [ustidBestaetigungPdfData(qualifiziert).title],
+      bilder: [],
+      fenstertitel: true,
+    });
   });
 });

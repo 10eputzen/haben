@@ -133,9 +133,9 @@ describe("Stundennachweis (#417)", () => {
     expect(timesheetPdf(doc({ language: "en" }))?.filename).toBe("Timesheet-2026-042.pdf");
   });
 
-  it("Titel als Überschrift H1, das Logo mit dem Firmennamen als Alternativtext (#2399)", async () => {
+  it("Titel als Überschrift H1 und im Fenster, das Logo mit dem Firmennamen als Alternativtext (#2399, #2497)", async () => {
     const nachweis = timesheetPdf(doc({ logo: { data: BEISPIEL_PNG, format: "png" } }));
-    expect(await lesbar(nachweis!.pdf)).toEqual({ h1: ["Stundennachweis"], bilder: [sampleSeller.name] });
+    expect(await lesbar(nachweis!.pdf)).toEqual({ h1: ["Stundennachweis"], bilder: [sampleSeller.name], fenstertitel: true });
   });
 
   it("ohne Einträge gibt es keinen Nachweis", () => {

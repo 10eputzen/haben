@@ -126,9 +126,10 @@ describe("lstbAusdruckPdfData", () => {
     expect((await draftLayers(buildLstbAusdruckPdf(doc))).some((l) => l.marked)).toBe(false);
   });
 
-  it("Titel mit Untertitel oder Entwurfsvermerk als Überschrift H1 (#2399)", async () => {
+  it("Titel mit Untertitel oder Entwurfsvermerk als Überschrift H1, der Titel im Fenster (#2399, #2497)", async () => {
     for (const d of [doc, { ...doc, uebermittlung: null }]) {
-      const { h1 } = await lesbar(buildLstbAusdruckPdf(d));
+      const { h1, fenstertitel } = await lesbar(buildLstbAusdruckPdf(d));
+      expect(fenstertitel).toBe(true);
       expect(h1).toHaveLength(1);
       expect(h1[0]).toContain(lstbAusdruckPdfData(d).title);
     }

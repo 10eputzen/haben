@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { pdfData, templateInputs } from "./pdf.ts";
 import { createRenderClient, renderWorkerEnv } from "./render-client.ts";
 import { sampleDocument } from "./samples.ts";
+import { lesbar } from "./test-pdf.ts";
 import { TESTSCHRIFT_FAMILIE, testschrift } from "./testschrift.ts";
 import { PACKAGE_DIR } from "./typst-compiler.ts";
 
@@ -41,11 +42,12 @@ describe("Render-Prozess", () => {
     expect(sheet.height).toBeCloseTo(842, 0);
   });
 
-  it("setzt dieselbe Vorlage auch als PDF/A-3b", async () => {
+  it("setzt dieselbe Vorlage auch als PDF/A-3b, mit dem Titel im Fenster (#2497)", async () => {
     const data = templateInputs(pdfData(sampleDocument({})), {});
     const pdf = await client.renderPdf({ workspace: templates, main: join(templates, "rechnung.typ"), data, files: [] }, "2026-10-02");
     expect(Buffer.from(pdf.subarray(0, 5)).toString()).toBe("%PDF-");
     expect(Buffer.from(pdf).toString("latin1")).toContain("pdfaid:part");
+    expect((await lesbar(pdf)).fenstertitel).toBe(true);
   });
 
   it("reicht Dateien nur für diesen Lauf an die Vorlage", async () => {

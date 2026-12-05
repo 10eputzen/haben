@@ -62,8 +62,8 @@ describe("Steuerbescheinigung als PDF (Muster II)", () => {
     expect(text).toContain("<pdfaid:part>3</pdfaid:part>");
   });
 
-  it("Titel als Überschrift H1, das Logo mit dem Namen des Ausstellers als Alternativtext (#2399)", async () => {
+  it("Titel als Überschrift H1 und im Fenster, das Logo mit dem Namen des Ausstellers als Alternativtext (#2399, #2497)", async () => {
     const pdf = buildSteuerbescheinigungPdf({ bescheinigung: bescheinigung(0), logo: { data: BEISPIEL_PNG, format: "png" } });
-    expect(await lesbar(pdf)).toEqual({ h1: ["Steuerbescheinigung"], bilder: ["Nordlicht Software GmbH"] });
+    expect(await lesbar(pdf)).toEqual({ h1: ["Steuerbescheinigung"], bilder: ["Nordlicht Software GmbH"], fenstertitel: true });
   });
 });
