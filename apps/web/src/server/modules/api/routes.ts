@@ -10,6 +10,7 @@ import { INVOICE_ATTACHMENT_ROUTES } from "./invoice-attachments.ts";
 import { INVOICE_FINALIZE_ROUTES } from "./invoice-finalize.ts";
 import { EXTERNAL_INVOICE_ROUTES } from "./fremdrechnungen.ts";
 import { ORDER_CONFIRMATION_ROUTES } from "./order-confirmations.ts";
+import { INVOICE_PDF_ROUTES, QUOTE_PDF_ROUTES } from "./pdfs.ts";
 import { createServiceEntryHandler, deleteServiceEntryHandler, getServiceEntryHandler, listServiceEntriesHandler } from "./leistungen.ts";
 import { serviceEntryQuerySchema } from "./leistungen-schemas.ts";
 import { createQuoteHandler, deleteQuoteHandler, getQuoteHandler, listQuotesHandler, updateQuoteHandler } from "./quotes.ts";
@@ -28,14 +29,10 @@ export type Method = "GET" | "POST" | "PATCH" | "DELETE";
 
 /** Datei-Upload: Grenze des Bodys und was der Endpunkt annimmt; Router und OpenAPI-Beschreibung lesen dasselbe */
 export interface Multipart {
-  /** Höchstens so viele Bytes */
-  limit: number;
-  /** Felder, in denen die Datei kommen darf (eine Datei je Anfrage) */
-  fields: readonly string[];
-  /** Medientypen der Datei für die OpenAPI-Beschreibung; Haben erkennt den Typ am Inhalt */
-  mediaTypes: readonly string[];
-  /** Die Formate in Worten, etwa „PDF, Bild oder E-Rechnungs-XML“ */
-  formats: string;
+  limit: number /** Höchstens so viele Bytes */;
+  fields: readonly string[] /** Felder, in denen die Datei kommen darf (eine Datei je Anfrage) */;
+  mediaTypes: readonly string[] /** Medientypen der Datei für die OpenAPI-Beschreibung; Haben erkennt den Typ am Inhalt */;
+  formats: string /** Die Formate in Worten, etwa „PDF, Bild oder E-Rechnungs-XML“ */;
 }
 
 export interface ApiRoute {
@@ -51,8 +48,8 @@ export interface ApiRoute {
   requestBody?: string;
   /** Body als multipart/form-data statt JSON */
   multipart?: Multipart;
-  /** Status → Name in responseSchemas (null: ohne Inhalt) und Beschreibung */
-  responses: Record<number, { schema: string | null; description: string; mediaType?: "application/pdf" }>;
+  /** Status → Name in responseSchemas (null: ohne Inhalt oder eine Datei vom Typ mediaType) und Beschreibung */
+  responses: Record<number, { schema: string | null; mediaType?: string; description: string }>;
   /** Fehler, die nur dieser Endpunkt kennt: Status → Beschreibung */
   errors?: Record<number, string>;
   handler: Handler;
@@ -133,6 +130,7 @@ export const API_ROUTES: ApiRoute[] = [
   ...INVOICE_FINALIZE_ROUTES,
   ...EXTERNAL_INVOICE_ROUTES,
   ...INVOICE_ATTACHMENT_ROUTES,
+  ...INVOICE_PDF_ROUTES,
   ...ORDER_CONFIRMATION_ROUTES,
   {
     method: "GET",
@@ -196,6 +194,7 @@ export const API_ROUTES: ApiRoute[] = [
     errors: { 422: "Den Kontakt gibt es nicht, oder er ist kein Kunde" },
     handler: createQuoteHandler,
   },
+  ...QUOTE_PDF_ROUTES,
   {
     method: "GET",
     path: "/angebote/{id}",

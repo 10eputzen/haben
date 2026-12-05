@@ -253,6 +253,20 @@ describe("OpenAPI-Beschreibung der REST-API", () => {
     expect(belege.encoding.datei!.contentType).toMatch(/image\/jpeg/);
   });
 
+  it("beschreibt das PDF festgeschriebener Rechnungen und Angebote als Datei mit dem Lese-Recht (#2427)", () => {
+    type Op = { security: unknown; responses: Record<string, { content?: Record<string, unknown> }> };
+    const paths = doc.paths as Record<string, Record<string, Op>>;
+    for (const [path, scope] of [
+      ["/rechnungen/{id}/pdf", "rechnungen:lesen"],
+      ["/angebote/{id}/pdf", "angebote:lesen"],
+    ] as const) {
+      const get = paths[path]!.get!;
+      expect(get.security, path).toEqual([{ token: [scope] }]);
+      expect(get.responses["200"]!.content, path).toEqual({ "application/pdf": {} });
+      expect(Object.keys(get.responses), path).toEqual(expect.arrayContaining(["403", "404", "409"]));
+    }
+  });
+
   it("jede Vorlage im Pfad ist als Pfadparameter beschrieben, auch {anhangId}", () => {
     const paths = doc.paths as Record<string, Record<string, { parameters?: { name: string; in: string }[] }>>;
     for (const [path, operations] of Object.entries(paths)) {

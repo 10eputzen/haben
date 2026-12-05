@@ -25,7 +25,7 @@ import { quoteDraftCreateSchema, quoteDraftPatchSchema, quoteQuerySchema, type q
 type ListRow = Awaited<ReturnType<typeof listQuotes>>[number];
 type Detail = NonNullable<Awaited<ReturnType<typeof getQuote>>>;
 
-const QUOTE_NOT_FOUND = "Angebot nicht gefunden.";
+export const QUOTE_NOT_FOUND = "Angebot nicht gefunden.";
 const LOCKED = "Das Angebot ist festgeschrieben und kann über die API nicht geändert oder gelöscht werden.";
 
 function summaryOut(row: ListRow, baseUrl: string): z.output<typeof quoteSummarySchema> {
