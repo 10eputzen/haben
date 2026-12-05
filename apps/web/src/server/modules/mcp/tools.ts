@@ -42,6 +42,7 @@ import { invoiceSummary, listInvoices, overdueInvoices } from "../rechnungen/ind
 import { companyIssues, kleinunternehmerForMonth, loadCompany } from "../stammdaten/index.ts";
 import { ausstehendeFreigaben, computeVatFigures, computedValues, dauerfristFor, loadFrequencies, preflight, returnsForPeriod } from "../umsatzsteuer/index.ts";
 import { ustvaAusfuellliste } from "./ausfuellliste.ts";
+import { liquiditaet, liquiditaetInput } from "./liquiditaet.ts";
 import { fortsetzung, limitSchema, offsetSchema, seite } from "./seite.ts";
 import { McpError, type TokenScope } from "./tokens.ts";
 import { ustidBestaetigungen, ustidBestaetigungenInput } from "./ustid-bestaetigungen.ts";
@@ -315,6 +316,18 @@ export const MCP_TOOLS: McpTool[] = [
         link: link("/auswertungen"),
       };
     },
+  }),
+
+  tool({
+    name: "liquiditaet",
+    title: "Liquiditätsvorschau",
+    description:
+      "Schätzung des Kontostands der nächsten Wochen oder Monate wie die Seite Liquiditätsvorschau: Start, Tiefpunkt mit Tag, Ende, " +
+      "Warnung vor dem Mindestbestand, Hinweise, Zeiträume je Woche oder Monat, Kontostände je Konto und die einzelnen Posten mit Sicherheit " +
+      "(fest, erwartet, geschätzt). Eine Prognose, keine Buchung.",
+    scope: "haben:lesen",
+    input: liquiditaetInput,
+    run: (args, { today }) => liquiditaet(args, today, link),
   }),
 
   tool({

@@ -8,4 +8,4 @@
  */
 export { ALTER_KONTOSTAND_TAGE, type Kontostaende, type Kontostand } from "./konten.ts";
 export { liquiditaetsvorschau, type LiquiditaetsBericht, type LohnSchalter } from "./vorschau.ts";
-export { mindestbestandHinweis, mindestbestandWarnung } from "./mindestbestand.ts";
+export { berichtUnterschreitung, mindestbestandHinweis, mindestbestandWarnung } from "./mindestbestand.ts";

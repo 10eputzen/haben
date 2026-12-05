@@ -69,6 +69,8 @@ Die Liquiditätsvorschau (`/auswertungen/liquiditaet`, im Kopf der Auswertungen 
 
 **Mindestbestand:** Unten auf der Seite trägst du ein, wie viel mindestens auf den Konten bleiben soll; leer heißt keine Warnung, 0 € warnt vor einem Minus. Die Kurve zeigt ihn als gestrichelte Linie. Fällt der erwartete Stand am Ende eines Tages darunter, nennt ein Hinweis über den Kennzahlen den ersten solchen Tag mit Stand und Fehlbetrag, im gewählten Horizont. Die Meldung nach dem Speichern nennt diesen Tag ebenfalls oder sagt, dass der Stand darüber bleibt. Unabhängig davon prüft Haben die nächsten 13 Wochen mit überfälligen Forderungen, wie die Seite ohne Auswahl: Liegt der Stand dort an einem Tag darunter, steht unter **Zu erledigen** in der [Übersicht](einrichtung.md#die-übersicht) „Kontostand unterschreitet Mindestbestand am …“ mit Stand und Fehlbetrag, und jede [Fristen-Mail](fristen.md#erinnerungen-per-e-mail) nennt es. Kennt Haben für kein Geschäfts-, Steuer- oder Zahlungsdienstleisterkonto einen Kontostand (beim Zahlungsdienstleister: noch keine Umsätze), warnt der Mindestbestand nirgends, weil die Vorschau dann bei 0 € beginnt; der Hinweis oben nennt die Konten ohne Saldo. Die Steuerberatung sieht Linie und Hinweis, ändern kann den Mindestbestand nur der Inhaber.
 
+Ein KI-Assistent liest dieselbe Vorschau samt Warnung über das Werkzeug `liquiditaet` ([KI-Assistenten](ki-assistenten.md#werkzeuge)).
+
 Grenzen:
 
 - Beiträge zur Berufsgenossenschaft, Erstattungen aus U1 und U2, Privatentnahmen, Zahlungspläne aus Angeboten und das Zahlungsverhalten je Kunde fehlen noch.

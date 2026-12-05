@@ -65,6 +65,14 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Mindestbestand (Postgre
     expect(await liquiditaet.mindestbestandWarnung("2026-11-20")).toBeNull();
   });
 
+  it("berichtUnterschreitung warnt ohne Mindestbestand auch vor einem Minus nicht", async () => {
+    await bestand();
+    const bericht = await liquiditaet.liquiditaetsvorschau("2026-11-20", "13w");
+    // Nach der dritten Miete am 01.02.2027 stehen −5.000 € da: 0 € warnt, kein Mindestbestand nicht
+    expect(liquiditaet.berichtUnterschreitung({ ...bericht, mindestbestand: 0 })).toMatchObject({ datum: "2027-02-01", stand: -500_000 });
+    expect(liquiditaet.berichtUnterschreitung({ ...bericht, mindestbestand: null })).toBeNull();
+  });
+
   it("ohne bekannten Kontostand keine Warnung: die Vorschau startet sonst bei 0 € und meldete „heute“", async () => {
     await bestand();
     await stammdaten.setMindestbestand(ACTOR, 600_000);
