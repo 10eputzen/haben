@@ -66,7 +66,7 @@ describe.skipIf(!testDatabaseUrl)("Referenzen an Rechnung und Angebot (Postgres)
   });
 
   beforeAll(async () => {
-    sql = await setupTestDb();
+    sql = await setupTestDb({ echtePdf: true });
     invoices = await import("./index.ts");
     quotes = await import("./quotes.ts");
     orderDocuments = await import("./order-documents.ts");

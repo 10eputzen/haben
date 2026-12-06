@@ -21,7 +21,7 @@ describe.skipIf(!testDatabaseUrl)("Eigener Satz unter der Summe (Postgres, #1211
   const schlusssatz = "Gilt bis {gueltig}. Wir freuen uns auf deinen Auftrag.";
 
   beforeAll(async () => {
-    sql = await setupTestDb();
+    sql = await setupTestDb({ echtePdf: true });
     invoices = await import("./index.ts");
     quotes = await import("./quotes.ts");
     preview = await import("./document-preview.ts");

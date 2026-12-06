@@ -1,5 +1,5 @@
 import { compactIban, documentOpen, invoiceOpen, paidTaxShares, skontoZahlfristen, type InvoiceTotals, type OpenItem } from "@haben/core";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import {
@@ -46,7 +46,8 @@ async function finalInvoiceRows() {
     })
     .from(schema.invoices)
     .leftJoin(schema.contacts, eq(schema.contacts.id, schema.invoices.contactId))
-    .where(and(eq(schema.invoices.status, "final"), inArray(schema.invoices.kind, ["rechnung", "korrektur"])));
+    .where(and(eq(schema.invoices.status, "final"), inArray(schema.invoices.kind, ["rechnung", "korrektur"])))
+    .orderBy(asc(schema.invoices.number));
   const stornos = await db
     .select({
       id: schema.invoices.id,
@@ -61,7 +62,8 @@ async function finalInvoiceRows() {
     })
     .from(schema.invoices)
     .leftJoin(schema.contacts, eq(schema.contacts.id, schema.invoices.contactId))
-    .where(and(eq(schema.invoices.kind, "storno"), eq(schema.invoices.status, "final")));
+    .where(and(eq(schema.invoices.kind, "storno"), eq(schema.invoices.status, "final")))
+    .orderBy(asc(schema.invoices.number));
   return { invoices, stornos };
 }
 

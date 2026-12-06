@@ -106,7 +106,7 @@ jobs:
       # Alarmregeln für dieselben Metriken mit ihren Unit-Tests (#1871)
       - run: docker run --rm -v "$PWD:/w:ro" -w /w --entrypoint promtool prom/prometheus:v3.5.0 test rules scripts/metriken/regeln.test.yml
 
-  # Vier Teile parallel (Vitest --shard); jeder migriert seine eigene Vorlage
+  # Vier Teile parallel, nach Gewicht verteilt (scripts/ci/test-teil.ts); jeder migriert seine eigene Vorlage
   test-teil:
     needs: changes
     if: ${{ !cancelled() && !github.event.pull_request.draft && needs.changes.outputs.code != 'false' }}
@@ -122,6 +122,7 @@ jobs:
           POSTGRES_USER: haben
           POSTGRES_PASSWORD: haben
           POSTGRES_DB: haben_test
+          POSTGRES_INITDB_ARGS: "-c max_connections=200 -c shared_buffers=256MB -c autovacuum=off"
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U haben -d haben_test"
@@ -141,11 +142,19 @@ jobs:
       - run: printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-wiederholen >/dev/null
       # pdftoppm wandelt PDFs für einen selbst betriebenen KI-Dienst in Seitenbilder (wie im Image)
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends poppler-utils
-      # Jeder Worker von Vitest klont seine Datenbank aus einer Vorlage (apps/web/src/server/test-db.ts)
+      - run: echo "TEST_START=$(date +%s)" >> "$GITHUB_ENV"
+      # Jeder Worker von Vitest klont seine Datenbank einmal aus der Vorlage und leert sie zwischen Dateien per DELETE (apps/web/src/server/test-db.ts)
       - name: Tests, Teil ${{ matrix.teil }} von 4
-        run: bun run test --shard=${{ matrix.teil }}/4
+        run: bun scripts/ci/test-teil.ts ${{ matrix.teil }}/4 --maxWorkers=4
         env:
           TEST_DATABASE_URL: postgres://haben:haben@localhost:5432/haben_test
+      # Budget je Teil 4 Minuten (docs/entwicklung.md, Tests): ab 3:30 eine Warnung, kein Fehlschlag
+      - name: Dauer des Teils
+        if: always() && env.TEST_START != ''
+        run: |
+          dauer=$(( $(date +%s) - TEST_START ))
+          echo "Vitest-Teil ${{ matrix.teil }}/4: $((dauer / 60)):$(printf %02d $((dauer % 60))) min" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$dauer" -gt 210 ]; then echo "::warning::Vitest-Teil ${{ matrix.teil }}/4 brauchte ${dauer} s, Budget 240 s"; fi
 
   # Die Prüfsumme der Sperren (#1683) muss auf jeder Unterversion von PostgreSQL 19 dieselbe sein wie in den Release Notes.
   # test-teil prüft sie auf der neuesten (postgres:19, wie das Image tristanteu/haben-db), dieser Job auf der ältesten.

@@ -39,7 +39,7 @@ describe.skipIf(!testDatabaseUrl)("Geschäftsbriefe nach § 35a GmbHG (Postgres)
   let contactId: string;
 
   beforeAll(async () => {
-    sql = await setupTestDb();
+    sql = await setupTestDb({ echtePdf: true });
     invoices = await import("./index.ts");
     invoiceMail = await import("./invoice-mail.ts");
     dunning = await import("./dunning.ts");

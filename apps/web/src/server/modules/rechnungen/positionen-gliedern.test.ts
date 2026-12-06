@@ -35,7 +35,7 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
   const actor = "test-user";
 
   beforeAll(async () => {
-    sql = await setupTestDb();
+    sql = await setupTestDb({ echtePdf: true });
     invoices = await import("./index.ts");
     quotes = await import("./quotes.ts");
     recurring = await import("./recurring.ts");

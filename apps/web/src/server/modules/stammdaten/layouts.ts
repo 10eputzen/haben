@@ -22,6 +22,7 @@ import { customLayoutJob, dataForVersion, layoutRenderer } from "./layout-render
 import { removeLayout } from "./layout-loeschen.ts";
 import { fontsForRender } from "./schriften.ts";
 import { checkLayoutSwitch, loadDesign, lockFooter } from "./letterhead.ts";
+import { testStubPdf } from "./layout-test-pdf.ts";
 
 /*
  * Eigene Belegvorlagen (#113): hochladen, benennen, löschen und je Belegart zuordnen. Ein Layout gilt für alles, was ab
@@ -360,7 +361,11 @@ export async function mitEingebautemLayout(
  */
 export async function withCustomLayout<T>(type: LayoutDocumentType, letterhead: Letterhead, build: (letterhead: Letterhead) => T, q: Db | Tx = db): Promise<T> {
   const layout = await customLayoutFor(type, q);
-  if (!layout) return build(await mitEingebautemLayout(type, letterhead, undefined, q));
+  if (!layout) {
+    const mitLayout = await mitEingebautemLayout(type, letterhead, undefined, q);
+    const stub = testStubPdf();
+    return build(stub && !mitLayout.pdfFrom ? { ...mitLayout, pdfFrom: () => stub } : mitLayout);
+  }
   // Kennt das Layout die Stelle der Pflichtangaben nicht, bekommt es sie nur über legal (#1651)
   const eigener = { ...letterhead, legalFieldOnly: !kenntPflichtangabenFelder(layout.source) };
   let request: PdfRequest | undefined;
