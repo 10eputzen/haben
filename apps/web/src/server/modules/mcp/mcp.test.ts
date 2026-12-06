@@ -123,6 +123,25 @@ describe.skipIf(!testDatabaseUrl)("MCP-Zugang für KI-Assistenten (Postgres)", (
     expect(response.status).toBe(405);
   });
 
+  it("Angriff: DNS-Rebinding mit fremdem Origin wird am Endpunkt mit 403 abgelehnt", async () => {
+    const token = await enabledToken();
+    const request = (origin: string) =>
+      server.handleMcpRequest(
+        new Request("http://localhost:3000/api/mcp", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json, text/event-stream",
+            Authorization: `Bearer ${token}`,
+            Origin: origin,
+          },
+          body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method: "ping", params: {} }),
+        }),
+      );
+    expect((await request("https://evil.example")).status).toBe(403);
+    expect((await request("http://localhost:3000")).status).toBe(200);
+  });
+
   it("meldet sich mit Anweisungen an und bietet nur lesende Werkzeuge an", async () => {
     const token = await enabledToken();
     const init = await rpc(token, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
