@@ -26,6 +26,14 @@ genug Neues zusammengekommen ist, eine Funktion fertig ist, auf die jemand warte
 `:0.17` bekommt nur Fixes, keine neuen Funktionen. Wer Updates selbst steuern will, nimmt diesen Tag
 statt `:latest`.
 
+## Sicher aktualisieren
+
+Haben läuft in Containern, die Daten liegen in Volumes, und das Backup mit restic sichert Datenbank und
+Belege. Wer vor jedem Update ein Backup macht, kann jederzeit zurück: altes Image eintragen, Backup
+einspielen, starten ([Update zurücknehmen](installation-backup.md#update-zurücknehmen)). Das alte Image
+allein reicht nicht, weil Migrationen die Datenbank ändern und nicht rückwärts laufen. Was seit dem Update
+gebucht wurde, fehlt danach und wird neu erfasst.
+
 ## Das Prinzip
 
 ```mermaid
