@@ -21,7 +21,7 @@ hide:
 <p class="showcase-claim">Rechnungen, Belege und Steuern auf deinem eigenen Server, von der E-Rechnung bis
 zur Voranmeldung an ELSTER. Ohne Abo, für alle, die lieber arbeiten als buchen.</p>
 
-[Installieren](installation.md){ .md-button .md-button--primary } [Ohne eigenen Server](gehostet.md#haben-gehostet){ .md-button }
+[Installieren](installation.md){ .md-button .md-button--primary } [Ohne eigenen Server](https://haben.cloud/){ .md-button }
 
 <p class="showcase-hinweis" markdown><strong>Beta:</strong> vor jedem Update ein Backup. [Alle Funktionen im Detail](ueberblick.md)</p>
 
@@ -254,9 +254,14 @@ Unter jeder Kennzahl die Belege dahinter, das Journal
 <p class="showcase-nachsatz" markdown>Code, Roadmap und jedes Review sind öffentlich: [Mitmachen](mitwirken.md) kannst du auch ohne zu
 programmieren. Gebaut wird mit Agenten, gemergt von einem Menschen: [Agentic Engineering bei Haben](agentic-engineering.md).</p>
 
+<a id="was-du-brauchst"></a>
+
 <div class="showcase-center" markdown>
 
-## Was du brauchst
+## Selbst betreiben oder betreiben lassen
+
+<p class="showcase-claim">Die Software ist dieselbe, mit allen Funktionen. Der Unterschied ist, wer sich um Server,
+Updates und Backups kümmert.</p>
 
 </div>
 
@@ -282,8 +287,8 @@ und die [Installationsanleitung](installation.md).
 <div markdown>
 **☁️ Oder gehostet**
 
-Kein eigener Server: Wir betreiben deine Instanz, mit Updates, Backups und ELSTER.
-[Haben gehostet](gehostet.md#haben-gehostet)
+Das [Hosting der Maintainer](https://haben.cloud/): deine Instanz auf Servern in Deutschland, mit
+Updates, Backups, Hersteller-ID für ELSTER und Registrierung für FinTS. [Ohne eigenen Server](gehostet.md)
 </div>
 </div>
 

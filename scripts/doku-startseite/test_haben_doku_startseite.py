@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from haben_doku_startseite import robots_umstellen, startseite_umstellen
+from haben_doku_startseite import noindex_aus_sitemap, robots_umstellen, startseite_umstellen
 
 URL = "https://haben.app/"
 
@@ -61,3 +61,16 @@ class Startseite(unittest.TestCase):
         vorher = self.lies("robots.txt")
         self.assertEqual(robots_umstellen(self.site, URL), 1)
         self.assertEqual(self.lies("robots.txt"), vorher)
+
+    def test_seiten_mit_noindex_fallen_aus_der_sitemap(self):
+        (self.site / "bank.html").write_text("<head></head>", encoding="utf-8")
+        (self.site / "alt.html").write_text('<meta name="robots" content="noindex">', encoding="utf-8")
+        (self.site / "sitemap.xml").write_text(
+            "<urlset>\n  <url>\n    <loc>https://haben.app/alt.html</loc>\n    <lastmod>2026-12-06</lastmod>\n  </url>\n"
+            "  <url>\n    <loc>https://haben.app/bank.html</loc>\n  </url>\n</urlset>\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(noindex_aus_sitemap(self.site, URL), 1)
+        self.assertNotIn("alt.html", self.lies("sitemap.xml"))
+        self.assertIn("<loc>https://haben.app/bank.html</loc>", self.lies("sitemap.xml"))
+        self.assertEqual(noindex_aus_sitemap(self.site, URL), 0)

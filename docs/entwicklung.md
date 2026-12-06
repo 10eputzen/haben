@@ -143,7 +143,7 @@ Tests mit Bun auf dem Rechner brauchen keine eigene Umgebung: Vitest und Playwri
 
 Seiten der Doku:
 
-- **Front Matter:** `title:` (für Suchmaschinen, höchstens etwa 60 Zeichen; die Navigation nimmt den Namen aus `mkdocs.yml`) und `description:` (höchstens etwa 160 Zeichen, Pflicht). Daraus setzt `overrides/main.html` Beschreibung und Open Graph.
+- **Front Matter:** `title:` (für Suchmaschinen, höchstens etwa 60 Zeichen; die Navigation nimmt den Namen aus `mkdocs.yml`) und `description:` (höchstens etwa 160 Zeichen, Pflicht). Daraus setzt `overrides/main.html` Beschreibung und Open Graph. Eine alte Adresse, deren Inhalt auf eine andere Website umgezogen ist, bekommt `weiterleitung:` mit der neuen Adresse: Sie leitet sofort weiter, steht mit `noindex` nicht im Index und nicht in der Sitemap.
 - **Hinweise** im Stil von GitHub (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` allein in der ersten Zeile); die deutschen Titel setzt `scripts/doku-hinweise`.
 - **Listen:** eine Leerzeile vor jeder Liste und vor dem Punkt nach einem eingerückten Absatz, sonst stehen die Punkte auf der Website im Fließtext (prüft `scripts/doku-listen` nach dem Build). Was zu einem Punkt gehört (weiterer Absatz, Code, Tabelle, Unterliste), ist um vier Leerzeichen eingerückt; mit zwei oder drei steht es außerhalb des Punkts.
 - **Kurz halten:** Die Doku sagt Menschen, was gilt und warum. Schritte für Agenten stehen in den Skills unter `.agents/skills/`, wie ein Skript intern entscheidet, in dessen Kommentaren. Keine Sätze, die nur wiederholen, ankündigen oder zusammenfassen.
