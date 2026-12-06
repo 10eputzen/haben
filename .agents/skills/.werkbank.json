@@ -1,10 +1,14 @@
 {
   "$kommentar": "Skills aus https://github.com/Speicherstadt/werkbank; der Sync ersetzt sie (projekt.md bleibt erhalten), Änderungen dort machen",
   "skills": [
+    "beitrag",
+    "doku-pruefen",
     "fehler-eingrenzen",
     "fork-pushen",
     "issue-schreiben",
+    "prs-abarbeiten",
     "sicherheit-pruefen",
+    "tdd-review",
     "vorhaben-klaeren"
   ]
 }
