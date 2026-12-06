@@ -49,10 +49,12 @@ test("klappt am Desktop ein, bleibt beim Neuladen schmal und bedient Flyouts per
   await expect(verkaufBtn).toHaveAttribute("aria-expanded", "false");
   await expect(verkaufBtn).toBeFocused();
 
-  // Klick auf einen Link navigiert und schließt das Flyout
+  // Klick auf einen Link navigiert und schließt das Flyout; erst nach Abschluss des Routenwechsels
+  // das nächste Flyout öffnen, sonst schließt der Effekt auf resolvedPathname (_app.tsx) es sofort wieder
   await verkaufBtn.click();
   await nav(page).getByRole("link", { name: "Rechnungen" }).click();
   await expect(page).toHaveURL(/\/rechnungen/);
+  await expect(page.getByRole("heading", { name: "Rechnungen", level: 1 })).toBeVisible();
   await expect(verkaufBtn).toHaveAttribute("aria-expanded", "false");
   await expect(verkaufBtn).toHaveAttribute("data-active", "true");
 
