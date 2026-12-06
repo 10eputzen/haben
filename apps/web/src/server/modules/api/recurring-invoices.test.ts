@@ -48,8 +48,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API für wiederkehrende Vorlagen (#1899,
     );
   }
 
-  async function create() {
-    const response = await call(createToken, "POST", collection, {
+  function newTemplate(overrides: object = {}) {
+    return {
       name: "Service",
       contactId,
       nextDate: "2026-01-31",
@@ -58,10 +58,55 @@ describe.skipIf(!testDatabaseUrl)("REST-API für wiederkehrende Vorlagen (#1899,
       priceMode: "brutto",
       intro: "Alter Kopftext",
       lines: [{ description: "Service", quantity: 1000, unit: "Stk.", unitPrice: 5000, taxRate: 1900 }],
-    });
+      ...overrides,
+    };
+  }
+
+  async function create(overrides: object = {}) {
+    const response = await call(createToken, "POST", collection, newTemplate(overrides));
     expect(response.status).toBe(201);
     return (await response.json()).id as string;
   }
+
+  it("schreibt, ändert und liest freie Intervalle als ISO-8601-Text", async () => {
+    const id = await create({ recurrence: "P4M", nextDate: "2027-01-31" });
+    expect(await (await call(readToken, "GET", path(id))).json()).toMatchObject({ recurrence: "P4M" });
+    const updated = await call(editToken, "PATCH", path(id), { recurrence: "P3Y", nextDate: "2028-02-29", servicePeriod: "bis" });
+    expect(updated.status).toBe(200);
+    expect(await (await call(readToken, "GET", path(id))).json()).toMatchObject({
+      recurrence: "P3Y",
+      nextDate: "2028-02-29",
+      servicePeriod: "bis",
+    });
+    const list = await (await call(readToken, "GET", `${collection}?status=pausiert&limit=200`)).json();
+    expect(list.data).toEqual(expect.arrayContaining([expect.objectContaining({ id, recurrence: "P3Y" })]));
+  });
+
+  it("weist ungültige Intervalle und Kalenderüberläufe ab und prüft beim PATCH die ganze Vorlage", async () => {
+    const id = await create({ recurrence: "P4M", nextDate: "2027-01-31" });
+    for (const recurrence of ["P0M", "P-1Y", "P1.5M", "P3W", "P1Y1M", "P119988M"]) {
+      expect((await call(createToken, "POST", collection, newTemplate({ recurrence }))).status).toBe(400);
+      expect((await call(editToken, "PATCH", path(id), { recurrence })).status).toBe(400);
+    }
+    expect((await call(createToken, "POST", collection, newTemplate({ recurrence: "P3Y", nextDate: "9998-02-28" }))).status).toBe(422);
+    expect((await call(editToken, "PATCH", path(id), { nextDate: "9999-09-01" })).status).toBe(422);
+    expect((await call(createToken, "POST", collection, newTemplate({ recurrence: "P1W", nextDate: "9999-12-24", paymentTermDays: 30 }))).status).toBe(422);
+    const nearLimit = await create({ recurrence: "P1W", nextDate: "9999-12-24", paymentTermDays: 0 });
+    expect((await call(editToken, "PATCH", path(nearLimit), { paymentTermDays: 30 })).status).toBe(422);
+    expect((await call(editToken, "PATCH", path(id), { nextDate: "0001-04-30", servicePeriod: "vorher" })).status).toBe(422);
+    expect(await (await call(readToken, "GET", path(id))).json()).toMatchObject({ recurrence: "P4M", nextDate: "2027-01-31" });
+  });
+
+  it("beschreibt dieselben Intervalle in OpenAPI für POST, PATCH und GET", () => {
+    const { schemas } = api.openApiDocument().components;
+    for (const name of ["RecurringInvoiceCreate", "RecurringInvoicePatch", "RecurringInvoice"]) {
+      const { recurrence: field } = schemas[name]!.properties as Record<string, { pattern: string }>;
+      expect(field).toMatchObject({ type: "string", pattern: expect.any(String) });
+      const pattern = new RegExp(field!.pattern);
+      for (const value of ["P4M", "P3Y", "P2W"]) expect(pattern.test(value)).toBe(true);
+      for (const value of ["P0M", "P3W", "P9999Y"]) expect(pattern.test(value)).toBe(false);
+    }
+  });
 
   it("ändert nur genannte Felder und erhält die in Haben gewählten Einstellungen", async () => {
     const id = await create();
@@ -213,5 +258,21 @@ describe.skipIf(!testDatabaseUrl)("REST-API für wiederkehrende Vorlagen (#1899,
       lines: [{ description: "Einzeln", quantity: 1000, unit: "Stk.", unitPrice: 1000, taxRate: 1900 }],
     });
     expect(await manual.json()).toMatchObject({ recurringId: null, recurringDate: null });
+  });
+  it("beendet eine Vorlage regulär, wenn mit ihrem Enddatum der Kalender endet", async () => {
+    // Der Lauf bis 9999 soll nur die beiden Vorlagen dieses Falls bearbeiten.
+    await sql`update recurring_invoices set active = false where active`;
+    const id = await create({ recurrence: "P4M", nextDate: "9999-08-31", endDate: "9999-12-31", servicePeriod: "keiner", paymentTermDays: 0 });
+    await sql`update recurring_invoices set active = true where id = ${id}`;
+    const paused = await create({ recurrence: "P4M", nextDate: "9999-08-31", endDate: "9999-12-31", servicePeriod: "keiner", paymentTermDays: 30 });
+    await sql`update recurring_invoices set active = true where id = ${paused}`;
+    const result = await rechnungen.runDueRecurring("9999-12-31", kleinunternehmerStand);
+    expect(await (await call(readToken, "GET", path(id))).json()).toMatchObject({ status: "beendet", nextDate: "9999-12-31", lastError: null });
+    expect(await (await call(readToken, "GET", path(paused))).json()).toMatchObject({
+      status: "pausiert",
+      nextDate: "9999-12-31",
+      lastError: expect.stringContaining("Fälligkeit außerhalb des darstellbaren Kalenders"),
+    });
+    expect(result).toMatchObject({ created: 3, errors: [expect.stringContaining("Fälligkeit außerhalb des darstellbaren Kalenders")] });
   });
 });

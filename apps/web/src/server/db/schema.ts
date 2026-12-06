@@ -73,6 +73,7 @@ import {
   type Millis,
   type Prozent,
   PAYMENT_PROVIDER_KEYS,
+  INVOICE_RECURRENCE_PATTERN,
   RECURRENCE_KEYS,
   SERVICE_PERIOD_KEYS,
 } from "@haben/core";
@@ -5015,8 +5016,8 @@ export const recurringInvoices = pgTable(
         }[]
       >()
       .notNull(),
-    /** Abstand zweier Rechnungen als Dauer nach ISO 8601: P1W, P2W, P4W, P1M, P2M, P3M, P6M oder P1Y (#1691) */
-    recurrence: text("recurrence", { enum: RECURRENCE_KEYS }).notNull(),
+    /** Abstand zweier Rechnungen als ISO-8601-Dauer: P1W, P2W, P4W oder PnM/PnY (#2515) */
+    recurrence: text("recurrence").notNull(),
     /** Tag im Monat, auf den die Termine fallen (31 = Monatsende); bei Wochen ohne Wirkung */
     anchorDay: smallint("anchor_day").notNull(),
     nextDate: date("next_date", { mode: "string" }).notNull(),
@@ -5036,7 +5037,7 @@ export const recurringInvoices = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    check("recurring_recurrence", sql`${t.recurrence} in ('P1W', 'P2W', 'P4W', 'P1M', 'P2M', 'P3M', 'P6M', 'P1Y')`),
+    check("recurring_recurrence", sql`${t.recurrence} ~ ${sql.raw(`'${INVOICE_RECURRENCE_PATTERN.source}'`)}`),
     check("recurring_anchor_day", sql`${t.anchorDay} between 1 and 31`),
     index("recurring_invoices_name_trgm_idx").using("gin", sql`haben_unaccent(${t.name}) gin_trgm_ops`),
   ],

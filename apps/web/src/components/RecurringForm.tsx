@@ -3,8 +3,13 @@ import {
   outgoingTaxIssues,
   type PaymentMethod,
   type PriceMode,
-  type Recurrence,
-  invoiceServicePeriod,
+  invoiceRecurrenceDueDate,
+  invoiceRecurrenceSchedule,
+  isInvoiceRecurrence,
+  isRecurrence,
+  isRecurringCalendarDate,
+  RECURRING_CALENDAR_ERROR,
+  RECURRING_DUE_DATE_ERROR,
   type ServicePeriodMode,
   section4Note,
   fixedRate,
@@ -48,7 +53,7 @@ export type RecurringValues = {
   taxDetails: OutgoingTaxDetails | null;
   priceMode: PriceMode;
   lines: RecurringLine[];
-  recurrence: Recurrence;
+  recurrence: string;
   nextDate: string;
   endDate: string | null;
   servicePeriod: ServicePeriodMode;
@@ -95,21 +100,23 @@ export function RecurringForm({
   const amountLabel = grossPrices ? "Brutto" : "Netto";
   const parsed = lines.map((line) => parseLine(line, zeroRateOnly));
   const taxNote = v.taxTreatment === "steuerfrei" ? (section4Note(v.taxDetails?.exemption) ?? v.exemptionReason) : v.exemptionReason;
-  const fehler = recurringErrors(v, lines, outgoingTaxIssues(v.taxTreatment, v.taxDetails, kleinunternehmer), taxNote);
+  const { recurrence, schedule, fehler } = recurringScheduleState(v, lines, kleinunternehmer, taxNote);
   const valid = parsed.length > 0 && parsed.every((l) => l.valid) && Object.values(fehler).every((e) => e === null);
   const { form, error, check } = useSubmitCheck(fehler);
   // Nach einem Fehler beim Speichern steht der Fokus wieder im gesperrten Feld
   useFokusNachSperre(busy);
 
-  const period = v.nextDate ? invoiceServicePeriod(v.nextDate, v.recurrence, v.servicePeriod) : null;
-  const reference = period ?? (v.nextDate ? { from: v.nextDate, to: v.nextDate } : null);
+  const period = schedule?.period ?? null;
+  const reference = schedule && !fehler.term ? (period ?? { from: v.nextDate, to: v.nextDate }) : null;
   const sum = parsed.reduce((s, l) => s + (l.valid ? lineAmount(l.quantity, l.unitPrice) : 0), 0);
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!check() || !valid) return;
+    if (!check() || !valid || recurrence === null) return;
+    const { interval: _interval, intervalCount: _count, ...values } = v;
     onSubmit({
-      ...v,
+      ...values,
+      recurrence,
       name: v.name.trim(),
       paymentTermDays: Number(v.paymentTermDays),
       exemptionReason: treatment.note === null ? "" : taxNote,
@@ -132,7 +139,7 @@ export function RecurringForm({
         <fieldset className="stack fieldset-plain" disabled={busy}>
           <section className="card form-card" aria-label="Vorlage">
             <RecurringBasics v={v} set={set} error={error} contacts={contacts} onCreateContact={setNewContactName} />
-            <RecurringSchedule v={v} set={set} error={error} />
+            <RecurringSchedule v={v} set={set} error={error} intervalProblem={fehler.recurrence ?? null} />
             <div className="form-section" role="group" aria-labelledby="recurring-invoice">
               <h2 id="recurring-invoice">Rechnung</h2>
               <RecurringPayment v={v} set={set} error={error} />
@@ -192,21 +199,66 @@ export function RecurringForm({
 }
 
 /** Stand zum Bearbeiten aus den gespeicherten Werten; die Positionen führt das Formular getrennt */
-function formState({ lines: _lines, ...values }: RecurringValues): FormState {
-  return { ...values, paymentTermDays: String(values.paymentTermDays), endDate: values.endDate ?? "", taxDetails: values.taxDetails ?? null };
+function formState({ lines: _lines, recurrence, ...values }: RecurringValues): FormState {
+  const preset = isRecurrence(recurrence);
+  return {
+    ...values,
+    paymentTermDays: String(values.paymentTermDays),
+    endDate: values.endDate ?? "",
+    taxDetails: values.taxDetails ?? null,
+    interval: preset ? recurrence : recurrence.endsWith("Y") ? "years" : "months",
+    intervalCount: preset ? "" : recurrence.slice(1, -1),
+  };
+}
+
+function formRecurrence({ interval, intervalCount }: FormState): string | null {
+  if (isRecurrence(interval)) return interval;
+  if (!/^[0-9]+$/.test(intervalCount)) return null;
+  const value = `P${Number(intervalCount)}${interval === "years" ? "Y" : "M"}`;
+  return isInvoiceRecurrence(value) ? value : null;
 }
 
 /** Fehler je Feld für die Prüfung beim Speichern; null, wo alles stimmt */
 function recurringErrors(v: FormState, lines: LineState[], taxIssues: string[], taxNote: string): Record<string, string | null> {
   const term = Number(v.paymentTermDays);
+  const validDate = isRecurringCalendarDate(v.nextDate);
+  const validTerm = Number.isInteger(term) && term >= 0 && term <= 120;
+  const calendarDateError = "Wähle einen Tag zwischen dem 01.01.0001 und dem 31.12.9999.";
   return {
     ...positionenFehler(lines),
     name: v.name.trim() === "" ? "Trag eine Bezeichnung ein, etwa Wartungsvertrag Nordwerk." : null,
     contact: v.contactId === "" ? "Wähle den Kunden." : null,
-    nextDate: v.nextDate ? null : "Wähle den Tag der nächsten Rechnung.",
-    endDate: v.endDate && v.endDate < v.nextDate ? "Wähle einen Tag ab der nächsten Rechnung." : null,
-    term: Number.isInteger(term) && term >= 0 && term <= 120 ? null : "Trag das Zahlungsziel in ganzen Tagen von 0 bis 120 ein.",
+    nextDate: validDate ? null : v.nextDate ? calendarDateError : "Wähle den Tag der nächsten Rechnung.",
+    endDate: !v.endDate
+      ? null
+      : !isRecurringCalendarDate(v.endDate)
+        ? calendarDateError
+        : v.endDate < v.nextDate
+          ? "Wähle einen Tag ab der nächsten Rechnung."
+          : null,
+    term: !validTerm
+      ? "Trag das Zahlungsziel in ganzen Tagen von 0 bis 120 ein."
+      : validDate && !invoiceRecurrenceDueDate(v.nextDate, term, null)
+        ? `${RECURRING_DUE_DATE_ERROR} Wähle ein kürzeres Zahlungsziel oder einen früheren Termin.`
+        : null,
     tax: taxIssues[0] ?? null,
     exemption: v.taxTreatment === "steuerfrei" && !taxNote.trim() ? "Trag die Befreiungsvorschrift ein, etwa § 4 Nr. 14 UStG." : null,
   };
+}
+
+/** Intervall, Terminvorschau und zugehörige Feldfehler der Vorlage */
+function recurringScheduleState(v: FormState, lines: LineState[], kleinunternehmer: boolean, taxNote: string) {
+  const recurrence = formRecurrence(v);
+  const validDate = isRecurringCalendarDate(v.nextDate);
+  const schedule = recurrence && validDate ? invoiceRecurrenceSchedule(v.nextDate, recurrence, v.servicePeriod) : null;
+  const fehler: Record<string, string | null> = {
+    ...recurringErrors(v, lines, outgoingTaxIssues(v.taxTreatment, v.taxDetails, kleinunternehmer), taxNote),
+    recurrence:
+      recurrence === null
+        ? "Trag eine positive ganze Anzahl ein, die in den Kalender passt."
+        : validDate && !schedule?.nextDate
+          ? `${RECURRING_CALENDAR_ERROR} Wähle ein anderes Intervall oder Datum.`
+          : null,
+  };
+  return { recurrence, schedule, fehler };
 }

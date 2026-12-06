@@ -199,6 +199,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Dauerbelege und wiederk
     };
     const abrechnung = await vorlage("Abrechnung", "P1M", "vorher");
     const quartal = await vorlage("Quartal", "P3M", "laufend");
+    const vierMonate = await vorlage("Wartungsvertrag", "P4M", "laufend");
     const woche = await vorlage("Woche", "P2W", "laufend");
     const bisQuartal = await vorlage("Bis Quartal", "P3M", "bis");
 
@@ -212,6 +213,7 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Dauerbelege und wiederk
       [abrechnung, "2027-01-29", { betrag: 19_000, datum: "2026-12-31" }],
       [abrechnung, "2027-03-01", { betrag: 19_000, datum: "2027-01-31" }],
       [quartal, "2026-12-29", { betrag: 19_000, datum: "2027-02-28" }],
+      [vierMonate, "2026-12-29", { betrag: 19_000, datum: "2027-03-31" }],
     ]);
     // Alle 2 Wochen (#1695): Termine im Abstand von 14 Tagen, „laufend“ deckt die 14 Tage ab dem Rechnungsdatum
     expect(posten.filter((p) => p.quelle.id === woche).map((p) => [p.datum, p.steuer?.datum])).toEqual([

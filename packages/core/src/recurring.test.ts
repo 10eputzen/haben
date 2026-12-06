@@ -4,6 +4,8 @@ import {
   fillPlaceholders,
   recurrenceDueDates,
   invoiceServicePeriod,
+  invoiceRecurrenceDueDate,
+  invoiceRecurrenceSchedule,
   nextRecurrenceDate,
   nthRecurrenceDate,
   servicePeriodFor,
@@ -11,6 +13,45 @@ import {
 } from "./recurring.ts";
 
 describe("wiederkehrende Rechnungen", () => {
+  it("rechnet freie Monats- und Jahresintervalle mit dem ursprünglichen Ankertag", () => {
+    const dates = [0, 1, 2, 3].map((n) => nthRecurrenceDate("2027-01-31", "P4M", 31, n));
+    expect(dates).toEqual(["2027-01-31", "2027-05-31", "2027-09-30", "2028-01-31"]);
+    expect(invoiceServicePeriod("2027-05-31", "P4M", "laufend")).toEqual({ from: "2027-05-01", to: "2027-08-31" });
+    expect(invoiceServicePeriod("2027-05-31", "P4M", "vorher")).toEqual({ from: "2027-01-01", to: "2027-04-30" });
+    expect(invoiceServicePeriod("2027-05-31", "P4M", "bis")).toEqual({ from: "2027-02-01", to: "2027-05-31" });
+    expect(invoiceServicePeriod("2027-05-31", "P4M", "keiner")).toBeNull();
+    expect(nextRecurrenceDate("2028-02-29", "P3Y", 29)).toBe("2031-02-28");
+    expect(nthRecurrenceDate("2028-02-29", "P3Y", 29, 4)).toBe("2040-02-29");
+  });
+
+  it("berechnet die Fälligkeit mit Feiertagen auch an den Kalendergrenzen", () => {
+    expect(invoiceRecurrenceDueDate("0001-01-31", 30, null)).toBe("0001-03-02");
+    expect(invoiceRecurrenceDueDate("9999-12-31", 14, null)).toBeNull();
+    expect(invoiceRecurrenceDueDate("9999-12-30", 1, null)).toBe("9999-12-31");
+    expect(invoiceRecurrenceDueDate("9999-12-31", 0, null)).toBe("9999-12-31");
+  });
+
+  it("begrenzt Rechnungstermine und Leistungszeiträume auf vierstellige Kalenderjahre ohne Jahr null", () => {
+    expect(invoiceRecurrenceSchedule("2027-02-31", "P4M", "keiner")).toBeNull();
+    expect(invoiceRecurrenceSchedule("0000-12-31", "P4M", "keiner")).toBeNull();
+    expect(invoiceRecurrenceSchedule("0001-04-30", "P4M", "vorher")).toBeNull();
+    expect(invoiceRecurrenceSchedule("0001-04-30", "P4M", "bis")).toEqual({
+      nextDate: "0001-08-30",
+      period: { from: "0001-01-01", to: "0001-04-30" },
+    });
+    expect(invoiceRecurrenceSchedule("0001-05-31", "P4M", "vorher")).toEqual({
+      nextDate: "0001-09-30",
+      period: { from: "0001-01-01", to: "0001-04-30" },
+    });
+    expect(invoiceRecurrenceSchedule("2027-01-31", "P7972Y", "keiner")).toEqual({ nextDate: "9999-01-31", period: null });
+    expect(invoiceRecurrenceSchedule("9999-12-31", "P1M", "laufend")).toEqual({
+      nextDate: null,
+      period: { from: "9999-12-01", to: "9999-12-31" },
+    });
+    expect(invoiceRecurrenceSchedule("9999-12-31", "P2M", "laufend")).toBeNull();
+    expect(recurrenceDueDates("9999-08-31", "P4M", 31, "9999-12-31", null)).toEqual(["9999-08-31", "9999-12-31"]);
+  });
+
   it("Monatsende bleibt am Ankertag", () => {
     expect(addMonthsAnchored("2026-01-31", 1, 31)).toBe("2026-02-28");
     expect(addMonthsAnchored("2026-02-28", 1, 31)).toBe("2026-03-31");

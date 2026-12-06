@@ -62,8 +62,8 @@ function RecurringPage() {
             </Link>
           </>
         ) : (
-          <div className="table">
-            <div className="table-row head recurring-cols">
+          <div className="table recurring-invoice-list">
+            <div className="table-row head recurring-cols recurring-invoice-cols">
               <div>Vorlage</div>
               <div>Kunde</div>
               <div>Intervall</div>
@@ -71,7 +71,12 @@ function RecurringPage() {
               <div className="num">Netto</div>
             </div>
             {items.map(({ recurring, contactName }) => (
-              <Link key={recurring.id} to="/rechnungen/wiederkehrend/$id" params={{ id: recurring.id }} className="table-row recurring-cols">
+              <Link
+                key={recurring.id}
+                to="/rechnungen/wiederkehrend/$id"
+                params={{ id: recurring.id }}
+                className="table-row recurring-cols recurring-invoice-cols"
+              >
                 <div>
                   {recurring.name} <RecurringInvoiceStatus active={recurring.active} lastError={recurring.lastError} />
                   <div className="small muted">

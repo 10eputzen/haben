@@ -558,14 +558,16 @@ Für Wochen- und Monatspauschalen, Wartungsverträge oder Hosting legst du unter
 | Feld | Bedeutung |
 |---|---|
 | Bezeichnung | Name der Vorlage für die Liste, Pflicht |
-| Intervall | wöchentlich, alle 2 oder 4 Wochen, monatlich, alle 2 Monate, vierteljährlich, halbjährlich oder jährlich |
-| Nächste Rechnung am | Rechnungsdatum des nächsten Termins. Bei Monaten liegen die folgenden Termine am selben Tag im Monat; der 31. wird in kürzeren Monaten zum Monatsende und springt danach zurück. Bei Wochen liegen sie 7, 14 bzw. 28 Tage später, am selben Wochentag. |
+| Intervall | wöchentlich, alle 2 oder 4 Wochen, monatlich, alle 2 Monate, vierteljährlich, halbjährlich, jährlich oder **Alle X Monate** und **Alle X Jahre**. Für freie Intervalle trägst du eine positive ganze Zahl ein, etwa 4 Monate oder 3 Jahre. |
+| Nächste Rechnung am | Rechnungsdatum des nächsten Termins. Bei Monats- und Jahresintervallen bleibt der Tag des Ausgangstermins der Bezugspunkt. Fehlt er im Zielmonat, gilt dessen Monatsende. Bei Wochen liegen sie 7, 14 bzw. 28 Tage später, am selben Wochentag. |
 | Endet nach dem | optional. Danach wird die Vorlage inaktiv. |
 | Leistungszeitraum | **Laufend:** die Monate ab dem Rechnungsmonat (Vorauszahlung), bei Wochen die 7, 14 bzw. 28 Tage ab dem Rechnungsdatum. **Vergangen:** die Monate davor (Abrechnung), bei Wochen ebenso viele Tage bis zum Vortag. **Bis zum Rechnungsmonat:** die Monate bis einschließlich Rechnungsmonat (Abrechnung zum Ende des Zeitraums, etwa vierteljährlich am 31.12. für 01.10. bis 31.12.); bei Wochen heißt es **Bis zum Rechnungsdatum**: ebenso viele Tage bis einschließlich Rechnungsdatum. **Keiner:** ohne Leistungszeitraum, dann gilt das Rechnungsdatum. |
 | Was am Termin passiert | **Entwurf anlegen:** du prüfst und schreibst selbst fest. **Direkt festschreiben:** Nummer, PDF, XML und Buchung wie beim Festschreiben von Hand; auf Wunsch **und per E-Mail an den Kunden schicken** (Vorlage und Adresse wie beim [Versand von Hand](#per-e-mail-versenden)). |
 | Aktiv | Ohne Häkchen erzeugt die Vorlage keine Rechnungen. |
 | Kunde, Einleitung, Positionen mit Text zur Position, Zahlungsziel, Format, Umsatzsteuer, Preise (netto oder brutto), Hinweis, Aufbewahrungshinweis, Anteil der Arbeits-, Maschinen- und Fahrtkosten | wie im Rechnungseditor |
 | Zahlungsart | Überweisung oder SEPA-Lastschrift; bei Lastschrift wählt jeder Lauf das Mandat selbst, siehe [Lastschrift](rechnungen-zahlung.md#lastschrift) |
+
+Bei einem Viermonatsintervall mit Rechnungsdatum 31.05. reicht **Laufend** vom 01.05. bis 31.08. und **Vergangen** vom 01.01. bis 30.04. Ein Jahresintervall zählt pro Jahr zwölf Monate.
 
 In Einleitung, Überschriften, Beschreibungen, Texten zur Position und Hinweis ersetzt Haben Platzhalter:
 
@@ -579,6 +581,8 @@ In Einleitung, Überschriften, Beschreibungen, Texten zur Position und Hinweis e
 Bezug ist der Leistungszeitraum, ohne Leistungszeitraum das Rechnungsdatum. „Wartung {monat} {jahr}“ wird so zu „Wartung November 2026“. Die Vorschau unter dem Formular zeigt die nächste Rechnung.
 
 **Wann die Rechnungen entstehen:** Der Server prüft kurz nach dem Start und danach stündlich, welche Termine fällig sind. War Haben aus, werden verpasste Termine mit ihrem eigenen Datum nachgeholt. Je Termin entsteht höchstens eine Rechnung, auch bei mehreren gleichzeitigen Läufen. Mit **… fällige jetzt anlegen** in der Liste startest du den Lauf sofort.
+
+Liegt ein berechnetes Datum außerhalb der Kalenderjahre 0001 bis 9999, hält Haben die Vorlage an und zeigt den Grund an.
 
 Scheitert das Festschreiben, etwa weil in den Firmendaten die IBAN fehlt, bleibt die Rechnung als Entwurf stehen. Scheitert nur der E-Mail-Versand (kein E-Mail-Zugang, keine Adresse beim Kunden, Server nicht erreichbar), ist die Rechnung festgeschrieben und du schickst sie auf ihrer Seite von Hand. Die Vorlage zeigt den Fehler, bis du sie das nächste Mal speicherst.
 

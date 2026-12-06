@@ -1213,6 +1213,15 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
   .asset-cols > :nth-child(n + 2):not(:nth-child(5)) { display: none; }
 }
 
+.recurring-invoice-list { container: recurring-invoice-list / inline-size; }
+.recurring-invoice-cols > :first-child { min-width: 0; overflow-wrap: anywhere; }
+@container recurring-invoice-list (max-width: 700px) {
+  .table-row.recurring-invoice-cols { grid-template-columns: minmax(0, 1fr) 110px; row-gap: 4px; }
+  .recurring-invoice-cols > :nth-child(2), .recurring-invoice-cols > :nth-child(5),
+  .recurring-invoice-cols.head > :nth-child(3) { display: none; }
+  .recurring-invoice-cols:not(.head) > :nth-child(3) { display: block; grid-column: 1; grid-row: 2; }
+}
+
 /* Rechnungseditor */
 /* Belegansicht so hoch wie das Fenster unter dem stehenden Seitenkopf; neben dem Formular bleibt sie beim Scrollen stehen */
 :root { --viewer-height: calc(100dvh - var(--below-head) - var(--action-bar-height, 0px) - 32px); }

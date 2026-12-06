@@ -7,7 +7,6 @@ import {
   createRecurring,
   deleteRecurring,
   getRecurring,
-  invoiceForDate,
   listRecurring,
   recurringInputSchema,
   runDueRecurring,
@@ -61,10 +60,8 @@ export const getRecurringDetail = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const result = await getRecurring(data);
     if (!result) throw notFound();
-    // Vorschau der nächsten Rechnung mit ersetzten Platzhaltern
     return {
       ...result,
-      preview: invoiceForDate(result.recurring, result.recurring.nextDate),
       sevdesk: await sevdeskRecurringOrigin(result.recurring.id),
       fastbill: await fastbillRecurringOrigin(result.recurring.id),
       ...(await formContext()),

@@ -1,4 +1,6 @@
-import { type Recurrence, recurrenceParts } from "./recurrence.ts";
+import { addDays, invoiceDueDate } from "./holidays.ts";
+import type { Bundesland } from "./steuernummer.ts";
+import { recurrenceParts } from "./recurrence.ts";
 
 /**
  * Wiederkehrende Rechnungen: Intervall, nächstes Datum, Leistungszeitraum und Platzhalter im Text. Termine für
@@ -22,7 +24,7 @@ export type ServicePeriodMode = keyof typeof SERVICE_PERIOD_MODES;
 export const SERVICE_PERIOD_KEYS = Object.keys(SERVICE_PERIOD_MODES) as [ServicePeriodMode, ...ServicePeriodMode[]];
 
 /** Bezeichnungen für ein Intervall: bei Wochen ab dem Rechnungsdatum, die Wochen davor bzw. bis zum Rechnungsdatum */
-export function servicePeriodModes(recurrence: Recurrence): Record<ServicePeriodMode, string> {
+export function servicePeriodModes(recurrence: string): Record<ServicePeriodMode, string> {
   if (recurrenceParts(recurrence).weeks === null) return SERVICE_PERIOD_MODES;
   return {
     laufend: "Laufender Zeitraum (ab dem Rechnungsdatum)",
@@ -32,12 +34,16 @@ export function servicePeriodModes(recurrence: Recurrence): Record<ServicePeriod
   };
 }
 
-const iso = (year: number, monthIndex: number, day: number) => {
-  const date = new Date(Date.UTC(year, monthIndex, day));
-  return date.toISOString().slice(0, 10);
-};
+function utcDate(year: number, monthIndex: number, day: number): Date {
+  const date = new Date(0);
+  // Date.UTC behandelt die Jahre 0 bis 99 als 1900 bis 1999.
+  date.setUTCFullYear(year, monthIndex, day);
+  return date;
+}
 
-const daysInMonth = (year: number, monthIndex: number) => new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
+const datePart = (date: Date) => date.toISOString().split("T", 1)[0]!;
+const iso = (year: number, monthIndex: number, day: number) => datePart(utcDate(year, monthIndex, day));
+const daysInMonth = (year: number, monthIndex: number) => utcDate(year, monthIndex + 1, 0).getUTCDate();
 
 /**
  * Datum plus Monate, am Ankertag: Tag 31 wird im Februar zum 28. (bzw. 29.) und im März wieder zum 31.
@@ -63,19 +69,13 @@ export function servicePeriodFor(issueDate: string, interval: number, mode: Serv
   return { from: iso(startYear, start, 1), to: iso(endYear, end, daysInMonth(endYear, end)) };
 }
 
-const addDays = (date: string, days: number) => {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-
 /** Termin nach dem angegebenen: Monate am Ankertag, Wochen plus 7, 14 oder 28 Tage */
-export function nextRecurrenceDate(date: string, recurrence: Recurrence, anchorDay: number): string {
+export function nextRecurrenceDate(date: string, recurrence: string, anchorDay: number): string {
   return nthRecurrenceDate(date, recurrence, anchorDay, 1);
 }
 
 /** Der n-te Termin nach dem Start (n = 0: der Start), ohne Zwischenschritte: Monate am Ankertag, Wochen in Tagen */
-export function nthRecurrenceDate(start: string, recurrence: Recurrence, anchorDay: number, n: number): string {
+export function nthRecurrenceDate(start: string, recurrence: string, anchorDay: number, n: number): string {
   const { weeks, months } = recurrenceParts(recurrence);
   return weeks === null ? addMonthsAnchored(start, months * n, anchorDay) : addDays(start, 7 * weeks * n);
 }
@@ -84,7 +84,7 @@ export function nthRecurrenceDate(start: string, recurrence: Recurrence, anchorD
  * Leistungszeitraum einer Rechnung. Monate wie servicePeriodFor; Wochen: laufend = die Tage ab dem Rechnungsdatum,
  * vorher = die Tage bis zum Vortag, bis = die Tage bis einschließlich Rechnungsdatum.
  */
-export function invoiceServicePeriod(issueDate: string, recurrence: Recurrence, mode: ServicePeriodMode): { from: string; to: string } | null {
+export function invoiceServicePeriod(issueDate: string, recurrence: string, mode: ServicePeriodMode): { from: string; to: string } | null {
   const { weeks, months } = recurrenceParts(recurrence);
   if (weeks === null) return servicePeriodFor(issueDate, months, mode);
   if (mode === "keiner") return null;
@@ -94,9 +94,43 @@ export function invoiceServicePeriod(issueDate: string, recurrence: Recurrence, 
   return { from: addDays(issueDate, -days), to: addDays(issueDate, -1) };
 }
 
-/** Alle fälligen Termine einer Rechnungsvorlage bis einschließlich heute, höchstens bis zum Enddatum */
-export function recurrenceDueDates(nextDate: string, recurrence: Recurrence, anchorDay: number, today: string, endDate: string | null): string[] {
-  return collectDueDates(nextDate, today, endDate, (date) => nextRecurrenceDate(date, recurrence, anchorDay));
+export const RECURRING_DATE_MIN = "0001-01-01";
+export const RECURRING_DATE_MAX = "9999-12-31";
+
+/** Datumsfelder und REST verwenden vierstellige Jahre, Postgres kennt kein Jahr 0000. */
+export function isRecurringCalendarDate(value: string): boolean {
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value) || value < RECURRING_DATE_MIN || value > RECURRING_DATE_MAX) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && datePart(date) === value;
+}
+
+/** Fälligkeit wie auf der Rechnung, sofern sie in den vierstelligen Kalender passt. */
+export function invoiceRecurrenceDueDate(date: string, paymentTermDays: number, bundesland: Bundesland | null): string | null {
+  const due = invoiceDueDate(date, paymentTermDays, bundesland);
+  return isRecurringCalendarDate(due) ? due : null;
+}
+
+export const RECURRING_DUE_DATE_ERROR = "Das Zahlungsziel führt zu einer Fälligkeit außerhalb des darstellbaren Kalenders.";
+export const RECURRING_CALENDAR_ERROR = "Der Folgetermin oder Leistungszeitraum liegt außerhalb des darstellbaren Kalenders.";
+
+/** Termin und Leistungszeitraum für Vorschau und Lauf. Am Ende des Kalenders kann der Folgetermin fehlen. */
+export function invoiceRecurrenceSchedule(date: string, recurrence: string, mode: ServicePeriodMode, anchorDay = Number(date.slice(8, 10))) {
+  if (!isRecurringCalendarDate(date)) return null;
+  const period = invoiceServicePeriod(date, recurrence, mode);
+  if (period && (!isRecurringCalendarDate(period.from) || !isRecurringCalendarDate(period.to))) return null;
+  const next = nextRecurrenceDate(date, recurrence, anchorDay);
+  return { period, nextDate: isRecurringCalendarDate(next) ? next : null };
+}
+
+/** Alle fälligen Termine einer Vorlage bis einschließlich heute, höchstens bis zum Enddatum */
+export function recurrenceDueDates(nextDate: string, recurrence: string, anchorDay: number, today: string, endDate: string | null): string[] {
+  const dates: string[] = [];
+  let date = nextDate;
+  while (date <= today && (!endDate || date <= endDate) && dates.length < 120 && isRecurringCalendarDate(date)) {
+    dates.push(date);
+    date = nextRecurrenceDate(date, recurrence, anchorDay);
+  }
+  return dates;
 }
 
 const monthName = (date: string) => new Intl.DateTimeFormat("de-DE", { month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
@@ -135,14 +169,4 @@ export function fillPlaceholders(text: string, reference: { from: string; to: st
     .replaceAll("{jahr}", fromYear)
     .replaceAll("{quartal}", quartal)
     .replaceAll("{zeitraum}", zeitraum);
-}
-
-function collectDueDates(nextDate: string, today: string, endDate: string | null, next: (date: string) => string): string[] {
-  const dates: string[] = [];
-  let date = nextDate;
-  while (date <= today && (!endDate || date <= endDate) && dates.length < 120) {
-    dates.push(date);
-    date = next(date);
-  }
-  return dates;
 }
