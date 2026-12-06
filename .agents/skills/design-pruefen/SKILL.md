@@ -1,16 +1,16 @@
 ---
 name: "design-pruefen"
-description: "Die Oberfläche von Haben prüfen: Audit von ganz Haben, einem Bereich oder einzelnen Bildschirmen, oder Review eines Pull Requests, der das Aussehen ändert. Neben tdd-review und doku-pruefen, nicht statt ihrer; Screenshots der eigenen Änderung macht pr-screenshots."
+description: "Oberfläche eines Projekts der Speicherstadt mit zwei isolierten Sichten prüfen: UX-Design-Critique (Nielsen-Heuristiken /40, Cognitive Load, Personas, Craft Floor nach Impeccable) plus technisches Audit (/20) und Web Interface Guidelines (Vercel). Für Projekt-/Bereichs-Audits und UI-Pull-Requests."
 ---
 
 # Design prüfen
 
-Verbindet zwei bewährte Prüfverfahren für Haben – **Impeccable** (`critique` + `audit` + `craft-floor`, [pbakaus/impeccable](https://github.com/pbakaus/impeccable)) und **Web Interface Guidelines** ([vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines)) – mit den Gestaltungsregeln in `DESIGN.md` und dem Beitragsablauf aus `docs/mitwirken.md`. Ergänzt `tdd-review` (Code-Fehler mit rotem Test) und `doku-pruefen` (Markdown).
+Verbindet zwei bewährte Prüfverfahren für Projekte der Speicherstadt – **Impeccable** (`critique` + `audit` + `craft-floor`, [pbakaus/impeccable](https://github.com/pbakaus/impeccable)) und **Web Interface Guidelines** ([vercel-labs/web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines)) – mit den Gestaltungsregeln (`DESIGN.md`, Mockup) und dem Beitragsablauf des Projekts. Ergänzt `tdd-review` (Code-Fehler mit rotem Test) und `doku-pruefen` (Markdown). Liegt `projekt.md` daneben, zusätzlich lesen.
 
 Zwei Modi:
 
-- **Audit** (ganz Haben, ein Bereich oder ausgewählte Bildschirme): Bericht nach Schritt 2, dann Umsetzungspakete nach Schritt 3.
-- **PR-Prüfung** (ein UI-Pull-Request): dieselbe Methode, beschränkt auf Diff, berührte Bildschirme, gemeinsame Komponenten und Vorher/Nachher-Screenshots.
+- **Audit** (Projekt, Bereich oder ausgewählte Bildschirme): vollständige Dual-Agent-Bewertung mit Scores (`/40` und `/20`), `P0`–`P3`-Priorisierung, Persona-Red-Flags, systemischen Mustern und Paketvorschlag. Erst nach Freigabe der Person folgen Issues und Pull Requests.
+- **PR-Prüfung** (ein UI-Pull-Request): dieselbe Methode fokussiert auf Diff, berührte Bildschirme, gemeinsame Komponenten und Vorher/Nachher-Screenshots.
 
 ## Harte Regeln
 
@@ -21,17 +21,22 @@ Zwei Modi:
 
 ## 0. Ziel, Kontext und Nachweise holen
 
-1. **Ziel festlegen:** ganz Haben, ein Bereich (etwa Belege, Bank, Steuern), Route, Komponente oder PR (`git diff --name-only origin/main...<branch>`).
-2. **Gestaltungsregeln lesen:** `DESIGN.md` im Wurzelverzeichnis, für Tastatur und Screenreader zusätzlich `docs/barrierefreiheit.md`. Gewollte Abweichungen und feste Vorgaben der Oberfläche respektieren. Haben ist ein Arbeitswerkzeug (Betriebsmodus **Operate**): Präzision, Scanbarkeit und Ruhe zählen mehr als Dekoration. Projektbezogene Personas für Sicht A: Freiberufler, der abends Belege und Bank abarbeitet; Geschäftsführerin einer kleinen GmbH vor dem Jahresabschluss; Steuerberatung, die den DATEV-Export prüft.
-3. **Visuelle Wahrheit prüfen:** die Doku-Screenshots `docs/screenshot-*.png` (hell und `-dunkel`) oder die laufende App im Browser, aufgenommen wie in Skill `pr-screenshots` (Modus über `localStorage` `haben-modus`, Desktop 1280 und Handy 375 × 812, nur Testdaten). Bei PR-Prüfung die Vorher/Nachher-Screenshots aus der PR-Beschreibung heranziehen.
-4. **Vorhandene Prüfwerkzeuge mitnehmen:** die axe-core-Prüfungen in `apps/web/e2e/barrierefreiheit.spec.ts` und den übrigen E2E-Tests (Ausführen nach Skill `checks`; in der CI laufen sie bei jedem Pull Request) und, falls lokal verfügbar, `impeccable detect`: diese Ergebnisse in Sicht B einbeziehen und klar nennen, was lief und was fehlte.
+1. **Ziel festlegen:** konkretes Projekt, Route, Komponente oder PR (`git diff --name-only origin/main...<branch>`).
+2. **Gestaltungsregeln lesen:** `DESIGN.md` (und `PRODUCT.md`/Mockup, falls vorhanden). Gewollte Abweichungen und feste Vorgaben der Oberfläche respektieren (z. B. Betriebsmodus **Operate** / **Read** / **Persuade** / **Experience** – bei Arbeitswerkzeugen zählen Präzision, Scanbarkeit und Ruhe mehr als Dekoration).
+3. **Visuelle Wahrheit prüfen:** echte Screenshots des Projekts (z. B. `docs/assets/screenshots/` in Hell/Dunkel, Desktop, Handy, weitere Ansichtsgrößen) oder laufende App im Browser betrachten. Bei PR-Prüfung Vorher/Nachher-Screenshots aus der PR-Beschreibung heranziehen.
+4. **Vorhandene Prüfwerkzeuge mitnehmen:** gibt es im Projekt Axe-/Playwright-A11y-Tests (Skill `checks`) oder ist `impeccable detect` lokal verfügbar, diese Ergebnisse in Sicht B einbeziehen und klar nennen, was lief und was fehlte.
 
 ## 1. Zwei isolierte Sichten ausführen
 
-Je Sicht ein Subagent, ohne eigene Einschätzung im Prompt; er liest seine Datei unter `references/` ganz.
+Beide Subagenten parallel starten (ohne eigene Einschätzung im Prompt):
 
-- **Sicht A – Design-Critique** nach `references/critique-rubric.md`, auf Screenshots oder der gerenderten Oberfläche und `DESIGN.md`. Dazu, was die Rubrik nicht enthält: **Design-Spezifität** (eigenständig fürs Produkt oder austauschbarer Einheitsbrei?) und **Emotionale Reise** (Peak-End, Vertrauen bei heiklen Momenten). Personas: 2–3 aus der Tabelle der Rubrik plus 1–2 für Haben aus Schritt 0.
-- **Sicht B – Technisches Audit & Web Interface Guidelines** nach `references/audit-und-guidelines.md`, auf Code, CSS-Tokens, Komponenten und den Läufen aus Schritt 0, Punkt 4.
+- **Sicht A – Design-Critique (`references/critique-rubric.md`):**
+  - Arbeitet auf Screenshots/gerenderter Oberfläche, `DESIGN.md` und Mockup (ohne Output von Sicht B).
+  - Prüft: **Design-Spezifität** (eigenständig fürs Produkt oder austauschbarer Einheitsbrei?), **Nielsen-Heuristiken 1–10** (je 0–4, Summe `/40` bzw. renormiert bei `n/a`), **Cognitive Load** (8-Punkte-Checkliste + Arbeitsgedächtnis-Regel `≤ 4` + 8 typische Verstöße), **Emotionale Reise** (Peak-End, Vertrauen bei heiklen Momenten), **Persona-Walkthroughs** (2–3 passende aus Alex, Jordan, Sam, Riley, Casey plus 1–2 projektbezogene aus `DESIGN.md`/`PRODUCT.md`) sowie **Craft Floor & Anti-Slop** (`Verify` / `Refuse`).
+- **Sicht B – Technisches Audit & Web Interface Guidelines (`references/audit-und-guidelines.md`):**
+  - Prüft Code, CSS-Tokens, Komponenten und – falls vorhanden – Detektor-/Axe-Läufe.
+  - Bewertet die **5 Audit-Dimensionen** (je 0–4, Summe `/20`): Accessibility, Performance, Theming, Responsive Design (inkl. Touch-Gesten & RTL-Regeln) und Implementation Integrity.
+  - Prüft die kompletten **Web Interface Guidelines** (16 Kategorien + 14 Anti-Patterns) und liefert kompakte `datei:zeile`-Befunde sowie **systemische Muster** und **positive Funde**.
 
 ## 2. Zusammenführen und Bericht ausgeben
 
@@ -56,7 +61,8 @@ Nach dem Bericht die Befunde in **kleine, unabhängige Umsetzungspakete** schnei
 
 Erst auf Freigabe:
 - je Paket ein Issue nach Skill `issue-schreiben`;
-- je Paket ein kleiner Pull Request nach Skill `beitrag`; die Bilder für „nachher“ selbst ansehen.
+- je Paket ein kleiner Pull Request nach Skill `beitrag` mit Selbstprüfung (`beitrag-pruefen`), unabhängigem `tdd-review` (und `doku-pruefen`, wenn Markdown geändert ist);
+- nach Änderungen am Aussehen Screenshots aktualisieren und die neuen Bilder ansehen.
 
 ### Modus PR-Prüfung
 

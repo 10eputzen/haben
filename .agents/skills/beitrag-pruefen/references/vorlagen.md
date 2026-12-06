@@ -21,7 +21,7 @@ Teil von Skill `beitrag-pruefen`.
 Höchstens fünf Zeilen:
 
 ```
-<PR-Link> – fachlich: <was sich an Buchung, Steuer oder Meldung ändert, ein Satz>
+<PR-Link> – fachlich: <was sich am fachlich heiklen Verhalten ändert, ein Satz>
 Quelle: <Fundstelle> – gegengerechnet: <Fall: erwartet = Test>, <Randfall: erwartet = Test>
 Ergänzt von uns: <Commits in einem Halbsatz>; TDD-Review: <Befunde, behoben>
 Bestehende Daten: <was beim Update passiert, oder „unberührt“>

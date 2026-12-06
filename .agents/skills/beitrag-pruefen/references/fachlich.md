@@ -2,11 +2,10 @@
 
 Teil von Skill `beitrag-pruefen`.
 
-- Jede fachliche Aussage im Diff sammeln (Konto, Kennzahl, Frist, Satz, Rundung, Feld eines Formats, Business Term).
+- Jede fachliche Aussage im Diff sammeln (Regel, Grenzwert, Frist, Satz, Rundung, Feld eines Formats, Begriff einer Norm).
 - Steht die Primärquelle im Kommentar und in der Commit-Nachricht? Fehlt sie, ist das ein Befund.
-- Die Quelle selbst lesen und die Aussage daran prüfen, nicht nur ihr Dasein: Gesetz (gesetze-im-internet.de), BMF-Schreiben, Formularanleitung, ERiC-Dokumentation, EN 16931/XRechnung, DATEV-Formatbeschreibung, SKR03/SKR04 im Stand aus `scripts/jahreswerte/datev.ts`. Das Gesetz geht vor DATEV. Ratgeber und Blogs sind keine Quelle. GitHub-Quellen flach in den Scratchpad klonen.
-- Gilt die Regel für **SKR03 und SKR04**, **Ist und Soll**, **Einzelunternehmen und GmbH**, und für das richtige Jahr (Rechtsstand, Übergangsregeln)?
-- **Gilt das Konto im Buchungsjahr?** DATEV gibt SKR03 und SKR04 je Jahr heraus. Ändert der Pull Request ein Konto, das Haben bebucht, steht das frühere mit seinem letzten Jahr in `KONTENAENDERUNGEN` (`packages/core/src/kontenaenderungen.ts`); eine überschriebene Nummer oder eine eigene Liste früherer Konten ist ein Befund (`docs/entwicklung.md`, Konventionen, „Geänderte Konten“).
-- **Gegenrechnen:** für den typischen Fall und einen Randfall (Gutschrift, Jahreswechsel, Kleinunternehmer, Reverse Charge, Teilzahlung, was passt) das Ergebnis selbst aus der Quelle herleiten (Buchungssätze, Beträge in Cent, Kennzahlen, XML-Feld) und mit den Erwartungen in den Tests des Pull Requests vergleichen. Stimmt eine Erwartung nicht mit der Quelle überein, ist das ein Befund; der Test dazu entsteht in `tdd-review`.
-- Fehlt ein fachlicher Fall ganz, den die Quelle regelt und Nutzer von Haben haben, ist das ein Befund für „Vollständig“.
-- Ergebnis je Aussage: bestätigt (Quelle, Fundstelle), widerspricht (Zitat), nicht prüfbar (warum, z. B. braucht Steuerberatung). Nicht Prüfbares nicht als bestätigt melden.
+- Die Quelle selbst lesen und die Aussage daran prüfen, nicht nur ihr Dasein: Gesetz, Verordnung, Norm, Spezifikation, Formatbeschreibung, Dokumentation des Fremdsystems, im Stand, den das Projekt verwendet. Welche Quellen gelten und welche vorgeht, steht in den Konventionen des Projekts. Ratgeber und Blogs sind keine Quelle. GitHub-Quellen flach in einen temporären Ordner klonen.
+- Gilt die Regel für alle Varianten, die das Projekt unterstützt (die docs/mitwirken.md des Projekts für Tests nennt), und für den richtigen Zeitraum (Rechtsstand, Übergangsregeln, Version des Formats)?
+- **Gegenrechnen:** für den typischen Fall und einen Randfall (Storno, Jahreswechsel, Grenzwert, Teilmenge, was passt) das Ergebnis selbst aus der Quelle herleiten und mit den Erwartungen in den Tests des Pull Requests vergleichen. Stimmt eine Erwartung nicht mit der Quelle überein, ist das ein Befund; der Test dazu entsteht in `tdd-review`.
+- Fehlt ein fachlicher Fall ganz, den die Quelle regelt und Nutzer des Projekts haben, ist das ein Befund für „Vollständig“.
+- Ergebnis je Aussage: bestätigt (Quelle, Fundstelle), widerspricht (Zitat), nicht prüfbar (warum, z. B. braucht eine Fachperson). Nicht Prüfbares nicht als bestätigt melden.

@@ -1,11 +1,11 @@
 ---
 name: "release"
-description: "Eine neue Version von Haben veröffentlichen (Release Candidate, Minor oder Patch) und danach prüfen, dass Image, GitHub-Release und das Schließen der Issues durchgelaufen sind. Wenn der Maintainer ein Release will oder fragt, ob eins fällig ist."
+description: "Eine neue Version eines Projekts der Speicherstadt veröffentlichen (Release Candidate, Minor oder Patch) und danach prüfen, dass Artefakte, GitHub-Release und das Schließen der Issues durchgelaufen sind. Wenn der Maintainer ein Release will oder fragt, ob eins fällig ist."
 ---
 
 # Release
 
-Wie Haben veröffentlicht wird, steht in [`docs/entwicklung.md`](../../../docs/entwicklung.md) unter „Veröffentlichen“ und „Release Candidates“; was mit den Issues passiert, in [`docs/mitwirken.md`](../../../docs/mitwirken.md) unter „Branches, Titel und Commits“ (Vom Issue zum Release). Image, Tags, GitHub-Release und das Schließen der Issues macht `.github/workflows/release.yml`, sobald der Tag da ist. Dieser Skill entscheidet, prüft und kontrolliert.
+Wie das Projekt veröffentlicht wird (Workflows, Artefakte, Release Candidates), steht in seiner Entwicklungs-Doku unter „Veröffentlichen“ (AGENTS.md sagt, wo); was mit den Issues passiert, in docs/mitwirken.md des Projekts unter „Vom Issue zum Release“. Artefakte, Tags, GitHub-Release und das Schließen der Issues machen die Workflows des Projekts, sobald der Tag da ist; das Schließen der Issues der wiederverwendbare Workflow der Werkbank (`werkzeug/board/release.ts`). Dieser Skill entscheidet, prüft und kontrolliert. Liegt `projekt.md` daneben, zusätzlich lesen.
 
 **Ausgelöst wird nur nach ausdrücklichem OK des Maintainers.** Ein Release geht an alle Nutzer, und ob ein RC stabil ist, entscheidet er nach seinem Test.
 
@@ -13,10 +13,11 @@ Wie Haben veröffentlicht wird, steht in [`docs/entwicklung.md`](../../../docs/e
 
 ```sh
 git fetch origin main --tags
-bun scripts/release/vorschau.ts
+git describe --tags --abbrev=0 --match 'v*'        # letzter Tag der App, nicht die Tags einzelner Pakete
+git log --oneline <letzter-tag>..origin/main
 ```
 
-Das Skript nennt den letzten Tag (nur `v…`, nicht die Tags der Pakete wie `gobd-kern-v…`), die Commits seitdem, einen Vorschlag für die Art aus Schritt 2, die Issues, die eine fertige Version schließt, und die Hinweise für das Release aus Schritt 3.
+Hat das Projekt ein Skript für die Vorschau (Skill `checks` oder AGENTS.md nennen es), nennt es dasselbe samt Vorschlag für die Art, den Issues, die eine fertige Version schließt, und den Hinweisen für das Release.
 
 Die Squash-Commits auf `main` sind die PR-Beschreibungen; ihre erste Zeile ist der Titel mit `(#PR)`.
 
@@ -24,24 +25,24 @@ Die Squash-Commits auf `main` sind die PR-Beschreibungen; ihre erste Zeile ist d
 
 | Lage | Vorschlag | Ergebnis aus `0.7.0` |
 | --- | --- | --- |
-| Neue Migrationen (`apps/web/drizzle/*.sql`) oder Änderungen an Festschreibung, Audit-Log, Siegeln oder ELSTER (`packages/elster`, ERiC, Übermittlung) | erst ein RC: `preminor` (neue Funktionen) oder `prepatch` (nur Fixes) | `v0.8.0-rc.1` bzw. `v0.7.1-rc.1` |
+| Neue Migrationen oder Änderungen an fachlich heiklen Pfaden (`heikel` in .github/werkbank.json, docs/mitwirken.md des Projekts) | erst ein RC: `preminor` (neue Funktionen) oder `prepatch` (nur Fixes) | `v0.8.0-rc.1` bzw. `v0.7.1-rc.1` |
 | Neue Funktionen ohne das oben | `minor` | `v0.8.0` |
 | Nur Fixes und Doku | `patch` | `v0.7.1` |
 | RC läuft, Fix nachgeschoben | `prerelease` | `v0.8.0-rc.2` |
 | RC läuft und ist beim Maintainer stabil | `patch` | `v0.8.0` |
-| Bruch mit bestehenden Instanzen | `major`, nur auf ausdrücklichen Wunsch | |
+| Bruch mit bestehenden Installationen | `major`, nur auf ausdrücklichen Wunsch | |
 
-Den Vorschlag des Skripts gegen die Tabelle halten: Es erkennt Migrationen und `packages/elster`, nicht eine neue Version von `@speicherstadt/gobd-kern` in `apps/web/package.json` (zählt wie Siegel, `docs/entwicklung.md`, Pakete aus bausteine); Änderungen an Festschreibung, Audit-Log, Siegeln oder an ERiC und Übermittlung in `apps/web` und ob neue Funktionen dabei sind, entscheiden die Titel.
+Ob heikle Pfade berührt sind: `git diff --name-only <letzter-tag>..origin/main` gegen die Muster aus `heikel`; ob neue Funktionen dabei sind, entscheiden die Titel. Ein Skript des Projekts ersetzt diese Abwägung nicht.
 
 ## 3. Vorher prüfen
 
-- **CI auf `main` grün** für den aktuellen Stand (letzter Lauf von `ci.yml` auf `main`).
+- **CI auf `main` grün** für den aktuellen Stand.
 - **Zwischen RC und fertiger Version nur Fixes:** `git log --oneline <rc-tag>..origin/main` darf keine neuen Funktionen enthalten; sonst erst ein weiterer RC.
-- **Was geschlossen wird:** Eine fertige Version schließt jedes Issue, das seit der vorigen fertigen Version mit `Umgesetzt #…` gemergt wurde. Vor dem Tag nennt sie das Skript aus Schritt 1, nach dem Tag zeigt `bun scripts/board/release.ts vX.Y.Z --probe` dieselbe Liste.
+- **Was geschlossen wird:** Eine fertige Version schließt jedes Issue, das seit der vorigen fertigen Version mit `Umgesetzt #…` gemergt wurde. Die Liste zeigt, mit der Werkbank flach geklont (`git clone --depth 1 https://github.com/Speicherstadt/werkbank ../werkbank && (cd ../werkbank && bun install)`), im Projekt `GITHUB_REPOSITORY=<owner>/<repo> GITHUB_TOKEN=<token> bun <werkbank>/werkzeug/board/release.ts vX.Y.Z --probe`, sonst die Suche nach `Umgesetzt #` in `git log <vorige-fertige-version>..origin/main`.
 - **Karten in „Im nächsten Release“, deren PR nur `Refs` hat:** Die schließt das Release nicht. Dem Maintainer melden; er schließt sie danach von Hand (Skill `board-pflegen`).
-- **Offene Teile:** Karten in „In Arbeit“, deren Pull Requests seit der vorigen fertigen Version alle nur mit `Refs` gemergt sind und für die kein offener Pull Request mehr da ist. Als Liste dem Maintainer vorlegen, bevor er das Release freigibt: Was fertig ist, bekommt im letzten Pull Request `Umgesetzt` (zählt auch nach dem Merge, `scripts/board/release.ts`) oder wird nach dem Release geschlossen (Skill `board-pflegen`, „offene Teile“).
+- **Offene Teile:** Karten in „In Arbeit“, deren Pull Requests seit der vorigen fertigen Version alle nur mit `Refs` gemergt sind und für die kein offener Pull Request mehr da ist. Als Liste dem Maintainer vorlegen, bevor er das Release freigibt: Was fertig ist, bekommt im letzten Pull Request `Umgesetzt` (zählt auch nach dem Merge) oder wird nach dem Release geschlossen (Skill `board-pflegen`, „offene Teile“).
 - **Offene Pull Requests**, die mit hinein sollen: beim Maintainer nachfragen.
-- **Hinweise für das Release:** die Abschnitte `## Für das Release` aus den Squash-Commits (`docs/mitwirken.md`, „Branches, Titel und Commits“), beim RC seit dem letzten Tag, bei einer fertigen Version seit der vorigen fertigen Version. Das Skript aus Schritt 1 setzt sie je Pull Request unter seinem Titel zusammen; wo ein Abschnitt endet, steht in `hinweis` (`scripts/release/regel.ts`). Was nur für Entwickler gilt, streichen; Zeilenumbrüche mitten im Satz zusammenziehen.
+- **Hinweise für das Release:** die Abschnitte `## Für das Release` aus den Squash-Commits, beim RC seit dem letzten Tag, bei einer fertigen Version seit der vorigen fertigen Version, je Pull Request unter seinem Titel. Was nur für Entwickler gilt, streichen; Zeilenumbrüche mitten im Satz zusammenziehen.
 
 ## 4. Vorschlag an den Maintainer
 
@@ -49,13 +50,13 @@ Kurz: vorgeschlagene Art und Version mit Grund, die Liste der Änderungen (Titel
 
 ## 5. Auslösen
 
-Actions → **Bump version** (`bump.yml`) mit `bump` = die gewählte Art, auf `main`. Mit einem GitHub-Werkzeug: Workflow `bump.yml` per `workflow_dispatch`, Ref `main`, Input `bump`. Der Workflow erhöht die Version in `package.json`, committet „Release vX.Y.Z“ auf `main`, taggt, und der Tag startet `release.yml`.
+So, wie die Entwicklungs-Doku des Projekts es beschreibt, meist über einen Workflow (etwa Actions → „Bump version“ mit der gewählten Art, auf `main`; mit einem GitHub-Werkzeug per `workflow_dispatch`). Er erhöht die Version, committet, taggt, und der Tag startet die Release-Workflows. Nie von Hand auf `main` pushen oder einen Tag setzen, wenn das Projekt dafür einen Workflow hat.
 
 ## 6. Danach kontrollieren
 
-- `release.yml` auf dem Tag: alle Jobs grün (`checks` übersprungen, wenn `main` schon geprüft war).
-- Docker Hub und GHCR: Tags `:x.y.z` und `:x.y`, `:latest` nur bei einer fertigen Version; beim RC `:x.y.z-rc.n` und `:next`.
-- GitHub-Release mit der Erweiterung „Haben für Mein ELSTER“ als ZIP und `haben-sollbestand-X.Y.Z.json`, in den Notizen die Zeile „Prüfsumme der Sperren“ (Job `sollbestand`); beim RC als Pre-release mit `haben-sollbestand-X.Y.Z-rc.n.json`.
+- Die Release-Workflows auf dem Tag: alle Jobs grün.
+- Artefakte, die das Projekt veröffentlicht (Images in den Registries, Pakete, Downloads): die erwarteten Tags bzw. Versionen; `latest` nur bei einer fertigen Version, beim RC die Kennzeichnung als Vorabversion, wie die Doku des Projekts es nennt.
+- GitHub-Release mit den Anhängen, die die Doku des Projekts nennt; beim RC als Pre-release.
 - Hinweise aus Schritt 3, wenn es welche gibt, über die erzeugten Notizen setzen:
 
   ```sh
@@ -64,21 +65,21 @@ Actions → **Bump version** (`bump.yml`) mit `bump` = die gewählte Art, auf `m
   gh release edit vX.Y.Z --notes-file release.md
   ```
 
-  Die Ankündigung in Discord (`discord-release.yml`) ging schon ohne die Hinweise raus. Betrifft ein Hinweis Daten, den Maintainer fragen, ob er sie mit Actions → *Discord-Release* und dem Tag noch einmal ankündigen will.
-- Fertige Version: Job `issues-schliessen` grün, seine Ausgabe nennt die geschlossenen Issues; im Project stehen sie in „Erledigt“.
-- Etwas rot: nicht neu taggen; Ursache melden, beheben, beim RC `prerelease`, sonst `patch`. Scheitert nur der Job `sollbestand` (etwa am Netz), reicht es, ihn neu zu starten; er ersetzt die Datei und schreibt die Zeile nicht doppelt.
+  Ging eine Ankündigung (Chat, Mail) schon ohne die Hinweise raus und betrifft ein Hinweis Daten, den Maintainer fragen, ob er sie noch einmal ankündigen will.
+- Fertige Version: der Job, der die Issues schließt, ist grün, seine Ausgabe nennt die geschlossenen Issues; im Board stehen sie in „Erledigt“.
+- Etwas rot: nicht neu taggen; Ursache melden, beheben, beim RC `prerelease`, sonst `patch`. Scheitert nur ein Job an etwas Äußerem (etwa am Netz) und ist er wiederholbar, reicht es, ihn neu zu starten.
 
 ## 7. Beim RC: Testauftrag
 
-Für den Server des Maintainers einen Auftrag erzeugen, angepasst an das, was der RC ändert:
+Für die Testinstanz des Maintainers einen Auftrag erzeugen, angepasst an das, was der RC ändert:
 
 ```text
-Teste auf diesem Server den Release Candidate vX.Y.Z-rc.N von Haben (Image-Tag :X.Y.Z-rc.N, auch :next). Die Instanz ist eine Testinstanz.
+Teste auf diesem Server den Release Candidate vX.Y.Z-rc.N von <Projekt>. Die Instanz ist eine Testinstanz.
 
-Regeln: Vor dem Update ein Backup von Datenbank und Dateien machen und prüfen. Nichts an ELSTER senden außer mit Testmerker, keine Mails an echte Kunden. Testdaten danach stornieren. Bei einem Fehler anhalten, Logs sichern, berichten.
+Regeln: Vor dem Update ein Backup der Daten machen und prüfen. Nichts an echte Gegenstellen senden (nur Testmodus), keine Mails an echte Empfänger. Testdaten danach entfernen oder stornieren. Bei einem Fehler anhalten, Logs sichern, berichten.
 
-Ablauf: Version notieren, Backup, Image umstellen und starten (Migrationen ohne Fehler?), dann prüfen:
-<je Änderung des RC ein Punkt, etwa: Abgleich von Journal, Umsatzsteuer und EÜR; freie Buchung anlegen und stornieren; ELSTER-Test mit Testmerker; Entwurf-PDF; Bankabruf; Backup-Job>
+Ablauf: Version notieren, Backup, auf den RC umstellen und starten (Migrationen ohne Fehler?), dann prüfen:
+<je Änderung des RC ein Punkt>
 
-Bericht: Version vorher/nachher, Ergebnis je Punkt, Fehler mit Log-Auszug ohne Zugangsdaten, Steuernummern oder IBANs, Einschätzung: freigeben oder Fix und nächster RC.
+Bericht: Version vorher/nachher, Ergebnis je Punkt, Fehler mit Log-Auszug ohne Zugangsdaten oder personenbezogene Daten, Einschätzung: freigeben oder Fix und nächster RC.
 ```
