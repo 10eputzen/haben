@@ -35,7 +35,7 @@ export function fieldsFromEInvoice(invoice: IncomingInvoice): ExtractedFields {
   const positionen = positionenAusRechnungszeilen(invoice.lines, amounts, warnings);
   return {
     supplierName: invoice.seller.name,
-    supplierUstId: invoice.seller.ustId ?? "",
+    supplierUstId: invoice.seller.vatId ?? "",
     invoiceNumber: invoice.number,
     documentDate: invoice.issueDate,
     dueDate: invoice.dueDate ?? null,

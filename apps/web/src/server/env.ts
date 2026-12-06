@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { parseOrigin } from "@haben/core";
-import { liesNetz } from "@speicherstadt/auth-sicherheit/ip";
+import { parseNetwork } from "@speicherstadt/auth-security/ip";
 import type { Betreiber } from "../lib/betreiber.ts";
 import { parseFirmen } from "../lib/firmen.ts";
 import { LOG_FORMATS, LOG_LEVELS } from "../lib/log-werte.ts";
 
 function gueltigesNetz(netz: string): boolean {
   try {
-    liesNetz(netz);
+    parseNetwork(netz);
     return true;
   } catch {
     return false;

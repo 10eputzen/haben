@@ -235,7 +235,7 @@ describe.skipIf(!testDatabaseUrl)("Zugang der Steuerberatung (Postgres)", () => 
         }),
       );
     for (const cookie of [stb.cookie, ownerCookie]) {
-      // Gesperrt vor dem Endpunkt (disabledPaths aus @speicherstadt/auth-grundlage)
+      // Gesperrt vor dem Endpunkt (disabledPaths aus @speicherstadt/auth-baseline)
       expect((await post("update-user", cookie, { name: "Anders", image: "https://example.de/bild.png" })).status).toBe(404);
       expect((await post("change-email", cookie, { newEmail: "anders@example.de" })).status).toBe(404);
     }

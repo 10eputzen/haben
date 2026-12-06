@@ -287,7 +287,7 @@ async function proposalOfFile(read: ForeignRead): Promise<ForeignInvoiceProposal
   const { invoice, source } = read;
   const warnings: string[] = [];
   const company = await loadCompany();
-  const sellerUst = invoice.seller.ustId?.replace(/\s/g, "").toUpperCase();
+  const sellerUst = invoice.seller.vatId?.replace(/\s/g, "").toUpperCase();
   if (sellerUst && company.ustId && sellerUst !== company.ustId.replace(/\s/g, "").toUpperCase())
     warnings.push(`Die Rechnung nennt die USt-IdNr. ${sellerUst}, in den Firmendaten steht eine andere. Ist es wirklich deine Rechnung?`);
   const cancelled = isCancellation(invoice) ? await cancellationProposal(invoice) : null;
@@ -305,7 +305,7 @@ async function proposalOfFile(read: ForeignRead): Promise<ForeignInvoiceProposal
       "Kategorie O darf nach EN 16931 nicht mit anderen Steuerkategorien kombiniert werden (BR-O-11 bis BR-O-14). Lass dir dafür eine eigene Rechnung ausstellen.",
     );
   }
-  const buyerUst = invoice.buyer?.ustId?.replace(/\s/g, "").toUpperCase();
+  const buyerUst = invoice.buyer?.vatId?.replace(/\s/g, "").toUpperCase();
   const category = invoice.taxes.map((t) => TREATMENT_OF_CATEGORY[t.category]).find((t) => t !== undefined);
   // AE mit deutscher USt-IdNr. des Kunden: Bauleistung im Inland (§ 13b Abs. 5 UStG), nicht EU-Reverse-Charge (#1934)
   const special = category === "reverse_charge" && buyerUst?.startsWith("DE") ? "bauleistung_13b" : category;

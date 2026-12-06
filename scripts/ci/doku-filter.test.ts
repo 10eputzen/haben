@@ -104,7 +104,7 @@ describe("Filter des Jobs changes in ci.yml", () => {
     expect(filterFuer({ verschieben: [["src/a.ts", "docs/a.md"]] }).code).toBe("true");
   });
 
-  // kosit und zugferd prüfen nur, was packages/dokumente mit @speicherstadt/erechnung erzeugt (neue Version: bun.lock); backup und db-upgrade nur Images und Migrationen
+  // kosit und zugferd prüfen nur, was packages/dokumente mit @speicherstadt/einvoice erzeugt (neue Version: bun.lock); backup und db-upgrade nur Images und Migrationen
   it.each([
     ["Code in apps/web", { schreiben: { "src/a.ts": "neu\n" } }, "false", "false"],
     ["Code in packages/import", { schreiben: { "packages/import/src/bank.ts": "neu\n" } }, "false", "false"],

@@ -1,4 +1,4 @@
-import { gezieltMoeglich, imapOptionen } from "@speicherstadt/mail/imap";
+import { imapOptions as buildImapOptions, supportsTargeted } from "@speicherstadt/mail/imap";
 import { ImapFlow } from "imapflow";
 import type { schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
@@ -32,12 +32,12 @@ export type Connector = (settings: InboxSettings, password: string, folder: stri
  * Ohne das löscht EXPUNGE jede als \Deleted markierte Mail im Ordner, auch die anderer Mailprogramme (RFC 4315, 2.1).
  */
 export function unterstuetzt(capabilities: Map<string, unknown>, afterFetch: InboxSettings["afterFetch"]): void {
-  if (afterFetch === "delete" && !gezieltMoeglich(capabilities, "loeschen")) {
+  if (afterFetch === "delete" && !supportsTargeted(capabilities, "delete")) {
     throw new InboxError(
       "Der Server unterstützt kein gezieltes Löschen (UIDPLUS); Haben würde sonst auch Mails anderer Programme löschen. Bitte „Als gelesen markieren“ wählen.",
     );
   }
-  if (afterFetch === "move" && !gezieltMoeglich(capabilities, "verschieben")) {
+  if (afterFetch === "move" && !supportsTargeted(capabilities, "move")) {
     throw new InboxError(
       "Der Server unterstützt weder MOVE noch UIDPLUS; ein Verschieben könnte auch Mails anderer Programme löschen. Bitte „Als gelesen markieren“ wählen.",
     );
@@ -50,8 +50,8 @@ export function unterstuetzt(capabilities: Map<string, unknown>, afterFetch: Inb
  * des Servers streicht, läse dann das Postfachpasswort mit.
  */
 export function imapOptions(settings: Pick<InboxSettings, "host" | "port" | "secure" | "username">, password: string) {
-  const sicherheit = settings.secure ? ("tls" as const) : ("starttls" as const);
-  return imapOptionen({ host: settings.host, port: settings.port, sicherheit, benutzer: settings.username, passwort: password });
+  const security = settings.secure ? ("tls" as const) : ("starttls" as const);
+  return buildImapOptions({ host: settings.host, port: settings.port, security, user: settings.username, password });
 }
 
 export async function imapConnect(settings: InboxSettings, password: string, folder: string): Promise<InboxConnection> {

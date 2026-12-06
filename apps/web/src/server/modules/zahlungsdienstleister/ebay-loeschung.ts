@@ -1,5 +1,5 @@
 import { count, desc, eq } from "drizzle-orm";
-import { rateLimitSchluessel } from "@speicherstadt/auth-sicherheit/ip";
+import { rateLimitKey } from "@speicherstadt/auth-security/ip";
 import { ebayZugangSchema } from "@haben/import";
 import { db, schema } from "../../db/index.ts";
 import { withActor } from "../../db/actor.ts";
@@ -71,7 +71,7 @@ export async function empfangeEbayLoeschung(request: Request, key = schluessel) 
   const bytes = await readBodyLimited(request, 32_768);
   if (!bytes) return antwort(null, 413);
   try {
-    const ip = rateLimitSchluessel(clientIp(request) ?? "") ?? "unbekannt";
+    const ip = rateLimitKey(clientIp(request) ?? "") ?? "unbekannt";
     const meldung = await pruefeLoeschmeldung(new TextDecoder().decode(bytes), signature, (kid) => key(kid, ip));
     if (!meldung) return antwort(null, 412);
     await speichereLoeschmeldung(meldung);

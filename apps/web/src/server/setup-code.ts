@@ -1,4 +1,4 @@
-import { erzeugeEinrichtungscode, pruefeEinrichtungscode } from "@speicherstadt/auth-sicherheit/einrichtungscode";
+import { checkSetupCode as verifySetupCode, createSetupCode } from "@speicherstadt/auth-security/setup-code";
 import { count } from "drizzle-orm";
 import { db, schema } from "./db/index.ts";
 import { env } from "./env.ts";
@@ -15,12 +15,12 @@ const store = globalThis as { [GENERATED]?: string };
 export function setupCode(): string {
   const configured = env().HABEN_SETUP_CODE;
   if (configured) return configured;
-  store[GENERATED] ??= erzeugeEinrichtungscode();
+  store[GENERATED] ??= createSetupCode();
   return store[GENERATED];
 }
 
 export function checkSetupCode(given: string | null | undefined): boolean {
-  return pruefeEinrichtungscode(given, setupCode());
+  return verifySetupCode(given, setupCode());
 }
 
 /** Schreibt den Code ins Log, solange es noch kein Konto gibt */

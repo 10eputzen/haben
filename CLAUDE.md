@@ -4,7 +4,7 @@ Haben: self-hosted bookkeeping for freelancers (invoices with ZUGFeRD/XRechnung,
 reconciliation, EÜR, VAT returns to ELSTER). TanStack Start app in `apps/web`, logic without a
 database in `packages/core`, ELSTER in `packages/elster`, bank and DATEV import in `packages/import`,
 documents (invoice PDF with Typst, mapping to the EN 16931 model) in `packages/dokumente`. Shared with other
-apps in `Speicherstadt/bausteine`, installed as release tarballs: the e-invoice format (`@speicherstadt/erechnung`),
+apps in `Speicherstadt/bausteine`, installed as release tarballs: the e-invoice format (`@speicherstadt/einvoice`),
 `@speicherstadt/gobd-kern`, auth and mail building blocks (`entwicklung.md`: Pakete aus bausteine).
 
 The rules live once, in `docs/entwicklung.md` (building), `docs/mitwirken.md` (contributing) and, for the UI, `DESIGN.md` (German, also for people); the skills in `.claude/skills/`

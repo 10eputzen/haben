@@ -1,5 +1,5 @@
 import { currentTokenOwners, requireTokenOwner, takeoverProblem, tokenEvent } from "../../token-responsibility.ts";
-import { bearerToken, erzeugeApiToken, hashApiToken } from "@speicherstadt/auth-sicherheit/api-token";
+import { bearerToken, createApiToken, hashApiToken } from "@speicherstadt/auth-security/api-token";
 import { and, desc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -142,7 +142,7 @@ export async function createMcpToken(input: z.input<typeof mcpTokenInputSchema>,
   if (finalizeSource && !(await externalInvoiceSources()).includes(finalizeSource)) {
     throw new McpError(`Aus der Quelle „${finalizeSource}“ gibt es noch keine Rechnungen.`);
   }
-  const { token, hash, anzeige } = erzeugeApiToken(TOKEN_PREFIX);
+  const { token, hash, display } = createApiToken(TOKEN_PREFIX);
   if (!actor) throw new McpError("Der verantwortliche Inhaber fehlt.");
   const row = await withActor(actor, async (tx) => {
     await requireTokenOwner(tx, actor);
@@ -153,7 +153,7 @@ export async function createMcpToken(input: z.input<typeof mcpTokenInputSchema>,
         createdBy: actor,
         responsibleId: actor,
         tokenHash: hash,
-        prefix: anzeige,
+        prefix: display,
         scopes,
         finalizeSource,
         createdAt: now,

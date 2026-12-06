@@ -1,4 +1,4 @@
-import { smtpOptionen } from "@speicherstadt/mail/smtp";
+import { smtpOptions } from "@speicherstadt/mail/smtp";
 import nodemailer from "nodemailer";
 import { decrypt } from "../../crypto.ts";
 import { MailError } from "./errors.ts";
@@ -10,12 +10,12 @@ export function smtpTransport(settings: MailSettingsRow): MailTransport {
   // Die Tabelle erzwingt das für `smtp` (CHECK mail_settings_transport); die Prüfung ist für die Typen
   if (host === null || port === null || secure === null || username === null || ciphertext === null) throw new MailError("Der SMTP-Zugang ist unvollständig.");
   // TLS von Anfang an oder STARTTLS als Pflicht: ohne gelungenes STARTTLS bricht nodemailer vor der Anmeldung ab
-  const zugang = {
+  const access = {
     host,
     port,
-    sicherheit: secure ? ("tls" as const) : ("starttls" as const),
-    benutzer: username,
-    passwort: new TextDecoder().decode(decrypt(ciphertext)),
+    security: secure ? ("tls" as const) : ("starttls" as const),
+    user: username,
+    password: new TextDecoder().decode(decrypt(ciphertext)),
   };
-  return nodemailer.createTransport(smtpOptionen(zugang, { verbindenMs: 15_000, leitungMs: 30_000 }));
+  return nodemailer.createTransport(smtpOptions(access, { connectMs: 15_000, socketMs: 30_000 }));
 }

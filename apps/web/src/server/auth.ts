@@ -4,7 +4,7 @@ import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
-import { mitGrundlage } from "@speicherstadt/auth-grundlage";
+import { withBaseline } from "@speicherstadt/auth-baseline";
 import { count } from "drizzle-orm";
 import { INVITATION_HEADER, claimInvitation, linkInvitation, openInvitation } from "./anmeldung.ts";
 import { limitAuthBody } from "./body-limit.ts";
@@ -44,7 +44,7 @@ function createAuth() {
   const sso = ssoOnly();
   // Mindestwerte aus bausteine: Rate-Limit 20 je Minute, Codes des zweiten Faktors 5 je Minute, Adresse nur aus
   // CLIENT_IP_HEADER (handleAuth, client-ip.ts), /update-user und /change-email gesperrt, keine Tokens des Anbieters
-  const optionen = mitGrundlage(
+  const optionen = withBaseline(
     {
       baseURL: baseUrl.origin,
       secret: env().BETTER_AUTH_SECRET,

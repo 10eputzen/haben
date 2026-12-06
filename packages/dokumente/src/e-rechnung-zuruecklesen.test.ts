@@ -1,11 +1,11 @@
-import { readEInvoice } from "@speicherstadt/erechnung/lesen-pdf";
+import { readEInvoice } from "@speicherstadt/einvoice/read-pdf";
 import { UNITS } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { euBuyer, mixedRateLines, sampleDocument } from "./samples.ts";
 import type { InvoiceFormat, InvoiceKind } from "./types.ts";
 import { buildEInvoice } from "./xml.ts";
 
-/* Was Haben schreibt, liest @speicherstadt/erechnung/lesen-pdf wieder so, wie es im Dokument steht (Beleg-Upload eigener Rechnungen) */
+/* Was Haben schreibt, liest @speicherstadt/einvoice/read-pdf wieder so, wie es im Dokument steht (Beleg-Upload eigener Rechnungen) */
 
 const byRate = <T extends { rate: number }>(taxes: T[]) => [...taxes].sort((a, b) => b.rate - a.rate);
 
@@ -53,17 +53,17 @@ describe("eigene E-Rechnungen zurücklesen", () => {
     });
     expect(invoice.seller).toMatchObject({
       name: doc.seller.name,
-      ustId: doc.seller.ustId,
-      steuernummer: doc.seller.steuernummer,
-      strasse: doc.seller.strasse,
-      plz: doc.seller.plz,
-      ort: doc.seller.ort,
-      land: doc.seller.land,
+      vatId: doc.seller.ustId,
+      taxNumber: doc.seller.steuernummer,
+      street: doc.seller.strasse,
+      postalCode: doc.seller.plz,
+      city: doc.seller.ort,
+      country: doc.seller.land,
       email: doc.seller.email,
       iban,
     });
     // Käufer mit USt-IdNr. (BT-44, BT-48): für die Erkennung eigener Rechnungen beim Beleg-Upload
-    expect(invoice.buyer).toEqual({ name: doc.buyer.name, ustId: doc.buyer.ustId });
+    expect(invoice.buyer).toEqual({ name: doc.buyer.name, vatId: doc.buyer.ustId });
     expect(byRate(invoice.taxes).map(({ rate, base, tax }) => ({ rate, base, tax }))).toEqual(byRate(doc.totals.taxes));
     expect(invoice.taxes.every((t) => t.category === "S")).toBe(true);
     expect(invoice.lines.map((l) => ({ ...l, quantity: Math.abs(l.quantity) }))).toEqual(
@@ -86,6 +86,6 @@ describe("Käufer mit USt-IdNr. zurücklesen (BT-48)", () => {
     const doc = sampleDocument({ format, buyer: euBuyer });
     const { xml } = await buildEInvoice(doc);
     const read = await readEInvoice({ bytes: Buffer.from(xml), mimeType: "application/xml", filename: "rechnung.xml" });
-    expect(read!.invoice.buyer).toEqual({ name: euBuyer.name, ustId: euBuyer.ustId });
+    expect(read!.invoice.buyer).toEqual({ name: euBuyer.name, vatId: euBuyer.ustId });
   });
 });

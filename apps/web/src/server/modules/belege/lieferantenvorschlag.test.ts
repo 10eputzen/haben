@@ -106,6 +106,28 @@ describe.skipIf(!testDatabaseUrl)("Lieferantenvorschlag und IBAN als Vorschlag (
     expect(result.iban).toBeNull();
   });
 
+  it("ältere E-Rechnung in documents.extraction mit deutschen Feldnamen liefert weiter den Kontaktvorschlag", async () => {
+    const { id } = await documents.uploadDocument(actor, { bytes: einvoice(), filename: "RE-2026-alt.xml" });
+    const legacy = {
+      isCreditNote: false,
+      iban: "DE02120300000000202051",
+      seller: { name: "Altlieferant GmbH", ustId: " de123456789 ", strasse: "Alte Str. 1", plz: "20457", ort: "Hamburg", land: "de", email: "alt@example.de" },
+    };
+    await sql`update documents set extraction = ${JSON.stringify(legacy)}::jsonb where id = ${id}`;
+    expect(await suggestion.supplierSuggestion(id)).toEqual({
+      contact: {
+        name: "Altlieferant GmbH",
+        ustId: "DE123456789",
+        strasse: "Alte Str. 1",
+        plz: "20457",
+        ort: "Hamburg",
+        land: "DE",
+        email: "alt@example.de",
+      },
+      iban: { iban: "DE02120300000000202051", source: "e-rechnung", fundstelle: null, valid: true },
+    });
+  });
+
   it("ein von Hand angelegter Beleg hat keinen Vorschlag", async () => {
     service.reply(() => ({ status: 500, body: "kaputt" }));
     const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([...JPEG, ++counter]), filename: "x.jpg" });

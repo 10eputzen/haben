@@ -1,4 +1,4 @@
-import { erzeugeClientIp } from "@speicherstadt/auth-sicherheit/client-ip";
+import { createClientIp } from "@speicherstadt/auth-security/client-ip";
 import { env } from "./env.ts";
 
 /**
@@ -12,7 +12,7 @@ const STANDARD_PROXYS = ["127.0.0.0/8", "::1", "10.0.0.0/8", "172.16.0.0/12", "1
 /** Header, in dem handleAuth Better Auth die ermittelte Adresse übergibt; ein mitgeschickter Wert wird immer ersetzt */
 export const CLIENT_IP_HEADER = "x-haben-client-ip";
 
-let ermitteln: ReturnType<typeof erzeugeClientIp> | undefined;
+let ermitteln: ReturnType<typeof createClientIp> | undefined;
 
 /**
  * Adresse der direkten Gegenstelle. Nitro (srvx) hängt die Anfrage von node:http an runtime.node.req. Eine Request ohne sie
@@ -29,7 +29,7 @@ export function gegenstelle(request: Request): string {
  */
 export function clientIp(request: Request): string | null {
   const eigene = env().HABEN_TRUSTED_PROXIES;
-  ermitteln ??= eigene ? erzeugeClientIp({ vertrauteProxys: eigene }) : erzeugeClientIp({ vertrauteProxys: STANDARD_PROXYS, hoechstensProxys: 1 });
+  ermitteln ??= eigene ? createClientIp({ trustedProxies: eigene }) : createClientIp({ trustedProxies: STANDARD_PROXYS, maxProxies: 1 });
   return ermitteln(request.headers, gegenstelle(request));
 }
 

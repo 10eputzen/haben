@@ -118,7 +118,7 @@ describe("Modulgrenzen", () => {
     // Erlaubt: eigene Dateien, andere Pakete, Bibliotheken
     expect(paket("elster/src/est.ts", `import { formatEuro } from "@haben/core";`)).toEqual([]);
     expect(paket("elster/src/est.ts", `import { amount } from "./erklaerung.ts";`)).toEqual([]);
-    expect(paket("dokumente/src/xml.ts", `import { ciiXml } from "@speicherstadt/erechnung/cii";`)).toEqual([]);
+    expect(paket("dokumente/src/xml.ts", `import { ciiXml } from "@speicherstadt/einvoice/cii";`)).toEqual([]);
   });
 
   it("Ordner namens packages oder apps oberhalb des Repositorys ändern nichts", () => {
