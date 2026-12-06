@@ -2,7 +2,7 @@
 
 - **Vorschau-Skript (Schritt 1, 3):** `bun scripts/release/vorschau.ts` nennt den letzten App-Tag (`v…`, nicht Paket-Tags wie `gobd-kern-v…`), Commits, Art-Vorschlag, geschlossene Issues und Release-Hinweise (`hinweis` in `scripts/release/regel.ts`). Nach dem Tag zeigt `bun scripts/board/release.ts vX.Y.Z --probe` die geschlossenen Issues.
 - **Wann ein RC nötig ist (Schritt 2):** neue Migrationen (`apps/web/drizzle/*.sql`), Änderungen an Festschreibung, Audit-Log, Siegeln, ELSTER (`packages/elster`, ERiC, Übermittlung) oder eine neue Version von `@speicherstadt/gobd-kern` in `apps/web/package.json` (erkennt das Skript nicht selbst; `docs/entwicklung.md`, Pakete aus bausteine).
-- **Auslösen (Schritt 5):** Actions → **Bump version** (`.github/workflows/bump.yml`) mit Input `bump` auf `main` → erhöht `package.json`, committet „Release vX.Y.Z“, taggt und startet `.github/workflows/release.yml`.
+- **Auslösen (Schritt 5):** Actions → **Bump version** (`.github/workflows/bump.yml`) mit Input `bump` auf `main` → erhöht `package.json`, committet „Release vX.Y.Z“, taggt und startet `.github/workflows/release.yml`. Patch für die fertige Version, wenn auf `main` schon neue Funktionen sind: über `release/x.y` (`docs/entwicklung.md`, „Fix für die fertige Version“).
 - **Danach kontrollieren (Schritt 6):**
   - `release.yml` auf dem Tag grün (`checks` übersprungen, wenn `main` schon geprüft war).
   - Docker Hub und GHCR: `:x.y.z` und `:x.y`, `:latest` nur bei fertiger Version; beim RC `:x.y.z-rc.n` und `:next`.

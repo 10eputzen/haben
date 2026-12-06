@@ -422,6 +422,8 @@ Ein neuer Eintrag erscheint automatisch in der Auswahl am Beleg, in der Anweisun
 
 ## Veröffentlichen
 
+Warum alles auf `main` bleibt und wann es welche Version gibt, steht unter [Releases](releases.md).
+
 Ein Tag `vX.Y.Z` veröffentlicht eine Version über `.github/workflows/release.yml`:
 
 1. Der Tag muss zu `version` in der `package.json` im Wurzelverzeichnis passen.
@@ -429,19 +431,30 @@ Ein Tag `vX.Y.Z` veröffentlicht eine Version über `.github/workflows/release.y
 3. Das Image geht für `linux/amd64` und `linux/arm64` als `:x.y.z`, `:x.y` und `:latest` nach Docker Hub (`tristanteu/haben`) und GHCR (`ghcr.io/speicherstadt/haben`).
 4. Danach entsteht das GitHub-Release mit erzeugten Notizen und der Erweiterung „Haben für Mein ELSTER“ als ZIP. Der Job `sollbestand` hängt den Sollbestand der Sperren als `haben-sollbestand-X.Y.Z.json` an und schreibt seine Prüfsumme in die Notizen ([Manipulationserkennung](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel)). Über die Notizen kommen von Hand die [Hinweise für das Release](mitwirken.md#branches-titel-und-commits) aus den Pull Requests. Eine fertige Version schließt die umgesetzten Issues (siehe [Branches, Titel und Commits](mitwirken.md#branches-titel-und-commits)).
 
-Den Tag legt Actions › *Bump version* (`bump.yml`) mit patch, minor oder major an: Er committet `Release vX.Y.Z` auf `main` und taggt, mit dem Deploy Key aus `BUMP_DEPLOY_KEY`, der auf der Bypass-Liste des Rulesets steht ([firsttris/workflows](https://github.com/firsttris/workflows#bump-version)). Wer selbst auf der Bypass-Liste steht, kann lokal `bun run release:patch` (oder `:minor`, `:major`) nehmen. Von Hand gestartet (Actions › Release › Run workflow) veröffentlicht der Workflow nur `:edge`, ohne Release.
+Den Tag legt Actions › *Bump version* (`bump.yml`) mit patch, minor oder major an: Er committet `Release vX.Y.Z` auf den Branch, auf dem er gestartet wird (sonst `main`), und taggt, mit dem Deploy Key aus `BUMP_DEPLOY_KEY`, der auf der Bypass-Liste des Rulesets steht ([firsttris/workflows](https://github.com/firsttris/workflows#bump-version)). Wer selbst auf der Bypass-Liste steht, kann lokal `bun run release:patch` (oder `:minor`, `:major`) nehmen. Von Hand gestartet (Actions › Release › Run workflow) veröffentlicht der Workflow nur `:edge`, ohne Release.
 
 Secrets: `DOCKER_PAT` (Docker-Hub-Token mit Schreibrecht für `tristanteu/haben`); für GHCR reicht `GITHUB_TOKEN`, das Paket muss nach dem ersten Push einmal auf öffentlich gestellt werden.
 
 ### Release Candidates
 
-Größere Änderungen, etwa Migrationen oder Änderungen an Festschreibung, Audit-Log oder ELSTER, gehen vorher als Release Candidate raus. Alles bleibt auf `main`, die RCs sind nur Tags:
+Größere Änderungen, etwa Migrationen oder Änderungen an Festschreibung, Audit-Log, Siegeln oder ELSTER, gehen vorher als Release Candidate raus. Alles bleibt auf `main`, die RCs sind nur Tags:
 
 1. *Bump version* → `preminor` (oder `prepatch`, `premajor`): aus `0.1.9` wird `v0.2.0-rc.1`. Das Image heißt `:0.2.0-rc.1` und `:next`; `:latest` bleibt auf `0.1.9`, das GitHub-Release ist ein Pre-release.
 2. Fehler gefunden: fixen, dann *Bump version* → `prerelease` → `v0.2.0-rc.2`.
 3. Läuft stabil: *Bump version* → `patch` → `v0.2.0`, jetzt auch `:latest`.
 
 Zwischen RC und fertiger Version nur Fixes mergen, sonst geht Ungetestetes mit raus. RCs nur mit Backup testen: Eine Migration aus einem RC ist danach schon auf den Testinstanzen angewendet und wird nicht mehr geändert. Ausgelöst wird ein Release nur auf Freigabe des Maintainers; die Schritte stehen im Skill [`release`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/release/SKILL.md).
+
+### Fix für die fertige Version
+
+Sind seit der fertigen Version schon neue Funktionen auf `main`, kommt ein Fix über einen kurzen Branch:
+
+1. Fix per Pull Request auf `main` mergen.
+2. `git branch release/0.17 v0.17.0` am letzten Tag von 0.17 (nach einem Patch von `main` also `v0.17.1`) und pushen, falls es ihn noch nicht gibt.
+3. Den Fix mit `git cherry-pick -x <commit>` übernehmen, als Pull Request gegen `release/0.17`.
+4. *Bump version* → `patch` mit „Use workflow from“ `release/0.17`: taggt die nächste Patch-Version auf dem Branch, `release.yml` veröffentlicht wie sonst.
+
+Auf `release/*` keine Migration und nur Fixes für die neueste fertige Version: Jeder Tag ohne `-` (kein Release Candidate) setzt `:latest`, ein `v0.17.1` nach `v0.18.0` stellte es zurück. Vor dem ersten Fix über `release/*` legt der Maintainer dafür ein Ruleset an wie für `main` (Pull Request, Status-Checks), mit dem Deploy Key aus `BUMP_DEPLOY_KEY` auf der Bypass-Liste.
 
 ## Mitwirken
 
