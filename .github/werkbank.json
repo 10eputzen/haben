@@ -1,0 +1,7 @@
+{
+  "$kommentar": "Einstellungen für die Werkbank (https://github.com/Speicherstadt/werkbank); Standards in werkzeug/konfiguration.ts",
+  "board": { "owner": "Speicherstadt", "nummer": 3 },
+  "anleitung": "https://haben.app/mitwirken.html#wenn-eine-prüfung-anschlägt",
+  "uebernehmen": "https://haben.app/mitwirken.html#etwas-übernehmen",
+  "erzeugteSkills": ["belegvorlage"]
+}

@@ -1,11 +1,11 @@
 ---
 name: "fehler-eingrenzen"
-description: "Einen Fehler oder eine Verlangsamung in Haben eingrenzen, dessen Ursache nicht auf der Hand liegt: erst eine Prüfung, die auf genau diesem Fehler rot wird, dann Vermutungen, dann der Fix. Wenn etwas falsch rechnet, abstürzt, wackelt oder langsam ist."
+description: "Einen Fehler oder eine Verlangsamung in einem Projekt der Speicherstadt eingrenzen, dessen Ursache nicht auf der Hand liegt: erst eine Prüfung, die auf genau diesem Fehler rot wird, dann Vermutungen, dann der Fix. Wenn etwas falsch rechnet, abstürzt, wackelt oder langsam ist."
 ---
 
 # Fehler eingrenzen
 
-Wer die Ursache sucht, bevor er den Fehler zuverlässig auslösen kann, rät. Dieser Skill dreht die Reihenfolge um: zuerst eine **rote Prüfung**, dann denken. Ein offensichtlicher Fehler (Tippfehler, Ursache in der Meldung) braucht ihn nicht; dann direkt mit dem roten Test beginnen, mit dem jeder Bugfix beginnt (`docs/mitwirken.md`).
+Wer die Ursache sucht, bevor er den Fehler zuverlässig auslösen kann, rät. Dieser Skill dreht die Reihenfolge um: zuerst eine **rote Prüfung**, dann denken. Ein offensichtlicher Fehler (Tippfehler, Ursache in der Meldung) braucht ihn nicht; dann direkt mit dem roten Test beginnen, mit dem jeder Bugfix beginnt (docs/mitwirken.md des Projekts). Liegt `projekt.md` daneben, zusätzlich lesen.
 
 Geheimnisse (Tokens, Passwörter, Header mit Anmeldedaten) in allem, was gezeigt oder gepostet wird, durch `<GESCHWÄRZT>` ersetzen; Zugangsdaten bleiben in Umgebungsvariablen.
 

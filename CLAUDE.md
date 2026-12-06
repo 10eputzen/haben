@@ -7,8 +7,8 @@ documents (invoice PDF with Typst, mapping to the EN 16931 model) in `packages/d
 apps in `Speicherstadt/bausteine`, installed as release tarballs: the e-invoice format (`@speicherstadt/einvoice`),
 `@speicherstadt/gobd-kern`, auth, mail and MCP building blocks (`entwicklung.md`: Pakete aus bausteine).
 
-The rules live once, in `docs/entwicklung.md` (building), `docs/mitwirken.md` (contributing) and, for the UI, `DESIGN.md` (German, also for people); the skills in `.claude/skills/`
-have the steps. This file says where to look and what must never happen. Read the sections that touch
+The rules live once, in `docs/entwicklung.md` (building), `docs/mitwirken.md` (contributing) and, for the UI, `DESIGN.md` (German, also for people); the skills in `.agents/skills/`
+have the steps (synced skills from [Werkbank](https://github.com/Speicherstadt/werkbank) are listed in `.agents/skills/.werkbank.json`, project additions live in `projekt.md` next to `SKILL.md`). This file says where to look and what must never happen. Read the sections that touch
 the change before starting.
 
 ## Where to look
@@ -23,7 +23,7 @@ the change before starting.
 | Screenshots of a change to the look | `mitwirken.md` | `pr-screenshots` |
 | Audit of the interface or review of a UI pull request (design critique, accessibility, Web Interface Guidelines) | `DESIGN.md`, `barrierefreiheit.md` | `design-pruefen` |
 | Judge a contribution (do we want it, built from the sources and correct, simplest solution, rules): own pull request as self-check, someone else's as maintainer | `mitwirken.md`: Beiträge annehmen | `beitrag-pruefen` |
-| Review and merge | `mitwirken.md`: Review | `tdd-review` for code, `doku-pruefen` for Markdown, both in parallel if a PR has both |
+| Review and merge | `mitwirken.md`: Review | `tdd-review` for code, `doku-pruefen` for Markdown, `sicherheit-pruefen` for security-relevant changes, in parallel |
 | Work through all open pull requests, ranked from easiest to merge | `mitwirken.md`: Beiträge annehmen, Review | `prs-abarbeiten` |
 | Pushing to someone else's fork (fixes, additions), above all from a cloud session | `mitwirken.md`: Review | `fork-pushen` |
 | Issues and labels | `mitwirken.md`: Issues schreiben | `issue-schreiben` |
@@ -70,7 +70,7 @@ Modules, the audit hash chain and seals: `docs/architektur.md`, tables: `docs/ar
 - Checks green before every push, skipped tests reported (`checks`); then check CI. Full Vitest suite once before the first push of a pull request, after that (fixes, review, rebase) only what the new commits touch; all E2E tests only in CI, locally just new and touched specs; fixes of a round go out in one push, also from a review (`mitwirken.md`).
 - Before a push: is the branch's pull request still open? If merged, start again from `origin/main`.
 - The pull request description becomes the squash commit message on `main`: update it with every push that changes what the PR does or how it was checked, also after review fixes and rebases.
-- An independent review by a separate subagent before the merge: `tdd-review` for code, `doku-pruefen` for Markdown by another one in parallel (`mitwirken.md`: Review).
+- An independent review by a separate subagent before the merge: `tdd-review` for code, `doku-pruefen` for Markdown, and `sicherheit-pruefen` for security-relevant changes, in parallel (`mitwirken.md`: Review).
 
 ## Working style
 

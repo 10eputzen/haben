@@ -37,7 +37,7 @@ Nicht streichen: Fakten, Zahlen, Konten, Paragraphen, Links, Befehle, Front Matt
 
 ## 4. Steht es einmal, am richtigen Ort?
 
-- Die Kernbegriffe der Änderung suchen, `git grep -n -i "<begriff>" -- '*.md'`, und die Treffer in `docs/`, `.claude/skills/`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `DESIGN.md` und `README.md` vergleichen.
+- Die Kernbegriffe der Änderung suchen, `git grep -n -i "<begriff>" -- '*.md'`, und die Treffer in `docs/`, `.agents/skills/`, `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md`, `DESIGN.md` und `README.md` vergleichen.
 - Der Ort:
   - was gilt und warum: `docs/`, die Regeln fürs Mitarbeiten in `docs/mitwirken.md`, die Gestaltung in `DESIGN.md`;
   - was ein Agent tut (Befehle, Werkzeuge, Reihenfolge, wann anhalten): ein Skill; er begründet nicht, sondern verweist mit dem Abschnittsnamen auf `docs/`;
@@ -50,6 +50,7 @@ Nicht streichen: Fakten, Zahlen, Konten, Paragraphen, Links, Befehle, Front Matt
 ## 5. Erzeugtes und Sonderfälle
 
 - Den erzeugten Teil von `docs/belegvorlagen.md` und den Skill `belegvorlage` schreibt `bun scripts/feldvertrag/schreiben.ts`; von Hand geändert ist ein Befund.
+- Skills aus der Werkbank (`.agents/skills/.werkbank.json`) werden dort geändert, nicht in Haben; Ausnahme ist eine eigene `projekt.md` neben `SKILL.md`, die beim Sync erhalten bleibt. Ein Befund, wenn der PR gesyncte Dateien ändert.
 - `docs/adr/` hält Entscheidungen fest: nicht kürzen oder umschreiben; eine neue Entscheidung ist ein neues ADR.
 - Neue Seite in `docs/`: `title:`, `description:` und Eintrag in `mkdocs.yml` (`docs/entwicklung.md`, Befehle, „Seiten der Doku“).
 - Links im README zeigen auf <https://haben.app/>, nicht auf `docs/*.md`.
@@ -57,7 +58,7 @@ Nicht streichen: Fakten, Zahlen, Konten, Paragraphen, Links, Befehle, Front Matt
 ## 6. Skills, CLAUDE.md und AGENTS.md
 
 - Den Diff gegen „Never“ in `CLAUDE.md` lesen. Erlaubt ein Satz, auch nebenbei, etwas, das dort verboten ist (auf `main` pushen außer zur Reparatur nach „Wer mergt was“, ohne Maintainer mergen, Tests überspringen, Sperren lockern, ungefragt auf GitHub schreiben), ist das ein Befund.
-- Neue oder geänderte `description:` mit allen anderen vergleichen (`grep -h '^description:' .claude/skills/*/SKILL.md`): Sagt sie, wann der Skill dran ist, ohne sich mit einem anderen zu überschneiden?
+- Neue oder geänderte `description:` mit allen anderen vergleichen (`grep -h '^description:' .agents/skills/*/SKILL.md`): Sagt sie, wann der Skill dran ist, ohne sich mit einem anderen zu überschneiden?
 - Ein neuer Skill steht in der Liste in `AGENTS.md` und, wenn er zu einem Thema gehört, in der Tabelle „Where to look“ in `CLAUDE.md`.
 
 ## 7. Melden, beheben, mergen

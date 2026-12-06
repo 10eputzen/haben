@@ -1,11 +1,11 @@
 ---
 name: "vorhaben-klaeren"
-description: "Einen Plan, Wunsch oder Entwurf in Haben vor dem Bauen mit der Person durchfragen, bis keine Entscheidung mehr offen ist. Vor einem größeren Issue oder Umbau, vor dem Plan zu /übernehmen, oder wenn jemand ausgefragt werden will."
+description: "Einen Plan, Wunsch oder Entwurf in einem Projekt der Speicherstadt vor dem Bauen mit der Person durchfragen, bis keine Entscheidung mehr offen ist. Vor einem größeren Issue oder Umbau, vor dem Plan zu /übernehmen, oder wenn jemand ausgefragt werden will."
 ---
 
 # Vorhaben klären
 
-Ein Pull Request kann alle Tests bestehen und trotzdem falsch sein, weil eine Annahme nie gefragt wurde.
+Ein Pull Request kann alle Tests bestehen und trotzdem falsch sein, weil eine Annahme nie gefragt wurde. Liegt `projekt.md` daneben, zusätzlich lesen.
 
 ## Fakten sucht der Agent, entscheiden muss die Person
 
