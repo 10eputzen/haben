@@ -3018,6 +3018,20 @@
       "when": 1796550340455,
       "tag": "0430_gbr_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 431,
+      "version": "7",
+      "when": 1796551377740,
+      "tag": "0431_lieferscheine",
+      "breakpoints": true
+    },
+    {
+      "idx": 432,
+      "version": "7",
+      "when": 1796551393944,
+      "tag": "0432_lieferscheine_trigger",
+      "breakpoints": true
     }
   ]
 }

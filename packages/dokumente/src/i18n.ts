@@ -51,6 +51,8 @@ export const TEXTS = {
     confirmation: "Auftragsbestätigung",
     confirmationNumber: "Bestätigungsnummer",
     deliveryNote: "Lieferschein",
+    deliveryNoteNumber: "Lieferscheinnummer",
+    confirmationRef: "Zu Auftragsbestätigung",
     /** Zeile im Empfängerblock: der Ansprechpartner des Kunden (#424) */
     attention: (name: string) => `z. Hd. ${name}`,
     date_: "Datum",
@@ -175,6 +177,8 @@ export const TEXTS = {
     confirmation: "Order confirmation",
     confirmationNumber: "Confirmation number",
     deliveryNote: "Delivery note",
+    deliveryNoteNumber: "Delivery note number",
+    confirmationRef: "Order confirmation",
     attention: (name: string) => `FAO ${name}`,
     date_: "Date",
     quoteRef: "Quote",

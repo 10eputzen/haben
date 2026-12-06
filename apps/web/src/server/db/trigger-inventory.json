@@ -981,6 +981,41 @@
       "function": "public.haben_datev_personenkonto_passt()"
     },
     {
+      "table": "public.delivery_note_drafts",
+      "name": "delivery_note_drafts_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER delivery_note_drafts_audit AFTER INSERT OR DELETE OR UPDATE ON public.delivery_note_drafts FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.delivery_note_drafts",
+      "name": "delivery_note_drafts_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER delivery_note_drafts_no_truncate BEFORE TRUNCATE ON public.delivery_note_drafts FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
+      "table": "public.delivery_notes",
+      "name": "delivery_notes_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER delivery_notes_append_only BEFORE DELETE OR UPDATE ON public.delivery_notes FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.delivery_notes",
+      "name": "delivery_notes_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER delivery_notes_audit AFTER INSERT ON public.delivery_notes FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.delivery_notes",
+      "name": "delivery_notes_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER delivery_notes_no_truncate BEFORE TRUNCATE ON public.delivery_notes FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.dividends",
       "name": "dividends_append_only",
       "enabled": "O",
@@ -3995,8 +4030,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "c50cf4e6e0815f95ab8a2099d4de13d6f756503a5d882df49ed5c8d263dcf682",
-      "definitionHash": "0205fd82b59ebdba23a33ad79f73296361b75ce0ce4deffe5a2f0c05d51d5ee1"
+      "sourceHash": "c11098b8bc63d1b0817777ea8abb22ff1ed99145c018fb3c6383b118ed9b624a",
+      "definitionHash": "7aa5bde451f1c44b626772d65ca01b90eda96da688bc4d75bec21791bc7bdb85"
     },
     {
       "name": "public.haben_bank_duplicate(umsatz_id uuid)",
