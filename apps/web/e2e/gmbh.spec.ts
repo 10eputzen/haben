@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { FORM01 } from "@haben/core";
-import { bestaetigen, fragenUeberspringen, faktenZeigen, kundeWaehlen, ueberSchnellsuche } from "./einrichtung.ts";
+import { bestaetigen, fragenUeberspringen, faktenZeigen, gehe, kundeWaehlen, ueberSchnellsuche } from "./einrichtung.ts";
 import { currentDay, currentYear, vorschauAnheften } from "./daten.ts";
 import { anzahlungsbilanzPruefen } from "./anzahlung-bilanz.ts";
 import { ericSenden, vermerkKarte } from "./elster-senden.ts";
@@ -40,10 +40,7 @@ test.afterAll(async () => {
   await page.context().close();
 });
 
-async function go(path: string) {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
-}
+const go = (path: string) => gehe(page, path);
 
 async function axe() {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();

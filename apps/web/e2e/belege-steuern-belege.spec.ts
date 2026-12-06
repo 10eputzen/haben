@@ -16,6 +16,7 @@ import {
   ueberSchnellsuche,
   belegLoeschen,
   belegMenue,
+  warteAufHydrierung,
 } from "./einrichtung.ts";
 import { footerAction, pickOption } from "./pick-option.ts";
 import { LAPTOP, sichtbar } from "./kopfzeile.ts";
@@ -79,7 +80,7 @@ test("Beleg prüfen: Ein Fehler beim Speichern rollt unter den stehenden Kopf in
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   await page.getByLabel("Lieferant", { exact: true }).fill("Funknetz Mobil GmbH");
   await page.getByLabel("Rechnungsnummer").fill("MF-0816");
   await page.getByLabel("Belegdatum").fill(day(-9));
@@ -115,7 +116,7 @@ test("Beleg wechseln: J/K, Pfeiltasten und Wischen springen zum Nachbarn, ungesp
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const datei = page.locator(".page-head .eyebrow");
   const position = page.getByRole("group", { name: "Zwischen Belegen wechseln" }).locator(".small");
   const ueberschrift = page.locator(".page-head h1");
@@ -188,7 +189,7 @@ test("Beleg prüfen: Kategorie per Suche wählen, auch ohne Umlaute, mit Tastatu
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const kategorie = page.getByLabel("Kategorie");
   // Ein Klick zeigt die ganze Liste, Tippen grenzt sie ein; „burobedarf“ findet auch „Bürobedarf“
   await kategorie.click();
@@ -255,7 +256,7 @@ test("Beleg prüfen: Die Wahl der Kategorie schlägt die Privatanteil-Vorgabe vo
       .first()
       .click();
     await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-    await page.waitForLoadState("networkidle");
+    await page.locator("#beleg-form").waitFor();
     const karte = positionsKarte(page);
     const kategorie = kategorieFeld(page);
     const vorschlag = karte.getByRole("group", { name: /^Vorschlag Privatanteil/ });
@@ -315,7 +316,7 @@ test("Beleg prüfen: Die Wahl der Kategorie schlägt die Privatanteil-Vorgabe vo
     await page.getByRole("button", { name: "Speichern" }).click();
     expect((await gespeichert).ok()).toBe(true);
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     await expect(privatBetrag).toHaveValue("15,00");
     await expect(privat).toHaveValue("42,87");
     // Der Beleg gehört nur diesem Test: die folgenden zählen die offenen Belege
@@ -338,7 +339,7 @@ test("Beleg prüfen: Ein geleertes Kategoriefeld gilt sofort als leer, auch wenn
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const kategorie = page.getByLabel("Kategorie");
   const speichern = page.getByRole("button", { name: "Speichern", exact: true });
   await waehleKategorie(kategorie, "telefon");
@@ -348,7 +349,7 @@ test("Beleg prüfen: Ein geleertes Kategoriefeld gilt sofort als leer, auch wenn
   await kategorie.press("Enter");
   await expect(speichern).toBeDisabled();
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   // Gespeichert ist, was im Feld stand: keine Kategorie, nicht die alte
   await expect(page.getByLabel("Kategorie")).toHaveValue("");
   await belegLoeschen(page);
@@ -366,7 +367,7 @@ test("Beleg prüfen: Nach dem Leeren mit den Pfeilen dieselbe Kategorie markiert
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const kategorie = page.getByLabel("Kategorie");
   await waehleKategorie(kategorie, "telefon");
   await kategorie.fill("");
@@ -584,7 +585,7 @@ test("Beleg mit § 13b: Steuer selbst berechnet, gezahlt wird netto", async ({ b
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const steuer13b = () => summenWert(page, /von dir geschuldet/);
   // USt-IdNr. liegt in „Weitere Angaben“, die Überschrift zeigt sie auch zugeklappt
   await weitereAngabenOeffnen(page);
@@ -627,7 +628,7 @@ test("Beleg mit § 13b: Steuer selbst berechnet, gezahlt wird netto", async ({ b
     await sql.end();
   }
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(steuer13b()).toHaveText(/^14,00\s€$/);
   // Die Korrektur ist ungespeichert, damit auch „Buchen“ sie zuerst persistiert.
   await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeEnabled();
@@ -636,7 +637,7 @@ test("Beleg mit § 13b: Steuer selbst berechnet, gezahlt wird netto", async ({ b
   expect((await korrigiert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(steuer13b()).toHaveText(/^14,00\s€$/);
   // Auch gespeicherte Positionen müssen bei einer Änderung weiter automatisch rechnen.
   await nettoEintragen(page, "300");
@@ -670,7 +671,7 @@ test("Beleg mit Bruttobetrag: Netto und Steuer vorgerechnet, Satzwechsel behält
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   await bruttoFeld(page).fill("119,00");
   await expect(summenWert(page, /^Netto 19/)).toHaveText(/^100,00\s€$/);
   await expect(summenWert(page, /^USt 19/)).toHaveText(/^19,00\s€$/);
@@ -706,7 +707,7 @@ test("Review #2463: Entfernen gibt die festgehaltene Steuer frei, leere Zeile, G
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const karte = positionsKarte(page);
   const rest = karte.locator("#beleg-rest");
   // Zwei Positionen zu 7 %, brutto 119,00 € und 107,00 €, dahinter eine leere: 14,79 € Steuer (226,00 − 211,21)
@@ -734,7 +735,7 @@ test("Review #2463: Entfernen gibt die festgehaltene Steuer frei, leere Zeile, G
   expect((await gespeichert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(karte.getByRole("button", { name: /^Position \d+ entfernen$/ })).toHaveCount(0);
   await expect(summenWert(page, /^USt 7/)).toHaveText(/^7,00\s€$/);
 
@@ -774,7 +775,7 @@ test("Beleg gespeichert und neu geöffnet: Steuer folgt Netto und Satz, ein Brut
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const speichernUndNeuLaden = async () => {
     const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
     await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
@@ -782,7 +783,7 @@ test("Beleg gespeichert und neu geöffnet: Steuer folgt Netto und Satz, ein Brut
     expect(antwort.ok()).toBe(true);
     expect(await antwort.finished()).toBeNull();
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
   };
   const steuer = (satz: string) => summenWert(page, new RegExp(`^USt ${satz}\\s%`));
   // Aus dem Netto gespeichert: nach dem Öffnen folgt die Steuer einem neuen Netto und einem anderen Satz
@@ -819,8 +820,7 @@ test("Beleg am Laptop: Beträge und Summen der Positionen sind neben der Vorscha
   // 1280 px: Formular und Vorschau stehen ab 1201 px nebeneinander, die Zeile hat mit Brutto drei Betragsfelder
   const context = await browser.newContext({ storageState: await page.context().storageState(), viewport: { width: 1280, height: 800 } });
   const laptop = await context.newPage();
-  await laptop.goto("/belege");
-  await laptop.waitForLoadState("networkidle");
+  await gehe(laptop, "/belege");
   await laptop
     .locator("input[type=file][multiple]")
     .setInputFiles([{ name: "laptop-betraege.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Bürohaus Nord GmbH") }]);
@@ -951,8 +951,7 @@ test("Klassische Scrollleiste: Beleg prüfen heftet den Beleg an, sobald Formula
   /** Spalten neben dem Beleg: 1 ohne angehefteten Beleg, 2 angeheftet. Die genaue Grenze prüft vorschau.test.ts; die
    *  Scrollleiste nimmt dem Formular Platz und schiebt sie um ihre Breite */
   const spalten = () => seite.locator(".preview-layout-file").evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length);
-  await seite.goto("/belege");
-  await seite.waitForLoadState("networkidle");
+  await gehe(seite, "/belege");
   await seite
     .locator("input[type=file][multiple]")
     .setInputFiles([{ name: "scrollleiste.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Bürohaus Nord GmbH") }]);
@@ -1108,7 +1107,7 @@ test("Beleg mit mehreren Positionen: hinzufügen und entfernen, Summen gegen den
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   await page.getByLabel("Lieferant", { exact: true }).fill("Bürohaus Nord GmbH");
   await page.getByLabel("Belegdatum").fill(day(-5));
   const karte = positionsKarte(page);
@@ -1153,7 +1152,7 @@ test("Beleg mit mehreren Positionen: hinzufügen und entfernen, Summen gegen den
   expect((await gespeichert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(entfernen).toHaveCount(3);
   await expect(bruttoFeld(page, 3)).toHaveValue("23,80");
   await expect(kategorieFeld(page, 3)).toHaveValue(kategorieName("buero"));
@@ -1196,7 +1195,7 @@ test("Beleg mit § 13b und zwei Kategorien: Steuer aus dem Netto, Erwerb nur mit
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   await page.getByLabel("Lieferant", { exact: true }).fill("Beispiel Payments Ltd.");
   await page.getByLabel("Belegdatum").fill(day(-5));
   await waehleKategorie(kategorieFeld(page, 1), "geldverkehr");
@@ -1222,7 +1221,7 @@ test("Beleg mit § 13b und zwei Kategorien: Steuer aus dem Netto, Erwerb nur mit
   expect((await gespeichert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(kategorieFeld(page, 2)).toHaveValue(kategorieName("werbung"));
   await expect(page.getByText(/Vor dem Buchen/)).toHaveCount(0);
   await expect(page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true })).toBeEnabled();
@@ -1239,8 +1238,7 @@ test("Beleg am Handy: Beträge sind auch mit 16 px Schrift ganz zu lesen", async
     isMobile: true,
   });
   const handy = await context.newPage();
-  await handy.goto("/belege");
-  await handy.waitForLoadState("networkidle");
+  await gehe(handy, "/belege");
   await handy
     .locator("input[type=file][multiple]")
     .setInputFiles([{ name: "handy-betraege.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Bürohaus Nord GmbH") }]);
@@ -1286,8 +1284,7 @@ test("Beleg am Tablet quer: Kontrollkästchen bleiben 44px hoch, mit Maus 28px",
   const maus = await browser.newContext({ storageState, viewport });
   const seite = await tablet.newPage();
   try {
-    await seite.goto("/belege");
-    await seite.waitForLoadState("networkidle");
+    await gehe(seite, "/belege");
     await seite
       .locator("input[type=file][multiple]")
       .setInputFiles([{ name: "tablet-kaestchen.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Bürohaus Nord GmbH") }]);
@@ -1360,7 +1357,7 @@ test("Lieferant im Kontaktverzeichnis und im Beleg auswählen", async ({ browser
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   await lieferantWaehlen(page, "Hetzner Online GmbH · DE812871812");
   // Ein Feld für Name und Kontakt (#1253): keine zweite Suche „Aus den Kontakten“, die gewählte Verknüpfung steht als Hinweis am Feld
   await expect(page.getByLabel("Lieferant", { exact: true })).toHaveValue("Hetzner Online GmbH");
@@ -1418,7 +1415,7 @@ test("Beleg prüfen: Lieferant im Dialog anlegen speichert den Beleg nicht mit (
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const id = page.url().split("/").pop()!;
   // Vollständig und gespeichert, danach eine Änderung: Ein Absenden des Belegs würde wirklich speichern
   await page.getByLabel("Lieferant", { exact: true }).fill("Kopierwerk Nord GmbH");
@@ -1544,7 +1541,7 @@ test("Vorgabe „Ohne Vorsteuerabzug“: der Beleg folgt ihr und weicht gespeich
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const anteil = page.getByLabel("Abziehbare Vorsteuer in %", { exact: true });
   await expect(anteil).toHaveValue("");
   await expect(page.getByText(/Leer = Firmenvorgabe \(0 %\)/)).toBeVisible();
@@ -1555,7 +1552,7 @@ test("Vorgabe „Ohne Vorsteuerabzug“: der Beleg folgt ihr und weicht gespeich
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   expect((await gespeichert).ok()).toBe(true);
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(anteil).toHaveValue("100");
 
   // Aufräumen: Beleg löschen und Vorgabe zurücknehmen, damit spätere Tests regulär rechnen
@@ -1580,184 +1577,198 @@ async function knopfVersatz(seite: Page): Promise<number> {
  * Handy mit Touch-Knöpfen und bei 320 px ohne Überlauf aus der Karte (WCAG 1.4.10), mit Feldnamen an jeder Zelle
  */
 async function kostenstelleSpalteGeprueft(browser: Browser, url: string) {
-  for (const modus of ["hell", "dunkel"] as const) {
-    for (const [width, touch] of [
-      [1440, false],
-      [1024, false],
-      [390, true],
-      [320, true],
-    ] as const) {
-      const context = await browser.newContext({
-        storageState: await page.context().storageState(),
-        viewport: { width, height: 900 },
-        hasTouch: touch,
-        isMobile: touch,
-      });
-      const seite = await context.newPage();
-      await seite.addInitScript((m) => localStorage.setItem("haben-modus", m), modus);
-      await seite.goto(url);
-      await seite.waitForLoadState("networkidle");
-      await expect(seite.locator(".positionen.mit-kost")).toBeVisible();
-      const name = `${modus}, ${width} px`;
-      if (width !== 320) {
-        const { violations } = await new AxeBuilder({ page: seite })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
-          .analyze();
-        expect(
-          violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-          name,
-        ).toEqual([]);
-      }
-      if (touch) {
-        // Keine Zelle ragt rechts aus der Liste, die Seite scrollt nicht quer
-        const ueber = await seite.locator(".positionen").evaluate((liste) => {
-          const rand = liste.getBoundingClientRect().right + 1;
-          return [...liste.querySelectorAll(".position-row:not(.head) > *")]
-            .filter((z) => z.getBoundingClientRect().width > 0 && z.getBoundingClientRect().right > rand)
-            .map((z) => `${z.className}: ${Math.round(z.getBoundingClientRect().right)} > ${Math.round(rand)}`);
-        });
-        expect(ueber, `Überlauf ${name}`).toEqual([]);
-        expect(await seite.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `quer ${name}`).toBe(true);
-        await expect(seite.locator(".position-row[data-position]").first().getByText("Kostenstelle", { exact: true })).toBeVisible();
-        // Betrag und Satz stehen nebeneinander auf einer Höhe, Feldnamen und Felder (bei 320 px untereinander)
-        const hoehen = await seite
-          .locator(".position-row[data-position]")
-          .first()
-          .evaluate((zeile) => {
-            const oben = (sel: string) => Math.round(zeile.querySelector(sel)!.getBoundingClientRect().top);
-            return {
-              namen: oben(".position-betrag .zellen-name") - oben(".position-satz label"),
-              felder: oben(".position-betrag input") - oben(".position-satz input"),
-            };
-          });
-        if (width !== 320) expect(hoehen, `Betrag und Satz ${name}`).toEqual({ namen: 0, felder: 0 });
-        // Auch die Unterzeile „davon privat“ nennt ihre Felder; das Kreuz steht mittig zu „davon privat“ daneben
-        const anteil = seite.locator(".position-anteil");
-        if ((await anteil.count()) > 0) {
-          await expect(anteil.first().getByText("Prozent", { exact: true })).toBeVisible();
-          const mitten = await anteil.first().evaluate((zeile) => {
-            const mitte = (sel: string) => {
-              const b = zeile.querySelector(sel)!.getBoundingClientRect();
-              return Math.round(b.top + b.height / 2);
-            };
-            return mitte(".position-aktionen button") - mitte(".anteil-name");
-          });
-          expect(mitten, `Kreuz der Unterzeile ${name}`).toBe(0);
+  const storageState = await page.context().storageState();
+  for (const [touch, widths] of [
+    [false, [1440, 1024]],
+    [true, [390, 320]],
+  ] as const) {
+    const context = await browser.newContext({
+      storageState,
+      viewport: { width: widths[0], height: 900 },
+      hasTouch: touch,
+      isMobile: touch,
+    });
+    const seite = await context.newPage();
+    try {
+      for (const modus of ["hell", "dunkel"] as const) {
+        await seite.setViewportSize({ width: widths[0], height: 900 });
+        if (modus === "hell") {
+          await seite.goto(url);
+        } else {
+          await seite.evaluate((m) => localStorage.setItem("haben-modus", m), modus);
+          await seite.reload();
         }
-      } else {
-        // Neben dem Beleg wird die Zeile mit Kostenstelle zweizeilig; „davon privat“ bleibt eine Zeile. Mit den Namen über den
-        // Feldern stehen „davon privat“, „wie oben“ und das Kreuz mittig zu den Feldern, nicht zu deren Namen
-        const anteil = seite.locator(".position-anteil").first();
-        const mitten = await anteil.evaluate((zeile) => {
-          const mitte = (sel: string) => {
-            const b = zeile.querySelector(sel)!.getBoundingClientRect();
-            return Math.round(b.top + b.height / 2);
-          };
-          const entnahme = mitte(".anteil-betrag input");
-          return {
-            prozent: mitte(".prozent-feld") - entnahme,
-            // Mitte des Texts „davon privat“ samt „betrieblich …“ darunter
-            name:
-              Math.round(
-                (zeile.querySelector(".anteil-name > :first-child")!.getBoundingClientRect().top +
-                  zeile.querySelector(".anteil-name > :last-child")!.getBoundingClientRect().bottom) /
-                  2,
-              ) - entnahme,
-            // „wie oben“ als Text, ohne den Abstand für die Namen über der Zelle
-            satz:
-              (() => {
-                const text = document.createRange();
-                text.selectNodeContents(zeile.querySelector(".position-satz")!);
-                const b = text.getBoundingClientRect();
+        await warteAufHydrierung(seite);
+        await expect(seite.locator(".positionen.mit-kost")).toBeVisible();
+        for (const width of widths) {
+          await seite.setViewportSize({ width, height: 900 });
+          const name = `${modus}, ${width} px`;
+          if (width !== 320) {
+            const { violations } = await new AxeBuilder({ page: seite })
+              .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+              .analyze();
+            expect(
+              violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+              name,
+            ).toEqual([]);
+          }
+          if (touch) {
+            // Keine Zelle ragt rechts aus der Liste, die Seite scrollt nicht quer
+            const ueber = await seite.locator(".positionen").evaluate((liste) => {
+              const rand = liste.getBoundingClientRect().right + 1;
+              return [...liste.querySelectorAll(".position-row:not(.head) > *")]
+                .filter((z) => z.getBoundingClientRect().width > 0 && z.getBoundingClientRect().right > rand)
+                .map((z) => `${z.className}: ${Math.round(z.getBoundingClientRect().right)} > ${Math.round(rand)}`);
+            });
+            expect(ueber, `Überlauf ${name}`).toEqual([]);
+            expect(await seite.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `quer ${name}`).toBe(true);
+            await expect(seite.locator(".position-row[data-position]").first().getByText("Kostenstelle", { exact: true })).toBeVisible();
+            // Betrag und Satz stehen nebeneinander auf einer Höhe, Feldnamen und Felder (bei 320 px untereinander)
+            const hoehen = await seite
+              .locator(".position-row[data-position]")
+              .first()
+              .evaluate((zeile) => {
+                const oben = (sel: string) => Math.round(zeile.querySelector(sel)!.getBoundingClientRect().top);
+                return {
+                  namen: oben(".position-betrag .zellen-name") - oben(".position-satz label"),
+                  felder: oben(".position-betrag input") - oben(".position-satz input"),
+                };
+              });
+            if (width !== 320) expect(hoehen, `Betrag und Satz ${name}`).toEqual({ namen: 0, felder: 0 });
+            // Auch die Unterzeile „davon privat“ nennt ihre Felder; das Kreuz steht mittig zu „davon privat“ daneben
+            const anteil = seite.locator(".position-anteil");
+            if ((await anteil.count()) > 0) {
+              await expect(anteil.first().getByText("Prozent", { exact: true })).toBeVisible();
+              const mitten = await anteil.first().evaluate((zeile) => {
+                const mitte = (sel: string) => {
+                  const b = zeile.querySelector(sel)!.getBoundingClientRect();
+                  return Math.round(b.top + b.height / 2);
+                };
+                return mitte(".position-aktionen button") - mitte(".anteil-name");
+              });
+              expect(mitten, `Kreuz der Unterzeile ${name}`).toBe(0);
+            }
+          } else {
+            // Neben dem Beleg wird die Zeile mit Kostenstelle zweizeilig; „davon privat“ bleibt eine Zeile. Mit den Namen über den
+            // Feldern stehen „davon privat“, „wie oben“ und das Kreuz mittig zu den Feldern, nicht zu deren Namen
+            const anteil = seite.locator(".position-anteil").first();
+            const mitten = await anteil.evaluate((zeile) => {
+              const mitte = (sel: string) => {
+                const b = zeile.querySelector(sel)!.getBoundingClientRect();
                 return Math.round(b.top + b.height / 2);
-              })() - entnahme,
-            kreuz: mitte(".position-aktionen button") - entnahme,
-            // Der Name „Prozent“ steht über dem Feld, nicht daneben
-            prozentName: (() => {
-              const n = zeile.querySelector(".anteil-mitte .zellen-name")!;
-              return (
-                getComputedStyle(n).display !== "none" &&
-                Math.round(n.getBoundingClientRect().bottom) <= Math.round(zeile.querySelector(".prozent-feld")!.getBoundingClientRect().top)
+              };
+              const entnahme = mitte(".anteil-betrag input");
+              return {
+                prozent: mitte(".prozent-feld") - entnahme,
+                // Mitte des Texts „davon privat“ samt „betrieblich …“ darunter
+                name:
+                  Math.round(
+                    (zeile.querySelector(".anteil-name > :first-child")!.getBoundingClientRect().top +
+                      zeile.querySelector(".anteil-name > :last-child")!.getBoundingClientRect().bottom) /
+                      2,
+                  ) - entnahme,
+                // „wie oben“ als Text, ohne den Abstand für die Namen über der Zelle
+                satz:
+                  (() => {
+                    const text = document.createRange();
+                    text.selectNodeContents(zeile.querySelector(".position-satz")!);
+                    const b = text.getBoundingClientRect();
+                    return Math.round(b.top + b.height / 2);
+                  })() - entnahme,
+                kreuz: mitte(".position-aktionen button") - entnahme,
+                // Der Name „Prozent“ steht über dem Feld, nicht daneben
+                prozentName: (() => {
+                  const n = zeile.querySelector(".anteil-mitte .zellen-name")!;
+                  return (
+                    getComputedStyle(n).display !== "none" &&
+                    Math.round(n.getBoundingClientRect().bottom) <= Math.round(zeile.querySelector(".prozent-feld")!.getBoundingClientRect().top)
+                  );
+                })(),
+              };
+            });
+            const mitNamen = await anteil.getByText("Prozent", { exact: true }).isVisible();
+            // Text sitzt je nach Schrift einen Pixel höher oder tiefer: 1 px gilt als mittig
+            const text = (abstand: number) => (Math.abs(abstand) <= 1 ? 0 : abstand);
+            expect({ ...mitten, name: text(mitten.name), satz: text(mitten.satz) }, `Unterzeile ${name}`).toEqual({
+              prozent: 0,
+              name: 0,
+              satz: 0,
+              kreuz: 0,
+              prozentName: mitNamen,
+            });
+          }
+          // „Position hinzufügen“ fluchtet mit der Spalte Kategorie, nicht mit dem Griff
+          expect(await knopfVersatz(seite), `Knopf ${name}`).toBe(0);
+          // Der Griff (am Handy 44 px) ragt nicht ins Feld Kategorie
+          const griff = await seite.getByRole("button", { name: "Position 1 verschieben", exact: true }).boundingBox();
+          const kategorie = await seite.locator(".position-row[data-position] .position-kategorie input").first().boundingBox();
+          expect(Math.round(kategorie!.x - (griff!.x + griff!.width)), `Griff ${name}`).toBeGreaterThanOrEqual(0);
+          // Die Linie zwischen zwei Positionen hält Abstand zur vorigen: mindestens 12 px unter deren Inhalt
+          const ueberLinie = await seite
+            .locator(".positionen .sortable-block + .sortable-block")
+            .first()
+            .evaluate((block) => {
+              const unten = Math.max(
+                ...[...block.previousElementSibling!.querySelectorAll("*")]
+                  .filter((e) => e.childElementCount === 0)
+                  .map((e) => e.getBoundingClientRect())
+                  .filter((r) => r.height > 1)
+                  .map((r) => r.bottom),
               );
-            })(),
-          };
-        });
-        const mitNamen = await anteil.getByText("Prozent", { exact: true }).isVisible();
-        // Text sitzt je nach Schrift einen Pixel höher oder tiefer: 1 px gilt als mittig
-        const text = (abstand: number) => (Math.abs(abstand) <= 1 ? 0 : abstand);
-        expect({ ...mitten, name: text(mitten.name), satz: text(mitten.satz) }, `Unterzeile ${name}`).toEqual({
-          prozent: 0,
-          name: 0,
-          satz: 0,
-          kreuz: 0,
-          prozentName: mitNamen,
-        });
-      }
-      // „Position hinzufügen“ fluchtet mit der Spalte Kategorie, nicht mit dem Griff
-      expect(await knopfVersatz(seite), `Knopf ${name}`).toBe(0);
-      // Der Griff (am Handy 44 px) ragt nicht ins Feld Kategorie
-      const griff = await seite.getByRole("button", { name: "Position 1 verschieben", exact: true }).boundingBox();
-      const kategorie = await seite.locator(".position-row[data-position] .position-kategorie input").first().boundingBox();
-      expect(Math.round(kategorie!.x - (griff!.x + griff!.width)), `Griff ${name}`).toBeGreaterThanOrEqual(0);
-      // Die Linie zwischen zwei Positionen hält Abstand zur vorigen: mindestens 12 px unter deren Inhalt
-      const ueberLinie = await seite
-        .locator(".positionen .sortable-block + .sortable-block")
-        .first()
-        .evaluate((block) => {
-          const unten = Math.max(
-            ...[...block.previousElementSibling!.querySelectorAll("*")]
-              .filter((e) => e.childElementCount === 0)
-              .map((e) => e.getBoundingClientRect())
-              .filter((r) => r.height > 1)
-              .map((r) => r.bottom),
-          );
-          return Math.round(block.getBoundingClientRect().top - unten);
-        });
-      expect(ueberLinie, `Linie ${name}`).toBeGreaterThanOrEqual(12);
-      // Der Griff steht mittig zum Feld Kategorie, auch wenn über den Feldern ihre Namen stehen
-      expect(Math.round(griff!.y + griff!.height / 2 - (kategorie!.y + kategorie!.height / 2)), `Griff mittig ${name}`).toBe(0);
-      // Bricht die Zeile um, steht über jedem Feld sein Name statt des Spaltenkopfs: Der stünde sonst über anderen Feldern
-      const erste = seite.locator(".position-row[data-position]").first();
-      const umbruch = await erste.evaluate((zeile) => {
-        const oben = (sel: string) => zeile.querySelector(sel)!.getBoundingClientRect().top;
-        return oben(".position-kost") > oben(".position-kategorie");
-      });
-      if (width === 1024) expect(umbruch, `zweizeilig ${name}`).toBe(true);
-      await expect(seite.locator(".position-row.head"), `Spaltenkopf ${name}`).toBeVisible({ visible: !umbruch });
-      for (const feld of ["Kategorie", "Beschreibung", "Kostenstelle", "Brutto"]) {
-        await expect(erste.getByText(feld, { exact: true }), `${feld} ${name}`).toBeVisible({ visible: umbruch });
-      }
-      // Der Satz trägt seinen Namen im Label, einzeilig nur verborgen (1 px)
-      const satzName = await erste.locator(".position-satz > label").boundingBox();
-      expect(satzName!.width > 1, `Satz ${name}`).toBe(umbruch);
-      // Der Mülleimer steht mittig zum Feld daneben, nicht zu dessen Namen; auch wenn unter dem Satz ein Hinweis steht
-      // (eigener Satz, Fehler), der die Zeile höher macht: hier nachgestellt
-      const mitte = (b: { y: number; height: number } | null) => b!.y + b!.height / 2;
-      const nachbar = umbruch && width <= 460 ? ".position-text input" : ".position-satz input";
-      const muell = erste.locator(".position-aktionen .btn-danger");
-      expect(Math.round(mitte(await muell.boundingBox()) - mitte(await erste.locator(nachbar).boundingBox())), `Mülleimer ${name}`).toBe(0);
-      await erste.locator(".position-satz").evaluate((satz) => {
-        const hinweis = document.createElement("span");
-        hinweis.className = "field-hint";
-        hinweis.textContent = "Eigener Satz: Haben prüft ihn vor dem Buchen. Hinweis über mehrere Zeilen, damit er die Zeile höher macht.";
-        satz.append(hinweis);
-      });
-      expect(Math.round(mitte(await muell.boundingBox()) - mitte(await erste.locator(nachbar).boundingBox())), `Mülleimer mit Hinweis ${name}`).toBe(0);
-      // Die Linie vorn verbindet „davon privat“ mit der Position: 8 px rechts vom Beginn der Kategorie, in jeder Breite
-      if ((await seite.locator(".position-anteil").count()) > 0) {
-        const abstand = await seite
-          .locator(".position-anteil")
-          .first()
-          .evaluate((zeile) => {
-            const name = zeile.querySelector(".anteil-name") as HTMLElement;
-            const kategorie = zeile.closest(".sortable-block")?.querySelector(".position-row:not(.position-anteil) > .position-kategorie") as HTMLElement;
-            return {
-              links: Math.round(name.getBoundingClientRect().left - kategorie.getBoundingClientRect().left),
-              linie: getComputedStyle(name).borderLeftWidth,
-            };
+              return Math.round(block.getBoundingClientRect().top - unten);
+            });
+          expect(ueberLinie, `Linie ${name}`).toBeGreaterThanOrEqual(12);
+          // Der Griff steht mittig zum Feld Kategorie, auch wenn über den Feldern ihre Namen stehen
+          expect(Math.round(griff!.y + griff!.height / 2 - (kategorie!.y + kategorie!.height / 2)), `Griff mittig ${name}`).toBe(0);
+          // Bricht die Zeile um, steht über jedem Feld sein Name statt des Spaltenkopfs: Der stünde sonst über anderen Feldern
+          const erste = seite.locator(".position-row[data-position]").first();
+          const umbruch = await erste.evaluate((zeile) => {
+            const oben = (sel: string) => zeile.querySelector(sel)!.getBoundingClientRect().top;
+            return oben(".position-kost") > oben(".position-kategorie");
           });
-        expect(abstand, `Linie ${name}`).toEqual({ links: 8, linie: "2px" });
+          if (width === 1024) expect(umbruch, `zweizeilig ${name}`).toBe(true);
+          await expect(seite.locator(".position-row.head"), `Spaltenkopf ${name}`).toBeVisible({ visible: !umbruch });
+          for (const feld of ["Kategorie", "Beschreibung", "Kostenstelle", "Brutto"]) {
+            await expect(erste.getByText(feld, { exact: true }), `${feld} ${name}`).toBeVisible({ visible: umbruch });
+          }
+          // Der Satz trägt seinen Namen im Label, einzeilig nur verborgen (1 px)
+          const satzName = await erste.locator(".position-satz > label").boundingBox();
+          expect(satzName!.width > 1, `Satz ${name}`).toBe(umbruch);
+          // Der Mülleimer steht mittig zum Feld daneben, nicht zu dessen Namen; auch wenn unter dem Satz ein Hinweis steht
+          // (eigener Satz, Fehler), der die Zeile höher macht: hier nachgestellt
+          const mitte = (b: { y: number; height: number } | null) => b!.y + b!.height / 2;
+          const nachbar = umbruch && width <= 460 ? ".position-text input" : ".position-satz input";
+          const muell = erste.locator(".position-aktionen .btn-danger");
+          expect(Math.round(mitte(await muell.boundingBox()) - mitte(await erste.locator(nachbar).boundingBox())), `Mülleimer ${name}`).toBe(0);
+          await erste.locator(".position-satz").evaluate((satz) => {
+            const hinweis = document.createElement("span");
+            hinweis.className = "field-hint";
+            hinweis.dataset.probe = "1";
+            hinweis.textContent = "Eigener Satz: Haben prüft ihn vor dem Buchen. Hinweis über mehrere Zeilen, damit er die Zeile höher macht.";
+            satz.append(hinweis);
+          });
+          expect(Math.round(mitte(await muell.boundingBox()) - mitte(await erste.locator(nachbar).boundingBox())), `Mülleimer mit Hinweis ${name}`).toBe(0);
+          await seite.locator('[data-probe="1"]').evaluateAll((els) => {
+            for (const el of els) el.remove();
+          });
+          // Die Linie vorn verbindet „davon privat“ mit der Position: 8 px rechts vom Beginn der Kategorie, in jeder Breite
+          if ((await seite.locator(".position-anteil").count()) > 0) {
+            const abstand = await seite
+              .locator(".position-anteil")
+              .first()
+              .evaluate((zeile) => {
+                const name = zeile.querySelector(".anteil-name") as HTMLElement;
+                const kategorie = zeile.closest(".sortable-block")?.querySelector(".position-row:not(.position-anteil) > .position-kategorie") as HTMLElement;
+                return {
+                  links: Math.round(name.getBoundingClientRect().left - kategorie.getBoundingClientRect().left),
+                  linie: getComputedStyle(name).borderLeftWidth,
+                };
+              });
+            expect(abstand, `Linie ${name}`).toEqual({ links: 8, linie: "2px" });
+          }
+        }
       }
+    } finally {
       await context.close();
     }
   }
@@ -1783,7 +1794,7 @@ test("Kostenstelle je Position: wählbar, an die neue Position weitergegeben, ge
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   // Spalte „Kostenstelle“ in der Zeile; ohne Kategorie keine Wahl
   const kost = (n: number) => page.getByRole("combobox", { name: `Kostenstelle Position ${n}`, exact: true });
   await expect(kost(1)).toHaveCount(0);
@@ -1804,7 +1815,7 @@ test("Kostenstelle je Position: wählbar, an die neue Position weitergegeben, ge
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await gespeichert).ok()).toBe(true);
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(kost(1)).toHaveText("210 Vertrieb E2E");
   await expect(kost(2)).toHaveText("Ohne Kostenstelle");
   // Ganz privat: Eine Position mit Kategorie Privatentnahme bleibt eine Position mit Kategorie, ohne Kostenstelle, auch
@@ -1819,7 +1830,7 @@ test("Kostenstelle je Position: wählbar, an die neue Position weitergegeben, ge
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await privat).ok()).toBe(true);
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(kategorieFeld(page, 2)).toHaveValue(kategorieName("privatentnahme"));
   await expect(page.getByRole("button", { name: "Position 2 entfernen" })).toBeVisible();
   await expect(page.getByText("Privat: keine Betriebsausgabe, keine Vorsteuer.")).toBeVisible();
@@ -1843,7 +1854,7 @@ test("Kostenstelle je Position: wählbar, an die neue Position weitergegeben, ge
   await expect(page.locator(".position-anteil")).toHaveCount(1);
   expect(await knopfVersatz(page)).toBe(0);
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await kostenstelleSpalteGeprueft(browser, page.url());
   // Nicht buchen: die folgenden Tests zählen die Belege und Auswertungen
   await belegLoeschen(page);
@@ -1861,7 +1872,7 @@ test("Review #2463: „Position hinzufügen“ ohne Griff am Handy bündig mit d
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const versaetze: string[] = [];
   for (const width of [390, 320]) {
     const context = await browser.newContext({
@@ -1923,7 +1934,7 @@ test("Eigene Konten: anlegen, je Position wählen, buchen, archivieren (#270)", 
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   await page.getByLabel("Lieferant", { exact: true }).fill("Codewerk GmbH");
   await page.getByLabel("Belegdatum").fill(day(-3));
   // Das Konto steht in der Auswahl der Kategorie unter seiner Elternkategorie und bringt sie mit
@@ -1948,7 +1959,7 @@ test("Eigene Konten: anlegen, je Position wählen, buchen, archivieren (#270)", 
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await gespeichert).ok()).toBe(true);
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(kategorieFeld(page, 1)).toHaveValue(konto);
   await expect(kategorieFeld(page, 2)).toHaveValue(kategorieName("buero"));
 
@@ -2066,7 +2077,7 @@ test("Teilleistungen je Monat: Häkchen nur bei § 13b mit EU-Leistung über meh
   await page.reload();
   await belegdatum.waitFor({ state: "visible", timeout: 30_000 });
   // Erst nach dem Laden aufklappen: Ein Klick vor der Hydrierung klappt auf, und React klappt wieder zu
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   await expect(page.locator("details.weitere-angaben > summary")).toContainText("je Monat");
   await weitereAngabenOeffnen(page);
   await expect(haekchen).toBeChecked();
@@ -2090,7 +2101,7 @@ test("Beleg prüfen: Seltenes ist eingeklappt, zeigt Gesetztes in der Überschri
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const bereich = page.locator("details.weitere-angaben");
   const ueberschrift = bereich.locator(":scope > summary");
 
@@ -2154,7 +2165,7 @@ test("Beleg prüfen: Kategorien stehen in Gruppen, ein Beispiel hilft bei der Wa
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const kategorie = page.getByLabel("Kategorie");
   await kategorie.click();
   // Alle Kategorien eines Belegs, in Gruppen geordnet; jeder Eintrag nennt seine Gruppe. Miete und Leasing von Geräten
@@ -2200,7 +2211,7 @@ test("Beleg prüfen: Der Hinweis „Vor dem Buchen“ bleibt bei Änderungen ste
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const hinweis = page.locator("#beleg-form .banner").filter({ hasText: "Vor dem Buchen:" });
   await expect(hinweis).toContainText("Lieferant fehlt");
   await expect(hinweis).not.toContainText("Stand der letzten Speicherung");
@@ -2232,7 +2243,7 @@ test("Beleg prüfen: Ein Leistungsende vor dem Beginn klappt „Weitere Angaben�
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const bereich = page.locator("details.weitere-angaben");
   // Der Leistungszeitraum endet vor seinem Beginn, der Bereich ist zugeklappt: Speichern klappt ihn auf, wo der Fehler steht
   await weitereAngabenOeffnen(page);
@@ -2263,7 +2274,7 @@ test("Beleg prüfen: Erwerb mit einer zu kurzen USt-IdNr. aus der EU legt das Fe
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const bereich = page.locator("details.weitere-angaben");
   // „FR1234“ hat zu wenig Zeichen nach dem Länderkennzeichen (5 bis 12, packages/core/src/zm.ts): der Server lehnt sie ab
   await weitereAngabenOeffnen(page);
@@ -2291,7 +2302,7 @@ test("Beleg prüfen: Ein Fehler des Servers zu einem Feld in „Weitere Angaben�
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const bereich = page.locator("details.weitere-angaben");
   const ustId = page.getByLabel(/^USt-IdNr\. des Lieferanten/);
   // Gespeicherter Erwerb, dem nur eine gültige USt-IdNr. fehlt: „FR1234“ hat nach dem Länderkennzeichen zu wenig Zeichen
@@ -2353,7 +2364,7 @@ test("Beleg prüfen: Zuklappen und Wahl im selben Bild lassen „Weitere Angaben
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const bereich = page.locator("details.weitere-angaben");
   await weitereAngabenOeffnen(page);
   await page.getByLabel(/^USt-IdNr\. des Lieferanten/).fill("FR1234");
@@ -2401,7 +2412,7 @@ test("Beleg prüfen: Eingaben direkt nach dem Speichern bleiben erhalten (#1824)
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await page.locator("#beleg-form").waitFor();
   const nummer = page.getByLabel("Rechnungsnummer");
   await page.getByLabel("Lieferant", { exact: true }).fill("Papierhaus Sperre GmbH");
   await nummer.fill("PS-0001");

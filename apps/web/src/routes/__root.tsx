@@ -28,8 +28,9 @@ export const Route = createRootRoute({
 });
 
 function Document({ children }: { children: ReactNode }) {
-  // Service Worker nur fürs Installieren als App (Kamera, Teilen-Menü)
+  // Service Worker nur fürs Installieren als App (Kamera, Teilen-Menü); data-bereit zeigt den E2E-Tests die Hydrierung
   useEffect(() => {
+    document.documentElement.dataset.bereit = "1";
     if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
   useEffect(syncThemeColor, []);

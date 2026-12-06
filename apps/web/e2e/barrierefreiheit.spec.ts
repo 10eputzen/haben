@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { footerAction } from "./pick-option.ts";
-import { fristenOeffnen } from "./einrichtung.ts";
+import { fristenOeffnen, warteAufHydrierung } from "./einrichtung.ts";
 import { ANONYMOUS, chunks, currentYear, fakeEigeneSeite, firstLink, SESSION, USER } from "./daten.ts";
 
 /**
@@ -104,6 +104,43 @@ const PAGES = [
   "/sso/erneuern?v=123e4567-e89b-42d3-a456-426614174000",
 ];
 
+/**
+ * Repräsentative Seiten für Pull Requests und schnelle Läufe: zusammen decken sie jede Art von Liste, Formular,
+ * Auswertung, Einstellung, Kontrollkästchen, Auswahlliste und Status ab. Alle Seiten aus PAGES laufen im Nacht- und
+ * Release-Workflow (ci-voll.yml, E2E_VOLL=1); seiten.spec.ts lädt weiterhin jede Seite auf Desktop und Handy.
+ */
+const KERNSEITEN = [
+  "/",
+  "/rechnungen",
+  "/rechnungen/neu",
+  "/kontakte/neu",
+  "/belege",
+  "/dauerbelege/neu",
+  "/pauschalen",
+  "/anlagen/neu",
+  "/bank",
+  "/bank/verbindungen",
+  "/kasse",
+  `/umsatzsteuer/${YEAR}-Q1`,
+  `/jahreserklaerung/${YEAR}`,
+  "/finanzamt",
+  "/fristen",
+  "/auswertungen/bwa?zeitraum=jahr&zeile=erloese",
+  "/auswertungen/liquiditaet?horizont=12m",
+  "/buchungen",
+  "/lohn",
+  `/konten/1200?jahr=${YEAR}`,
+  "/archiv",
+  "/einstellungen",
+  "/einstellungen?bereich=elster",
+  "/einstellungen?bereich=email",
+  "/einstellungen?bereich=export",
+  "/einstellungen?bereich=betrieb",
+  "/steuerberatung",
+];
+
+const A11Y_PAGES = process.env.E2E_VOLL === "1" ? PAGES : KERNSEITEN;
+
 /** Für den dunklen Modus: Seiten, auf denen zusammen jede Art von Link, Knopf, Hinweis und Tabelle vorkommt */
 const THEME_PAGES = [
   "/",
@@ -127,7 +164,7 @@ const THEME_PAGES = [
 /** Anmelden nur mit der Tastatur: Tab, Enter und Tippen */
 async function signInByKeyboard(p: Page) {
   await p.goto("/login");
-  await p.waitForLoadState("networkidle");
+  await warteAufHydrierung(p);
   await tabTo(p, "Passwort verwenden");
   await p.keyboard.press("Enter");
   // Das E-Mail-Feld hat den Fokus, sobald der Knopf verschwunden ist
@@ -165,7 +202,7 @@ async function firmaAufklappen(page: Page) {
 async function open(p: Page, path: string) {
   const response = await p.goto(path);
   expect(response?.status(), `${path} lädt`).toBeLessThan(400);
-  await p.waitForLoadState("networkidle");
+  await warteAufHydrierung(p);
   await expect(p.getByRole("heading", { level: 1 }).first()).toBeVisible();
 }
 
@@ -207,14 +244,17 @@ test("Anmelden nur mit der Tastatur", async ({ browser }) => {
 /** Seiten je Test: mehrere Seiten in einem Browser-Kontext laden die Skripte nur einmal */
 const GROUP = 6;
 
-for (const group of chunks(PAGES, GROUP)) {
-  test(`Ohne axe-Verstöße (WCAG 2.2 AA): ${group.join(", ")}`, async ({ page }) => {
+// Prüft auf derselben geladenen Seite axe (WCAG 2.2 AA), Felder aus `Field` und Kontrollkästchen-Hinweise in einem Durchgang
+for (const group of chunks(A11Y_PAGES, GROUP)) {
+  test(`Ohne axe-Verstöße (WCAG 2.2 AA), Felder und Kontrollkästchen: ${group.join(", ")}`, async ({ page }) => {
     await withTheme(page, "wald");
     for (const path of group) {
       await open(page, path);
       // axe prüft Zugeklapptes nicht: Zeitraum und Dauerfristverlängerung der Voranmeldung stehen unter „Fristen und Zeitraum ändern“
       if (/^\/umsatzsteuer\/\d{4}-/.test(path)) await fristenOeffnen(page);
       expect.soft(await axe(page), path).toEqual([]);
+      expect.soft(await fieldsOffComponent(page), `${path}: Alle Felder stammen aus der gemeinsamen Komponente`).toEqual([]);
+      expect.soft(await checkboxHintProblems(page), `${path}: Kontrollkästchen-Hinweis`).toEqual([]);
     }
   });
 }
@@ -327,16 +367,6 @@ test("Dauerbeleg ohne axe-Verstöße", async ({ page }) => {
 test.describe("Handy", () => {
   test.use({ viewport: { width: 320, height: 720 } });
 
-  for (const group of chunks(PAGES, GROUP)) {
-    test(`Ohne axe-Verstöße: ${group.join(", ")}`, async ({ page }) => {
-      await withTheme(page, "wald");
-      for (const path of group) {
-        await open(page, path);
-        expect.soft(await axe(page), `Handy ${path}`).toEqual([]);
-      }
-    });
-  }
-
   test("Offenes Menü ohne Verstöße, Escape schließt das Menü", async ({ page }) => {
     await withTheme(page, "wald");
     await open(page, "/");
@@ -400,6 +430,20 @@ test.describe("Handy", () => {
 
   test.describe("mit Touch", () => {
     test.use({ hasTouch: true, isMobile: true });
+
+    // Prüft auf derselben geladenen Seite axe bei 320 px (WCAG 1.4.10) und 44px-Touch-Ziele bei 390 px (DESIGN.md, #2111)
+    for (const group of chunks(A11Y_PAGES, GROUP)) {
+      test(`Ohne axe-Verstöße und 44px-Touch-Ziele: ${group.join(", ")}`, async ({ page }) => {
+        await withTheme(page, "wald");
+        for (const path of group) {
+          await page.setViewportSize({ width: 320, height: 720 });
+          await open(page, path);
+          expect.soft(await axe(page), `Handy ${path}`).toEqual([]);
+          await page.setViewportSize({ width: 390, height: 844 });
+          expect.soft(await smallTouchCheckboxes(page), `${path}: Kästchen und Optionsfelder 44px hoch`).toEqual([]);
+        }
+      });
+    }
 
     test("Zeitraumwahl bei 320 px: Monat, Zeitraum und Jahr stehen ganz in der Auswahl, die Pfeile bleiben 44 px breit (#2112)", async ({ page }) => {
       const jahr = currentYear();
@@ -599,16 +643,6 @@ function fieldsOffComponent(p: Page) {
   });
 }
 
-// Was nur hinter einem Zustand erscheint (Dialoge, aufgeklappte Bereiche, Fehler), sieht dieser Test nicht; dafür gilt das AST-Inventar der Umstellung
-for (const group of chunks(PAGES, GROUP)) {
-  test(`Alle Felder stammen aus der gemeinsamen Komponente: ${group.join(", ")}`, async ({ page }) => {
-    for (const path of group) {
-      await open(page, path);
-      expect.soft(await fieldsOffComponent(page), path).toEqual([]);
-    }
-  });
-}
-
 /** Verweise (`aria-describedby`, `aria-labelledby`, `list`), deren Ziel im Dokument fehlt, als lesbare Liste */
 function danglingReferences(p: Page) {
   return p.evaluate(() =>
@@ -663,13 +697,15 @@ function checkboxHintProblems(p: Page) {
   });
 }
 
-for (const group of chunks(PAGES, GROUP)) {
-  test(`Hinweis eines Kontrollkästchens: außerhalb des Labels, als .field-hint in .checkbox-hinted, verknüpft: ${group.join(", ")}`, async ({ page }) => {
-    for (const path of group) {
-      await open(page, path);
-      expect.soft(await checkboxHintProblems(page), path).toEqual([]);
-    }
-  });
+/** Jedes Kontrollkästchen und Optionsfeld mit Beschriftung ist auf Touchgeräten 44px hoch (DESIGN.md, #2111); `.row-check` hat kein Label */
+function smallTouchCheckboxes(p: Page) {
+  return p.evaluate(() =>
+    [...document.querySelectorAll("label")]
+      .filter((l) => l.querySelector("input[type=checkbox], input[type=radio]") && l.getClientRects().length > 0)
+      .map((l) => ({ hoehe: l.getBoundingClientRect().height, text: (l.textContent ?? "").trim().slice(0, 40) }))
+      .filter(({ hoehe }) => hoehe < 44)
+      .map(({ hoehe, text }) => `„${text}“ ${Math.round(hoehe)}px`),
+  );
 }
 
 test("Kontrollkästchen mit Hinweis: Der Name ist nur die Beschriftung, der Hinweis die Beschreibung, der Text schaltet um", async ({ page }) => {
@@ -712,25 +748,6 @@ test.describe("Kontrollkästchen mit Hinweis am Handy", () => {
 
 test.describe("Touch-Ziele und Dialoge am Handy", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-
-  // Jedes Kontrollkästchen und Optionsfeld mit Beschriftung ist ein label.checkbox mit 44px hoher Zeile (DESIGN.md, #2111);
-  // Markierfelder in Listen (.row-check) stehen ohne Label in ihrer Spalte und zählen nicht
-  for (const [i, gruppe] of chunks(PAGES, 12).entries()) {
-    test(`Kästchen und Optionsfelder sind 44px hoch, Teil ${i + 1}`, async ({ page }) => {
-      const zuKlein: string[] = [];
-      for (const path of gruppe) {
-        await open(page, path);
-        const funde = await page.evaluate(() =>
-          [...document.querySelectorAll("label")]
-            .filter((l) => l.querySelector("input[type=checkbox], input[type=radio]") && l.getClientRects().length > 0)
-            .map((l) => ({ hoehe: l.getBoundingClientRect().height, text: (l.textContent ?? "").trim().slice(0, 40) }))
-            .filter(({ hoehe }) => hoehe < 44),
-        );
-        zuKlein.push(...funde.map(({ hoehe, text }) => `${path}: „${text}“ ${Math.round(hoehe)}px`));
-      }
-      expect(zuKlein).toEqual([]);
-    });
-  }
 
   /** Rollt mit dem Mausrad über dem sichtbaren Teil des Elements weit nach unten, mehr als es selbst rollen kann */
   async function rollen(page: Page, ziel: Locator) {
@@ -1014,7 +1031,7 @@ test("Befehlspalette: Strg+K, Tastatursteuerung, Fokus-Rückgabe und axe hell, d
 test("Jahreserklärung am Handy: Titel und Kurztext im Aufklappkopf überlappen nicht", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(`/jahreserklaerung/${YEAR}`);
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   const fehler = await page.evaluate(() =>
     [...document.querySelectorAll(".est-block > summary")].flatMap((summary) => {
       const kinder = [...summary.children] as HTMLElement[];

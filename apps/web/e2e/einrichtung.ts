@@ -67,9 +67,14 @@ export async function durchlaufSeite(browser: Browser, storageState?: string): P
   return { page, pageErrors };
 }
 
+/** Wartet, bis React die Seite im Browser hydriert hat (routes/__root.tsx), ohne die 500 ms Pause von networkidle */
+export async function warteAufHydrierung(page: Page): Promise<void> {
+  await page.locator('html[data-bereit="1"]').waitFor();
+}
+
 export async function gehe(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
 }
 
 /**
@@ -322,19 +327,13 @@ export async function axeVerstoesse(page: Page, rules?: string[]): Promise<strin
  * Listen für alles, was die übrigen Durchläufe anlegen.
  */
 export async function ohneAxeVerstoesse(page: Page, paths: string[]): Promise<void> {
-  for (const [geraet, viewport] of [
-    ["Desktop", DESKTOP],
-    ["Handy", HANDY_AXE],
-  ] as const) {
-    await page.setViewportSize(viewport);
-    for (const path of paths) {
-      await gehe(page, path);
-      expect.soft(await axeVerstoesse(page), `${geraet} ${path}`).toEqual([]);
-    }
-  }
-  await page.setViewportSize(HANDY_BREITE);
   for (const path of paths) {
+    await page.setViewportSize(DESKTOP);
     await gehe(page, path);
+    expect.soft(await axeVerstoesse(page), `Desktop ${path}`).toEqual([]);
+    await page.setViewportSize(HANDY_AXE);
+    expect.soft(await axeVerstoesse(page), `Handy ${path}`).toEqual([]);
+    await page.setViewportSize(HANDY_BREITE);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect.soft(overflow, `${path} ist nicht breiter als das Handy`).toBeLessThanOrEqual(1);
   }

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { day, fakeEigeneSeite, firstLink, SESSION, YEAR } from "./daten.ts";
-import { gehe } from "./einrichtung.ts";
+import { gehe, warteAufHydrierung } from "./einrichtung.ts";
 
 /**
  * Lädt jede Seite (Desktop und Handy) mit den Daten aus app.spec.ts: Jede Seite muss laden, eine Überschrift
@@ -95,54 +95,54 @@ async function routes(page: Page): Promise<[string, string | null][]> {
   ];
 }
 
-/** Zwei Hälften je Gerät, damit sich die Seiten auf die Worker verteilen */
-const HALVES = [0, 1] as const;
+/** Vier Teile, damit sich alle Seiten gleichmäßig auf die 4 Worker verteilen; jede Route wird einmal geladen (Desktop → Handy) */
+const TEILE_COUNT = 4;
+const DESKTOP = { width: 1440, height: 900 };
+const MOBIL = { width: 390, height: 844 };
 
-for (const [device, viewport] of [
-  ["desktop", { width: 1440, height: 900 }],
-  ["mobil", { width: 390, height: 844 }],
-] as const) {
-  for (const half of HALVES) {
-    test(`Alle Seiten laden (${device}, Teil ${half + 1})`, async ({ page }) => {
-      await page.setViewportSize(viewport);
-      await fakeEigeneSeite(page);
-      const errors: string[] = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      const all = await routes(page);
-      const middle = Math.ceil(all.length / 2);
-      for (const [index, [, path]] of all.entries()) {
-        if (!path || index < middle !== (half === 0)) continue;
-        const response = await page.goto(path);
-        expect(response?.status(), `${path} lädt`).toBeLessThan(400);
-        // Erst wenn das Netz ruht, ist die Seite hydriert; sonst entgingen späte Fehler im Browser (pageerror)
-        await page.waitForLoadState("networkidle");
-        await expect(page.getByRole("heading", { level: 1 }).first(), `${path} hat eine Überschrift`).toBeVisible();
-        // Kein waagrechtes Scrollen der ganzen Seite und keine abgeschnittenen Kopf-Aktionen auf dem Handy (#1790)
-        if (device === "mobil") {
-          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-          expect.soft(overflow, `${path} ist nicht breiter als das Handy`).toBeLessThanOrEqual(1);
-          const kopfUeberlauf = await page.evaluate(() => {
-            const act = document.querySelector(".page-head .actions");
-            if (!act || getComputedStyle(act).display === "none") return 0;
-            return act.scrollWidth - act.clientWidth;
-          });
-          expect.soft(kopfUeberlauf, `${path}: Aktionen im Seitenkopf ragen nicht aus dem Bild`).toBeLessThanOrEqual(1);
-        }
-      }
-      if (device === "mobil" && half === 1) {
-        // Menü auf dem Handy: aufklappen, Seite wählen, schließt wieder
-        await page.goto("/");
-        await page.waitForLoadState("networkidle");
-        await page.getByRole("button", { name: "Menü" }).click();
-        await expect(page.getByRole("link", { name: "Konten" })).toBeVisible();
-        await expect(page.getByRole("link", { name: "Dokumentation" })).toHaveAttribute("href", "https://haben.app/");
-        await page.getByRole("link", { name: "Konten" }).click();
-        await page.waitForURL(/\/konten/);
-        await expect(page.getByRole("link", { name: "Einstellungen" })).toBeHidden();
-      }
-      expect(errors, `Fehler im Browser (${device})`).toEqual([]);
-    });
-  }
+for (let teil = 0; teil < TEILE_COUNT; teil++) {
+  test(`Alle Seiten laden (Desktop und Handy, Teil ${teil + 1})`, async ({ page }) => {
+    await fakeEigeneSeite(page);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const all = await routes(page);
+    const slice = Math.ceil(all.length / TEILE_COUNT);
+    const start = teil * slice;
+    const ende = start + slice;
+    for (const [index, [, path]] of all.entries()) {
+      if (!path || index < start || index >= ende) continue;
+      await page.setViewportSize(DESKTOP);
+      const response = await page.goto(path);
+      expect(response?.status(), `${path} lädt`).toBeLessThan(400);
+      // Erst nach der Hydrierung läuft der Client-Code; sonst entgingen späte Fehler im Browser (pageerror)
+      await warteAufHydrierung(page);
+      await expect(page.getByRole("heading", { level: 1 }).first(), `${path} hat eine Überschrift (Desktop)`).toBeVisible();
+      // Kein waagrechtes Scrollen der ganzen Seite und keine abgeschnittenen Kopf-Aktionen auf dem Handy (#1790)
+      await page.setViewportSize(MOBIL);
+      await expect(page.getByRole("heading", { level: 1 }).first(), `${path} hat eine Überschrift (Handy)`).toBeVisible();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect.soft(overflow, `${path} ist nicht breiter als das Handy`).toBeLessThanOrEqual(1);
+      const kopfUeberlauf = await page.evaluate(() => {
+        const act = document.querySelector(".page-head .actions");
+        if (!act || getComputedStyle(act).display === "none") return 0;
+        return act.scrollWidth - act.clientWidth;
+      });
+      expect.soft(kopfUeberlauf, `${path}: Aktionen im Seitenkopf ragen nicht aus dem Bild`).toBeLessThanOrEqual(1);
+    }
+    if (teil === TEILE_COUNT - 1) {
+      // Menü auf dem Handy: aufklappen, Seite wählen, schließt wieder
+      await page.setViewportSize(MOBIL);
+      await page.goto("/");
+      await warteAufHydrierung(page);
+      await page.getByRole("button", { name: "Menü" }).click();
+      await expect(page.getByRole("link", { name: "Konten" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Dokumentation" })).toHaveAttribute("href", "https://haben.app/");
+      await page.getByRole("link", { name: "Konten" }).click();
+      await page.waitForURL(/\/konten/);
+      await expect(page.getByRole("link", { name: "Einstellungen" })).toBeHidden();
+    }
+    expect(errors, `Fehler im Browser (Teil ${teil + 1})`).toEqual([]);
+  });
 }
 
 /** Gültige UUID, zu der es nichts gibt */
@@ -395,7 +395,7 @@ test("Tablet (768 px, 861 px) und schmales Handy (320 px): kein Überlauf und ke
     await page.setViewportSize(viewport);
     for (const pfad of tabletSeiten) {
       await page.goto(pfad);
-      await page.waitForLoadState("networkidle");
+      await warteAufHydrierung(page);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect.soft(overflow, `${pfad} bei ${viewport.width}px ohne Seitenüberlauf`).toBeLessThanOrEqual(1);
     }
@@ -403,7 +403,7 @@ test("Tablet (768 px, 861 px) und schmales Handy (320 px): kein Überlauf und ke
   // Zahlungsplan-Vorlagen in Einstellungen › Rechnungen: Auswahl „%/€ netto“ überlappt kein Nachbarfeld
   await page.setViewportSize({ width: 861, height: 1100 });
   await page.goto("/einstellungen?bereich=rechnungen");
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   const planUeberlappungen = await page.evaluate(() => {
     const treffer: string[] = [];
     for (const row of document.querySelectorAll(".plan-row")) {
@@ -427,7 +427,7 @@ test("Tablet (768 px, 861 px) und schmales Handy (320 px): kein Überlauf und ke
   await page.setViewportSize({ width: 320, height: 640 });
   for (const pfad of ["/einstellungen?bereich=bank", "/archiv", `/jahreserklaerung/${YEAR - 1}`]) {
     await page.goto(pfad);
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     const overflow320 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect.soft(overflow320, `${pfad} bei 320px ohne Seitenüberlauf`).toBeLessThanOrEqual(1);
   }
@@ -436,7 +436,7 @@ test("Tablet (768 px, 861 px) und schmales Handy (320 px): kein Überlauf und ke
 test("Kontosuche auf /buchungen/neu wird bei Tablet-Breite nicht abgeschnitten", async ({ page }) => {
   await page.setViewportSize({ width: 861, height: 1100 });
   await page.goto("/buchungen/neu");
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   const input = page.locator(".account-combobox input[role='combobox']").first();
   await input.click();
   const popup = page.locator(".account-combobox .combobox-popup").first();
@@ -462,7 +462,7 @@ test("Spalten in /rechnungen, /belege, /dauerbelege bei 861 px ohne Überlappung
   await page.setViewportSize({ width: 861, height: 1100 });
   for (const pfad of ["/rechnungen", "/belege", "/dauerbelege"]) {
     await page.goto(pfad);
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     const fehler = await page.evaluate(() => {
       const out: string[] = [];
       for (const row of document.querySelectorAll<HTMLElement>(".table-row")) {
@@ -491,7 +491,7 @@ test("Übersicht: Lange Rechnungsnummern in „Letzte Rechnungen“ überdecken 
   ] as const) {
     await page.setViewportSize(viewport);
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     const zeilen = page.locator("section.card", { has: page.getByRole("heading", { name: "Letzte Rechnungen", exact: true }) }).locator(".table-row");
     expect(await zeilen.count(), "mindestens zwei Rechnungen auf der Übersicht").toBeGreaterThanOrEqual(2);
     const befund = await zeilen.evaluateAll((rows: HTMLElement[]) => {
@@ -539,7 +539,7 @@ test("Rechnungsliste: Eine Nummer mit 36 Zeichen bricht in ihrer Spalte um (#246
   ]) {
     await page.setViewportSize(viewport);
     await page.goto("/rechnungen");
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     const nummer = page.locator(".table-row:not(.head) > .mono").first();
     await expect(nummer, "eine Zeile mit Nummer").toBeVisible();
     const ueberlauf = await nummer.evaluate((zelle: HTMLElement) => {
@@ -556,7 +556,7 @@ test("Übersicht: Neben „Letzte Voranmeldungen“ bleibt eine Rechnungsnummer 
   for (const width of [1101, 1200, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     await expect(page.getByRole("heading", { name: "Letzte Voranmeldungen", exact: true }), "Karte daneben (Regelbesteuerung)").toBeVisible();
     const zeilen = page.locator("section.card", { has: page.getByRole("heading", { name: "Letzte Rechnungen", exact: true }) }).locator(".table-row");
     expect(await zeilen.count(), "mindestens zwei Rechnungen auf der Übersicht").toBeGreaterThanOrEqual(2);
@@ -584,7 +584,7 @@ test("Übersicht: Eine lange Auskunft im Status drückt Nummer und Kunde nicht z
   ]) {
     await page.setViewportSize(viewport);
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     const zeilen = page.locator("section.card", { has: page.getByRole("heading", { name: "Letzte Rechnungen", exact: true }) }).locator(".table-row");
     expect(await zeilen.count(), "mindestens zwei Rechnungen auf der Übersicht").toBeGreaterThanOrEqual(2);
     const probleme = await zeilen.evaluateAll((rows: HTMLElement[]) => {
@@ -645,14 +645,14 @@ test("Übersicht: Die Spalte der Rechnungsnummer ist so breit wie die längste N
   // Volle Kartenbreite, nur kurze Nummern: Die Spalte ist so breit wie die Nummer, nicht breiter
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   const kurz = await breiten(["RE-2026-0001", "RE-2026-0002"]);
   expect(Math.abs(kurz.spalte - kurz.laengste), `Spalte ${kurz.spalte} px, längste Nummer ${kurz.laengste} px`).toBeLessThanOrEqual(2);
 
   // Vierspaltig neben der Seitenleiste (Liste ab 420 px): Eine Nummer mit 36 Zeichen nimmt höchstens 40 % der Liste
   await page.setViewportSize({ width: 861, height: 1100 });
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   const lang = await breiten(["RE2026120000000000000000000000000007"]);
   expect(lang.spalte, `Spalte ${lang.spalte} px von ${lang.liste} px`).toBeLessThanOrEqual(lang.liste * 0.4 + 1);
 });
