@@ -353,6 +353,17 @@ test.describe("Handy", () => {
     await expect(menu).toBeFocused();
   });
 
+  test("BWA: Export im Kopf, CSV und PDF brechen bei 320 px um (#1635)", async ({ page }) => {
+    await withTheme(page, "wald");
+    await open(page, "/auswertungen/bwa?zeitraum=jahr");
+    const kopf = page.locator(".page-head");
+    // Die Knöpfe brechen im Kopf um, statt rechts abgeschnitten zu stehen (DESIGN.md, Seitenkopf)
+    for (const knopf of [kopf.getByRole("link", { name: "CSV" }), kopf.getByRole("link", { name: "PDF" })]) {
+      const box = (await knopf.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+    }
+  });
+
   test("Archiv: Der gewählte Reiter steht im Bild, auch per Link geöffnet", async ({ page }) => {
     // Die sechs Reiter brechen um; ein hinterer gewählter stünde sonst rechts außerhalb (#2112)
     for (const ansicht of ["buchungen", "dateien", "umzug"]) {
