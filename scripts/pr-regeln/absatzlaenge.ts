@@ -19,7 +19,8 @@ export function absaetze(markdown: string): string[] {
     block = [];
   };
   for (const zeile of zeilen) {
-    const ohneEinzug = zeile.trim();
+    // Zitatzeichen zuerst weg, damit Hinweiskästen an leeren Zeilen und Listenpunkten trennen wie außerhalb
+    const ohneEinzug = zeile.replace(/^\s*(>\s*)*/, "").trim();
     if (/^(```|~~~)/.test(ohneEinzug)) {
       schliessen();
       imCode = !imCode;
@@ -32,7 +33,7 @@ export function absaetze(markdown: string): string[] {
     }
     // Ein neuer Listenpunkt beginnt einen neuen Block; Folgezeilen gehören zum Punkt davor
     if (/^([-*+]|\d+\.) /.test(ohneEinzug)) schliessen();
-    block.push(ohneEinzug.replace(/^>\s?/, ""));
+    block.push(ohneEinzug);
   }
   schliessen();
   return bloecke.filter(Boolean);
