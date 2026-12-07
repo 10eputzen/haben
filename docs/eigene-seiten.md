@@ -43,7 +43,7 @@ Ist **In Haben** gewählt, ruft Haben die Adresse nach der Eingabe einmal auf un
 
 Haben gibt der Seite nichts mit: keine Sitzung, kein Token, nicht einmal die eigene Adresse (der Rahmen schickt keinen Referrer). Die Seite kümmert sich selbst um ihre Anmeldung, etwa mit der Anmeldung von n8n oder einem Reverse-Proxy davor.
 
-Braucht die Seite Daten aus Haben, nutzt sie die [REST-API](api.md) mit einem eigenen API-Token. Das Token gehört auf den Server, also in den Workflow in n8n, nicht in das JavaScript der Seite: Was im Browser steht, kann jeder lesen, der die Seite öffnet. Für eine Bestellübersicht, die Rechnungen anlegt, reichen meist die Rechte „Kontakte lesen, anlegen und ändern“ und „Rechnungen lesen, Entwürfe anlegen, ändern und löschen“. Wie bei der API sonst bucht dabei nichts und nichts wird festgeschrieben: Die Rechnung schreibst du in Haben fest.
+Braucht die Seite Daten aus Haben, nutzt sie die [REST-API](api.md) mit einem eigenen API-Token. Das Token gehört auf den Server, also in den Workflow in n8n, nicht in das JavaScript der Seite: Was im Browser steht, kann jeder lesen, der die Seite öffnet. Für eine Bestellübersicht, die Rechnungen anlegt, reichen meist die Rechte „Kontakte lesen, anlegen und ändern“ und „Rechnungen lesen, Entwürfe anlegen, ändern und löschen“. Mit diesen Rechten bucht nichts und nichts wird festgeschrieben: Die Rechnung schreibst du in Haben fest.
 
 ## Was die Seite im Rahmen darf
 
