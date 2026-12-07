@@ -40,6 +40,9 @@ const searchSchema = z.object({
   /** Zeitraum nach Buchungsdatum (#2330) */
   von: z.optional(isoDatum),
   bis: z.optional(isoDatum),
+  /** Nur Zugänge oder nur Abgänge, nur Umsätze mit Duplikatsverdacht (#2589) */
+  bewegung: z.optional(z.enum(["zugang", "abgang"])),
+  dublette: z.optional(z.literal(true)),
   /** Ergebnis der Rückleitung von der Bank */
   abruf: z.optional(z.enum(["ok", "fehler"])),
   meldung: z.optional(z.string().check(z.maxLength(500))),
@@ -58,6 +61,8 @@ export const Route = createFileRoute("/_app/bank")({
     dir: search.dir,
     von: search.von,
     bis: search.bis,
+    bewegung: search.bewegung,
+    dublette: search.dublette,
   }),
   loader: async ({ deps }) => {
     const [overview, amazonAbruf] = await Promise.all([
@@ -71,6 +76,8 @@ export const Route = createFileRoute("/_app/bank")({
           dir: deps.dir ?? "ab",
           von: deps.von,
           bis: deps.bis,
+          bewegung: deps.bewegung,
+          dublette: deps.dublette,
         },
       }),
       // „Amazon Datenabruf“ nur mit eingerichtetem Zugang (#1947)

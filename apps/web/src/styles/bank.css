@@ -47,6 +47,10 @@
 .tx-stand > .tx-stand-grund { order: 3; flex-basis: 100%; white-space: normal; }
 /* Filter über Listen in der Karte der Umsätze (DESIGN.md › Kartenleiste der Konten); am Handy rollen die Chips bis an ihren Rand */
 .tx-filter-zeile { padding: 8px 20px 12px; }
+/* Richtung und Duplikatsverdacht (#2589) stehen ab 641px in einer eigenen Zeile unter den Chips des Status; am Handy gilt die Regel darunter */
+@media (min-width: 641px) {
+  .tx-filter-zeile .filter-leiste > .chip-row + .chip-row { flex-basis: 100%; }
+}
 @media (max-width: 640px) {
   .tx-filter-zeile .filter-leiste > .chip-row { flex-basis: calc(100% + 40px); margin: 0 -20px; padding: 0 20px; }
 }

@@ -78,10 +78,14 @@ export const getBankOverview = createServerFn({ method: "GET" })
       sort: z.enum(UMSATZ_SORTIERFELDER).default("datum"),
       dir: z.enum(SORTIERRICHTUNGEN).default("ab"),
       ...zeitraumFelder,
+      /** Nur Zugänge oder nur Abgänge (#2589) */
+      bewegung: z.enum(["zugang", "abgang"]).optional(),
+      /** Nur Umsätze mit offenem Duplikatsverdacht (#2589) */
+      dublette: z.literal(true).optional(),
     }),
   )
   .handler(async ({ data }) => {
-    const suche = { text: data.suche, von: data.von, bis: data.bis };
+    const suche = { text: data.suche, von: data.von, bis: data.bis, richtung: data.bewegung, dublette: data.dublette };
     const [accounts, company] = await Promise.all([listAccounts(), loadCompany()]);
     // „Alle Konten“ erst ab zwei Konten; mit einem zeigt die Seite dieses
     const allAccounts = data.konto === "alle" && accounts.length > 1;
