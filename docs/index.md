@@ -288,7 +288,7 @@ und die [Installationsanleitung](installation.md).
 **☁️ Oder gehostet**
 
 Das [Hosting der Maintainer](https://haben.cloud/): deine Instanz auf Servern in Deutschland, mit
-Updates, Backups, Hersteller-ID für ELSTER und Registrierung für FinTS. [Ohne eigenen Server](gehostet.md)
+Updates, Backups und Hersteller-ID für ELSTER. [Ohne eigenen Server](gehostet.md)
 </div>
 </div>
 

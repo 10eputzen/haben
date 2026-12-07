@@ -43,7 +43,7 @@ export function bankWege(data: Pick<Data, "sync" | "fints">, fintsZustand: Pick<
       hint: "Vor allem für Sparkassen, Volks- und Raiffeisenbanken: Haben meldet sich mit Anmeldename und PIN an.",
       gesperrt: !data.fints.configured ? (
         <>
-          Braucht die Produktnummer der Installation (FINTS_PRODUKT_ID);{" "}
+          Braucht das offizielle Image oder eine eigene Registrierungsnummer (FINTS_PRODUKT_ID);{" "}
           <a href={FINTS_ANLEITUNG} target="_blank" rel="noreferrer">
             Anleitung
           </a>

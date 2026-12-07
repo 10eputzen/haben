@@ -61,8 +61,8 @@ Festschreibungen, Änderungsprotokoll und Siegel kommen unverändert mit.
    Dann forderst du das Backup an. Das Hosting hält deine Instanz an und macht das letzte Backup.
 2. Für ELSTER [ERiC laden](einrichtung-elster.md#schritte) und die eigene
    [Hersteller-ID](einrichtung-elster.md#hersteller-id-beantragen) beantragen, bis dahin über
-   [Mein ELSTER](elster-abgabe.md) abgeben. Für FinTS die eigene
-   [Registrierung](installation-anbindungen.md#kontoabruf-über-fints) eintragen.
+   [Mein ELSTER](elster-abgabe.md) abgeben. FinTS läuft mit dem offiziellen Image ohne
+   [eigene Registrierung](installation-anbindungen.md#kontoabruf-über-fints) weiter.
 
 Die Aufbewahrungspflicht für deine Unterlagen bleibt bei dir, auch nach dem Ende des Vertrags.
 

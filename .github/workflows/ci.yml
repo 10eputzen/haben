@@ -763,6 +763,10 @@ jobs:
         with:
           dockerfile: Containerfile
           tags: haben:ci
+      # Registrierungsnummer für FinTS (#2423): haben:ci ist ohne das Build-Secret gebaut und hat keine; mit einer
+      # erfundenen steht sie nur in der Datei. Die Schichten davor kommen aus dem Build oben
+      - name: FinTS-Nummer als Build-Secret
+        run: bash deploy/tests/fints-nummer.sh haben:ci
       # Firmenportal (#504, Stufe 2): Image bauen, mit gültiger Konfiguration gesund, mit ungültiger startet es nicht
       - name: Firmenportal
         run: |

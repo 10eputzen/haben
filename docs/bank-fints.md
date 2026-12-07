@@ -6,7 +6,7 @@ description: >-
 
 # Abruf über FinTS
 
-Mit einer eigenen Registrierungsnummer holt Haben die Umsätze über FinTS (früher HBCI) direkt bei der Bank, ohne Enable Banking. Wie die Registrierungsnummer in Haben kommt, steht unter [Kontoabruf über FinTS](installation-anbindungen.md#kontoabruf-über-fints); ohne sie steht der Weg FinTS ausgegraut. Beim [Hosting der Maintainer](gehostet.md#hosting-der-maintainer) ist FinTS schon eingerichtet, du brauchst keine eigene Registrierungsnummer.
+Über FinTS (früher HBCI) holt Haben die Umsätze direkt bei der Bank, ohne Enable Banking. Die Registrierungsnummer dafür bringt das offizielle Image mit, auch beim [Hosting der Maintainer](gehostet.md#hosting-der-maintainer); eine eigene brauchst du nicht. In einem eigenen Build und in Images bis Version 0.17.0 fehlt sie; ohne eigene Nummer steht der Weg FinTS dort ausgegraut ([Kontoabruf über FinTS](installation-anbindungen.md#kontoabruf-über-fints)).
 
 1. Unter **Bank** **Konto verbinden › Bank hinzufügen**, dann **FinTS (PIN/TAN)** und **Weiter**. Im Formular **Über FinTS verbinden** Bankleitzahl, FinTS-Adresse der Bank, Anmeldename und PIN eintragen, die Kunden-ID nur, wenn die Bank sie getrennt vom Anmeldenamen nennt. **Umsätze abrufen ab** gilt wie beim [Abruf über Enable Banking](bank.md#automatischer-abruf).
 2. Bietet die Bank mehrere TAN-Verfahren an, wählst du eines, etwa pushTAN oder chipTAN manuell. Verlangt das Verfahren ein TAN-Medium und gibt es mehrere, wählst du auch das.

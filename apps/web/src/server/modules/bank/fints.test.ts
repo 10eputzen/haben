@@ -338,9 +338,7 @@ describe.skipIf(!testDatabaseUrl)("Kontoabruf über FinTS (Postgres)", () => {
       const antwort = await fints.fintsVerbinden(ACTOR, { ...zugang(), url: andere.url }, "2026-10-29");
       expect(antwort).toMatchObject({ art: "fertig", ok: false });
       if (antwort.art !== "fertig") return;
-      expect(antwort.meldung).toMatch(
-        /^Das Kundenprodukt wird nicht unterstützt\. \(9952\) Die Bank kennt die Registrierungsnummer aus FINTS_PRODUKT_ID nicht/,
-      );
+      expect(antwort.meldung).toMatch(/^Das Kundenprodukt wird nicht unterstützt\. \(9952\) Die Bank kennt die Registrierungsnummer von Haben nicht/);
       expect(await sql`select id from fints_connections`).toHaveLength(0);
     } finally {
       await andere.schliessen();

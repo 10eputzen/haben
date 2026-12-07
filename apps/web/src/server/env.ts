@@ -26,6 +26,9 @@ const httpsAdresse = z
   }, "nur https://-Adressen ohne Zugangsdaten")
   .optional();
 
+/** Form der FinTS-Registrierungsnummer (HKVVB Produktbezeichnung, an..25), auch für die Nummer aus dem Image */
+export const FINTS_PRODUKT_FORM = /^[0-9A-Za-z]{1,25}$/;
+
 const envSchema = z
   .object({
     DATABASE_URL: z.string().url(),
@@ -142,11 +145,12 @@ const envSchema = z
     VIVID_API_URL: z.union([z.literal(""), z.string().url()]).optional(),
     /**
      * Kontoabruf über FinTS (#654): eigene Registrierungsnummer des Produkts bei der Deutschen Kreditwirtschaft
-     * (HKVVB Produktbezeichnung, an..25). Haben bringt keine mit; ohne sie bleibt FinTS aus.
+     * (HKVVB Produktbezeichnung, an..25). Geht der Nummer vor, die das offizielle Image mitbringt (#2423,
+     * modules/bank/fints-produkt.ts); ohne beide bleibt FinTS aus.
      */
     FINTS_PRODUKT_ID: z
       .string()
-      .regex(/^[0-9A-Za-z]{1,25}$/, "FINTS_PRODUKT_ID: die Registrierungsnummer der Deutschen Kreditwirtschaft, bis 25 Buchstaben und Ziffern")
+      .regex(FINTS_PRODUKT_FORM, "FINTS_PRODUKT_ID: die Registrierungsnummer der Deutschen Kreditwirtschaft, bis 25 Buchstaben und Ziffern")
       .optional(),
     /** Nur zum Testen: nachgebaute APIs für den Abruf der Store-Finanzberichte */
     GOOGLE_PLAY_TOKEN_URL: z.string().url().optional(),
