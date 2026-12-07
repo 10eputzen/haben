@@ -2,11 +2,13 @@ import { formatRateMonth, kursdatumBeleg, parseExchangeRate, rateMonth } from "@
 import { and, eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { UserError } from "../../errors.ts";
+import { lockCash } from "../bank/index.ts";
 import { resolveExchangeRate } from "../stammdaten/index.ts";
 import { positionenZumKurs } from "./beleg-eingabe.ts";
 import { euroAmounts } from "./belegbetraege.ts";
 import { totalsOf } from "./belegbuchung.ts";
-import type { Document } from "./documents.ts";
+import { bookDocumentIn, type Document } from "./documents.ts";
 import { loadPositionen, schreibePositionen, sperreEigeneKonten } from "./positionen.ts";
 
 /*
@@ -24,6 +26,12 @@ export function belegKursdatum(doc: KursAngabe): string | null {
   return kursdatumBeleg({ belegdatum: doc.documentDate, leistungVon: doc.serviceFrom, leistungBis: doc.serviceTo, reverseCharge: doc.reverseCharge });
 }
 
+/** Monat (JJJJ-MM) des Kurses am Beleg; null ohne Belegdatum */
+export function belegKursMonat(doc: KursAngabe): string | null {
+  const datum = belegKursdatum(doc);
+  return datum ? rateMonth(datum) : null;
+}
+
 /** Kurs eines Fremdwährungsbelegs für den Monat aus belegKursdatum (siehe resolveExchangeRate) */
 export function resolveRate(
   q: Db | Tx,
@@ -34,28 +42,51 @@ export function resolveRate(
   return resolveExchangeRate(q, { ...input, date: belegKursdatum(input) }, previous, tageskurs);
 }
 
+/** Was am Beleg den Kurs trägt */
+type KursStand = KursAngabe & Pick<Document, "currency" | "exchangeRate" | "exchangeRateSource" | "exchangeRateDate">;
+
 /**
- * Hinweis vor dem Buchen zum Kurs eines Belegs in Fremdwährung; null = in Ordnung. Ein übernommener USt-Kurs eines
- * anderen Monats stammt aus der Zeit vor #2093 (Belegmonat statt Leistungsmonat) und zählt wie ein fehlender, bis
- * applyPublishedRates den richtigen übernimmt.
+ * Monat des Kurses (JJJJ-MM) und ob der Kurs am Beleg passt. Ein übernommener USt-Kurs eines anderen Monats stammt aus der
+ * Zeit vor #2093 (Belegmonat statt Leistungsmonat) und zählt wie ein fehlender, bis applyPublishedRates den richtigen übernimmt.
  */
-export function kursHinweis(doc: Document, todayDate: string): string | null {
+function kursStand(doc: KursStand): { month: string; passt: boolean; alterMonat: string | null } | null {
   const datum = belegKursdatum(doc);
-  if (!datum) return doc.exchangeRate ? null : `Umrechnungskurs für ${doc.currency} fehlt`;
+  if (!datum) return null;
   const month = rateMonth(datum);
   const alterMonat = doc.exchangeRateSource === "ust" && doc.exchangeRateDate !== null ? rateMonth(doc.exchangeRateDate) : null;
-  if (doc.exchangeRate && (alterMonat === null || alterMonat === month)) return null;
+  return { month, passt: Boolean(doc.exchangeRate) && (alterMonat === null || alterMonat === month), alterMonat };
+}
+
+/**
+ * Monat (JJJJ-MM), dessen USt-Umrechnungskurs der Beleg braucht und den das BMF noch nicht veröffentlicht haben kann: der
+ * laufende oder ein späterer (den Durchschnittskurs eines Monats nach § 16 Abs. 6 UStG gibt es erst nach seinem Ende).
+ * Gebucht wartet der Beleg darauf (Status „wartend“). null in Euro, mit passendem Kurs und für einen vergangenen Monat:
+ * Dort fehlt der Kurs.
+ */
+export function kursAusstehend(doc: KursStand, todayDate: string): string | null {
+  if (doc.currency === "EUR") return null;
+  const stand = kursStand(doc);
+  return stand && !stand.passt && stand.month >= rateMonth(todayDate) ? stand.month : null;
+}
+
+/** Hinweis vor dem Buchen zum Kurs eines Belegs in Fremdwährung; null = in Ordnung */
+export function kursHinweis(doc: Document, todayDate: string): string | null {
+  const stand = kursStand(doc);
+  if (!stand) return doc.exchangeRate ? null : `Umrechnungskurs für ${doc.currency} fehlt`;
+  const { month, passt, alterMonat } = stand;
+  if (passt) return null;
   const fehlt =
     month >= rateMonth(todayDate)
-      ? `Kurs für ${formatRateMonth(month)} noch nicht veröffentlicht; Haben übernimmt ihn nach Monatsende, oder trag einen Kurs von Hand ein`
+      ? `Kurs für ${formatRateMonth(month)} noch nicht veröffentlicht; buchst du jetzt, bucht Haben den Beleg, sobald der Kurs bekannt ist`
       : `Umrechnungskurs für ${doc.currency} ${formatRateMonth(month)} fehlt`;
   return doc.exchangeRate && alterMonat ? `${fehlt} (Monat der Leistung; der Kurs am Beleg ist der für ${formatRateMonth(alterMonat)})` : fehlt;
 }
 
 /**
  * Ungebuchte Belege in Fremdwährung ohne Kurs oder mit übernommenem USt-Kurs: den Kurs ihres Monats aus der Tabelle
- * übernehmen und in Euro umrechnen, wenn er fehlt oder sich unterscheidet. Stündlich und nach jeder Änderung der Kurse;
- * gibt die Zahl der umgerechneten Belege zurück.
+ * übernehmen und in Euro umrechnen, wenn er fehlt oder sich unterscheidet. Ein wartender Beleg (gebucht, bevor der Kurs
+ * veröffentlicht war) wird danach in derselben Transaktion gebucht, wie er freigegeben wurde. Stündlich und nach jeder
+ * Änderung der Kurse; gibt die Zahl der umgerechneten Belege zurück.
  */
 export async function applyPublishedRates(actor: string): Promise<number> {
   const open = await db
@@ -89,6 +120,8 @@ export async function applyPublishedRates(actor: string): Promise<number> {
         return false;
       }
       // Die Positionen folgen dem neuen Euro-Netto je Satz (#1975); ihre Konten vor dem ersten Eintrag ins Audit-Log sperren
+      // Ein wartender Beleg wird gleich gebucht: Bar bezahlt die Kasse vor dem ersten Schreiben sperren (siehe lockCash)
+      if (doc.status === "wartend" && doc.payment === "kasse") await lockCash(tx);
       const positionen = positionenZumKurs(await loadPositionen(doc.id, tx), amounts);
       await sperreEigeneKonten(tx, positionen);
       await tx.delete(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, doc.id));
@@ -98,9 +131,24 @@ export async function applyPublishedRates(actor: string): Promise<number> {
         .update(schema.documents)
         .set({ ...rate, ...totalsOf(amounts, doc.reverseCharge), updatedAt: new Date() })
         .where(eq(schema.documents.id, doc.id));
+      if (doc.status === "wartend") await wartendBuchen(tx, doc);
       return true;
     });
     if (applied) count++;
   }
   return count;
+}
+
+/**
+ * Bucht einen wartenden Beleg mit dem eben übernommenen Kurs, mit dem Gesellschafter, den der Nutzer beim Buchen gewählt
+ * hat. Lehnt das Buchen jetzt ab (etwa ein inzwischen gemeldeter Zeitraum oder eine leere Kasse), geht er zurück auf „neu“: Der Nutzer sieht
+ * den Grund dann „Vor dem Buchen“ und bucht selbst. Der Kurs bleibt übernommen.
+ */
+async function wartendBuchen(tx: Tx, doc: Document): Promise<void> {
+  try {
+    await tx.transaction((sp) => bookDocumentIn(sp, doc.id, { gbrPartnerNumber: doc.gbrPartnerNumber ?? undefined }));
+  } catch (error) {
+    if (!(error instanceof UserError)) throw error;
+    await tx.update(schema.documents).set({ status: "neu", gbrPartnerNumber: null }).where(eq(schema.documents.id, doc.id));
+  }
 }

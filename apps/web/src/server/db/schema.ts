@@ -2745,7 +2745,11 @@ export const recurringDocuments = pgTable(
   ],
 );
 
-export const documentStatusEnum = pgEnum("document_status", ["neu", "gebucht"]);
+/**
+ * wartend: in Fremdwährung gebucht, bevor der USt-Umrechnungskurs des Monats veröffentlicht ist; Haben bucht den Beleg,
+ * sobald der Kurs da ist (applyPublishedRates). Bis dahin ungesperrt wie „neu“
+ */
+export const documentStatusEnum = pgEnum("document_status", ["neu", "gebucht", "wartend"]);
 /** wartet: in der Warteschlange der KI-Auslesung (#1735) */
 export const extractionStatusEnum = pgEnum("extraction_status", ["keine", "laeuft", "fertig", "fehler", "wartet"]);
 
@@ -2880,6 +2884,11 @@ export const documents = pgTable(
      */
     recurringDocumentId: uuid("recurring_document_id").references(() => recurringDocuments.id),
     recurringPeriod: date("recurring_period", { mode: "string" }),
+    /**
+     * Wartet der Beleg auf den Kurs (Status „wartend“): der beim Buchen gewählte Gesellschafter der GbR (#2540), mit dem
+     * Haben ihn bucht, sobald der Kurs da ist. Sonst leer.
+     */
+    gbrPartnerNumber: integer("gbr_partner_number").references(() => gbrPartners.id),
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

@@ -1,0 +1,216 @@
+import type postgres from "postgres";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+
+/*
+ * Status „wartend“: Ein Beleg in Fremdwährung lässt sich buchen, bevor das BMF den USt-Umrechnungskurs seines Monats
+ * (§ 16 Abs. 6 UStG) veröffentlicht, also im laufenden Monat. Er wartet ungesperrt und wird gebucht, sobald
+ * der Kurs in der Tabelle steht. Heute ist der 20.11.2026, der Beleg vom 05.11.2026 über 1.000,00 USD. Kurs November
+ * erfunden: 1,25, damit die Euro-Beträge glatt sind (1.000,00 USD / 1,25 = 800,00 €, 19 % davon 152,00 €).
+ */
+
+const ki = vi.hoisted(() => ({ an: false }));
+vi.mock("./extraction.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./extraction.ts")>();
+  return { ...original, extractionAvailable: () => ki.an, extractDocument: vi.fn() };
+});
+
+const NOVEMBER = { currency: "USD", month: "2026-11", rate: "1.25" };
+
+describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Postgres)", () => {
+  let documents: typeof import("./documents.ts");
+  let stammdaten: typeof import("../stammdaten/index.ts");
+  let vat: typeof import("../umsatzsteuer/vat-figures.ts");
+  let offen: typeof import("../vollstaendigkeit/offen.ts");
+  let sql: postgres.Sql;
+  const actor = "test-user";
+  let seq = 0;
+
+  beforeAll(async () => {
+    sql = await setupTestDb();
+    documents = await import("./documents.ts");
+    stammdaten = await import("../stammdaten/index.ts");
+    vat = await import("../umsatzsteuer/vat-figures.ts");
+    offen = await import("../vollstaendigkeit/offen.ts");
+  }, 30_000);
+
+  afterAll(async () => {
+    await sql?.end();
+  });
+
+  // Nur das Datum: Ob der Kurs noch aussteht, hängt am heutigen Monat
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T10:00:00Z") }));
+  afterEach(() => vi.useRealTimers());
+
+  async function reset(kontenrahmen: "SKR03" | "SKR04", versteuerung: "ist" | "soll", rechtsform: "einzelunternehmen" | "gbr" | "gmbh" = "einzelunternehmen") {
+    await leeren(sql)`truncate document_cancellations, vat_returns, cash_entries, journal_lines, journal_entries, document_amounts, documents,
+      assets, exchange_rates, gbr_shares, gbr_partners, company cascade`;
+    await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, rechtsform, versteuerung, kontenrahmen)
+      values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'BY', ${rechtsform}, ${versteuerung}, ${kontenrahmen})`;
+    if (rechtsform !== "gbr") return;
+    await stammdaten.saveGbrPartner(actor, { number: 1, name: "Testperson A" });
+    await stammdaten.saveGbrPartner(actor, { number: 2, name: "Testperson B" });
+  }
+
+  const eingabe = (reverseCharge: "drittland" | "ig_erwerb" | null, documentDate = "2026-11-05", payment: "bank" | "kasse" | "privat" = "bank") => ({
+    supplierName: reverseCharge === "ig_erwerb" ? "Beispiel Handel GmbH" : "Example Cloud Inc.",
+    supplierUstId: reverseCharge === "ig_erwerb" ? "ATU12345675" : "",
+    invoiceNumber: `EC-${++seq}`,
+    documentDate,
+    dueDate: null,
+    serviceFrom: null,
+    serviceTo: null,
+    category: reverseCharge === "ig_erwerb" ? ("wareneinkauf" as const) : ("fremdleistung" as const),
+    payment,
+    note: "",
+    reverseCharge,
+    currency: "USD",
+    exchangeRate: null as string | null,
+    amounts: [{ taxRate: 1900 as const, net: 0, tax: 0, originalNet: 100_000, originalTax: reverseCharge ? 0 : 19_000 }],
+  });
+
+  async function beleg(input: ReturnType<typeof eingabe>) {
+    const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, seq % 256, Math.floor(seq / 256), 94]);
+    const { id } = await documents.uploadDocument(actor, { bytes, filename: `wartend-${seq}.jpg` });
+    await documents.updateDocument(actor, id, input);
+    return id;
+  }
+
+  const stand = async (id: string) => (await documents.getDocument(id))!.document;
+  const buchungen = async (id: string) => (await sql`select count(*)::int as n from journal_entries where source_id = ${id}`)[0]!.n;
+
+  it("SKR03, Ist: § 13b Drittland wartet beim Buchen und wird mit dem veröffentlichten Kurs gebucht", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg(eingabe("drittland"));
+    await documents.bookDocument(actor, id);
+    expect(await stand(id)).toMatchObject({ status: "wartend", lockedAt: null, exchangeRate: null, net: 0 });
+    expect(await buchungen(id)).toBe(0);
+    // Noch nicht gebucht: Die Vorprüfung der Voranmeldung zählt ihn zu den offenen Belegen
+    expect((await offen.offeneVorgaenge("2026-11-01", "2026-12-01")).belege).toBe(1);
+
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    expect(await documents.applyPublishedRates(actor)).toBe(1);
+    const gebucht = await stand(id);
+    expect(gebucht).toMatchObject({ status: "gebucht", exchangeRate: "1.250000", net: 80_000, tax: 15_200, gross: 80_000 });
+    expect(gebucht.lockedAt).not.toBeNull();
+    expect(await buchungen(id)).toBe(1);
+    const november = await vat.computeVatFigures({ year: 2026, month: 11 });
+    expect({ kz84: november.kz84, kz85: november.kz85 }).toEqual({ kz84: 80_000, kz85: 15_200 });
+  });
+
+  it("SKR04, Soll: eine Änderung nimmt die Freigabe zurück; der Kurs kommt, gebucht wird nicht", async () => {
+    await reset("SKR04", "soll");
+    const id = await beleg(eingabe(null));
+    await documents.bookDocument(actor, id);
+    expect((await stand(id)).status).toBe("wartend");
+
+    await documents.updateDocument(actor, id, { ...eingabe(null), note: "Betrag geprüft" });
+    expect((await stand(id)).status).toBe("neu");
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    expect(await documents.applyPublishedRates(actor)).toBe(1);
+    // Umgerechnet wie jeder offene Beleg: 1.000,00 USD und 190,00 USD Vorsteuer durch 1,25
+    expect(await stand(id)).toMatchObject({ status: "neu", lockedAt: null, net: 80_000, tax: 15_200, gross: 95_200 });
+    expect(await buchungen(id)).toBe(0);
+  });
+
+  it("lehnt die Prüfung mit Kurs ab, ist der Beleg wieder zu prüfen statt gebucht", async () => {
+    await reset("SKR03", "soll");
+    const id = await beleg(eingabe("ig_erwerb"));
+    await documents.bookDocument(actor, id);
+    expect((await stand(id)).status).toBe("wartend");
+    // Inzwischen Kleinunternehmer: Den Erwerb bucht Haben dann nicht (Erwerbsschwelle, § 1a Abs. 3 UStG)
+    await sql`update company set kleinunternehmer = true`;
+
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    expect(await documents.applyPublishedRates(actor)).toBe(1);
+    expect(await stand(id)).toMatchObject({ status: "neu", lockedAt: null, exchangeRate: "1.250000", net: 80_000 });
+    expect(await buchungen(id)).toBe(0);
+  });
+
+  it("GbR, SKR04, Ist: privat bezahlt, gebucht beim Gesellschafter, den der Nutzer beim Buchen gewählt hat", async () => {
+    await reset("SKR04", "ist", "gbr");
+    const id = await beleg(eingabe("drittland", "2026-11-05", "privat"));
+    await documents.bookDocument(actor, id, { gbrPartnerNumber: 2 });
+    expect(await stand(id)).toMatchObject({ status: "wartend", gbrPartnerNumber: 2 });
+
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    expect(await documents.applyPublishedRates(actor)).toBe(1);
+    expect(await stand(id)).toMatchObject({ status: "gebucht", gbrPartnerNumber: null });
+    const partner = await sql`select distinct gbr_partner_number as n from journal_entries where gbr_partner_number is not null`;
+    expect(partner.map((r) => r.n)).toEqual([2]);
+  });
+
+  it("GmbH, SKR03, Ist: scheitert das Buchen mit Kurs an der leeren Kasse, ist der Beleg wieder zu prüfen; die anderen werden gebucht", async () => {
+    await reset("SKR03", "ist", "gmbh");
+    const bar = await beleg(eingabe("drittland", "2026-11-05", "kasse"));
+    await documents.bookDocument(actor, bar);
+    const bank = await beleg(eingabe("drittland"));
+    await documents.bookDocument(actor, bank);
+    expect([(await stand(bar)).status, (await stand(bank)).status]).toEqual(["wartend", "wartend"]);
+
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    expect(await documents.applyPublishedRates(actor)).toBe(2);
+    expect(await stand(bar)).toMatchObject({ status: "neu", lockedAt: null, exchangeRate: "1.250000", net: 80_000 });
+    expect(await buchungen(bar)).toBe(0);
+    expect(await stand(bank)).toMatchObject({ status: "gebucht", exchangeRate: "1.250000", net: 80_000 });
+  });
+
+  it("Anlage in Fremdwährung: wartet ohne Betrag und wird mit Kurs samt Anlage gebucht", async () => {
+    await reset("SKR03", "soll");
+    const id = await beleg({
+      ...eingabe(null),
+      category: "anlage" as never,
+      asset: { name: "Testrechner", kind: "edv", method: "digital", usefulLifeMonths: null },
+    } as never);
+    await documents.bookDocument(actor, id);
+    expect((await stand(id)).status).toBe("wartend");
+    expect(await sql`select count(*)::int as n from assets`).toEqual([{ n: 0 }]);
+
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    expect(await documents.applyPublishedRates(actor)).toBe(1);
+    expect((await stand(id)).status).toBe("gebucht");
+    expect(await sql`select cost, acquisition_date::text as tag from assets where document_id = ${id}`).toEqual([{ cost: 80_000, tag: "2026-11-05" }]);
+  });
+
+  it("neu ausgelesen ist ein wartender Beleg wieder zu prüfen: Haben bucht nicht, was die KI gelesen hat", async () => {
+    await reset("SKR04", "soll");
+    const id = await beleg(eingabe("drittland"));
+    await documents.bookDocument(actor, id);
+    expect((await stand(id)).status).toBe("wartend");
+
+    const extraction = await import("./extraction.ts");
+    vi.mocked(extraction.extractDocument).mockResolvedValueOnce({
+      extraction: { source: "test" } as unknown as import("./extraction.ts").Extraction,
+      fields: {
+        supplierName: "Andere Firma Ltd.",
+        supplierUstId: "",
+        invoiceNumber: "X-99",
+        documentDate: "2026-11-05",
+        dueDate: null,
+        currency: "USD",
+        category: "fremdleistung",
+        amounts: [{ taxRate: 1900, net: 500_000, tax: 0 }],
+        warnings: [],
+      },
+    });
+    ki.an = true;
+    try {
+      await (await documents.queueExtraction(actor, [id], { first: true })).work;
+    } finally {
+      ki.an = false;
+    }
+    expect(await stand(id)).toMatchObject({ supplierName: "Andere Firma Ltd.", status: "neu", gbrPartnerNumber: null });
+
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    await documents.applyPublishedRates(actor);
+    expect(await stand(id)).toMatchObject({ status: "neu", lockedAt: null, net: 400_000 });
+    expect(await buchungen(id)).toBe(0);
+  });
+
+  it("Kurs eines vergangenen Monats fehlt: kein Warten, Buchen lehnt ab", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg(eingabe("drittland", "2026-10-15"));
+    await expect(documents.bookDocument(actor, id)).rejects.toThrow(/Umrechnungskurs für USD 10\/2026 fehlt/);
+    expect((await stand(id)).status).toBe("neu");
+  });
+});

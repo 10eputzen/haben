@@ -8,6 +8,7 @@ import { Icon } from "../../../components/Icon.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { BuchungLinks } from "../../../components/Ledger.tsx";
 import { UstIdVorBuchen } from "../../../components/UstIdVorFestschreiben.tsx";
+import { kursMonatKurz, wartendHinweis } from "../../../lib/belegliste.ts";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { checkSameInvoiceNumber } from "../../../server/functions/documents.ts";
 import { type BelegFormApi, useBelegAktionen, useBelegFormApi } from "./-beleg-aktionen.tsx";
@@ -52,7 +53,8 @@ export function DocumentForm({
       {!readOnly && !f.locked && <SoWirdGebucht f={f} data={data} />}
 
       {/* Bleibt auch bei Änderungen stehen; beim Speichern oder Buchen prüft der Server neu */}
-      {!readOnly && issues.length > 0 && (
+      {/* Wartend: Alles andere war beim Buchen in Ordnung; worauf er wartet, sagt der Hinweis oben */}
+      {!readOnly && issues.length > 0 && data.document.status !== "wartend" && (
         <div className="banner" role="status">
           <Icon name="alert" />
           <span>
@@ -79,7 +81,14 @@ export function DocumentForm({
         onClose={() => aktionen.setConfirming(false)}
         gesperrt={aktionen.buchenGesperrt}
       >
-        <p>Der Beleg wird gebucht und festgeschrieben; danach ist er nicht mehr änderbar.</p>
+        {data.kursAusstehend ? (
+          <p>
+            Der Umrechnungskurs für {kursMonatKurz(data.kursAusstehend)} ist noch nicht veröffentlicht. Der Beleg wartet und wird gebucht und festgeschrieben,
+            sobald der Kurs bekannt ist.
+          </p>
+        ) : (
+          <p>Der Beleg wird gebucht und festgeschrieben; danach ist er nicht mehr änderbar.</p>
+        )}
         {aktionen.gesellschafter && (
           <>
             <p>Privat bezahlt oder mit Privatanteil: Die Einlage bzw. Entnahme gehört dem Gesellschafter, den du hier wählst.</p>
@@ -139,6 +148,15 @@ function BelegHinweise({ data, locked, running }: { data: Detail; locked: boolea
           </Link>{" "}
           angelegt; die Datei ist der dort hinterlegte Vertrag.{!locked && " Bitte prüfen und buchen."}
         </p>
+      )}
+      {doc.status === "wartend" && (
+        <div className="banner banner-info" role="status">
+          <Icon name="info" />
+          <span>
+            {wartendHinweis(data.kursMonat)} Haben bucht ihn dann so, wie du ihn freigegeben hast. Speicherst du eine Änderung, nimmt das die Freigabe zurück,
+            und der Beleg ist wieder zu prüfen.
+          </span>
+        </div>
       )}
       {locked && !data.cancellation && (
         <div className="banner banner-ok" role="status">

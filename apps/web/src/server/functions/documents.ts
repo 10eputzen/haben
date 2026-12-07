@@ -1,6 +1,6 @@
 import { notFound } from "@tanstack/react-router";
 import { BELEGKATEGORIEN, kategorieMitKonto, type Kontenrahmen, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
-import { buchungsvorschau, lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
+import { belegKursMonat, buchungsvorschau, kursAusstehend, lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
@@ -164,6 +164,10 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       positionen: result.positionen,
       // Je Hinweis das Feld, an dem er liegt: Die Seite klappt „Weitere Angaben“ dafür auf
       issues: result.document.lockedAt ? [] : pageBookingIssues(result.document, result.amounts, today(), result.positionen, company),
+      // Wartend: Monat, auf dessen USt-Umrechnungskurs der Beleg wartet
+      kursMonat: result.document.status === "wartend" ? belegKursMonat(result.document) : null,
+      // Buchen jetzt hieße warten: Monat des noch nicht veröffentlichten Kurses, für die Rückfrage beim Buchen
+      kursAusstehend: result.document.lockedAt ? null : kursAusstehend(result.document, today()),
       // Andere Belege desselben Lieferanten mit derselben Rechnungsnummer: Hinweis auf eine mögliche Dublette (#1314)
       gleicheNummer: await belegeMitGleicherNummer(result.document),
       // Bisherige Kategorie und Bezahlung des Lieferanten als Hinweis am Feld, nur solange der Beleg offen ist (#295)

@@ -218,6 +218,8 @@ export function bookingIssueList(
     const net = amounts.reduce((s, a) => s + a.net, 0);
     if (!doc.asset) add("Angaben zur Anlage fehlen");
     else if (doc.privateShare > 0 || positionen.some(istEntnahme)) add("Ein Privatanteil bei Anlagegütern wird nicht unterstützt");
+    // In Fremdwährung ohne Kurs stehen die Euro-Beträge noch auf 0: Betrag und AfA prüft erst die Buchung mit Kurs
+    else if (foreign && !doc.exchangeRate) return issues;
     else if (net <= 0) add("Gutschriften zu Anlagen werden nicht unterstützt");
     // Am Tag, an dem Haben die Anlage anschafft: beim Erwerb mit später Rechnung nicht das Belegdatum (#2139)
     else if (doc.documentDate) add(...assetIssues(documentScheduleAsset(doc.asset, buchungstag ?? belegBuchungstag(doc), net)));
@@ -265,9 +267,12 @@ export async function pruefeBuchungsreife(
   company: Company,
   wirksameBetraege: readonly { taxRate: BasisPoints; vorsteuerAnteil: number }[],
   buchungstag: string | null,
+  /** Der Beleg soll auf den noch nicht veröffentlichten Kurs warten: Hinweise zum Kurs halten nicht an */
+  kursAbwarten = false,
 ): Promise<void> {
   const customAmount = wirksameBetraege.find((a) => isCustomRate(a.taxRate, taxRateDate(doc, today()), Boolean(doc.reverseCharge)));
-  const vorab = bookingIssueList(doc, amounts, today(), positionen, company.rechtsform, buchungstag, (customAmount?.vorsteuerAnteil ?? 0) > 0);
+  const alle = bookingIssueList(doc, amounts, today(), positionen, company.rechtsform, buchungstag, (customAmount?.vorsteuerAnteil ?? 0) > 0);
+  const vorab = kursAbwarten ? alle.filter((issue) => issue.feld !== "exchangeRate") : alle;
   const issues = vorab.map((issue) => issue.text);
   const eine = einzigePosition(positionen);
   const category = belegKategorie(positionen);

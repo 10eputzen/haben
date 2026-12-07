@@ -162,7 +162,11 @@ Ohne Leistungszeitraum und bei einer Leistung nach dem Belegdatum gilt der Monat
 Beispiel: 100,00 USD netto zu 19 % bei 1 EUR = 1,0812 USD ergibt 92,49 € netto und 17,57 € Vorsteuer (19,00 USD / 1,0812).
 
 > [!NOTE]
-> Das BMF veröffentlicht die Kurse eines Monats am ersten Arbeitstag des Folgemonats. Bis dahin lässt sich der Beleg speichern, aber nicht buchen („Kurs für 10/2026 noch nicht veröffentlicht“). Sobald der Kurs in den gespeicherten Kursen steht, rechnet Haben wartende Belege von selbst um; du kannst unter **Einstellungen › Fremdwährung** auch einen Kurs von Hand eintragen. Einen gebuchten Beleg ändert ein später abgerufener oder geänderter Kurs nicht.
+> Das BMF veröffentlicht die Kurse eines Monats am ersten Arbeitstag des Folgemonats. Sobald ein Kurs in den gespeicherten Kursen steht, rechnet Haben wartende Belege von selbst um: gleich, wenn du ihn unter **Einstellungen › Fremdwährung** abrufst oder von Hand einträgst, sonst mit dem stündlichen Hintergrundlauf. Einen gebuchten Beleg ändert ein später abgerufener oder geänderter Kurs nicht.
+
+- **Kurs des Monats noch nicht veröffentlicht** (der Monat des Belegs läuft noch oder liegt in der Zukunft): Buchst du den Beleg, prüft Haben alles andere und setzt ihn auf **Wartend** (blauer Punkt, darunter „Kurs 11/26“; beim Überfahren: „Wird gebucht, sobald der Fremdwährungsumrechnungskurs für 11/26 bekannt ist.“). Mit dem Kurs bucht Haben ihn so, wie du ihn freigegeben hast, mit dem Datum, das er auch sonst bekäme.
+- **Bis dahin ist er nicht festgeschrieben:** Jede Änderung am Beleg nimmt die Freigabe zurück, auch ein neues Auslesen mit der KI, und er ist wieder „Zu prüfen“. Lehnt das Buchen mit dem Kurs ab, etwa weil sich die Firmendaten geändert haben oder die Kasse leer wäre, bleibt er umgerechnet, aber ungebucht „Zu prüfen“ und nennt den Grund unter „Vor dem Buchen“.
+- **Kurs eines vergangenen Monats fehlt:** Es wartet nichts; trag ihn unter **Einstellungen › Fremdwährung** ein.
 
 ??? info "Beispiel: Kurs und Voranmeldung bei § 13b aus dem Drittland"
 

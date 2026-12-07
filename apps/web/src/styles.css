@@ -983,6 +983,17 @@ section.elster-zu { gap: 4px; }
 }
 .status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .status-detail { padding-left: 16px; font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Hinweis am Status (hinweis in Status.tsx), etwa worauf ein Beleg „Wartend“ wartet: wie der Hinweis der Navigation
+   (.nav-tip) versteckt, aber für Screenreader da; beim Überfahren und mit Fokus auf der Zeile unter dem Status */
+.status:has(> .status-tip) { position: relative; }
+.status-tip { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root:not([data-nav-tip="aus"]) :is(.status:hover, a:focus-visible .status) > .status-tip {
+  top: calc(100% + 4px); left: 0; z-index: 20; width: max-content; max-width: 280px; height: auto; overflow: visible; clip: auto; padding: 4px 8px;
+  border-radius: 8px; background: var(--nav-active); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--nav-ink-strong); font-size: 13px; font-weight: 500;
+  line-height: 20px; white-space: normal;
+}
+/* In Listen steht der Status an der rechten Kante: Der Hinweis öffnet nach links */
+:root:not([data-nav-tip="aus"]) .table-row :is(.status:hover, a:focus-visible .status) > .status-tip { left: auto; right: 0; }
 .status-notice .status-label { color: var(--status-ink); }
 .status-urgent .status-label { padding: 2px 8px 2px 6px; line-height: 16px; border-radius: 6px; background: var(--status-soft); color: var(--status-ink); font-weight: 500; }
 /* In Listen ragt die Fläche nach links in den Spaltenabstand, damit der Punkt mit den ruhigen Punkten darüber fluchtet;

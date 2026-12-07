@@ -170,6 +170,10 @@ export async function bookAndAllocateDauerbeleg(actor: string, input: z.infer<ty
       // Selbst geschuldete Steuer nur über die Rückfrage der Belegseite: Nur sie prüft bei § 13b EU und Erwerb die USt-IdNr. beim BZSt (#1568, #1595)
       if (doc.reverseCharge) throw new DauerbelegError("Belege mit § 13b oder innergemeinschaftlichem Erwerb buchst du auf der Belegseite.");
       await bookDocumentIn(tx, input.documentId);
+      // Fremdwährung ohne veröffentlichten Kurs: Der Beleg wartet nur und hätte noch keinen Betrag in Euro
+      const [stand] = await tx.select({ status: schema.documents.status }).from(schema.documents).where(eq(schema.documents.id, input.documentId));
+      if (stand?.status !== "gebucht")
+        throw new DauerbelegError("Der Umrechnungskurs des Monats ist noch nicht veröffentlicht. Ordne den Beleg zu, sobald er gebucht ist.");
     }
     await allocateIn(tx, { kind: "document", transactionId: input.transactionId, documentId: input.documentId, amount: documentOpen(doc.gross, 0) });
   });
