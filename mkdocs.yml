@@ -95,8 +95,9 @@ nav:
       - Umsatzsteuer-Voranmeldung: umsatzsteuer.md
       - Umsatzsteuerliche Sondergebiete: umsatzsteuer-sondergebiete.md
       - Jahreserklärungen: jahreserklaerung.md
-      - Kapitalkonten der GbR: gbr-kapitalkonten.md
-      - Auswertungen und Jahresexport: auswertungen.md
+      - "GbR: Feststellung und Kapitalkonten": gbr-kapitalkonten.md
+      - Auswertungen: auswertungen.md
+      - DATEV-Export und Jahresarchiv: exporte.md
       - BWA: bwa.md
       - Liquiditätsvorschau: liquiditaet.md
       - Fristen: fristen.md
