@@ -947,7 +947,8 @@ jobs:
           docker compose exec -T db psql -U haben -d haben -qc \
             "INSERT INTO documents (sha256, filename, mime_type, size, net, tax, gross) VALUES ('$sha', 'beleg.pdf', 'application/pdf', 6, 0, 0, 0)"
           docker compose exec -T backup backup.sh
-          docker compose exec -T backup grep -q '^ok' /var/lib/haben-backup/status
+          docker compose exec -T backup backup-gesund
+          docker compose exec -T backup jq -e '.lastRun.ok and .lastRestoreCheck.ok' /var/lib/haben-backup/status.json
           # Backup und der erste Test-Restore stehen als erfolgreich in der App
           test "$(docker compose exec -T db psql -U haben -d haben -Atc "SELECT string_agg(kind || '=' || ok, ',' ORDER BY id) FROM backup_status")" \
             = "backup=true,restore_check=true"

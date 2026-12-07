@@ -391,7 +391,7 @@ Eine Änderung an einem dieser Pakete ist ein Pull Request an bausteine und dana
 | `packages/dokumente` | Habens Daten → druckfertige Dokumente: Rechnungs-PDF mit Typst und Layouts, Angebot, Auftragsbestätigung, Mahnung, Lohn- und Steuerdokumente; Übersetzung ins EN-16931-Modell |
 | `apps/elster-helfer` | Browser-Erweiterung „Haben für Mein ELSTER“ (TypeScript, Vite) |
 | `apps/firmenportal` | Firmenportal über den Instanzen (#504): Anmeldung per SSO, Links auf die Firmen der Person, ohne Datenbank (Bun, HTML auf dem Server); `deploy/firmenportal`: Compose-Vorlage |
-| `deploy` | Compose, Quadlets, Caddyfile, Startskript, Befehl `haben` im Image (`haben.sh`); `deploy/backup`: Backup-Image (backup.sh, restore.sh); `deploy/instanzen`: Werkzeug für mehrere Instanzen (TypeScript, läuft mit Bun ohne `bun install`, nur `node:`-Module und Bun) |
+| `deploy` | Compose, Quadlets, Caddyfile, Startskript, Befehl `haben` im Image (`haben.sh`); `deploy/backup`: Backup-Image auf dem gemeinsamen Image aus Bausteine, mit Habens Skripten `ablegen`, `einspielen`, `pruefen` und `melden`; `deploy/instanzen`: Werkzeug für mehrere Instanzen (TypeScript, läuft mit Bun ohne `bun install`, nur `node:`-Module und Bun) |
 | `docs`, `mkdocs.yml` | Diese Dokumentation; auf `main` baut `.github/workflows/docs.yml` sie nach `DOKU_URL`, ohne die Variable nach https://haben.app/ |
 
 ## Neues Bankformat

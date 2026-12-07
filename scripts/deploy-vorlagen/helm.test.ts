@@ -134,7 +134,7 @@ describe.skipIf(helm.status !== 0)("deploy/helm", () => {
   });
 
   // Ein zurückgenommenes Update darf die Datenbank nicht auf die alte PostgreSQL-Version zurücksetzen, und das Backup
-  // braucht dann das pg_dump der neuen (deploy/backup/backup.sh); in Compose bleiben beide Images auf latest
+  // braucht dann das pg_dump der neuen (deploy/backup/ablegen); in Compose bleiben beide Images auf latest
   test("hält Datenbank und Backup mit postgresql.tag auf einer anderen Version als die App", () => {
     const werte = { ...basis, image: { tag: "0.8.2" }, postgresql: { ...(basis.postgresql as object), tag: "0.9.0" }, restore: { enabled: true } };
     const alle = manifeste(werte);
@@ -192,7 +192,7 @@ describe.skipIf(helm.status !== 0)("deploy/helm", () => {
     ] as const) {
       const c = container(pod, name);
       expect(c.securityContext).toEqual(container(app, "app").securityContext);
-      // Dump von backup.sh, Cache von restic unter $HOME, Snapshot beim Auspacken in restore.sh und restore-check.sh
+      // Stand mit dem Dump von backup.sh, Cache von restic unter $HOME, Snapshot beim Auspacken in restore.sh und restore-check.sh
       expect(variable(c, "HOME")?.value).toBe("/tmp");
       for (const pfad of ["/tmp", "/var/lib/haben-backup"]) {
         const mount = c.volumeMounts?.find((m) => m.mountPath === pfad);

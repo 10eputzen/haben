@@ -1,6 +1,6 @@
 #!/bin/bash
-# Stellt Datenbank und Belegdateien aus einem restic-Backup von backup.sh wieder her. Läuft im Image
-# haben-backup mit schreibbar eingehängtem /belege; die App muss gestoppt sein.
+# Stand einspielen (BACKUP_EINSPIELEN des Backup-Images): einspielen <stand> <wurzel>. Ersetzt Datenbank und
+# Belegdateien vollständig; restore.sh des Images hat vorher nachgefragt und den Snapshot geholt.
 #
 #   docker compose stop app
 #   docker compose run --rm restore              # verfügbare Stände anzeigen
@@ -8,20 +8,11 @@
 #   docker compose start app
 #
 # Mit den Quadlets steht der Aufruf in docs/installation-backup.md (Backup und Wiederherstellen).
-# Achtung: ersetzt die aktuelle Datenbank und die Belegdateien vollständig.
 # Die App muss mit demselben HABEN_ENCRYPTION_KEY laufen wie beim Backup, sonst lassen sich
 # ELSTER-Zertifikat, Mail-, Bank- und Lexoffice-Zugänge aus dem Dump nicht mehr entschlüsseln.
 set -euo pipefail
-# Auch ohne Einstiegspunkt (etwa docker compose exec backup backup.sh) muss die rclone-Konfiguration
-# gesetzt und geprüft sein, bevor restic startet
-. "${BASH_SOURCE[0]%/*}/rclone-ziel.sh"
-configure_rclone
-snapshot="${1:-}"
-if [ -z "$snapshot" ]; then
-  restic snapshots --tag haben
-  echo "Aufruf: restore.sh <snapshot-id|latest>; latest ist der neueste Stand von Host $BACKUP_HOST." >&2
-  exit 2
-fi
+stand="$1"
+wurzel="$2"
 db="$PGDATABASE"
 # Keine NOTICE-Zeilen von dropdb --if-exists
 export PGOPTIONS="-c client_min_messages=warning"
@@ -29,7 +20,7 @@ admin() { psql -X -d postgres -v ON_ERROR_STOP=1 --quiet "$@"; }
 # Nur Verbindungen von Clients zählen: Autovacuum-Worker stehen mit datname ebenfalls in pg_stat_activity, und
 # DROP DATABASE beendet sie selbst (PostgreSQL-Doku, pg_stat_activity.backend_type und DROP DATABASE).
 client_connections() {
-  admin -At -c "SELECT count(*) FROM pg_stat_activity WHERE datname = '$db' AND backend_type = 'client backend'"
+  admin -At -v db="$db" <<< "SELECT count(*) FROM pg_stat_activity WHERE datname = :'db' AND backend_type = 'client backend'"
 }
 # Ein gerade beendeter Client steht noch kurz in der Liste, bis sein Backend abgebaut ist; daher mehrmals prüfen
 app_running() {
@@ -47,24 +38,16 @@ if app_running; then
   exit 1
 fi
 
-printf 'Datenbank und Belege werden durch Snapshot %s ersetzt. Fortfahren? [ja/nein] ' "$snapshot"
-read -r answer || true
-[ "$answer" = "ja" ] || { echo "Abgebrochen."; exit 1; }
-
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-
-echo "Hole Snapshot $snapshot …"
-# Filter wirken nur auf latest; eine Snapshot-ID gilt unabhängig vom Host
-restic restore "$snapshot" --host "$BACKUP_HOST" --tag haben --target "$work"
-dump="$(find "$work" -type f -name haben.sql.gz | head -n 1)"
-# Snapshots dieses Images enthalten /belege, ältere aus dem Host-Skript der Quadlets das Volume-Verzeichnis
-if [ -d "$work/belege" ]; then
-  source="$work/belege"
+# Snapshots dieses Images haben den Dump im Stand; ältere von haben-backup unter /var/lib/haben-backup/dump
+dump="$stand/haben.sql.gz"
+[ -f "$dump" ] || dump="$(find "$wurzel" -type f -name haben.sql.gz | head -n 1)"
+# Snapshots enthalten /belege, ältere aus dem Host-Skript der Quadlets das Volume-Verzeichnis
+if [ -d "$wurzel/belege" ]; then
+  source="$wurzel/belege"
 else
-  source="$(find "$work" -type d -path '*/haben-belege/_data' | head -n 1)"
+  source="$(find "$wurzel" -type d -path '*/haben-belege/_data' | head -n 1)"
 fi
-[ -n "$dump" ] || { echo "Im Snapshot fehlt haben.sql.gz; nichts geändert." >&2; exit 1; }
+[ -n "$dump" ] && [ -f "$dump" ] || { echo "Im Snapshot fehlt haben.sql.gz; nichts geändert." >&2; exit 1; }
 [ -n "$source" ] || { echo "Im Snapshot fehlen die Belegdateien; nichts geändert." >&2; exit 1; }
 # Erst prüfen, dann ersetzen: Archiv lesbar und Dump vollständig
 gunzip -c "$dump" | tail -n 20 | grep "PostgreSQL database dump complete" > /dev/null \
@@ -99,5 +82,5 @@ if [ "$(id -u)" = 0 ]; then
   chown -R 1000:1000 /belege
 fi
 
-echo "Fertig. App starten, anmelden und Stichproben prüfen (letzte Rechnung, letzter Beleg, Bankumsätze)."
+echo "App starten, anmelden und Stichproben prüfen (letzte Rechnung, letzter Beleg, Bankumsätze)."
 echo "Lässt sich das ELSTER-Zertifikat nicht mehr öffnen, läuft die App mit einem anderen HABEN_ENCRYPTION_KEY als beim Backup."

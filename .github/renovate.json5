@@ -141,7 +141,7 @@
       groupName: "PostgreSQL",
       sourceUrl: "https://github.com/postgres/postgres",
       prBodyNotes: [
-        "Eine neue Hauptversion zieht in `deploy/db/Containerfile` (Datenbank), `deploy/backup/Containerfile` (pg_dump), CI und Doku zusammen. Beide Images bauen die Programme aller Versionen von `UPGRADE_FROM` bis zur vorletzten mit ein: `haben-db` hebt damit vorhandene Bestände beim Start mit `pg_upgrade` an, `backup.sh` nimmt das `pg_dump` der Version, in der die Datenbank läuft. Das Backup-Image darf eine Version voraus sein, für eigene Datenbanken (`docs/kubernetes.md`). Der CI-Job `db-upgrade` prüft das Upgrade von 16 mit Backup und Test-Restore davor und danach; bei einer weiteren Hauptversion dort einen Schritt von der bisherigen ergänzen. Fällt eine alte Version aus dem PGDG-Repository, `UPGRADE_FROM` in beiden Containerfiles anheben und das in docs/installation-backup.md (PostgreSQL-Update) vermerken. Die Trigger der Migrationen (`apps/web/drizzle/*_trigger.sql`, Festschreibung und Hash-Kette) laufen in CI gegen die neue Version.",
+        "Eine neue Hauptversion zieht in `deploy/db/Containerfile` (Datenbank), `deploy/backup/Containerfile` (pg_dump), CI und Doku zusammen. Beide Images bauen die Programme aller Versionen von `UPGRADE_FROM` bis zur vorletzten mit ein: `haben-db` hebt damit vorhandene Bestände beim Start mit `pg_upgrade` an, `deploy/backup/ablegen` nimmt das `pg_dump` der Version, in der die Datenbank läuft. Das Backup-Image darf eine Version voraus sein, für eigene Datenbanken (`docs/kubernetes.md`). Der CI-Job `db-upgrade` prüft das Upgrade von 16 mit Backup und Test-Restore davor und danach; bei einer weiteren Hauptversion dort einen Schritt von der bisherigen ergänzen. Fällt eine alte Version aus dem PGDG-Repository, `UPGRADE_FROM` in beiden Containerfiles anheben und das in docs/installation-backup.md (PostgreSQL-Update) vermerken. Die Trigger der Migrationen (`apps/web/drizzle/*_trigger.sql`, Festschreibung und Hash-Kette) laufen in CI gegen die neue Version.",
       ],
       schedule: ["at any time"],
       automerge: false,
@@ -172,23 +172,11 @@
       dependencyDashboardApproval: false,
     },
     {
-      // rclone im Backup-Image (deploy/backup/Containerfile): Zieltypen ändern sich mit den Versionen, vor dem Mergen
-      // einmal `rclone listremotes` und einen Lauf gegen ein WebDAV-Ziel prüfen
-      matchPackageNames: ["docker.io/rclone/rclone"],
-      sourceUrl: "https://github.com/rclone/rclone",
-      groupName: "rclone",
-      schedule: ["at any time"],
-      automerge: false,
-      dependencyDashboardApproval: false,
-    },
-    {
-      // restic im Backup-Image (deploy/backup/Containerfile)
-      matchPackageNames: ["ghcr.io/restic/restic"],
-      sourceUrl: "https://github.com/restic/restic",
-      prBodyNotes: [
-        "Vor dem Mergen: CHANGELOG lesen (Repository-Format, `--json`-Ausgabe von `backup`, `snapshots` und Fehlermeldungen, die `deploy/backup/backup.sh` und `backup-status.sh` auswerten). Das neue `haben-backup` erscheint mit dem nächsten Release; `restore-check.sh` gegen ein vorhandenes Repository laufen lassen.",
-      ],
-      groupName: "restic",
+      // Gemeinsames Backup-Image (Speicherstadt/bausteine, images/backup) als Basis von deploy/backup/Containerfile; restic
+      // und rclone kommen mit ihm. Eine neue Nebenversion kann bestehende Nutzung brechen: Release-Text in Bausteine lesen
+      matchPackageNames: ["ghcr.io/speicherstadt/backup"],
+      sourceUrl: "https://github.com/Speicherstadt/bausteine",
+      groupName: "Backup-Image",
       schedule: ["at any time"],
       automerge: false,
       dependencyDashboardApproval: false,

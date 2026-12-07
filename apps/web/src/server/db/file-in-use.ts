@@ -12,8 +12,8 @@ export interface FileReference {
 
 /**
  * Alle Verweise auf Dateien im Dokumentenspeicher (Ablage nach Inhalt, also derselbe SHA-256 für dieselbe Datei).
- * fileInUse und die Vollprüfung der Dateien lesen von hier; der Test-Restore (deploy/backup/restore-check.sh) hat eine
- * Kopie, die restore-check.test.ts vergleicht. file-in-use.test.ts vergleicht die Liste mit allen SHA-256-Spalten im Schema.
+ * fileInUse und die Vollprüfung der Dateien lesen von hier; der Test-Restore (deploy/backup/pruefen) hat eine
+ * Kopie, die pruefen.test.ts vergleicht. file-in-use.test.ts vergleicht die Liste mit allen SHA-256-Spalten im Schema.
  */
 export const FILE_REFERENCES: readonly FileReference[] = [
   { table: "shareholder_resolutions", column: "sha256", nameColumn: "filename", label: "Gesellschafterbeschluss-Vorlage" },

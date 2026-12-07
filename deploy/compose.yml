@@ -150,7 +150,7 @@ services:
       # - ~/.ssh:/root/.ssh:ro
     healthcheck:
       # Ungesund, wenn der letzte Lauf fehlschlug oder seit zwei Tagen keiner durchlief; vor dem ersten Lauf gesund
-      test: ["CMD-SHELL", "s=/var/lib/haben-backup/status; [ ! -f $$s ] || { grep -q '^ok' $$s && [ -n \"$$(find $$s -mmin -2880)\" ]; }"]
+      test: ["CMD", "backup-gesund"]
       interval: 5m
 
   # Wiederherstellen, startet nicht mit up:  docker compose stop app && docker compose run --rm restore latest

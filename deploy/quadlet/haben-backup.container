@@ -23,6 +23,9 @@ Secret=haben-restic-password,type=env,target=RESTIC_PASSWORD
 EnvironmentFile=%h/.config/haben/backup.env
 Volume=haben-belege.volume:/belege:ro
 Volume=haben-backups.volume:/backups
+# Zustand des Backups (Statusdatei mit dem letzten Test-Restore, Sperre): Jeder Lauf ist ein neuer Container; ohne
+# Volume liefe der Test-Restore bei jedem Lauf statt alle RESTORE_CHECK_DAYS Tage. Podman legt es beim ersten Lauf an
+Volume=haben-backup-zustand:/var/lib/haben-backup
 # Repository über sftp: SSH-Schlüssel einhängen, Zeile einkommentieren
 # Volume=%h/.ssh:/root/.ssh:ro
 
