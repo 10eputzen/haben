@@ -200,7 +200,7 @@ Auf einem frischen System richtest du Haben zuerst wie oben ein, mit denselben W
 
 ### Auf einen anderen Server umziehen
 
-Ein Umzug ist ein Backup auf dem alten und ein Wiederherstellen auf dem neuen System. Das gilt für den Wechsel des Servers ebenso wie für den Wechsel vom [Hosting der Maintainer](gehostet.md#wechseln) auf den eigenen Server.
+Ein Umzug ist ein Backup auf dem alten und ein Wiederherstellen auf dem neuen System.
 
 1. **Anmeldung mit Passwort zulassen.** Nur wenn sich die Adresse ändert: Ist **Nur mit Passkey anmelden** eingeschaltet, lass auf dem alten System unter **Einstellungen › Sicherheit › Passkeys** mit **Passwort wieder zulassen** die Anmeldung mit Passwort wieder zu. Das gilt je Zugang, auch für die Steuerberatung. Passkeys sind an die Adresse gebunden und gehen an der neuen nicht mehr ([Passkeys und Domain](installation.md#passkeys-und-domain)).
 2. **Prüfwert notieren, App stoppen, letztes Backup.** Unter **Einstellungen › Prüfung und Betrieb › Änderungsprotokoll prüfen** steht der aktuelle Prüfwert. Notiere ihn ganz, mit Nummer. Stoppe danach die App (`docker compose stop app` bzw. `systemctl --user stop haben-app`) und mach ein letztes Backup. Solange die App läuft, holt sie weiter Bankumsätze und Post von ELSTER ab und schreibt wiederkehrende Rechnungen. Das fehlte sonst im Backup.
