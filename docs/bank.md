@@ -17,17 +17,19 @@ Oben stehen alle Konten als Karten: Name, Saldo, offene Umsätze und Weg mit Zei
 
 **Geld › Verbindungen** zeigt je Gruppe, erst Banken, dann Zahlungsdienstleister, eine Tabelle: Konto mit Weg und Kennung, Abruf, Saldo (beim Dienstleister ohne Anfangsbestand mit „Summe seit …“ darunter), offene Umsätze und Status. Konten mit Problem stehen oben. Am Ende der Zeile stehen der Knopf zum Status, **Jetzt abrufen** (Pfeil) und **⋯** mit **Name und Zweck …**, **Zugang ändern** (FinTS), **Konten wählen …** und **Neu anmelden** (Enable Banking) bzw. **Bearbeiten …** (Zahlungsdienstleister), **Amazon Datenabruf** (Amazon mit Zugang), **Externe Quelle hinzufügen …**, **Gehört nicht zu dieser Firma …** und **Trennen** bzw. **Verbindung entfernen**. Ein Klick auf den Namen öffnet Zugang und Einstellungen der Verbindung, bei Enable Banking und ohne Verbindung **Name und Zweck**. **Alle abrufen** im Kopf ruft alle Verbindungen nacheinander ab. Darunter stehen unter **Stores und Marktplätze** Google Play und App Store, Etsy Payments sowie die Amazon-Abrechnungen, eingeklappt mit dem Stand in der Überschrift, und die ausgeschlossenen Konten. Unter **Einstellungen › Bank** bleibt nur der Zugang der Installation zu Enable Banking und FinTS.
 
-Unter **Banken** findest du auch [Vivid Business](bank-vivid.md). Der Abschnitt zeigt den Verbindungsstatus und klappt die Einrichtung per API-Schlüssel auf.
+Unter **Banken** steht auch [Vivid Business](installation-anbindungen.md#kontoabruf-über-vivid) mit Status und Einrichtung per API-Schlüssel.
 
 <img src="screenshot-bank.png#only-light" alt="Bankabgleich mit Umsatzliste links und rechts dem ausgewählten Zahlungseingang, dem besten Treffer Rechnung 2026-034 und den Gründen Betrag stimmt exakt und Rechnungsnummer im Verwendungszweck" width="900">
 <img src="screenshot-bank-dunkel.png#only-dark" alt="Bankabgleich mit Umsatzliste links und rechts dem ausgewählten Zahlungseingang, dem besten Treffer Rechnung 2026-034 und den Gründen Betrag stimmt exakt und Rechnungsnummer im Verwendungszweck" width="900">
 
 ## Automatischer Abruf
 
+<a id="abruf-über-fints"></a>
+
 Im Kopf der Seiten **Bank** und **Verbindungen** öffnet **Konto verbinden** ein Menü: **Bank hinzufügen**, **Zahlungsdienstleister hinzufügen** ([geführte Einrichtung](bank-zahlungsdienstleister.md), für jeden Anbieter, mit API oder Exportdatei) und **Konto ohne Abruf anlegen** (ein Bankkonto mit IBAN). **Bank hinzufügen** fragt **Wie verbinden?**:
 
 - **Online-Banking über Enable Banking (PSD2):** für die meisten Banken in Europa; braucht den Zugang zu Enable Banking unter **Einstellungen › Bank** ([Anbindungen](installation-anbindungen.md#kontoabruf-enable-banking)).
-- **FinTS (PIN/TAN):** vor allem für Sparkassen, Volks- und Raiffeisenbanken; im offiziellen Image ohne Einrichtung, siehe [Abruf über FinTS](#abruf-über-fints).
+- **FinTS (PIN/TAN):** vor allem für Sparkassen, Volks- und Raiffeisenbanken; im offiziellen Image ohne Einrichtung, siehe [Kontoabruf über FinTS](installation-anbindungen.md#kontoabruf-über-fints).
 - **Kontoauszüge als Datei (CSV/CAMT):** geht immer; **Weiter** öffnet das Formular für ein Konto ohne Abruf, die Umsätze importierst du danach ([So gehst du vor](#so-gehst-du-vor)).
 
 Was auf deiner Installation nicht eingerichtet ist, steht ausgegraut mit dem, was fehlt. Das Formular des gewählten Wegs erscheint unter den Karten bzw. dem Kopf; dort stehen auch Schritte der Bank (TAN) und Meldungen nach einem Abruf.
@@ -75,10 +77,6 @@ Die Freigabe gilt nach PSD2 höchstens 180 Tage, bei manchen Banken weniger; das
 Der Dateiimport bleibt daneben möglich, etwa für ältere Zeiträume. Bei einem Konto mit gespeichertem Stichtag übernimmt Haben aus einer Datei nur Buchungen davor und bietet **Trotzdem übernehmen** für echte Lücken an; ohne Stichtag oder bei der Ausnahme können Doppelte entstehen, wenn die Bank den Verwendungszweck anders liefert (siehe [Dubletten](#dubletten)).
 
 Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum, Kontostand und Prüfsumme der API-Antwort. Die Bank zählt jeden Zugriff ohne dich; deshalb ruft Haben im Hintergrund höchstens einmal in 20 Stunden ab, auch nach einem Fehler.
-
-### Abruf über FinTS
-
-Über FinTS holt Haben die Umsätze direkt bei der Bank, mit PIN und TAN, ohne Enable Banking; die Registrierungsnummer dafür bringt das offizielle Image mit. Verbinden, TAN, Wahl der Konten, welche Umsätze kommen, Fehler und was passiert, wenn ein Konto schon über Enable Banking kommt, stehen in [Abruf über FinTS](bank-fints.md).
 
 ### Externe Quelle
 
@@ -192,7 +190,7 @@ Kennzeichnen lässt sich nur ein ganz offener Umsatz. Zuordnen, Direkt buchen, A
 
 ### Fremdes Konto ausschließen
 
-Manchmal gehört ein Konto nicht zu dieser Firma, etwa wenn der Bankzugang auch das Konto einer zweiten Firma freigibt. Löschen geht nicht: Importierte Umsätze sind gesperrt. Stattdessen schließt du das Konto aus: unter **Verbindungen** an seiner Zeile **⋯ › Gehört nicht zu dieser Firma …**; nach einer Rückfrage ist es erledigt. Beim automatischen Abruf über [Enable Banking](#automatischer-abruf) oder [FinTS](bank-fints.md) lässt du ein solches Konto schon beim Verbinden weg; dann legt Haben es gar nicht an.
+Manchmal gehört ein Konto nicht zu dieser Firma, etwa wenn der Bankzugang auch das Konto einer zweiten Firma freigibt. Löschen geht nicht: Importierte Umsätze sind gesperrt. Stattdessen schließt du das Konto aus: unter **Verbindungen** an seiner Zeile **⋯ › Gehört nicht zu dieser Firma …**; nach einer Rückfrage ist es erledigt. Beim automatischen Abruf über [Enable Banking](#automatischer-abruf) oder [FinTS](installation-anbindungen.md#kontoabruf-über-fints) lässt du ein solches Konto schon beim Verbinden weg; dann legt Haben es gar nicht an.
 
 Das geht nur, **solange kein Umsatz des Kontos zugeordnet, verrechnet oder ausgebucht ist**, denn dann gehört das Konto zu dieser Firma. Hat das Konto schon eine Zuordnung, nennt Haben statt der Rückfrage den Grund. Ein Zahlungsdienstleister lässt sich nicht ausschließen.
 

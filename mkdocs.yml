@@ -29,9 +29,12 @@ use_directory_urls: false
 exclude_docs: |
   banner.svg
 # Hintergrund zu umgesetzten Entscheidungen; erreichbar über die Links in architektur.md und aus Code-Kommentaren.
-# Die alten Adressen der AGB und der Auftragsverarbeitung leiten nur noch auf haben.cloud weiter.
+# Die alten Adressen der AGB und der Auftragsverarbeitung leiten nur noch auf haben.cloud weiter,
+# die von FinTS und Vivid auf installation-anbindungen.md.
 not_in_nav: |
   adr/*.md
+  bank-fints.md
+  bank-vivid.md
   gehostet-agb.md
   gehostet-avv.md
 
@@ -79,8 +82,6 @@ nav:
       - Anlagen und AfA: anlagen.md
       - Bankimport und Abgleich: bank.md
       - Andere Banken: bank-spaltenzuordnung.md
-      - Abruf über FinTS: bank-fints.md
-      - Abruf über Vivid: bank-vivid.md
       - Zahlungsdienstleister: bank-zahlungsdienstleister.md
       - eBay-Kontolöschungen: bank-ebay-kontoloeschungen.md
       - Steuerzahlungen und Darlehen: bank-steuern-darlehen.md

@@ -1,7 +1,7 @@
 ---
 title: "ERiC, KI-Auslesung, Kontoabruf einbinden"
 description: >-
-  ERiC für ELSTER einbinden (auch auf arm64), KI-Auslesung mit Anthropic oder einem OpenAI-kompatiblen Dienst wie Ollama, Kontoabruf über Enable Banking oder FinTS.
+  ERiC für ELSTER einbinden (auch auf arm64), KI-Auslesung mit Anthropic oder einem OpenAI-kompatiblen Dienst wie Ollama, Kontoabruf über Enable Banking, FinTS oder Vivid.
 ---
 
 # Anbindungen
@@ -216,14 +216,25 @@ Wie bei PayPal braucht der Abruf der Stripe-Umsätze keine Umgebungsvariable und
 
 ## Kontoabruf über Vivid
 
-1. Lege in Vivid Business unter **API › Add API token** einen Schlüssel mit den Rechten `accounts:read` und `transactions:read` an.
-2. Öffne in Haben **Geld › Verbindungen › Banken › Vivid Business**. Füge den Schlüssel ein, wähle bei Bedarf den Beginn des Abrufs und klicke **Verbinden**.
+Konten bei Vivid Business holt Haben über die [API von Vivid](https://api.prime.vivid.money/sme-integration/docs/). Ohne API-Schlüssel bindest du Vivid wie jede andere Bank über Enable Banking an.
 
-Haben prüft den Schlüssel bei Vivid und speichert ihn verschlüsselt. Der Server benötigt HTTPS-Zugriff auf `api.prime.vivid.money`. Meldet Vivid einen abgelaufenen oder widerrufenen Schlüssel, steht der Fehler an der Verbindung. Einen neuen Schlüssel trägst du im selben Abschnitt ein. Abruf und Grenzen der API stehen unter [Abruf über Vivid](bank-vivid.md).
+1. Lege in Vivid Business unter **API › Add API token** einen Schlüssel mit den Rechten `accounts:read` und `transactions:read` an.
+2. Öffne in Haben **Geld › Verbindungen › Banken › Vivid Business**. Füge den Schlüssel ein, wähle bei Bedarf **Umsätze abrufen ab** und klicke **Verbinden**.
+
+Haben prüft den Schlüssel, speichert ihn verschlüsselt, ordnet die Konten in Euro über die IBAN zu und ruft danach einmal täglich ab. Ein Konto ruft Haben nur über einen Weg ab: Kam es bisher über Enable Banking oder FinTS, holt es ab jetzt Vivid. Der Server braucht HTTPS-Zugriff auf `api.prime.vivid.money`.
+
+Was die API nicht hergibt:
+
+- **Nur 90 Tage:** Ältere Umsätze importierst du vor dem Verbinden per Datei.
+- **Kein Verwendungszweck:** Bei Überweisungen steht nur „Überweisung“, die [Vorschläge](bank.md#vorschläge) gehen dort nur nach Betrag. Bei Kartenzahlungen steht der Händler als Gegenseite.
+- **Kein Buchungstag:** Haben nimmt den Tag der Zahlung, bei Karten den der Freigabe; er kann vom Kontoauszug abweichen. Vorgemerkte Kartenzahlungen kommen erst, wenn Vivid sie bucht.
+- **Kein Kontostand:** Haben übernimmt keinen und prüft keine Salden.
+
+Ein Schlüssel gilt höchstens 180 Tage. Ist er abgelaufen, in Vivid gelöscht oder fehlt ihm ein Recht, steht die Verbindung auf **Schlüssel abgelehnt**; mit einem neuen Schlüssel im selben Abschnitt macht Haben dort weiter, wo es aufgehört hat. **Trennen** löscht den Schlüssel in Haben, in Vivid gilt er, bis du ihn dort löschst.
 
 ## Kontoabruf über FinTS
 
-Optional. Über FinTS (früher HBCI) holt Haben die Umsätze direkt bei der Bank, ohne Enable Banking und ohne Vertrag mit einem Dienst dazwischen. Die meisten Sparkassen, Volks- und Raiffeisenbanken und viele Direktbanken bieten FinTS mit PIN/TAN an, Neobanken meist nicht; dort bleiben Enable Banking oder der Dateiimport. Beide Wege gehen nebeneinander, ein Konto ruft Haben aber nur über einen ab.
+Optional. Über FinTS (früher HBCI) holt Haben die Umsätze direkt bei der Bank, ohne Enable Banking und ohne Vertrag mit einem Dienst dazwischen. Die meisten Sparkassen, Volks- und Raiffeisenbanken und viele Direktbanken bieten FinTS mit PIN/TAN an, Neobanken meist nicht; dort bleiben Enable Banking oder der Dateiimport.
 
 > [!WARNING]
 > **Betreibst du Haben für andere, etwa als Hoster oder IT-Dienstleister, schalte FinTS ab.**
@@ -238,10 +249,35 @@ Optional. Über FinTS (früher HBCI) holt Haben die Umsätze direkt bei der Bank
 
 FinTS-Zugang gibt es nur für Software, die bei der Deutschen Kreditwirtschaft (DK) registriert ist. Das offizielle Image von Docker Hub und GHCR bringt die Registrierungsnummer des Projekts mit, du trägst nichts ein. Images bis Version 0.17.0 haben sie noch nicht; dort bleibt FinTS bis zum Update aus. **Beantrage dafür keine eigene Registrierung:** Die DK registriert das Produkt, nicht die Installation, und will von Betreibern eines unveränderten Haben keine Anträge ([Klarstellung der DK in #2423](https://github.com/Speicherstadt/haben/issues/2423)).
 
-Unter **Einstellungen › Bank** steht bei **Kontoabruf über FinTS** „Eingerichtet“ (die Nummer zeigt Haben nicht), unter **Bank** bietet **Konto verbinden › Bank hinzufügen** den Weg **FinTS (PIN/TAN)** an. Ablauf, TAN und Fehler stehen in [Abruf über FinTS](bank-fints.md).
-
 > [!NOTE]
-> Eine neue Nummer gilt nicht sofort bei allen Banken. Die DK gibt Registrierungen gesammelt an die Institute weiter, derzeit etwa einmal pro Woche, und wann eine Bank sie übernimmt, entscheidet die Bank: Das dauert Tage bis Wochen ([Hinweis der DK in #654](https://github.com/Speicherstadt/haben/issues/654#issuecomment-6915898298)). Bis dahin lehnt die Bank die Anmeldung ab, mit „FinTS-Produkt ist nicht registriert“ (9078 in den [Rückmeldungscodes der DK](https://www.fints.org/de/spezifikation)) oder, wie eine Bank im [Test zu #1289](https://github.com/Speicherstadt/haben/pull/1289), mit „Das Kundenprodukt wird nicht unterstützt.“ (9952); Haben weist bei beiden darauf hin. Dann später noch einmal versuchen.
+> Eine neue Nummer gilt nicht sofort bei allen Banken: Die DK gibt Registrierungen gesammelt weiter, und jede Bank übernimmt sie selbst, das dauert Tage bis Wochen ([Hinweis der DK in #654](https://github.com/Speicherstadt/haben/issues/654#issuecomment-6915898298)). Bis dahin lehnt die Bank die Anmeldung ab, etwa mit „FinTS-Produkt ist nicht registriert“ oder „Das Kundenprodukt wird nicht unterstützt.“; Haben weist darauf hin. Dann später noch einmal versuchen.
+
+### Konten verbinden
+
+1. Unter **Bank** **Konto verbinden › Bank hinzufügen › FinTS (PIN/TAN)** wählen. Bankleitzahl, [FinTS-Adresse](#die-fints-adresse-der-bank), Anmeldename und PIN eintragen, die Kunden-ID nur, wenn die Bank sie getrennt vom Anmeldenamen nennt.
+2. TAN-Verfahren wählen, etwa pushTAN oder chipTAN, und wenn nötig das TAN-Medium.
+3. Freigeben: die TAN eintragen oder in der App der Bank freigeben und **Freigegeben, weiter** klicken. Eine offene Freigabe wartet zehn Minuten.
+4. Die Konten anhaken, die Haben übernehmen soll, etwa nicht das private Girokonto unter demselben Zugang. Kreditkarten, Depots und Konten in Fremdwährung stehen nicht zur Wahl.
+
+Haben ordnet die Konten über die IBAN zu, legt fehlende an, holt die ersten Umsätze und ruft danach einmal täglich ab. Unter **Geld › Verbindungen** stehen an jedem Konto **Jetzt abrufen** und unter **⋯** **Zugang ändern** (neue PIN, andere Konten; ein abgewähltes behält seine Umsätze) und **Trennen**. Trennen löscht PIN und Bankdaten, die Umsätze bleiben. Ein Konto ruft Haben nur über einen Weg ab: Kam es bisher über Enable Banking oder Vivid, holt es ab jetzt FinTS.
+
+Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940. MT940 nennt beim Buchungstag kein Jahr; Haben nimmt es aus Anfangs- und Endsaldo des Auszugs. Passt der Tag in kein oder in mehr als ein Jahr dazwischen, nimmt es das Jahr, in dem der Buchungstag der Wertstellung am nächsten liegt: Eine Erstattung, deren Wertstellung über ein halbes Jahr zurückliegt, landet dann im Vorjahr.
+
+Was an die Bank geht: Produktnummer und Version von Haben, Anmeldename und PIN und danach Abrufe von Umsätzen der Konten, über TLS direkt zur Bank. Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, damit der tägliche Abruf ohne dich läuft; im Audit-Log steht sie nicht. Eine TAN speichert Haben nie. Zahlungen auslösen kann Haben über FinTS nicht.
+
+### Wenn etwas schiefgeht
+
+| Status an der Verbindung | Was du tust |
+| --- | --- |
+| **TAN nötig** | Banken verlangen auch zum Lesen regelmäßig eine TAN, spätestens nach 180 Tagen ([Art. 10 der Delegierten Verordnung (EU) 2018/389](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02018R0389-20230725)). **Jetzt abrufen** klicken und freigeben. Push-Anfragen, die der tägliche Abruf auslöst, musst du nicht freigeben. |
+| **Fehler** mit dem Text der Bank | Haben versucht es nicht wieder, denn nach wenigen falschen PINs sperrt die Bank den Zugang. Unter **Zugang ändern** die neue PIN eintragen. Lehnt die Bank den Zeitraum ab, dort einen späteren Tag unter **Umsätze abrufen ab** wählen. |
+| Fehler beim Lesen der Umsätze | Bleibt er, die Umsätze dieses Kontos ab dem Tag nach dem letzten vorhandenen als Datei aus dem Online-Banking importieren; der Abruf macht danach weiter. |
+
+Ist die Bank nur nicht erreichbar, bleibt die Verbindung aktiv, und Haben versucht es am nächsten Tag wieder.
+
+### Die FinTS-Adresse der Bank
+
+Die Adresse nennt die Bank, meist auf ihren Seiten zu HBCI oder FinTS oder in der Anleitung für Banking-Programme; sie beginnt mit `https://`. Eine Liste der Adressen bringt Haben nicht mit.
 
 <a id="produkt-registrieren"></a>
 
@@ -263,13 +299,7 @@ Eine eigene Registrierung braucht nur, wer Haben selbst baut oder ändert: Ein e
 
     Mit dem [Werkzeug für mehrere Instanzen](installation.md#mehrere-instanzen) setzt `neu --fints-produkt-id <Registrierungsnummer>` sie gleich beim Anlegen.
 
-`FINTS_PRODUKT_ID` geht der Nummer im Image vor. Wer schon eine eigene Registrierung eingetragen hat, kann sie stehen lassen, und sollte die Nummer des Projekts einmal gesperrt sein, hilft eine eigene sofort weiter. Haben prüft beim Start nur die Form (bis 25 Buchstaben und Ziffern), ob die Nummer gilt, sagt erst die Bank. Ein Zugangsschlüssel ist sie nicht, sie geht mit jeder Anmeldung an die Bank. Die DK will sie aber nur im registrierten Produkt sehen ([Antwort der DK in #654](https://github.com/Speicherstadt/haben/issues/654#issuecomment-6820986969)): Trag sie in `.env` bzw. `haben.env` ein, nicht in ein öffentliches Repository.
-
-### Die FinTS-Adresse der Bank
-
-Beim Verbinden fragt Haben nach Bankleitzahl, FinTS-Adresse, Anmeldename und PIN. Die Adresse nennt die Bank, meist auf ihren Seiten zu HBCI oder FinTS oder in der Anleitung für Banking-Programme; sie beginnt mit `https://`. Eine Liste der Adressen bringt Haben nicht mit.
-
-Was an die Bank geht: Produktnummer und Version von Haben, Anmeldename und PIN und danach Abrufe von Umsätzen der Konten, über TLS direkt zur Bank. Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, damit der tägliche Abruf ohne dich läuft; im Audit-Log steht sie nicht. Eine TAN speichert Haben nie. Zahlungen auslösen kann Haben über FinTS nicht.
+`FINTS_PRODUKT_ID` geht der Nummer im Image vor; sollte die Nummer des Projekts einmal gesperrt sein, hilft eine eigene sofort weiter. Ob sie gilt, sagt erst die Bank. Die DK will sie nur im registrierten Produkt sehen ([Antwort der DK in #654](https://github.com/Speicherstadt/haben/issues/654#issuecomment-6820986969)): Trag sie in `.env` bzw. `haben.env` ein, nicht in ein öffentliches Repository.
 
 ## Eingehende eBay-Webhooks
 

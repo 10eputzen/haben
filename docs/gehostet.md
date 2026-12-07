@@ -68,7 +68,7 @@ Festschreibungen, Änderungsprotokoll und Siegel kommen unverändert mit.
    Dann forderst du das Backup an. Wir halten deine Instanz an und machen das letzte Backup.
 2. Für ELSTER [ERiC laden](einrichtung-elster.md#schritte) und die eigene
    [Hersteller-ID](einrichtung-elster.md#hersteller-id-beantragen) beantragen, bis dahin über
-   [Mein ELSTER](elster-abgabe.md) abgeben. Auf dem eigenen Server geht auch [FinTS](bank-fints.md); die
+   [Mein ELSTER](elster-abgabe.md) abgeben. Auf dem eigenen Server geht auch [FinTS](installation-anbindungen.md#kontoabruf-über-fints); die
    Registrierungsnummer bringt das offizielle Image mit.
 
 Die Aufbewahrungspflicht für deine Unterlagen bleibt bei dir, auch nach dem Ende des Vertrags.
