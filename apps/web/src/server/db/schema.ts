@@ -3827,6 +3827,55 @@ export const bankNeutralizations = pgTable(
 );
 
 /**
+ * Umsätze von Hand (#1867): eine Zeile je eingetragenem Umsatz und je Gegenzeile eines Stornos. Der Umsatz selbst steht wie
+ * jeder andere in bank_transactions, mit einem eigenen Import im Format „hand“. Nur anhängen; die Fundstelle auf dem
+ * Kontoauszug steht in bank_manual_entry_references.
+ */
+export const bankManualEntries = pgTable(
+  "bank_manual_entries",
+  {
+    /** Vergibt die Oberfläche: Ein zweiter Klick auf „Eintragen“ findet den schon angelegten Umsatz */
+    id: uuid("id").primaryKey().defaultRandom(),
+    transactionId: uuid("transaction_id")
+      .notNull()
+      .references(() => bankTransactions.id),
+    /** Nur die Gegenzeile eines Stornos: der stornierte Eintrag */
+    reversesId: uuid("reverses_id"),
+    /** Wer eingetragen hat (Benutzer-ID wie im Audit-Log) */
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("bank_manual_entries_transaction").on(t.transactionId),
+    uniqueIndex("bank_manual_entries_reverses").on(t.reversesId),
+    foreignKey({ name: "bank_manual_entries_reverses_fk", columns: [t.reversesId], foreignColumns: [t.id] }),
+  ],
+);
+
+/**
+ * Fundstelle eines Umsatzes von Hand auf dem Kontoauszug, etwa „Auszug 3/2027, Blatt 2, Position 5“: ordnet Beleg und
+ * Umsatz einander zu; bei vielen Umsätzen reicht die Nummer des Auszugs allein in der Regel nicht (GoBD,
+ * BMF-Schreiben vom 28.11.2019, Rz. 71 bis 74).
+ * Nur anhängen: Jeder Nachtrag ist eine Zeile, es gilt die letzte; eine leere nimmt die Fundstelle zurück.
+ */
+export const bankManualEntryReferences = pgTable(
+  "bank_manual_entry_references",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    entryId: uuid("entry_id")
+      .notNull()
+      .references(() => bankManualEntries.id),
+    reference: text("reference").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("bank_manual_entry_references_entry").on(t.entryId, t.createdAt),
+    check("bank_manual_entry_references_reference", sql`length(${t.reference}) <= 200`),
+  ],
+);
+
+/**
  * Ausbuchung des Rests einer Rechnung oder eines Belegs (§ 17 UStG): gewährtes Skonto, Forderungsausfall,
  * erhaltenes Skonto. Zählt wie eine Zahlung zum Erledigten (Vorzeichen wie eine Zahlung: Rechnung positiv,
  * Beleg negativ), bewegt aber kein Geld. Nur anhängen; aufgehoben wird per Gegenzeile (reversesId).

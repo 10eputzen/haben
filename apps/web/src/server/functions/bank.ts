@@ -61,6 +61,7 @@ import { deleteEnableBankingSettings, enableBankingSettingsSchema, enableBanking
 import { chooseConnectionAccounts, kontenwahlLaden, listBanks, removeConnection, startConnection, syncConnection } from "../modules/bank/index.ts";
 import { fintsConfigured } from "../modules/bank/index.ts";
 import { klaerungView, resolveConflict, resolveConflictSchema } from "../modules/bank/index.ts";
+import { vonHand, vonHandKonten } from "../modules/bank/index.ts";
 import { abrufUndKarten, kontenAngaben } from "./bank-karten.ts";
 import { authMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
@@ -106,6 +107,8 @@ export const getBankOverview = createServerFn({ method: "GET" })
       accountId: allAccounts ? null : (account?.id ?? null),
       allAccounts,
       excludeBlockedBy,
+      /** Konten, auf denen sich Umsätze von Hand eintragen lassen (#1867) */
+      vonHandKonten: await vonHandKonten(accounts),
       excludedAccounts: (await listExcludedAccounts()).map((a) => ({ ...a, excludedAt: a.excludedAt?.toISOString() ?? null })),
       transactions,
       /** Steht die Liste an ihrer Grenze von 500, die Zahl aller Treffer (#1974) */
@@ -122,6 +125,8 @@ export const getBankOverview = createServerFn({ method: "GET" })
             storePayout: detail.duplicateReviews.every((review) => review.decision === "distinct") ? await storePayoutView(detail.transaction.id) : null,
             /** Bezug zu einem Umsatz aus der Klärung eines Konflikts im Abruf (#306) */
             klaerung: await klaerungView(detail.transaction.id),
+            /** Von Hand eingetragen (#1867): Fundstelle und Storno */
+            vonHand: await vonHand(detail.transaction.id),
           }
         : null,
       // Auf einem privaten Konto entfallen vier Angebote (#873)

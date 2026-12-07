@@ -81,6 +81,8 @@ export const DURCHLAEUFE = {
   "eb-kontenwahl": 61,
   // 60 und 62 gehören den nachgebauten eBay- und Enable-Banking-APIs.
   ek: 63,
+  // Umsätze von Hand (#1867): eintragen, Fundstelle nachtragen, stornieren
+  "bank-von-hand": 64,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -126,6 +128,7 @@ export const TEILE = {
     "zahlung-gebuehr",
     "bank-dubletten",
     "bank-bestaetigen",
+    "bank-von-hand",
     "amazon-abruf",
     "stripe-abruf",
     "paypal-abruf",

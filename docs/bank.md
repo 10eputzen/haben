@@ -11,7 +11,7 @@ Unter **Bank** holst du die Umsätze automatisch über Enable Banking oder FinTS
 
 ## Konten und Verbindungen
 
-Oben stehen alle Konten als Karten: Name, Saldo, offene Umsätze und Weg mit Zeit („FinTS · heute 06:00“) oder ein Status wie **Fehlgeschlagen**, **Konflikt** oder **Läuft ab**. Ein Zahlungsdienstleister ohne Anfangsbestand nennt statt Weg und Zeit „Summe seit 02.12.“, denn sein Saldo ist dann nur die Summe der Umsätze ([Saldo und Anfangsbestand](bank-zahlungsdienstleister.md)). Ein Klick wählt das Konto. **⋯** auf der Karte bietet **Jetzt abrufen** (ohne Verbindung **Datei importieren**), **Name und Zweck …**, **Verbindung bearbeiten** und **Alle Verbindungen**. Bei einem Amazon-Konto mit eingerichtetem Zugang bietet **⋯** zusätzlich **Amazon Datenabruf** ([SP-API](bank-zahlungsdienstleister.md#amazon-abrechnungen-über-die-sp-api)); Fortschritt und **Abbrechen** stehen oben auf der Seite. Ein negativer Saldo steht rot. Hat das gewählte Konto einen Status, steht darunter ein Hinweis mit dem vollen Text und dem Knopf, der ihn löst (**Klären**, **Neu anmelden**, **Zugang ändern**, **Jetzt abrufen**, **Datei importieren**). Die erste Zeile der Liste nennt Weg und Stand des Kontos, rechts daneben **Jetzt abrufen**; darunter stehen die Suche und die Filter. Im schmalen Fenster und am Handy werden die Karten zu einer Zeile kleiner Karten, die beim Rollen unter dem Kopf stehen bleibt: Name und darunter der Status mit Punkt in seiner Farbe, ohne Status die Zahl offener Umsätze.
+Oben stehen alle Konten als Karten: Name, Saldo, offene Umsätze und Weg mit Zeit („FinTS · heute 06:00“) oder ein Status wie **Fehlgeschlagen**, **Konflikt** oder **Läuft ab**. Ein Zahlungsdienstleister ohne Anfangsbestand nennt statt Weg und Zeit „Summe seit 02.12.“, denn sein Saldo ist dann nur die Summe der Umsätze ([Saldo und Anfangsbestand](bank-zahlungsdienstleister.md)). Ein Klick wählt das Konto. **⋯** auf der Karte bietet **Jetzt abrufen** (ohne Verbindung **Datei importieren** und, ohne externe Quelle, [**Umsatz eintragen …**](bank-von-hand.md)), **Name und Zweck …**, **Verbindung bearbeiten** und **Alle Verbindungen**. Bei einem Amazon-Konto mit eingerichtetem Zugang bietet **⋯** zusätzlich **Amazon Datenabruf** ([SP-API](bank-zahlungsdienstleister.md#amazon-abrechnungen-über-die-sp-api)); Fortschritt und **Abbrechen** stehen oben auf der Seite. Ein negativer Saldo steht rot. Hat das gewählte Konto einen Status, steht darunter ein Hinweis mit dem vollen Text und dem Knopf, der ihn löst (**Klären**, **Neu anmelden**, **Zugang ändern**, **Jetzt abrufen**, **Datei importieren**). Die erste Zeile der Liste nennt Weg und Stand des Kontos, rechts daneben **Jetzt abrufen**, ohne Verbindung **Datei importieren** und, ohne externe Quelle, **Umsatz eintragen**; darunter stehen die Suche und die Filter. Im schmalen Fenster und am Handy werden die Karten zu einer Zeile kleiner Karten, die beim Rollen unter dem Kopf stehen bleibt: Name und darunter der Status mit Punkt in seiner Farbe, ohne Status die Zahl offener Umsätze.
 
 ### Verbindungen
 
@@ -202,6 +202,10 @@ Ein ausgeschlossenes Konto:
 
 Gelöscht wird nichts. Die Umsätze bleiben in der Datenbank, und der Schritt steht im [Änderungsprotokoll](buchhaltung.md#änderungsprotokoll). Unter **Ausgeschlossene Konten** am Ende der Seite **Verbindungen** siehst du die ausgeschlossenen Konten mit der Zahl ihrer Umsätze und nimmst ein Konto mit **… wieder aufnehmen** (mit dem Namen des Kontos) zurück; dann ist alles wie vorher da.
 
+## Umsätze von Hand eintragen
+
+Ohne Abruf und ohne Datei trägst du die Umsätze vom Kontoauszug selbst ein, mit Fundstelle und Storno statt Änderung: [Umsätze von Hand eintragen](bank-von-hand.md).
+
 ## Was beim Import passiert
 
 ### Dubletten
@@ -230,7 +234,7 @@ Bei DKB- und Consorsbank-CSV leitet Haben die Salden aus dem Kontostand im Datei
 
 ### Unveränderlichkeit
 
-Importe, Umsätze, Zuordnungen und [Verrechnungen](#gegenläufige-umsätze-verrechnen) lassen sich nur ergänzen. Datenbank-Trigger lehnen jedes Ändern oder Löschen ab. Ein Fehler wird nicht überschrieben, sondern mit einer Gegenzeile aufgehoben (siehe [Zuordnung aufheben](#zuordnung-aufheben)).
+Importe, Umsätze, auch [von Hand eingetragene](bank-von-hand.md) mit ihren Fundstellen, Zuordnungen und [Verrechnungen](#gegenläufige-umsätze-verrechnen) lassen sich nur ergänzen. Datenbank-Trigger lehnen jedes Ändern oder Löschen ab. Ein Fehler wird nicht überschrieben, sondern mit einer Gegenzeile aufgehoben (siehe [Zuordnung aufheben](#zuordnung-aufheben)).
 
 ## Umsatzliste
 
@@ -670,7 +674,7 @@ Was dabei passiert:
 - **Die Umsätze bleiben, wie sie sind.** Haben legt eine eigene Zeile mit beiden Umsätzen, der Notiz und der Person an, die nur ergänzt werden kann. Sie steht im [Änderungsprotokoll](buchhaltung.md#änderungsprotokoll) und im [Jahresexport](auswertungen.md#jahresexport) unter `bank/verrechnungen.csv`; in `umsaetze.csv` sind beide als verrechnet und nicht offen markiert.
 - **Nur, was sich genau aufhebt:** zwei verschiedene Umsätze auf demselben Konto, zusammen genau 0,00 €, beide ohne Zuordnung. Ist einer schon (auch teilweise) zugeordnet, hebst du erst die Zuordnung auf. Ein Umsatz steckt höchstens in einer gültigen Verrechnung, und ein verrechneter Umsatz lässt sich nicht zusätzlich zuordnen. Ein Datenbank-Trigger prüft das ein zweites Mal.
 
-**Aufheben:** Neben der Verrechnung steht **Aufheben**. Nach der Rückfrage legt Haben eine Gegenzeile an; gebucht wird auch dabei nichts. Beide Umsätze sind danach wieder offen, die aufgehobene Verrechnung bleibt durchgestrichen sichtbar.
+**Aufheben:** Neben der Verrechnung steht **Aufheben**, außer beim [Storno eines Umsatzes von Hand](bank-von-hand.md#stornieren). Nach der Rückfrage legt Haben eine Gegenzeile an; gebucht wird auch dabei nichts. Beide Umsätze sind danach wieder offen, die aufgehobene Verrechnung bleibt durchgestrichen sichtbar.
 
 Einen einzelnen Umsatz ohne Gegenstück verrechnet Haben nicht: Was Geld bewegt, wird zugeordnet oder [direkt gebucht](#direkt-buchen). Umsätze zwischen zwei eigenen Konten sind [Geldtransit](#vorschläge-ohne-rechnung-und-geldtransit).
 
@@ -679,7 +683,7 @@ Einen einzelnen Umsatz ohne Gegenstück verrechnet Haben nicht: Was Geld bewegt,
 [eBay lässt sich auch über die API abrufen](bank-zahlungsdienstleister.md#ebay-umsätze-über-die-api).
 
 
-- Automatischer Abruf über Enable Banking (PSD2) oder FinTS mit PIN/TAN; FinTS ohne chipTAN optisch (Flickercode, dafür chipTAN manuell wählen) und ohne Kreditkarten, im eigenen Build nur mit eigener Registrierungsnummer. Ohne beides kommen die Umsätze per Datei.
+- Automatischer Abruf über Enable Banking (PSD2) oder FinTS mit PIN/TAN; FinTS ohne chipTAN optisch (Flickercode, dafür chipTAN manuell wählen) und ohne Kreditkarten, im eigenen Build nur mit eigener Registrierungsnummer. Ohne beides kommen die Umsätze per Datei oder [von Hand](bank-von-hand.md).
 - Dateiimport mit eigenem Format für DKB, Commerzbank, BW-Bank, Deutsche Bank, Norisbank, Postbank, ING, C24, Consorsbank, N26, Swan und CAMT.053; die CSV anderer Banken über eine [eigene Spaltenzuordnung](bank-spaltenzuordnung.md), ohne Salden. Zahlungsdienstleister: PayPal, Stripe, Shopify Payments, eBay, Etsy und Amazon per CSV, [Etsy](bank-zahlungsdienstleister.md#etsy-zahlungsverlauf-über-die-api) auch per Abruf des Zahlungsverlaufs, [PayPal](bank-zahlungsdienstleister.md#paypal-umsätze-über-die-api) auch per Abruf der Transaktionen, [Stripe](bank-zahlungsdienstleister.md#stripe-umsätze-über-die-api) auch per Abruf der Umsätze, [Amazon](bank-zahlungsdienstleister.md#amazon-abrechnungen-über-die-sp-api) auch per Abruf der Abrechnungen, [Google Play und App Store](bank-zahlungsdienstleister.md#google-play-und-app-store) per Abruf der Finanzberichte; SumUp und andere lassen sich anlegen, aber noch nicht importieren.
 - Zahlungsdienstleister nur in Euro; Zeilen in anderen Währungen (etwa ein USD-Guthaben bei PayPal) übernimmt Haben nicht und meldet sie. Ausnahme ist der App Store: Fremdwährung rechnet Haben mit dem Umsatzsteuer-Umrechnungskurs in Euro um (siehe [Google Play und App Store](bank-zahlungsdienstleister.md#google-play-und-app-store)).
 - Ein Sachkonto umbuchen, wenn das Konto schon gebucht hat, kann Haben nicht ([Sachkonto](#sachkonto)).
