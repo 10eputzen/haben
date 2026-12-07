@@ -103,7 +103,7 @@ Konten (DATEV-Kontenrahmen 2026): Das Darlehen steht nach Geber und Restlaufzeit
 | 1 bis 5 Jahre | 0640 | 3160 | 1707 | 3564 |
 | größer 5 Jahre | 0650 | 3170 | 1708 | 3567 |
 
-Ohne Angabe bestätigst du sie in einer GmbH oder UG im [Jahresabschluss](gmbh-abschluss.md#vermerke-unter-der-bilanz) je Konto (§ 268 Abs. 5 HGB); die Konten mit Restlaufzeit vermerkt Haben dort von selbst. Zinsen gehen bei der Finanzierung von Anlagevermögen auf 2126 bzw. 7326 (Zinsen zur Finanzierung des Anlagevermögens), sonst auf 2120 bzw. 7320 (langfristige Verbindlichkeiten), mit Restlaufzeit bis zu einem Jahr auf 2110 bzw. 7310; Gebühren auf 2141 bzw. 7355.
+Die Restlaufzeit wählst du beim Anlegen; eine feste Grenze gibt Haben nicht vor. Ohne Angabe bestätigst du die Restlaufzeit in einer GmbH oder UG im [Jahresabschluss](gmbh-abschluss.md#vermerke-unter-der-bilanz) je Konto (§ 268 Abs. 5 HGB); die Konten mit Restlaufzeit vermerkt Haben dort von selbst. Zinsen gehen bei der Finanzierung von Anlagevermögen auf 2126 bzw. 7326 (Zinsen zur Finanzierung des Anlagevermögens), sonst auf 2120 bzw. 7320 (langfristige Verbindlichkeiten), mit Restlaufzeit bis zu einem Jahr auf 2110 bzw. 7310; Gebühren auf 2141 bzw. 7355.
 
 Beispiel: Die Bank bucht eine Rate von 1.000,00 € ab, davon 800,00 € Tilgung und 200,00 € Zinsen. Mit **Aufteilen** in zwei Teile:
 
