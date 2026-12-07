@@ -71,6 +71,8 @@ Gebucht wird (SKR03, SKR04 in Klammern), Konten aus dem DATEV-Kontenrahmen 2026:
 - Aufwand bzw. Anlagekonto netto an Verbindlichkeiten bzw. Privateinlage,
 - Vorsteuer aus innergemeinschaftlichem Erwerb 19 % auf 1574 (1404), 7 % auf 1572 (1402), an Umsatzsteuer aus innergemeinschaftlichem Erwerb 19 % auf 1774 (3804), 7 % auf 1772 (3802).
 
+Der Aufwand steht auf dem Konto der Kategorie, nicht auf den DATEV-Automatikkonten 3425/3420 (5425/5420); die Steuer steht als eigene Zeile im Journal, deshalb rechnet DATEV sie beim [Export](auswertungen.md) nicht ein zweites Mal heraus.
+
 In der [Voranmeldung](umsatzsteuer.md#innergemeinschaftlicher-erwerb) steht das Netto in **Kz 89** (19 %) bzw. **Kz 93** (7 %), die Vorsteuer in **Kz 61**; beides hebt sich auf. Die Erwerbsteuer zählt im Monat des **Belegdatums**, auch bei Ist-Versteuerung, spätestens im Monat nach der Lieferung (§ 13 Abs. 1 Nr. 6 UStG); trag dafür das Lieferdatum unter **Leistung von** oder **Leistung bis** ein. Beispiel: Lieferung am 20.10., Rechnung vom 10.01.: Voranmeldung November.
 
 Mit Privatanteil ist die Erwerbsteuer voll geschuldet, als Vorsteuer abziehbar nur der betriebliche Teil (§ 15 Abs. 1 Satz 1 Nr. 3 UStG). In der EÜR zählt der gezahlte Nettobetrag; Erwerbsteuer und Vorsteuer heben sich auf.
