@@ -127,7 +127,7 @@ Bank und Format erkennt Haben am Inhalt, nicht am Dateinamen. Beim Lesen gilt au
 1. Bei deiner Bank die Umsätze als CSV oder CAMT.053 exportieren.
 2. Unter **Bank** auf **Datei importieren** klicken und eine oder mehrere Dateien wählen (bis 50 Dateien auf einmal, bis 20 MB je Datei).
     - **Datei nennt eine IBAN:** Haben nimmt das Konto daraus und legt es beim ersten Import an, benannt nach dem Kontonamen der Datei oder „Konto …“ mit den letzten vier Ziffern der IBAN.
-    - **Datei nennt keine** (N26, C24, Consorsbank, Zahlungsdienstleister): Lege das Konto vorher mit **Konto verbinden › Konto ohne Abruf anlegen** an und wähle es in der Meldung.
+    - **Datei nennt keine** (N26, C24, Consorsbank, Deutsche Bank bis Anfang 2024): Lege das Konto vorher mit **Konto verbinden › Konto ohne Abruf anlegen** an und wähle es in der Meldung. Den Export eines Zahlungsdienstleisters importierst du in dessen [Konto](bank-zahlungsdienstleister.md).
     - **Direkt in ein Konto** importierst du über **⋯ › Datei importieren** auf seiner Karte; so gilt auch eine gespeicherte [Spaltenzuordnung](bank-spaltenzuordnung.md). Nennt die Datei eine andere IBAN als das gewählte Konto, bricht der Import ab.
 3. Haben meldet je Datei „… neue Umsätze für …“ und wie viele schon vorhanden waren, dazu Hinweise und eine eventuelle Lücke. Kennt Haben die Bank nicht, ordnest du die Spalten einmal zu ([Andere Banken](bank-spaltenzuordnung.md)).
 4. Links die offenen Umsätze durchgehen, rechts zuordnen.
