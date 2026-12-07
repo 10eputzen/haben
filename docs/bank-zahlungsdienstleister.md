@@ -48,7 +48,7 @@ Haben bucht dabei nichts: Für die EÜR braucht es keine Buchung. Bei GmbH und U
 
 1. Die Rechnung unter [Belege](belege.md) hochladen und buchen. Stehen Gebühren verschiedener Art darauf, etwa Transaktionsgebühren und Werbung, [teilst du den Beleg auf](belege.md#mehrere-kategorien-auf-einem-beleg).
 2. Im Konto des Dienstleisters eine Gebühr wählen; passt der Beleg genau, steht er schon als bester Treffer da, sonst unter **Andere Rechnung**.
-3. **Alle offenen Gebühren aus … diesem Beleg zuordnen** ordnet die offenen Gebühren des Monats, samt Gutschriften, dem Beleg zu; Vorsteuer bzw. § 13b laufen einmal über den Beleg.
+3. **Alle offenen Gebühren aus … diesem Beleg zuordnen** ordnet die offenen Gebühren des Monats dem Beleg zu, bis er erledigt ist; Vorsteuer bzw. § 13b laufen einmal über den Beleg. Gutschriften des Monats gehen nur mit, wenn Gebühren und Gutschriften zusammen genau den offenen Betrag des Belegs ergeben; sonst bleiben sie offen.
 
 Fehlt die Rechnung noch, bleiben die Gebühren offen.
 
