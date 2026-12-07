@@ -32,7 +32,10 @@ Den Rundgang in Bildern gibt die [Startseite](index.md), den schnellen
 
 | | |
 |---|---|
-| [Rechnungen und E-Rechnung](rechnungen.md) | Editor, Artikelkatalog, Textbausteine, Festschreiben, ZUGFeRD und XRechnung, Pflichtangaben, Abschläge, wiederkehrende Rechnungen, Versand, Storno und Korrektur |
+| [Rechnungen und E-Rechnung](rechnungen.md) | Editor, Festschreiben, ZUGFeRD und XRechnung, Pflichtangaben, Abschläge, wiederkehrende Rechnungen, Versand, Rechnungen aus einem Fremdsystem |
+| [Umsatzsteuer und Buchung](rechnungen-umsatzsteuer.md) | Reverse Charge, Bauleistung, innergemeinschaftliche Lieferung, Ausfuhr, steuerfrei, Kleinunternehmer, § 35a EStG, Buchungen |
+| [Stornieren und korrigieren](rechnungen-korrigieren.md) | Storno, Rechnungskorrektur, Ersatzrechnung, Rest ausbuchen, Verrechnen |
+| [Artikel und Textbausteine](rechnungen-texte.md) | Artikelkatalog, eigene Einheiten, Textbausteine, Platzhalter, Formatierung |
 | [Zahlung und Mahnung](rechnungen-zahlung.md) | Fälligkeit, Skonto, GiroCode, SEPA-Lastschrift mit Sammeldatei, Mahnwesen |
 | [Angebote](angebote.md) | Eigener Nummernkreis, PDF, optionale und alternative Positionen, Zahlungsplan mit Abschlägen, Versand per E-Mail, Antwort des Kunden, Rechnung aus dem Angebot, Auftragsbestätigung und Lieferschein |
 | [Kontakte](kontakte.md) | Ein Verzeichnis für Kunden und Lieferanten, Ansprechpartner, USt-IdNr. beim BZSt bestätigen, Rechnungen und Belege am Kontakt, SEPA-Lastschriftmandate |

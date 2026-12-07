@@ -70,6 +70,9 @@ nav:
       - Barrierefreiheit und Tastatur: barrierefreiheit.md
   - Verkauf:
       - Rechnungen und E-Rechnung: rechnungen.md
+      - Umsatzsteuer und Buchung: rechnungen-umsatzsteuer.md
+      - Stornieren und korrigieren: rechnungen-korrigieren.md
+      - Artikel und Textbausteine: rechnungen-texte.md
       - Zahlung und Mahnung: rechnungen-zahlung.md
       - Angebote: angebote.md
       - Kontakte: kontakte.md
