@@ -179,7 +179,8 @@ export type Teil = keyof typeof TEILE;
 
 /**
  * Zusätzliche E2E-Teile für den Nacht- und Release-Workflow (ci-voll.yml) sowie gezielte PR-Filter (e2e-webkit):
- * starten nur den Hauptserver statt aller Durchläufe.
+ * starten nur den Hauptserver statt aller Durchläufe. „barrierefreiheit-voll“ nimmt auch screenshots.yml für die
+ * Bilder der Doku (e2e-teile.test.ts).
  */
 export const NACHTLAUF_TEILE = {
   "barrierefreiheit-voll": ["ablauf", "abzug", "mit-daten"],
