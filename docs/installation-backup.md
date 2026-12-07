@@ -8,28 +8,21 @@ description: >-
 
 ## Backup und Wiederherstellen
 
-Ein Update lässt sich nicht einfach zurücknehmen: Migrationen ändern die Datenbank und laufen nicht rückwärts. Zurück geht es nur mit dem alten Image **und** dem Backup von vor dem Update. Deshalb läuft das Backup in beiden Varianten im selben Container, `tristanteu/haben-backup` (aus `deploy/backup`):
+Ein Update lässt sich nicht einfach zurücknehmen: Migrationen ändern die Datenbank und laufen nicht rückwärts. Zurück geht es nur mit dem alten Image **und** dem Backup von vor dem Update. Das Backup läuft im Container `tristanteu/haben-backup`:
 
 | | Compose | Quadlets |
 | --- | --- | --- |
 | Zeitplan | Dienst `backup`, täglich um `BACKUP_TIME` (Standard 03:15, Zeitzone Europe/Berlin) | `haben-backup.timer` startet `haben-backup.container` täglich um 03:15 Uhr, ein verpasster Lauf wird nachgeholt (`Persistent=true`) |
 | Backup jetzt | `docker compose exec backup backup.sh` | `systemctl --user start haben-backup` |
 | Protokoll | `docker compose logs backup` | `journalctl --user -u haben-backup` |
-| Stand | `docker compose exec app haben status`: Version (mit Commit, wenn das Image ihn kennt), ERiC, letzte erfolgreiche Sicherung, mit Hinweis, wenn der letzte Lauf fehlschlug oder seit zwei Tagen keiner gelang, und Speicher von Datenbank und Belegen (`--json` für Skripte, dort auch das [Zeichen der Firma](installation.md#firmenportal)) | `podman exec haben-app haben status` |
+| Stand | `docker compose exec app haben status`: Version, ERiC, letzte erfolgreiche Sicherung und Speicher (`--json` für Skripte; das Feld `schema` steigt, wenn ein Feld entfällt oder seine Bedeutung ändert) | `podman exec haben-app haben status` |
 | Passwort des Backups | `RESTIC_PASSWORD` in `.env` | Secret `haben-restic-password` |
 | Repository auf einem zweiten System | `RESTIC_REPOSITORY` in `.env` | `RESTIC_REPOSITORY` in `~/.config/haben/backup.env` |
 | Test-Restore | alle `RESTORE_CHECK_DAYS` Tage (`.env`, Standard 7) | alle `RESTORE_CHECK_DAYS` Tage (`backup.env`, Standard 7) |
 
-Ein Lauf
+Jeder Lauf sichert einen geprüften Dump der Datenbank und die Belegdateien verschlüsselt mit restic. Es bleiben 14 tägliche, 24 monatliche und 11 jährliche Stände; die Jahresstände decken die längste Aufbewahrungsfrist ab, 10 Jahre für Bücher und Aufzeichnungen (§ 147 Abs. 3 AO). Nicht dabei sind die Volumes `caddy`, `eric` und `eric-log` und die Schlüssel.
 
-1. legt beim ersten Mal das restic-Repository an,
-2. erzeugt mit `pg_dump` über das Netz einen SQL-Dump der Datenbank, packt ihn mit gzip und prüft ihn: Das Archiv muss sich entpacken lassen und mit der Abschlusszeile von `pg_dump` enden, sonst bricht das Backup mit Fehler ab,
-3. sichert den Dump und die Belegdateien (Volume `belege` bzw. `haben-belege`, nur lesend eingehängt) verschlüsselt mit `restic backup --tag haben`,
-4. räumt alte Stände auf: 14 tägliche, 24 monatliche und 11 jährliche Snapshots bleiben (`restic forget --prune`). Die Jahresstände decken die längste Aufbewahrungsfrist ab, 10 Jahre für Bücher und Aufzeichnungen (§ 147 Abs. 3 AO),
-5. trägt das Ergebnis mit dem Repository ohne Nutzer und Passwort in die Datenbank ein; die App zeigt beides unter Einstellungen › Prüfung und Betrieb, als Speicherort „Lokal“ (Verzeichnis im Backup-Container) oder „Extern“, sagt unter **Herkunft des Ziels**, ob das Ziel aus einem Abschnitt der rclone-Konfiguration stammt und wie dieser Abschnitt heißt, oder ob der Container das Ziel selbst mitbringt, nennt das Repository in der [Verfahrensdokumentation](verfahrensdokumentation.md) und warnt in der Übersicht, wenn ein Lauf fehlschlug oder seit zwei Tagen kein Backup durchlief,
-6. spielt alle `RESTORE_CHECK_DAYS` Tage (Standard 7) das neue Backup probeweise ein (siehe [Test-Restore](#test-restore)).
-
-Die Volumes `caddy`, `eric` und `eric-log` und die Schlüssel sind nicht dabei. Mit Compose zeigt `docker compose ps` den Dienst `backup` als `unhealthy`, wenn der letzte Lauf fehlschlug oder seit zwei Tagen keiner durchlief.
+Ergebnis und Ziel stehen unter **Einstellungen › Prüfung und Betrieb** und in der [Verfahrensdokumentation](verfahrensdokumentation.md). Schlug der letzte Lauf fehl oder lief seit zwei Tagen keiner durch, warnt die Übersicht, und `docker compose ps` zeigt den Dienst `backup` als `unhealthy`.
 
 > [!IMPORTANT]
 > Sichere diese Werte getrennt vom Server, zum Beispiel im Passwortmanager, und verwende sie beim Wiederherstellen unverändert:
@@ -46,7 +39,7 @@ Ohne `RESTIC_REPOSITORY` liegt das Backup im Volume `backups` bzw. `haben-backup
 | --- | --- | --- |
 | SFTP | `sftp:backup@example.de:/srv/restic/haben` | SSH-Schlüssel einhängen: in `compose.override.yml` bei `backup` und `restore` `~/.ssh:/root/.ssh:ro` unter `volumes` eintragen ([SFTP Schritt für Schritt](#sftp-schritt-für-schritt)) bzw. `Volume=%h/.ssh:/root/.ssh:ro` in `haben-backup.container`. Der Host muss in `known_hosts` stehen |
 | S3 (AWS, Hetzner, Backblaze …) | `s3:https://fsn1.your-objectstorage.com/bucket/haben` | `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY` |
-| restic REST-Server | `rest:https://nutzer:passwort@backup.example.de/haben` | Im Passwort außer `A–Z`, `a–z`, `0–9` und `-._~!&'()*+,;=:@` jedes Zeichen prozentkodiert, etwa `/` als `%2F`, `#` als `%23`, `%` als `%25`, `$` als `%24` (Compose liest `$` in `.env` als Variable), Leerzeichen als `%20`, `ä` als `%C3%A4`; sonst liest restic die Adresse nicht oder falsch |
+| restic REST-Server | `rest:https://nutzer:passwort@backup.example.de/haben` | Sonderzeichen im Passwort prozentkodieren, etwa `/` als `%2F`, `#` als `%23`, `$` als `%24` |
 | rclone (WebDAV, OneDrive, SMB und weitere) | `rclone:<abschnitt>:<pfad>` | rclone-Konfiguration als Datei einhängen ([Ziel über rclone](#ziel-über-rclone-für-webdav-onedrive-und-smb)); ohne Datei geht auch `rclone::<typ>,<parameter>:<pfad>`, dann stehen die Zugangsdaten aber im Klartext in der `.env` |
 
 Das Protokoll des Backup-Containers und Haben nennen Ziel und Fehlermeldungen ohne Nutzer und Passwort.
@@ -95,7 +88,7 @@ restic kennt nur wenige Ziele selbst. Für alles andere ruft es `rclone` auf, un
           - /root/haben/rclone.conf:/var/lib/haben-backup/rclone.conf:ro
     ```
 
-    **Ziele mit Anmeldung (OneDrive, Google Drive, Box, Dropbox): Verzeichnis einhängen, keine einzelne Datei.** rclone erneuert den Token im Betrieb und schreibt die Konfiguration dabei neu: Es legt eine temporäre Datei daneben und benennt sie um. Über eine einzeln eingehängte Datei scheitert das mit `Device or resource busy`, egal ob mit oder ohne `:ro`; beim zweiten Lauf ist das Ziel dann tot, bei Box sofort (der Refresh-Token gilt nur einmal), bei OneDrive, sobald der alte abläuft. Für diese Ziele ein Verzeichnis einhängen und den Pfad in der `.env` nennen:
+    **Ziele mit Anmeldung (OneDrive, Google Drive, Box, Dropbox): Verzeichnis einhängen, keine einzelne Datei.** rclone erneuert dort den Token und schreibt die Konfiguration neu; in eine einzeln eingehängte Datei kann es das nicht, und das Ziel ist beim nächsten Lauf tot. Hänge ein Verzeichnis ein und nenne den Pfad in der `.env`:
 
     ```yaml
     services:
@@ -113,11 +106,19 @@ restic kennt nur wenige Ziele selbst. Für alles andere ruft es `rclone` auf, un
 
     WebDAV, SMB und SFTP schreiben nichts zurück; dort reicht die einzelne Datei.
 
-    Quadlets: `Volume=%h/haben/rclone.conf:/var/lib/haben-backup/rclone.conf:ro` (`%h` ist das Heimverzeichnis), für ein Ziel mit Anmeldung `Volume=%h/haben/rclone:/var/lib/haben-backup/rclone`. Danach `systemctl --user daemon-reload`; ohne ihn kennt der Dienst den neuen `Volume=`-Eintrag nicht. Unraid: dieselbe Datei als zusätzlichen Pfad `/var/lib/haben-backup/rclone.conf` mit Zugriffsart „Nur lesen“ abbilden. Helm: `backup.extraVolumes` und `backup.extraVolumeMounts` in `values.yaml`, für WebDAV und SMB aus einem Secret mit `subPath: rclone.conf`; für ein Ziel mit Anmeldung ein PVC, weil rclone die Datei im Betrieb neu schreibt und ein Secret das nicht hergibt. Der Pfad ist im Image als `RCLONE_CONFIG` hinterlegt, weitere Einstellungen braucht es nicht; liegt die Datei woanders, `RCLONE_CONFIG` in der `.env` auf diesen Pfad setzen.
+    Auf anderen Plattformen:
 
-3. **Ziel eintragen:** `RESTIC_REPOSITORY=rclone:<abschnitt>:<pfad>`. Der Abschnitt ist der Name in eckigen Klammern der Konfiguration, der Pfad der Ordner im Ziel, den Haben anlegt, etwa `rclone:onedrive:haben`. Ohne Konfigurationsdatei geht es auch mit einer Verbindungszeichenkette: `rclone::webdav,url='https://dav.example/haben':haben` bringt Typ und Parameter selbst mit (rclone-Doku, Abschnitt „Connection strings“), der Abschnitt bleibt dann leer. Die Zugangsdaten stehen dabei im Klartext in der `.env` und im Prozess, deshalb ist die Datei der bessere Weg; Haben lässt sie vor dem Eintrag in `backup_status` und in der App weg.
+    | Plattform | Einhängen |
+    | --- | --- |
+    | Quadlets | `Volume=%h/haben/rclone.conf:/var/lib/haben-backup/rclone.conf:ro` in `haben-backup.container`, mit Anmeldung `Volume=%h/haben/rclone:/var/lib/haben-backup/rclone`; danach `systemctl --user daemon-reload` |
+    | Unraid | die Datei als zusätzlichen Pfad `/var/lib/haben-backup/rclone.conf` mit Zugriffsart „Nur lesen“ |
+    | Helm | `backup.extraVolumes` und `backup.extraVolumeMounts`, für WebDAV und SMB aus einem Secret mit `subPath: rclone.conf`, mit Anmeldung ein PVC |
 
-4. **Starten** mit `docker compose up -d` bzw. `systemctl --user daemon-reload && systemctl --user start haben-backup.timer`, für einen Lauf sofort `systemctl --user start haben-backup`. Beim Start des Containers und bei jedem Aufruf von Hand prüft er vier Dinge: rclone ist da, die Konfiguration ist lesbar, der Abschnitt steht darin (über `rclone listremotes`), und die Rechte sind nicht zu offen; bei einer für Gruppe oder andere lesbaren Datei gibt es einen Hinweis, keinen Abbruch. Die Prüfung steckt im Einstiegspunkt und in `backup.sh`, `restore.sh` und `restore-check.sh`, gilt also auch für `docker compose exec backup backup.sh` und fürs Wiederherstellen.
+    Liegt die Datei nicht unter `/var/lib/haben-backup/rclone.conf`, setzt du `RCLONE_CONFIG` auf ihren Pfad.
+
+3. **Ziel eintragen:** `RESTIC_REPOSITORY=rclone:<abschnitt>:<pfad>`. Der Abschnitt ist der Name in eckigen Klammern der Konfiguration, der Pfad der Ordner im Ziel, den Haben anlegt, etwa `rclone:onedrive:haben`. Ohne Konfigurationsdatei geht auch eine Verbindungszeichenkette wie `rclone::webdav,url='https://dav.example/haben':haben` (rclone-Doku, „Connection strings“); dann stehen die Zugangsdaten aber im Klartext in der `.env`.
+
+4. **Starten** mit `docker compose up -d` bzw. `systemctl --user daemon-reload && systemctl --user start haben-backup.timer`, für einen Lauf sofort `systemctl --user start haben-backup`. Fehlt die Konfiguration oder der Abschnitt darin, meldet der Container das beim Start.
 
 > [!IMPORTANT]
 > Die rclone-Konfiguration ist ein Geheimnis: bei OneDrive steht ein OAuth-Token darin, bei WebDAV das Passwort. Verschleiert ist keine Verschlüsselung, wer die Datei liest, kommt an den Zugang. Deshalb Rechte 600, nicht ins Repository, und nicht in eine Sicherung, die jeder lesen kann.
@@ -151,27 +152,13 @@ Unterstützt das Ziel schreibgeschützte Stände (etwa Object Lock bei S3), sch�
 
 ### Test-Restore
 
-Auf ein erfolgreiches Backup folgt alle `RESTORE_CHECK_DAYS` Tage (Standard 7, `0` schaltet es ab) `restore-check.sh`. Es ersetzt nichts:
+Alle `RESTORE_CHECK_DAYS` Tage (Standard 7, `0` schaltet es ab) liest der Backup-Container einen Teil der Daten im Repository (`restic check`, `RESTORE_CHECK_SUBSET`, Standard `5%`) und spielt das neue Backup in eine Wegwerf-Datenbank ein. Er prüft darin Hash-Kette und Siegel wie **Kette prüfen**, vergleicht den letzten Eintrag mit der laufenden Datenbank und prüft zufällige Dateien gegen ihre Prüfsumme (`RESTORE_CHECK_FILES`, Standard 20). Die beiden Variablen wirken nur bei den Quadlets in `backup.env`; `compose.yml` reicht sie nicht durch. Das Ergebnis steht in der App.
 
-1. `restic check --read-data-subset 5%` liest einen Teil der Daten im Repository und prüft sie (`RESTORE_CHECK_SUBSET`),
-2. der Dump aus dem Snapshot wird in eine Wegwerf-Datenbank `haben_restore_check_…` eingespielt (eigener Name je Lauf),
-3. darin prüft es Hash-Kette und Siegel wie „Kette prüfen“ in der App, und der letzte Eintrag der Kette im Backup muss mit demselben Hash in der laufenden Datenbank stehen,
-4. 20 zufällige Dateien (`RESTORE_CHECK_FILES`), auf die ein Datensatz verweist (Belege, Anhänge, Bescheide, Protokolle und Dateien aus dem Umzug), kommen aus dem Snapshot und müssen ihre SHA-256-Prüfsumme haben,
-5. die Wegwerf-Datenbank wird wieder gelöscht, das Ergebnis steht in der App.
-
-`RESTORE_CHECK_SUBSET` (Standard `5%`) und `RESTORE_CHECK_FILES` (Standard 20) wirken nur bei den Quadlets in `backup.env`; `compose.yml` reicht sie nicht an den Dienst `backup` durch.
-
-Der Datenbankserver braucht dafür kurzzeitig Platz für eine zweite Kopie der Datenbank. Von Hand: `docker compose exec backup restore-check.sh` bzw. mit den Quadlets `podman run` wie unten unter Wiederherstellen, mit `restore-check.sh` statt `restore.sh latest` und `/belege` nur lesend. Eine App, die älter ist als das Backup-Image, hat die Tabelle für das Ergebnis noch nicht; dann steht es nur im Protokoll.
+Der Datenbankserver braucht dafür kurzzeitig Platz für eine zweite Kopie der Datenbank. Von Hand: `docker compose exec backup restore-check.sh` bzw. mit den Quadlets `podman run` wie unten unter Wiederherstellen, mit `restore-check.sh` statt `restore.sh latest` und `/belege` nur lesend.
 
 ### Wiederherstellen
 
-`restore.sh` im Backup-Image stellt einen Stand wieder her. Es ersetzt Datenbank und Belege vollständig. Die App muss dafür gestoppt sein, sonst bricht es ab, ohne etwas zu ändern. Das Skript
-
-1. fragt nach, ob Datenbank und Belege ersetzt werden sollen, und macht nur bei der Antwort `ja` weiter,
-2. holt den Snapshot mit `restic restore` und prüft den Dump (lesbar, vollständig),
-3. spielt den Dump in eine neue Datenbank `haben_restore` ein; ein Fehler bricht ab (`ON_ERROR_STOP`), die bisherige Datenbank bleibt dann unverändert,
-4. löscht die Datenbank `haben` und benennt `haben_restore` in `haben` um,
-5. ersetzt den Inhalt des Volumes mit den Belegen durch die Belegdateien aus dem Snapshot.
+`restore.sh` im Backup-Image ersetzt Datenbank und Belege vollständig durch einen Stand aus dem Backup. Es fragt vorher nach und macht nur bei `ja` weiter. Läuft die App noch oder scheitert das Einspielen, bricht es ab, ohne etwas zu ändern.
 
 Mit Compose:
 
@@ -196,13 +183,20 @@ systemctl --user start haben-app
 
 Liegt das Repository per SFTP auf einem anderen System, gehört `-v ~/.ssh:/root/.ssh:ro` dazu, bei einem rclone-Ziel `-v ~/haben/rclone.conf:/var/lib/haben-backup/rclone.conf:ro`. Danach meldest du dich an und prüfst Stichproben, etwa die letzte Rechnung, den letzten Beleg und die Bankumsätze.
 
-Auf einem frischen System richtest du Haben zuerst wie oben ein, mit denselben Werten für `HABEN_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, das Passwort des Backups und `RESTIC_REPOSITORY`. Dann startest du nur die Datenbank (`docker compose up -d db` bzw. `systemctl --user start haben-db`) und legst die App-Rolle aus [Getrennte Datenbankrollen](installation-konfiguration.md#getrennte-datenbankrollen) an. Erst danach den Dump wiederherstellen und die App starten. [`pg_dump`](https://www.postgresql.org/docs/18/app-pgdump.html) sichert die Zugriffsrechte, aber keine Rollendefinitionen oder Rollenpasswörter: Die im Dump genannte Rolle muss vor dem Einspielen existieren. Ihre Zugangsdaten deshalb ebenfalls im Passwortmanager aufbewahren; beim neuen Ziel können sie neu gewählt werden, wenn `DATABASE_URL` dazu passt. Beim Start werden die Rechte erneut gesetzt, auch die Datenbankrechte, die der Dump ohne `--create` nicht enthält. Lief die App schon, stoppst du sie vorher; `restore.sh` ersetzt die leere Datenbank genauso. Probiere die Wiederherstellung einmal aus, bevor du dich auf das Backup verlässt.
+Auf einem frischen System:
+
+1. Haben wie bei der [Installation](installation.md) einrichten, mit denselben Werten für `HABEN_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, das Passwort des Backups und `RESTIC_REPOSITORY`.
+2. Nur die Datenbank starten (`docker compose up -d db` bzw. `systemctl --user start haben-db`).
+3. Die App-Rolle aus [Getrennte Datenbankrollen](installation-konfiguration.md#getrennte-datenbankrollen) anlegen; der Dump enthält keine Rollen. Ihr Passwort darf neu sein, wenn `DATABASE_URL` dazu passt.
+4. Den Stand wie oben wiederherstellen und die App starten.
+
+Probiere die Wiederherstellung einmal aus, bevor du dich auf das Backup verlässt.
 
 ### Auf einen anderen Server umziehen
 
 Ein Umzug ist ein Backup auf dem alten und ein Wiederherstellen auf dem neuen System.
 
-1. **Anmeldung mit Passwort zulassen.** Nur wenn sich die Adresse ändert: Ist **Nur mit Passkey anmelden** eingeschaltet, lass auf dem alten System unter **Einstellungen › Sicherheit › Passkeys** mit **Passwort wieder zulassen** die Anmeldung mit Passwort wieder zu. Das gilt je Zugang, auch für die Steuerberatung. Passkeys sind an die Adresse gebunden und gehen an der neuen nicht mehr ([Passkeys und Domain](installation.md#passkeys-und-domain)).
+1. **Anmeldung mit Passwort zulassen.** Nur wenn sich die Adresse ändert: Ist **Nur mit Passkey anmelden** eingeschaltet, lass auf dem alten System unter **Einstellungen › Sicherheit › Passkeys** mit **Passwort wieder zulassen** die Anmeldung mit Passwort wieder zu. Das gilt je Zugang, auch für die Steuerberatung. Passkeys sind an die Adresse gebunden und gehen an der neuen nicht mehr ([Passkeys nach einem Domainwechsel](installation-probleme.md#passkeys-und-domain)).
 2. **Prüfwert notieren, App stoppen, letztes Backup.** Unter **Einstellungen › Prüfung und Betrieb › Änderungsprotokoll prüfen** steht der aktuelle Prüfwert. Notiere ihn ganz, mit Nummer. Stoppe danach die App (`docker compose stop app` bzw. `systemctl --user stop haben-app`) und mach ein letztes Backup. Solange die App läuft, holt sie weiter Bankumsätze und Post von ELSTER ab und schreibt wiederkehrende Rechnungen. Das fehlte sonst im Backup.
 3. **Wiederherstellen.** Auf dem neuen System Haben einrichten und das Backup einspielen, wie unter [Wiederherstellen](#wiederherstellen) für ein frisches System beschrieben, mit denselben Schlüsseln.
 4. **Anmelden.** An derselben Adresse meldest du dich an wie bisher. An einer neuen Adresse meldest du dich mit E-Mail und Passwort an, legst neue Passkeys an und entfernst die alten. Mit [Single Sign-on](installation-sso.md#haben-konfigurieren) übernimmst du dessen Einstellungen und trägst beim Anmeldedienst die neue Adresse ein.
@@ -219,39 +213,9 @@ Die App auf dem alten System bleibt gestoppt, sonst arbeiten zwei Instanzen nebe
 
 Nur das alte Image ohne das alte Backup reicht nicht: Die alte Version startet dann mit einer Datenbank, die schon migriert ist.
 
-### Umzug vom Host-Skript der Quadlets
-
-Bisher lief das Backup der Quadlets als `~/.config/haben/backup.sh` mit restic auf dem Host. Der Container ersetzt es, restic auf dem Host brauchst du danach nicht mehr. Das bestehende Repository und seine Stände bleiben nutzbar.
-
-```sh
-RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
-TAG=${RELEASE##*/}
-RAW=https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy
-# Passwort des bisherigen Repositorys als Secret, ohne den Zeilenumbruch am Ende der Datei: restic nimmt
-# RESTIC_PASSWORD wörtlich, nur RESTIC_PASSWORD_FILE schneidet ihn ab
-tr -d '\n' < ~/.config/haben/restic-password | podman secret create haben-restic-password -
-# Alte Service-Unit und Skripte erst nach erfolgreichen Downloads entfernen
-curl -fLo ~/.config/containers/systemd/haben-backup.container "$RAW/quadlet/haben-backup.container" &&
-  curl -fLo ~/.config/containers/systemd/haben-backups.volume "$RAW/quadlet/haben-backups.volume" &&
-  rm ~/.config/systemd/user/haben-backup.service ~/.config/haben/backup.sh ~/.config/haben/restore.sh
-```
-
-Dann `~/.config/haben/backup.env` anpassen:
-
-- Die Zeile `RESTIC_PASSWORD_FILE=…` löschen; das Passwort kommt jetzt aus dem Secret.
-- `RESTIC_REPOSITORY` mit `sftp:`, `s3:` oder `rest:` bleibt stehen. Bei SFTP in `haben-backup.container` die Zeile `Volume=%h/.ssh:/root/.ssh:ro` einkommentieren.
-- Liegt das Repository in einem Verzeichnis auf dem Host (`RESTIC_REPOSITORY=/srv/restic/haben`), die Zeile löschen und in `haben-backup.container` `Volume=haben-backups.volume:/backups` durch `Volume=/srv/restic/haben:/backups` ersetzen.
-
-```sh
-systemctl --user daemon-reload
-systemctl --user start haben-backup && journalctl --user -u haben-backup -n 20
-```
-
-Die alten Stände zeigt `restore.sh` ohne Argument unter dem Hostnamen des Servers; einspielen lassen sie sich mit ihrer Snapshot-ID. Die neuen Stände laufen unter dem Host `haben`. Aufgeräumt wird je Host, die alten Stände werden also nach denselben Regeln weniger.
-
 ## Updates
 
-Welche Version die neueste ist, zeigt **Einstellungen › Prüfung und Betrieb › Version**. Vor jedem Update ein Backup machen; nur damit lässt sich das Update zurücknehmen, siehe [Update zurücknehmen](#update-zurücknehmen). Mit Compose:
+Welche Version die neueste ist, zeigt **Einstellungen › Prüfung und Betrieb › Version**. Vor jedem Update ein Backup machen; nur damit lässt sich das Update zurücknehmen, siehe [Update zurücknehmen](#update-zurücknehmen). Die Migrationen laufen beim Start der App; schlägt eine fehl, startet sie nicht, und der Grund steht im Log. Mit Compose:
 
 ```sh
 docker compose exec backup backup.sh   # Stand vor dem Update sichern
@@ -290,29 +254,16 @@ podman exec haben-db rm -rf /var/lib/postgresql/data/16     # Quadlets
 
 Schlägt das Upgrade fehl, bricht der Container mit der Meldung von `pg_upgrade` ab und lässt alles, wie es war: Mit dem bisherigen Image (`image: postgres:16` beim Dienst `db` in `compose.override.yml`, `Image=docker.io/library/postgres:16` im Quadlet) startet die alte Datenbank wieder.
 
-**Einmalig für Installationen mit Postgres 16.** Bis Haben 0.2 lief die Datenbank im offiziellen Image `docker.io/library/postgres:16`. Das steht in deiner `compose.yml` bzw. in `haben-db.container` und ändert sich durch ein Update der Images nicht: Die Datenbank bleibt auf 16, bis du die Datei einmal neu holst. Das muss nicht sofort sein, das Backup-Image kommt mit beiden Versionen zurecht. Für den Umstieg:
+Steht in deiner `compose.yml` bzw. `haben-db.container` noch `postgres:16` (Installationen bis Haben 0.2), ändert ein Update der Images daran nichts: Setz das Image des Dienstes `db` auf `tristanteu/haben-db:latest` oder hol die Datei einmal neu, mit Backup vorher.
 
-```sh
-RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
-TAG=${RELEASE##*/}
-RAW=https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy
-curl -fLo compose.yml.neu "$RAW/compose.yml" &&
-  docker compose exec backup backup.sh && mv compose.yml.neu compose.yml &&
-  docker compose pull && docker compose up -d
-docker compose logs db                 # „Upgrade auf PostgreSQL 19 fertig“
-```
+### Update auf das Journal
 
-Hast du `compose.yml` angepasst statt eine `compose.override.yml` zu nutzen, ändere nur die Zeile `image: postgres:16` des Dienstes `db` in `image: tristanteu/haben-db:latest`. Mit den Quadlets:
+Wer vor Version 0.7.0 gebucht hat, bei dem prüft Haben beim ersten Start nach dem Update einmal, ob die gesendeten Voranmeldungen, Zusammenfassenden Meldungen und Jahreserklärungen mit dem Journal übereinstimmen (wie der [Abgleich im Journal](buchhaltung.md#abgleich-im-journal)). Belege mit § 13b oder innergemeinschaftlichem Erwerb und Zahlungen auf Ausgangsrechnungen bei Ist, die vor dem Update gebucht wurden, liest Haben dabei mit der Bemessungsgrundlage, die eine heutige Buchung trüge; die gebuchten Zeilen bleiben unverändert, und eine Zahlung, die davon abweicht, meldet die Prüfung.
 
-```sh
-RELEASE=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/Speicherstadt/haben/releases/latest)
-TAG=${RELEASE##*/}
-RAW=https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy
-UNIT=~/.config/containers/systemd/haben-db.container
-curl -fLo "$UNIT.neu" "$RAW/quadlet/haben-db.container" &&
-  systemctl --user start haben-backup && mv "$UNIT.neu" "$UNIT" &&
-  systemctl --user daemon-reload && systemctl --user restart haben-db haben-app
-journalctl --user -u haben-db -n 20    # „Upgrade auf PostgreSQL 19 fertig“
-```
+Stimmt alles, ändert sich nichts. **Bei einer Abweichung startet Haben nicht**; im Log stehen Jahr, Zeitraum und Befund mit beiden Beträgen, die Daten bleiben unverändert. Dann gibt es zwei Wege:
 
-Beim Start führt `deploy/entrypoint.sh` zuerst `src/server/db/migrate.ts` aus und wendet alle ausstehenden Migrationen an, dann einmalig die Prüfung beim [Update auf das Journal](einrichtung.md#update-auf-das-journal); erst danach startet der Server. Schlägt eine Migration oder die Prüfung fehl, startet die App nicht, und der Grund steht im Log.
+- **Auf der bisherigen Version bleiben**, bis das Jahr erklärt ist: das Image auf die letzte Version vor dem Update festsetzen (`tristanteu/haben:x.y.z`; die Version nennt die Release-Notiz). Eine Berichtigung eines solchen Jahres geht nur mit dieser Version.
+- **Die Abweichung übernehmen:** `HABEN_ABWEICHUNG_UEBERNEHMEN=2026` setzen (mehrere Jahre mit Komma) und neu starten. Gesendete Meldungen bleiben, wie sie sind; alles Offene rechnet aus dem Journal, und eine [berichtigte Voranmeldung](umsatzsteuer.md#berichtigte-anmeldung) in diesem Jahr beginnt mit den gesendeten Werten. Die Befunde stehen im Änderungsprotokoll.
+
+> [!WARNING]
+> Kläre das vorher mit deiner Steuerberatung. Ergibt das Journal für ein gemeldetes Jahr etwas anderes, prüfe, ob die damals gemeldeten Werte unrichtig waren. Kann es dadurch zu einer Verkürzung von Steuern kommen oder ist es dazu gekommen und läuft die Festsetzungsfrist noch, ist das unverzüglich anzuzeigen und die Voranmeldung bzw. Erklärung zu berichtigen ([§ 153 Abs. 1 Satz 1 Nr. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__153.html)).

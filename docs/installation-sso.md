@@ -46,7 +46,7 @@ https://haben.example.de/api/auth/callback/oidc
 
 ## Scopes und andere Anbieter
 
-`OIDC_SCOPES` legt durch Leerzeichen getrennte Scopes genau fest und muss `openid` enthalten. Ohne Angabe fragt Haben `openid profile email` an und ergänzt `groups` nur, wenn Discovery diesen Scope ausdrücklich unterstützt. Gruppen werden bevorzugt aus UserInfo gelesen, sonst aus dem geprüften ID-Token. Ein vorhandener ungültiger oder verweigernder Gruppenclaim erlaubt keinen Rückgriff. Die E-Mail muss die Form `name@domain` haben, auch Intranet-Domains und Umlaute sind zulässig; `email_verified=false` ebenfalls. Konten werden niemals über gleiche E-Mail-Adressen verbunden.
+`OIDC_SCOPES` legt durch Leerzeichen getrennte Scopes genau fest und muss `openid` enthalten. Ohne Angabe fragt Haben `openid profile email` an und ergänzt `groups` nur, wenn Discovery diesen Scope ausdrücklich unterstützt. Gruppen werden bevorzugt aus UserInfo gelesen, sonst aus dem geprüften ID-Token. Die E-Mail muss die Form `name@domain` haben. Konten werden niemals über gleiche E-Mail-Adressen verbunden.
 
 Alle Anbieter verwenden einen vertraulichen Client, Code-Flow, PKCE S256, `client_secret_basic` und die exakte Haben-Callback-Adresse.
 
@@ -56,11 +56,15 @@ Alle Anbieter verwenden einen vertraulichen Client, Code-Flow, PKCE S256, `clien
 | Authentik | Asymmetrischen **Signing Key** auswählen, etwa RS256. Ohne Key verwendet Authentik HS256; das unterstützt Haben nicht. Scope-Mapping muss `groups` als Array liefern. Issuer exakt aus Discovery übernehmen, typischerweise `https://auth.example.de/application/o/haben/` einschließlich Schrägstrich. [Providerdoku](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/) |
 | Keycloak | Issuer `https://auth.example.de/realms/<realm>`, Client-Authentifizierung, Standard Flow und PKCE S256. `OIDC_SCOPES=openid profile email` und Group-Membership-Mapper mit Claim `groups` in UserInfo oder ID-Token. Bei **Full group path** Werte wie `/haben-inhaber` konfigurieren. [Client Scopes und Mapper](https://www.keycloak.org/docs/latest/server_admin/#_client_scopes) |
 
-Nicht unterstützt sind reines OAuth 2.0 ohne OIDC-Discovery und SAML, Clients ohne Secret oder mit anderer Authentifizierung als `client_secret_basic`, signierte UserInfo-Antworten (`application/jwt`) und Gruppen in anderer Form als einem Array aus Zeichenketten auf oberster Ebene. Verschachtelte Claims wie `realm_access.roles` und die Rollen-Claims von Zitadel brauchen daher einen Mapper oder eine Action, die einen flachen Claim liefert. Bei Entra ID fehlt `groups` ab 200 Gruppen im Token (Overage); Haben ruft Microsoft Graph nicht ab und weist solche Konten ab. Für Entra ID außerdem den optionalen Claim `email` einrichten.
+Nicht unterstützt:
+
+- reines OAuth 2.0 ohne OIDC-Discovery und SAML,
+- Clients ohne Secret oder mit anderer Authentifizierung als `client_secret_basic`,
+- signierte UserInfo-Antworten (`application/jwt`),
+- Gruppen in anderer Form als einem Array aus Zeichenketten auf oberster Ebene: Verschachtelte Claims wie `realm_access.roles` und die Rollen-Claims von Zitadel brauchen einen Mapper oder eine Action, die einen flachen Claim liefert,
+- bei Entra ID Konten mit mehr als 200 Gruppen (dann fehlt `groups` im Token). Für Entra ID außerdem den optionalen Claim `email` einrichten.
 
 Scheitert eine Anmeldung, steht die Ursache mit dem Präfix `SSO:` oder `Better Auth:` im Server-Log, etwa `SSO: Token-Endpunkt antwortete 401, invalid_client`, ohne Codes, Tokens oder Claims.
-
-Authelia ist die reale Referenzintegration. Pocket ID, Authentik und Entra-/Keycloak-Claimvarianten werden mit einem kontrollierten Testanbieter nachgestellt; das ersetzt keinen vollständigen Durchlauf gegen diese Server. Versionen und tatsächlich ausgeführte Referenzprüfungen stehen im jeweiligen Prüfbericht.
 
 ## Authelia konfigurieren
 
@@ -126,9 +130,9 @@ Bei **jeder** Anmeldung bestimmt Haben die Rolle neu. Ändert sie sich (Beförde
 
 ## Höchstens 15 Minuten alte Berechtigungen
 
-Eine Haben-Sitzung trägt die beim Callback bestätigte Rolle mit fester Frist von 15 Minuten ab der Prüfung. Die Laufzeit der Tokens des Anbieters spielt keine Rolle, Haben verwirft sie nach dem Callback. Aktivität oder die Verlängerung der Sitzung durch Better Auth verlängern diese Frist nicht. Danach verweigert Haben geschützte Zugriffe. Beim nächsten Seitenwechsel startet die Anmeldung bei Authelia von selbst und prüft die Gruppen erneut; bei bestehender Authelia-Sitzung geht das ohne Eingabe, danach ist man wieder auf derselben Seite. Das gilt auch, wenn man Haben später im selben Browser wieder öffnet. Beides setzt voraus, dass der Browser das Sitzungscookie noch hat: Es läuft sieben Tage nach der Anmeldung ab, und Better Auth löscht es, sobald Haben nach Ablauf der Frist mehr als eine Anfrage dieses Browsers beantwortet hat. Startet die Anmeldung innerhalb einer Minute ein zweites Mal, etwa weil die neue Sitzung gleich wieder nicht gilt, zeigt Haben stattdessen die Anmeldeseite mit **Mit Authelia anmelden**. Wer sich abgemeldet hat oder Haben in einem Browser ohne frühere Sitzung öffnet, kommt auf die Anmeldeseite.
+Eine Haben-Sitzung trägt die beim Anmelden bestätigte Rolle 15 Minuten lang, unabhängig von der Laufzeit der Tokens des Anbieters und von Aktivität. Danach prüft Haben die Gruppen beim nächsten Seitenwechsel neu; bei bestehender Sitzung beim Anbieter geht das ohne Eingabe, und du bist wieder auf derselben Seite.
 
-Bei einer Aktion in einem geöffneten Formular bleibt der Haben-Tab dagegen ohne Neuladen oder Navigation auf derselben Seite. Lehnt der Server die schreibende Anfrage nachweislich vor ihrer Ausführung wegen der abgelaufenen SSO-Berechtigung ab, öffnet Haben ein Popup zur erneuten Anmeldung bei Authelia. Je nach Authelia-Sitzung läuft sie ohne Eingabe ab oder erfordert eine Interaktion beim Anbieter. Nach erfolgreicher Erneuerung mit demselben Konto und derselben Rolle wiederholt Haben genau diese Anfrage automatisch genau einmal. Bei anderen Antworten, Netzwerkfehlern oder einem unbekannten Ausgang wiederholt Haben nichts automatisch: Zuerst prüfen, ob die Änderung bereits gespeichert wurde, und sie dann ausdrücklich erneut ausführen. Wird das Popup blockiert, schlägt die Erneuerung fehl oder wird sie abgebrochen, bleiben die Formulareingaben erhalten. Weitere automatische Versuche sind dann gesperrt; die Erneuerung muss ausdrücklich gestartet und das Formular anschließend erneut abgeschickt werden. Der Status bietet dafür auch **Abbrechen** und erneutes Öffnen des Popups; eine willkürliche Zeitbegrenzung für das Popup gibt es nicht. Eine bewusst ausgelöste Seitennavigation verwendet weiterhin den oben beschriebenen Anmeldefluss.
+Läuft die Frist ab, während du in einem Formular arbeitest, öffnet Haben beim Speichern ein Fenster zur erneuten Anmeldung und schickt die Anfrage danach noch einmal ab. Scheitert das, bleiben deine Eingaben erhalten; prüfe dann, ob die Änderung schon gespeichert ist, bevor du sie erneut abschickst.
 
 Das heißt auch:
 
@@ -174,11 +178,9 @@ Die bisherige Identität dieses Issuers wird entfernt, ihre Sitzungen und die be
 
 ## Tokens nach Gruppenentzug
 
-API/MCP-Tokens und das Kalender-Abo haben einen ursprünglichen Ersteller und einen aktuell verantwortlichen Inhaber. Verliert dieser bei einer geprüften Anmeldung die Inhaberrolle, deaktiviert Haben seine Tokens und erhält deren Hash, Rechte und Frist. **Ohne erneute Anmeldung erkennt Haben einen Gruppenentzug nicht. Deshalb gilt ein Token höchstens 30 Tage nach der letzten bestätigten Anmeldung seines Verantwortlichen;** danach zeigt die Verwaltung „unbestätigt“, bis er sich wieder anmeldet oder jemand den Zugang übernimmt. Dasselbe gilt nach einem Moduswechsel für Tokens eines Kontos, das in der neuen Betriebsart keine Identität hat. Die 15-Minuten-Frist betrifft interaktive Sitzungen.
+API/MCP-Tokens und das Kalender-Abo hängen an einem verantwortlichen Inhaber. Verliert er bei einer Anmeldung die Inhaberrolle, deaktiviert Haben seine Tokens. **Ohne erneute Anmeldung erkennt Haben einen Gruppenentzug nicht. Deshalb gilt ein Token höchstens 30 Tage nach der letzten bestätigten Anmeldung seines Verantwortlichen;** danach steht es auf „unbestätigt“, bis er sich wieder anmeldet. Dasselbe gilt nach einem Moduswechsel für Tokens eines Kontos ohne Identität in der neuen Betriebsart.
 
-Ein **anderer** aktuell berechtigter Inhaber kann deaktivierte oder unbestätigte Tokens in ihrer bisherigen Verwaltung ausdrücklich **übernehmen und reaktivieren**. Er wird verantwortlich; das bisherige Geheimnis beziehungsweise der Kalender-Link bleibt gültig. Ein späterer Entzug dieses neuen Verantwortlichen deaktiviert den Zugang erneut. Rückkehr in die Gruppe reaktiviert nichts automatisch. Gibt es keinen anderen aktuell bestätigten Inhaber, darf der Verantwortliche seine eigenen Tokens selbst reaktivieren, sonst blieben sie etwa nach einem vorübergehend fehlenden Gruppen-Claim unbrauchbar. Endgültig widerrufene oder abgelaufene Tokens bleiben unbrauchbar.
-
-Beim Update werden bestehende Tokens dem bisherigen Inhaber zugeordnet und bleiben aktiv. Nur ohne Inhaber bleiben sie gespeichert, werden aber deaktiviert und benötigen eine ausdrückliche Übernahme. Die Verwaltung zeigt Verantwortlichen, Zustand und Grund; Verwaltungsereignisse stehen ohne Geheimnisse im Audit.
+Ein anderer berechtigter Inhaber kann deaktivierte oder unbestätigte Tokens **übernehmen und reaktivieren**; das bisherige Geheimnis bzw. der Kalender-Link bleibt dann gültig. Gibt es keinen anderen bestätigten Inhaber, darf der Verantwortliche seine eigenen reaktivieren. Rückkehr in die Gruppe reaktiviert nichts automatisch, widerrufene oder abgelaufene Tokens bleiben unbrauchbar.
 
 ## Zurück zum Standardmodus
 
@@ -192,15 +194,19 @@ docker compose run --rm --no-deps --entrypoint bun app apps/web/src/server/db/lo
 docker compose run --rm --no-deps -T --entrypoint bun app apps/web/src/server/db/local-owner.ts --konto <Konto-ID> --uebernehmen --passwort-stdin < /geschuetzt/passwort
 ```
 
-Die nur für dich lesbare Eingabedatei enthält ein Passwort mit mindestens 12 Zeichen. Kein Passwort in Kommandozeilenargumente, Shell-Historie oder Logs schreiben. Sind Passwort oder Passkey vorhanden, reicht `--uebernehmen` ohne Passworteingabe; ein übergebenes Passwort ersetzt ein vorhandenes und schaltet **Nur mit Passkey anmelden** ab ([Passkeys und Domain](installation.md#passkeys-und-domain)). Konten der Steuerberatung werden nicht zum Inhaber. Ein anderer vorhandener lokaler Inhaber wird nicht ersetzt. Das Werkzeug erhält Konto-ID, SSO-Zuordnungen und Buchhaltungsdaten, protokolliert die Vorbereitung und entwertet Sitzungen. Danach `OIDC_ONLY=false` setzen und neu starten. Bis zum Moduswechsel bleibt lokale Anmeldung gesperrt; eine öffentliche Notanmeldung gibt es nicht.
+Die nur für dich lesbare Eingabedatei enthält ein Passwort mit mindestens 12 Zeichen. Kein Passwort in Kommandozeilenargumente, Shell-Historie oder Logs schreiben. Sind Passwort oder Passkey vorhanden, reicht `--uebernehmen` ohne Passworteingabe; ein übergebenes Passwort ersetzt ein vorhandenes und schaltet **Nur mit Passkey anmelden** ab ([Kein Passkey geht mehr](installation-probleme.md#kein-passkey-geht-mehr)). Konten der Steuerberatung werden nicht zum Inhaber. Ein anderer vorhandener lokaler Inhaber wird nicht ersetzt. Das Werkzeug erhält Konto-ID, SSO-Zuordnungen und Buchhaltungsdaten, protokolliert die Vorbereitung und entwertet Sitzungen. Danach `OIDC_ONLY=false` setzen und neu starten. Bis zum Moduswechsel bleibt lokale Anmeldung gesperrt; eine öffentliche Notanmeldung gibt es nicht.
 
-Bei **Quadlet** mit `systemctl --user stop haben-app` stoppen. Einen einmaligen Container aus demselben Image mit der Netzwerk-, Umgebungsdatei- und Datenbank-Secret-Konfiguration aus `haben-app.container` starten, den Entrypoint auf `bun` setzen und `apps/web/src/server/db/local-owner.ts` mit den obigen Argumenten ausführen. Das Passwort ausschließlich über geschützte Standardeingabe übergeben. Anschließend `haben.env` ändern und `systemctl --user start haben-app` ausführen. Für die SSO-Übernahme denselben einmaligen Container mit `sso-uebernahme.ts --konto <ID> --subject <sub> --uebernehmen` verwenden.
+Andere Plattformen:
 
-In **Coolify** die Anwendung stoppen und den Betreiberbefehl auf dem Server als einmaligen Container aus demselben Image mit derselben Datenbankkonfiguration ausführen. Kein Exec in eine weiterhin laufende Haben-Instanz verwenden: Der exklusive Lock muss erfolgreich sein. Danach die Laufzeitvariable ändern und über Coolify neu starten. Weder Passwörter noch Secrets in Coolify-Befehlsprotokolle kopieren. Der Rückweg benötigt nur `DATABASE_URL`, nicht die Erreichbarkeit des IdP.
+- **Quadlets:** `systemctl --user stop haben-app`, dann einen einmaligen Container aus demselben Image mit Netz, Umgebungsdatei und Datenbank-Secret aus `haben-app.container` und Entrypoint `bun` starten, darin dieselben Befehle (auch `sso-uebernahme.ts`). Danach `haben.env` ändern und `systemctl --user start haben-app`.
+- **Coolify:** die Anwendung stoppen und den Befehl auf dem Server als einmaligen Container aus demselben Image mit derselben Datenbankkonfiguration ausführen, nicht per Exec in die laufende Instanz. Danach die Variable ändern und neu starten. Passwörter nicht in Befehlsprotokolle kopieren.
+
+Der Rückweg braucht nur `DATABASE_URL`, nicht den Anmeldedienst.
 
 ## Identitäten, Datenschutz und Betrieb
 
-Beim Wechsel einer bestehenden Instanz erhält die erste erfolgreiche Inhaber-Anmeldung unmittelbar Zugriff auf vorhandene Daten. Deshalb Client, Issuer und Gruppen vor Aktivierung kontrollieren und bestehende Konten ausdrücklich übernehmen.
+> [!WARNING]
+> Beim Wechsel einer bestehenden Instanz erhält die erste erfolgreiche Inhaber-Anmeldung sofort Zugriff auf die vorhandenen Daten. Kontrolliere Client, Issuer und Gruppen vor dem Umstellen.
 
 Das Subject muss belegbar zum Haben-Client gehören, etwa aus `authelia storage user identifiers export --config /config/configuration.yml`. Bei Keycloak ist es ohne eigenen Mapper die ID des Benutzers in der Admin-Konsole. Bei paarweisen Subjects den zum Client beziehungsweise Sector passenden Eintrag verwenden; E-Mail und Benutzername sind kein Ersatz für `sub`. Eine bereits gespeicherte exakte Kombination aus Issuer und Subject meldet weiterhin dasselbe Konto an. Eine erneute Übernahme derselben Zuordnung wird als bereits vorhanden abgewiesen, ein neues Subject braucht `--ersetzen`. Ein anderer Issuer, etwa nach einem Domainwechsel, benötigt neue ausdrückliche Zuordnungen je Konto.
 

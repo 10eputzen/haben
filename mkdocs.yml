@@ -47,6 +47,7 @@ nav:
   - Ohne eigenen Server: gehostet.md
   - Betrieb:
       - Installation: installation.md
+      - Mehrere Instanzen: installation-instanzen.md
       - Compose-Generator: compose-generator.md
       - Synology: synology.md
       - TrueNAS SCALE: truenas.md

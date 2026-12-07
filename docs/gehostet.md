@@ -32,14 +32,11 @@ zur Auftragsverarbeitung findest du auf haben.cloud, dort auch eine Demo-Instanz
   wir. Die [Anbindung](installation-anbindungen.md) für ELSTER ist eingerichtet.
 - **ELSTER:** Du bestätigst die Datenschutzhinweise der Finanzverwaltung und lädst deine Zertifikatsdatei hoch. Eine
   eigene [Hersteller-ID](einrichtung-elster.md#hersteller-id-wer-ist-hersteller) brauchst du nicht.
-- **Bank:** Den Abruf mit PIN und TAN (FinTS) bieten wir nicht an: Deine Zugangsdaten würden dabei über unseren
-  Server laufen, und dafür bräuchten wir eine Registrierung als Kontoinformationsdienst bei der BaFin
-  ([§ 34 ZAG](https://www.gesetze-im-internet.de/zag_2018/__34.html),
-  [Merkblatt ZAG der BaFin, B.VII](https://www.bafin.de/SharedDocs/Veroeffentlichungen/DE/Merkblatt/mb_111222_zag.html)).
-  Deine Umsätze holst du stattdessen über [Enable Banking](bank.md#automatischer-abruf) mit eigenem Zugang oder
-  importierst sie als Datei. Für Enable Banking lädst du den Schlüssel unter **Einstellungen › Bank** hoch und trägst
-  als Redirect URL `https://<name>.haben.cloud/api/bank/callback` ein
-  ([Anleitung](installation-anbindungen.md#kontoabruf-enable-banking)).
+- **Bank:** FinTS bieten wir nicht an, weil deine Zugangsdaten über unseren Server liefen; dafür bräuchten wir eine
+  BaFin-Registrierung ([§ 34 ZAG](https://www.gesetze-im-internet.de/zag_2018/__34.html),
+  [Merkblatt ZAG, B.VII](https://www.bafin.de/SharedDocs/Veroeffentlichungen/DE/Merkblatt/mb_111222_zag.html)).
+  Umsätze holst du über [Enable Banking](installation-anbindungen.md#kontoabruf-enable-banking) mit eigenem Zugang,
+  Redirect URL `https://<name>.haben.cloud/api/bank/callback`, oder importierst sie als Datei.
 - **KI-Auslesung:** Optional, mit Claude. Deinen Anthropic-Schlüssel trägst du in den
   [Einstellungen](einrichtung.md#ki-auslesung-von-belegen) ein.
 - **Alles andere**, von den [ersten Schritten](einrichtung.md) bis zur E-Bilanz, gilt wie beschrieben.
