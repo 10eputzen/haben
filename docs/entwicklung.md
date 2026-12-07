@@ -3,6 +3,9 @@ title: "Entwicklung: an Haben mitarbeiten"
 description: >-
   Lokale Entwicklungsumgebung mit Bun und PostgreSQL, Befehle, Tests, Migrationen und Konventionen
   für alle, die an Haben mitarbeiten wollen.
+# Für Entwickler: nicht in der Suche der Website (entwicklung.md, „Navigation und Suche“)
+search:
+  exclude: true
 ---
 
 # Entwicklung
@@ -157,7 +160,8 @@ Seiten der Doku:
 
 - **Versionen:** Eine Versionsnummer steht nur da, wenn die Version veröffentlicht ist und Betreiber sie zum Handeln brauchen, etwa „Images bis 0.17.0 haben die Nummer noch nicht“; wer sie beim Schreiben schätzt, irrt leicht. Sonst nennt die Seite, was gilt, etwa das Jahr, ab dem etwas zählt.
 - **Skills:** Die Beschreibung im Front Matter sagt nur, wann ein Agent den Skill lädt; sie steht in jeder Session im Kontext. Der Hauptteil trägt den Ablauf, den jeder Aufruf braucht; Vorlagen, lange Befehlslisten und was nur eine Rolle braucht, liegen unter `references/` im Ordner des Skills, und der Hauptteil sagt, wann sie zu lesen sind. Was ein Skript entscheiden kann, entscheidet ein Skript, nicht ein Absatz im Skill.
-- **Unterseiten statt langer Seiten:** Eine Seite bleibt unter etwa 8.000 Wörtern. Was nur ein Teil der Leser braucht (ein Anbieter, eine Rechtsform, ein Sonderfall, eine Nachschlagetabelle), steht auf einer eigenen Seite mit flachem Namen wie `bank-zahlungsdienstleister.md`, nicht in einem Unterordner: Kurzlinks wie `haben.app/bank/` legt `scripts/doku-kurzlinks` nur für Seiten direkt unter `docs/` an, und ein Ordner `bank/` nähme `bank.md` den Kurzlink. Die Anker bleiben gleich; an der alten Stelle steht ein kurzer Abschnitt mit den alten Ankern als `<a id>` und einem Verweis, damit Links aus ausgelieferten Versionen und von außen weiter treffen. Navigation in `mkdocs.yml` und `ueberblick.md` ändern sich zusammen.
+- **Unterseiten statt langer Seiten:** Eine Seite bleibt unter etwa 8.000 Wörtern. Was nur ein Teil der Leser braucht (ein Anbieter, eine Rechtsform, ein Sonderfall, eine Nachschlagetabelle), steht auf einer eigenen Seite mit flachem Namen wie `bank-zahlungsdienstleister.md`, nicht in einem Unterordner: Kurzlinks wie `haben.app/bank/` legt `scripts/doku-kurzlinks` nur für Seiten direkt unter `docs/` an, und ein Ordner `bank/` nähme `bank.md` den Kurzlink. Die Anker bleiben gleich; an der alten Stelle steht ein kurzer Abschnitt mit den alten Ankern als `<a id>` und einem Verweis, damit Links aus ausgelieferten Versionen und von außen weiter treffen.
+- **Navigation und Suche:** Eine neue Seite steht in der Navigation in `mkdocs.yml`; `ueberblick.md` nennt je Bereich nur die Einstiege. Seiten für Entwickler (Bereich „Entwicklung“) tragen `search: exclude: true`, damit die Suche Nutzer nicht dorthin führt.
 - Was der Build sonst ergänzt (Änderungsdatum, Weiterleitungen, kanonische Startseite), machen die Skripte `scripts/doku-*`; Tests mit `python -m unittest discover -s scripts/<ordner>`.
 
 ## Tests
@@ -397,20 +401,12 @@ Eine Änderung an einem dieser Pakete ist ein Pull Request an bausteine und dana
 
 ## Projektstruktur
 
+Pakete, Apps und Module im Server mit ihren Grenzen stehen unter [Architektur: Module](architektur.md#module). Daneben:
+
 | Pfad | Inhalt |
 | --- | --- |
-| `apps/web/src/routes` | Seiten (TanStack Router) und API-Routen unter `api/` |
-| `apps/web/src/server` | `modules/` mit der Serverlogik je Fachbereich (öffentlich über `index.ts`), `db/` mit Schema und Migrationsskript, `functions/` mit den Server-Funktionen, daneben gemeinsame Infrastruktur |
 | `scripts/modulgrenzen/` | Prüfung der Modulgrenzen, läuft mit `bun run lint` |
 | `scripts/jahreswerte/` | Prüfung der amtlichen Jahreswerte, Normen und ERiC-Version für den Workflow „Jahreswerte prüfen“ |
-| `apps/web/src/components`, `lib` | React-Komponenten, Auth-Client, Formatierung |
-| `apps/web/drizzle` | SQL-Migrationen |
-| `packages/core` | Beträge, Zeiträume, Steuernummer, UStVA, Buchungssätze, EÜR, Zuordnungsvorschläge |
-| `packages/elster` | ERiC-Anbindung, XML für Voranmeldung und Jahreserklärungen, Worker |
-| `packages/import` | Kontoauszugs-Parser, Exporte von Zahlungsdienstleistern, Deduplizierung, DATEV, Lexoffice- und sevDesk-Client, BuchhaltungsButler-Exporte (`buchhaltungsbutler/`), Accountable-Export (`accountable/`), WISO-Buchungs-CSV und Listen aus WISO-PDFs, Anlagenverzeichnis und Kontaktliste (`wiso/`), Finanzberichte von Google Play und App Store Connect (`stores/`), Settlement Reports über die SP-API von Amazon (`amazon-sp/`), Kontoabruf über Enable Banking und FinTS (`fints/`), CSV-Import von Kontakten, Artikeln und Anlagen (`csv-import/`), Spaltenzuordnung für Kontoauszüge unbekannter Banken (`bank-zuordnung/`) |
-| `packages/dokumente` | Habens Daten → druckfertige Dokumente: Rechnungs-PDF mit Typst und Layouts, Angebot, Auftragsbestätigung, Mahnung, Lohn- und Steuerdokumente; Übersetzung ins EN-16931-Modell |
-| `apps/elster-helfer` | Browser-Erweiterung „Haben für Mein ELSTER“ (TypeScript, Vite) |
-| `apps/firmenportal` | Firmenportal über den Instanzen (#504): Anmeldung per SSO, Links auf die Firmen der Person, ohne Datenbank (Bun, HTML auf dem Server); `deploy/firmenportal`: Compose-Vorlage |
 | `deploy` | Compose, Quadlets, Caddyfile, Startskript, Befehl `haben` im Image (`haben.sh`); `deploy/backup`: Backup-Image auf dem gemeinsamen Image aus Bausteine, mit Habens Skripten `ablegen`, `einspielen`, `pruefen` und `melden`; `deploy/instanzen`: Werkzeug für mehrere Instanzen (TypeScript, läuft mit Bun ohne `bun install`, nur `node:`-Module und Bun) |
 | `docs`, `mkdocs.yml` | Diese Dokumentation; auf `main` baut `.github/workflows/docs.yml` sie nach `DOKU_URL`, ohne die Variable nach https://haben.app/ |
 

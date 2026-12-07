@@ -24,32 +24,14 @@ Freiberuflern und kleinen GmbHs beim Buchen am meisten fehlt. Wünsche kommen al
 Kommentar, ob und wo es ins Board kommt, oder eine Rückfrage; was umgesetzt ist, steht im jeweiligen
 Kapitel der Doku und in den [Releases](https://github.com/Speicherstadt/haben/releases).
 
-## Vorschlag zur Abstimmung: Ist-Kosten je Kostenstelle
+## In Abstimmung
 
-Externe Projektwerkzeuge sollen gebuchte Kosten aus Haben lesen und mit ihrer Planung vergleichen können.
-Die Schnittstelle ist in [#1957](https://github.com/Speicherstadt/haben/issues/1957) vorgeschlagen und noch
-nicht verfügbar. Die Betragsgrundlage liefert die Kostenstellenauswertung
-([Auswertungen](auswertungen.md), [#313](https://github.com/Speicherstadt/haben/issues/313)).
-
-- Ein eigenes Leserecht für API-Tokens erlaubt die Abfrage nach Buchungszeitraum und KOST1. Die Abfrage
-  unterscheidet alle Kosten, eine konkrete Kostenstellenkennung und „Ohne Kostenstelle“. Archivierte
-  Kostenstellen bleiben anhand ihrer gebuchten Kennung abrufbar.
-- Jeder Eintrag steht für eine Aufwandszeile der Auswertung. Er enthält die stabile Buchungszeilen-ID,
-  die Buchungs-ID, den Buchungstag, die gebuchte KOST1-Kennung oder `null` und den Betrag in EUR-Cent
-  als Soll minus Haben. Die Beleg-ID ist vorhanden, soweit die Buchung einem Beleg zugeordnet werden kann.
-  Sie erteilt kein zusätzliches Leserecht auf den Beleg oder sein Original. Die Seitenfolge verwendet
-  Buchungstag und Buchungszeilen-ID. Ein neuer Abruf des Zeitraums erfasst auch später nachgebuchte Zeilen.
-- Gegenbuchungen behalten die KOST1-Kennung der ursprünglichen Buchung und erscheinen mit ihrem Buchungstag,
-  Betrag und einem Verweis auf die ursprüngliche Buchungs-ID. Wird ein stornierter Beleg neu erfasst,
-  liefert die neue Kostenzeile den Verweis auf den ersetzten Beleg direkt mit (ohne zusätzliches Leserecht
-  `belege:lesen`). Entwürfe und Zahlungen ohne zusätzlichen Aufwand liefern keine Kostenzeile.
-
-Zur Abnahme wird ein Beleg über 119,00 € mit separat gebuchter Vorsteuer auf 60,00 € und 40,00 € Aufwand
-aufgeteilt. Eine Zahlung über 59,50 € erzeugt keinen weiteren Aufwand. Der Belegstorno liefert
-−60,00 € und −40,00 € an seinem Buchungstag. Bei erneuter Buchung auf eine andere Kostenstelle erscheinen
-die Kosten dort, mit dem Bezug zum ersetzten Beleg. API und Kostenstellenauswertung müssen je Kostenstelle
-und Zeitraum dieselbe Summe liefern, auch für Buchungen ohne Zuordnung. Leserecht, Filter und Seitenfolge
-werden im OpenAPI-Vertrag dokumentiert und geprüft.
+- **Ist-Kosten je Kostenstelle über die REST-API**, damit Projektwerkzeuge gebuchte Kosten mit ihrer Planung
+  vergleichen können: Vorschlag und Abnahmefall in [#1957](https://github.com/Speicherstadt/haben/issues/1957),
+  noch nicht verfügbar. Heute zeigt die [Kostenstellenauswertung](buchhaltung.md#kostenstellen) die Beträge.
+- **Lohn für Angestellte:** voll abrechnen oder beim Gesellschafter-Geschäftsführer und Minijobs bleiben
+  ([#1205](https://github.com/Speicherstadt/haben/issues/1205)); die übrigen offenen Punkte stehen im
+  [Plan zum Lohn](lohn-plan.md#offen).
 
 ## Bewusst nicht
 

@@ -2,13 +2,16 @@
 title: "Anmeldung in Haben: Rollen, Passkeys und SSO-Modus"
 description: >-
   Wie sich Inhaber und Steuerberatung bei Haben anmelden, mit Passwort, Passkey oder im SSO-Modus über OpenID Connect, und wie der Server Rollen prüft.
+# Für Entwickler: nicht in der Suche der Website (entwicklung.md, „Navigation und Suche“)
+search:
+  exclude: true
 ---
 
 # Anmeldung und SSO-Modus
 
 ## Anmeldung
 
-Im Standardmodus hat Haben genau einen **Inhaber** und auf Wunsch Zugänge mit der Rolle **Steuerberatung**, die nur lesen ([Zugang für die Steuerberatung](steuerberatung.md)). Früher hatte Haben genau einen Nutzer; diese Entscheidung ist mit dem Zugang für die Steuerberatung aufgegeben, im SSO-Modus sind mehrere Inhaber möglich.
+Im Standardmodus hat Haben genau einen **Inhaber** und auf Wunsch Zugänge mit der Rolle **Steuerberatung**, die nur lesen ([Zugang für die Steuerberatung](steuerberatung.md)). Im SSO-Modus sind mehrere Inhaber möglich.
 
 Haben hat zwei strikt getrennte Betriebsarten, umgeschaltet nur über `OIDC_ONLY`: den Standardmodus mit lokaler Anmeldung (dieser Abschnitt) und den SSO-Modus mit Rollen aus OIDC-Gruppen ([SSO-Modus](#sso-modus)). Im Standardmodus legt die Ersteinrichtung (`/setup`) den Inhaber mit E-Mail und Passwort an (mindestens 12 Zeichen). Dafür braucht es den Einrichtungscode, den der Server beim Start ins Log schreibt (`server/setup-code.ts`, oder fest aus `HABEN_SETUP_CODE`); ein Hook vor `/sign-up/email` prüft ihn. So kann niemand, der eine neue Instanz zuerst erreicht, das Konto an sich reißen. Jedes weitere Konto entsteht nur mit einer Einladung (`server/anmeldung.ts`):
 

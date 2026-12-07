@@ -43,32 +43,16 @@ not_in_nav: |
 nav:
   - Start: index.md
   - Übersicht: ueberblick.md
-  - Suchen: suche.md
   - Ohne eigenen Server: gehostet.md
-  - Betrieb:
-      - Installation: installation.md
-      - Mehrere Instanzen: installation-instanzen.md
-      - Compose-Generator: compose-generator.md
-      - Synology: synology.md
-      - TrueNAS SCALE: truenas.md
-      - Unraid: unraid.md
-      - Coolify: coolify.md
-      - Plesk: plesk.md
-      - Kubernetes: kubernetes.md
-      - Konfiguration: installation-konfiguration.md
-      - Anbindungen: installation-anbindungen.md
-      - Single Sign-on: installation-sso.md
-      - Backup und Updates: installation-backup.md
-      - Überwachung: installation-ueberwachung.md
-      - Häufige Probleme: installation-probleme.md
-  - Einrichten:
-      - Erste Schritte: einrichtung.md
+  - Erste Schritte:
+      - Einrichten: einrichtung.md
       - Beleggestaltung: beleggestaltung.md
       - ELSTER einrichten: einrichtung-elster.md
       - E-Mail-Versand: einrichtung-email.md
-      - Von der Testinstanz in den Echtbetrieb: einrichtung-echtbetrieb.md
       - Zugang für die Steuerberatung: steuerberatung.md
+      - Suchen: suche.md
       - Barrierefreiheit und Tastatur: barrierefreiheit.md
+      - Von der Testinstanz in den Echtbetrieb: einrichtung-echtbetrieb.md
   - Verkauf:
       - Rechnungen und E-Rechnung: rechnungen.md
       - Umsatzsteuer und Buchung: rechnungen-umsatzsteuer.md
@@ -79,37 +63,44 @@ nav:
       - Kontakte: kontakte.md
       - Zeiteinträge: leistungen.md
       - Eigene Belegvorlagen: belegvorlagen.md
-  - Ausgaben und Bank:
+  - Ausgaben:
       - Belege: belege.md
       - Belege aus dem Ausland: belege-ausland.md
       - Belege bezahlen: belege-bezahlen.md
       - Pauschalen: pauschalen.md
       - Kassenbuch: kasse.md
       - Anlagen und AfA: anlagen.md
+  - Bank:
       - Bankimport und Abgleich: bank.md
       - Andere Banken: bank-spaltenzuordnung.md
       - Zahlungsdienstleister: bank-zahlungsdienstleister.md
       - eBay-Kontolöschungen: bank-ebay-kontoloeschungen.md
       - Steuerzahlungen und Darlehen: bank-steuern-darlehen.md
       - Umsätze von Hand: bank-von-hand.md
-  - Steuern und Auswertungen:
+  - Steuern:
       - Umsatzsteuer-Voranmeldung: umsatzsteuer.md
       - Umsatzsteuerliche Sondergebiete: umsatzsteuer-sondergebiete.md
       - Jahreserklärungen: jahreserklaerung.md
-      - "GbR: Feststellung und Kapitalkonten": gbr-kapitalkonten.md
+      - ELSTER:
+          - Abgabe an ELSTER: elster-abgabe.md
+          - Mein ELSTER mit Erweiterung: elster-mit-erweiterung.md
+          - Mein ELSTER mit KI-Assistent: elster-mit-assistent.md
+      - Fristen: fristen.md
+      - Finanzamt: finanzamt.md
+  - Auswertungen:
       - Auswertungen: auswertungen.md
       - DATEV-Export und Jahresarchiv: exporte.md
       - BWA: bwa.md
       - Liquiditätsvorschau: liquiditaet.md
-      - Fristen: fristen.md
-      - Finanzamt: finanzamt.md
-      - Lohn: lohn.md
-      - Abgabe an ELSTER: elster-abgabe.md
-      - Mein ELSTER mit Erweiterung: elster-mit-erweiterung.md
-      - Mein ELSTER mit KI-Assistent: elster-mit-assistent.md
-  - GmbH und UG:
+  - Lohn: lohn.md
+  - Rechtsformen:
+      - "GbR: Feststellung und Kapitalkonten": gbr-kapitalkonten.md
       - GmbH und UG: gmbh.md
       - Abschluss für GmbH und UG: gmbh-abschluss.md
+  - Buchhaltung und GoBD:
+      - Buchhaltung in Haben: buchhaltung.md
+      - Buchungssätze: buchhaltung-buchungssaetze.md
+      - Verfahrensdokumentation: verfahrensdokumentation.md
   - Umzug und Import:
       - Umzug nach Haben: umzug.md
       - Umzug aus Lexoffice: lexoffice.md
@@ -120,25 +111,40 @@ nav:
       - Umzug aus Accountable: accountable.md
       - Umzug aus WISO EÜR & Kasse: wiso.md
       - CSV-Import: csv-import.md
-      - Belegimport: belegimport.md
+      - JSON-Eingang für Umzüge: belegimport.md
   - Schnittstellen:
       - KI-Assistenten (MCP): ki-assistenten.md
       - REST-API: api.md
       - Dokumentenarchiv: dokumentenarchiv.md
       - Eigene Seiten: eigene-seiten.md
-  - Hintergrund:
-      - Buchhaltung in Haben: buchhaltung.md
-      - Verfahrensdokumentation: verfahrensdokumentation.md
-      - Buchungssätze: buchhaltung-buchungssaetze.md
+  - Betrieb:
+      - Installation: installation.md
+      - Mehrere Instanzen: installation-instanzen.md
+      - Compose-Generator: compose-generator.md
+      - Plattformen:
+          - Synology: synology.md
+          - TrueNAS SCALE: truenas.md
+          - Unraid: unraid.md
+          - Coolify: coolify.md
+          - Plesk: plesk.md
+          - Kubernetes: kubernetes.md
+      - Konfiguration: installation-konfiguration.md
+      - Anbindungen: installation-anbindungen.md
+      - Single Sign-on: installation-sso.md
+      - Backup und Updates: installation-backup.md
+      - Überwachung: installation-ueberwachung.md
+      - Häufige Probleme: installation-probleme.md
+  - Projekt:
+      - Roadmap: roadmap.md
+      - Mitwirken: mitwirken.md
+      - Agentic Engineering: agentic-engineering.md
+      - Releases: releases.md
+      - Lohn (Plan): lohn-plan.md
+  - Entwicklung:
+      - Entwicklung: entwicklung.md
       - Architektur: architektur.md
       - Datenmodell: architektur-datenmodell.md
       - Anmeldung und SSO-Modus: architektur-anmeldung.md
-      - Agentic Engineering: agentic-engineering.md
-      - Entwicklung: entwicklung.md
-      - Releases: releases.md
-      - Mitwirken: mitwirken.md
-      - Roadmap: roadmap.md
-      - Lohn (Plan): lohn-plan.md
 
 theme:
   name: material

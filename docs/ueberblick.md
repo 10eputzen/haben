@@ -1,145 +1,25 @@
 ---
 title: "Alle Funktionen der Open-Source-Buchhaltung im Überblick"
 description: >-
-  Was Haben kann, Seite für Seite: Rechnungen, Belege, Bank, Umsatzsteuer, EÜR, Bilanz, Lohn und
-  ELSTER – Betrieb, Einrichtung und Technik im Detail.
+  Die Bereiche der Doku von Haben: Einrichten, Verkauf, Ausgaben, Bank, Steuern, Auswertungen, Lohn,
+  Rechtsformen, Buchhaltung und GoBD, Umzug, Schnittstellen, Betrieb, Projekt und Entwicklung.
 ---
 
 # Dokumentation
 
-Den Rundgang in Bildern gibt die [Startseite](index.md), den schnellen
-Überblick die [README auf GitHub](https://github.com/Speicherstadt/haben#readme).
+Den Rundgang in Bildern gibt die [Startseite](index.md), den schnellen Überblick die [README auf GitHub](https://github.com/Speicherstadt/haben#readme). Alle Seiten stehen in der Navigation; hier der Einstieg je Bereich:
 
-## Betrieb
-
-| | |
-|---|---|
-| [Installation](installation.md) | Docker Compose mit [Compose-Generator](compose-generator.md) für `.env` und Override, Podman Quadlets, Caddy, Secrets, eigener Reverse Proxy; Vorlagen für [Synology](synology.md), [TrueNAS SCALE](truenas.md), [Unraid](unraid.md) und [Coolify](coolify.md), Anleitung für [Plesk](plesk.md), Helm-Chart für [Kubernetes](kubernetes.md); dazu [Konfiguration](installation-konfiguration.md) (Datenbankrollen, Umgebungsvariablen), [Backup und Updates](installation-backup.md), [Anbindungen](installation-anbindungen.md) (ERiC, KI, Kontoabruf), [Single Sign-on](installation-sso.md), [Überwachung](installation-ueberwachung.md) (Prometheus) und [Häufige Probleme](installation-probleme.md) |
-
-## Einrichten
-
-| | |
-|---|---|
-| [Erste Schritte](einrichtung.md) | Konto und Passkey, Fragen zur Einrichtung, Bereiche ausblenden, als App installieren, Firmendaten, Ist oder Soll, SKR03 oder SKR04, Nummernkreis, KI-Auslesung, Bankkonten |
-| [Beleggestaltung](beleggestaltung.md) | Logo, Akzentfarbe, Schrift, Briefpapier, Fußzeile und die eingebauten Layouts mit ihren Optionen |
-| [ELSTER einrichten](einrichtung-elster.md) | Zertifikatsdatei, eigene Hersteller-ID, ERiC-Version, Unterschied zu Lexoffice |
-| [E-Mail-Versand](einrichtung-email.md) | Versand über SMTP oder Microsoft 365 (Graph) |
-| [Von der Testinstanz in den Echtbetrieb](einrichtung-echtbetrieb.md) | Einstellungen und Stammdaten als Datei in eine neue Instanz übernehmen |
-| [Zugang für die Steuerberatung](steuerberatung.md) | Eigener Zugang per Einladungslink, nur lesen: Auswertungen, Journal, Konten, Belege, Rechnungen, DATEV und Jahresarchiv |
-| [Barrierefreiheit und Tastatur](barrierefreiheit.md) | Bedienung ohne Maus, Tastenkürzel, Kontraste in allen Themes, Prüfung mit axe-core nach WCAG 2.2 AA |
-
-## Verkauf
-
-| | |
-|---|---|
-| [Rechnungen und E-Rechnung](rechnungen.md) | Editor, Festschreiben, ZUGFeRD und XRechnung, Pflichtangaben, Abschläge, wiederkehrende Rechnungen, Versand, Rechnungen aus einem Fremdsystem |
-| [Umsatzsteuer und Buchung](rechnungen-umsatzsteuer.md) | Reverse Charge, Bauleistung, innergemeinschaftliche Lieferung, Ausfuhr, steuerfrei, Kleinunternehmer, § 35a EStG, Buchungen |
-| [Stornieren und korrigieren](rechnungen-korrigieren.md) | Storno, Rechnungskorrektur, Ersatzrechnung, Rest ausbuchen, Verrechnen |
-| [Artikel und Textbausteine](rechnungen-texte.md) | Artikelkatalog, eigene Einheiten, Textbausteine, Platzhalter, Formatierung |
-| [Zahlung und Mahnung](rechnungen-zahlung.md) | Fälligkeit, Skonto, GiroCode, SEPA-Lastschrift mit Sammeldatei, Mahnwesen |
-| [Angebote](angebote.md) | Eigener Nummernkreis, PDF, optionale und alternative Positionen, Zahlungsplan mit Abschlägen, Versand per E-Mail, Antwort des Kunden, Rechnung aus dem Angebot, Auftragsbestätigung und Lieferschein |
-| [Kontakte](kontakte.md) | Ein Verzeichnis für Kunden und Lieferanten, Ansprechpartner, USt-IdNr. beim BZSt bestätigen, Rechnungen und Belege am Kontakt, SEPA-Lastschriftmandate |
-| [Zeiteinträge](leistungen.md) | Zeiteinträge je Kunde mit Stundensatz, von Hand oder aus einem Zeiterfassungsprogramm wie Kimai über die REST-API, als Grundlage für die Rechnung |
-| [Eigene Belegvorlagen](belegvorlagen.md) | Eigene Layouts in Typst für Rechnung, Angebot, Auftragsbestätigung, Lieferschein und Mahnung: Felder, Schriften, Prüfung beim Hochladen, Anleitung für KI-Agenten |
-
-## Ausgaben und Bank
-
-| | |
-|---|---|
-| [Belege](belege.md) | Hochladen, Teilen am Handy, E-Rechnungen lesen, KI-Auslesung, Dauerbelege, Duplizieren, Kategorien, Aufteilung auf mehrere Kategorien, Buchen |
-| [Belege aus dem Ausland](belege-ausland.md) | Reverse Charge nach § 13b, innergemeinschaftlicher Erwerb, Einfuhrumsatzsteuer, Fremdwährung |
-| [Belege bezahlen](belege-bezahlen.md) | Bezahlung über Geschäftskonto, privat oder Kasse, Überweisen per SEPA-Datei mit Skonto, Verrechnen ohne Zahlung |
-| [Pauschalen](pauschalen.md) | Homeoffice-Tagespauschale, Fahrten mit dem Privatfahrzeug, Verpflegungsmehraufwand, Wege zur Betriebsstätte (Entfernungspauschale); Buchung und Storno |
-| [Kassenbuch](kasse.md) | Barkasse: Einlage, Entnahme, Geldtransit, bar bezahlte Belege und Rechnungen; nie negativer Bestand, Storno |
-| [Anlagen und AfA](anlagen.md) | Anlagenverzeichnis, lineare und degressive AfA, Anschaffung per Beleg, Übernahme aus Lexoffice und sevDesk, AfA buchen, Abgang |
-| [Bankimport und Abgleich](bank.md) | Automatischer Abruf per PSD2 (Enable Banking), [FinTS](installation-anbindungen.md#kontoabruf-über-fints) oder [Vivid](installation-anbindungen.md#kontoabruf-über-vivid), DKB, Commerzbank, BW-Bank, Deutsche Bank, Norisbank, Postbank, ING, C24, Consorsbank, N26, Swan, CAMT.053, Dubletten, Saldenprüfung, Vorschläge, Teilzahlungen, Buchungen ohne Beleg |
-| [Andere Banken](bank-spaltenzuordnung.md) | CSV einer Bank ohne eigenes Format: Spalten einmal zuordnen, gespeichert je Konto |
-| [Zahlungsdienstleister](bank-zahlungsdienstleister.md) | PayPal, Stripe, Shopify Payments, eBay, Etsy, Amazon, SumUp, Google Play und App Store mit Gebühren und Auszahlungen |
-| [Steuerzahlungen und Darlehen](bank-steuern-darlehen.md) | Zahlungen an Finanzamt und Gemeinde, Erstattungen, Darlehen mit Tilgung und Zinsen |
-| [Umsätze von Hand](bank-von-hand.md) | Umsätze vom Kontoauszug selbst eintragen, wenn es weder Abruf noch Datei gibt: Fundstelle, Storno, Quellenwechsel |
-
-## Steuern und Auswertungen
-
-| | |
-|---|---|
-| [Umsatzsteuer-Voranmeldung](umsatzsteuer.md) | Kennzahlen aus den Buchungen, Vorprüfung, Prüfen, Test- und Echtübermittlung, XML-Import in Mein ELSTER, Berichtigung, Zahlung an das Finanzamt, Dauerfristverlängerung, Zusammenfassende Meldung |
-| [Umsatzsteuerliche Sondergebiete](umsatzsteuer-sondergebiete.md) | Anschriftenhinweise, tatsächlicher Leistungsort und Grenzen der PLZ-Erkennung |
-| [Jahreserklärungen](jahreserklaerung.md) | Umsatzsteuererklärung, Anlage EÜR mit AVEÜR und Einkommensteuererklärung, für GmbH und UG Körperschaft- und Gewerbesteuererklärung, Prüfen, Test- und Echtübermittlung, Belege von ELSTER |
-| [GbR: Feststellung und Kapitalkonten](gbr-kapitalkonten.md) | Feststellung mit Verteilungsschlüssel, Zinsen auf ein Konto der GbR, Einlagen und Entnahmen je Gesellschafter, nachträglich zuordnen, Kapitalkonto mit Anfangsstand, Gewinnanteil und Endstand |
-| [Auswertungen](auswertungen.md) | EÜR, Gesamtumsatz nach § 19 UStG, offene Posten, Monatsverlauf, EÜR als CSV |
-| [DATEV-Export und Jahresarchiv](exporte.md) | DATEV-Buchungsstapel mit Personenkonten, Archiv-ZIP mit Prüfsummen und index.xml, Aufbewahrung |
-| [BWA](bwa.md) | Einnahmen-Ausgaben-BWA und Kurzfristige Erfolgsrechnung für GmbH und UG, Kennzahlen, Vorjahres- und Periodenvergleich, Drilldown mit „Warum?“, Export als CSV und PDF mit Kontennachweis |
-| [Liquiditätsvorschau](liquiditaet.md) | Kontostand der nächsten Wochen und Monate aus offenen Posten, Dauerbelegen, wiederkehrenden Rechnungen, Steuern, Darlehensraten und Löhnen, Tiefpunkt |
-| [Fristen](fristen.md) | Voranmeldungen, Abgabefristen, Vorauszahlungen, Einspruchsfristen; Kalender-Abo und Erinnerungen per E-Mail |
-| [Finanzamt](finanzamt.md) | Bescheide aus dem ELSTER-Postfach, Einspruchsfrist, Nachrichten über ELSTER, Herabsetzung der Vorauszahlungen, Bankverbindung |
-| [Lohn](lohn.md) | Mitarbeiter, Abrechnung je Monat (Geschäftsführer, Minijob, Angestellte als Entwurf), festschreiben und stornieren, Entgeltabrechnung als PDF, Lohnkonto, Lohnsteuer-Anmeldung, Ausfüllliste für das SV-Meldeportal, Lohnsteuerbescheinigung |
-| [Abgabe an ELSTER](elster-abgabe.md) | Alle Wege im Überblick: direkt per ERiC mit Hersteller-ID oder über Mein ELSTER mit XML-Import, Erweiterung, KI-Assistent oder von Hand |
-| [Mein ELSTER mit Erweiterung](elster-mit-erweiterung.md) | Ohne Hersteller-ID: die Browser-Erweiterung trägt Voranmeldung, USt-Erklärung, EÜR und Einkommensteuer in Mein ELSTER ein, du sendest ab |
-| [Mein ELSTER mit KI-Assistent](elster-mit-assistent.md) | Ohne Hersteller-ID in Mein ELSTER abgeben: der Assistent trägt die Kennzahlen ein, du sendest ab |
-
-## GmbH und UG
-
-| | |
-|---|---|
-| [GmbH und UG](gmbh.md) | Ablauf eines Jahres mit doppelter Buchführung: Einrichten, Bilanz und GuV, Jahresabschluss, E-Bilanz, Körperschaft- und Gewerbesteuer, Gewinnausschüttung, Hinterlegung |
-| [Abschluss für GmbH und UG](gmbh-abschluss.md) | Eröffnung, Jahresabschluss mit Vermerken, Hinterlegung beim Unternehmensregister, Körperschaft- und Gewerbesteuer, Gewinnausschüttung, E-Bilanz |
-
-## Umzug und Import
-
-| | |
-|---|---|
-| [Umzug nach Haben](umzug.md) | Ablauf für jedes Programm: Stichtag und offene Posten, Exporte und DATEV-Stapel, Abgleich je Jahr, Dateistand, Skripte im Browser, Eröffnung aus dem DATEV-Stapel, Checkliste vor der Kündigung |
-| [Umzug aus Lexoffice](lexoffice.md) | Public API, Sicherung über die Web-Oberfläche oder nur Exporte, Buchungen ohne Beleg, Steuerarten im Abgleich |
-| [Umzug aus sevDesk](sevdesk.md) | REST-API oder Export, Belegarten und Gutschriften, Steuerarten, Zahlungen, Anfangsbestand der Bankkonten, Vorlagen, Aufträge, Anlagen |
-| [Umzug aus FastBill](fastbill.md) | API-Abruf aus FastBill mit Stundengrenze je Tarif, Stornos und Einzelzahlungen, ins selbe Archiv |
-| [Umzug aus MOCO](moco.md) | API-Abruf von Rechnungen mit Stornos und Zahlungen, Angeboten und Kontakten aus MOCO, ins selbe Archiv; offene Zeiten als Zeiteinträge |
-| [Umzug aus BuchhaltungsButler](buchhaltungsbutler.md) | BB Standardexport, DATEV-Stapel und Original-PDFs mit Testlauf archivieren |
-| [Umzug aus Accountable](accountable.md) | Exportdatei hochladen, DATEV-Buchungsstapel und Belege verknüpfen, ohne API-Zugang |
-| [Umzug aus WISO EÜR & Kasse](wiso.md) | Wechsel zum 1. Januar vorbereiten, Originalexporte sichern, Buchungs-CSV (WISO EÜR & Kasse und WISO Steuer, Modul EÜR) ins Archiv übernehmen, Kontakte, Artikel und Anlagen per CSV importieren, Grenzen bei offenen Posten |
-| [CSV-Import](csv-import.md) | Kontakte, Artikel und Anlagen aus CSV: Trennzeichen und Kodierung erkennen, Spalten zuordnen, Vorschau mit Fehlern je Zeile, Dubletten überspringen |
-| [Belegimport](belegimport.md) | Geprüfte Bestände als JSON-Paket per Betreiber-CLI übernehmen, mit Herkunft und Prüflauf |
-
-## Schnittstellen
-
-| | |
-|---|---|
-| [KI-Assistenten (MCP)](ki-assistenten.md) | Haben im Gespräch mit Claude Code, Claude Desktop oder einem lokalen Modell abfragen; nur lesen, API-Tokens, Datenschutz |
-| [REST-API](api.md) | Kontakte, Katalogartikel, Rechnungs- und Angebotsentwürfe aus eigenen Werkzeugen. Eine externe Referenz aus Plattform und Bestellnummer verhindert doppelte Rechnungsentwürfe. Belege aus Dokumentenarchiven und Skripten. OpenAPI, Rechte je Token und Beispiele mit curl |
-| [Dokumentenarchiv](dokumentenarchiv.md) | Festgeschriebene Rechnungen als Kopie an ein Archiv wie Paperless-ngx oder Belegt, Status an der Rechnung; Belege aus dem Archiv über die REST-API |
-| [Eigene Seiten](eigene-seiten.md) | Eigene Werkzeuge wie eine Bestellübersicht aus n8n als Menüeintrag, im Rahmen angezeigt |
-
-## Hintergrund
-
-| | |
-|---|---|
-| [Buchhaltung in Haben](buchhaltung.md) | Grundsätze, GoBD und Festschreibung, Ist und Soll, Kontenrahmen, Steuerschlüssel |
-| [Verfahrensdokumentation](verfahrensdokumentation.md) | Aus der Instanz erzeugt nach GoBD Rz. 153, Angaben zum Betrieb, Druck, PDF, Markdown und Jahresarchiv |
-| [Buchungssätze](buchhaltung-buchungssaetze.md) | Was bei jedem Vorgang gebucht wird: Rechnung, Storno, Zahlung, Beleg, Bankumsatz ohne Beleg, Übernahme aus Lexoffice, Anlagen, Pauschalen, Lohn |
-| [Architektur](architektur.md) | Module, Ablauf von Anfragen, Dateiablage, ERiC-Worker, E-Rechnung, Sicherheit |
-| [Datenmodell](architektur-datenmodell.md) | Alle Tabellen nach Bereichen, mit Zweck und Schutz durch Trigger |
-| [Anmeldung und SSO-Modus](architektur-anmeldung.md) | Rollen Inhaber und Steuerberatung, Passwort, Passkeys, SSO über OpenID Connect |
-| [Agentic Engineering](agentic-engineering.md) | Wie Haben mit KI-Agenten entsteht: Board und Issues, Skills, TDD-Review mit rotem Test, Doku-Prüfung, Merge durch einen Menschen, an einem echten Pull Request |
-| [Entwicklung](entwicklung.md) | Lokale Umgebung, Befehle, Tests, Migrationen, Konventionen, neue Bankformate |
-| [Mitwirken](mitwirken.md) | Aufgabe übernehmen, Branches und Commits, KI-Werkzeuge, automatische Prüfungen, Issues, Beiträge annehmen, Review |
-| [Roadmap](roadmap.md) | Wo die Planung steht, was bewusst nicht kommt, was blockiert ist, Quellen für Feldkennungen |
-| [Lohn (Plan)](lohn-plan.md) | Recherche und Umsetzungsplan für den Lohn: Pull Requests, Pflichten einer Lohnsoftware, offene Fragen, Quellen |
-
-## Screenshots
-
-<img src="screenshot-rechnung.png#only-light" alt="Rechnungseditor mit Live-Vorschau" width="900">
-<img src="screenshot-rechnung-dunkel.png#only-dark" alt="Rechnungseditor mit Live-Vorschau" width="900">
-
-<img src="screenshot-bank.png#only-light" alt="Bankabgleich mit Vorschlag und Begründung" width="900">
-<img src="screenshot-bank-dunkel.png#only-dark" alt="Bankabgleich mit Vorschlag und Begründung" width="900">
-
-<img src="screenshot-umsatzsteuer.png#only-light" alt="Umsatzsteuer-Voranmeldung mit Kennzahlen und ELSTER-Übermittlung" width="900">
-<img src="screenshot-umsatzsteuer-dunkel.png#only-dark" alt="Umsatzsteuer-Voranmeldung mit Kennzahlen und ELSTER-Übermittlung" width="900">
-
-<img src="screenshot-auswertungen.png#only-light" alt="Auswertungen mit EÜR und Monatsdiagramm" width="900">
-<img src="screenshot-auswertungen-dunkel.png#only-dark" alt="Auswertungen mit EÜR und Monatsdiagramm" width="900">
-
-<img src="screenshot-archiv.png#only-light" alt="Archiv mit Umzug aus Lexoffice und Abgleich je Jahr" width="900">
-<img src="screenshot-archiv-dunkel.png#only-dark" alt="Archiv mit Umzug aus Lexoffice und Abgleich je Jahr" width="900">
-
-<img src="screenshot-mobil.png#only-light" alt="Übersicht auf dem Smartphone" width="320">
-<img src="screenshot-mobil-dunkel.png#only-dark" alt="Übersicht auf dem Smartphone" width="320">
+- **Erste Schritte:** [Einrichten](einrichtung.md), [ELSTER einrichten](einrichtung-elster.md), [Zugang für die Steuerberatung](steuerberatung.md), [Suchen](suche.md)
+- **Verkauf:** [Rechnungen und E-Rechnung](rechnungen.md), [Angebote](angebote.md), [Kontakte](kontakte.md), [Zeiteinträge](leistungen.md)
+- **Ausgaben:** [Belege](belege.md), [Pauschalen](pauschalen.md), [Kassenbuch](kasse.md), [Anlagen und AfA](anlagen.md)
+- **Bank:** [Bankimport und Abgleich](bank.md), [Zahlungsdienstleister](bank-zahlungsdienstleister.md)
+- **Steuern:** [Umsatzsteuer-Voranmeldung](umsatzsteuer.md), [Jahreserklärungen](jahreserklaerung.md), [Abgabe an ELSTER](elster-abgabe.md), [Fristen](fristen.md), [Finanzamt](finanzamt.md)
+- **Auswertungen:** [Auswertungen](auswertungen.md), [DATEV-Export und Jahresarchiv](exporte.md), [BWA](bwa.md), [Liquiditätsvorschau](liquiditaet.md)
+- **Lohn:** [Lohn](lohn.md)
+- **Rechtsformen:** [GbR: Feststellung und Kapitalkonten](gbr-kapitalkonten.md), [GmbH und UG](gmbh.md)
+- **Buchhaltung und GoBD:** [Buchhaltung in Haben](buchhaltung.md), [Buchungssätze](buchhaltung-buchungssaetze.md), [Verfahrensdokumentation](verfahrensdokumentation.md)
+- **Umzug und Import:** [Umzug nach Haben](umzug.md), [Lexoffice](lexoffice.md), [sevDesk](sevdesk.md), [CSV-Import](csv-import.md), [JSON-Eingang für Umzüge](belegimport.md) und weitere Programme
+- **Schnittstellen:** [KI-Assistenten (MCP)](ki-assistenten.md), [REST-API](api.md), [Dokumentenarchiv](dokumentenarchiv.md), [Eigene Seiten](eigene-seiten.md)
+- **Betrieb:** [Installation](installation.md), [Mehrere Instanzen](installation-instanzen.md), [Konfiguration](installation-konfiguration.md), [Backup und Updates](installation-backup.md), [Häufige Probleme](installation-probleme.md)
+- **Projekt:** [Roadmap](roadmap.md), [Mitwirken](mitwirken.md), [Releases](releases.md)
+- **Entwicklung:** [Entwicklung](entwicklung.md), [Architektur](architektur.md)
