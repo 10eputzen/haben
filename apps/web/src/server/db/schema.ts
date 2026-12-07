@@ -1644,6 +1644,11 @@ export const invoices = pgTable(
     buyerOrderReference: text("buyer_order_reference").notNull().default(""),
     sellerOrderReference: text("seller_order_reference").notNull().default(""),
     despatchAdviceReference: text("despatch_advice_reference").notNull().default(""),
+    /**
+     * Verwendungszweck (BT-83) einer Rechnung aus einem Fremdsystem (#2554), leer = keiner. Der Bankabgleich nutzt ihn wie
+     * eine zweite Rechnungsnummer. Eigene Rechnungen lassen ihn leer; ihre E-Rechnung nennt dort die Rechnungsnummer.
+     */
+    paymentReference: text("payment_reference").notNull().default(""),
     /** Sprache des PDFs */
     language: text("language", { enum: ["de", "en"] })
       .notNull()

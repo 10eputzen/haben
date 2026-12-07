@@ -48,6 +48,7 @@ function summaryOut(row: ListRow, baseUrl: string): Summary {
     open: row.open,
     externalSource: row.externalSource,
     externalId: row.externalId,
+    paymentReference: row.paymentReference,
     recurringId: row.recurringId,
     recurringDate: row.recurringDate,
     url: `${baseUrl}/rechnungen/${row.id}`,

@@ -88,10 +88,12 @@ describe.skipIf(!testDatabaseUrl)("Fremde Ausgangsrechnung übernehmen (Postgres
       it(`${kontenrahmen}, ${versteuerung}: Nummer und PDF bleiben, gebucht wie beim Festschreiben, Zahlung wie sonst`, async () => {
         await company(kontenrahmen, versteuerung);
         const contactId = await customer();
-        const { id } = await foreign.adoptForeignInvoice(actor, input(contactId), pdf, kleinunternehmerStand);
+        // Mit Bestellnummer, Auftragsnummer und Verwendungszweck (#2554): Sie ändern an der Buchung nichts
+        const referenzen = { buyerOrderReference: "PO-77812", sellerOrderReference: "AU-0042", paymentReference: "Kd 4711 RE-2026-0042" };
+        const { id } = await foreign.adoptForeignInvoice(actor, input(contactId, referenzen), pdf, kleinunternehmerStand);
 
-        const [row] =
-          await sql`select status, number, number_year, number_counter, gross, external_source, external_id, pdf_sha256, locked_at from invoices where id = ${id}`;
+        const [row] = await sql`select status, number, number_year, number_counter, gross, external_source, external_id, pdf_sha256, locked_at,
+                           buyer_order_reference, seller_order_reference, payment_reference from invoices where id = ${id}`;
         expect(row).toMatchObject({
           status: "final",
           number: "RE-2026-0042",
@@ -100,6 +102,9 @@ describe.skipIf(!testDatabaseUrl)("Fremde Ausgangsrechnung übernehmen (Postgres
           gross: 476_000,
           external_source: "fremdsystem",
           external_id: "RE-2026-0042",
+          buyer_order_reference: "PO-77812",
+          seller_order_reference: "AU-0042",
+          payment_reference: "Kd 4711 RE-2026-0042",
         });
         expect(row!.locked_at).not.toBeNull();
         expect(row!.pdf_sha256).toBe((await import("node:crypto")).createHash("sha256").update(pdf).digest("hex"));

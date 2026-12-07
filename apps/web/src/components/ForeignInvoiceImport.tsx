@@ -9,6 +9,7 @@ import type { SavedContact } from "./ContactForm.tsx";
 import { Field } from "./Field.tsx";
 import { FilePicker } from "./FilePicker.tsx";
 import { ForeignCancellationForm } from "./ForeignCancellationForm.tsx";
+import { ForeignInvoiceReferences, type ForeignReferences } from "./ForeignInvoiceReferences.tsx";
 import { FOREIGN, nurNetto, startZeilen, TaxSection, type TaxRow } from "./ForeignInvoiceTax.tsx";
 import { NewContactDialog } from "./NewContactDialog.tsx";
 import { UmsatzgrenzeDialog } from "./UmsatzgrenzeDialog.tsx";
@@ -169,6 +170,11 @@ function ForeignInvoiceForm({
   /** Nur der Leistungsort einer Auslandsleistung; null = ungeklärt, nie aus der Kundenanschrift vorbelegt */
   const [foreignPlace, setForeignPlace] = useState<OutgoingTaxDetails["foreignPlace"]>(null);
   const [rows, setRows] = useState<TaxRow[]>(() => startZeilen(p.taxes, initialTreatment));
+  const [referenzen, setReferenzen] = useState<ForeignReferences>({
+    buyerOrderReference: p.buyerOrderReference,
+    sellerOrderReference: p.sellerOrderReference,
+    paymentReference: p.paymentReference,
+  });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -192,26 +198,14 @@ function ForeignInvoiceForm({
       serviceFrom: basics.serviceFrom || null,
       serviceTo: basics.serviceTo || null,
       taxes,
+      ...referenzen,
     });
   }
 
   return (
     <>
       <form onSubmit={(e) => void submit(e)} aria-label="Angaben zur Rechnung" style={{ display: "flex", flexDirection: "column" }}>
-        {(p.warnings.length > 0 || error) && (
-          <div className="form-section">
-            {p.warnings.map((w) => (
-              <div key={w} className="banner banner-warn" role="status">
-                {w}
-              </div>
-            ))}
-            {error && (
-              <div className="banner banner-danger" role="alert">
-                {error}
-              </div>
-            )}
-          </div>
-        )}
+        <FormMessages warnings={p.warnings} error={error} />
         <BasicsSection value={basics} onChange={setBasics} />
         <CustomerSection
           proposal={p}
@@ -238,6 +232,7 @@ function ForeignInvoiceForm({
           rows={rows}
           onRows={setRows}
         />
+        <ForeignInvoiceReferences value={referenzen} onChange={setReferenzen} />
         <div className="actions form-footer">
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen
@@ -269,6 +264,25 @@ function ForeignInvoiceForm({
         </UmsatzgrenzeDialog>
       )}
     </>
+  );
+}
+
+/** Hinweise aus dem Lesen der Datei und der Fehler beim Übernehmen über dem Formular */
+function FormMessages({ warnings, error }: { warnings: readonly string[]; error: string | null }) {
+  if (warnings.length === 0 && !error) return null;
+  return (
+    <div className="form-section">
+      {warnings.map((w) => (
+        <div key={w} className="banner banner-warn" role="status">
+          {w}
+        </div>
+      ))}
+      {error && (
+        <div className="banner banner-danger" role="alert">
+          {error}
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -295,6 +295,11 @@ const invoiceSummaryShape = {
   open: inCents(z.number().int()).describe(`Noch offen; ${CENTS}`),
   externalSource: z.string().nullable(),
   externalId: z.string().nullable(),
+  paymentReference: z
+    .string()
+    .describe(
+      "Verwendungszweck einer Rechnung aus einem Fremdsystem (BT-83), mit dem der Bankabgleich die Zahlung findet; leer = keiner, bei eigenen Rechnungen immer",
+    ),
   recurringId: z.uuid().nullable().describe("Vorlage aus /rechnungen/wiederkehrend, aus der die Rechnung entstand; null = keine"),
   recurringDate: isoDate.nullable().describe("Termin der Vorlage, für den die Rechnung entstand; null = keine Vorlage"),
   url: z.url().describe("Seite der Rechnung in Haben, dort wird festgeschrieben und versendet"),

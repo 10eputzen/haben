@@ -289,6 +289,7 @@ Jeder Posten bekommt Punkte:
 | Betrag passt bis auf eine Kursdifferenz (…), nur bei Fremdwährung (siehe [Kursdifferenz](#kursdifferenz-bei-fremdwährung)) | 30 |
 | Rechnungsnummer im Verwendungszweck | 40 |
 | Nummer der Korrektur im Verwendungszweck, nur wenn der Betrag mit der Korrektur stimmt und die Rechnungsnummer fehlt | 40 |
+| Verwendungszweck der Rechnung, nur bei Rechnungen aus einem Fremdsystem und wenn die Rechnungsnummer fehlt (siehe unten) | 40 |
 | Bestellnummer im Verwendungszweck, nur bei exaktem Betrag (siehe unten) | 60 |
 | Überweisung aus Haben (Referenz), nur bei Belegen | 60 |
 | IBAN bekannt vom Kontakt bzw. bei Belegen IBAN des Lieferanten | 30 |
@@ -298,6 +299,8 @@ Jeder Posten bekommt Punkte:
 | Teilbetrag des offenen Betrags | 5 |
 
 **Bestellnummer:** Zahlungsdienstleister wie Etsy nennen im Umsatz die Bestellnummer der Plattform statt deiner Rechnungsnummer (`Payment for Order #1234567890`). Steht dieselbe Nummer als externe Referenz, Bestellnummer des Kunden oder eigene Auftragsnummer an einer Rechnung, einer Korrektur oder einem Storno (etwa über die REST-API angelegt), zählt sie 60 Punkte. Das gilt nur, wenn auch der Betrag exakt stimmt: Gebühren, Gebühren-Gutschriften und der Ausgleich des Guthabens nach einer Erstattung („Gebühr für Rückerstattung“) nennen dieselbe Bestellnummer, gehören aber nicht zur Rechnung. Nummern unter fünf Zeichen und Nummern, die nur der Anfang einer anderen sind, zählen nicht. Bei mehreren Rechnungen mit gleichem Betrag entscheidet so die Bestellnummer, eine Erstattung findet das Storno derselben Bestellung. Bei einer Fremdwährung (Kursdifferenz) und bei Skonto zählt die Nummer nicht, weil der Betrag dann nicht exakt stimmt. Wie alle Gründe ist es nur ein Vorschlag: Du ordnest weiterhin selbst zu, auch wenn eine freie Bestellnummer des Kunden zufällig mit einer Nummer im Verwendungszweck übereinstimmt.
+
+**Verwendungszweck der Rechnung:** Eine [Rechnung aus einem Fremdsystem](rechnungen.md#rechnungen-aus-einem-fremdsystem) kann einen eigenen Verwendungszweck nennen (in der E-Rechnung BT-83), etwa „Kd 4711 Best 2026-1042“, mit dem der Kunde überweist oder den ein Zahlungsdienstleister als Referenz zeigt. Steht er im Verwendungszweck, in der Referenz oder der End-to-End-Referenz des Umsatzes, zählt er wie die Rechnungsnummer 40 Punkte, auch bei einem Teilbetrag. Wie bei der Bestellnummer darf direkt davor und danach weder Ziffer noch Buchstabe stehen: „Bestellung 4711“ zählt nicht für „Bestellung 47110“, „Best 1042-A“ nicht für „Best 1042-AX“. Er zählt nicht, wenn er ohne Leer- und Trennzeichen kürzer als acht Zeichen ist, wenn er nur die Rechnungsnummer wiederholt oder wenn mehrere offene Rechnungen denselben nennen, etwa „Vorkasse Onlineshop“.
 
 Die Rechnungsnummer wird ohne Leer- und Trennzeichen gesucht, `2026-034` findet also auch `2026034`. Beim Namen zählen gemeinsame Wörter ab drei Buchstaben; Rechtsformen wie GmbH, UG oder AG werden ignoriert.
 

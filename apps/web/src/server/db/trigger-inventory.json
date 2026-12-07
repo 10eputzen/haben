@@ -4715,6 +4715,7 @@
     { "table": "public.invoices", "column": "note", "expression": "''::text" },
     { "table": "public.invoices", "column": "note_vorlage", "expression": "''::text" },
     { "table": "public.invoices", "column": "payment_method", "expression": "'ueberweisung'::text" },
+    { "table": "public.invoices", "column": "payment_reference", "expression": "''::text" },
     { "table": "public.invoices", "column": "payment_term_days", "expression": "14" },
     { "table": "public.invoices", "column": "price_mode", "expression": "'netto'::text" },
     { "table": "public.invoices", "column": "property_retention", "expression": "false" },
