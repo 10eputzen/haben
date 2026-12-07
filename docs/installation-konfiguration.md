@@ -111,4 +111,4 @@ In den App-Container reicht `compose.yml` nur die Variablen durch, die dort unte
 | TLS-Zertifikate von Caddy | Volume `haben-caddy` |
 | Backup (restic-Repository), wenn `RESTIC_REPOSITORY` nicht gesetzt ist | Volume `haben-backups` (Compose: `backups`), im Backup-Container `/backups` |
 
-Datenbank und Belege gehören ins Backup, denn sie unterliegen der [Aufbewahrungspflicht](auswertungen.md#aufbewahrung) nach § 147 AO.
+Datenbank und Belege gehören ins Backup, denn sie unterliegen der [Aufbewahrungspflicht](exporte.md#aufbewahrung) nach § 147 AO.

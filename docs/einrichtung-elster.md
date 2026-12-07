@@ -40,7 +40,7 @@ Ein ELSTER-Benutzerkonto hat genau eine Anmeldeart. Du legst deshalb ein zweites
 Die Hersteller-ID gehört dem Softwarehersteller, nicht dem Steuerpflichtigen. Bei Haben ist jeder, der es betreibt, selbst Hersteller: Jede Installation trägt ihre eigene ID in `ELSTER_HERSTELLER_ID` ein, Haben bringt keine mit. Trag sie nur in `.env` bzw. `haben.env` ein, nicht ins Repository oder Image.
 
 > [!WARNING]
-> Betreibst du Haben mit deiner ID für andere oder gibst es verändert weiter, hast du Pflichten aus dem ERiC-Lizenzvertrag; bei Verstößen kann das Landesamt die ID sperren, dann sendet niemand mehr damit. Die Pflichten stehen unter [Für andere betreiben](installation.md#für-andere-betreiben).
+> Betreibst du Haben mit deiner ID für andere oder gibst es verändert weiter, hast du Pflichten aus dem ERiC-Lizenzvertrag; bei Verstößen kann das Landesamt die ID sperren, dann sendet niemand mehr damit. Die Pflichten stehen unter [Für andere betreiben](installation-instanzen.md#für-andere-betreiben).
 
 <a id="open-source-und-die-hersteller-id"></a>Eine gemeinsame ID für ein Open-Source-Projekt sieht ELSTER nicht vor; dass die Hersteller-ID an Produkt und Hersteller gebunden ist, kritisierte schon 2005 [netzpolitik.org](https://netzpolitik.org/2005/elster-in-der-kritik/).
 

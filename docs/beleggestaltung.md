@@ -57,7 +57,7 @@ Unter **Einstellungen › Beleggestaltung › Briefpapier** legst du ein Bild hi
 Unter **Einstellungen › Beleggestaltung › Fußzeile** schaltest du von der automatischen Fußzeile auf eigene Spalten um. Ab Werk setzt Haben sie aus den Firmendaten zusammen: Kontakt, Bank, Steuernummern und WEEE-Reg.-Nr., bei GmbH und UG dazu die Registerangaben. Die Anschrift darin, auch in den Platzhaltern eigener Spalten, ist die [abweichende Postanschrift](einrichtung.md#abweichende-postanschrift), wenn eine eingetragen ist. Schaltest du die eigene Fußzeile aus, bleiben deine Spalten gespeichert und sind beim Einschalten wieder da. Unten in der Karte siehst du, wie die Fußzeile auf der Rechnung steht, auch ohne eigene Spalten.
 
 - Du wählst zwei bis vier Spalten mit je höchstens fünf Zeilen und schreibst freien Text mit Platzhaltern: `{firma}`, `{adresszusatz}`, `{strasse}`, `{plz}`, `{ort}`, `{email}`, `{telefon}`, `{bank}`, `{kontoinhaber}`, `{iban}`, `{bic}`, `{steuernummer}`, `{ustid}`, `{weee}`.
-- Text lässt sich auszeichnen wie in den Belegtexten, nur ohne Listen: markieren und **F**, **K** oder **U** wählen, oder die Zeichen tippen (`*fett*`, `_kursiv_`, `__unterstrichen__`). Das gilt für deinen Text, auch um Platzhalter herum; Zeichen aus den Firmendaten bleiben wörtlich. Text in Backticks bleibt wörtlich wie in den [Belegtexten](rechnungen.md#fett-kursiv-unterstrichen-und-listen).
+- Text lässt sich auszeichnen wie in den Belegtexten, nur ohne Listen: markieren und **F**, **K** oder **U** wählen, oder die Zeichen tippen (`*fett*`, `_kursiv_`, `__unterstrichen__`). Das gilt für deinen Text, auch um Platzhalter herum; Zeichen aus den Firmendaten bleiben wörtlich. Text in Backticks bleibt wörtlich wie in den [Belegtexten](rechnungen-texte.md#fett-kursiv-unterstrichen-und-listen).
 - Fehlt der Wert zu einem Platzhalter, entfällt die ganze Zeile: Ohne Telefonnummer erscheint keine Zeile „Telefon“.
 - `{weee}` setzt die WEEE-Reg.-Nr. aus den [Firmendaten](einrichtung.md#firmendaten) ein. Steht der Platzhalter nirgends, hängt Haben „WEEE-Reg.-Nr. …“ ans Ende der letzten Spalte, wenn die Firma eine Nummer hat, wie bei der Steuernummer. In der automatischen Fußzeile steht sie in der Spalte der Steuernummern.
 - Eine leere Zeile bleibt als Abstand stehen, auch am Anfang einer Spalte, und zählt zu den fünf Zeilen. Leere Zeilen am Ende einer Spalte entfallen.
@@ -74,7 +74,7 @@ E-Mail: | {email}
 IBAN | {iban}
 ```
 
-- Je Zeile trennt der erste Strich; als Text schreibst du ihn `\|` oder in Backticks wie in den [Belegtexten](rechnungen.md#fett-kursiv-unterstrichen-und-listen).
+- Je Zeile trennt der erste Strich; als Text schreibst du ihn `\|` oder in Backticks wie in den [Belegtexten](rechnungen-texte.md#fett-kursiv-unterstrichen-und-listen).
 - In der Randspalte von Elegant und Atelier steht die Beschriftung über dem Wert, gesetzt wie die Angaben zum Beleg darüber. Reicht dort der Platz nicht, stehen Beschriftung und Wert in einer Zeile.
 - Eigene Typst-Vorlagen bekommen die Zeilen in `footerRows` ([Feldvertrag](belegvorlagen.md#felder)).
 

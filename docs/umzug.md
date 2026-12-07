@@ -98,7 +98,7 @@ Rechnungen, die deine Kunden noch nicht bezahlt haben, und Eingangsrechnungen, d
 - Die offene **Zahllast einer Voranmeldung** wird kein Beleg, denn sie ist keine Betriebsausgabe. Ihre Lastschrift ordnest du im Bankabgleich als **Umsatzsteuer an das Finanzamt** zu (SKR03 1780, SKR04 3820); in der EÜR steht sie in der Zeile „An das Finanzamt gezahlte Umsatzsteuer“.
 
 > [!CAUTION]
-> **Übernehmen** lässt sich nicht rückgängig machen: Die Rechnung ist danach festgeschrieben, der Beleg gebucht, und der [Stichtag](#stichtag) steht für alle weiteren Posten fest. Eine übernommene Rechnung korrigierst du nur noch mit einer [Stornorechnung](rechnungen.md#storno-und-rechnungskorrektur); einen übernommenen Beleg kannst du gar nicht stornieren, weil seine Vorsteuer im alten Programm angemeldet ist ([Stornieren](belege.md#stornieren-und-neu-erfassen)). Prüfe vorher Stichtag, Kontakt und Beträge.
+> **Übernehmen** lässt sich nicht rückgängig machen: Die Rechnung ist danach festgeschrieben, der Beleg gebucht, und der [Stichtag](#stichtag) steht für alle weiteren Posten fest. Eine übernommene Rechnung korrigierst du nur noch mit einer [Stornorechnung](rechnungen-korrigieren.md#storno-und-rechnungskorrektur); einen übernommenen Beleg kannst du gar nicht stornieren, weil seine Vorsteuer im alten Programm angemeldet ist ([Stornieren](belege.md#stornieren-und-neu-erfassen)). Prüfe vorher Stichtag, Kontakt und Beträge.
 
 Danach ordnest du die Zahlung wie gewohnt im [Bankabgleich](bank.md) zu. Sie muss in Haben ankommen: Ruft Haben die Bank erst ab einem späteren Tag ab, lädst du den Kontoauszug für die Tage davor als Datei hoch.
 
@@ -267,7 +267,7 @@ Abgerufene Belege, ihre Dateien, archivierte Exporte und DATEV-Buchungen kann ni
 
 Unter **Belege** findest du den Altbestand je Jahr, filterbar nach Einnahmen und Ausgaben, nach Nummer, Kontakt oder Notiz, ab drei Zeichen nach dem [Text im PDF](suche.md#was-sie-findet) und mit dem Filter „ohne Datei“. Unter **Originaldateien** liegen die hochgeladenen Exporte. Archivierte Belege stehen auch auf der [Kontaktseite](kontakte.md#rechnungen-und-belege-am-kontakt).
 
-Im [Jahresexport](auswertungen.md#jahresexport) steht der Altbestand jedes Jahres unter `lexoffice/`, gleich aus welchem Programm: Belege mit Dateien, `belege.csv` mit der Spalte „Quelle“, `datev-buchungen.csv` und die Originalexporte unter `originale/`. Angebote und andere Auftragsdokumente liegen unter `sevdesk/`, `fastbill/` bzw. `moco/`.
+Im [Jahresexport](exporte.md#jahresexport) steht der Altbestand jedes Jahres unter `lexoffice/`, gleich aus welchem Programm: Belege mit Dateien, `belege.csv` mit der Spalte „Quelle“, `datev-buchungen.csv` und die Originalexporte unter `originale/`. Angebote und andere Auftragsdokumente liegen unter `sevdesk/`, `fastbill/` bzw. `moco/`.
 
 ## GmbH und UG
 
@@ -311,10 +311,6 @@ Hat sich seit dem Anzeigen etwas geändert, lehnt Haben ab; lade die Seite neu. 
 | Kasse | Der Kassenbestand wird Anfangsbestand im [Kassenbuch](kasse.md), ohne eigene Zeile |
 
 Stornieren lässt sich die Eröffnung wie jede manuelle Buchung, solange nichts ohne eigene Buchung auf ihr aufbaut (später übernommene Posten, Anlagen, ein Kassenbuch, das sonst negativ würde); sonst korrigierst du mit einer Umbuchung.
-
-## Andere API-Adresse
-
-Die Adressen der Anbieter lassen sich zum Testen mit Umgebungsvariablen ändern ([Umgebungsvariablen](installation-konfiguration.md#umgebungsvariablen)); für MOCO heißt sie `MOCO_API_URL`, Standard `https://<subdomain>.mocoapp.com/api/v1`.
 
 ## Vor der Kündigung
 

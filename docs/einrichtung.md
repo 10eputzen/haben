@@ -152,8 +152,8 @@ Seltenes steht eingeklappt, mit dem Gesetzten in der Überschrift: **[Abweichend
 | Standard-Zahlungsziel in Tagen | Vorgabe für neue Rechnungen (0 bis 120 Tage) |
 | Skonto | Vorgabe für neue Rechnungen, bis zu drei Stufen aus Satz und Frist in Tagen, z. B. 2 % in 10 Tagen; am Kunden und in der Rechnung änderbar (siehe [Skonto](rechnungen-zahlung.md#skonto)) |
 | Standardformat für Rechnungen | ZUGFeRD (PDF mit eingebettetem XML), XRechnung (CII) oder XRechnung (UBL). Vorgabe für neue Rechnungen |
-| Zahlungssatz auf Rechnungen, Schlusssatz auf Angeboten | Eigener Satz unter der Summe, etwa in der Du-Form, mit den [Platzhaltern](rechnungen.md#platzhalter-in-einleitung-und-hinweis) von Einleitung und Hinweis (`{faellig}`, `{gueltig}`); leer = Vorgabe. Nur auf Belegen in Deutsch, siehe [Fälligkeit](rechnungen-zahlung.md#fälligkeit) |
-| Standard-Texte | Einleitung und Hinweis neuer Rechnungen und Angebote, Einleitung und Schluss von Mahnungen je Stufe und die Texte von Auftragsbestätigung und Lieferschein legst du als [Standard-Textbaustein](rechnungen.md#standard-je-belegart) unter **Textbausteine** fest, etwa eine Anrede oder „Für die erbrachten Leistungen berechne ich Ihnen:“. Bei [sichtbaren Textbausteinen](#bereiche-ausblenden) verweisen die Firmendaten dorthin. |
+| Zahlungssatz auf Rechnungen, Schlusssatz auf Angeboten | Eigener Satz unter der Summe, etwa in der Du-Form, mit den [Platzhaltern](rechnungen-texte.md#platzhalter) von Einleitung und Hinweis (`{faellig}`, `{gueltig}`); leer = Vorgabe. Nur auf Belegen in Deutsch, siehe [Fälligkeit](rechnungen-zahlung.md#fälligkeit) |
+| Standard-Texte | Einleitung und Hinweis neuer Rechnungen und Angebote, Einleitung und Schluss von Mahnungen je Stufe und die Texte von Auftragsbestätigung und Lieferschein legst du als [Standard-Textbaustein](rechnungen-texte.md#standard-je-belegart) unter **Textbausteine** fest, etwa eine Anrede oder „Für die erbrachten Leistungen berechne ich Ihnen:“. Bei [sichtbaren Textbausteinen](#bereiche-ausblenden) verweisen die Firmendaten dorthin. |
 | Versteuerung | Ist oder Soll, siehe unten |
 | Kleinunternehmer nach § 19 UStG | Haken setzen, wenn du die Kleinunternehmerregelung nutzt, siehe unten |
 | Gründungsdatum | Datum der tatsächlichen Aufnahme deiner unternehmerischen Tätigkeit, siehe [Kleinunternehmer](#kleinunternehmer) |
@@ -370,7 +370,7 @@ Beispiele: `RE-{JJJJ}-{NNNN}` ergibt `RE-2026-0034`, `R{JJ}{NNN}` ergibt `R26034
 - Jahr und Monat kommen aus dem Rechnungs- bzw. Angebotsdatum, nicht aus dem Tag des Festschreibens: Eine Rechnung vom 31. Oktober, die du am 2. November festschreibst, heißt `RE-2026-10-…`. Die Überschrift im Editor zeigt die voraussichtliche Nummer schon so.
 - Die laufende Nummer muss genau einmal vorkommen. Beginnt der Zähler jedes Jahr neu, gehört auch das Jahr dazu, erst damit bleibt jede Nummer eindeutig (§ 14 Abs. 4 Nr. 4 UStG); der Monat allein reicht nicht.
 - Mit `{KUNDENNR}` braucht der Kunde eine Kundennummer aus Buchstaben, Ziffern, Bindestrich, Unterstrich und Punkt; fehlt sie oder enthält sie andere Zeichen, schreibt Haben den Beleg nicht fest und sagt es. Mit dem Zähler je Kunde (unten) ist `{KUNDENNR}` Pflicht.
-- Die Nummer muss auch im [DATEV-Belegfeld 1](auswertungen.md#datev-export-für-die-steuerberatung) eindeutig bleiben, das manche Zeichen weglässt; sonst lehnt Haben sie ab.
+- Die Nummer muss auch im [DATEV-Belegfeld 1](exporte.md#datev-export-für-die-steuerberatung) eindeutig bleiben, das manche Zeichen weglässt; sonst lehnt Haben sie ab.
 - Außerhalb der Platzhalter gehen Buchstaben, Ziffern, Bindestrich, Unterstrich und Punkt, insgesamt höchstens 30 Zeichen. Leerzeichen und Schrägstrich gehen nicht, weil die Nummer auch im Dateinamen und im Verwendungszweck steht.
 - Unter dem Feld steht ein Beispiel oder, was am Format nicht passt.
 

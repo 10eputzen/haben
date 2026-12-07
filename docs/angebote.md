@@ -141,5 +141,5 @@ Einen Lieferschein ohne eigene Nummer gibt es auch zu jeder festgeschriebenen Re
 Angebote sind Handelsbriefe (§ 257 HGB, § 147 AO) und werden sechs Jahre aufbewahrt.
 
 - Nach dem Festschreiben sind sie unveränderlich und samt Positionen, Anhängen und PDF [versiegelt](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel); nur Antwort des Kunden, Auswahl und Rechnungsbezug ändern sich noch, mit Änderungsprotokoll.
-- Im [Jahresarchiv](auswertungen.md#jahresexport) liegen sie unter `angebote/`, mit `angebote.csv` und den Anhängen.
+- Im [Jahresarchiv](exporte.md#jahresexport) liegen sie unter `angebote/`, mit `angebote.csv` und den Anhängen.
 - Festgeschriebene Auftragsbestätigungen und Lieferscheine lassen sich weder ändern noch löschen.

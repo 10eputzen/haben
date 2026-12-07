@@ -68,7 +68,7 @@ Haben legt jeden Artikel einmal an; ein weiterer Abruf überspringt ihn, auch we
 
 Lieferanten kommen als Lieferanten, Kunden als Kunden. Partner, Interessenten und Kontakte ohne Kategorie kommen als Kunde an, mit Hinweis: Prüfe sie unter **Kontakte**. Ein erneuter Abruf ergänzt eine eindeutige Rolle, entfernt aber keine. Die Kundennummer aus sevDesk wird Kundennummer, die eigene Nummer eines Lieferanten nicht.
 
-**Debitor und Kreditor** (DATEV-Personenkonten) übernimmt Haben, damit der [DATEV-Export](auswertungen.md#personenkonten) dieselben Nummern nennt wie der alte Stand bei der Steuerberatung. Haben setzt eine Nummer nur, wenn der Kontakt noch keine hat, sie im [Bereich](kontakte.md) liegt und kein anderer Kontakt sie trägt, trug oder mit ihr exportiert wurde; sonst nennt der Abruf Kontakt und Grund, und du entscheidest unter **Kontakte**, mit der Steuerberatung. Nummern gelöschter Kontakte hält Haben frei, weil bei der Steuerberatung noch Buchungen darunter stehen.
+**Debitor und Kreditor** (DATEV-Personenkonten) übernimmt Haben, damit der [DATEV-Export](exporte.md#personenkonten) dieselben Nummern nennt wie der alte Stand bei der Steuerberatung. Haben setzt eine Nummer nur, wenn der Kontakt noch keine hat, sie im [Bereich](kontakte.md) liegt und kein anderer Kontakt sie trägt, trug oder mit ihr exportiert wurde; sonst nennt der Abruf Kontakt und Grund, und du entscheidest unter **Kontakte**, mit der Steuerberatung. Nummern gelöschter Kontakte hält Haben frei, weil bei der Steuerberatung noch Buchungen darunter stehen.
 
 ## Wie sevDesk-Belege abgebildet werden
 

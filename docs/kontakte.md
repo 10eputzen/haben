@@ -15,7 +15,7 @@ Kontakte erreichst du in der Navigation unter **Verkauf › Kontakte**. Es gibt 
 | Rolle | **Kunde**, **Lieferant** oder beides; mindestens eine. Kunden stehen bei Rechnungen, Angeboten, Serienrechnungen und Textbausteinen zur Auswahl, Lieferanten bei den [Belegen](belege.md) und Dauerbelegen. |
 | Lieferantennummer | Frei, z. B. deine Kundennummer beim Lieferanten. Die Nummer, unter der ein Kunde dich führt, gehört in **Unsere Lieferantennummer bei diesem Kunden**. |
 | Kundennummer | Erscheint auf der Rechnung und in der E-Rechnung. Mit einem Format unter **Einstellungen › Rechnungen › Kundennummern** vergibt Haben sie beim Anlegen selbst, wenn du das Feld leer lässt (siehe unten). |
-| DATEV-Debitor, DATEV-Kreditor | Personenkonten für die Steuerberatung, getrennt von Kunden- und Lieferantennummer; ein Kontakt mit beiden Rollen kann beide tragen. Fünfstellig wie bei DATEV: Debitoren 10000 bis 69999, Kreditoren 70000 bis 99999 ([DATEV-Kontenrahmen SKR 03](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf) und [SKR 04](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf)). Jede Nummer gehört genau einem Kontakt. Mit [Personenkonten im DATEV-Export](auswertungen.md#personenkonten) ist sie ab dem ersten Export fest; leer vergibt sie der Export. |
+| DATEV-Debitor, DATEV-Kreditor | Personenkonten für die Steuerberatung, getrennt von Kunden- und Lieferantennummer; ein Kontakt mit beiden Rollen kann beide tragen. Fünfstellig wie bei DATEV: Debitoren 10000 bis 69999, Kreditoren 70000 bis 99999 ([DATEV-Kontenrahmen SKR 03](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf) und [SKR 04](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf)). Jede Nummer gehört genau einem Kontakt. Mit [Personenkonten im DATEV-Export](exporte.md#personenkonten) ist sie ab dem ersten Export fest; leer vergibt sie der Export. |
 | E-Mail | Eine oder mehrere Adressen, mit Komma getrennt (höchstens fünf), etwa zentraler Rechnungseingang und Freigeber. Der Versand per E-Mail schreibt an alle. Für XRechnung gilt die erste als elektronische Adresse des Käufers. |
 | Telefon | Frei, mit Ziffern, Leerzeichen und `+ ( ) / - .`, z. B. `+49 941 123456`. Steht in der Kontaktliste unter der E-Mail und lässt sich suchen, aber nicht auf Rechnungen; für eine Person bei der Firma gibt es die [Ansprechpartner](#ansprechpartner). |
 | Adresszusatz | Optional, etwa Abteilung, c/o oder Gebäude. Steht im PDF als eigene Zeile vor der Straße und in der E-Rechnung. |
@@ -84,7 +84,7 @@ Erst fragt Haben einfach, ob die Nummer gültig ist, dann mit Name und Anschrift
 
 **Jeden Monat neu:** Eine Nummer kann nach der Bestätigung ungültig werden, und eine Bestätigung erst nach dem Umsatz genügt nicht (UStAE 6a.8 Abs. 6). Haben fragt deshalb jede USt-IdNr. aus Rechnungen mit Reverse Charge oder innergemeinschaftlicher Lieferung der letzten 12 Monate erneut, wenn die letzte Antwort älter als 30 Tage ist. Ist eine Nummer nicht mehr gültig, steht das unter **Zu erledigen** und in der nächsten [Erinnerung per E-Mail](fristen.md#erinnerungen-per-e-mail).
 
-**Nachweis:** Jede Antwort speichert Haben unverändert mit Zeitpunkt, gesendeten Angaben und dem empfangenen Datensatz; dieser ist der Nachweis der qualifizierten Abfrage (UStAE 18e.1 Abs. 2 Sätze 3 bis 5). Eine schriftliche Bestätigung verschickt das BZSt nicht, rückwirkend bestätigt es nichts. Die Antworten lassen sich nicht ändern oder löschen und stehen im [Jahresarchiv](auswertungen.md#jahresexport). Das PDF in der Karte ist keine Bestätigung des BZSt.
+**Nachweis:** Jede Antwort speichert Haben unverändert mit Zeitpunkt, gesendeten Angaben und dem empfangenen Datensatz; dieser ist der Nachweis der qualifizierten Abfrage (UStAE 18e.1 Abs. 2 Sätze 3 bis 5). Eine schriftliche Bestätigung verschickt das BZSt nicht, rückwirkend bestätigt es nichts. Die Antworten lassen sich nicht ändern oder löschen und stehen im [Jahresarchiv](exporte.md#jahresexport). Das PDF in der Karte ist keine Bestätigung des BZSt.
 
 **Wenn etwas schiefgeht:**
 
@@ -111,7 +111,7 @@ Oben stehen die Summen je Jahr, netto und brutto; ein Klick auf ein Jahr zeigt s
 
 - **Zugeordnet wird nur über den Kontakt**, nie über den Namen: Ein zweiter Kontakt mit gleichem Namen zählt nicht mit, ebenso wenig eine Rechnung, ein Beleg oder ein archivierter Beleg ohne Kontakt.
 - **Das Jahr ist das Rechnungs- bzw. Belegdatum.** Die Seite ist eine Übersicht, keine EÜR: Zahlungsdatum, Ist- und Soll-Versteuerung spielen keine Rolle.
-- Ein [übernommener offener Posten](lexoffice.md#schritt-3-offene-posten-übernehmen) steht nur einmal da, als Rechnung bzw. Beleg in Haben.
+- Ein [übernommener offener Posten](umzug.md#schritt-3-offene-posten-übernehmen) steht nur einmal da, als Rechnung bzw. Beleg in Haben.
 
 ## SEPA-Lastschriftmandate
 

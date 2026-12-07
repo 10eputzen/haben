@@ -55,8 +55,8 @@ Haben Cloud. Sie werden Partner über das
 
 ## Wechseln
 
-Deine Daten binden dich nicht an Haben Cloud. Das [Jahresarchiv](auswertungen.md#jahresexport) und den
-[DATEV-Export](auswertungen.md#datev-export-für-die-steuerberatung) lädst du jederzeit selbst herunter. Für den
+Deine Daten binden dich nicht an Haben Cloud. Das [Jahresarchiv](exporte.md#jahresexport) und den
+[DATEV-Export](exporte.md#datev-export-für-die-steuerberatung) lädst du jederzeit selbst herunter. Für den
 eigenen Server bekommst du das vollständige Backup mit den Schlüsseln der Instanz und dem Passwort des Backups.
 Festschreibungen, Änderungsprotokoll und Siegel kommen unverändert mit.
 

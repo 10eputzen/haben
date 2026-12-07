@@ -329,7 +329,7 @@ Manche Kunden wollen mit der Rechnung weitere Unterlagen: Stundenzettel, Leistun
 2. **PDF anhängen** öffnet die Dateiauswahl; mehrere Dateien gehen auf einmal.
 3. **Entfernen** nimmt einen Anhang nach einer Rückfrage wieder ab, solange die Rechnung ein Entwurf ist. Nutzt sonst nichts die Datei, ist sie danach aus Haben gelöscht; hast du sie nur hier, lade sie vorher herunter.
 
-Erlaubt sind PDF-Dateien bis 20 MB, höchstens zehn je Rechnung, den [Stundennachweis](leistungen.md#stundennachweis) eingerechnet. Mit dem Festschreiben sind die Anhänge gesperrt und im Siegel der Rechnung; im [Jahresarchiv](auswertungen.md#jahresexport) stehen sie unter `rechnungen/anhaenge/`. Eigene Werkzeuge hängen PDFs über die [REST-API](api.md#anhänge-an-rechnungsentwürfen) an. Dieselben Anhänge gibt es am [Angebot](angebote.md#anhänge).
+Erlaubt sind PDF-Dateien bis 20 MB, höchstens zehn je Rechnung, den [Stundennachweis](leistungen.md#stundennachweis) eingerechnet. Mit dem Festschreiben sind die Anhänge gesperrt und im Siegel der Rechnung; im [Jahresarchiv](exporte.md#jahresexport) stehen sie unter `rechnungen/anhaenge/`. Eigene Werkzeuge hängen PDFs über die [REST-API](api.md#anhänge-an-rechnungsentwürfen) an. Dieselben Anhänge gibt es am [Angebot](angebote.md#anhänge).
 
 ### Anhänge in der E-Rechnung
 
@@ -408,7 +408,7 @@ Storniert das andere Programm eine hier übernommene Rechnung, übernimmst du da
 
 ## Übernommene Rechnungen
 
-Offene Rechnungen, die du beim Umzug als offene Posten übernimmst ([Schritt 3](lexoffice.md#schritt-3-offene-posten-übernehmen)), erscheinen festgeschrieben mit ihrer bisherigen Nummer und dem Original-PDF; unter **Format** steht die Herkunft. Gebucht werden sie gegen den Saldenvortrag statt als Erlös, auch Storno und Korrektur, siehe [Wie gebucht wird](lexoffice.md#wie-gebucht-wird).
+Offene Rechnungen, die du beim Umzug als offene Posten übernimmst ([Schritt 3](umzug.md#schritt-3-offene-posten-übernehmen)), erscheinen festgeschrieben mit ihrer bisherigen Nummer und dem Original-PDF; unter **Format** steht die Herkunft. Gebucht werden sie gegen den Saldenvortrag statt als Erlös, auch Storno und Korrektur, siehe [Wie gebucht wird](umzug.md#wie-gebucht-wird).
 
 ## Grenzen
 

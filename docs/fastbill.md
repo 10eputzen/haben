@@ -85,7 +85,7 @@ Bei Ausgaben zählt nur die Vorsteuer (Kz 66) im Monat des Belegs.
 
 ### Artikel
 
-Artikel kommen in den [Artikelkatalog](rechnungen.md#artikelkatalog), nicht ins Archiv. Der Kasten **Artikel** unter dem Abruf öffnet mit **Artikel aus FastBill übernehmen** den [CSV-Import](csv-import.md#artikel); dort holt **Aus FastBill holen** den Katalog in dieselbe Vorschau wie bei einer Datei.
+Artikel kommen in den [Artikelkatalog](rechnungen-texte.md#artikelkatalog), nicht ins Archiv. Der Kasten **Artikel** unter dem Abruf öffnet mit **Artikel aus FastBill übernehmen** den [CSV-Import](csv-import.md#artikel); dort holt **Aus FastBill holen** den Katalog in dieselbe Vorschau wie bei einer Datei.
 
 - **Preis:** FastBill liefert ihn immer netto. Brutto eingegebene Artikel legt Haben mit Endpreis an, auf den Cent gerundet.
 - **Einheit und Steuersatz** wie im [Artikel-Import](csv-import.md#artikel), Steuersätze 0, 7 und 19 %; andere und Preise in Fremdwährung zeigt die Vorschau als Fehler.

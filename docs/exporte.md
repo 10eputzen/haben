@@ -46,7 +46,7 @@ Haben bucht offene Posten auf die Sammelkonten „Forderungen aus Lieferungen un
 - **Ab einem Jahr:** Der Schalter gilt ab dem Beginn des gewählten Jahres. Hat ein betroffenes Jahr schon Buchungen, speichert Haben die Änderung nur mit einem Häkchen: Ein Stapel, den die Kanzlei schon hat, sähe danach anders aus.
 - **Fehlende Nummern vergibt Haben:** die nächste nach der höchsten bisher vergebenen, eingetragen am Kontakt, mit Eintrag im Änderungsprotokoll. Eine Nummer, die schon einmal an einem Kontakt stand, vergibt Haben nicht noch einmal. Kontakte ohne offenen Posten im Jahr bekommen keine.
 - **Fest ab dem ersten Export:** Danach lässt sich die Nummer am Kontakt nicht mehr ändern oder entfernen, damit spätere Stapel dasselbe Konto tragen.
-- **Eröffnung:** Eröffnungsbuchungen mit Restsalden aus der Vorgänger-Buchhaltung, etwa die [Eröffnung aus einem DATEV-Stapel](lexoffice.md#eröffnung-aus-dem-datev-stapel-gmbh-und-ug), und [übernommene offene Posten](lexoffice.md#schritt-3-offene-posten-übernehmen) ohne eigene Buchung bleiben mit ihren Zahlungen auf den Sammelkonten.
+- **Eröffnung:** Eröffnungsbuchungen mit Restsalden aus der Vorgänger-Buchhaltung, etwa die [Eröffnung aus einem DATEV-Stapel](umzug.md#eröffnung-aus-dem-datev-stapel-gmbh-und-ug), und [übernommene offene Posten](umzug.md#schritt-3-offene-posten-übernehmen) ohne eigene Buchung bleiben mit ihren Zahlungen auf den Sammelkonten.
 - **Steuerberatung:** Der [Zugang der Steuerberatung](steuerberatung.md) lädt den Stapel, solange alle Nummern darin schon festgeschrieben sind. Braucht er eine neue, lehnt der Export ab und nennt die Kontakte; lade ihn dann einmal selbst herunter.
 
 Namen und Anschriften der Debitoren und Kreditoren schreibt der Buchungsstapel nicht; gib der Kanzlei dafür `stammdaten/kontakte.csv` aus dem [Jahresarchiv](#jahresexport).
@@ -105,14 +105,14 @@ Der Ordner `lexoffice/` enthält, falls du aus Lexoffice umgezogen bist (siehe [
 | Pfad | Inhalt |
 | --- | --- |
 | `lexoffice/belege/` | Original-PDFs, E-Rechnungs-XML und Anhänge der Lexoffice-Belege des Jahres |
-| `lexoffice/belege.csv` | Je Beleg Art, Richtung, Nummer, Kontakt, Beträge, Status, Zahlungsdatum, Steuersätze und Kategorien als JSON, Dateien mit SHA-256, Lexoffice-ID, [Dateistand](sevdesk-belege.md#dateistand) und bei sevDesk die Tags |
+| `lexoffice/belege.csv` | Je Beleg Art, Richtung, Nummer, Kontakt, Beträge, Status, Zahlungsdatum, Steuersätze und Kategorien als JSON, Dateien mit SHA-256, Lexoffice-ID, [Dateistand](umzug.md#dateistand) und bei sevDesk die Tags |
 | `lexoffice/dateistand.csv` | Verlauf des Dateistands von Belegen aus sevDesk, aus dem Accountable-Stapel und aus Lexoffice: fehlende Datei, fehlgeschlagener Abruf, fehlender Anhang, Bestätigung ohne Datei mit Benutzer-ID, Rücknahme einer Bestätigung, nachgeladene Datei |
 | `lexoffice/zahlungen.csv` | Einzelzahlungen zu sevDesk-Vorgängen nach Zahlungsdatum: Belegnummer, Betrag, Konto, Umsatz- und Zuordnungs-ID der Quelle |
 | `lexoffice/bankumsaetze.csv` | Bankumsätze aus sevDesk nach Konto und Buchungstag, auch ohne Zuordnung, mit Wertstellung, Gebühr, Status und Umbuchung; ohne die Tage, die der Zeitraum eines Kontoauszugs oder Abrufs in Haben für dasselbe Konto abdeckt |
 | `lexoffice/datev-buchungen.csv` | Die Zeilen des DATEV-Buchungsstapels mit Datei und Zeilennummer im Original |
 | `lexoffice/originale/<Art>/` | Die unveränderten Originalexporte des Jahres: `datev`, `idea`, `elster`, `kontoauszug`, `storebericht` (Finanzberichte von Google Play und App Store), `sonstiges` |
 
-Aus sevDesk liegen unter `sevdesk/` außerdem die [Auftragsdokumente](sevdesk.md#angebote-auftragsbestätigungen-und-lieferscheine) (`auftraege.csv` mit Spalte „Tags“, `auftraege/`), die [Mahnungen](sevdesk.md#mahnungen) (`mahnungen.csv`), die [übermittelten Voranmeldungen](sevdesk.md#übermittelte-voranmeldungen) (`voranmeldungen.csv`) sowie der Verlauf des Jahres mit Notizen und Einträgen des Systems (`verlauf.csv`), die Notizen je Kontakt als Text (`kontaktnotizen.txt`) und die eigenen Kontaktfelder beim Export (`kontaktfelder.csv`), siehe [Tags, Kontaktfelder und Verlauf](sevdesk-belege.md#tags-kontaktfelder-und-verlauf).
+Aus sevDesk liegen unter `sevdesk/` außerdem die [Auftragsdokumente](sevdesk.md#angebote-auftragsbestätigungen-und-lieferscheine) (`auftraege.csv` mit Spalte „Tags“, `auftraege/`), die [Mahnungen](sevdesk.md#mahnungen) (`mahnungen.csv`), die [übermittelten Voranmeldungen](sevdesk.md#übermittelte-voranmeldungen) (`voranmeldungen.csv`) sowie der Verlauf des Jahres mit Notizen und Einträgen des Systems (`verlauf.csv`), die Notizen je Kontakt als Text (`kontaktnotizen.txt`) und die eigenen Kontaktfelder beim Export (`kontaktfelder.csv`), siehe [Tags, Kontaktfelder und Verlauf](sevdesk.md#tags-kontaktfelder-und-verlauf).
 
 PDF-, XML- und Bilddateien sind byte-genau die gespeicherten Originale. Fehlt eine Belegdatei im Speicher oder passt ihr Inhalt nicht mehr zum Hash, bricht der Export nicht ab: Die Zeile in `belege.csv` trägt dann „FEHLT“, und `FEHLER.txt` nennt den Beleg.
 

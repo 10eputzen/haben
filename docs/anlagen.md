@@ -180,7 +180,7 @@ Der Abgang lässt sich nur in ein Jahr legen, für das die AfA noch nicht gebuch
 
 ### Verkauf
 
-Den Verkaufserlös stellst du als [Rechnung](rechnungen.md#verkauf-aus-dem-anlagevermögen) mit **Verkauf aus dem Anlagevermögen: Ja** und der Umsatzsteuer, die für den Verkauf gilt. Den Abgang trägst du zusätzlich an der Anlage ein; die Rechnung kennt die Anlage nicht. Haben bucht den Erlös auf „Erlöse aus Verkäufen Sachanlagevermögen … (bei Buchgewinn)“ (DATEV-Kontenrahmen 2026), Steuerschlüssel und Umsatzsteuer wie bei jeder Rechnung:
+Den Verkaufserlös stellst du als [Rechnung](rechnungen-umsatzsteuer.md#verkauf-aus-dem-anlagevermögen) mit **Verkauf aus dem Anlagevermögen: Ja** und der Umsatzsteuer, die für den Verkauf gilt. Den Abgang trägst du zusätzlich an der Anlage ein; die Rechnung kennt die Anlage nicht. Haben bucht den Erlös auf „Erlöse aus Verkäufen Sachanlagevermögen … (bei Buchgewinn)“ (DATEV-Kontenrahmen 2026), Steuerschlüssel und Umsatzsteuer wie bei jeder Rechnung:
 
 | Umsatzsteuer der Rechnung | SKR03 | SKR04 |
 | --- | --- | --- |

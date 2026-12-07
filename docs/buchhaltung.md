@@ -105,7 +105,7 @@ Nicht verglichen werden:
 - **Abschlags- und Schlussrechnungen, Rechnungen im Bilanzverfahren, aus Lexoffice übernommene Rechnungen und Belege** bei Rechnung bzw. Vorgang gegen Buchung: Ihre Buchungen rechnen Anzahlungen gegen bzw. stehen gegen den Saldenvortrag. Bei erledigten Ist-Rechnungen außerdem Rechnungen mit Korrektur oder Verrechnung; Zuordnungen auf privaten Konten, Kassenzeilen aus dem Datenimport und Belege, die die heutige Buchungslogik nicht mehr annimmt (eine später verschärfte Regel).
 - **Private, ausgeschlossene Bankkonten und Zahlungsdienstleister** sowie Auszüge ohne Salden (manche CSV) beim Abgleich der Bank. Der automatische Abruf bringt den Kontostand mit und wird geprüft.
 - **Eröffnungen.** Was eine Eröffnung (etwa aus dem DATEV-Stapel) auf Umsatz- und Vorsteuer vorträgt, ist in den Voranmeldungen der bisherigen Buchhaltung angemeldet und gehört nicht zum Januar.
-- **Befunde, die beim [Update auf das Journal](einrichtung.md#update-auf-das-journal) übernommen wurden:** Der Abgleich meldet genau diese nicht wieder und sagt das als Hinweis; jede neue Abweichung im selben Jahr meldet er.
+- **Befunde, die beim [Update auf das Journal](installation-backup.md#update-auf-das-journal) übernommen wurden:** Der Abgleich meldet genau diese nicht wieder und sagt das als Hinweis; jede neue Abweichung im selben Jahr meldet er.
 
 **Wo der Abgleich erscheint:** unter **Einstellungen › Prüfung und Betrieb › Änderungsprotokoll prüfen** und in der wöchentlichen Mail mit dem Prüfwert; die Verprobung des Zeitraums und die gesendete ZM seines Quartals auch in der [Vorprüfung](umsatzsteuer.md#vorprüfung) der Voranmeldung. Eine Abweichung ist kein Beweis für eine Manipulation, aber ein Widerspruch in den Büchern. Kläre ihn, bevor du die Voranmeldung sendest.
 
@@ -126,7 +126,7 @@ Haben sperrt den Wechsel der Versteuerung, solange Rechnungen offen sind oder es
 
 Voranmeldungen und Umsatzsteuererklärung rechnen ein Jahr nach der Versteuerung, nach der es gebucht ist, nicht nach der aktuellen Einstellung. Maßgeblich ist, was beim Anlegen der ersten Buchung des Jahres eingestellt war; das steht im Änderungsprotokoll der Firmendaten. Ohne Buchung im Jahr gilt die aktuelle Einstellung. Stellst du zum Jahreswechsel um, rechnen die Monate des Vorjahres und die Umsatzsteuererklärung dafür, die du erst im neuen Jahr abgibst, also weiter nach dem alten Verfahren. Spätere Zahlungen und Ausbuchungen auf diese Rechnungen verwenden dasselbe Verfahren; ursprüngliche Buchungen und gespeicherte Erklärungen bleiben erhalten.
 
-Auch Storno und Rechnungskorrektur behalten das Verfahren der ursprünglichen Rechnung ([§ 17 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html)). Schon vereinnahmtes Entgelt mindern sie erst mit der Erstattung, siehe [Bereits bezahlte Rechnung](rechnungen.md#bereits-bezahlte-rechnung). Wurde der Zahlungseingang bereits durch eine Rücklastschrift zurückgenommen, mindert ein anschließendes Storno die Steuer nicht nochmals. Das gilt auch für Zahlungen und Ausbuchungen auf die Korrektur und für das Storno einer Korrektur.
+Auch Storno und Rechnungskorrektur behalten das Verfahren der ursprünglichen Rechnung ([§ 17 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html)). Schon vereinnahmtes Entgelt mindern sie erst mit der Erstattung, siehe [Bereits bezahlte Rechnung](rechnungen-korrigieren.md#bereits-bezahlte-rechnung). Wurde der Zahlungseingang bereits durch eine Rücklastschrift zurückgenommen, mindert ein anschließendes Storno die Steuer nicht nochmals. Das gilt auch für Zahlungen und Ausbuchungen auf die Korrektur und für das Storno einer Korrektur.
 
 ### Anzahlungen vor Leistung
 
@@ -146,7 +146,7 @@ Das neue Bilanzverfahren gilt bei GmbH und UG für neue Anforderungen, ihre Folg
 
 Eine noch unbilanzierte Anzahlungsanforderung lässt sich vor der Schlussleistung nicht als Forderungsausfall ausbuchen. Storniere dafür die Anforderung; ein Preisnachlass gehört in die Schlussrechnung. Skonto zusammen mit einer tatsächlichen Zahlung bleibt möglich ([bestätigte Grenze in #750](https://github.com/Speicherstadt/haben/issues/750#issuecomment-6850907108)).
 
-Steuerzeitpunkt und Leistungsjahr nach einem Verfahrenswechsel folgen weiterhin [§ 13 Abs. 1 Nr. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13.html) und dem unter [Rechnungen](rechnungen.md#abschlags--und-schlussrechnung) beschriebenen Ablauf. Haben verwendet die vorhandenen Konten für nicht fällige und fällige Umsatzsteuer; die Umbuchungen tragen ihre Bemessungsgrundlage. Wird eine frühere Zahlung erst später zugeordnet oder eine Zuordnung aufgehoben, entstehen ergänzende Differenzbuchungen zu den betroffenen Tagen; bestehende Buchungen bleiben erhalten. Kassenbuch und Zahlungsnebenbücher erhalten keine zweite Geldbewegung für die Erlösrealisierung. Der DATEV-Export übernimmt die Kontenbewegungen und hebt die Steuerautomatik auf, damit die separat gebuchte Steuer nicht nochmals berechnet wird ([DATEV-Export](auswertungen.md#datev-export-für-die-steuerberatung)).
+Steuerzeitpunkt und Leistungsjahr nach einem Verfahrenswechsel folgen weiterhin [§ 13 Abs. 1 Nr. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13.html) und dem unter [Rechnungen](rechnungen.md#abschlags--und-schlussrechnung) beschriebenen Ablauf. Haben verwendet die vorhandenen Konten für nicht fällige und fällige Umsatzsteuer; die Umbuchungen tragen ihre Bemessungsgrundlage. Wird eine frühere Zahlung erst später zugeordnet oder eine Zuordnung aufgehoben, entstehen ergänzende Differenzbuchungen zu den betroffenen Tagen; bestehende Buchungen bleiben erhalten. Kassenbuch und Zahlungsnebenbücher erhalten keine zweite Geldbewegung für die Erlösrealisierung. Der DATEV-Export übernimmt die Kontenbewegungen und hebt die Steuerautomatik auf, damit die separat gebuchte Steuer nicht nochmals berechnet wird ([DATEV-Export](exporte.md#datev-export-für-die-steuerberatung)).
 
 ## Kontenrahmen
 
@@ -161,7 +161,7 @@ Ein Wechsel zum Jahreswechsel gilt nur für künftige Buchungen. Ein noch offene
 
 DATEV gibt SKR03 und SKR04 jedes Jahr neu heraus; Konten kommen dazu, andere fallen weg. Haben richtet sich nach dem Buchungsjahr:
 
-- **Neue Buchungen** stehen auf dem Konto, das im Jahr des Buchungsdatums galt, auch ein Nachtrag für ein früheres Jahr. So passt der [DATEV-Export](auswertungen.md#datev-export-für-die-steuerberatung) des Jahres zum Kontenrahmen der Steuerberatung. Konten, die du selbst angibst (manuelle und freie Buchung, Datenimport, Eröffnung), übernimmt Haben unverändert.
+- **Neue Buchungen** stehen auf dem Konto, das im Jahr des Buchungsdatums galt, auch ein Nachtrag für ein früheres Jahr. So passt der [DATEV-Export](exporte.md#datev-export-für-die-steuerberatung) des Jahres zum Kontenrahmen der Steuerberatung. Konten, die du selbst angibst (manuelle und freie Buchung, Datenimport, Eröffnung), übernimmt Haben unverändert.
 - **Bestehende Buchungen** bucht Haben nie um. Sie zählen in EÜR, BWA und E-Bilanz wie auf dem heutigen Konto. Ein Storno im selben Jahr bucht auf dasselbe Konto zurück; ein Storno in einem späteren Jahr und eine Stornorechnung nehmen das Konto ihres eigenen Jahres. Die früheren Nummern bleiben für [eigene Konten](#eigene-konten) gesperrt.
 
 | Zweck | SKR03 | SKR04 | Buchungsjahre |
@@ -464,13 +464,13 @@ Beides gibt es über „CSV“ als Datei, im selben Format wie die übrigen Expo
 
 Die CSV der Saldenliste ist zugleich die **Summen- und Saldenliste**: Nach Konto, Bezeichnung, Kontenklasse, Eröffnung, Soll und Haben im Zeitraum, Saldo und S/H folgen der EB-Wert (Saldenvortrag und Eröffnungsbuchungen, nur in GmbH und UG) und die Verkehrszahlen ab Jahresbeginn bis zum Ende des Zeitraums (Soll kumuliert, Haben kumuliert), ohne den EB-Wert.
 
-Dasselbe Journal steht im [Jahresexport](auswertungen.md#jahresexport) als `buchungen/journal.csv`, eine Zeile je Buchungszeile, mit Buchungs-ID, Quelle, Kontenrahmen und Verweis auf die Ursprungsbuchung bei Gegenbuchungen.
+Dasselbe Journal steht im [Jahresexport](exporte.md#jahresexport) als `buchungen/journal.csv`, eine Zeile je Buchungszeile, mit Buchungs-ID, Quelle, Kontenrahmen und Verweis auf die Ursprungsbuchung bei Gegenbuchungen.
 
 ## Was Haben nicht bucht
 
 - Gebäude
 - Fahrtenbuch und Wege zwischen Wohnung und Betriebsstätte mit einem Fahrzeug im Betriebsvermögen (mit dem Privatfahrzeug gibt es die [Entfernungspauschale](pauschalen.md#wege-zwischen-wohnung-und-betriebsstätte)); Sachentnahmen nur als [freie Buchung](#manuelle-und-freie-buchungen), nicht als Kleinunternehmer
-- Dreiecksgeschäfte, Konsignationslager und innergemeinschaftliches Verbringen; Einfuhrumsatzsteuer nur aus dem Bescheid des Zolls als Beleg ([Belege](belege-ausland.md#einfuhrumsatzsteuer)); innergemeinschaftliche Lieferungen und Erwerbe nur mit den Grenzen unter [Rechnungen](rechnungen.md#grenzen) und [Belege](belege.md#grenzen); § 13b als Leistungsempfänger nur für sonstige Leistungen ausländischer Unternehmer
+- Dreiecksgeschäfte, Konsignationslager und innergemeinschaftliches Verbringen; Einfuhrumsatzsteuer nur aus dem Bescheid des Zolls als Beleg ([Belege](belege-ausland.md#einfuhrumsatzsteuer)); innergemeinschaftliche Lieferungen und Erwerbe nur mit den Grenzen unter [Rechnungen](rechnungen.md#grenzen) und [Belege aus dem Ausland](belege-ausland.md#grenzen); § 13b als Leistungsempfänger nur für sonstige Leistungen ausländischer Unternehmer
 - Lohn nur aus der [Lohnabrechnung](lohn.md#buchung), mit deren Grenzen (keine Sachbezüge, kein Zuschuss zur privaten Krankenversicherung, keine Beiträge zur Berufsgenossenschaft); Fremdwährung nur für Belege und Rechnungen (siehe [Belege](belege-ausland.md#fremdwährung) und [Rechnungen](rechnungen.md#rechnungen-in-fremdwährung)), nicht für Bank- und Verrechnungskonten
 - Im Einzelunternehmen Abschlussbuchungen und Saldenvorträge zum Jahreswechsel (außer für übernommene offene Posten); in GmbH und UG trägt Haben die Salden [vor](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug), einzelne Abschlussbuchungen lassen sich [manuell](#manuelle-und-freie-buchungen) erfassen
 

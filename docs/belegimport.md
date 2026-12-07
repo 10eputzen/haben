@@ -25,7 +25,7 @@ Was danach in Haben steht:
     ```
 
 3. Derselbe Befehl mit `--anwenden` übernimmt das ganze Paket in einem Schritt; bei einem Fehler bleibt nichts davon stehen. Ein zweiter Lauf mit demselben Paket legt nichts doppelt an.
-4. Offene Posten unter **Archiv › Umzug › Offene Posten übernehmen** übernehmen (siehe [Lexoffice, Schritt 3](lexoffice.md#schritt-3-offene-posten-übernehmen)).
+4. Offene Posten unter **Archiv › Umzug › Offene Posten übernehmen** übernehmen (siehe [Lexoffice, Schritt 3](umzug.md#schritt-3-offene-posten-übernehmen)).
 5. Im alten Programm abgegebene Voranmeldungen mit [Abgabe vermerken](umsatzsteuer.md#abgabe-außerhalb-von-haben-vermerken) erfassen.
 
 Der Befehl nutzt die Umgebungsvariablen der Installation. Zugangsdaten gehören in die geschützte Betriebskonfiguration, nicht in den Befehlsverlauf. Originale liegen als `<sha256>.pdf` im Ordner `--originale`, je PDF höchstens 20 MiB, je Paket zusammen höchstens 128 MiB; größere Bestände teilst du auf mehrere Pakete auf. Abgeschlossene Jahre und Festschreibungen gelten auch beim Import.

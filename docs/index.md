@@ -241,13 +241,13 @@ Voranmeldung, Zusammenfassende Meldung und Jahreserklärungen über ELSTER.
 
 Unter jeder Kennzahl die Belege dahinter, das Journal
 [gegen Belege, Anmeldungen und Kontoauszüge geprüft](buchhaltung.md#abgleich-im-journal), vor dem Umzug
-[deine alten Jahre zum Vergleich](lexoffice.md#schritt-5-abgleich-je-jahr).
+[deine alten Jahre zum Vergleich](umzug.md#schritt-5-abgleich-je-jahr).
 </div>
 <div markdown>
 **🤝 Mit deiner Steuerberatung**
 
 [Eigener Zugang](steuerberatung.md), der nur lesen kann, oder
-[DATEV-Export](auswertungen.md#datev-export-für-die-steuerberatung) in SKR03 oder SKR04.
+[DATEV-Export](exporte.md#datev-export-für-die-steuerberatung) in SKR03 oder SKR04.
 </div>
 </div>
 
