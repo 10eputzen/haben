@@ -295,7 +295,7 @@ Beispiel, alles zu 19 %: 100,00 € Handelsware, 50,00 € Software und 20,00 �
 - **Vorsteuer:** Haben verteilt die Vorsteuer des Satzes anteilig nach Netto auf seine Zeilen (3 × 33,33 € mit 19,00 € Vorsteuer ergeben 6,34 €, 6,33 € und 6,33 €). Die Voranmeldung zählt die Beträge je Satz wie bei einer Kategorie.
 - **Zahlung und EÜR:** Der Beleg steht einmal in den offenen Posten. In der [EÜR](auswertungen.md) zählt jede Zahlung anteilig je Zeile in deren Kategorie.
 - **Storno:** Ein [Storno](#stornieren-und-neu-erfassen) bucht alle Zeilen zurück; **Neu erfassen** übernimmt die Positionen.
-- **Mit § 13b:** Auch ein Beleg mit [§ 13b](belege-ausland.md#reverse-charge-als-leistungsempfänger--13b) kann mehrere Kategorien haben, etwa die Sammelrechnung eines Zahlungsdienstleisters mit Gebühren und Werbung. § 13b gilt dann für den ganzen Beleg; der Aufwand steht je Zeile auf dem Konto ihrer Kategorie, Steuer und Vorsteuer nach § 13b einmal je Satz. Ohne Vorsteuerabzug steht neben jedem Netto sein Anteil an der Steuer als Aufwand. Die Gebühren im Konto des Dienstleisters ordnest du mit [Alle offenen Gebühren … diesem Beleg zuordnen](bank-zahlungsdienstleister.md) zu.
+- **Mit § 13b:** Auch ein Beleg mit § 13b kann mehrere Kategorien haben, etwa die Sammelrechnung eines Zahlungsdienstleisters mit Gebühren und Werbung; § 13b gilt dann für den ganzen Beleg. Die Buchung steht unter [Belege aus dem Ausland](belege-ausland.md#reverse-charge-als-leistungsempfänger--13b). Die Gebühren im Konto des Dienstleisters ordnest du mit [Alle offenen Gebühren … diesem Beleg zuordnen](bank-zahlungsdienstleister.md) zu.
 
 Was mit mehreren Kategorien nicht geht, steht unter [Grenzen](#grenzen).
 
