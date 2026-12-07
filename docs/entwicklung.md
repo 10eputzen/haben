@@ -146,11 +146,11 @@ Seiten der Doku:
 - **Front Matter:** `title:` (für Suchmaschinen, höchstens etwa 60 Zeichen; die Navigation nimmt den Namen aus `mkdocs.yml`) und `description:` (höchstens etwa 160 Zeichen, Pflicht). Daraus setzt `overrides/main.html` Beschreibung und Open Graph. Eine Seite, deren Inhalt anderswohin umgezogen ist, bleibt mit `weiterleitung:` auf das neue Ziel (etwa `installation-anbindungen.html#kontoabruf-über-fints` oder eine andere Website), `search: exclude: true` und einem Eintrag unter `not_in_nav` in `mkdocs.yml`: Sie leitet sofort weiter, steht mit `noindex` nicht im Index und nicht in der Sitemap.
 - **Hinweise** im Stil von GitHub (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` allein in der ersten Zeile); die deutschen Titel setzt `scripts/doku-hinweise`.
 - **Listen:** eine Leerzeile vor jeder Liste und vor dem Punkt nach einem eingerückten Absatz, sonst stehen die Punkte auf der Website im Fließtext (prüft `scripts/doku-listen` nach dem Build). Was zu einem Punkt gehört (weiterer Absatz, Code, Tabelle, Unterliste), ist um vier Leerzeichen eingerückt; mit zwei oder drei steht es außerhalb des Punkts.
-- **Kurz halten:** So viel wie nötig, so wenig wie möglich. Ein Satz bleibt, wenn ihn jemand braucht, um etwas in Haben zu tun, um zu wissen, was nach Recht, Steuer oder GoBD gilt, oder um Datenverlust zu vermeiden. Nicht in die Doku gehören:
+- **Kurz halten:** So viel wie nötig, so wenig wie möglich. Ein Satz bleibt, wenn ihn jemand braucht, um Haben zu nutzen, zu betreiben oder daran mitzuarbeiten, um zu wissen, was nach Recht, Steuer oder GoBD gilt, oder um Datenverlust oder eine Sicherheitslücke zu vermeiden. Nicht in die Doku gehören:
 
-    - wie der Code intern entscheidet: Kommentar im Code, bei Grundsätzlichem `architektur.md`;
+    - wie der Code intern entscheidet: Kommentar im Code; nur Grundsätzliches (Module, Hash-Kette, Siegel) in `architektur.md`;
     - Schritte für Agenten: Skill unter `.agents/skills/`;
-    - was eine alte Version anders machte: Beschreibung des Pull Requests unter „Für das Release“;
+    - was eine alte Version anders machte, wenn niemand danach handeln muss: Beschreibung des Pull Requests unter „Für das Release“ (Ausnahme unter „Versionen“);
     - Sätze, die nur wiederholen, ankündigen oder zusammenfassen.
 
     Jedes Thema steht an einer Stelle, die anderen verweisen. Ein Absatz oder Listenpunkt hat höchstens 100 Wörter (Hinweis von „PR-Regeln“); mehrere Fälle werden eine Liste, Fehler und was dann zu tun ist eine Tabelle.
