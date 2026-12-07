@@ -277,11 +277,11 @@ Außerdem lehnt Haben die Übernahme ab, wenn die Rechnungsnummer in Haben schon
 
 ## Schritt 4: Exporte ablegen
 
-Was die API nicht liefert, lädst du als Datei hoch. Wähle die Art, das Geschäftsjahr (beim DATEV-Stapel optional) und eine oder mehrere Dateien (bis zu 50 auf einmal, je höchstens 100 MB):
+Was die API nicht liefert, lädst du als Datei hoch. Wähle die Art, das Geschäftsjahr (beim DATEV-Stapel optional) und eine oder mehrere Dateien (bis zu 50 auf einmal, je höchstens 100 MB). Haben übernimmt einen Upload ganz oder gar nicht und nennt bei einer Ablehnung den Grund; lade ihn dann ohne diese Datei noch einmal hoch. Ausnahme ist die ZIP aus dem [Skript für FastBill](fastbill.md#buchungsstapel-per-skript).
 
 | Art | Woher | Was Haben damit macht |
 | --- | --- | --- |
-| DATEV-Buchungsstapel | Lexware Office, DATEV-Export, je Geschäftsjahr die CSV mit den Buchungen | Ablegen und zeilenweise einlesen |
+| DATEV-Buchungsstapel | Lexware Office, DATEV-Export, je Geschäftsjahr die CSV mit den Buchungen; von der Kanzlei auch als ZIP | Ablegen und zeilenweise einlesen |
 | IDEA-Export | Lexware Office, Export für die Betriebsprüfung | Ablegen |
 | ELSTER-Protokoll | Übertragungsprotokolle der Voranmeldungen | Ablegen |
 | Kontoauszug | Bank, als PDF | Ablegen |
@@ -301,7 +301,9 @@ Haben erkennt einen Buchungsstapel am Inhalt, auch wenn du eine andere Art gewä
 - **Belegdatum:** DATEV schreibt meist nur Tag und Monat (`TTMM`). Das Jahr ergibt sich aus dem Wirtschaftsjahresbeginn in der Kopfzeile; Monate vor dem Beginnmonat gehören ins Folgejahr. Liegt das Datum außerhalb des Zeitraums aus der Kopfzeile, nimmt Haben das andere Kalenderjahr des Zeitraums, sonst gibt es eine Warnung. `TTMMJJJJ` wird direkt gelesen.
 - **Geschäftsjahr:** Lässt du das Feld leer, nimmt Haben das Jahr des Wirtschaftsjahresbeginns.
 - **Fehler:** Negative Umsätze, ein Soll/Haben-Kennzeichen außer S oder H, fehlende Konten oder ein unmögliches Datum führen zur Ablehnung der ganzen Datei mit Zeilennummer. Hinweise wie „Umsatz ist 0,00“ werden angezeigt, die Datei wird trotzdem übernommen.
-- **Überschneidung:** Ein Zeitraum darf nur einmal übernommen werden. Liegt eine schon eingelesene Buchung zwischen dem ersten und dem letzten Datum des neuen Stapels, lehnt Haben die Datei ab und nennt die vorhandene.
+- **Überschneidung:** Ein Zeitraum darf nur einmal übernommen werden. Liegt eine schon eingelesene Buchung zwischen dem ersten und dem letzten Datum des neuen Stapels, lehnt Haben die Datei ab und nennt die vorhandene. So liegt kein Jahr aus zwei Quellen doppelt im Archiv, und herausnehmen lässt sich ein Stapel nicht.
+- **Ein Jahr aus der Kanzlei:** DATEV liefert ein Jahr als viele Stapel (Monate, Lohn, Eröffnung, Abschluss), deren Zeiträume sich durch nachgebuchte Belege überschneiden. Lade sie in einem Upload hoch: Untereinander dürfen sich seine Stapel überschneiden. Steht dieselbe Buchung (gleich in Datum, Betrag, Soll/Haben, Währung, Konten, BU-Schlüssel, Belegfeldern, Buchungstext, Kostenstellen, EU-Angaben und Generalumkehr) in zwei Stapeln, lehnt Haben ab: Dann ist ein Zeitraum zweimal exportiert. Ausnahme: Der Upload enthält ihren Storno per Generalumkehr, dann war der Beleg doppelt gebucht.
+- **ZIP aus DATEV:** Eine ZIP nur mit DATEV-Exporten, auch in Ordnern, packt Haben aus und legt jeden Stapel mit dem Jahr aus seiner Kopfzeile ab; Art und Geschäftsjahr aus dem Formular gelten dafür nicht. Einen anderen DATEV-Export darin, etwa Debitoren/Kreditoren, legt es als Sonstiges ab. Jede andere ZIP, auch die aus sevDesk mit „abweichende Wirtschaftsjahre“, liegt unverändert im Archiv.
 
 Ein [KI-Assistent](ki-assistenten.md#voranmeldungen-aus-lexware-office-vergleichen) liest die Salden je Konto und Monat und die einzelnen Buchungen über die Werkzeuge `lexoffice_konten` und `lexoffice_buchungen`.
 

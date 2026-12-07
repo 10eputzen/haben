@@ -162,7 +162,7 @@ Den Buchungsstapel erzeugt FastBill nur für einen Zeitraum, den man im Kalender
 
 1. In my.fastbill.com anmelden und die Entwicklerwerkzeuge öffnen (F12), dort die Konsole. Welche Seite offen ist, spielt keine Rolle.
 2. In Haben „Skript kopieren“, in der Konsole einfügen und mit Enter starten. Haben setzt die fehlenden Jahre ein, die du angehakt hast (anfangs alle außer dem laufenden); das Skript schickt für jedes das Exportformular ab wie der Knopf „Weiter“ und lädt eine ZIP mit den Stapeln herunter. In FastBill ändert es nichts.
-3. Die ZIP in Schritt 4 mit „Ins Archiv legen“ hochladen; Art und Geschäftsjahr kannst du lassen, wie sie sind, für die ZIP gelten sie nicht. Haben erkennt sie am Manifest, legt jeden Stapel ab wie einen einzeln hochgeladenen und nennt Jahre ohne Buchungen, Jahre, für die FastBill keine Datei lieferte, und Stapel, deren Zeitraum schon im Archiv liegt.
+3. Die ZIP in Schritt 4 mit „Ins Archiv legen“ hochladen; Art und Geschäftsjahr kannst du lassen, wie sie sind, für die ZIP gelten sie nicht. Haben erkennt sie am Manifest, legt jeden Stapel ab wie einen einzeln hochgeladenen, auch wenn ein anderer abgelehnt wird, und nennt Jahre ohne Buchungen, Jahre, für die FastBill keine Datei lieferte, und Stapel, deren Zeitraum schon im Archiv liegt.
 
 - Antwortet FastBill für ein Jahr mit einer Fehlerseite, versucht das Skript es bis zu dreimal.
 - Läuft die Anmeldung ab, bricht es ab und lädt herunter, was bis dahin da ist.
