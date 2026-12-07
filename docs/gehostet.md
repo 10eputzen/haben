@@ -28,11 +28,16 @@ zur Auftragsverarbeitung findest du auf haben.cloud, dort auch eine Demo-Instanz
 ### Was in dieser Doku für dich gilt
 
 - **Betrieb entfällt:** [Installation](installation.md) sowie [Backup und Updates](installation-backup.md) übernimmt
-  das Hosting. Die [Anbindungen](installation-anbindungen.md) für ELSTER und FinTS sind eingerichtet.
+  das Hosting. Die [Anbindung](installation-anbindungen.md) für ELSTER ist eingerichtet.
 - **ELSTER:** Du bestätigst die Datenschutzhinweise der Finanzverwaltung und lädst deine Zertifikatsdatei hoch. Eine
   eigene [Hersteller-ID](einrichtung-elster.md#hersteller-id-wer-ist-hersteller) brauchst du nicht.
-- **Bank:** [FinTS](bank-fints.md) ist eingerichtet, du verbindest dein Konto mit PIN und TAN. Der Abruf über
-  Enable Banking ist nicht eingerichtet.
+- **Bank:** FinTS gibt es im Hosting nicht. Dabei liefen PIN und TAN über den Server der Maintainer; dafür braucht
+  man eine Registrierung bei der BaFin als Kontoinformationsdienst, und die haben sie nicht
+  ([§ 34 ZAG](https://www.gesetze-im-internet.de/zag_2018/__34.html),
+  [Merkblatt ZAG der BaFin, B.VII](https://www.bafin.de/SharedDocs/Veroeffentlichungen/DE/Merkblatt/mb_111222_zag.html)).
+  Die Umsätze holst du über [Enable Banking](bank.md#automatischer-abruf) mit deinem eigenen Zugang dort oder
+  importierst sie als Datei. Den Schlüssel von Enable Banking lädst du unter **Einstellungen › Bank** hoch, als
+  Redirect URL gibst du `https://<name>.haben.cloud/api/bank/callback` an ([einrichten](installation-anbindungen.md#kontoabruf-enable-banking)).
 - **KI-Auslesung:** Optional, mit Claude. Deinen Anthropic-Schlüssel trägst du in den
   [Einstellungen](einrichtung.md#ki-auslesung-von-belegen) ein.
 - **Alles andere**, von den [ersten Schritten](einrichtung.md) bis zur E-Bilanz, gilt wie beschrieben.
@@ -61,8 +66,8 @@ Festschreibungen, Änderungsprotokoll und Siegel kommen unverändert mit.
    Dann forderst du das Backup an. Das Hosting hält deine Instanz an und macht das letzte Backup.
 2. Für ELSTER [ERiC laden](einrichtung-elster.md#schritte) und die eigene
    [Hersteller-ID](einrichtung-elster.md#hersteller-id-beantragen) beantragen, bis dahin über
-   [Mein ELSTER](elster-abgabe.md) abgeben. FinTS läuft mit dem offiziellen Image ohne
-   [eigene Registrierung](installation-anbindungen.md#kontoabruf-über-fints) weiter.
+   [Mein ELSTER](elster-abgabe.md) abgeben. Auf dem eigenen Server geht auch [FinTS](bank-fints.md); die
+   Registrierungsnummer bringt das offizielle Image mit.
 
 Die Aufbewahrungspflicht für deine Unterlagen bleibt bei dir, auch nach dem Ende des Vertrags.
 

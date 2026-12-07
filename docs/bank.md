@@ -27,7 +27,7 @@ Unter **Banken** findest du auch [Vivid Business](bank-vivid.md). Der Abschnitt 
 Im Kopf der Seiten **Bank** und **Verbindungen** öffnet **Konto verbinden** ein Menü: **Bank hinzufügen**, **Zahlungsdienstleister hinzufügen** ([geführte Einrichtung](bank-zahlungsdienstleister.md), für jeden Anbieter, mit API oder Exportdatei) und **Konto ohne Abruf anlegen** (ein Bankkonto mit IBAN). **Bank hinzufügen** fragt **Wie verbinden?**:
 
 - **Online-Banking über Enable Banking (PSD2):** für die meisten Banken in Europa; braucht den Zugang zu Enable Banking unter **Einstellungen › Bank** ([Anbindungen](installation-anbindungen.md#kontoabruf-enable-banking)).
-- **FinTS (PIN/TAN):** vor allem für Sparkassen, Volks- und Raiffeisenbanken; im offiziellen Image ohne Einrichtung, siehe [Abruf über FinTS](#abruf-über-fints).
+- **FinTS (PIN/TAN):** vor allem für Sparkassen, Volks- und Raiffeisenbanken; im offiziellen Image ohne Einrichtung, nicht beim [Hosting der Maintainer](gehostet.md#hosting-der-maintainer), siehe [Abruf über FinTS](#abruf-über-fints).
 - **Kontoauszüge als Datei (CSV/CAMT):** geht immer; **Weiter** öffnet das Formular für ein Konto ohne Abruf, die Umsätze importierst du danach ([So gehst du vor](#so-gehst-du-vor)).
 
 Was auf deiner Installation nicht eingerichtet ist, steht ausgegraut mit dem, was fehlt. Das Formular des gewählten Wegs erscheint unter den Karten bzw. dem Kopf; dort stehen auch Schritte der Bank (TAN) und Meldungen nach einem Abruf.
@@ -78,7 +78,7 @@ Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum, Kontostand
 
 ### Abruf über FinTS
 
-Über FinTS holt Haben die Umsätze direkt bei der Bank, mit PIN und TAN, ohne Enable Banking; die Registrierungsnummer dafür bringt das offizielle Image mit. Verbinden, TAN, Wahl der Konten, welche Umsätze kommen, Fehler und was passiert, wenn ein Konto schon über Enable Banking kommt, stehen in [Abruf über FinTS](bank-fints.md).
+Über FinTS holt Haben die Umsätze direkt bei der Bank, mit PIN und TAN, ohne Enable Banking; die Registrierungsnummer dafür bringt das offizielle Image mit. Beim [Hosting der Maintainer](gehostet.md#hosting-der-maintainer) gibt es FinTS nicht. Verbinden, TAN, Wahl der Konten, welche Umsätze kommen, Fehler und was passiert, wenn ein Konto schon über Enable Banking kommt, stehen in [Abruf über FinTS](bank-fints.md).
 
 ### Externe Quelle
 
