@@ -368,7 +368,7 @@ Mit dem Haken bucht Haben die Minderung zunächst auf ein Zwischenkonto, das in 
 | 1548 Vorsteuer in Folgeperiode/im Folgejahr abziehbar | 1434 Vorsteuer in Folgeperiode/im Folgejahr abziehbar | | 19,00 |
 | 1600 Verbindlichkeiten | 3300 Verbindlichkeiten | 119,00 | |
 
-Kommt das Geld über die Bank zurück oder [verrechnest](belege-bezahlen.md#verrechnen-ohne-zahlung) du die Gutschrift, bucht Haben den Anteil vom Zwischenkonto auf die Vorsteuer um (1548 an 1576 bzw. 1434 an 1406), und Kz 66 mindert sich in diesem Zeitraum, bei einer Teilerstattung anteilig. Eine Gutschrift aus Dezember mit Erstattung im Januar mindert die Voranmeldung im Januar. Ausgebuchtes Skonto erstattet nichts und mindert die Vorsteuer nicht.
+Kommt das Geld über die Bank zurück oder [verrechnest](belege-bezahlen.md#verrechnen-ohne-zahlung) du die Gutschrift, bucht Haben den Anteil vom Zwischenkonto auf die Vorsteuer des Satzes um (bei 19 % 1548 an 1576 bzw. 1434 an 1406), und Kz 66 mindert sich in diesem Zeitraum, bei einer Teilerstattung anteilig. Eine Gutschrift aus Dezember mit Erstattung im Januar mindert die Voranmeldung im Januar. Ausgebuchtes Skonto erstattet nichts und mindert die Vorsteuer nicht.
 
 | Konto SKR03 | Konto SKR04 | Soll | Haben |
 | --- | --- | ---: | ---: |
