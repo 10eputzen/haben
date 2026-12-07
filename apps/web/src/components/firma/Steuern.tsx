@@ -1,4 +1,4 @@
-import { RECHTSFORM_KEYS, RECHTSFORMEN, isKapitalgesellschaft, type Rechtsform } from "@haben/core";
+import { RECHTSFORM_KEYS, RECHTSFORMEN, isKapitalgesellschaft, isEinzelunternehmen, rechtsformBuchungsgleich, type Rechtsform } from "@haben/core";
 import type { getCompany } from "../../server/functions/company.ts";
 import type { loadCompany } from "../../server/modules/stammdaten/index.ts";
 import { Field } from "../Field.tsx";
@@ -54,7 +54,9 @@ export function Steuern({
         <Field
           label="Rechtsform"
           hint={
-            locks.rechtsform ??
+            (locks.rechtsform && isEinzelunternehmen(company.rechtsform)
+              ? "Einzelunternehmen und e.K. sind derselbe Rechtsträger. Nur dieser Statuswechsel ist bei bestehenden Buchungen möglich."
+              : locks.rechtsform) ??
             (gesellschaft
               ? "Ohne EÜR, Einkommensteuer, Pauschalen und Privatanteile; Geld vom und an den Gesellschafter geht auf das Verrechnungskonto."
               : rechtsform === "gbr"
@@ -63,9 +65,14 @@ export function Steuern({
           }
         >
           {(control) => (
-            <select {...control} value={rechtsform} onChange={(e) => onRechtsform(e.target.value as Rechtsform)} disabled={Boolean(locks.rechtsform)}>
+            <select
+              {...control}
+              value={rechtsform}
+              onChange={(e) => onRechtsform(e.target.value as Rechtsform)}
+              disabled={Boolean(locks.rechtsform) && !isEinzelunternehmen(company.rechtsform)}
+            >
               {RECHTSFORM_KEYS.map((key) => (
-                <option key={key} value={key}>
+                <option key={key} value={key} disabled={Boolean(locks.rechtsform) && !rechtsformBuchungsgleich(company.rechtsform, key)}>
                   {RECHTSFORMEN[key]}
                 </option>
               ))}
@@ -73,13 +80,25 @@ export function Steuern({
           )}
         </Field>
       </div>
+      {rechtsform === "ek" && (
+        <p className="field-hint">
+          Haben führt e.K. derzeit mit EÜR und Privatkonten. Wenn du bilanzieren musst oder möchtest, unterstützt Haben dieses Verfahren für e.K. noch nicht.
+        </p>
+      )}
       {!gesellschaft && (
         <div className="form-row cols-2">
           <Field label="Einkunftsart" hint="Für die Anlage EÜR">
             {(control) => (
-              <select {...control} name="einkunftsart" defaultValue={company.einkunftsart ?? ""}>
+              <select
+                key={rechtsform === "ek" ? "ek" : "normal"}
+                {...control}
+                name="einkunftsart"
+                defaultValue={rechtsform === "ek" ? "gewerbe" : (company.einkunftsart ?? "")}
+              >
                 <option value="">Bitte wählen</option>
-                <option value="selbstaendig">Selbständige Arbeit (freier Beruf, z. B. Entwickler, Berater)</option>
+                <option value="selbstaendig" disabled={rechtsform === "ek"}>
+                  Selbständige Arbeit (freier Beruf, z. B. Entwickler, Berater)
+                </option>
                 <option value="gewerbe">Gewerbebetrieb</option>
               </select>
             )}

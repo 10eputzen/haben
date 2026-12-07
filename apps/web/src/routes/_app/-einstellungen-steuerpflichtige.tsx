@@ -1,3 +1,4 @@
+import { isEinzelunternehmen } from "@haben/core";
 import { useRouter, getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
@@ -73,7 +74,7 @@ export function PersonFields({ prefix, person }: { prefix: PersonKey; person: Ta
 export function TaxpayerForm() {
   const { company } = route.useLoaderData();
   const taxpayer = company.taxpayer;
-  const istPerson = company.rechtsform === "einzelunternehmen";
+  const istPerson = isEinzelunternehmen(company.rechtsform);
   const router = useRouter();
   const save = useServerFn(saveTaxpayerData);
   const [veranlagung, setVeranlagung] = useState(taxpayer.veranlagung ?? "einzel");

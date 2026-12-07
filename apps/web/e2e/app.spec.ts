@@ -877,11 +877,13 @@ test("Buchungen und Konten stimmen mit den Vorgängen überein", async () => {
   await expect(zaehler).toHaveText(`0 von ${alle} Buchungen`);
 });
 
-test("Rechtsform ist nach der ersten Buchung fest", async () => {
+test("Nach der ersten Buchung bleibt nur der Statuswechsel Einzelunternehmen und e.K. möglich", async () => {
   await go("/einstellungen");
   const rechtsform = page.getByRole("form", { name: "Firmendaten" }).getByLabel("Rechtsform");
-  await expect(rechtsform).toBeDisabled();
-  await expect(rechtsform).toHaveAccessibleDescription(/nur vor der ersten Buchung festlegen/);
+  await expect(rechtsform).toBeEnabled();
+  await expect(rechtsform.locator('option[value="ek"]')).toBeEnabled();
+  for (const form of ["gbr", "gmbh", "ug"]) await expect(rechtsform.locator(`option[value="${form}"]`)).toBeDisabled();
+  await expect(rechtsform).toHaveAccessibleDescription(/Nur dieser Statuswechsel/);
 });
 
 test("DATEV-Export: Nummern speichern, Buchungsstapel herunterladen", async () => {

@@ -4225,8 +4225,8 @@
       "config": [],
       "language": "plpgsql",
       "securityDefiner": false,
-      "sourceHash": "38b35992c01a10967ec6fc6c6531ca74900dee66d6e6877dbd0d4bac2050c5a1",
-      "definitionHash": "32eba468900e72355c6af191085b223b82d295d10b17427f81193f3bca58dbcb"
+      "sourceHash": "d41f93a507c4914d42b75198e111f7a157499940fafddcc66abdcb98ad061d66",
+      "definitionHash": "75b8becbfb22b341f9dc24f6ecf60591f2a3c21f75ede5d0f721906ac71777e2"
     },
     {
       "name": "public.haben_check_company_settings()",

@@ -8,11 +8,13 @@ type Firma = Awaited<ReturnType<typeof loadCompany>>;
 
 export function Unternehmen({
   company,
+  eingetragen = false,
   email,
   onEmail,
   error,
 }: {
   company: Firma;
+  eingetragen?: boolean;
   email: string;
   onEmail: (email: string) => void;
   error: (name: "email") => string | undefined;
@@ -21,7 +23,12 @@ export function Unternehmen({
     <section className="form-section" aria-labelledby="company-basics">
       <h3 id="company-basics">Unternehmen</h3>
       <div className="form-row cols-2">
-        <Field label="Name">{(control) => <input {...control} name="name" defaultValue={company.name} autoComplete="organization" />}</Field>
+        <Field
+          label={eingetragen ? "Firma laut Handelsregister" : "Name"}
+          hint={eingetragen ? "Vollständiger eingetragener Wortlaut einschließlich e.K., e.Kfm. oder e.Kfr.; wird unverändert ausgegeben." : undefined}
+        >
+          {(control) => <input {...control} name="name" defaultValue={company.name} autoComplete="organization" />}
+        </Field>
         <Field label="Art des Betriebs" hint="Für die Anlage EÜR, bei GmbH und UG der Gegenstand des Unternehmens">
           {(control) => <input {...control} name="taetigkeit" defaultValue={company.taetigkeit} placeholder="z. B. Softwareentwicklung" maxLength={100} />}
         </Field>

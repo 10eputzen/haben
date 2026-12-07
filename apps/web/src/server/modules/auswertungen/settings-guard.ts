@@ -1,4 +1,4 @@
-import { isKapitalgesellschaft } from "@haben/core";
+import { isKapitalgesellschaft, rechtsformBuchungsgleich } from "@haben/core";
 import { and, count, eq, gte, lt, sql } from "drizzle-orm";
 import { listAssets } from "../buchhaltung/index.ts";
 import { listInvoices } from "../rechnungen/index.ts";
@@ -112,7 +112,7 @@ export function lockedChange(
   if (next.kontenrahmen !== current.kontenrahmen && locks.kontenrahmen) return `Kontenrahmen: ${locks.kontenrahmen}`;
   if (next.versteuerung !== current.versteuerung && locks.versteuerung) return `Versteuerung: ${locks.versteuerung}`;
   if (next.kleinunternehmer && !current.kleinunternehmer && locks.kleinunternehmer) return `Kleinunternehmer: ${locks.kleinunternehmer}`;
-  if (next.rechtsform !== current.rechtsform && locks.rechtsform) return `Rechtsform: ${locks.rechtsform}`;
+  if (!rechtsformBuchungsgleich(current.rechtsform, next.rechtsform) && locks.rechtsform) return `Rechtsform: ${locks.rechtsform}`;
   return null;
 }
 

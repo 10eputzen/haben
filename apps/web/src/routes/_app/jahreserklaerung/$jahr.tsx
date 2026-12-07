@@ -1,3 +1,4 @@
+import { isEinzelunternehmen } from "@haben/core";
 import { RECHTSFORMEN, formatEuro, isKapitalgesellschaft } from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -45,7 +46,7 @@ function AnnualPage() {
   const vor = jahrSchritt(data.year, 1);
   // GmbH und UG: Körperschaftsteuer statt Einkommensteuer, Bilanz statt EÜR; hier bleibt die Umsatzsteuer
   const gesellschaft = isKapitalgesellschaft(data.rechtsform);
-  const persoenlich = data.rechtsform === "einzelunternehmen" && data.est;
+  const persoenlich = isEinzelunternehmen(data.rechtsform) && data.est;
 
   return (
     <>

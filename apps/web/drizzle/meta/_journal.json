@@ -3074,6 +3074,20 @@
       "when": 1796641330972,
       "tag": "0438_gbr_kapitalkonten_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 439,
+      "version": "7",
+      "when": 1796651367733,
+      "tag": "0439_ek",
+      "breakpoints": true
+    },
+    {
+      "idx": 440,
+      "version": "7",
+      "when": 1796651372594,
+      "tag": "0440_ek_rechtsform_trigger",
+      "breakpoints": true
     }
   ]
 }

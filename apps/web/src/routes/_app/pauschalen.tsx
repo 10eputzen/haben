@@ -1,3 +1,4 @@
+import { isEinzelunternehmen } from "@haben/core";
 import { currentYear, formatEuro, type PauschaleArt } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -29,7 +30,7 @@ const ARTEN: { value: PauschaleArt; label: string }[] = [
 ];
 function PauschalenPage() {
   const { rechtsform } = Route.useRouteContext();
-  if (rechtsform !== "einzelunternehmen") return <OnlyEinzelunternehmen />;
+  if (!isEinzelunternehmen(rechtsform)) return <OnlyEinzelunternehmen />;
   return <PauschalenList />;
 }
 

@@ -1,3 +1,4 @@
+import { isEinzelunternehmen } from "@haben/core";
 import { UserError } from "../../errors.ts";
 import {
   ACCOUNTS,
@@ -183,7 +184,7 @@ async function prepare(tx: Tx, input: z.output<typeof pauschaleInputSchema>, tod
 /** Bücher für eine Pauschale: Sie ersetzen Ausgaben des Inhabers (Gegenkonto Privateinlage); eine GmbH erstattet sie dem Gesellschafter mit Beleg */
 async function pauschalenBuecher(tx: Tx) {
   const books = await openBooks(tx);
-  if (books.rechtsform !== "einzelunternehmen") throw new PauschaleError("Pauschalen gibt es nur im Einzelunternehmen.");
+  if (!isEinzelunternehmen(books.rechtsform)) throw new PauschaleError("Pauschalen gibt es nur im Einzelunternehmen.");
   return books;
 }
 
