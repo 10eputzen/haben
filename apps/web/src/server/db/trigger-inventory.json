@@ -1457,6 +1457,41 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.gbr_assignments",
+      "name": "gbr_assignments_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER gbr_assignments_append_only BEFORE DELETE OR UPDATE ON public.gbr_assignments FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.gbr_assignments",
+      "name": "gbr_assignments_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER gbr_assignments_audit AFTER INSERT ON public.gbr_assignments FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.gbr_assignments",
+      "name": "gbr_assignments_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER gbr_assignments_no_truncate BEFORE TRUNCATE ON public.gbr_assignments FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
+      "table": "public.gbr_capital_openings",
+      "name": "gbr_capital_openings_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER gbr_capital_openings_audit AFTER INSERT OR DELETE OR UPDATE ON public.gbr_capital_openings FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.gbr_capital_openings",
+      "name": "gbr_capital_openings_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER gbr_capital_openings_no_truncate BEFORE TRUNCATE ON public.gbr_capital_openings FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.gbr_partners",
       "name": "gbr_partners_audit",
       "enabled": "O",
@@ -4030,8 +4065,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "c11098b8bc63d1b0817777ea8abb22ff1ed99145c018fb3c6383b118ed9b624a",
-      "definitionHash": "7aa5bde451f1c44b626772d65ca01b90eda96da688bc4d75bec21791bc7bdb85"
+      "sourceHash": "d8f28fd1fe288867f2522339a3c2e651a45e2ba03111055fc61d902b01cbe72c",
+      "definitionHash": "1bf62e5440655fa08c8ff429da54656f17bb185f7df80087b45b6069e752ded4"
     },
     {
       "name": "public.haben_bank_duplicate(umsatz_id uuid)",

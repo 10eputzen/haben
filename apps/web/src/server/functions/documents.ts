@@ -55,7 +55,15 @@ import {
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { listCostCenters } from "../modules/kostenstellen/index.ts";
-import { extractionLimitsSchema, listContactChoices, loadCompany, saveExtractionLimits, setExtractionPaused } from "../modules/stammdaten/index.ts";
+import {
+  extractionLimitsSchema,
+  gbrPartnerNumberSchema,
+  listContactChoices,
+  listGbrPartners,
+  loadCompany,
+  saveExtractionLimits,
+  setExtractionPaused,
+} from "../modules/stammdaten/index.ts";
 import { belegGirocodeFuer, documentBankAllocations, documentIbanCheck, documentPaymentList, documentSepaTransfers } from "../modules/bank/index.ts";
 import { buchungenZu } from "../modules/buchhaltung/index.ts";
 import { db, schema } from "../db/index.ts";
@@ -136,6 +144,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       assetId: asset?.id ?? null,
       privateShares: company.privateShares,
       rechtsform: company.rechtsform,
+      // GbR: Gesellschafter zur Wahl beim Buchen eines privat bezahlten Belegs oder Privatanteils (#2540)
+      gbrPartners: company.rechtsform === "gbr" && !result.document.lockedAt ? await listGbrPartners() : null,
       kleinunternehmer: company.kleinunternehmer,
       ohneVorsteuerabzug: company.ohneVorsteuerabzug,
       tageskurs: company.tageskurs,
@@ -242,9 +252,9 @@ export const saveDocument = createServerFn({ method: "POST" })
 
 export const bookDocumentFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.uuid())
+  .validator(z.object({ id: z.uuid(), gbrPartnerNumber: gbrPartnerNumberSchema.optional() }))
   .handler(async ({ data, context }) => {
-    await bookDocument(context.user.id, data);
+    await bookDocument(context.user.id, data.id, { gbrPartnerNumber: data.gbrPartnerNumber });
     return { ok: true };
   });
 

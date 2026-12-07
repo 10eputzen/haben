@@ -2441,6 +2441,27 @@ export const gbrShares = pgTable(
   ],
 );
 
+/**
+ * Stand des Kapitalkontos eines Gesellschafters am 1. Januar (#2540), etwa beim Umstieg auf Haben. Spätere Jahre rechnen von
+ * hier weiter: Anfangsstand + Gewinnanteil + Einlagen − Entnahmen. Negativ, wenn mehr entnommen als eingelegt und verdient ist.
+ */
+export const gbrCapitalOpenings = pgTable(
+  "gbr_capital_openings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    year: smallint("year").notNull(),
+    partnerNumber: integer("partner_number")
+      .notNull()
+      .references(() => gbrPartners.id),
+    amount: bigint("amount", { mode: "number" }).$type<Cents>().notNull(),
+  },
+  (t) => [
+    uniqueIndex("gbr_capital_openings_year_partner").on(t.year, t.partnerNumber),
+    check("gbr_capital_openings_year", sql`${t.year} between 2000 and 2100`),
+    check("gbr_capital_openings_amount", sql`${t.amount} between -100000000000 and 100000000000`),
+  ],
+);
+
 /** Buchungen. Festgeschrieben ab Entstehung; Korrektur nur per Gegenbuchung. */
 export const journalEntries = pgTable(
   "journal_entries",
@@ -2487,6 +2508,33 @@ export const journalEntries = pgTable(
     index("journal_entries_description_trgm_idx").using("gin", sql`haben_unaccent(${t.description}) gin_trgm_ops`),
     // Ob eine Buchung storniert ist, fragt die Schnellsuche je Treffer (#617)
     index("journal_entries_reverses_idx").on(t.reversesId).where(sql`${t.reversesId} is not null`),
+  ],
+);
+
+/**
+ * Nachträgliche Zuordnung einer Einlage oder Entnahme der GbR zu einem Gesellschafter (#2540), für Buchungen ohne
+ * Gesellschafter (Import, Dauerbeleg, Altbestand). Das festgeschriebene Journal bleibt unverändert; es gilt die Zeile mit
+ * der höchsten Version. Nur anhängen: jede Zuordnung ist eine neue Zeile mit wer, wann, vorher und nachher.
+ */
+export const gbrAssignments = pgTable(
+  "gbr_assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    journalEntryId: uuid("journal_entry_id")
+      .notNull()
+      .references(() => journalEntries.id),
+    version: smallint("version").notNull(),
+    partnerNumber: integer("partner_number")
+      .notNull()
+      .references(() => gbrPartners.id),
+    previousPartnerNumber: integer("previous_partner_number").references(() => gbrPartners.id),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("gbr_assignments_entry_version").on(t.journalEntryId, t.version),
+    check("gbr_assignments_version", sql`${t.version} >= 1`),
+    check("gbr_assignments_changed", sql`${t.previousPartnerNumber} is distinct from ${t.partnerNumber}`),
   ],
 );
 

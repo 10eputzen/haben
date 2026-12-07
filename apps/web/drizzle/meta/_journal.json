@@ -3060,6 +3060,20 @@
       "when": 1796637829678,
       "tag": "0436_bank_kontenwahl",
       "breakpoints": true
+    },
+    {
+      "idx": 437,
+      "version": "7",
+      "when": 1796641319626,
+      "tag": "0437_gbr_kapitalkonten",
+      "breakpoints": true
+    },
+    {
+      "idx": 438,
+      "version": "7",
+      "when": 1796641330972,
+      "tag": "0438_gbr_kapitalkonten_trigger",
+      "breakpoints": true
     }
   ]
 }

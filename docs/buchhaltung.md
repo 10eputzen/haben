@@ -394,7 +394,7 @@ Im Einzelunternehmen und in der GbR braucht der Bank-Anfangsbestand keine Buchun
 
 Eine Zeile hat ein Konto mit vier Ziffern und einen Betrag im Soll oder im Haben, bis zu 20 Zeilen je Buchung; Soll und Haben müssen gleich sein. Ins Kontofeld tippst du die Nummer oder einen Teil der Bezeichnung, etwa „kapital“; die Liste zeigt die passenden Konten mit Nummer, Pfeiltasten und Enter oder ein Klick übernehmen die Nummer. Die Kontobezeichnung erscheint, wenn Haben das Konto kennt.
 
-Im Einzelunternehmen und in der GbR steht neben einem Erfolgskonto nur ein Privatkonto, etwa eine Ausgabe ohne Beleg, privat bezahlt (Aufwand an Privateinlagen). Jedes Erfolgskonto braucht eine Zeile der Anlage EÜR; Zahlungen gehen über Bank oder Kasse.
+Im Einzelunternehmen und in der GbR steht neben einem Erfolgskonto nur ein Privatkonto, etwa eine Ausgabe ohne Beleg, privat bezahlt (Aufwand an Privateinlagen). Jedes Erfolgskonto braucht eine Zeile der Anlage EÜR; Zahlungen gehen über Bank oder Kasse. In der GbR fragt das Formular bei einer Zeile auf einem Privatkonto nach dem **Gesellschafter**; die Buchung zählt dann bei seinen [Einlagen und Entnahmen](gbr-kapitalkonten.md), ein Storno ebenso.
 
 **Mit Steuerschlüssel (freie Buchung).** Eine Zeile kann einen Steuerschlüssel tragen, wie bei DATEV ([Entwurfsentscheidungen](architektur.md#entwurfsentscheidungen)):
 

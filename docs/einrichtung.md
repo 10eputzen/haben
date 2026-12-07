@@ -206,7 +206,7 @@ Die Rechtsform bestimmt, wohin Geld zwischen dem Unternehmen und dir gebucht wir
 | | Einzelunternehmen | GbR (mit EÜR) | GmbH, UG (haftungsbeschränkt) |
 | --- | --- | --- | --- |
 | Geld vom und an den Inhaber | Privateinlage und Privatentnahme | Privateinlage und Privatentnahme mit dem Gesellschafter | Gesellschafter-Verrechnungskonto: SKR03 0730, SKR04 3510 „Verbindlichkeiten gegenüber Gesellschaftern“, für beide Richtungen |
-| Beleg aus eigenem Geld bezahlt | „Privat bezahlt (Privateinlage)“ | „Privat bezahlt (Privateinlage)“, ohne Gesellschafter | „Vom Gesellschafter ausgelegt (Verrechnungskonto)“ |
+| Beleg aus eigenem Geld bezahlt | „Privat bezahlt (Privateinlage)“ | „Privat bezahlt (Privateinlage)“, mit Gesellschafter | „Vom Gesellschafter ausgelegt (Verrechnungskonto)“ |
 | Bank ohne Rechnung oder Beleg | „Privat (Entnahme oder Einlage)“ | „Privat (Entnahme oder Einlage)“ mit Gesellschafter | „Gesellschafter (Verrechnungskonto)“ |
 | Kasse | „Einlage“ und „Entnahme“ | „Einlage“ und „Entnahme“ mit Gesellschafter | „Vom Gesellschafter“ und „An den Gesellschafter“ |
 | Privatanteile, Kfz-Privatnutzung | ja | ja | nein |

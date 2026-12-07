@@ -26,6 +26,7 @@ import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { documentOwnAccountProblems, loadOwnAccountNumbers } from "../eigene-konten/index.ts";
 import { contactRoleProblem, loadCompany } from "../stammdaten/index.ts";
+import { type BelegBuchenOptionen, belegGesellschafter } from "./beleg-gesellschafter.ts";
 import { addDocumentCashEntry, lockCash } from "../bank/index.ts";
 import { isReadOnly, withActor } from "../../db/actor.ts";
 import { datumGesperrt, openBooks, periodReported } from "../buchhaltung/index.ts";
@@ -684,12 +685,12 @@ export async function getDocument(id: string) {
 }
 
 /** Bucht den Beleg (Aufwand + Vorsteuer an Verbindlichkeiten bzw. Privateinlage) und sperrt ihn. */
-export async function bookDocument(actor: string, id: string): Promise<void> {
-  await withActor(actor, (tx) => bookDocumentIn(tx, id));
+export async function bookDocument(actor: string, id: string, optionen: BelegBuchenOptionen = {}): Promise<void> {
+  await withActor(actor, (tx) => bookDocumentIn(tx, id, optionen));
 }
 
 /** Wie bookDocument, in einer laufenden Transaktion; etwa zusammen mit der Zuordnung im Bankabgleich */
-export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
+export async function bookDocumentIn(tx: Tx, id: string, optionen: BelegBuchenOptionen = {}): Promise<void> {
   const doc = await lockOpen(tx, id);
   // Kasse vor der ersten Buchung sperren, wie beim Kassenbuch selbst (siehe lockCash)
   if (doc.payment === "kasse") await lockCash(tx);
@@ -720,17 +721,19 @@ export async function bookDocumentIn(tx: Tx, id: string): Promise<void> {
   const wieBank = getrennt ? { ...doc, payment: "bank" as const } : doc;
   const kostenstellen = await kostenstellenDerPositionen(tx, positionen);
   const lines = belegZeilen(wieBank, wirksameBetraege, positionen, company, vorsteuerAnteil, await loadOwnAccountNumbers(tx), kostenstellen);
+  const gesellschafter = await belegGesellschafter(tx, company, lines, getrennt && doc.payment === "privat", optionen.gbrPartnerNumber);
   const entryId = await bucheBelegzeilen(tx, company, {
     date: buchungstag,
     description: `Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
     sourceType: "document",
     sourceId: id,
+    gbrPartnerNumber: gesellschafter.beleg,
     lines,
   });
   // Leistung beim Buchen noch nicht ausgeführt: Die Vorsteuer verlässt das Zwischenkonto im Monat der Ausführung (#693),
   // nicht erst mit der Zahlung. Die Freigabe entsteht als eigene Buchung, damit der Beleg selbst unverändert bleibt.
   if (leistungNochNichtAusgefuehrt(wieBank, positionen)) await freigabeAmAusfuehrung(tx, wieBank, company, getrennt ? doc.documentDate : null);
-  const zahlungId = getrennt ? await belegZahlungBuchen(tx, company, doc, totals.gross) : entryId;
+  const zahlungId = getrennt ? await belegZahlungBuchen(tx, company, doc, totals.gross, gesellschafter.zahlung) : entryId;
   // Bar aus der Kasse: Zeile im Kassenbuch; lehnt ab, wenn der Bestand dadurch negativ würde
   if (doc.payment === "kasse") {
     await addDocumentCashEntry(tx, {

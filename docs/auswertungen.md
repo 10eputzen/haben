@@ -192,7 +192,7 @@ Unter **Einstellungen › Export › DATEV-Export** lädst du die Buchungen eine
 - **Festschreibung:** gesetzt, wie in Haben.
 - **Kostenstellen:** `KOST1` und `KOST2` (Felder 37 und 38, bis 36 Zeichen) aus dem Journal ([Kostenstellen](buchhaltung.md#kostenstellen)).
 - **Personenkonten:** auf Wunsch statt der Sammelkonten, siehe unten.
-- **GbR:** Einlagen und Entnahmen stehen auf den Sammelkonten Privateinlagen und Privatentnahmen; die Beteiligtennummer geht nicht in den Stapel. Sie steht im Journal des Jahresarchivs und in der [Feststellung](jahreserklaerung.md#feststellung-für-die-gbr).
+- **GbR:** Einlagen und Entnahmen stehen auf den Sammelkonten Privateinlagen und Privatentnahmen; die Beteiligtennummer geht nicht in den Stapel. Sie steht, auch nachträglich zugeordnet, im Journal des Jahresarchivs und in der [Feststellung](jahreserklaerung.md#feststellung-für-die-gbr).
 
 ### Personenkonten
 
@@ -241,7 +241,7 @@ Zugeordnet wird nach Datum: Rechnungen nach Rechnungsdatum, Belege nach Belegdat
 | `anlagen/anlagenverzeichnis.csv` | Anlagenverzeichnis des Jahres je Anlage: Anschaffung, Abschreibung mit Nutzungsdauer, degressivem Satz, Jahr des Wechsels zur linearen AfA und Erinnerungswert (Verzeichnis nach § 7a Abs. 8 EStG), Buchwert am Jahresanfang, Zugang, AfA, Sonder-AfA, Abgang, Buchwert am Jahresende, ob die AfA gebucht ist |
 | `pauschalen/pauschalen.csv` | Nur wenn vorhanden: Pauschalen ohne Beleg mit ihren Angaben als Eigenbeleg; Stornos als Gegenzeile |
 | `kasse/kassenbuch.csv` | Nur wenn vorhanden: Kassenbuch mit fortlaufender Nummer, Anfangsbestand und Bestand nach jeder Zeile, bei Bareinnahmen die Rechnungsnummer, bei einer GbR Beteiligtennummer und Name des Gesellschafters einer Einlage oder Entnahme |
-| `buchungen/journal.csv` | Journal, eine Zeile je Buchungszeile mit Konto, Kontoname, Soll, Haben, Steuerschlüssel und, bei Ist-Versteuerung an der Zahlung, der Bemessungsgrundlage; Gegenbuchungen verweisen auf die Ursprungsbuchung; bei einer GbR mit der Beteiligtennummer |
+| `buchungen/journal.csv` | Journal, eine Zeile je Buchungszeile mit Konto, Kontoname, Soll, Haben, Steuerschlüssel und, bei Ist-Versteuerung an der Zahlung, der Bemessungsgrundlage; Gegenbuchungen verweisen auf die Ursprungsbuchung; bei einer GbR mit der Beteiligtennummer der Buchung oder ihrer [nachträglichen Zuordnung](gbr-kapitalkonten.md#nachträglich-zuordnen) |
 | `steuer/feststellung.csv` | Nur bei einer GbR mit gespeichertem Verteilungsschlüssel: Gewinn- oder Verlustanteil, Einlagen und Entnahmen je Gesellschafter, nach dem Vermerk der Anlage EÜR im abgegebenen Stand ([Feststellung](jahreserklaerung.md#feststellung-für-die-gbr)) |
 | `bank/<IBAN>/umsaetze.csv` | Importierte Umsätze je Konto mit Originalbetrag, zugeordnetem und offenem Betrag sowie den Kennzeichnungen `Verrechnet` und `Dublette`. Bestätigte Dubletten haben einen offenen Betrag von 0 € |
 | `bank/zuordnungen.csv` | Zuordnungen zu Rechnungen, Belegen und Buchungen ohne Beleg; aufgehobene als Gegenzeile |
