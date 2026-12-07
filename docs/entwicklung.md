@@ -174,7 +174,7 @@ Neue Tests des sevDesk-Umzugs nehmen `sevdeskFakeFetch` (`apps/web/src/server/mo
 
 Tests der Skripte aus `apps/web/public`, die in der Konsole eines anderen Programms laufen (`lexware-sicherung.js`, `fastbill-belege.js`, `fastbill-datev.js`), nehmen `fakeBrowser` und `runInConsole` (`apps/web/src/server/modules/archiv/test-browser-skript.ts`): Downloads und Blob-Adressen nachgebaut, Pausen ohne echtes Warten.
 
-Vitest setzt für jeden Lauf `TMPDIR` auf einen eigenen Ordner `haben-test-<PID>-…` und löscht ihn am Ende; was Tests mit `tmpdir()` anlegen, verschwindet mit. Den Ordner eines abgebrochenen Laufs löscht ein späterer Lauf bei seinem Start, wenn der Prozess des abgebrochenen nicht mehr läuft.
+Vitest setzt für jeden Lauf `TMPDIR` auf einen eigenen Ordner `haben-test-<PID>-…` und löscht ihn am Ende; was Tests mit `tmpdir()` anlegen, verschwindet mit. Den Ordner eines abgebrochenen Laufs löscht ein späterer Lauf bei seinem Start, wenn der Prozess des abgebrochenen nicht mehr läuft. Die CI legt ihn mit `TMPDIR=/dev/shm` in den Arbeitsspeicher: Die Dateiablage ruft für jede neue Belegdatei `fsync` auf, und auf der Platte wartete das unter der Last der parallelen Worker sekundenlang. Wackeln Tests mit Belegdateien lokal, hilft unter Linux dasselbe; die ganze Suite belegt dort mit 4 Workern bis rund 4 GB Arbeitsspeicher.
 
 Ältere Versionen ließen ihre Temp-Ordner direkt in `$TMPDIR` liegen. Einmalig löschen, wenn gerade kein Testlauf läuft, auch keiner in einem anderen Worktree:
 
