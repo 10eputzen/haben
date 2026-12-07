@@ -12,12 +12,10 @@ Wirtschaftsgüter, die länger als ein Jahr im Betrieb bleiben und mehr als 800 
 ## So gehst du vor
 
 1. **Neue Anschaffung:** Lade die Rechnung als [Beleg](belege.md) hoch und wähle die Kategorie **Anlagegut (wird abgeschrieben)**. Gib Bezeichnung, Art, Abschreibung und gegebenenfalls die Nutzungsdauer an und buche den Beleg. Dabei entsteht die Anlage im Verzeichnis.
-2. **Anlage aus Lexoffice oder einer anderen Buchhaltung:** Unter **Anlagen › Anlage übernehmen** trägst du sie mit dem Restbuchwert zum Übernahmestichtag ein (siehe [Übernahme](#übernahme-aus-lexoffice)). Viele auf einmal übernimmst du mit **CSV importieren** aus einer Liste ([CSV-Import](csv-import.md#anlagen)). Aus sevDesk holt Haben das Anlagenverzeichnis selbst ([Umzug aus sevDesk](sevdesk.md#schritt-4-anlagen-übernehmen)).
+2. **Anlage aus Lexoffice oder einer anderen Buchhaltung:** Unter **Anlagen › Anlage übernehmen** trägst du sie mit dem Restbuchwert zum Übernahmestichtag ein (siehe [Übernahme](#übernahme-aus-einer-anderen-buchhaltung)). Viele auf einmal übernimmst du mit **CSV importieren** aus einer Liste ([CSV-Import](csv-import.md#anlagen)). Aus sevDesk holt Haben das Anlagenverzeichnis selbst ([Umzug aus sevDesk](sevdesk.md#schritt-4-anlagen-übernehmen)).
 3. **Zum Jahresende:** Ab dem 1. Dezember buchst du unter **Anlagen** mit **AfA … buchen** die Abschreibungen des Jahres. Die Übersicht erinnert daran („Abschreibung (AfA) … buchen“).
 
 In der EÜR steht die AfA schon vorher, sobald die Anlage im Verzeichnis ist.
-
-Bis die gespeicherte Anlage geladen ist, sind die Felder beim Übernehmen und auf der Seite der Anlage kurz gesperrt, damit keine Eingabe verloren geht.
 
 ## Art und Abschreibung
 
@@ -31,7 +29,7 @@ Bis die gespeicherte Anlage geladen ist, sind die Felder beim Übernehmen und au
 
 Die Vorschläge folgen der amtlichen AfA-Tabelle. Du kannst Abschreibung und Nutzungsdauer ändern.
 
-**Sonstige Transportmittel** sind bewegliche Transportmittel, die kein Pkw oder Lkw sind, etwa Anhänger, Lastenräder, Boote oder Gabelstapler. Die Konten folgen dem DATEV-Kontenrahmen 2026 (SKR03 0380, SKR04 0560 „Sonstige Transportmittel“, in der Gruppe der Fahrzeuge); abgeschrieben wird auf „Abschreibungen auf Fahrzeuge“ (4832 / 6222), weil 4830 / 6220 die AfA auf Fahrzeuge ausnimmt. Die Nutzungsdauer trägst du für das einzelne Wirtschaftsgut nach der AfA-Tabelle ein (Anhänger etwa 11 Jahre, Fahrräder 7 Jahre); die sechs Jahre für Pkw schlägt Haben hier nicht vor. Privatnutzung nach der Listenpreismethode und die AfA für Elektrofahrzeuge (§ 7 Abs. 2a EStG) gibt es nur für die Art **Fahrzeug**. Zugang, AfA, Abgang und Verkauf laufen wie bei jeder Anlage; in der Anlage AVEÜR stehen sie bei den übrigen beweglichen Wirtschaftsgütern, in der E-Bilanz unter „sonstige Transportmittel“.
+**Sonstige Transportmittel** sind bewegliche Transportmittel, die kein Pkw oder Lkw sind, etwa Anhänger, Lastenräder, Boote oder Gabelstapler. Die Nutzungsdauer trägst du für das einzelne Wirtschaftsgut nach der AfA-Tabelle ein (Anhänger etwa 11 Jahre, Fahrräder 7 Jahre); die sechs Jahre für Pkw schlägt Haben hier nicht vor. Privatnutzung nach der Listenpreismethode und die AfA für Elektrofahrzeuge (§ 7 Abs. 2a EStG) gibt es nur für die Art **Fahrzeug**. Zugang, AfA, Abgang und Verkauf laufen wie bei jeder Anlage; in der Anlage AVEÜR stehen sie bei den übrigen beweglichen Wirtschaftsgütern, in der E-Bilanz unter „sonstige Transportmittel“.
 
 | Abschreibung | Wie Haben rechnet |
 |---|---|
@@ -78,22 +76,34 @@ Für Elektrofahrzeuge nach § 9 Abs. 2 KraftStG, die du vom 01.07.2025 bis 31.12
 
 Das Gesetz nennt die Staffel „Absetzung für Abnutzung“, nicht Sonderabschreibung. Sie steht deshalb in der Anlage EÜR in der Zeile **AfA auf bewegliche Wirtschaftsgüter** und in der Anlage AVEÜR in der Spalte AfA; die Spalte für Sonderabschreibungen ist § 7g EStG vorbehalten. Haben meldet das Fahrzeug in der AVEÜR als Elektrofahrzeug. Gebucht wird auf das Konto für Kfz-Abschreibungen.
 
-In GmbH und UG bietet Haben die Staffel nicht an. Sie ist eine rein steuerliche Abschreibung: In der Handelsbilanz wird planmäßig über die Nutzungsdauer abgeschrieben (§ 253 Abs. 3 Satz 1 HGB), und seit dem BilMoG folgt die Handelsbilanz steuerlichen Wahlrechten nicht mehr (§ 5 Abs. 1 Satz 1 Halbsatz 2 EStG). Für die Elektro-AfA führt Haben keinen eigenen steuerlichen Abschreibungsplan. Die degressive AfA bleibt in der GmbH wählbar, sie ist auch nach HGB eine planmäßige Methode.
-
+In GmbH und UG bietet Haben die Staffel nicht an. Sie ist eine rein steuerliche Abschreibung; in der Handelsbilanz wird planmäßig über die Nutzungsdauer abgeschrieben (§ 253 Abs. 3 Satz 1 HGB). Die degressive AfA bleibt in der GmbH wählbar, sie ist auch nach HGB eine planmäßige Methode.
 
 ## Investitionsabzugsbetrag nach § 7g EStG
 
-Unter **Anlagen → Investitionsabzugsbeträge** erfassen Einzelunternehmen, GbRs, GmbHs und UGs einen neuen IAB oder übernehmen den offenen Rest eines bereits erklärten IAB. Für einen neuen IAB prüft Haben die voraussichtlichen Kosten, den steuerlichen Gewinn vor IAB und den offenen Bestand des Betriebs. Fehlende Angaben kannst du als Entwurf speichern. Bis zur Prüfung bleibt die Übermittlung der betroffenen Steuererklärung gesperrt. Der Abzug ist auf 50 % der voraussichtlichen Kosten begrenzt. Sowohl der Gewinn vor IAB als auch der maßgebliche offene Bestand einschließlich des neuen Abzugs dürfen jeweils 200.000 € nicht überschreiten. Begünstigt sind abnutzbare bewegliche Wirtschaftsgüter, die bis zum Ende des Folgejahres vermietet oder in einer inländischen Betriebsstätte des Betriebs zu mindestens 90 % betrieblich genutzt werden ([§ 7g Abs. 1 bis 4 EStG](https://www.gesetze-im-internet.de/estg/__7g.html)).
+Mit einem Investitionsabzugsbetrag (IAB) ziehst du künftige Anschaffungskosten vorab vom Gewinn ab. Das geht im Einzelunternehmen, in der GbR, GmbH und UG.
 
-Ordne den IAB im Investitionsjahr einer Anlage zu. Dafür stehen die drei auf das Abzugsjahr folgenden Wirtschaftsjahre zur Verfügung. Bleibt nach Fristablauf ein Rest offen, musst du ihn im ursprünglichen Abzugsjahr zurücknehmen. Bei einem Abgang vor Ende des Folgejahres verlangt Haben zuerst die Rücknahme der Zuordnung. Steuerliche Ausnahmen für vorzeitige Abgänge klärst du außerhalb von Haben. Eine optionale Herabsetzung mindert die Basis für reguläre AfA und Sonder-AfA. Die Jahreserklärung übernimmt Abzug und Hinzurechnung nach Abzugsjahr sowie die Herabsetzung. Die Anlage AVEÜR übernimmt die geminderten Anlagenwerte. Bei GmbH und UG bleibt die handelsrechtliche AfA unverändert. Die E-Bilanz übernimmt die steuerlichen Anlagenwerte, und der IAB fließt in die Körperschaft- und Gewerbesteuer ein.
+| Voraussetzung ([§ 7g Abs. 1 bis 4 EStG](https://www.gesetze-im-internet.de/estg/__7g.html)) | Grenze |
+| --- | --- |
+| Abzug | höchstens 50 % der voraussichtlichen Kosten |
+| Gewinn vor IAB | höchstens 200.000 € |
+| Offener Bestand einschließlich des neuen Abzugs | höchstens 200.000 € |
+| Investition | abnutzbares bewegliches Wirtschaftsgut, bis zum Ende des Folgejahres vermietet oder in einer inländischen Betriebsstätte zu mindestens 90 % betrieblich genutzt |
+| Frist | drei Wirtschaftsjahre nach dem Abzugsjahr |
 
-Mit **Rest zurücknehmen** korrigierst du einen offenen Rest im ursprünglichen Abzugsjahr. Bei einem in Haben neu erfassten IAB mindert das den Abzug in der Vorschau des ursprünglichen Jahres. Bei übernommenen Altbeständen dient die Korrektur der Verwaltung des offenen Rests. Hat Haben die Anlage EÜR bereits übermittelt, kannst du die geänderten IAB-Werte unter **Anlage EÜR berichtigen** prüfen und die berichtigte Erklärung senden. Für Körperschaft- und Gewerbesteuer geht das ebenfalls, wenn das bisherige Übermittlungsprotokoll den IAB-Stand enthält. Wenn sich durch die Rücknahme einer Zuordnung die steuerlichen Anlagenwerte der gesendeten E-Bilanz ändern, bietet Haben auch dort eine Berichtigung an. Das Protokoll verknüpft jede Berichtigung mit der vorherigen Abgabe. Außerhalb von Haben abgegebene Erklärungen berichtigst du über Mein ELSTER oder deine Steuerberatung. Eine aufgehobene Zuordnung gibt den Betrag wieder frei. Bei Einzelunternehmen und GbRs berichtigt Haben bereits gebuchte AfA mit einer Differenzbuchung in den betroffenen offenen Jahren. Bei GmbH und UG ändert sich der steuerliche Abschreibungsplan.
+1. **Erfassen:** Unter **Anlagen → Investitionsabzugsbeträge** einen neuen IAB anlegen oder den offenen Rest eines schon erklärten übernehmen. Haben prüft Kosten, Gewinn und Bestand; bis zur Prüfung bleibt die Übermittlung der betroffenen Steuererklärung gesperrt.
+2. **Zuordnen:** Im Investitionsjahr den IAB der Anlage zuordnen, wahlweise mit Herabsetzung der Basis für AfA und Sonder-AfA. Jahreserklärung, Anlage AVEÜR und E-Bilanz übernehmen die Werte.
+3. **Rest zurücknehmen:** Bleibt nach Fristablauf ein Rest offen, nimmst du ihn mit **Rest zurücknehmen** im ursprünglichen Abzugsjahr zurück. Hat Haben die Erklärung schon gesendet, bietet es eine Berichtigung an (etwa **Anlage EÜR berichtigen**); außerhalb von Haben abgegebene Erklärungen berichtigst du über Mein ELSTER oder deine Steuerberatung.
+
+Bei einem Abgang vor Ende des Folgejahres verlangt Haben zuerst die Rücknahme der Zuordnung; steuerliche Ausnahmen für vorzeitige Abgänge klärst du außerhalb von Haben.
 
 ## Sonder-AfA nach § 7g EStG
 
 Trage die Beträge je Wirtschaftsjahr in den Anlagendetails einer begünstigten Anlage mit linearer oder degressiver AfA ein. Das Anschaffungsjahr und die vier Folgejahre stehen zur Auswahl. Insgesamt sind höchstens 40 % der steuerlichen Anschaffungs- oder Herstellungskosten möglich. Eine Herabsetzung durch einen IAB mindert diese Bemessungsgrundlage. Für Anschaffungen vor 2024 gelten höchstens 20 % ([§ 52 Abs. 16 Satz 6 EStG](https://www.gesetze-im-internet.de/estg/__52.html), [BMF zum Wachstumschancengesetz](https://www.bundesfinanzministerium.de/Monatsberichte/Ausgabe/2024/04/Inhalte/Kapitel-3-Analysen/3-4-wachstumschancengesetz.html)). Die Voraussetzungen nach [§ 7g EStG](https://www.gesetze-im-internet.de/estg/__7g.html) bestätigst du beim Speichern eines positiven Betrags.
 
-Im Einzelunternehmen und in der GbR bucht Haben die Sonder-AfA separat und weist sie in EÜR und AVEÜR sowie im CSV-Anlagenverzeichnis aus. Bei GmbH und UG erfasst Haben die Sonder-AfA nur im steuerlichen Abschreibungsplan. Die Werte fließen in E-Bilanz, Körperschaft- und Gewerbesteuer ein. Für bereits gebuchte Jahre sind die Beträge gesperrt. Bei einem Abgang im Anschaffungs- oder Folgejahr lässt sich keine Sonder-AfA erfassen. Bei einer Übernahme zum 1. Januar erfasst du auch die bisher beanspruchten Jahresbeträge. Haben führt daraus den steuerlichen Plan fort. Im Einzelunternehmen und in der GbR muss der erfasste Übernahmebuchwert mit diesem Plan übereinstimmen. Bei GmbH und UG erfasst du den handelsrechtlichen Übernahmebuchwert.
+- **Einzelunternehmen und GbR:** Haben bucht die Sonder-AfA separat und weist sie in EÜR, AVEÜR und im CSV-Anlagenverzeichnis aus.
+- **GmbH und UG:** Haben erfasst sie nur im steuerlichen Abschreibungsplan; die Werte fließen in E-Bilanz, Körperschaft- und Gewerbesteuer ein.
+- **Gesperrt** sind die Beträge für schon gebuchte Jahre und bei einem Abgang im Anschaffungs- oder Folgejahr.
+- **Übernahme zum 1. Januar:** Du erfasst auch die bisher beanspruchten Jahresbeträge. Im Einzelunternehmen und in der GbR muss der Übernahmebuchwert zum steuerlichen Plan passen, bei GmbH und UG erfasst du den handelsrechtlichen.
 
 Nach dem fünften Jahr verteilt Haben den Restwert linear über die Restnutzungsdauer ([§ 7a Abs. 9 EStG](https://www.gesetze-im-internet.de/estg/__7a.html)).
 
@@ -112,22 +122,23 @@ Beim Buchen eines Belegs mit der Kategorie **Anlagegut** bucht Haben den Nettobe
 1576 Vorsteuer 19 %          6.840,00
 ```
 
-Die Vorsteuer zählt wie bei jedem Beleg in der Voranmeldung und, sobald bezahlt, in der EÜR. Der Kaufpreis selbst ist keine Ausgabe; er wirkt nur über die AfA. Der nicht abziehbare Teil der Vorsteuer gehört zu den Anschaffungskosten. Für Anlagen aus innergemeinschaftlichem Erwerb gelten die [Grenzen der Belegbuchung](belege.md#grenzen).
+Die Vorsteuer zählt wie bei jedem Beleg in der Voranmeldung und, sobald bezahlt, in der EÜR. Der Kaufpreis selbst ist keine Ausgabe; er wirkt nur über die AfA. Der nicht abziehbare Teil der Vorsteuer gehört zu den Anschaffungskosten. Für Anlagen aus innergemeinschaftlichem Erwerb gelten die [Grenzen der Belege aus dem Ausland](belege-ausland.md#grenzen).
 
 Die Anlage übernimmt Datum und Betrag vom Beleg. Art und Anlagekonto stehen damit fest. Abschreibung (außer GWG und Sammelposten), Nutzungsdauer, degressiven Satz und Erinnerungswert kannst du bis zur ersten gebuchten AfA auf der Seite der Anlage noch ändern; bei degressiver AfA nimmt Haben zuerst den Höchstsatz. Von der Anlage führt ein Link zum Beleg und umgekehrt.
 
 Gutschriften zu Anlagen, etwa ein nachträglicher Rabatt, werden nicht unterstützt.
 
-## Übernahme aus Lexoffice
+<a id="übernahme-aus-lexoffice"></a>
+## Übernahme aus einer anderen Buchhaltung
 
-Die Lexoffice-Schnittstelle liefert kein Anlagenverzeichnis. Öffne es in Lexoffice und trage je Anlage in Haben ein:
+Aus Lexoffice und den meisten anderen Programmen kommt kein Anlagenverzeichnis über die Schnittstelle. Öffne es dort und trage je Anlage in Haben ein:
 
 | Feld | Woher |
 |---|---|
-| Bezeichnung, Art, Abschreibung, Nutzungsdauer | wie in Lexoffice |
+| Bezeichnung, Art, Abschreibung, Nutzungsdauer | wie in der bisherigen Buchhaltung |
 | Anschaffungsdatum und Anschaffungskosten netto | aus dem Anlagenverzeichnis |
 | Übernahmestichtag | in der Regel der 01.01. des ersten Jahres, das du in Haben buchst |
-| Restbuchwert zum Stichtag | Buchwert zum 31.12. des Vorjahres laut Lexoffice |
+| Restbuchwert zum Stichtag | Buchwert zum 31.12. des Vorjahres laut bisheriger Buchhaltung |
 
 Ab dem Stichtag schreibt Haben den Restbuchwert über die restliche Nutzungsdauer ab. Beispiel: Ein Auto für 36.000 € vom März 2024 mit sechs Jahren Nutzungsdauer hat zum 01.01.2026 noch 50 Monate. Bei einem Restbuchwert von 25.000 € sind das 6.000 € im Jahr.
 
@@ -153,7 +164,7 @@ Solange nichts gebucht ist, lässt sich eine übernommene Anlage ändern und lö
 4832 Abschreibungen auf Kfz   6.000,00   an  0320 Pkw   6.000,00
 ```
 
-Die Buchungen sind wie alle anderen sofort festgeschrieben. Danach sind die Berechnungsgrundlagen der Anlage gesperrt (Art, Abschreibung, Konto, Datum, Kosten, Nutzungsdauer, Beleg, Übernahmewerte, Privatnutzung, degressiver Satz, Erinnerungswert), auch in der Datenbank per Trigger, und [versiegelt](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel). Bezeichnung und Notiz bleiben änderbar, ebenso für noch nicht gebuchte Jahre die Sonder-AfA, ein Abgang und bei degressiver AfA der Wechsel zur linearen.
+Die Buchungen sind wie alle anderen sofort festgeschrieben. Danach ist die Anlage festgeschrieben und [versiegelt](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel); Bezeichnung und Notiz bleiben änderbar, ebenso für noch nicht gebuchte Jahre die Sonder-AfA, ein Abgang und bei degressiver AfA der Wechsel zur linearen.
 
 ## Abgang
 
@@ -165,7 +176,7 @@ Wird eine Anlage verkauft, entnommen oder verschrottet, trägst du auf der Seite
      (Restbuchwert bei Buchverlust)           16.500,00   an  0320 Pkw  16.500,00
 ```
 
-Der Abgang lässt sich nur in ein Jahr legen, für das die AfA noch nicht gebucht ist; ist sie gebucht, sind Datum und Entnahme gesperrt, auch in der Datenbank.
+Der Abgang lässt sich nur in ein Jahr legen, für das die AfA noch nicht gebucht ist; ist sie gebucht, sind Datum und Entnahme gesperrt.
 
 ### Verkauf
 
@@ -179,13 +190,9 @@ Den Verkaufserlös stellst du als [Rechnung](rechnungen.md#verkauf-aus-dem-anlag
 | Kleinunternehmer | 8829 | 4849 |
 | 7 %, steuerfrei nach § 4 Nr. 8 ff., § 13b, Drittland, nicht steuerbar | das Erlöskonto der Rechnung wie ohne das Feld | ebenso |
 
-Für die letzte Zeile hat DATEV kein Verkaufskonto, das die Kennzahl der Voranmeldung trägt; auf 8829 bzw. 4849 ohne Automatik fehlte sie der Steuerberatung in DATEV.
-
 In der EÜR steht der Erlös mit der Zahlung in Zeile 19 „Veräußerung oder Entnahme von Anlagevermögen“, der Restbuchwert getrennt als Ausgabe ([amtliche Anleitung EÜR 2025, Zeile 19](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_euer_ufa_77_2025)). Als Kleinunternehmer zählt er nicht in Zeile 12 und nicht im [Gesamtumsatz](auswertungen.md#gesamtumsatz-nach--19-ustg) ([§ 19 Abs. 2 Satz 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html)).
 
-Die Konten „bei Buchgewinn“ nimmt Haben immer, weil die Rechnung den Restbuchwert nicht kennt; für die EÜR ist das gleich. Wer bilanziert und mit Verlust verkauft (Erlös unter Restbuchwert), lässt beim Abschluss auf die Konten „bei Buchverlust“ umbuchen (SKR03 8801, 8807, 8808, 8800; SKR04 6885, 6884, 6888, 6889).
-
-Rechnungen mit diesem Feld bis Version 0.15.1 stehen auf dem normalen Erlöskonto. Sie bleiben so gebucht, zählen in der EÜR aber auch in Zeile 19; Storno und Korrektur buchen auf ihr bisheriges Konto.
+Die Konten „bei Buchgewinn“ nimmt Haben immer, weil die Rechnung den Restbuchwert nicht kennt; für die EÜR ist das gleich. Wer bilanziert und mit Verlust verkauft, lässt beim Abschluss auf die Konten „bei Buchverlust“ umbuchen (SKR03 8801, 8807, 8808, 8800; SKR04 6885, 6884, 6888, 6889).
 
 ### Entnahme
 
@@ -249,7 +256,7 @@ Die Pauschale fällt in jedem Monat ab der Anschaffung bzw. dem Übernahmesticht
 
 **Umsatzsteuer:** Die Privatnutzung ist eine unentgeltliche Wertabgabe. Bemessung ist 1 % des vollen Listenpreises abzüglich 20 % für Kosten ohne Vorsteuer, auch bei Elektroautos; die Ermäßigung gilt nur für die Einkommensteuer. Im Beispiel 471,20 € Bemessung und 89,53 € Umsatzsteuer im Monat. Sie steht in der [Voranmeldung](umsatzsteuer.md) unter Kz 81 als „Privatnutzung“, auch bei Ist-Versteuerung im Monat der Nutzung.
 
-Als Kleinunternehmer meldet Haben die Privatnutzung nicht, weder in Kz 48 der Voranmeldung noch im [Gesamtumsatz nach § 19 UStG](auswertungen.md#gesamtumsatz-nach--19-ustg), auch wenn du den Wagen vor dem Wechsel mit Vorsteuer gekauft hast. Steuerbar ist sie dann weiter ([§ 3 Abs. 9a Nr. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__3.html)) und zählt zum Gesamtumsatz ([§ 19 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html), UStAE 19.2 Abs. 2 Satz 2). Die 0,8 % des Listenpreises unterstellen aber, dass die laufenden Kosten bis auf einen Abschlag von 20 % mit Vorsteuer belastet sind (UStAE 15.23 Abs. 5 Satz 4 Nr. 1 Buchst. a Satz 3). Als Kleinunternehmer ziehst du keine Vorsteuer mehr: Der Wert wäre zu hoch und verzerrte den Gesamtumsatz für die Grenzen von 25.000 € und 100.000 €. Betrifft dich das, ermittelst du den Wert selbst, etwa mit deiner Steuerberatung. Gibst du eine Voranmeldung ab, trägst du ihn dort unter [Werte von Hand ändern](umsatzsteuer.md#werte-von-hand-ändern) in Kz 48 ein; im Gesamtumsatz lässt er sich nicht ergänzen.
+Als Kleinunternehmer meldet Haben die Privatnutzung nicht, auch wenn du den Wagen vor dem Wechsel mit Vorsteuer gekauft hast. Steuerbar ist sie dann weiter und zählt zum Gesamtumsatz ([§ 3 Abs. 9a Nr. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__3.html), [§ 19 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html)); die Pauschale passt aber nicht, weil du keine Vorsteuer mehr ziehst (UStAE 15.23 Abs. 5). Ermittle den Wert mit deiner Steuerberatung und trag ihn unter [Werte von Hand ändern](umsatzsteuer.md#werte-von-hand-ändern) in Kz 48 ein; im [Gesamtumsatz](auswertungen.md#gesamtumsatz-nach--19-ustg) lässt er sich nicht ergänzen.
 
 **EÜR:** Die Entnahme steht als „Private Kfz-Nutzung“ in den Einnahmen, die Umsatzsteuer darauf als „Umsatzsteuer auf unentgeltliche Wertabgaben“.
 
