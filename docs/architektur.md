@@ -284,8 +284,7 @@ Laufende Auslesungen merkt sich der Prozess. Steht ein Beleg mit Platz in der Wa
 
 ## Entwurfsentscheidungen
 
-Noch offen ist der [Fachentwurf zur Bilanzierung erhaltener Anzahlungen bei GmbH und UG](adr/erhaltene-anzahlungen.md)
-aus [#750](https://github.com/Speicherstadt/haben/issues/750); er beschreibt keine bereits umgestellte Buchungslogik.
+Die Bilanzierung erhaltener Anzahlungen bei GmbH und UG ist für neue Anforderungen umgesetzt ([Anzahlungen vor Leistung](buchhaltung.md#anzahlungen-vor-leistung)); Hintergrund im [Fachentwurf](adr/erhaltene-anzahlungen.md) zu [#750](https://github.com/Speicherstadt/haben/issues/750).
 
 | Entscheidung | Warum |
 | --- | --- |
