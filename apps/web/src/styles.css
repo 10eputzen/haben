@@ -1370,9 +1370,9 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
    schmal macht: breit steht beides in einer Reihe, sonst untereinander, schmal die Zahlen beschriftet in zwei Reihen.
    Die Mindestbreiten der Spalten zeigen „Monat“, „19 %“ und „1.100,00 €“ ganz; unter 740px passten sie mit der Einrückung
    einer Alternative nicht mehr nebeneinander, darum dort die zwei Reihen. */
-/* Eigener Block-Rahmen statt auf section.card im Flex-Fieldset (#2611) */
-.positionen-beleg-rahmen { container: positionen-beleg / inline-size; min-width: 0; }
-.positionen-beleg-inhalt { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* Breite der Positionskarte über ResizeObserver (data-breite) statt CSS container-type: inline-size, das in Chromium 159
+   die Elemente innerhalb des Containers vereinzelt unsichtbar machte (#2611) */
+.positionen-beleg-rahmen { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .line-row.with-discount { --line-actions-w: calc(3 * var(--control-h) + 16px); grid-template-columns: minmax(0, 1fr); }
 .line-row.with-discount > .line-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .line-row.head > .line-main { display: none; }
@@ -1384,33 +1384,27 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 @media (pointer: coarse) { .line-ergaenzen > .btn { min-height: 44px; } }
 /* Platzhalter in den Positionen („Position 1“, „0,00“) lesbar wie Text in --muted, nur im Editor des Belegs */
 .positionen-karte-beleg ::placeholder { color: var(--muted); opacity: 1; }
-@container positionen-beleg (min-width: 1180px) {
-  .line-row.with-discount { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
-  .line-row.with-discount > :not(.line-main, .line-zahlen) { grid-column: 1 / -1; }
-  .line-row.head > .line-main { display: block; padding: 0 8px; }
-  .line-zahlen { grid-template-columns: 64px 96px 124px 84px 88px 110px var(--line-actions-w); }
-}
+.positionen-beleg-rahmen[data-breite="breit"] .line-row.with-discount { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
+.positionen-beleg-rahmen[data-breite="breit"] .line-row.with-discount > :not(.line-main, .line-zahlen) { grid-column: 1 / -1; }
+.positionen-beleg-rahmen[data-breite="breit"] .line-row.head > .line-main { display: block; padding: 0 8px; }
+.positionen-beleg-rahmen[data-breite="breit"] .line-zahlen { grid-template-columns: 64px 96px 124px 84px 88px 110px var(--line-actions-w); }
 /* Schmal zwei Reihen mit Namen: Menge, Einheit, Einzelpreis; darunter USt, Rabatt (oder sein leerer Platz), Betrag und die
    Knöpfe. Der Betrag steht so immer in der dritten Spalte rechtsbündig unter dem Einzelpreis, mit oder ohne Rabatt */
-@container positionen-beleg (max-width: 740px) {
-  .line-row.with-discount.head { display: none; }
-  .line-zahlen { grid-template-columns: repeat(3, minmax(0, 1fr)) var(--line-actions-w); row-gap: 12px; align-items: end; }
-  .line-zahlen .line-cell-label { display: block; }
-  /* USt beginnt die zweite Reihe; die vierte Spalte der ersten bleibt frei */
-  .line-zahlen > :nth-child(4) { grid-column-start: 1; }
-  .line-row .line-zahlen > .line-net { align-items: stretch; padding: 0; text-align: right; }
-  .line-zahlen .line-net-value { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; column-gap: 8px; min-height: var(--control-h); }
-  .line-zahlen .line-not-in-total { flex-basis: 100%; text-align: right; }
-}
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-row.with-discount.head { display: none; }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen { grid-template-columns: repeat(3, minmax(0, 1fr)) var(--line-actions-w); row-gap: 12px; align-items: end; }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen .line-cell-label { display: block; }
+/* USt beginnt die zweite Reihe; die vierte Spalte der ersten bleibt frei */
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen > :nth-child(4) { grid-column-start: 1; }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-row .line-zahlen > .line-net { align-items: stretch; padding: 0; text-align: right; }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen .line-net-value { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; column-gap: 8px; min-height: var(--control-h); }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen .line-not-in-total { flex-basis: 100%; text-align: right; }
 /* Am Handy reicht die Breite nicht für die Knöpfe neben dem Betrag: sie bekommen eine eigene Reihe, und die Artikelnummer
    steht über der Bezeichnung, die so die ganze Breite hat (Reihenfolge wie beim Tabben) */
-@container positionen-beleg (max-width: 520px) {
-  .line-zahlen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .line-zahlen > .line-actions { grid-column: 1 / -1; }
-  .line-row.with-discount .line-title, .line-row.with-discount .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(0, 1fr); }
-  .line-row.with-discount .line-title > :is(.line-item, .combobox, .line-kind) { grid-column: -2 / -1; }
-  .line-row.with-discount .line-title > .line-item { justify-self: start; max-width: 9em; }
-}
+.positionen-beleg-rahmen[data-breite="handy"] .line-zahlen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.positionen-beleg-rahmen[data-breite="handy"] .line-zahlen > .line-actions { grid-column: 1 / -1; }
+.positionen-beleg-rahmen[data-breite="handy"] .line-row.with-discount .line-title, .positionen-beleg-rahmen[data-breite="handy"] .line-row.with-discount .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(0, 1fr); }
+.positionen-beleg-rahmen[data-breite="handy"] .line-row.with-discount .line-title > :is(.line-item, .combobox, .line-kind) { grid-column: -2 / -1; }
+.positionen-beleg-rahmen[data-breite="handy"] .line-row.with-discount .line-title > .line-item { justify-self: start; max-width: 9em; }
 /* Artikelnummer (BT-155) als schmales Feld vor der Bezeichnung, wie die Spalte „Art.-Nr.“ im PDF; mit § 35a EStG die Kosten der Position dahinter */
 .line-row .line-title { --griff-spalte: ; --nummer-spalte: ; grid-column: 1 / -1; display: grid; grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(6.5em, 9em) minmax(0, 1fr); gap: 8px; }
 .line-row .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(6.5em, 9em) minmax(0, 1fr) minmax(11em, 16em); }
@@ -1470,8 +1464,8 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 /* Rechts bündig mit den Beträgen der Positionen: Innenabstand der Fläche (12px), Spalte der Knöpfe, Abstand (8px) und
    Innenabstand des Betrags (9px); schmal ohne den des Betrags, am Handy ohne Knöpfe daneben und mit 8px Fläche */
 .angebotssumme { --line-actions-w: calc(3 * var(--control-h) + 16px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: baseline; margin-bottom: 16px; padding: 12px calc(var(--line-actions-w) + 28px) 0 20px; border-top: 1px solid var(--line); }
-@container positionen-beleg (max-width: 740px) { .angebotssumme { padding-right: calc(var(--line-actions-w) + 20px); } }
-@container positionen-beleg (max-width: 520px) { .angebotssumme { padding-inline: 8px; } }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .angebotssumme { padding-right: calc(var(--line-actions-w) + 20px); }
+.positionen-beleg-rahmen[data-breite="handy"] .angebotssumme { padding-inline: 8px; }
 .angebotssumme-name { font-weight: 600; }
 .angebotssumme > .num { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .angebotssumme-hinweis { grid-column: 1 / -1; }
