@@ -94,7 +94,7 @@ Mit einem Investitionsabzugsbetrag (IAB) ziehst du künftige Anschaffungskosten 
 2. **Zuordnen:** Im Investitionsjahr den IAB der Anlage zuordnen, wahlweise mit Herabsetzung der Basis für AfA und Sonder-AfA. Jahreserklärung, Anlage AVEÜR und E-Bilanz übernehmen die Werte.
 3. **Rest zurücknehmen:** Bleibt nach Fristablauf ein Rest offen, nimmst du ihn mit **Rest zurücknehmen** im ursprünglichen Abzugsjahr zurück. Hat Haben die Erklärung schon gesendet, bietet es eine Berichtigung an (etwa **Anlage EÜR berichtigen**); außerhalb von Haben abgegebene Erklärungen berichtigst du über Mein ELSTER oder deine Steuerberatung.
 
-Bei einem Abgang vor Ende des Folgejahres verlangt Haben zuerst die Rücknahme der Zuordnung; steuerliche Ausnahmen für vorzeitige Abgänge klärst du außerhalb von Haben.
+Bei einem Abgang vor Ende des Folgejahres verlangt Haben zuerst die Rücknahme der Zuordnung; steuerliche Ausnahmen für vorzeitige Abgänge klärst du außerhalb von Haben. Hebst du eine Zuordnung auf, ist der Betrag wieder frei; schon gebuchte AfA berichtigt Haben im Einzelunternehmen und in der GbR mit einer Differenzbuchung in den offenen Jahren, bei GmbH und UG ändert sich der steuerliche Abschreibungsplan.
 
 ## Sonder-AfA nach § 7g EStG
 
