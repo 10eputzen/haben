@@ -187,6 +187,10 @@ Ein ausgeschlossenes Konto:
 
 Gelöscht wird nichts, und der Schritt steht im [Änderungsprotokoll](buchhaltung.md#änderungsprotokoll). Unter **Ausgeschlossene Konten** am Ende der Seite **Verbindungen** nimmst du ein Konto mit **… wieder aufnehmen** zurück; dann ist alles wie vorher da.
 
+## Umsätze von Hand eintragen
+
+Ohne Abruf und ohne Datei trägst du die Umsätze vom Kontoauszug selbst ein, mit Fundstelle und Storno statt Änderung: [Umsätze von Hand eintragen](bank-von-hand.md).
+
 ## Was beim Import passiert
 
 ### Dubletten
@@ -220,7 +224,7 @@ Haben vergleicht den Anfangssaldo der neuen Datei mit dem Endsaldo des vorigen I
 
 ### Unveränderlichkeit
 
-Importe, Umsätze, Zuordnungen und [Verrechnungen](#gegenläufige-umsätze-verrechnen) lassen sich nur ergänzen, nicht ändern oder löschen. Ein Fehler wird nicht überschrieben, sondern mit einer Gegenzeile aufgehoben (siehe [Zuordnung aufheben](#zuordnung-aufheben)).
+Importe, Umsätze, auch [von Hand eingetragene](bank-von-hand.md) mit ihren Fundstellen, Zuordnungen und [Verrechnungen](#gegenläufige-umsätze-verrechnen) lassen sich nur ergänzen, nicht ändern oder löschen. Ein Fehler wird nicht überschrieben, sondern mit einer Gegenzeile aufgehoben (siehe [Zuordnung aufheben](#zuordnung-aufheben)).
 
 ## Umsatzliste
 
@@ -536,13 +540,13 @@ Manche Umsätze heben sich auf, ohne dass Geld fließt: Bei einer Kartenprüfung
 
 - Voranmeldung, EÜR, Journal und DATEV-Export bleiben unverändert; die Verrechnung steht im [Änderungsprotokoll](buchhaltung.md#änderungsprotokoll) und im [Jahresexport](auswertungen.md#jahresexport).
 - Es geht nur mit zwei Umsätzen auf demselben Konto, die zusammen genau 0,00 € ergeben und beide ohne Zuordnung sind.
-- **Aufheben** neben der Verrechnung macht beide wieder offen; die aufgehobene Verrechnung bleibt durchgestrichen sichtbar.
+- **Aufheben** neben der Verrechnung macht beide wieder offen, außer beim [Storno eines Umsatzes von Hand](bank-von-hand.md#stornieren); die aufgehobene Verrechnung bleibt durchgestrichen sichtbar.
 
 Einen einzelnen Umsatz ohne Gegenstück verrechnet Haben nicht: Was Geld bewegt, wird zugeordnet oder [direkt gebucht](#direkt-buchen). Umsätze zwischen zwei eigenen Konten sind [Geldtransit](#vorschläge-ohne-rechnung-und-geldtransit).
 
 ## Grenzen
 
-- FinTS ohne chipTAN optisch (Flickercode; wähle dafür chipTAN manuell) und ohne Kreditkarten.
+- FinTS ohne chipTAN optisch (Flickercode; wähle dafür chipTAN manuell) und ohne Kreditkarten. Ohne Abruf kommen die Umsätze per Datei oder [von Hand](bank-von-hand.md).
 - Bankkonten, Zahlungsdienstleister und Kursdifferenzen nur in Euro; Zeilen in anderen Währungen übernimmt Haben nicht und meldet sie. Ausnahme ist der App Store ([Google Play und App Store](bank-zahlungsdienstleister.md#google-play-und-app-store)).
 - SumUp und andere Zahlungsdienstleister lassen sich anlegen, aber noch nicht importieren.
 - Ein Sachkonto umbuchen, wenn das Konto schon gebucht hat, kann Haben nicht.

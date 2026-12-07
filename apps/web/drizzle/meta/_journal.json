@@ -3088,6 +3088,20 @@
       "when": 1796651372594,
       "tag": "0440_ek_rechtsform_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 441,
+      "version": "7",
+      "when": 1796670432200,
+      "tag": "0441_bank_von_hand",
+      "breakpoints": true
+    },
+    {
+      "idx": 442,
+      "version": "7",
+      "when": 1796670434603,
+      "tag": "0442_bank_von_hand_trigger",
+      "breakpoints": true
     }
   ]
 }

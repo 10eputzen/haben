@@ -25,7 +25,8 @@ import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { neuParam, useNeuAusAdresse } from "../../lib/use-neu-aus-adresse.ts";
 import bankStyles from "../../styles/bank.css?url";
 import { type KontoAbruf, KontoHinweis, useKontoAbruf } from "./-bank-abruf.tsx";
-import { Kartenleiste, kartenAktionen } from "./-bank-kartenleiste.tsx";
+import { Kartenleiste, kartenAktionen, type VonHandAktion } from "./-bank-kartenleiste.tsx";
+import { useVonHand } from "./-bank-von-hand.tsx";
 
 const searchSchema = z.object({
   /** Ein Konto oder „alle“ (#617) */
@@ -131,6 +132,7 @@ function BankPage() {
   const amazonKonten = new Set(data.accounts.filter((a) => a.provider === "amazon").map((a) => a.id));
   const [nameFuer, setNameFuer] = useState<string | null>(null);
   const nameKonto = data.accounts.find((a) => a.id === nameFuer);
+  const { vonHand, eintragenDialog } = useVonHand(data.accounts, data.vonHandKonten);
   const zuVerbindungen = () => void navigate({ to: "/bank/verbindungen" });
   const hatVerbindungen = data.karten.karten.some((k) => k.zugang);
   const aktionen = (k: Kontokarte | "alle") =>
@@ -138,6 +140,7 @@ function BankPage() {
       abruf,
       dateiFuer: datei.oeffnenFuer,
       nameUndZweck: setNameFuer,
+      vonHand,
       zuVerbindungen,
       hatVerbindungen,
       amazon: data.amazonAbruf && hatAmazonKonto ? { konten: amazonKonten, starten: amazon.start, laeuft: amazon.laeuft } : null,
@@ -204,6 +207,7 @@ function BankPage() {
             search={search}
             abruf={abruf}
             dateiFuer={datei.oeffnenFuer}
+            vonHand={vonHand}
             karte={karte}
             hatVerbindungen={hatVerbindungen}
             gebuehrZeilen={{ zeilen, sichtbar }}
@@ -221,6 +225,7 @@ function BankPage() {
           onClose={() => setNameFuer(null)}
         />
       )}
+      {eintragenDialog}
     </>
   );
 }
@@ -231,6 +236,7 @@ function UmsatzListe({
   search,
   abruf,
   dateiFuer,
+  vonHand,
   karte,
   hatVerbindungen,
   gebuehrZeilen: { zeilen, sichtbar },
@@ -240,6 +246,7 @@ function UmsatzListe({
   search: ReturnType<typeof Route.useSearch>;
   abruf: KontoAbruf;
   dateiFuer: (id: string) => void;
+  vonHand: VonHandAktion;
   karte: Kontokarte | null;
   hatVerbindungen: boolean;
   gebuehrZeilen: Pick<ReturnType<typeof useGebuehrZeilen<Data["transactions"][number]>>, "zeilen" | "sichtbar">;
@@ -253,7 +260,7 @@ function UmsatzListe({
   return (
     <div className="grid-main">
       <section className="card" style={{ padding: "8px 0 12px" }} aria-label="Umsätze">
-        <AbrufStand karte={karte} alle={data.allAccounts} hatVerbindungen={hatVerbindungen} abruf={abruf} dateiFuer={dateiFuer} />
+        <AbrufStand karte={karte} alle={data.allAccounts} hatVerbindungen={hatVerbindungen} abruf={abruf} dateiFuer={dateiFuer} vonHand={vonHand} />
         <UmsatzFilter data={data} zeilen={zeilen.length} />
         <Fortschritt data={data} sichtbar={sichtbar} selectedId={selectedId} />
         <BestaetigenLeiste b={bestaetigen} />
@@ -276,7 +283,7 @@ function UmsatzListe({
                   {tx.counterpartyName || "–"}
                 </span>
                 <span className="small muted ellipsis">
-                  {data.allAccounts ? [accountName.get(tx.bankAccountId), tx.purpose].filter(Boolean).join(" · ") : tx.purpose}
+                  {[data.allAccounts && accountName.get(tx.bankAccountId), tx.vonHand && "von Hand", tx.purpose].filter(Boolean).join(" · ")}
                 </span>
                 {tx.bestaetigung && (
                   <span className="small" style={{ color: "var(--accent-ink)" }}>
@@ -321,7 +328,7 @@ function UmsatzListe({
 
 /**
  * Erste Zeile der Liste, über Filter und Suche: links Weg und Stand des gewählten Kontos, rechts sein Abruf, bei einem Konto ohne Verbindung der
- * Import einer Datei, bei „Alle Konten“ „Alle abrufen“
+ * Import einer Datei und, ohne externe Quelle, „Umsatz eintragen“, bei „Alle Konten“ „Alle abrufen“
  */
 function AbrufStand({
   karte,
@@ -329,12 +336,14 @@ function AbrufStand({
   hatVerbindungen,
   abruf,
   dateiFuer,
+  vonHand,
 }: {
   karte: Kontokarte | null;
   alle: boolean;
   hatVerbindungen: boolean;
   abruf: KontoAbruf;
   dateiFuer: (id: string) => void;
+  vonHand: VonHandAktion;
 }) {
   if (alle)
     return hatVerbindungen ? (
@@ -362,9 +371,17 @@ function AbrufStand({
           {abruf.laeuft(z) ? "Rufe ab …" : "Jetzt abrufen"}
         </button>
       ) : (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => dateiFuer(karte.id)}>
-          Datei importieren
-        </button>
+        <>
+          {vonHand.konten.has(karte.id) && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => vonHand.eintragen(karte.id)}>
+              <Icon name="plus" size={16} />
+              Umsatz eintragen
+            </button>
+          )}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => dateiFuer(karte.id)}>
+            Datei importieren
+          </button>
+        </>
       )}
     </div>
   );
