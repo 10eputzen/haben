@@ -542,6 +542,7 @@ Einen einzelnen Umsatz ohne Gegenstück verrechnet Haben nicht: Was Geld bewegt,
 
 ## Grenzen
 
+- FinTS ohne chipTAN optisch (Flickercode; wähle dafür chipTAN manuell) und ohne Kreditkarten.
 - Bankkonten, Zahlungsdienstleister und Kursdifferenzen nur in Euro; Zeilen in anderen Währungen übernimmt Haben nicht und meldet sie. Ausnahme ist der App Store ([Google Play und App Store](bank-zahlungsdienstleister.md#google-play-und-app-store)).
 - SumUp und andere Zahlungsdienstleister lassen sich anlegen, aber noch nicht importieren.
 - Ein Sachkonto umbuchen, wenn das Konto schon gebucht hat, kann Haben nicht.
