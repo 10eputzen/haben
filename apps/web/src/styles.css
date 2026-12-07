@@ -1364,7 +1364,9 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
    schmal macht: breit steht beides in einer Reihe, sonst untereinander, schmal die Zahlen beschriftet in zwei Reihen.
    Die Mindestbreiten der Spalten zeigen „Monat“, „19 %“ und „1.100,00 €“ ganz; unter 740px passten sie mit der Einrückung
    einer Alternative nicht mehr nebeneinander, darum dort die zwei Reihen. */
-.positionen-karte-beleg { container: positionen-beleg / inline-size; }
+/* Eigener Block-Rahmen statt auf section.card im Flex-Fieldset (#2611) */
+.positionen-beleg-rahmen { container: positionen-beleg / inline-size; min-width: 0; }
+.positionen-beleg-inhalt { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .line-row.with-discount { --line-actions-w: calc(3 * var(--control-h) + 16px); grid-template-columns: minmax(0, 1fr); }
 .line-row.with-discount > .line-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .line-row.head > .line-main { display: none; }

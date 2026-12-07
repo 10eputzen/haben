@@ -54,41 +54,47 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
         blocks={textBlocks}
         contactId={contactId || null}
       />
-      <div className="line-row with-discount head" aria-hidden="true">
-        <div className="line-main">Position</div>
-        <div className="line-zahlen">
-          <div className="num">Menge</div>
-          <div>Einheit</div>
-          <div className="num">{einzelpreisKopf(grossPrices)}</div>
-          <div>USt</div>
-          <div className="num">Rabatt</div>
-          <div className="num">{amountLabel}</div>
-          <div />
+      <div className="positionen-beleg-rahmen">
+        <div className="positionen-beleg-inhalt">
+          <div className="line-row with-discount head" aria-hidden="true">
+            <div className="line-main">Position</div>
+            <div className="line-zahlen">
+              <div className="num">Menge</div>
+              <div>Einheit</div>
+              <div className="num">{einzelpreisKopf(grossPrices)}</div>
+              <div>USt</div>
+              <div className="num">Rabatt</div>
+              <div className="num">{amountLabel}</div>
+              <div />
+            </div>
+          </div>
+          <SortierbarePositionen editor={editor} />
+          {kindIssue && (
+            <p className="field-error" role="alert" style={{ margin: 0 }}>
+              {kindIssue}.
+            </p>
+          )}
+          <div className="actions">
+            <PositionHinzufuegen editor={editor} />
+            {articles.length > 0 && <CatalogCombobox articles={articles} onPick={insertArticle} />}
+          </div>
+          <GroupedNumberingField lines={lines} checked={groupedNumbering} onChange={setGroupedNumbering} />
+          <Field
+            label="Gesamtrabatt (optional)"
+            error={discountIssue}
+            hint={
+              discountIssue
+                ? undefined
+                : `Auf die Summe der Positionen nach ihren Rabatten, je Steuersatz anteilig; ein Betrag gilt ${grossPrices ? "brutto" : "netto"}. Skonto bleibt davon getrennt.`
+            }
+          >
+            {(control) => (
+              <input {...control} value={discountText} placeholder="z. B. 5 % oder 100,00" onChange={(e) => touch(setDiscountText)(e.target.value)} />
+            )}
+          </Field>
+          {quote && <Angebotssumme betrag={grossPrices ? previewGross : previewNet} brutto={grossPrices} ohne={lines.some((l) => l.kind !== null)} />}
         </div>
       </div>
-      <SortierbarePositionen editor={editor} />
-      {kindIssue && (
-        <p className="field-error" role="alert" style={{ margin: 0 }}>
-          {kindIssue}.
-        </p>
-      )}
-      <div className="actions">
-        <PositionHinzufuegen editor={editor} />
-        {articles.length > 0 && <CatalogCombobox articles={articles} onPick={insertArticle} />}
-      </div>
-      <GroupedNumberingField lines={lines} checked={groupedNumbering} onChange={setGroupedNumbering} />
-      <Field
-        label="Gesamtrabatt (optional)"
-        error={discountIssue}
-        hint={
-          discountIssue
-            ? undefined
-            : `Auf die Summe der Positionen nach ihren Rabatten, je Steuersatz anteilig; ein Betrag gilt ${grossPrices ? "brutto" : "netto"}. Skonto bleibt davon getrennt.`
-        }
-      >
-        {(control) => <input {...control} value={discountText} placeholder="z. B. 5 % oder 100,00" onChange={(e) => touch(setDiscountText)(e.target.value)} />}
-      </Field>
-      {quote && <Angebotssumme betrag={grossPrices ? previewGross : previewNet} brutto={grossPrices} ohne={lines.some((l) => l.kind !== null)} />}
       <TextBlockField
         label={quote ? "Hinweis auf dem Angebot (optional)" : "Hinweis auf der Rechnung (optional)"}
         kind="fuss"
