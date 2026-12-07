@@ -3,10 +3,8 @@ import {
   ACCOUNTS,
   ASSET_KIND_KEYS,
   ASSET_METHOD_KEYS,
-  assetAccount,
   CURRENCY_CODE,
   CUSTOM_RATE_MAX,
-  abziehbareSteuer,
   BELEGKATEGORIEN,
   parseExchangeRate,
   periodRange,
@@ -57,8 +55,9 @@ import {
   wirksameVorsteuer,
 } from "./belegbuchung.ts";
 import { betraegeDerEingabe, positionenDerEingabe } from "./beleg-eingabe.ts";
+import { anlageAusBeleg } from "./beleg-anlage.ts";
 import { pruefeBelegKostenstellen } from "./beleg-kostenstellen.ts";
-import { documentAssetMethod, erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
+import { erstattetBezahltesProblem, pruefeBuchungsreife } from "./buchungsreife.ts";
 import { confirmationOnSave } from "./average-rate-confirmation-save.ts";
 import {
   belegKategorie,
@@ -760,23 +759,7 @@ export async function bookDocumentIn(tx: Tx, id: string, optionen: BelegBuchenOp
     .update(schema.documents)
     .set({ status: "gebucht", vorsteuerAbzug, vorsteuerAnteil, lockedAt: now, updatedAt: now })
     .where(eq(schema.documents.id, id));
-  if (asset) {
-    const kontierung = einzigePosition(positionen);
-    await tx.insert(schema.assets).values({
-      name: asset.name,
-      kind: asset.kind,
-      method: asset.method,
-      account: assetAccount(asset.kind, asset.method, company.kontenrahmen),
-      // Mit der Buchung, damit Anlagenkonto und Anlagenverzeichnis im selben Jahr stehen (Erwerb mit später Rechnung, #2139)
-      acquisitionDate: buchungstag,
-      // Nicht abziehbare Vorsteuer gehört zu den Anschaffungskosten (§ 9b Abs. 1 EStG).
-      cost: totals.net + wirksameBetraege.reduce((sum, a) => sum + a.tax - abziehbareSteuer(a.tax, a.vorsteuerAnteil), 0),
-      ...documentAssetMethod(asset, buchungstag),
-      documentId: id,
-      kost1Id: kontierung?.kost1Id ?? null,
-      kost2Id: kontierung?.kost2Id ?? null,
-    });
-  }
+  if (asset) await anlageAusBeleg(tx, id, asset, positionen, company, buchungstag, totals.net, wirksameBetraege);
 }
 
 /** Nur ungebuchte Belege lassen sich löschen; die Datei geht mit, solange sie sonst niemand nutzt. */
