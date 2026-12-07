@@ -14,9 +14,9 @@ COPY packages/import/package.json packages/import/
 RUN bun install --frozen-lockfile
 COPY . .
 # Ins Laufzeit-Image kommt nur, was zur Laufzeit läuft (scripts/container/laufzeit.ts): das Server-Bundle, die Skripte,
-# die Bun im Image startet, gebündelt unter ihrem Pfad aus dem Repository, und ein node_modules nur mit den nativen
-# Paketen (Typst, koffi). Keine Build-Werkzeuge und keine Pakete, die schon im Bundle stecken; der CI-Job container
-# lädt die externen Module aller Bundles
+# die Bun im Image startet, gebündelt unter ihrem Pfad aus dem Repository, und ein node_modules nur mit den Paketen, die
+# sich nicht bündeln lassen (Typst, koffi, mupdf). Keine Build-Werkzeuge und keine Pakete, die schon im Bundle stecken;
+# der CI-Job container lädt die externen Module aller Bundles
 RUN bun run build \
  && bun scripts/container/laufzeit.ts /laufzeit
 
@@ -38,6 +38,7 @@ RUN echo https://packages.wolfi.dev/os > /etc/apk/repositories \
 ENV NODE_ENV=production \
     PORT=3000 \
     ERIC_WORKER_PATH=/app/packages/elster/src/worker.ts \
+    PDF_WORKER_PATH=/app/apps/web/src/server/modules/belege/pdf-worker.ts \
     HABEN_EINVOICE_DIR=/app/packages/dokumente \
     DOCUMENTS_DIR=/var/lib/haben/belege \
     ERIC_LOG_DIR=/var/lib/haben/eric-log \

@@ -614,7 +614,7 @@ Unter dem Status steht in Grau, was er für diese Rechnung gerade heißt. Überf
 
 ## Festgeschriebene Rechnung
 
-Die Detailseite zeigt das PDF, die Eckdaten (Kunde, Rechnungsdatum, Fälligkeit, Netto, Umsatzsteuer, Brutto, Format, Zeitpunkt der Festschreibung, bei Rechnungen ohne Steuerausweis die Umsatzsteuer-Behandlung, unter **Im Journal** die Buchungen der Rechnung) und den Anfang des SHA-256 des PDFs. **PDF öffnen** unter der Vorschau zeigt das PDF in einem eigenen Tab, am Handy steht nur dieser Knopf. Zeigt dein Browser PDFs nicht auf der Seite an (etwa Chrome mit „PDFs herunterladen“), steht statt der Vorschau ein Hinweis mit **PDF öffnen**; herunterladen kannst du es oben mit **PDF herunterladen**. Angebote und Belege zeigen ihr PDF ebenso, beim Beleg heißt der Knopf oben **Original herunterladen**.
+Die Detailseite zeigt das PDF, die Eckdaten (Kunde, Rechnungsdatum, Fälligkeit, Netto, Umsatzsteuer, Brutto, Format, Zeitpunkt der Festschreibung, bei Rechnungen ohne Steuerausweis die Umsatzsteuer-Behandlung, unter **Im Journal** die Buchungen der Rechnung) und den Anfang des SHA-256 des PDFs. **PDF öffnen** unter der Vorschau zeigt das PDF in einem eigenen Tab, am Handy steht nur dieser Knopf. Zeigt dein Browser PDFs nicht auf der Seite an (etwa Chrome mit „PDFs herunterladen“), steht statt der Vorschau ein Hinweis mit **PDF öffnen**; herunterladen kannst du es oben mit **PDF herunterladen**. Angebote zeigen ihr PDF ebenso; einen Beleg zeigt Haben in einer [eigenen Ansicht](belege.md).
 
 Hervorgehoben ist der nächste Schritt:
 

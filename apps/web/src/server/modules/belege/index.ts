@@ -108,3 +108,4 @@ export {
 } from "./dauerbelege-lauf.ts";
 export { runDueTextebene } from "./textebene.ts";
 export { vorschaubild } from "./vorschaubild.ts";
+export { belegSeitenAngaben, belegSeitenbild, belegSeitentext, type Seitentext, schliesseBelegseiten } from "./belegseiten.ts";

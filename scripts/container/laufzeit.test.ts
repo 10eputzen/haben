@@ -27,6 +27,18 @@ describe("Skripte im Laufzeit-Image (laufzeit.ts)", () => {
     expect(SKRIPTE).toEqual(expect.arrayContaining([imRepo(worker ?? ""), imRepo(`${dokumente}/src/render-worker.ts`)]));
   });
 
+  it("enthält den Prozess der Belegvorschau aus dem Pfad im Containerfile", () => {
+    const pfad = lesen("Containerfile").match(/PDF_WORKER_PATH=(\S+)/)?.[1];
+    expect(pfad).toBeTruthy();
+    expect(SKRIPTE).toContain(imRepo(pfad ?? ""));
+    // Was dort gebündelt wird, ist der Einstieg des Bausteins, nichts aus der App
+    expect(
+      lesen(imRepo(pfad ?? ""))
+        .replace(/\/\*[\s\S]*?\*\//, "")
+        .trim(),
+    ).toBe('import "@speicherstadt/pdf/worker";');
+  });
+
   it("enthält jedes Skript, das die Doku im Container starten lässt", () => {
     const docs = readdirSync(new URL("../../docs/", import.meta.url)).filter((datei) => datei.endsWith(".md"));
     // docker compose exec app bun …, docker compose run … --entrypoint bun app …
@@ -74,6 +86,19 @@ describe("Umgebung des Laufzeit-Images (Containerfile)", () => {
 });
 
 describe("Bündeln (laufzeit.ts)", () => {
+  it("lässt mupdf außen: Es lädt sein WebAssembly aus dem eigenen Ordner", async () => {
+    const ordner = mkdtempSync(join(tmpdir(), "laufzeit-"));
+    try {
+      const quelle = join(ordner, "skript.ts");
+      writeFileSync(quelle, 'const mupdf = await import("mupdf");\nconsole.log(typeof mupdf.Document);\n');
+      // Bündelte Bun das Paket ein, müsste es sich von hier aus auflösen lassen
+      await buendeln(quelle, join(ordner, "aus", "skript.ts"));
+      expect(readFileSync(join(ordner, "aus", "skript.ts"), "utf8")).toContain('import("mupdf")');
+    } finally {
+      rmSync(ordner, { recursive: true, force: true });
+    }
+  });
+
   it("wertet NODE_ENV zur Laufzeit aus, nicht mit dem Wert der Build-Stufe", async () => {
     // Die Build-Stufe des Containerfile setzt kein NODE_ENV; das Image setzt NODE_ENV=production. Ohne Vorgabe schriebe
     // Bun den Wert beim Bündeln fest, etwa die HTTP-Ausnahme für OIDC (env.ts) in umstellung/cli.ts und import-cli.ts

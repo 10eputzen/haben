@@ -10,6 +10,7 @@ import { PreviewLayout, useDocumentPreview } from "../../../components/DocumentP
 import { IbanCheck } from "../../../components/IbanCheck.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
+import { rolltWaagrecht } from "../../../lib/rollbereich.ts";
 import { FILE_PREVIEW } from "../../../lib/vorschau.ts";
 import { getDocumentDetail } from "../../../server/functions/documents.ts";
 import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components/ConfirmDialog.tsx";
@@ -85,14 +86,7 @@ function DocumentPage() {
         <p>Der Beleg hat ungespeicherte Änderungen. Beim Wechsel gehen sie verloren.</p>
       </ConfirmDialog>
       <BelegMeldungen data={data} inhaber={inhaber} geprueft={Boolean(geprueft)} />
-      <PreviewLayout
-        preview={preview}
-        file
-        label="Beleg"
-        caption={doc.filename}
-        openHref={doc.mimeType === "application/pdf" ? `/api/beleg/${doc.id}` : undefined}
-        sheet={<BelegVorschau beleg={doc} />}
-      >
+      <PreviewLayout preview={preview} file label="Beleg" caption={doc.filename} sheet={<BelegVorschau beleg={doc} />}>
         <div className="stack">
           {/* Offener Beleg über die Bank: GiroCode zum Überweisen, oben, damit er auf dem Handy ohne Scrollen erreichbar ist (#1967) */}
           {data.girocode && <BelegGirocode code={data.girocode} contactId={doc.supplierContactId} />}
@@ -148,8 +142,8 @@ function BelegMeldungen({ data, inhaber, geprueft }: { data: Detail; inhaber: bo
 /** Tastatur und Wischen wechseln den Beleg; go fragt bei ungespeicherten Änderungen erst nach */
 function useBelegWechsel(navigation: { previousId: string | null; nextId: string | null }, go: (id: string | null) => void) {
   // J/K bzw. Pfeiltasten springen zum nächsten bzw. vorigen Beleg, wie im Bankabgleich
-  // Hat Esc schon ein Menü geschlossen (`⋯` im Kopf, Vorschau), führt es nicht zur Liste, und im offenen Menü wechselt
-  // Pfeil links/rechts nicht den Beleg: beides prüft useTastenkuerzel
+  // Hat Esc schon ein Menü geschlossen (`⋯` im Kopf, Vorschau), führt es nicht zur Liste, und im offenen Menü oder im
+  // vergrößerten Beleg, der waagrecht rollt, wechselt Pfeil links/rechts nicht den Beleg: Das prüft useTastenkuerzel
   const goTo = (id: string | null) => (id ? go(id) : false);
   useTastenkuerzel(BELEG_WECHSEL_GRUPPE, {
     naechster: () => goTo(navigation.nextId),
@@ -157,13 +151,15 @@ function useBelegWechsel(navigation: { previousId: string | null; nextId: string
     liste: () => go("liste"),
   });
 
-  // Auf dem Handy: nach links wischen zum nächsten, nach rechts zum vorigen Beleg (nicht in Eingabefeldern, nicht beim Scrollen)
+  // Auf dem Handy: nach links wischen zum nächsten, nach rechts zum vorigen Beleg (nicht in Eingabefeldern, nicht beim
+  // Scrollen und nicht, wo das Wischen selbst rollt: im vergrößerten Beleg)
   useEffect(() => {
     let start: { x: number; y: number } | null = null;
     function onStart(event: TouchEvent) {
       const target = event.target as HTMLElement;
       const touch = event.touches[0];
-      start = event.touches.length === 1 && touch && !isDialogOpen() && !target.closest(INPUT_SELECTOR) ? { x: touch.clientX, y: touch.clientY } : null;
+      const frei = !isDialogOpen() && !target.closest(INPUT_SELECTOR) && !rolltWaagrecht(target);
+      start = event.touches.length === 1 && touch && frei ? { x: touch.clientX, y: touch.clientY } : null;
     }
     function onEnd(event: TouchEvent) {
       const touch = event.changedTouches[0];

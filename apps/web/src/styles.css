@@ -515,7 +515,7 @@ code { overflow-wrap: anywhere; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-h); padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; box-shadow: var(--shadow-xs); transition: background-color var(--fade), border-color var(--fade), color var(--fade), box-shadow var(--fade); }
 /* Beim Überfahren färbt sich die Fläche, nicht nur der Rahmen */
-.btn:hover:not(:disabled) { color: var(--ink); background: var(--hover); }
+.btn:hover:not(:disabled, [aria-disabled="true"]) { color: var(--ink); background: var(--hover); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-fg); }
 /* Nebenaktionen in Werkzeugleisten (Blättern, Vorschau): ohne Rahmen, Fläche erst beim Überfahren */
@@ -718,8 +718,9 @@ html:has(.option-sheet[open]) body { padding-right: var(--page-scrollbar, 0px); 
 .btn-destructive:hover:not(:disabled) { background: color-mix(in srgb, var(--danger-ink) 85%, var(--ink)); border-color: color-mix(in srgb, var(--danger-ink) 85%, var(--ink)); color: var(--surface); }
 /* Klein: in Bannern, Tabellenzeilen und Trefferkarten */
 .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; }
-/* Gesperrt: Die Hover-Regeln oben gelten nur für :not(:disabled); Zeiger-Ereignisse bleiben, damit ein title den Grund nennen kann */
-.btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+/* Gesperrt: Die Hover-Regeln oben gelten nur für :not(:disabled); Zeiger-Ereignisse bleiben, damit ein title den Grund nennen kann.
+   aria-disabled statt disabled, wo der Knopf den Fokus behalten muss (Zoom der Seitenansicht) */
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 
 .field { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--muted); }
 .field input { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); }
@@ -1267,27 +1268,12 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .preview-layout-file[data-pinned] { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
 @media (max-width: 1312px) { :where(:root:not([data-nav="collapsed"])) .preview-layout-file[data-pinned] { grid-template-columns: 300px minmax(0, 1fr); } }
 @media (max-width: 1144px) { :where([data-nav="collapsed"]) .preview-layout-file[data-pinned] { grid-template-columns: 300px minmax(0, 1fr); } }
-/* So hoch wie das Fenster unter dem Kopf; das PDF scrollt in seinem Rahmen, das Bild steht ganz darin */
+/* So hoch wie das Fenster unter dem Kopf; die Seiten rollen in der Seitenansicht darin */
 .preview-layout-file > .preview-pane { height: var(--viewer-height); container-type: inline-size; gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .preview-layout-file .preview-pane-head { flex-wrap: nowrap; padding: 4px 4px 4px 12px; border-bottom: 1px solid var(--line-soft); }
-.preview-pane-file > .pdf-vorschau { gap: 0; }
-.preview-pane-file > .pdf-vorschau > .doc-preview { border: 0; border-radius: 0; }
-/* „PDF öffnen“ steht in der Spalte oben als „Neuer Tab“; in der Überblendung und am Handy bleibt der Knopf */
-.preview-pane-file > .pdf-vorschau > .pdf-open { display: none; }
-/* Leiste am Handy (#1975): „Beleg“ öffnet das Blatt, bei einem PDF bis 720 px gleich den eigenen Tab (PdfVorschau zeigt dort keinen Rahmen) */
-.beleg-blatt { display: contents; }
-.beleg-pdf { display: none; }
-@media (max-width: 720px) {
-  .beleg-blatt:has(+ .beleg-pdf) { display: none; }
-  .beleg-pdf { display: inline-flex; }
-}
-.preview-pane-file > .doc-image { border: 0; border-radius: 0; }
 .preview-layout-file .preview-pane-head > .small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview-layout-file .preview-pane-actions { flex-shrink: 0; gap: 4px; }
 .preview-pane-file { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.preview-pane-file > .pdf-vorschau { flex: 1 1 auto; min-height: 0; }
-.preview-pane-file > .pdf-vorschau > .doc-preview, .preview-dialog-body > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
-.preview-pane-file > .doc-image { max-height: 100%; align-self: flex-start; }
 /* Bis 480 px Spalte (1440 px Fenster mit Leiste) nur die Symbole, damit der Dateiname Platz hat; der Text bleibt der Name des Knopfs */
 @container (max-width: 480px) {
   .preview-pane-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1956,11 +1942,55 @@ fieldset.card > legend + * { clear: both; }
 /* Gespeichertes PDF mit „PDF öffnen“ darunter (PdfVorschau, #2113): Der Rahmen lässt dem Knopf Platz im Fenster. Handy-Browser
    zeigen PDFs nicht eingebettet: dort nur der Knopf */
 .pdf-vorschau { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.pdf-vorschau > :is(.pdf-frame, .doc-preview) { height: calc(var(--viewer-height) - var(--control-h) - 8px); }
+.pdf-vorschau > .pdf-frame { height: calc(var(--viewer-height) - var(--control-h) - 8px); }
 .pdf-open { align-self: flex-start; }
 @media (max-width: 720px) {
-  .pdf-frame, .doc-preview:is(iframe, .pdf-vorschau > div) { display: none; }
+  .pdf-frame, iframe.doc-preview { display: none; }
   .pdf-open { justify-content: center; align-self: stretch; }
+}
+
+/* Seitenansicht eines Belegs (Seitenansicht.tsx, #2155): oben die Leiste, darunter rollen die Seiten als weiße Blätter auf
+   dem Grund. Für sich so hoch wie das Fenster; in der Spalte neben dem Formular und in der Überblendung füllt sie die Fläche */
+.seitenansicht { display: flex; flex-direction: column; min-width: 0; height: var(--viewer-height); min-height: 360px; overflow: hidden; container-type: inline-size; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); }
+.preview-pane-file > .seitenansicht, .preview-dialog-body > .seitenansicht { flex: 1 1 auto; height: auto; min-height: 0; border: 0; border-radius: 0; }
+.preview-dialog-body:has(> .seitenansicht) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.seiten-leiste { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-bottom: 1px solid var(--line-soft); background: var(--surface); }
+.seiten-stand { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.seiten-stand-kurz { display: none; }
+.seiten-werkzeuge { flex-shrink: 0; display: flex; align-items: center; gap: 4px; margin-left: auto; }
+/* Feste Breite: „100 %“ und „75 %“ verschieben die Knöpfe daneben nicht */
+.seiten-zoom { min-width: 56px; padding-inline: 4px; justify-content: center; font-variant-numeric: tabular-nums; }
+/* Bei 100 % gibt es nichts einzupassen; die Zahl bleibt die einzige Anzeige der Stufe und deshalb in voller Farbe */
+.seiten-zoom[aria-disabled="true"] { opacity: 1; cursor: default; }
+/* Bezug für offsetTop der Seiten (aktuelle Seite) und Rahmen des IntersectionObserver */
+.seiten-rollen { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; }
+.seiten-rollen:focus-visible { outline-offset: -2px; }
+/* Im Dialog oder Blatt reicht die Ansicht das Rollen an ihrem Ende nicht weiter (DESIGN.md, Blätter am Handy) */
+:is(.preview-dialog-body, .dokument-fenster) > .seitenansicht .seiten-rollen { overscroll-behavior: contain; }
+/* Abstand wie zwischen den Blättern der Rechnungsvorschau (.sheet): Enger fiele der Schatten einer Seite auf die davor */
+.seiten-stapel { display: flex; flex-direction: column; gap: 28px; margin-inline: auto; }
+/* Papier bleibt in jedem Theme weiß; hell auch für die Systemfarbe der Markierung */
+.seite { position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: var(--paper-shadow); color-scheme: light; }
+/* Das Blatt steht mittig in seiner Fläche und dreht sich darin (transform im Element) */
+.seite-blatt { position: absolute; top: 50%; left: 50%; }
+.seite-blatt > img { display: block; width: 100%; height: 100%; user-select: none; }
+/* Bild, dessen Größe der Browser noch nicht kennt: fließt in voller Breite */
+.seite-fliessend > .seite-blatt { position: static; }
+.seite-fliessend > .seite-blatt > img { height: auto; }
+.seite-hinweis { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 160px; margin: 0; padding: 16px; text-align: center; color: #5b6b63; font-size: 14px; }
+/* Die Wörter liegen unsichtbar über dem Seitenbild (Textebene aus @speicherstadt/pdf); markiert bleibt die Schrift des Bildes
+   lesbar. Ein festes Blau wie in pdf.js (web/text_layer_builder.css), weder --accent noch die Systemfarbe: Der Akzent mancher
+   Farbe ist im dunklen Modus fast weiß wie das Papier, und macOS liefert SelectedItem schon so blass, dass davon nichts bleibt */
+.pdf-text-layer ::selection { color: transparent; background: rgb(0 0 255 / 0.25); }
+.seiten-mehr { margin: 0; text-align: center; }
+.seiten-ersatz > p { margin: 0; }
+/* Die Spalte ist schon die Karte: Eine Meldung statt der Ansicht steht darin ohne eigenen Rahmen (DESIGN.md, Karten) */
+.preview-pane-file > .card { border: 0; border-radius: 0; box-shadow: none; }
+/* In der schmalen Spalte (300 px neben dem Formular) nur das Symbol und „1 / 2“; der Text bleibt der Name von Link und Stand */
+@container (max-width: 400px) {
+  :is(.seiten-knopftext, .seiten-stand-lang) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .seiten-stand-kurz { display: inline; }
+  .seiten-werkzeuge > a.btn { padding-inline: 8px; }
 }
 
 @media (max-width: 640px) {

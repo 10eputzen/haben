@@ -9,9 +9,13 @@ description: >-
 
 Unter **Belege** legst du Eingangsrechnungen und Quittungen ab. E-Rechnungen liest Haben direkt aus, andere PDFs und Fotos auf Wunsch mit Claude. Du prüfst die Felder, wählst eine Kategorie und buchst den Beleg; danach ist er festgeschrieben. Das Suchfeld über der Liste filtert nach Lieferant, Rechnungsnummer, Dateiname und Bruttobetrag, ab drei Zeichen auch nach [Notiz, Beschreibung der Positionen und Text im PDF](suche.md#was-sie-findet); die [Schnellsuche](suche.md) sucht über alle Bereiche.
 
-<img src="screenshot-belege.png" alt="Belegdetail mit PDF-Vorschau links und rechts den ausgelesenen Belegdaten und Positionen mit Kategorie, Betrag und Satz" width="900">
+<img src="screenshot-belege.png" alt="Belegdetail mit der Vorschau des Belegs links und rechts den ausgelesenen Belegdaten und Positionen mit Kategorie, Betrag und Satz" width="900">
 
-Der Beleg steht links neben dem Formular, wenn die Fläche neben der Seitenleiste breit genug ist, mit eingeklappter Seitenleiste (`Strg+B`, am Mac `⌘+B`) schon im 1024 px breiten Fenster. **Vergrößern** über dem Beleg zeigt ihn breit über dem Formular, **Neuer Tab** öffnet ein PDF mit allen Seiten im Browser, **Ausblenden** gibt dem Formular die ganze Breite. Ausgeblendet oder zu schmal öffnet **Vorschau** im Seitenkopf den Beleg, am Handy **Beleg** in der Leiste unten, bei einem PDF gleich im eigenen Tab; Haben merkt sich die Wahl in diesem Browser.
+Der Beleg steht links neben dem Formular, wenn die Fläche neben der Seitenleiste breit genug ist, mit eingeklappter Seitenleiste (`Strg+B`, am Mac `⌘+B`) schon im 1024 px breiten Fenster. **Vergrößern** über dem Beleg zeigt ihn breit über dem Formular, **Ausblenden** gibt dem Formular die ganze Breite. Ausgeblendet oder zu schmal öffnet **Vorschau** im Seitenkopf den Beleg, am Handy **Beleg** in der Leiste unten als Blatt von unten; Haben merkt sich die Wahl in diesem Browser.
+
+Die Seiten eines PDF und Bilder zeigt Haben selbst, auch in einem Browser, der PDFs nicht anzeigt oder gleich herunterlädt. Die Leiste über den Seiten nennt die Seite („Seite 2 von 5“), zoomt von 50 bis 400 % heraus und heran (ein Klick auf die Prozentzahl passt wieder auf die Breite ein) und dreht die Ansicht in Vierteln; die Datei bleibt dabei, wie du sie hochgeladen hast. **Öffnen** zeigt das Original im eigenen Tab: Dort druckst du es, suchst über alle Seiten und folgst Links im PDF.
+
+Text in einem PDF lässt sich markieren und kopieren, etwa die Rechnungsnummer oder die IBAN. Ein Scan oder Foto hat keinen Text; Haben erkennt dort keinen (keine OCR). Von einem langen PDF zeigt die Vorschau die ersten 50 Seiten und nennt darunter, wie viele es sind; die ganze Datei gibt es über **Öffnen**. Lässt sich ein PDF nicht lesen, weil es beschädigt, mit einem Passwort geschützt oder zu aufwendig ist, steht das am Beleg, mit einem Link zur Datei.
 
 ## So gehst du vor
 
@@ -540,7 +544,7 @@ Nach einem Import liegen oft viele Belege auf „Zu prüfen“. Damit du sie ohn
 | `Strg+Enter` (Mac: `⌘+Enter`) | Wie ein Klick auf **Buchen**, auch aus einem Eingabefeld. Gebucht wird wie mit der Maus erst im Dialog. |
 | `Esc` | Bricht die Rückfrage zum Buchen oder Löschen ab, sonst zurück zur Liste (nicht in Eingabefeldern) |
 
-Auf dem Handy wischst du nach links zum nächsten und nach rechts zum vorigen Beleg.
+Auf dem Handy wischst du nach links zum nächsten und nach rechts zum vorigen Beleg. Ist der Beleg in der Vorschau herangezoomt, verschiebt ihn das Wischen auf der Seite. `←` und `→` rollen ihn, wenn der Fokus in ihm steht (ein Klick oder Tipp auf die Seite genügt); von der Leiste der Vorschau aus wechseln sie den Beleg. `J` und `K` wechseln weiter.
 
 Im [Bankabgleich](bank.md#zuordnen) geht es genauso: Nach dem vollständigen Zuordnen springt die Auswahl zum nächsten offenen Umsatz.
 
@@ -586,7 +590,7 @@ Nicht stornieren lassen sich:
 
 ## Liste und Status
 
-Links in jeder Zeile steht die erste Seite des Belegs als kleines Bild, bei XML-Rechnungen, HEIC und unlesbaren Dateien ein Symbol. Ein Klick auf das Bild öffnet ein Fenster mit dem Dokument, seinen Angaben und Zahlungen. „Nächster Beleg“ folgt dabei Filter, Suche und Sortierung der Liste; geändert und gebucht wird nur auf der Seite des Belegs („Zum Beleg“). Der Rest der Zeile führt ebenfalls dorthin. Am Handy öffnet das Fenster ein PDF nicht selbst, sondern über „PDF öffnen“ in einem neuen Tab.
+Links in jeder Zeile steht die erste Seite des Belegs als kleines Bild, bei XML-Rechnungen, HEIC und unlesbaren Dateien ein Symbol. Ein Klick auf das Bild öffnet ein Fenster mit dem Dokument, seinen Angaben und Zahlungen. „Nächster Beleg“ folgt dabei Filter, Suche und Sortierung der Liste; geändert und gebucht wird nur auf der Seite des Belegs („Zum Beleg“). Der Rest der Zeile führt ebenfalls dorthin. Das Dokument steht dort in derselben Ansicht wie auf der Seite des Belegs, auch am Handy.
 
 Die Liste zeigt Datum, Lieferant mit Rechnungsnummer und Quelle (ZUGFeRD, XRechnung, KI oder Hand), Kategorie mit der Nummer ihres Kontos (bei einer Aufteilung „Aufgeteilt auf 3 Zeilen“, darunter ein [eigenes Konto](buchhaltung.md#eigene-konten), wenn der Beleg eines hat), Bruttobetrag und Status. Solange du nicht nach einer Spalte sortierst, steht der zuletzt hochgeladene Beleg oben, gebucht oder nicht, und rechts über der Liste steht hinter der Zahl der Belege „zuletzt hochgeladen zuerst“; ändert sich der Status, bleibt die Zeile, wo sie ist. Die Zahl „… zu prüfen“ in der Kopfzeile zählt die ungebuchten. Die Liste zeigt höchstens 500 Belege, bei mehr steht darunter „Angezeigt sind die ersten 500 von …“; Suche, Filter und Sortierung gelten trotzdem für alle Belege.
 

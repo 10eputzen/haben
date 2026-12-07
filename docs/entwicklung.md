@@ -365,7 +365,7 @@ Nicht geprüft werden die Seiten von esteuer.de (unvollständige Zertifikatskett
 
 ### Pakete aus bausteine
 
-Was auch andere Apps der Speicherstadt brauchen, liegt in [Speicherstadt/bausteine](https://github.com/Speicherstadt/bausteine), nicht in `packages/`: `@speicherstadt/einvoice` (Format der E-Rechnung, über `packages/dokumente`), `@speicherstadt/gobd-kern` (Dateispeicher, Prüfwert, Beschreibungsstandard, Sperren, Verfahrensdoku), `@speicherstadt/auth-security` (Client-Adresse, Einrichtungscode, API-Tokens), `@speicherstadt/auth-baseline` (Mindestwerte für Better Auth), `@speicherstadt/mail` (SMTP und IMAP mit TLS-Pflicht) und `@speicherstadt/mcp` (MCP-Endpunkt über Streamable HTTP). Jeder Merge dort legt ein Release mit der Datei an; Haben bindet sie über deren URL ein, `bun.lock` hält den Hash fest:
+Was auch andere Apps der Speicherstadt brauchen, liegt in [Speicherstadt/bausteine](https://github.com/Speicherstadt/bausteine), nicht in `packages/`: `@speicherstadt/einvoice` (Format der E-Rechnung, über `packages/dokumente`), `@speicherstadt/gobd-kern` (Dateispeicher, Prüfwert, Beschreibungsstandard, Sperren, Verfahrensdoku), `@speicherstadt/auth-security` (Client-Adresse, Einrichtungscode, API-Tokens), `@speicherstadt/auth-baseline` (Mindestwerte für Better Auth), `@speicherstadt/mail` (SMTP und IMAP mit TLS-Pflicht), `@speicherstadt/mcp` (MCP-Endpunkt über Streamable HTTP) und `@speicherstadt/pdf` (Seiten fremder PDFs als Bild und Text mit Lage, gelesen in einem eigenen Prozess). Jeder Merge dort legt ein Release mit der Datei an; Haben bindet sie über deren URL ein, `bun.lock` hält den Hash fest:
 
 ```bash
 bun add --cwd apps/web https://github.com/Speicherstadt/bausteine/releases/download/gobd-kern-vX.Y.Z/gobd-kern.tgz

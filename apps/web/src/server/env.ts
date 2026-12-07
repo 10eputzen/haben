@@ -74,6 +74,8 @@ const envSchema = z
     HABEN_METRICS_TOKEN: z.string().trim().min(32, "mindestens 32 Zeichen, z. B. openssl rand -hex 32").optional(),
     ERIC_LOG_DIR: z.string().optional(),
     ERIC_WORKER_PATH: z.string().optional(),
+    /** Einstieg des Prozesses, der PDFs für die Belegvorschau liest. Der gebaute Server braucht ihn (Containerfile, e2e/server-env.ts): Neben dem gebündelten Baustein liegt kein Einstieg. Im Entwicklungsserver startet der Baustein seinen eigenen */
+    PDF_WORKER_PATH: z.string().optional(),
     /** Befehl für den ERiC-Worker statt der eigenen Laufzeit, z. B. ein Skript, das ihn unter QEMU als x86_64 startet (arm64) */
     ERIC_WORKER_COMMAND: z.string().optional(),
     /** Ziel für ERiC, das Haben selbst herunterlädt; gilt, wenn ERIC_HOME nicht gesetzt ist. Im Image ein Volume */

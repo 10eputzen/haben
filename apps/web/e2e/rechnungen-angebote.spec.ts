@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import postgres from "postgres";
+import { textPdf } from "../src/server/modules/belege/test-text-pdf.ts";
 import { currentDay, day, firstLink, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { statusBleibtSichtbar } from "./kopfzeile.ts";
@@ -1895,11 +1896,11 @@ test("Sondergebiete: tatsächlichen Leistungsort in Rechnung, Angebot und Serie 
 });
 
 test("PDF-Vorschau: ohne PDF-Anzeige im Browser eine Karte statt des leeren Rahmens, „PDF öffnen“ auch am Desktop (#2113)", async ({ browser }) => {
-  // Rechnung und Angebot hat dieser Abschnitt schon festgeschrieben; dazu ein Beleg als PDF
+  // Rechnung und Angebot hat dieser Abschnitt schon festgeschrieben; dazu ein Beleg als PDF, der in der Seitenansicht steht (#2155)
   await go("/belege");
   await page
     .locator("input[type=file][multiple]")
-    .setInputFiles([{ name: "vorschau-beleg.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Vorschau") }]);
+    .setInputFiles([{ name: "vorschau-beleg.pdf", mimeType: "application/pdf", buffer: Buffer.from(textPdf(["Vorschau"])) }]);
   await expect(page.getByText("vorschau-beleg.pdf: abgelegt.")).toBeVisible();
   const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
   const seiten: [string, string][] = [];
@@ -1927,29 +1928,29 @@ test("PDF-Vorschau: ohne PDF-Anzeige im Browser eine Karte statt des leeren Rahm
     });
     for (const [url, pdf] of seiten) {
       await gehe(seite, url);
-      const vorschau = seite.getByRole("region", { name: "PDF" });
-      // Neben dem Beleg steht der Link als „Neuer Tab“ im Kopf der Spalte statt unter dem Rahmen (#1975)
-      const neben = url.startsWith("/belege/") && anzeige;
-      const oeffnen = neben
-        ? seite.getByRole("region", { name: "Beleg" }).getByRole("link", { name: "Neuer Tab" })
-        : vorschau.getByRole("link", { name: "PDF öffnen" });
+      const beleg = url.startsWith("/belege/");
+      // Der Beleg zeigt seine Seiten selbst, mit und ohne PDF-Anzeige des Browsers gleich; „Öffnen“ steht in seiner Leiste
+      const vorschau = beleg ? seite.getByRole("region", { name: "Beleg" }) : seite.getByRole("region", { name: "PDF" });
+      const oeffnen = beleg ? vorschau.getByRole("link", { name: "Öffnen" }) : vorschau.getByRole("link", { name: "PDF öffnen" });
       await expect(oeffnen, url).toBeVisible();
       await expect(oeffnen).toHaveAttribute("href", pdf);
       await expect(oeffnen).toHaveAttribute("target", "_blank");
-      if (neben) await expect(vorschau.getByRole("link", { name: "PDF öffnen" })).toBeHidden();
       // Herunterladen steht in beiden Fällen nur im Seitenkopf, bei Rechnung und Angebot als „PDF herunterladen“, beim Beleg als „Original herunterladen“
       await expect(vorschau.getByRole("link", { name: /herunterladen/ })).toHaveCount(0);
       // Beim Beleg im Menü `⋯` des Kopfs (#1975)
-      if (url.startsWith("/belege/")) await seite.locator(".page-head").getByRole("button", { name: "Weitere Aktionen" }).click();
+      if (beleg) await seite.locator(".page-head").getByRole("button", { name: "Weitere Aktionen" }).click();
       await expect(seite.locator(".page-head").locator(`a[href="${pdf}?download"]`)).toBeVisible();
-      if (url.startsWith("/belege/")) await seite.keyboard.press("Escape");
-      if (anzeige) {
+      if (beleg) await seite.keyboard.press("Escape");
+      if (beleg) {
+        await expect(seite.locator("iframe")).toHaveCount(0);
+        await expect(vorschau.getByRole("img", { name: "Seite 1" })).toBeVisible();
+      } else if (anzeige) {
         await expect(vorschau.locator("iframe")).toHaveAttribute("src", `${pdf}#view=Fit`);
       } else {
         await expect(vorschau.locator("iframe")).toHaveCount(0);
         await expect(vorschau).toContainText("Dein Browser zeigt das PDF hier nicht an.");
       }
-      if (url.startsWith("/belege/") && anzeige) {
+      if (beleg && anzeige) {
         // Die Leertaste lädt den Link im Menü wie Enter, das Menü schließt (#1975)
         await seite.locator(".page-head").getByRole("button", { name: "Weitere Aktionen" }).press("Enter");
         await expect(seite.getByRole("menuitem", { name: "Original herunterladen" })).toBeFocused();
@@ -1957,9 +1958,10 @@ test("PDF-Vorschau: ohne PDF-Anzeige im Browser eine Karte statt des leeren Rahm
         await seite.keyboard.press(" ");
         await download;
         await expect(seite.getByRole("menu")).toHaveCount(0);
-        // Am Handy öffnet „Beleg“ ein PDF gleich im eigenen Tab; im Blatt stünde nur „PDF öffnen“
+        // Am Handy öffnet „Beleg“ das Blatt von unten, auch bei einem PDF (#2155): ein Knopf, kein Link in einen eigenen Tab
         await seite.setViewportSize({ width: 375, height: 812 });
-        await expect(seite.locator(".action-bar").getByRole("link", { name: "Beleg" })).toHaveAttribute("href", pdf);
+        await expect(seite.locator(".action-bar").getByRole("button", { name: "Beleg" })).toBeVisible();
+        await expect(seite.locator(".action-bar").getByRole("link", { name: "Beleg" })).toHaveCount(0);
         await seite.setViewportSize({ width: 1280, height: 900 });
       }
     }
