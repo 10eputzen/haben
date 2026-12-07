@@ -480,7 +480,7 @@ Danach liegt unter `~/haben` (anders mit `--basis` oder `HABEN_INSTANZEN`):
     sites/firma1.caddy     # eine Datei je Domain
   firma1/
     compose.yml            # unverändert aus deploy/
-    compose.override.yml   # eigener Caddy aus, App im Netz haben-proxy-firma1 als haben-firma1
+    compose.override.yml   # eigener Caddy aus, App im Netz haben-proxy-firma1 als haben-firma1, ohne FinTS
     .env                   # eigene Schlüssel, Rechte 600
   firma2/
     …
@@ -613,7 +613,7 @@ Optionen für `neu`:
 | --- | --- |
 | `--firmenname NAME` | Eintrag dieser Instanz in der Liste von `firmen`, als `HABEN_FIRMENNAME` in der `.env` (Vorgabe: der Name der Instanz); 1 bis 60 Zeichen ohne `\|`, `;` und `'`, nicht mit `\` am Ende. `neu` schreibt die Liste nicht selbst, sonst startete jede neue Firma alle laufenden Apps neu; es nennt am Ende den Befehl `firmen` |
 | `--hersteller-id ID` | setzt `ELSTER_HERSTELLER_ID` (fünf Ziffern). Ohne die Option bleibt sie leer; das Werkzeug trägt nie von sich aus eine ID ein |
-| `--fints-produkt-id NR` | setzt `FINTS_PRODUKT_ID`, eine [eigene Registrierungsnummer für FinTS](installation-anbindungen.md#eigene-nummer) (bis 25 Buchstaben und Ziffern) statt der Nummer im Image. Ohne die Option bleibt sie leer |
+| `--fints-produkt-id NR` | setzt `FINTS_PRODUKT_ID`, eine [eigene Registrierungsnummer für FinTS](installation-anbindungen.md#eigene-nummer) (bis 25 Buchstaben und Ziffern). Ohne die Option bleibt sie leer, und `compose.override.yml` blendet die Nummer im Image mit `/dev/null` aus: FinTS bleibt aus, weil der Abruf für Kunden eine [Registrierung bei der BaFin](installation-anbindungen.md#kontoabruf-über-fints) braucht. Instanzen, die vor dieser Version angelegt wurden, bekommen die Zeile `- /dev/null:/app/fints-produkt-id:ro` unter `volumes` beim Dienst `app` von Hand |
 | `--betreiber-name NAME` | setzt `HABEN_BETREIBER_NAME` (1 bis 80 Zeichen ohne `'`): „Betrieben von NAME“ in Navigation und Anmeldeseite, siehe [Für andere betreiben](#für-andere-betreiben) |
 | `--betreiber-support-url URL`, `--betreiber-impressum-url URL`, `--betreiber-datenschutz-url URL` | setzen `HABEN_BETREIBER_SUPPORT_URL`, `HABEN_BETREIBER_IMPRESSUM_URL` und `HABEN_BETREIBER_DATENSCHUTZ_URL`: Links neben dem Namen. Nur `https://`-Adressen ohne Zugangsdaten und Leerzeichen, jede Option für sich; das Werkzeug lehnt andere ab, bevor es etwas anlegt |
 | `--eric-home PFAD` | bindet ein von Hand entpacktes ERiC lesend ein und setzt `ERIC_HOME`, siehe [Weitere Punkte](#weitere-punkte) |
@@ -744,6 +744,7 @@ Betreibst du Haben nicht nur für dich, sondern für andere, etwa als gehostete 
 - **Aufbewahrung und Datenzugriff.** Für die Bücher bleibt der Kunde verantwortlich. Er muss Bücher und Aufzeichnungen 10 Jahre aufbewahren, Buchungsbelege 8 Jahre, und dem Finanzamt bei einer Außenprüfung Zugriff geben (§ 147 Abs. 3 und 6 AO, siehe [Aufbewahrung](auswertungen.md#aufbewahrung)). Regle deshalb im Vertrag, wie er an seine Daten kommt, wenn er kündigt oder du den Dienst einstellst: mindestens das [Jahresarchiv](auswertungen.md) und das Änderungsprotokoll, rechtzeitig vor dem Löschen.
 - **Du hast vollen Zugriff.** Die GoBD-Trigger schützen vor Versehen, nicht vor Absicht: Wer Server und Datenbank betreibt, kann sie abschalten (siehe [Architektur › Entwurfsentscheidungen](architektur.md#entwurfsentscheidungen)). Bei einer eigenen Instanz ist das der Steuerpflichtige selbst, hier bist du es. Sag das deinen Kunden. Den Nachweis, dass nachträglich nichts verändert wurde, tragen der wöchentliche Prüfwert des Änderungsprotokolls an die Adresse des Kunden und seine eigenen Exporte, nicht dein Wort.
 - **Betrieb und Haftung.** Updates, Backups mit Test-Restore, Erneuerung von ERiC und Überwachung liegen bei dir. Fällt deine Instanz vor einer Frist aus, etwa am Tag der Voranmeldung, trifft der Verspätungszuschlag den Kunden. Leg im Vertrag fest, was du zusagst (Verfügbarkeit, Wiederherstellung, Haftung), und sag ihm, wie er im Notfall in Mein ELSTER abgibt (siehe [Abgabe an ELSTER](elster-abgabe.md)).
+- **Kein FinTS.** Mit PIN und TAN deiner Kunden ihre Konten abzurufen ist ein Kontoinformationsdienst, für den du bei der BaFin registriert sein musst. Schalte FinTS ab ([Kontoabruf über FinTS](installation-anbindungen.md#kontoabruf-über-fints)).
 - **Nur Software, keine Steuerberatung.** Bucht der Kunde selbst, stellst du nur Software und Server bereit. Buchst du für ihn, erstellst seine Voranmeldung oder berätst ihn, ist das Hilfeleistung in Steuersachen, die das Steuerberatungsgesetz nur bestimmten Personen erlaubt (§§ 2 bis 6 StBerG).
 
 Eine offizielle Aussage der Finanzverwaltung zum Betrieb freier Software für andere gibt es nicht. Wer es genau wissen will, fragt beim Bayerischen Landesamt für Steuern nach (siehe [Open Source und die Hersteller-ID](einrichtung-elster.md#open-source-und-die-hersteller-id)).

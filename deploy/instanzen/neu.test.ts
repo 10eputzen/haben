@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { envWerte } from "./env-datei.ts";
 import { main } from "./haben-instanzen.ts";
+import { FINTS_PRODUKT_DATEI } from "./neu.ts";
 import { nachbau, umgebung, VORLAGEN } from "./test-docker.ts";
 
 let t: ReturnType<typeof umgebung>;
@@ -17,6 +18,13 @@ afterEach(() => t.aufraeumen());
 
 const env = (name: string) => envWerte(readFileSync(join(t.basis, name, ".env"), "utf8"));
 const roh = (name: string) => readFileSync(join(t.basis, name, ".env"), "utf8");
+/** Die Volumes der App in compose.override.yml, wie Compose sie liest */
+function appVolumes(name: string): string[] | undefined {
+  const override = Bun.YAML.parse(readFileSync(join(t.basis, name, "compose.override.yml"), "utf8")) as {
+    services: { app: { volumes?: string[] } };
+  };
+  return override.services.app.volumes;
+}
 /** Datei mit dem Clientsecret, wie --oidc-client-secret-file sie liest */
 function secretDatei(secret: string): string {
   const pfad = join(t.dir, "clientsecret");
@@ -125,6 +133,21 @@ describe("neu", () => {
       expect(r.stderr).toContain("bis 25 Buchstaben und Ziffern");
       expect(existsSync(join(t.basis, name))).toBe(false);
     }
+  });
+
+  it("blendet die FinTS-Nummer des Images aus: Für Kunden abzurufen braucht eine Registrierung bei der BaFin", async () => {
+    await t.lauf("neu", "firma1", "firma1.example.de", "--nicht-starten");
+    await t.lauf("neu", "firma2", "firma2.example.de", "--eric-home", "/opt/eric", "--nicht-starten");
+    await t.lauf("neu", "firma3", "firma3.example.de", "--fints-produkt-id", "ABC123def", "--nicht-starten");
+    expect(appVolumes("firma1")).toEqual([`/dev/null:${FINTS_PRODUKT_DATEI}:ro`]);
+    expect(appVolumes("firma2")).toEqual(["/opt/eric:/opt/eric:ro", `/dev/null:${FINTS_PRODUKT_DATEI}:ro`]);
+    // Mit eigener Nummer hat sich der Betreiber selbst um FinTS gekümmert; sie ginge der Datei ohnehin vor
+    expect(appVolumes("firma3")).toBeUndefined();
+  });
+
+  it("blendet genau die Datei aus, aus der die App die eingebaute Nummer liest", () => {
+    const app = readFileSync(join(import.meta.dirname, "../../apps/web/src/server/modules/bank/fints-produkt.ts"), "utf8");
+    expect(app).toContain(`FINTS_PRODUKT_DATEI = "${FINTS_PRODUKT_DATEI}"`);
   });
 
   it("setzt die Betreiber-Angaben (#949) nur auf ausdrückliche Angabe, jede für sich", async () => {
