@@ -20,6 +20,10 @@ describe("absaetze", () => {
   it("nimmt den Text eines Hinweiskastens ohne Zitatzeichen", () => {
     expect(absaetze("> [!NOTE]\n> Achtung")).toEqual(["[!NOTE] Achtung"]);
   });
+
+  it("trennt im Hinweiskasten an leeren Zitatzeilen und an Listenpunkten wie außerhalb", () => {
+    expect(absaetze("> [!IMPORTANT]\n> Erster Absatz.\n>\n> - a\n> - b")).toEqual(["[!IMPORTANT] Erster Absatz.", "- a", "- b"]);
+  });
 });
 
 describe("absatzHinweise", () => {
