@@ -40,7 +40,7 @@ Gebucht wird statt auf die Bank auf das Verrechnungskonto des Dienstleisters ode
 **Saldo und Anfangsbestand:** Ein Dienstleister nennt beim Import keinen Kontostand. Ohne Anfangsbestand ist der Saldo die Summe der importierten Umsätze, und die Karte nennt „Summe seit …“.
 
 1. Unter **⋯ › Name und Zweck …** den **Anfangsbestand** eintragen: den Stand beim Anbieter am Ende des **Stichtags**, etwa aus seinem Kontoauszug. Vorgeschlagen ist der Tag vor dem ersten Umsatz.
-2. Der Saldo ist dann dieser Stand plus die Umsätze danach, auf der Karte, unter **Verbindungen** und in der [Liquiditätsvorschau](liquiditaet.md). Ein beim [Umzug aus sevDesk](sevdesk-belege.md#anfangsbestand-der-bankkonten) bestätigter Anfangsbestand gilt ebenso.
+2. Der Saldo ist dann dieser Stand plus die Umsätze danach, auf der Karte, unter **Verbindungen** und in der [Liquiditätsvorschau](liquiditaet.md). Ein beim [Umzug aus sevDesk](sevdesk.md#anfangsbestand-der-bankkonten) bestätigter Anfangsbestand gilt ebenso.
 
 Haben bucht dabei nichts: Für die EÜR braucht es keine Buchung. Bei GmbH und UG gehört das Guthaben in die [Eröffnung](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug); den Anfangsbestand aus sevDesk schlägt Haben dort vor, einen von Hand eingetragenen buchst du selbst.
 

@@ -37,6 +37,8 @@ not_in_nav: |
   bank-vivid.md
   gehostet-agb.md
   gehostet-avv.md
+  sevdesk-belege.md
+  sevdesk-export.md
 
 nav:
   - Start: index.md
@@ -104,10 +106,9 @@ nav:
       - GmbH und UG: gmbh.md
       - Abschluss für GmbH und UG: gmbh-abschluss.md
   - Umzug und Import:
+      - Umzug nach Haben: umzug.md
       - Umzug aus Lexoffice: lexoffice.md
       - Umzug aus sevDesk: sevdesk.md
-      - sevDesk ohne REST-API: sevdesk-export.md
-      - Belege aus sevDesk: sevdesk-belege.md
       - Umzug aus FastBill: fastbill.md
       - Umzug aus MOCO: moco.md
       - Umzug aus BuchhaltungsButler: buchhaltungsbutler.md

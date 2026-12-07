@@ -84,10 +84,9 @@ Den Rundgang in Bildern gibt die [Startseite](index.md), den schnellen
 
 | | |
 |---|---|
-| [Umzug aus Lexoffice](lexoffice.md) | API-Abruf, Sicherung über die Web-Oberfläche oder Umzug nur über die Exporte, DATEV-Buchungsstapel, Originalexporte, offene Posten, Abgleich vor der Kündigung |
-| [Umzug aus sevDesk](sevdesk.md) | API-Abruf aus sevDesk ins selbe Archiv, Unterschiede zu Lexoffice |
-| [sevDesk ohne REST-API](sevdesk-export.md) | Export Buchungsdaten & Belegbilder übernehmen, Abgleich je Jahr aus dem Export, Unterschiede zur API |
-| [Belege aus sevDesk](sevdesk-belege.md) | Belegarten und Gutschriften, Kategorien, Steuerarten im Abgleich, Einzelzahlungen und Stornos, Dateistand |
+| [Umzug nach Haben](umzug.md) | Ablauf für jedes Programm: Stichtag und offene Posten, Exporte und DATEV-Stapel, Abgleich je Jahr, Dateistand, Skripte im Browser, Eröffnung aus dem DATEV-Stapel, Checkliste vor der Kündigung |
+| [Umzug aus Lexoffice](lexoffice.md) | Public API, Sicherung über die Web-Oberfläche oder nur Exporte, Buchungen ohne Beleg, Steuerarten im Abgleich |
+| [Umzug aus sevDesk](sevdesk.md) | REST-API oder Export, Belegarten und Gutschriften, Steuerarten, Zahlungen, Anfangsbestand der Bankkonten, Vorlagen, Aufträge, Anlagen |
 | [Umzug aus FastBill](fastbill.md) | API-Abruf aus FastBill mit Stundengrenze je Tarif, Stornos und Einzelzahlungen, ins selbe Archiv |
 | [Umzug aus MOCO](moco.md) | API-Abruf von Rechnungen mit Stornos und Zahlungen, Angeboten und Kontakten aus MOCO, ins selbe Archiv; offene Zeiten als Zeiteinträge |
 | [Umzug aus BuchhaltungsButler](buchhaltungsbutler.md) | BB Standardexport, DATEV-Stapel und Original-PDFs mit Testlauf archivieren |
