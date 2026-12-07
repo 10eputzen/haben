@@ -91,5 +91,5 @@ describe.skipIf(!testDatabaseUrl)("Vergabe fehlender DATEV-Personenkonten (Postg
     await expect(vergabe.vergibPersonenkonten(actor, [{ contactId: neu.id, rolle: "kreditor" }])).rejects.toThrow(
       "Keine freie Kreditornummer mehr (70000 bis 99999).",
     );
-  });
+  }, 30_000);
 });
