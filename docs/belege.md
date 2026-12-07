@@ -370,6 +370,19 @@ Mit dem Haken bucht Haben die Minderung zunächst auf ein Zwischenkonto, das in 
 
 Kommt das Geld über die Bank zurück oder [verrechnest](belege-bezahlen.md#verrechnen-ohne-zahlung) du die Gutschrift, bucht Haben den Anteil vom Zwischenkonto auf die Vorsteuer um (1548 an 1576 bzw. 1434 an 1406), und Kz 66 mindert sich in diesem Zeitraum, bei einer Teilerstattung anteilig. Eine Gutschrift aus Dezember mit Erstattung im Januar mindert die Voranmeldung im Januar. Ausgebuchtes Skonto erstattet nichts und mindert die Vorsteuer nicht.
 
+| Konto SKR03 | Konto SKR04 | Soll | Haben |
+| --- | --- | ---: | ---: |
+| 1548 Vorsteuer in Folgeperiode/im Folgejahr abziehbar | 1434 Vorsteuer in Folgeperiode/im Folgejahr abziehbar | 19,00 | |
+| 1576 Vorsteuer 19 % | 1406 Vorsteuer 19 % | | 19,00 |
+
+Was das Zwischenkonto für die Auswertungen heißt:
+
+- **Voranmeldung:** Die Zeile auf 1548/1434 trägt keine Kennzahl; Kz 66 sieht die Minderung erst mit der Umbuchung. Der [Abgleich](buchhaltung.md#abgleich-im-journal) lässt beide Buchungen aus.
+- **EÜR:** 1548/1434 ist ein Bestandskonto und ändert weder Einnahmen noch Ausgaben; der Saldo läuft ins nächste Jahr.
+- **E-Bilanz:** unter den sonstigen Vermögensgegenständen aus Umsatzsteuer, mit Haben-Saldo unter den Verbindlichkeiten aus Umsatzsteuer.
+- **DATEV:** Die Zeile geht ohne BU-Schlüssel raus, denn 1548/1434 ist kein Automatikkonto; mit Schlüssel rechnete DATEV die Steuer ein zweites Mal heraus.
+- **Kontenrahmenwechsel:** Wird die Gutschrift erst nach dem Wechsel ausgeglichen, bucht die Umbuchung im neuen Rahmen (1434 an 1406); der Saldo des alten Kontos bleibt als Bestand stehen.
+
 ## Belege nacheinander prüfen
 
 Nach einem Import liegen oft viele Belege auf „Zu prüfen“. Damit du sie ohne Umweg über die Liste abarbeitest, steht oben rechts in der Detailansicht **‹ Vorheriger**, die Position („3 von 17“) und **Nächster ›**. Die Reihenfolge ist die der Liste ohne gewählte Spalte: der zuletzt hochgeladene Beleg zuerst.

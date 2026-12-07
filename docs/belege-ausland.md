@@ -36,11 +36,27 @@ Gebucht wird (SKR03, SKR04 in Klammern):
 - Aufwand netto an Verbindlichkeiten bzw. Privateinlage,
 - Vorsteuer nach § 13b auf 1577 (1407) an Umsatzsteuer nach § 13b auf 1787 (3837).
 
+Ein Beleg mit § 13b kann auch [mehrere Kategorien](belege.md#mehrere-kategorien-auf-einem-beleg) haben, etwa die Sammelrechnung eines Zahlungsdienstleisters. Der Aufwand steht je Zeile auf dem Konto ihrer Kategorie, mit dem Steuerschlüssel RC13bEU, RC13bDrittland bzw. RC13bInland; Steuer und Vorsteuer stehen je Satz einmal. Beispiel aus dem EU-Ausland, alles zu 19 % (SKR04 in Klammern):
+
+| Konto | Soll | Haben |
+| --- | ---: | ---: |
+| 4970 (6855) Kontoführung und Gebühren | 120,00 | |
+| 3100 (5900) Fremdleistungen | 60,00 | |
+| 4900 (6300) Sonstiger Aufwand | 20,00 | |
+| 4600 (6600) Werbung | 50,00 | |
+| 1577 (1407) Vorsteuer nach § 13b | 47,50 | |
+| 1787 (3837) Umsatzsteuer nach § 13b | | 47,50 |
+| 1600 (3300) Verbindlichkeiten | | 250,00 |
+
+Ohne Vorsteuerabzug fehlt die Vorsteuerzeile; neben jedem Netto steht auf demselben Konto sein Anteil an der Steuer als Aufwand (Steuerschlüssel `keineVSt`), im Beispiel 22,80 €, 11,40 €, 3,80 € und 9,50 €. Voranmeldung und EÜR zählen wie ohne Aufteilung.
+
 Gebucht und gemeldet wird im Monat, in dem die Steuer entsteht: bei einer EU-Leistung im Monat der Leistung, aus dem Drittland und bei einer Bauleistung mit der Rechnung, spätestens im Monat nach der Leistung. Trag dafür unter **Leistung** den Leistungszeitraum ein. Ist für eine EU-Leistung über mehrere Monate ein Entgelt je Monat vereinbart (Abo oder Wartung mit Monatspreis), setzt du unter **Weitere Angaben** das Häkchen **Teilleistungen je Monat**; Haben meldet dann je Monat seinen Teil. Regeln, Parkkonten und Ausnahmen stehen unter [§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger).
 
 In der Voranmeldung heben sich Steuer und Vorsteuer auf. Ohne Vorsteuerabzug schuldest du die Steuer trotzdem, ziehst aber nichts ab: Sie wird Teil des Aufwands und ist mit der Voranmeldung zu zahlen. In der EÜR zählt der gezahlte Nettobetrag; die Steuer an das Finanzamt erscheint dort, wenn sie gezahlt wird.
 
 Mit Privatanteil ist die Steuer voll geschuldet, abziehbar nur der betriebliche Teil; beim Erwerb ebenso. Den privaten Teil der Steuer zahlt der Betrieb mit der Voranmeldung, er ist aber keine Betriebsausgabe: Die EÜR zählt ihn mit der Zahlung des Belegs in Zeile 17 („Vereinnahmte Umsatzsteuer sowie Umsatzsteuer auf unentgeltliche Wertabgaben“). Beispiel: 1.000,00 € netto, 190,00 € Steuer, Privatanteil 30 %: 700,00 € Ausgabe, 57,00 € in Zeile 17; mit der Voranmeldung gehen 57,00 € ans Finanzamt (190,00 € Steuer, 133,00 € Vorsteuer).
+
+Im Journal steht der private Teil des Nettos mit dem Steuerschlüssel des § 13b auf den Entnahmen, die private Steuer ohne Schlüssel; so trägt das Journal die volle Bemessungsgrundlage wie die Voranmeldung (Kz 46/84, beim Erwerb Kz 89/93).
 
 ## Innergemeinschaftlicher Erwerb (§ 1a UStG)
 
