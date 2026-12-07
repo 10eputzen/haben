@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -34,6 +34,42 @@ describe("Skripte im Laufzeit-Image (laufzeit.ts)", () => {
     const pfade = docs.flatMap((datei) => [...lesen(`docs/${datei}`).matchAll(befehl)].map(([, p]) => imRepo(p)));
     expect(pfade.length).toBeGreaterThan(0);
     expect(SKRIPTE).toEqual(expect.arrayContaining(pfade));
+  });
+});
+
+/** Was die Laufzeit-Stufe des Containerfile mit ENV setzt; ein Wert aus einem Build-Argument steht unaufgelöst darin */
+function umgebungDesImages(): Record<string, string> {
+  const stufen = lesen("Containerfile").split(/^FROM .*$/m);
+  // Eine Anweisung über mehrere Zeilen zu einer Zeile machen
+  const zeilen = (stufen.at(-1) ?? "").replace(/\\\n/g, " ").split("\n");
+  const anweisungen = zeilen.filter((zeile) => zeile.startsWith("ENV "));
+  const paare = anweisungen.flatMap((zeile) => [...zeile.matchAll(/(\w+)=(\S+)/g)].map(([, name = "", wert = ""]): [string, string] => [name, wert]));
+  return Object.fromEntries(paare);
+}
+
+describe("Umgebung des Laufzeit-Images (Containerfile)", () => {
+  it("Angriff: Buns Zwischenspeicher für übersetzten Code ist abgeschaltet, nicht an einen anderen Ort verlegt", () => {
+    // Mit einem Pfad als Wert legte Bun den Code dort ab; nur „0“ oder ein leerer Wert schalten ab (Bun-Doku,
+    // „Environment variables“). Eine spätere ENV-Zeile mit einem Build-Argument fiele hier ebenfalls auf
+    expect(umgebungDesImages().BUN_RUNTIME_TRANSPILER_CACHE_PATH).toBe("0");
+  });
+
+  it("Angriff: Bun legt unter XDG_CACHE_HOME keinen übersetzten Code ab, den es beim nächsten Start von dort laden würde", () => {
+    const umgebung = umgebungDesImages();
+    // Im Image liegt der Ordner im Temp-Verzeichnis, weil sonst nichts beschreibbar ist; dort schreibt jeder, der es einhängt
+    expect(umgebung.XDG_CACHE_HOME).toMatch(/^\/tmp\//);
+    const ordner = mkdtempSync(join(tmpdir(), "laufzeit-cache-"));
+    try {
+      const cache = join(ordner, "cache");
+      // Bun speichert nur Dateien über 4 KB zwischen (Bun-Doku, „Environment variables“)
+      const skript = join(ordner, "skript.js");
+      writeFileSync(skript, `const fuellung = ${JSON.stringify("x".repeat(8192))};\nconsole.log(fuellung.length);\n`);
+      const lauf = Bun.spawnSync([process.execPath, skript], { cwd: "/", env: { ...umgebung, PATH: process.env.PATH ?? "", XDG_CACHE_HOME: cache } });
+      expect(lauf.stdout.toString().trim()).toBe("8192");
+      expect(existsSync(cache) ? readdirSync(cache) : []).toEqual([]);
+    } finally {
+      rmSync(ordner, { recursive: true, force: true });
+    }
   });
 });
 
