@@ -46,6 +46,8 @@ const searchSchema = z.object({
   /** Ergebnis der Rückleitung von der Bank */
   abruf: z.optional(z.enum(["ok", "fehler"])),
   meldung: z.optional(z.string().check(z.maxLength(500))),
+  /** Nach der Rückleitung: Zustimmung, deren Konten noch zu wählen sind (#2168) */
+  wahl: z.optional(z.uuid()),
   /** „Umsätze importieren“ aus der Schnellsuche (#1052): Fokus auf „Datei importieren“ */
   neu: neuParam,
 });
@@ -117,6 +119,7 @@ function BankPage() {
     connecting,
     setConnecting,
     result: search.abruf ? { ok: search.abruf === "ok", message: search.meldung ?? "" } : null,
+    wahl: search.wahl ? { id: search.wahl, hinweis: search.meldung ?? null } : null,
     von: "/bank",
   });
   // Die Meldungen des Amazon-Abrufs stehen bei denen des Dateiimports; schließen schließt sie auch auf dem Server (#2209)

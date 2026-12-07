@@ -77,6 +77,8 @@ export const DURCHLAEUFE = {
   // 57 gehört der nachgebauten Vivid-API.
   gesellschafterbeschluss: 58,
   "ebay-abruf": 59,
+  // Konten wählen beim Verbinden über Enable Banking (#2168): nur dieser Server fragt die nachgebaute API auf EB_KONTENWAHL_PORT
+  "eb-kontenwahl": 61,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -127,6 +129,7 @@ export const TEILE = {
     "paypal-abruf",
     "vivid-abruf",
     "ebay-abruf",
+    "eb-kontenwahl",
   ],
   "mit-daten": ["abzug", "mit-daten"],
   "mit-daten-2": ["abzug", "mit-daten-2"],
@@ -269,3 +272,6 @@ export const habenFirmen = (eigene: string, andere = ANDERE_FIRMEN) =>
 
 /** Nachgebaute eBay-API, neben dem eigenen Browserdurchlauf. */
 export const EBAY_PORT = PORT + 60;
+
+/** Nachgebaute Enable-Banking-API in eb-kontenwahl.spec.ts, mit Sitzungen und Umsätzen (ENABLE_BANKING_API_URL) */
+export const EB_KONTENWAHL_PORT = PORT + 62;

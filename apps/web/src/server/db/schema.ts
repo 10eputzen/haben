@@ -3110,15 +3110,28 @@ export type BankConnectionAccount = {
 };
 
 /**
+ * Ein Konto in Euro mit IBAN, das die Bank für eine Zustimmung bei Enable Banking freigegeben hat (#2168). Vollständig
+ * nennt sie die Konten nur beim Anlegen der Sitzung; Haben merkt sie sich für „Konten wählen“ ohne neue Anmeldung.
+ */
+export type BankConnectionReleasedAccount = {
+  uid: string;
+  iban: string;
+  identificationHash?: string | null;
+  /** Bezeichnung der Bank: Produkt, sonst Beschreibung, sonst Kontoname; leer, wenn sie keine nennt */
+  label: string;
+};
+
+/**
  * Zustimmungen für den automatischen Kontoabruf über Enable Banking. Die Sitzungskennung liegt
- * verschlüsselt in `ciphertext`; `state` verknüpft die Rückleitung der Bank mit dem Eintrag.
+ * verschlüsselt in `ciphertext`; `state` verknüpft die Rückleitung der Bank mit dem Eintrag. Status „wahl“: Die Bank
+ * hat die Konten freigegeben, die Person wählt noch, welche Haben übernimmt (#2168).
  */
 export const bankConnections = pgTable("bank_connections", {
   id: uuid("id").primaryKey().defaultRandom(),
   aspspName: text("aspsp_name").notNull(),
   aspspCountry: text("aspsp_country").notNull(),
   psuType: text("psu_type", { enum: ["personal", "business"] }).notNull(),
-  status: text("status", { enum: ["wartet", "aktiv", "abgelaufen", "widerrufen", "fehler"] })
+  status: text("status", { enum: ["wartet", "wahl", "aktiv", "abgelaufen", "widerrufen", "fehler"] })
     .notNull()
     .default("wartet"),
   state: text("state").unique(),
@@ -3127,6 +3140,8 @@ export const bankConnections = pgTable("bank_connections", {
   /** Beim Verbinden gewählt: erster Abruf neuer Konten ab diesem Tag; geht beim Abschluss an die Konten */
   fetchFrom: date("fetch_from", { mode: "string" }),
   accounts: jsonb("accounts").$type<BankConnectionAccount[]>().notNull().default([]),
+  /** Alle Konten, die die Zustimmung freigibt, gewählt oder nicht; leer bei Zustimmungen von vor #2168 */
+  releasedAccounts: jsonb("released_accounts").$type<BankConnectionReleasedAccount[]>().notNull().default([]),
   lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
   lastError: text("last_error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

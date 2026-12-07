@@ -145,8 +145,8 @@
   .verbindung-aktionen > .btn:not(.btn-icon) { grid-area: knopf; align-self: center; margin: 0; }
 }
 
-/* „Wie verbinden?“ und „Anbieter wählen“: ein Weg, der hier nicht geht, steht ausgegraut mit seinem Grund */
-.verbinden-wahl > [data-gesperrt] > .checkbox { color: var(--muted); cursor: default; }
+/* „Wie verbinden?“, „Anbieter wählen“ und „Konten wählen“: was hier nicht geht, steht ausgegraut mit seinem Grund */
+.choice-group > [data-gesperrt] > .checkbox { color: var(--muted); cursor: default; }
 
 /* Geführte Einrichtung: Schrittleiste über der Karte des Schritts */
 .einrichtung-schritte { display: flex; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; max-width: 960px; }

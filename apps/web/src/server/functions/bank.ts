@@ -58,7 +58,7 @@ import {
   reverseNeutralization,
 } from "../modules/bank/index.ts";
 import { deleteEnableBankingSettings, enableBankingSettingsSchema, enableBankingSettingsSummary, saveEnableBankingSettings } from "../modules/bank/index.ts";
-import { listBanks, removeConnection, startConnection, syncConnection } from "../modules/bank/index.ts";
+import { chooseConnectionAccounts, kontenwahlLaden, listBanks, removeConnection, startConnection, syncConnection } from "../modules/bank/index.ts";
 import { fintsConfigured } from "../modules/bank/index.ts";
 import { klaerungView, resolveConflict, resolveConflictSchema } from "../modules/bank/index.ts";
 import { abrufUndKarten, kontenAngaben } from "./bank-karten.ts";
@@ -299,6 +299,18 @@ export const connectBank = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }) => startConnection(context.user.id, { ...data, country: "DE" }));
+
+/** Freigegebene Konten einer Zustimmung mit Vorwahl, für „Konten wählen“ (#2168) */
+export const getBankKontenwahl = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(async ({ data }) => kontenwahlLaden(data));
+
+/** Übernimmt die gewählten Konten einer Zustimmung und ruft sie gleich ab (#2168) */
+export const chooseBankAccounts = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid(), uids: z.array(z.string().min(1).max(200)).min(1).max(100) }))
+  .handler(async ({ data, context }) => chooseConnectionAccounts(context.user.id, data.id, data.uids));
 
 export const syncBankConnection = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

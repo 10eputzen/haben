@@ -6,6 +6,7 @@
  */
 export {
   callbackUrl,
+  chooseConnectionAccounts,
   completeConnection,
   deleteEnableBankingSettings,
   enableBankingConfigured,
@@ -20,6 +21,7 @@ export {
   startConnection,
   syncConnection,
 } from "./bank-sync.ts";
+export { kontenwahlLaden } from "./eb-kontenwahl.ts";
 export { fintsVerbinden, fintsVerbindenSchema, listFintsConnections, removeFintsConnection } from "./fints.ts";
 export { fintsAbrufen, runDueFintsSyncs } from "./fints-abruf.ts";
 export { fintsConfigured } from "./fints-produkt.ts";

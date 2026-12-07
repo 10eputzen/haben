@@ -3053,6 +3053,13 @@
       "when": 1796634523890,
       "tag": "0435_anhaenge_e_rechnung",
       "breakpoints": true
+    },
+    {
+      "idx": 436,
+      "version": "7",
+      "when": 1796637829678,
+      "tag": "0436_bank_kontenwahl",
+      "breakpoints": true
     }
   ]
 }
