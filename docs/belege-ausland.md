@@ -88,7 +88,7 @@ Der innergemeinschaftliche Erwerb und § 13b für eine EU-Leistung setzen voraus
 - Ist die Nummer laut BZSt nicht gültig oder der Dienst nicht erreichbar, steht ein Hinweis in der Rückfrage; buchen kannst du trotzdem. Bei § 13b sagt er auch, wenn sich die Nummer gar nicht bestätigen lässt, etwa bei falschem Aufbau oder einer deutschen Nummer; beim Erwerb sperrt das schon „Vor dem Buchen“.
 - Ist der Lieferant nur als Name eingetragen, gibt es keinen Kontakt für den Nachweis: Haben fragt nicht und sagt das. Wähl oder leg dafür unter **Lieferant** einen Kontakt an.
 - Bei § 13b aus dem Drittland oder als Bauleistung im Inland und bei normalen Belegen fragt Haben nicht, ebenso wenn der Betreiber die Abfrage abgeschaltet hat ([Konfiguration](installation-konfiguration.md#umgebungsvariablen)).
-- Hat ein Beleg mit § 13b EU keine EU-Nummer (etwa eine britische), weist Haben auf **§ 13b, Drittland-Leistung** hin. Eine EU-Nummer an einem britischen Kontakt, etwa einer Betriebsstätte in der EU ([§ 13b Abs. 7 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)), prüft Haben wie jede andere.
+- Bei § 13b EU mit einer britischen (`GB`) oder nordirischen (`XI`) Nummer, oder an einem Kontakt mit Land `GB` ohne EU-Nummer, fragt Haben nicht und weist auf **§ 13b, Drittland-Leistung** hin, auch bei abgeschalteter Abfrage. Eine EU-Nummer an einem britischen Kontakt, etwa einer Betriebsstätte in der EU ([§ 13b Abs. 7 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)), prüft Haben wie jede andere.
 
 ## Einfuhrumsatzsteuer
 
