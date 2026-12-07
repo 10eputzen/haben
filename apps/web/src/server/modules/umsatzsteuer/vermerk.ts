@@ -1,4 +1,4 @@
-import { formatEuro, periodKey, vatReturnSendProblem, type Cents } from "@haben/core";
+import { formatEuro, kz83LautProtokollPasst, periodKey, vatReturnSendProblem, type Cents } from "@haben/core";
 import { transferticketProblem } from "@haben/elster";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
@@ -22,7 +22,7 @@ export interface VermerkInput {
   /** Tag der Abgabe laut Übermittlungsprotokoll, JJJJ-MM-TT */
   filedOn: string;
   transferTicket: string;
-  /** Kz 83 laut Protokoll in Cent; muss der Anmeldung entsprechen */
+  /** Kz 83 laut Protokoll in Cent; muss der Anmeldung entsprechen, bei einer berechneten bis auf Rundung unter 1,00 € */
   kz83: Cents;
   /** Übermittlungsprotokoll aus Mein ELSTER (PDF) */
   file: { bytes: Uint8Array; filename: string };
@@ -42,7 +42,9 @@ export function vermerkProblem(input: VermerkInput, period: { year: number; mont
  * Vermerkt die Abgabe außerhalb von Haben. Unter derselben Sendesperre wie die Übermittlung über ERiC, damit nicht beide
  * zugleich festschreiben. Ein berechneter Entwurf wird vorher auf den Stand der Buchungen gebracht, wie vor dem Senden.
  * Weicht Kz 83 laut Protokoll von der Anmeldung ab, lehnt Haben ab: Dann ist beim Finanzamt etwas anderes angekommen,
- * und die Anmeldung müsste erst angepasst (manuell überschrieben) werden.
+ * und die Anmeldung müsste erst angepasst (manuell überschrieben) werden. Ausnahme ist die Rundung der Bemessungsgrundlagen
+ * bei einer berechneten Anmeldung (`kz83LautProtokollPasst`, #2646): Dann gilt Kz 83 laut Protokoll und wird mit der
+ * Anmeldung festgeschrieben; Posten und Abgleich laufen über sie.
  */
 export function vermerkeAbgabe(actor: string, returnId: string, input: VermerkInput, heute = today()): Promise<VatReturn> {
   return underSendLock(`haben.ustva.${returnId}`, "send", async () => {
@@ -64,11 +66,12 @@ export function vermerkeAbgabe(actor: string, returnId: string, input: VermerkIn
     const sha256 = sha256Of(input.file.bytes);
     return withActor(actor, async (tx) => {
       const [locked] = await tx.select().from(schema.vatReturns).where(eq(schema.vatReturns.id, returnId)).for("update");
-      const lockedProblem = locked ? vatReturnSendProblem(locked) : "Anmeldung nicht gefunden.";
+      if (!locked) throw new VatError("Anmeldung nicht gefunden.");
+      const lockedProblem = vatReturnSendProblem(locked);
       if (lockedProblem) throw new VatError(lockedProblem);
-      if (locked!.kz83 !== input.kz83) {
+      if (!kz83LautProtokollPasst(locked, input.kz83)) {
         throw new VatError(
-          `Kz 83 laut Protokoll (${formatEuro(input.kz83)}) weicht von der Voranmeldung (${formatEuro(locked!.kz83)}) ab. Gemeldet ist also etwas anderes; passe die Anmeldung an (Werte von Hand ändern, mit Begründung) und vermerke dann.`,
+          `Kz 83 laut Protokoll (${formatEuro(input.kz83)}) weicht von der Voranmeldung (${formatEuro(locked.kz83)}) ab. Gemeldet ist also etwas anderes; passe die Anmeldung an (Werte von Hand ändern, mit Begründung) und vermerke dann.`,
         );
       }
       await lockFileUse(tx, sha256);
@@ -86,7 +89,7 @@ export function vermerkeAbgabe(actor: string, returnId: string, input: VermerkIn
       const now = sql`now()`;
       const [sent] = await tx
         .update(schema.vatReturns)
-        .set({ status: "sent", transferTicket, sentAt: now, lockedAt: now, updatedAt: now })
+        .set({ kz83: input.kz83, status: "sent", transferTicket, sentAt: now, lockedAt: now, updatedAt: now })
         .where(eq(schema.vatReturns.id, returnId))
         .returning();
       return sent!;

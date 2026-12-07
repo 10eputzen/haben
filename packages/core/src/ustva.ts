@@ -12,8 +12,8 @@ import { taxOf, type Cents } from "./money.ts";
  * rechnet das Formular wie bei Kz 81 und 86; Kz 61 die Vorsteuer aus dem Erwerb in Cent (Vordruckmuster USt 1 A 2026); Kz 62 die
  * entstandene Einfuhrumsatzsteuer (§ 15 Abs. 1 Satz 1 Nr. 2 UStG) in Cent. Kz 50 nennt zusätzlich, um wie viel Kz 81 und 86
  * gemindert sind, weil Entgelte uneinbringlich wurden (§ 17 Abs. 2 Nr. 1 Satz 1 UStG), in vollen Euro.
- * Kz 83 wird gerechnet. Alle Werte außer Kz 50 dürfen negativ
- * sein, etwa wenn Gutschriften im Monat überwiegen.
+ * Kz 83 wird gerechnet, bei einem Vermerk mit Rundung gilt sie laut Protokoll (siehe unten). Alle Werte außer Kz 50 dürfen
+ * negativ sein, etwa wenn Gutschriften im Monat überwiegen.
  */
 /**
  * Größter Betrag je Kennzahl, den Haben beim Speichern einer Voranmeldung von Hand annimmt, in beide Richtungen
@@ -132,4 +132,36 @@ export function computeUstva(input: UstvaValues): UstvaFigures {
     kz39: input.kz39 ?? 0,
     kz83: tax81 + tax86 + tax89 + tax93 + (input.kz47 ?? 0) + (input.kz85 ?? 0) - input.kz66 - (input.kz67 ?? 0) - kz61 - kz62 - (input.kz39 ?? 0),
   };
+}
+
+/*
+ * Kz 83 laut Übermittlungsprotokoll (#2646). Haben rechnet die Steuer zu Kz 81, 86, 89 und 93 aus der Bemessungsgrundlage in
+ * vollen Euro; DATEV meldet die gebuchte Steuer, also die Summe der je Buchung gerundeten Beträge auf centgenauer Basis. An
+ * ELSTER gehen zu diesen Kennzahlen nur die Bemessungsgrundlagen und Kz 83 (packages/elster/src/xml.ts); beim Finanzamt gilt
+ * Kz 83 laut Protokoll. Weicht sie bei einer aus den Buchungen berechneten Anmeldung um weniger als 1,00 € ab, nimmt der
+ * Vermerk sie als Rundung der Bemessungsgrundlagen an und speichert sie; die übrigen Kennzahlen bleiben gerechnet.
+ */
+
+/** Größte Rundung, die der Vermerk annimmt, ausschließlich */
+export const RUNDUNG_GRENZE: Cents = 100;
+
+/** Nimmt der Vermerk Kz 83 laut Protokoll an? Genau gleich, bei einer berechneten Anmeldung auch mit Rundung unter 1,00 € */
+export function kz83LautProtokollPasst(anmeldung: { source: "berechnet" | "manuell"; kz83: Cents }, lautProtokoll: Cents): boolean {
+  const abweichung = Math.abs(lautProtokoll - anmeldung.kz83);
+  return abweichung === 0 || (anmeldung.source === "berechnet" && abweichung < RUNDUNG_GRENZE);
+}
+
+/**
+ * Beim Vermerk angenommene Rundung einer berechneten Anmeldung: gespeicherte Kz 83 (laut Protokoll) minus Kz 83 der beim
+ * Speichern gerechneten Werte (`computed`, der Vermerk speichert den Entwurf direkt davor). Fest mit dem Vermerk: Rechnet
+ * eine spätere Version von Haben Kz 83 aus denselben Kennzahlen anders, ist das keine Rundung und fällt im Abgleich auf.
+ * Ohne `computed` 0. Nur für vermerkte berechnete Anmeldungen; bei Werten von Hand ist die Differenz die Überschreibung
+ */
+export function kz83Rundung(anmeldung: { kz83: Cents; computed: { kz83: Cents } | null }): Cents {
+  return anmeldung.computed ? anmeldung.kz83 - anmeldung.computed.kz83 : 0;
+}
+
+/** Kennzahlen einer gespeicherten Anmeldung, Kz 83 wie gespeichert (bei einem Vermerk laut Protokoll) */
+export function gemeldeteKennzahlen(anmeldung: UstvaValues & { kz83: Cents }): UstvaFigures {
+  return { ...computeUstva(anmeldung), kz83: anmeldung.kz83 };
 }

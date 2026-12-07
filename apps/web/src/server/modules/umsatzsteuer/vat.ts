@@ -208,7 +208,8 @@ export async function createCorrection(actor: string, period: VatPeriod): Promis
         kz62: latest.kz62,
         kz50: latest.kz50,
         kz39: latest.kz39,
-        kz83: latest.kz83,
+        // Ohne die beim Vermerk angenommene Rundung (#2646): Ein Entwurf meldet Kz 83 aus seinen Kennzahlen, wie im XML
+        kz83: computeUstva(latest).kz83,
         source: uebernommen ? "manuell" : latest.source,
         overrideReason: uebernommen ? uebernommenBegruendung(period.year) : latest.overrideReason,
         computed: uebernommen ? await computedValues(period, tx) : latest.computed,

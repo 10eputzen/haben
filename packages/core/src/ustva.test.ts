@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeUstva } from "./ustva.ts";
+import { computeUstva, gemeldeteKennzahlen, kz83LautProtokollPasst, kz83Rundung } from "./ustva.ts";
 
 describe("computeUstva", () => {
   it("rechnet Kz 83 aus 81, 86 und 66", () => {
@@ -63,6 +63,34 @@ describe("computeUstva", () => {
 describe("Einfuhrumsatzsteuer", () => {
   it("Kz 62 mindert Kz 83 wie Vorsteuer, in Cent", () => {
     expect(computeUstva({ kz81: 100_000, kz86: 0, kz66: 1_900, kz62: 38_015 })).toMatchObject({ kz62: 38_015, kz83: 19_000 - 1_900 - 38_015 });
+  });
+});
+
+// #2646: DATEV meldet zu Kz 81 die gebuchte Steuer, Haben rechnet sie aus der Bemessungsgrundlage in vollen Euro
+describe("Kz 83 laut Übermittlungsprotokoll", () => {
+  const anmeldung = { kz81: 100_000, kz86: 0, kz66: 0, kz83: 19_000 };
+
+  it("nimmt bei einer berechneten Anmeldung eine Abweichung unter 1,00 € als Rundung an, in beide Richtungen", () => {
+    for (const lautProtokoll of [19_000, 19_017, 19_099, 18_901]) {
+      expect(kz83LautProtokollPasst({ ...anmeldung, source: "berechnet" }, lautProtokoll)).toBe(true);
+    }
+    for (const lautProtokoll of [19_100, 18_900, 24_000]) {
+      expect(kz83LautProtokollPasst({ ...anmeldung, source: "berechnet" }, lautProtokoll)).toBe(false);
+    }
+  });
+
+  it("Werte von Hand müssen Kz 83 genau treffen", () => {
+    expect(kz83LautProtokollPasst({ ...anmeldung, source: "manuell" }, 19_000)).toBe(true);
+    expect(kz83LautProtokollPasst({ ...anmeldung, source: "manuell" }, 19_017)).toBe(false);
+  });
+
+  it("Rundung und gemeldete Kennzahlen einer vermerkten Anmeldung: Kz 83 wie gespeichert, die übrigen wie gerechnet", () => {
+    // Gegen die beim Vermerk gerechnete Kz 83, nicht gegen die heutige Rechnung
+    expect(kz83Rundung({ kz83: 19_017, computed: { kz83: 19_000 } })).toBe(17);
+    expect(kz83Rundung({ kz83: -18_983, computed: { kz83: -19_000 } })).toBe(17);
+    expect(kz83Rundung({ kz83: 24_000, computed: { kz83: 24_000 } })).toBe(0);
+    expect(kz83Rundung({ kz83: 19_017, computed: null })).toBe(0);
+    expect(gemeldeteKennzahlen({ ...anmeldung, kz83: 19_017 })).toEqual({ ...computeUstva(anmeldung), kz83: 19_017 });
   });
 });
 

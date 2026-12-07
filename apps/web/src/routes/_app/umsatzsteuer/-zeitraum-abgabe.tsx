@@ -184,6 +184,7 @@ export function AbgabeSpalte({
       <AbgabeVermerken
         returnId={current.id}
         kz83={shown.kz83}
+        source={current.source}
         blocked={dirty || stale}
         today={data.today}
         onFiled={() => setNotice({ tone: "ok", text: "Abgabe vermerkt und Voranmeldung festgeschrieben. Die Zahllast steht jetzt im Bankabgleich." })}
