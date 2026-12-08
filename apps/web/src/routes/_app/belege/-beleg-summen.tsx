@@ -10,16 +10,17 @@ import {
   type Cents,
 } from "@haben/core";
 import { flushSync } from "react-dom";
+import { FundMarke } from "../../../components/Fundstellen.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { VorsteuerAnteil, zeilenAnteil } from "../../../components/VorsteuerAnteil.tsx";
 import { averageRateConfirmed, pendingRates, taxRateDate, taxRateFieldError } from "../../../lib/tax-rate-field.ts";
 import { gesamtLautBeleg, istAnteil, restFehlt } from "./-beleg-positionen.ts";
+import { saetzeOhnePosition } from "./-beleg-pruefung.ts";
+import { istAusgelesen, summenBetrag } from "./-beleg-satz-vom-beleg.ts";
+import { OhnePositionHinweise, OhnePositionZeilen } from "./-beleg-satz-vom-beleg.tsx";
 import { restErgaenzen } from "./-beleg-steuer-gehalten.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
-import { saetzeOhnePosition } from "./-beleg-pruefung.ts";
-import { OhnePositionHinweise, OhnePositionZeilen } from "./-beleg-satz-vom-beleg.tsx";
-import { istAusgelesen, summenBetrag } from "./-beleg-satz-vom-beleg.ts";
 
 /*
  * Summen der Positionen gegen den Beleg (#1975), wie auf einer Rechnung: je Satz Netto und Umsatzsteuer, darunter das
@@ -92,7 +93,9 @@ function SatzZeilen({ f, data, satz }: { f: DocumentFormState; data: Detail; sat
         <td />
       </tr>
       <tr>
-        <th scope="row">{reverseCharge ? `USt ${rate}, von dir geschuldet` : `USt ${rate}`}</th>
+        <th scope="row">
+          {reverseCharge ? `USt ${rate}, von dir geschuldet` : `USt ${rate}`} <FundMarke feld={`steuer-${satz.taxRate}`} />
+        </th>
         {/* Die Steuer, die gebucht wird; steht laut Beleg eine andere, nennt der Hinweis die gerechnete */}
         <td className="num">
           {/* Bei § 13b und Erwerb rechnet Haben die Steuer immer aus dem Netto; eine Steuer laut Beleg gilt dort nicht */}
@@ -107,6 +110,7 @@ function SatzZeilen({ f, data, satz }: { f: DocumentFormState; data: Detail; sat
               className={istAusgelesen(data.lautBeleg, f, satz.taxRate) ? "zeilen-feld num summen-feld ausgelesen" : "zeilen-feld num summen-feld"}
               inputMode="decimal"
               autoComplete="off"
+              data-fund={`steuer-${satz.taxRate}`}
               aria-label={`Umsatzsteuer ${rate} laut Beleg`}
               value={steuerLautBeleg[satz.taxRate] ?? ""}
               placeholder={formatDecimal(satz.berechnet)}
@@ -136,7 +140,9 @@ function GesamtZeile({ f, data }: { f: DocumentFormState; data: Detail }) {
   const fehler = error("gesamt") ?? error("rest");
   return (
     <tr className="summen-gesamt">
-      <th scope="row">{reverseCharge ? "Zu zahlen (netto)" : "Gesamt"}</th>
+      <th scope="row">
+        {reverseCharge ? "Zu zahlen (netto)" : "Gesamt"} <FundMarke feld="gesamt" />
+      </th>
       <td className="num">
         {gross === null ? "–" : betrag(f, gross)}
         {foreign && (
@@ -150,6 +156,7 @@ function GesamtZeile({ f, data }: { f: DocumentFormState; data: Detail }) {
           className={istAusgelesen(data.lautBeleg, f, "gesamt") ? "zeilen-feld num summen-feld ausgelesen" : "zeilen-feld num summen-feld"}
           inputMode="decimal"
           autoComplete="off"
+          data-fund="gesamt"
           aria-label={`Gesamt laut Beleg${foreign ? ` in ${f.currencyCode}` : " in Euro"}`}
           value={gesamt}
           placeholder="–"

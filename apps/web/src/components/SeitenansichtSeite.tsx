@@ -2,6 +2,7 @@ import { createTextLayer, type Word } from "@speicherstadt/pdf/text-layer";
 import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { anzeigebreite, BILDBREITEN, bildquellen, type Drehung, geklicktesWort, liegtQuer, type Seitengroesse, seitenverhaeltnis } from "../lib/belegseiten.ts";
 import { getBelegSeitentext } from "../server/functions/belegseiten.ts";
+import { FundBoxen } from "./Fundstellen.tsx";
 
 /** Klick auf ein Wort der Textebene: das Wort mit seiner Lage auf der Seite in Punkt, und die Seite (ab 1) */
 export type WortKlick = (wort: Word, seite: number) => void;
@@ -139,17 +140,21 @@ export function PdfSeite({
       {fehler ? (
         <p className="seite-hinweis">Seite {nr} lässt sich nicht darstellen.</p>
       ) : (
-        war && (
-          <img
-            src={`/api/belegseite/${belegId}/${nr}?breite=${BILDBREITEN[1]}`}
-            srcSet={bildquellen(belegId, nr)}
-            sizes={`${bildbreite}px`}
-            alt={`Seite ${nr}`}
-            decoding="async"
-            draggable={false}
-            onError={() => setFehler(true)}
-          />
-        )
+        <>
+          {war && (
+            <img
+              src={`/api/belegseite/${belegId}/${nr}?breite=${BILDBREITEN[1]}`}
+              srcSet={bildquellen(belegId, nr)}
+              sizes={`${bildbreite}px`}
+              alt={`Seite ${nr}`}
+              decoding="async"
+              draggable={false}
+              onError={() => setFehler(true)}
+            />
+          )}
+          {/* Auch vor dem Bild: Das Blatt hat seine Größe schon, so rollt ein Klick am Feld auch zu einer fernen Seite */}
+          <FundBoxen seite={nr} />
+        </>
       )}
     </Blatt>
   );

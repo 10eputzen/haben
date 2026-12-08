@@ -178,6 +178,7 @@ const gruppen: Record<(typeof MIT_DATEN)[number], { testMatch: string[] }> = {
       "bank-sortierung.spec.ts",
       "basiszinssatz.spec.ts",
       "knopfreihenfolge.spec.ts",
+      "fundstellen.spec.ts",
       "layouts.spec.ts",
       "nav-einfahrbar.spec.ts",
       "seiten.spec.ts",

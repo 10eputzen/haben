@@ -2037,7 +2037,10 @@ fieldset.card > legend + * { clear: both; }
 /* Abstand wie zwischen den Blättern der Rechnungsvorschau (.sheet): Enger fiele der Schatten einer Seite auf die davor */
 .seiten-stapel { display: flex; flex-direction: column; gap: 28px; margin-inline: auto; }
 /* Papier bleibt in jedem Theme weiß; hell auch für die Systemfarbe der Markierung */
-.seite { position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: var(--paper-shadow); color-scheme: light; }
+.seite { position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: var(--paper-shadow); color-scheme: light; --fund: #1f6f5c; --fund-ink: #17574a; --fund-soft: #e5f1ec; }
+[data-theme="ozean"] .seite { --fund: #1d5fa8; --fund-ink: #174d8a; --fund-soft: #e4eefa; }
+[data-theme="pflaume"] .seite { --fund: #7a3e8f; --fund-ink: #6a347d; --fund-soft: #f3e8f6; }
+[data-theme="graphit"] .seite { --fund: #2f3a45; --fund-ink: #2f3a45; --fund-soft: #e9ecef; }
 /* Das Blatt steht mittig in seiner Fläche und dreht sich darin (transform im Element) */
 .seite-blatt { position: absolute; top: 50%; left: 50%; }
 .seite-blatt > img { display: block; width: 100%; height: 100%; user-select: none; }
@@ -2050,6 +2053,39 @@ fieldset.card > legend + * { clear: both; }
    Farbe ist im dunklen Modus fast weiß wie das Papier, und macOS liefert SelectedItem schon so blass, dass davon nichts bleibt */
 .pdf-text-layer ::selection { color: transparent; background: rgb(0 0 255 / 0.25); }
 .seiten-mehr { margin: 0; text-align: center; }
+/* Fundstellen der Werte im Beleg (#2028): ruhige getönte Umrandung mit runder Nummernpille im Farbton des Themes
+   (--fund auf weißem Papier fest im hellen Ton der Farbe, damit auch im dunklen Modus Kontrast bleibt; am Formular die
+   normalen Theme-Tokens). Aktiv füllt sich die Nummer voll und die übrigen Boxen treten zurück. */
+.fund-ebene { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.fund-box { position: absolute; border-radius: 3px; background: color-mix(in srgb, var(--fund) 8%, transparent); outline: 1px solid color-mix(in srgb, var(--fund) 80%, transparent); transition: opacity var(--fade), background-color var(--fade), outline-color var(--fade); }
+.fund-ebene:has(.fund-box.aktiv) .fund-box:not(.aktiv) { opacity: 0.42; }
+.fund-box.aktiv { z-index: 2; opacity: 1; background: color-mix(in srgb, var(--fund) 16%, transparent); outline: 2px solid var(--fund); outline-offset: 1px; }
+.fund-nr { position: absolute; z-index: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border: 1px solid color-mix(in srgb, var(--fund) 45%, transparent); border-radius: 999px; background: var(--fund-soft); color: var(--fund-ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; pointer-events: auto; transition: background-color var(--fade), color var(--fade), border-color var(--fade); }
+.fund-box.aktiv .fund-nr, .fund-nr:hover { background: var(--fund); color: #fff; border-color: var(--fund); }
+.fund-nr:focus-visible { outline: 2px solid var(--fund); outline-offset: 2px; }
+/* Am Feld dieselbe Nummernpille in den Theme-Tokens; nicht gefunden ein Ausrufezeichen in Warnfarbe */
+.fund-marke { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; vertical-align: 1px; transition: background-color var(--fade), color var(--fade), border-color var(--fade), box-shadow var(--fade); }
+.fund-marke.aktiv, .fund-eintrag.aktiv .fund-marke { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.fund-marke.fund-hinweis { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn-dot); }
+.position-text-feld { display: flex; align-items: center; gap: 8px; }
+.position-text-feld > input { flex: 1 1 auto; min-width: 0; }
+/* Die Liste unter dem Beleg nur in der Überblendung (Handy, vergrößert); neben dem Formular stehen die Nummern an den Feldern */
+.fund-liste { display: none; }
+.preview-dialog-body .fund-liste { display: block; margin-top: 16px; }
+.fund-liste h3 { margin: 0 0 8px; font-weight: 600; }
+.fund-liste ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.fund-eintrag { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); text-align: left; font: inherit; transition: background-color var(--fade), border-color var(--fade); }
+button.fund-eintrag { cursor: pointer; }
+@media (hover: hover) { button.fund-eintrag:hover { background: var(--hover); } }
+.fund-eintrag.aktiv { border-color: var(--accent); background: var(--accent-tint); box-shadow: inset 0 0 0 1px var(--accent); }
+.fund-eintrag-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+@media (forced-colors: active) {
+  .fund-box { outline-color: Highlight; }
+  .fund-ebene:has(.fund-box.aktiv) .fund-box:not(.aktiv) { opacity: 1; }
+  .fund-eintrag.aktiv { border-color: Highlight; }
+  .fund-nr, .fund-marke { forced-color-adjust: none; background: Canvas; color: CanvasText; border-color: Highlight; }
+  .fund-box.aktiv .fund-nr, .fund-marke.aktiv, .fund-eintrag.aktiv .fund-marke { background: Highlight; color: HighlightText; }
+}
 .seiten-ersatz > p { margin: 0; }
 /* Die Spalte ist schon die Karte: Eine Meldung statt der Ansicht steht darin ohne eigenen Rahmen (DESIGN.md, Karten) */
 .preview-pane-file > .card { border: 0; border-radius: 0; box-shadow: none; }

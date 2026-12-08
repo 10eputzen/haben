@@ -7,11 +7,13 @@ import { type DuplikatZiel, useBelegDuplizieren } from "../../../components/Bele
 import { BelegVerrechnung } from "../../../components/BelegVerrechnung.tsx";
 import { BelegVorschau } from "../../../components/BelegVorschau.tsx";
 import { PreviewLayout, useDocumentPreview } from "../../../components/DocumentPreview.tsx";
+import { FundFormular, FundstellenAnbieter } from "../../../components/Fundstellen.tsx";
 import { IbanCheck } from "../../../components/IbanCheck.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { rolltWaagrecht } from "../../../lib/rollbereich.ts";
 import { FILE_PREVIEW } from "../../../lib/vorschau.ts";
+import { getBelegFundstellen } from "../../../server/functions/belegseiten.ts";
 import { getDocumentDetail } from "../../../server/functions/documents.ts";
 import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components/ConfirmDialog.tsx";
 import { BELEG_WECHSEL_GRUPPE } from "../../../lib/tastenkuerzel.ts";
@@ -22,6 +24,8 @@ import { BelegActionBar, BelegHead, type BelegHeadState } from "./-beleg-head.ts
 import { BelegGirocode } from "./-beleg-girocode.tsx";
 import { BelegZahlungen } from "./-beleg-zahlungen.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
+
+const ladeFundstellen = (id: string) => getBelegFundstellen({ data: id });
 
 export const Route = createFileRoute("/_app/belege/$id")({
   /** geprueft: nach dem Buchen war kein Beleg mehr „Zu prüfen“; dupliziert und vorhanden: nach „Beleg duplizieren“ */
@@ -86,19 +90,28 @@ function DocumentPage() {
         <p>Der Beleg hat ungespeicherte Änderungen. Beim Wechsel gehen sie verloren.</p>
       </ConfirmDialog>
       <BelegMeldungen data={data} inhaber={inhaber} geprueft={Boolean(geprueft)} />
-      <PreviewLayout preview={preview} file label="Beleg" caption={doc.filename} sheet={<BelegVorschau beleg={doc} />}>
-        <div className="stack">
-          {/* Offener Beleg über die Bank: GiroCode zum Überweisen, oben, damit er auf dem Handy ohne Scrollen erreichbar ist (#1967) */}
-          {data.girocode && <BelegGirocode code={data.girocode} contactId={doc.supplierContactId} />}
-          {/* key: nach dem Auslesen oder Speichern mit den neuen Werten aufsetzen, mit Millisekunden auch in derselben Sekunde (#1824).
+      {/* Fundstellen der gespeicherten Werte im PDF (#2028); nach dem Speichern oder Auslesen neu gesucht */}
+      <FundstellenAnbieter
+        key={doc.id}
+        laden={ladeFundstellen}
+        belegId={doc.id}
+        pdf={doc.mimeType === "application/pdf" && !running}
+        stand={doc.updatedAt.toISOString()}
+      >
+        <PreviewLayout preview={preview} file label="Beleg" caption={doc.filename} sheet={<BelegVorschau beleg={doc} />}>
+          <FundFormular className="stack">
+            {/* Offener Beleg über die Bank: GiroCode zum Überweisen, oben, damit er auf dem Handy ohne Scrollen erreichbar ist (#1967) */}
+            {data.girocode && <BelegGirocode code={data.girocode} contactId={doc.supplierContactId} />}
+            {/* key: nach dem Auslesen oder Speichern mit den neuen Werten aufsetzen, mit Millisekunden auch in derselben Sekunde (#1824).
               Kopf und Beleg bleiben stehen, sonst lüde das PDF bei jedem Speichern neu */}
-          <DocumentForm key={doc.updatedAt.toISOString()} data={data} inhaber={inhaber} api={api} onDirtyChange={setDirty} onBusyChange={setBusy} />
-          <BelegZahlungen documentId={data.document.id} payments={data.payments} rolle={rolle} zahlungVonHand={data.zahlungVonHand} />
-          {/* Außerhalb des Formulars: Enter im Feld „Grund“ speichert nicht */}
-          {inhaber && <DocumentCancellation data={data} />}
-          <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber} />
-        </div>
-      </PreviewLayout>
+            <DocumentForm key={doc.updatedAt.toISOString()} data={data} inhaber={inhaber} api={api} onDirtyChange={setDirty} onBusyChange={setBusy} />
+            <BelegZahlungen documentId={data.document.id} payments={data.payments} rolle={rolle} zahlungVonHand={data.zahlungVonHand} />
+            {/* Außerhalb des Formulars: Enter im Feld „Grund“ speichert nicht */}
+            {inhaber && <DocumentCancellation data={data} />}
+            <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber} />
+          </FundFormular>
+        </PreviewLayout>
+      </FundstellenAnbieter>
       <BelegActionBar data={data} headState={headState} preview={preview} />
     </>
   );

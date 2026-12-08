@@ -1,5 +1,6 @@
 import { CURRENCY_CODE, describeExchangeRate, parseExchangeRate } from "@haben/core";
 import { Field } from "../../../components/Field.tsx";
+import { FundMarke } from "../../../components/Fundstellen.tsx";
 import { teilleistungenWaehlbar, WeitereAngaben, weitereAngabenKurz } from "../../../components/WeitereAngaben.tsx";
 import { InputTaxPreview } from "./-beleg-summen.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
@@ -43,9 +44,22 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
       offen={weitereOffen}
       onOffen={setWeitereOffen}
     >
-      <Field label="USt-IdNr. des Lieferanten">
+      <Field
+        label={
+          <>
+            USt-IdNr. des Lieferanten <FundMarke feld="supplierUstId" />
+          </>
+        }
+      >
         {(control) => (
-          <input {...control} value={supplierUstId} onChange={(e) => touch(setSupplierUstId)(e.target.value)} spellCheck={false} autoCapitalize="off" />
+          <input
+            {...control}
+            data-fund="supplierUstId"
+            value={supplierUstId}
+            onChange={(e) => touch(setSupplierUstId)(e.target.value)}
+            spellCheck={false}
+            autoCapitalize="off"
+          />
         )}
       </Field>
       {teilleistungen && <Teilleistungen f={f} />}
@@ -154,14 +168,17 @@ export function Leistung({ f }: { f: DocumentFormState }) {
   const fehler = error("serviceTo");
   return (
     <fieldset className="field beleg-leistung" aria-describedby={fehler ? "leistung-hint leistung-fehler" : "leistung-hint"}>
-      <legend className="field-label">Leistung</legend>
+      <legend className="field-label">
+        Leistung <FundMarke feld="serviceFrom" /> <FundMarke feld="serviceTo" />
+      </legend>
       <div className="beleg-leistung-felder">
-        <input type="date" aria-label="Leistung von" value={serviceFrom} onChange={(e) => touch(setServiceFrom)(e.target.value)} />
+        <input type="date" data-fund="serviceFrom" aria-label="Leistung von" value={serviceFrom} onChange={(e) => touch(setServiceFrom)(e.target.value)} />
         <span className="beleg-leistung-bis" aria-hidden="true">
           bis
         </span>
         <input
           type="date"
+          data-fund="serviceTo"
           aria-label="Leistung bis"
           value={serviceTo}
           aria-invalid={fehler ? true : undefined}

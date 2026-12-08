@@ -11,6 +11,7 @@ import {
   zoomText,
 } from "../lib/belegseiten.ts";
 import { getBelegSeiten } from "../server/functions/belegseiten.ts";
+import { FundListe, FundSchalter } from "./Fundstellen.tsx";
 import { Icon } from "./Icon.tsx";
 import { BildSeite, PdfSeite, type Seitenrahmen, type WortKlick } from "./SeitenansichtSeite.tsx";
 
@@ -127,6 +128,7 @@ function Leiste({ stand, ansicht, oeffnen }: { stand: { aktuell: number; seiten:
         </span>
       )}
       <div className="seiten-werkzeuge">
+        <FundSchalter />
         <button
           type="button"
           className="btn btn-sm btn-ghost btn-icon"
@@ -278,6 +280,7 @@ export function Seitenansicht({
             </p>
           )}
         </div>
+        <FundListe />
       </div>
     </div>
   );
