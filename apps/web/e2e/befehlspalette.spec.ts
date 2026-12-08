@@ -111,6 +111,9 @@ test("findet eine Rechnung über den Text einer Position, zeigt die Stelle und d
 
   // Im Suchfeld der Liste tippen sucht ebenso in den Positionen
   await page.getByLabel("Rechnungen durchsuchen").fill("Wartung und Supp");
+  await expect(page).toHaveURL((url) => url.searchParams.get("suche") === "Wartung und Supp");
+  await page.reload();
+  await expect(page.getByLabel("Rechnungen durchsuchen")).toHaveValue("Wartung und Supp");
   await expect(zeilen.first()).toContainText("Rheinpixel GmbH");
   await expect(zeilen.filter({ hasText: "Alpenblick" })).toHaveCount(0);
 });

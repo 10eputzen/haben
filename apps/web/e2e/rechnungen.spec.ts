@@ -33,6 +33,31 @@ test("Einrichtung mit drei Kunden und einer festgeschriebenen Rechnung", async (
   await rechnungFestschreiben(page, INVOICES[0]!);
 });
 
+test("Der Rücksetzlink der Rechnungssuche leert nur den gewählten Tab", async () => {
+  await _go("/rechnungen?suche=UnbekannterKunde");
+  const suche = page.getByLabel("Rechnungen durchsuchen");
+  const zaehler = page.getByRole("search", { name: "Rechnungen filtern" }).getByRole("status");
+  const reset = page.getByRole("link", { name: "Filter zurücksetzen" });
+  await expect(zaehler).toHaveText("0 von 1 Rechnung");
+
+  const neuerTab = page.context().waitForEvent("page");
+  await reset.click({ modifiers: ["ControlOrMeta"] });
+  const ziel = await neuerTab;
+  await expect(ziel).toHaveURL(/\/rechnungen$/);
+  await expect(ziel.getByLabel("Rechnungen durchsuchen")).toHaveValue("");
+  await ziel.close();
+  await expect(suche).toHaveValue("UnbekannterKunde");
+  await expect(page).toHaveURL(/\?suche=UnbekannterKunde$/);
+
+  await reset.click();
+  await expect(zaehler).toHaveText("1 Rechnung");
+  await expect(suche).toHaveValue("");
+  await expect(page).toHaveURL(/\/rechnungen$/);
+  await page.goBack();
+  await expect(suche).toHaveValue("UnbekannterKunde");
+  await expect(zaehler).toHaveText("0 von 1 Rechnung");
+});
+
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
 });
