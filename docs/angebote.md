@@ -126,9 +126,9 @@ Außerdem gibt es bei einem angenommenen Angebot die **Auftragsbestätigung (PDF
 
 ### Lieferscheine
 
-Lieferscheine legst du an einer festgeschriebenen Auftragsbestätigung an, beliebig viele, etwa für Teillieferungen:
+Lieferscheine legst du an einer festgeschriebenen Auftragsbestätigung an, beliebig viele, etwa für Teillieferungen. Entwürfe legt auch eine Integration über die [REST-API](api.md#lieferscheine) an:
 
-- **Entwurf:** Er übernimmt die Positionen mit der noch offenen Menge und als Hinweis den [Standard-Textbaustein](rechnungen-texte.md#standard-je-belegart). Datum, Lieferdatum, Mengen und Hinweis änderst du bis zum Festschreiben; eine Position mit Menge 0 steht nicht darauf. Mehr als offen geht, mit einem Hinweis.
+- **Entwurf:** Er übernimmt die Positionen mit der noch offenen Menge und als Hinweis den [Standard-Textbaustein](rechnungen-texte.md#standard-je-belegart). Datum, Lieferdatum, Lieferanschrift (ab Werk die der Bestätigung), Mengen, je Position einen Zusatztext wie Seriennummern und den Hinweis änderst du bis zum Festschreiben; eine Position mit Menge 0 steht nicht darauf. Mehr als offen geht, mit einem Hinweis.
 - **Festschreiben** gibt die nächste Nummer, ab Werk `LS-2026-001` ([Nummernformat](einrichtung.md#nummernformat)), und speichert das PDF.
 - Als **geliefert** zählt nur, was auf festgeschriebenen Lieferscheinen steht. Ist zu einem Angebot ein Lieferschein festgeschrieben, lässt sich „angenommen“ nicht mehr zurücknehmen.
 
