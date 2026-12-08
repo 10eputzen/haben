@@ -4283,7 +4283,18 @@ export const fastbillReceipts = pgTable("fastbill_receipts", {
 
 /** Woher ein Altbestand stammt */
 /** `sevdesk-export`: Belege aus der Export-ZIP „Buchungsdaten & Belegbilder“ von sevDesk, ohne API-Antwort in `raw` */
-export const LEGACY_SOURCES = ["lexoffice", "sevdesk", "buchhaltungsbutler", "accountable", "wiso", "import", "fastbill", "sevdesk-export", "moco"] as const;
+export const LEGACY_SOURCES = [
+  "lexoffice",
+  "sevdesk",
+  "buchhaltungsbutler",
+  "accountable",
+  "wiso",
+  "import",
+  "fastbill",
+  "sevdesk-export",
+  "moco",
+  "papierkram-export",
+] as const;
 export type LegacySource = (typeof LEGACY_SOURCES)[number];
 
 /**
@@ -4349,6 +4360,32 @@ export type SevdeskExportProgress = {
   note?: string;
 };
 
+/** Analyse und Gegenprobe eines Papierkram-Jahres-ZIPs (#2480) */
+export type PapierkramExportProgress = {
+  filename: string;
+  size: number;
+  contacts: number;
+  invoices: number;
+  expenses: number;
+  paymentRows: number;
+  bankTransactions: number;
+  bankAccounts: number;
+  times: number;
+  timesFailed: number;
+  articles: number;
+  articlesFailed: number;
+  offers: number;
+  deliveryNotes: number;
+  dunnings: number;
+  draftsSkipped: number;
+  withFile: number;
+  withoutFile: number;
+  invoiceGross: number;
+  expenseGross: number;
+  paymentsGross: number;
+  warnings: string[];
+};
+
 export type LexofficeImportProgress = {
   phase: "kontakte" | "liste" | "belege" | "fertig";
   contacts: number;
@@ -4406,6 +4443,18 @@ export type LexofficeImportProgress = {
   sevdeskFeed?: { imported: number; known: number; notes: number };
   /** sevDesk: Debitor- und Kreditornummern an Kontakten: übernommen, schon gleich, nicht übernommen, zu gelöschten und zu nicht übernommenen Kontakten (#472) */
   sevdeskPersonenkonten?: { uebernommen: number; vorhanden: number; abweichend: number; ohneKontakt: number; nichtInHaben: number };
+  /** Papierkram-Jahres-ZIP: Analyse und Gegenprobe; nur beim Export-Lauf gesetzt */
+  papierkramExport?: PapierkramExportProgress;
+  /** Papierkram: Kontoumsätze ins Archiv (legacy_bank_transactions), neu und schon früher */
+  papierkramBank?: { imported: number; known: number; accounts: number };
+  /** Papierkram: Zeiteinträge als service_entries, neu und aktualisiert */
+  papierkramTimes?: { created: number; updated: number; failed: number };
+  /** Papierkram: Artikel aus Waren_oder_Dienstleistungen, neu und schon vorhanden */
+  papierkramArticles?: { imported: number; known: number; failed: number };
+  /** Papierkram: Angebote und Lieferscheine (legacy_order_documents), neu und schon vorhanden */
+  papierkramOrders?: { imported: number; known: number; files: number };
+  /** Papierkram: Mahnungen (legacy_dunnings), neu und schon vorhanden */
+  papierkramDunnings?: { imported: number; known: number; files: number };
 };
 
 /** Abrufe über die API; der Fortschritt wird während des Laufs fortgeschrieben. */
