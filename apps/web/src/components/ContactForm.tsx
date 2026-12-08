@@ -3,12 +3,16 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   amountError,
   compactIban,
+  emailText,
   evatrPruefbar,
   ibanProblem,
+  type KommunikationEintrag,
+  kontaktwege,
   normalizeUstId,
   parseEuro,
   parsePersonenkonto,
   plzProblem,
+  telefonText,
   ustIdEingabeProblem,
 } from "@haben/core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -96,6 +100,8 @@ export function ContactForm({
   const [skontoRows, setSkontoRows] = useState(() => toSkontoRows(contact?.skonto ?? []));
   const [weitereOffen, setWeitereOffen] = useState(false);
   const initial = initialValues(contact, prefill);
+  // Kontaktwege (#912): beim Bearbeiten die gespeicherte Liste, beim Anlegen aus den Vorgaben
+  const [kommunikation, setKommunikation] = useState<KommunikationEintrag[]>(() => kontaktwege(initial));
   // PLZ und Land hier, weil die Prüfung beim Speichern beide braucht (#914); IBAN und USt-IdNr., weil beide Felder sie
   // formatiert bzw. beim Speichern geprüft zeigen
   const [plz, setPlz] = useState(initial.plz);
@@ -106,7 +112,16 @@ export function ContactForm({
     ustId: ustIdFehler(contact, ustId),
     iban: ibanFehler(contact, iban),
   });
-  const { busy, notice, form, onSubmit } = useKontaktSpeichern({ contact, onSaved, onUpdated, ownSkonto, skontoRows, setWeitereOffen, check: pruefung.check });
+  const { busy, notice, form, onSubmit } = useKontaktSpeichern({
+    contact,
+    onSaved,
+    onUpdated,
+    ownSkonto,
+    skontoRows,
+    kommunikation,
+    setWeitereOffen,
+    check: pruefung.check,
+  });
 
   return (
     <form
@@ -121,7 +136,7 @@ export function ContactForm({
       {/* Gesperrt, solange gespeichert wird: Danach baut die Seite das Formular mit der neuen Version im `key` neu auf, und
           was man bis dahin tippt, ginge verloren (#1824) */}
       <fieldset className="fieldset-plain" disabled={busy}>
-        <ContactBasics initial={initial} isNew={!contact} nextNumber={nextNumber} />
+        <ContactBasics initial={initial} isNew={!contact} nextNumber={nextNumber} kommunikation={kommunikation} onKommunikation={setKommunikation} />
         <ContactAddressFields initial={initial} plz={plz} onPlz={setPlz} land={land} onLand={setLand} plzFehler={pruefung.error("plz")} />
         <ContactTax ustId={ustId} onUstId={setUstId} iban={iban} onIban={setIban} error={pruefung.error} ibanSuggestion={ibanSuggestion} />
         <ContactInvoices initial={initial} />
@@ -186,6 +201,7 @@ function useKontaktSpeichern({
   onUpdated,
   ownSkonto,
   skontoRows,
+  kommunikation,
   setWeitereOffen,
   check,
 }: {
@@ -194,6 +210,7 @@ function useKontaktSpeichern({
   onUpdated: (() => void) | undefined;
   ownSkonto: boolean;
   skontoRows: SkontoRow[];
+  kommunikation: KommunikationEintrag[];
   setWeitereOffen: (offen: boolean) => void;
   /** Prüfung am Feld (useSubmitCheck); false heißt: nicht speichern, der Fokus steht im ersten Feld mit Fehler */
   check: () => boolean;
@@ -223,7 +240,7 @@ function useKontaktSpeichern({
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!check()) return;
-    const eingaben = kontaktEingaben(new FormData(event.currentTarget), ownSkonto, skontoRows);
+    const eingaben = kontaktEingaben(new FormData(event.currentTarget), ownSkonto, skontoRows, kommunikation);
     if (eingaben instanceof Error) {
       setNotice({ tone: "danger", text: eingaben.message });
       feldZeigen(eingaben);
@@ -269,7 +286,7 @@ function ibanFehler(contact: Contact | null, iban: string): string | null {
 }
 
 /** Die Eingaben des Formulars, wie sie gespeichert werden, oder der erste Fehler, den schon der Browser erkennt */
-function kontaktEingaben(form: FormData, ownSkonto: boolean, skontoRows: SkontoRow[]): ContactInput | Error {
+function kontaktEingaben(form: FormData, ownSkonto: boolean, skontoRows: SkontoRow[], kommunikation: KommunikationEintrag[]): ContactInput | Error {
   const text = (name: keyof ContactInput) => String(form.get(name) ?? "").trim();
   const format = text("defaultFormat");
   const isCustomer = form.get("isCustomer") === "on";
@@ -285,6 +302,9 @@ function kontaktEingaben(form: FormData, ownSkonto: boolean, skontoRows: SkontoR
   if (ownSkonto && !skonto.valid) return feldFehler("skonto", "Skonto: je Stufe einen Satz (z. B. 2) und eine Frist in Tagen angeben.");
   return {
     ...textFields(text),
+    kommunikation,
+    email: emailText(kommunikation),
+    telefon: telefonText(kommunikation),
     defaultFormat: format ? (format as ContactInput["defaultFormat"]) : null,
     language: text("language") === "en" ? "en" : "de",
     skonto: ownSkonto ? skonto.stufen : null,
@@ -308,8 +328,6 @@ function textFields(text: (name: keyof ContactInput) => string) {
     plz: text("plz"),
     ort: text("ort"),
     land: text("land").toUpperCase() || "DE",
-    email: text("email"),
-    telefon: text("telefon"),
     ustId: text("ustId").replace(/\s/g, "").toUpperCase(),
     iban: text("iban").replace(/\s/g, "").toUpperCase(),
     leitwegId: text("leitwegId"),

@@ -622,8 +622,8 @@ test("Feld aus der gemeinsamen Komponente: Nur der Name klickt, der Hinweis geh�
   await page.getByText("Ort", { exact: true }).click();
   await expect(feld).toBeFocused();
 
-  const email = page.getByRole("textbox", { name: "E-Mail", exact: true });
-  await expect(email).toHaveAccessibleDescription(/Mehrere Adressen/);
+  const adresszusatz = page.getByRole("textbox", { name: "Adresszusatz", exact: true });
+  await expect(adresszusatz).toHaveAccessibleDescription(/Abteilung, c\/o, Gebäude/);
 });
 
 /** Felder, die nicht über `Field` gebaut sind: ein umschließendes `label.field`, oder ein Feldname, dessen `for` ins Leere zeigt */

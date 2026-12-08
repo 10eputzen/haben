@@ -1,4 +1,4 @@
-import type { Gesellschafterbeschluss } from "@haben/core";
+import type { Gesellschafterbeschluss, KommunikationEintrag } from "@haben/core";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -1112,6 +1112,8 @@ export const mailLog = pgTable("mail_log", {
   recipient: text("recipient").notNull(),
   /** Blindkopie an sich selbst */
   bcc: text("bcc"),
+  /** Kopie an den Ansprechpartner des Kunden (#912) */
+  cc: text("cc"),
   invoiceId: uuid("invoice_id").references(() => invoices.id),
   dunningId: uuid("dunning_id").references(() => dunnings.id),
   quoteId: uuid("quote_id").references(() => quotes.id),
@@ -1300,6 +1302,11 @@ export const contacts = pgTable(
     email: text("email").notNull().default(""),
     /** Telefonnummer, wie eingegeben (#322) */
     telefon: text("telefon").notNull().default(""),
+    /**
+     * Alle Kontaktwege mit Zweck (#912), in der Reihenfolge der Eingabe. `email` und `telefon` bleiben als Text daneben
+     * (Suche, API, Import) und folgen dieser Liste; das Speichern hält sie gleich.
+     */
+    kommunikation: jsonb("kommunikation").$type<KommunikationEintrag[]>().notNull().default([]),
     ustId: text("ust_id").notNull().default(""),
     iban: text("iban").notNull().default(""),
     leitwegId: text("leitweg_id").notNull().default(""),

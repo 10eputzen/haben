@@ -941,7 +941,8 @@ test("Kundenauswahl: der Stift im Feld bearbeitet den gewählten Kunden im Dialo
   await expect(pencil).toBeFocused();
 
   await pencil.press("Enter");
-  await dialog.getByLabel("Telefon").fill("+49 221 987654");
+  await dialog.getByRole("button", { name: "Telefonnummer hinzufügen" }).click();
+  await dialog.getByLabel("Telefonnummer 1", { exact: true }).fill("+49 221 987654");
   const calls = serverAufrufe(page);
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
@@ -952,7 +953,7 @@ test("Kundenauswahl: der Stift im Feld bearbeitet den gewählten Kunden im Dialo
   await expect(customer).toHaveValue("Rheinpixel GmbH · Köln");
   await expect(bezeichnungFeld(page, 1)).toHaveValue("Pflege der Website");
   await pencil.click();
-  await expect(dialog.getByLabel("Telefon")).toHaveValue("+49 221 987654");
+  await expect(dialog.getByLabel("Telefonnummer 1", { exact: true })).toHaveValue("+49 221 987654");
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
 });
 
