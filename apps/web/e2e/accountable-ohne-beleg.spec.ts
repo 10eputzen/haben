@@ -101,8 +101,7 @@ test.beforeAll(async ({ browser }) => {
   });
   const { analyseAccountableUpload, startAccountableImport } = await import("../src/server/modules/archiv/index.ts");
   const bytes = exportZip();
-  analyseAccountableUpload(bytes, "Accountable_Test_skr03_10112026.zip");
-  await startAccountableImport("e2e-import", { wait: true });
+  await startAccountableImport("e2e-import", analyseAccountableUpload(bytes, "Accountable_Test_skr03_10112026.zip"), { wait: true });
 });
 
 test.afterAll(async () => {
