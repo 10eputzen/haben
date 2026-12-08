@@ -135,11 +135,14 @@ export function computeUstva(input: UstvaValues): UstvaFigures {
 }
 
 /*
- * Kz 83 laut Übermittlungsprotokoll (#2646). Haben rechnet die Steuer zu Kz 81, 86, 89 und 93 aus der Bemessungsgrundlage in
- * vollen Euro; DATEV meldet die gebuchte Steuer, also die Summe der je Buchung gerundeten Beträge auf centgenauer Basis. An
- * ELSTER gehen zu diesen Kennzahlen nur die Bemessungsgrundlagen und Kz 83 (packages/elster/src/xml.ts); beim Finanzamt gilt
- * Kz 83 laut Protokoll. Weicht sie bei einer aus den Buchungen berechneten Anmeldung um weniger als 1,00 € ab, nimmt der
- * Vermerk sie als Rundung der Bemessungsgrundlagen an und speichert sie; die übrigen Kennzahlen bleiben gerechnet.
+ * Kz 83 laut Übermittlungsprotokoll (#2646). Die Vorauszahlung berechnet der Unternehmer selbst (§ 18 Abs. 1 Satz 1 UStG),
+ * und die Anmeldung steht einer Festsetzung unter Vorbehalt der Nachprüfung gleich (§ 168 Satz 1 AO): Beim Finanzamt gilt
+ * Kz 83 laut Protokoll. Bemessungsgrundlagen sind „in vollen Euro (ohne Centbeträge) anzugeben“ (Anleitung zur UStVA 2026,
+ * „Lieferungen und sonstige Leistungen“, „Allgemein“); an ELSTER gehen zu Kz 81, 86, 89 und 93 nur sie und Kz 83
+ * (packages/elster/src/xml.ts). Haben rechnet die Steuer daraus; DATEV meldet, wie an Übermittlungsprotokollen beobachtet,
+ * die gebuchte Steuer, also die Summe der je Buchung gerundeten Beträge auf centgenauer Basis. Weicht Kz 83 laut Protokoll
+ * bei einer aus den Buchungen berechneten Anmeldung um weniger als RUNDUNG_GRENZE ab, nimmt der Vermerk sie als Rundung der
+ * Bemessungsgrundlagen an und speichert sie; die übrigen Kennzahlen bleiben gerechnet.
  */
 
 /** Größte Rundung, die der Vermerk annimmt, ausschließlich */

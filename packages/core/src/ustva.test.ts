@@ -66,7 +66,8 @@ describe("Einfuhrumsatzsteuer", () => {
   });
 });
 
-// #2646: DATEV meldet zu Kz 81 die gebuchte Steuer, Haben rechnet sie aus der Bemessungsgrundlage in vollen Euro
+// #2646: DATEV meldet zu Kz 81 (an Übermittlungsprotokollen beobachtet) die gebuchte Steuer, Haben rechnet sie aus der
+// Bemessungsgrundlage in vollen Euro
 describe("Kz 83 laut Übermittlungsprotokoll", () => {
   const anmeldung = { kz81: 100_000, kz86: 0, kz66: 0, kz83: 19_000 };
 
@@ -90,7 +91,8 @@ describe("Kz 83 laut Übermittlungsprotokoll", () => {
     expect(kz83Rundung({ kz83: -18_983, computed: { kz83: -19_000 } })).toBe(17);
     expect(kz83Rundung({ kz83: 24_000, computed: { kz83: 24_000 } })).toBe(0);
     expect(kz83Rundung({ kz83: 19_017, computed: null })).toBe(0);
-    expect(gemeldeteKennzahlen({ ...anmeldung, kz83: 19_017 })).toEqual({ ...computeUstva(anmeldung), kz83: 19_017 });
+    // Bemessungsgrundlage in vollen Euro und die Steuer daraus wie gerechnet, nur Kz 83 wie gespeichert
+    expect(gemeldeteKennzahlen({ kz81: 100_090, kz86: 0, kz66: 0, kz83: 19_017 })).toMatchObject({ kz81: 100_000, tax81: 19_000, kz66: 0, kz83: 19_017 });
   });
 });
 

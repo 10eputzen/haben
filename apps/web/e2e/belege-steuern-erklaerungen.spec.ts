@@ -813,7 +813,7 @@ test("Voranmeldung außerhalb von Haben abgegeben: Kz 83 laut Protokoll mit Rund
   // Gespeichert ist der Wert aus dem Protokoll: Summe, Hinweis, Verlauf und Zahlung zeigen 190,17 €
   await expect(kennzahlen.locator(".kz-row.total .kz-amount")).toHaveText(/^190,17/);
   await expect(kennzahlen).toContainText(
-    "Kz 83 laut Übermittlungsprotokoll. Aus den Kennzahlen gerechnet wären es 190,00\u00a0€; die Differenz von 0,17\u00a0€ stammt aus der Rundung der Bemessungsgrundlagen.",
+    "Kz 83 laut Übermittlungsprotokoll. Aus den Kennzahlen gerechnet wären es 190,00\u00a0€; die Differenz von 0,17\u00a0€ gilt als Rundung der Bemessungsgrundlagen.",
   );
   await expect(page.getByRole("region", { name: `Verlauf August ${year}` })).toContainText("Kz 83 190,17");
   await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toContainText("Offen 190,17");

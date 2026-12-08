@@ -1,4 +1,4 @@
-import { amountError, formatEuro, kz83LautProtokollPasst, parseEuro } from "@haben/core";
+import { amountError, formatEuro, kz83LautProtokollPasst, parseEuro, RUNDUNG_GRENZE } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
@@ -91,8 +91,8 @@ export function AbgabeVermerken({
         hint={
           source === "berechnet" ? (
             <>
-              Laut Voranmeldung {formatEuro(kz83)}. Weicht das Protokoll um weniger als 1,00 € ab, gilt sein Wert (Rundung der Bemessungsgrundlagen); bei mehr
-              lehnt Haben den Vermerk ab.
+              Laut Voranmeldung {formatEuro(kz83)}. Weicht das Protokoll um weniger als {formatEuro(RUNDUNG_GRENZE)} ab, gilt sein Wert (Rundung der
+              Bemessungsgrundlagen); bei mehr lehnt Haben den Vermerk ab.
             </>
           ) : (
             <>Muss der Voranmeldung entsprechen ({formatEuro(kz83)}), sonst lehnt Haben den Vermerk ab.</>

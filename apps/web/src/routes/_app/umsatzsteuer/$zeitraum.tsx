@@ -192,7 +192,7 @@ function RundungHinweis({ data }: { data: PageData }) {
   return (
     <p className="small muted" style={{ margin: 0 }}>
       Kz 83 laut Übermittlungsprotokoll. Aus den Kennzahlen gerechnet wären es {formatEuro(current.kz83 - rundung)}; die Differenz von{" "}
-      {formatEuro(Math.abs(rundung))} stammt aus der Rundung der Bemessungsgrundlagen.
+      {formatEuro(Math.abs(rundung))} gilt als Rundung der Bemessungsgrundlagen.
     </p>
   );
 }
