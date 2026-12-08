@@ -275,7 +275,7 @@ Mit **Anlagegut** wird der Beleg nicht zum Aufwand, sondern legt beim Buchen ein
 
 Unter **Positionen** steht je Zeile, was auf dem Beleg steht: **Kategorie**, **Beschreibung**, Betrag und **Satz**; hat die Firma [Kostenstellen](buchhaltung.md#kostenstellen), dazu die Spalte **Kostenstelle**.
 
-- **Brutto oder netto:** Die Beträge trägst du brutto ein, wie sie meist auf dem Beleg stehen, oder schaltest oben rechts auf **Netto**; das Umschalten ändert keinen Betrag. Wechselst du den Satz, bleibt der eingegebene Betrag, und Steuer und der andere Betrag ändern sich. Bei § 13b und beim innergemeinschaftlichen Erwerb stehen die Beträge netto.
+- **Brutto oder netto:** Die Beträge trägst du brutto ein, wie sie meist auf dem Beleg stehen, oder schaltest oben rechts auf **Netto**. Das Umschalten ändert keinen Betrag. Wechselst du den Satz, bleibt der eingegebene Betrag, und Steuer und der andere Betrag ändern sich. Bei § 13b und beim innergemeinschaftlichen Erwerb stehen die Beträge netto. Hat die Auslesung (KI oder E-Rechnung) die Zeilen des Belegs gelesen, öffnet er auf **Netto**.
 - **Zeilen:** **Position hinzufügen** legt eine Zeile mit Kategorie, Satz und Privatanteil der vorigen an. Der Mülleimer entfernt eine Zeile, **⋯** daneben fügt eine darunter ein oder spaltet ihren [Privatanteil](#privatanteil) ab. Am Griff vorn verschiebst du eine Position.
 - **Ganz privat:** Im Einzelunternehmen und in der GbR wählst du die Kategorie **Privatentnahme**. Sind alle Positionen privat, bucht Haben den ganzen Beleg brutto als Entnahme ohne Vorsteuer; bei § 13b schuldest du die Umsatzsteuer trotzdem ([§ 13b Abs. 5 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)). Zum Privatkauf aus dem EU-Ausland siehe [Erwerb](belege-ausland.md#innergemeinschaftlicher-erwerb--1a-ustg).
 - **Gutschriften** gibst du mit Minus ein.
@@ -284,6 +284,7 @@ Darunter stehen die Summen wie auf einer Rechnung: je Satz Netto und Umsatzsteue
 
 - **Umsatzsteuer je Satz:** Leer folgt sie den Positionen. Weicht die Rechnung ab, etwa um einen Cent, trägst du ihren Betrag ein. Gebucht wird die Steuer je Satz genau so: maßgeblich ist der ausgewiesene Betrag (UStAE 14c.1 Abs. 9), höchstens aber die gesetzlich geschuldete Steuer. Was der Lieferant nur wegen des Ausweises schuldet (§ 14c UStG), weil er zu viel ausweist oder als Kleinunternehmer gar keine Steuer ausweisen darf, ist keine Vorsteuer (§ 15 Abs. 1 Satz 1 Nr. 1 UStG, UStAE 15.2 Abs. 1 Satz 1 und 2).
 - **Gesamt:** Haben gleicht die Positionen dagegen ab. Darunter steht „Stimmt mit dem Beleg“ oder was fehlt („10,91 € nicht verteilt“, mit **Rest als Position**) oder zu viel ist. **Buchen** springt zum Gesamt, bis es stimmt; leer prüft Haben nichts. Gebucht wird immer die Summe der Positionen. Ausgelesene Werte sind getönt und gestrichelt umrandet, zum Vergleich mit dem Beleg.
+- **Satz ohne Position:** Hat die Auslesung einen Satz gelesen, zu dem keine Position gehört (etwa 7 %, wo die Positionen 19 % haben), steht er als eigene Zeile mit seiner Steuer da. In ihrer Auswahl änderst du den Satz, die Steuer zieht mit. Der Mülleimer entfernt die Zeile. Der gelesene Satz kommt nach dem Speichern nicht wieder, auch nicht, wenn du seine Steuer leerst. Änderst du den Satz einer Position, steht ein gelesener Satz ohne Position gleich als eigene Zeile da. **Steuersatz vom Beleg** legt eine solche Zeile von Hand an. Solange sie einen Betrag trägt, hält **Buchen** an ihr an.
 
 Auf einer Kleinbetragsrechnung bis 250 € stehen oft nur Endbetrag und Steuersatz (§ 33 UStDV). Den Endbetrag trägst du als Brutto der Position ein: Haben teilt ihn in Netto und Steuer auf (§ 35 Abs. 1 UStDV), kaufmännisch gerundet (11,90 € zu 19 % ergeben 10,00 € und 1,90 €).
 
@@ -372,6 +373,8 @@ Beispiel: Softwarelizenz über 100,00 € netto zu 19 %, über das Geschäftskon
 Bei privater Zahlung steht statt Verbindlichkeiten das Konto Privateinlagen (SKR03 1890, SKR04 2180) im Haben. Vorsteuer zu 7 % geht auf 1571 bzw. 1401. Bei Gutschriften tauschen Soll und Haben die Seiten. Die Zahlung selbst buchst du im [Bankabgleich](bank.md): Verbindlichkeiten an Bank.
 
 Die Vorsteuer zählt in der Voranmeldung im Monat des **Belegdatums**, auch bei Ist-Versteuerung; Ausnahmen stehen unter [Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66). Ungebuchte Belege zählen nicht, die [Vorprüfung](umsatzsteuer.md#vorprüfung) weist darauf hin.
+
+**So wird gebucht:** Unter den Positionen klappst du **So wird gebucht** auf und siehst die Zeilen, mit denen Haben den Beleg buchen würde: Konto, Bezeichnung, Soll und Haben. Sie folgen dem Stand des Formulars, ohne zu speichern, und ändern sich mit jeder Eingabe. Bucht Haben die Zahlung getrennt (bar oder privat bezahlt mit § 13b), steht sie als zweite Buchung mit ihrem Tag darunter. Lässt sich so nicht buchen, steht dort der Grund, etwa ein abgeschlossenes Jahr oder eine leere Kasse.
 
 <a id="als-kleinunternehmer"></a>
 ### Ohne Vorsteuerabzug

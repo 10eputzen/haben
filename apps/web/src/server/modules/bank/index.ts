@@ -113,6 +113,7 @@ export {
   cashInputSchema,
   checkCashReversal,
   createCashEntry,
+  kassenbestandProblem,
   lockCash,
   reverseCashEntry,
   reverseDocumentCashEntry,

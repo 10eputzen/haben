@@ -13,6 +13,7 @@ import { checkSameInvoiceNumber } from "../../../server/functions/documents.ts";
 import { type BelegFormApi, useBelegAktionen, useBelegFormApi } from "./-beleg-aktionen.tsx";
 import { Belegdaten } from "./-beleg-belegdaten.tsx";
 import { Positionen } from "./-beleg-positionen-tabelle.tsx";
+import { SoWirdGebucht } from "./-beleg-so-wird-gebucht.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import { type DocumentFormState, useDocumentForm } from "./-beleg-zustand.ts";
 
@@ -47,6 +48,8 @@ export function DocumentForm({
       <Belegdaten f={f} data={data} />
 
       <Positionen f={f} data={data} />
+      {/* Am gebuchten Beleg führt der Link zur Buchung ins Journal */}
+      {!readOnly && !f.locked && <SoWirdGebucht f={f} data={data} />}
 
       {/* Bleibt auch bei Änderungen stehen; beim Speichern oder Buchen prüft der Server neu */}
       {!readOnly && issues.length > 0 && (

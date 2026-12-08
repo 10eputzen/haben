@@ -1,6 +1,6 @@
 import { notFound } from "@tanstack/react-router";
 import { BELEGKATEGORIEN, kategorieMitKonto, type Kontenrahmen, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
-import { lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
+import { buchungsvorschau, lautBelegGelesen, loadInboxSettings } from "../modules/belege/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
@@ -258,6 +258,12 @@ export const saveDocument = createServerFn({ method: "POST" })
     await updateDocument(context.user.id, data.id, data.document);
     return { ok: true };
   });
+
+/** „So wird gebucht“ (#1975): die Buchungszeilen zum Stand des Formulars, ohne zu speichern */
+export const previewDocumentBooking = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid(), document: documentInputSchema }))
+  .handler(({ data }) => buchungsvorschau(data.id, data.document));
 
 export const bookDocumentFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

@@ -1139,7 +1139,7 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 /* Rollt eine Tabelle seitlich, liegt an der Kante, hinter der es weitergeht, ein Schatten wie beim Blatt der Vorschau
    (SheetScroll); --rand-start und --rand-ende setzt ScrollTable.tsx. Ein innerer Schatten bleibt am Rahmen stehen und liegt
    unter dem Inhalt. Kein Verlauf als Hintergrundbild: Davor kann axe den Kontrast eines Textes nicht bestimmen */
-.table-scroll, .report-table {
+.table-scroll, .report-table, .buchungszeilen {
   box-shadow:
     inset 30px 0 20px -20px color-mix(in srgb, var(--rand-schatten) calc(var(--rand-start, 0) * 100%), transparent),
     inset -30px 0 20px -20px color-mix(in srgb, var(--rand-schatten) calc(var(--rand-ende, 0) * 100%), transparent);
@@ -1793,6 +1793,49 @@ fieldset.beleg-leistung > legend { padding: 0; margin-bottom: 8px; }
 .summen-ergebnis > .banner > .btn { margin-left: auto; flex: none; }
 .summen-ergebnis > .field-error { margin: 0; }
 .positionen-karte { margin: 0; }
+/* Sätze laut Beleg ohne Position (#1975): der Satz als schmale Auswahl hinter „USt“, rechts neben dem Feld der Mülleimer */
+.summen-satz { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.summen-satz-wahl { width: 96px; }
+.summen-feld-mit-aktion { display: inline-flex; align-items: center; gap: 4px; }
+/* Die übrigen Felder und der Kopf „laut Beleg“ rücken um den Mülleimer (36px) und seinen Abstand ein, damit alle Beträge
+   bündig unter dem Kopf stehen */
+.summen-tabelle:has(.summen-ohne-position) { --summen-einzug: 40px; }
+.summen-tabelle:has(.summen-ohne-position) tr:not(.summen-ohne-position) .summen-feld { margin-right: var(--summen-einzug); }
+.summen-tabelle:has(.summen-ohne-position) thead th:last-child { padding-right: var(--summen-einzug); }
+.summen-tabelle .summen-satz-neu > td { padding-left: 0; }
+/* Auf dem Handy passt die Zeile mit Auswahl und Mülleimer nur knapper in die Breite: ohne das sichtbare Wort „USt“ vor
+   der Auswahl (es bleibt für Screenreader im Zeilenkopf), mit schmaleren Feldern und dem Mülleimer in 32px wie in den
+   Positionen */
+@media (max-width: 640px) {
+  .summen-satz-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .summen-satz-wahl { width: 76px; }
+  .summen-satz-wahl .select-button { padding: 0 28px 0 8px; background-position: right 10px center; }
+  .summen-tabelle:has(.summen-ohne-position) { --summen-einzug: 36px; }
+  .summen-tabelle:has(.summen-ohne-position) :is(th, td) { padding-left: 8px; }
+  .summen-tabelle:has(.summen-ohne-position) th[scope="row"], .summen-tabelle .summen-satz-neu > td { padding-left: 0; }
+  .summen-tabelle:has(.summen-ohne-position) .summen-feld { width: 88px; }
+  .summen-feld-mit-aktion > .btn-icon { width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
+}
+/* 320 px (docs/barrierefreiheit.md): Auswahl, Felder und Abstände noch eine Stufe schmaler */
+@media (max-width: 360px) {
+  .summen-satz-wahl { width: 68px; }
+  .summen-satz-wahl .select-button { padding: 0 24px 0 8px; background-position: right 8px center; }
+  .summen-tabelle:has(.summen-ohne-position) :is(th, td) { padding-left: 4px; }
+  .summen-tabelle:has(.summen-ohne-position) th[scope="row"], .summen-tabelle .summen-satz-neu > td { padding-left: 0; }
+  .summen-tabelle:has(.summen-ohne-position) .summen-feld { width: 76px; padding-inline: 8px; }
+}
+/* „So wird gebucht“ (#1975): ein EinklappAbschnitt wie „Zum Überweisen“; die Tabelle scrollt am Handy (ScrollTable) */
+.so-wird-gebucht-inhalt p { margin: 0; }
+.buchungszeilen-titel { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.buchungszeilen { width: 100%; border-collapse: collapse; font-size: 14px; }
+.buchungszeilen th, .buchungszeilen td { padding: 8px 0 8px 16px; font-weight: 400; text-align: left; vertical-align: baseline; }
+.buchungszeilen :is(th, td):first-child { padding-left: 0; }
+.buchungszeilen thead th { padding-top: 0; font-size: 12px; color: var(--muted); }
+.buchungszeilen tbody > tr > * { border-top: 1px solid var(--line-soft); }
+.buchungszeilen tfoot > tr > * { border-top: 1px solid var(--line); font-weight: 600; }
+.buchungszeilen .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Während neu gerechnet wird, steht das alte Ergebnis blass da */
+.so-wird-gebucht-inhalt .veraltet { opacity: 0.55; transition: opacity var(--fade); }
 .positionen-karte > p { margin: 0; }
 .page-head .actions { align-items: center; }
 /* Kopf der Belegansicht: Titel links, rechts oben das Blättern, darunter die Aktionen. „Nächster“ steht so immer am
@@ -2026,7 +2069,7 @@ fieldset.card > legend + * { clear: both; }
   /* Übrige Tabellen: Text darf umbrechen (Beträge bleiben dank geschütztem Leerzeichen zusammen),
      was dann noch zu breit ist, scrollt in der Karte statt die Seite zu verbreitern. In einer ScrollBox scrollt nur
      deren Rahmen: Er nimmt den Fokus an, nicht die Tabelle darin (WCAG 2.1.1) */
-  .report-table:not(.stack-table, .table-scroll *) { display: block; overflow-x: auto; }
+  .report-table:not(.stack-table, .table-scroll *), .buchungszeilen { display: block; overflow-x: auto; }
 }
 
 /* Tablet mit ausgeklappter Seitenleiste (861–1024 px): die Arbeitsfläche ist schmaler als 760 px;

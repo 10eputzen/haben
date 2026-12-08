@@ -83,6 +83,7 @@ describe("Festgehaltene Steuer beim Umschalten brutto ↔ netto (#1975)", () => 
         positionen = typeof up === "function" ? up(positionen) : up;
       },
       steuerLautBeleg,
+      zusatzSaetze: [],
       setSteuerLautBeleg: (up: SteuerLautBeleg | ((prev: SteuerLautBeleg) => SteuerLautBeleg)) => {
         steuerLautBeleg = typeof up === "function" ? up(steuerLautBeleg) : up;
       },
