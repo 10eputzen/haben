@@ -31,6 +31,7 @@ import { TAX_TREATMENTS } from "@haben/core";
 import { pickOption } from "./pick-option.ts";
 import { pickTaxRate } from "./pick-tax-rate.ts";
 import { nettoEintragen, positionsKarte, steuerLautBeleg, umsatzsteuerWaehlen } from "./beleg-positionen.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -379,7 +380,7 @@ test("Zusammenfassende Meldung: Leistung ins EU-Ausland, Quartal prüfen und tes
   await pickOption(page.getByRole("combobox", { name: "Umsatzsteuer", exact: true }), TAX_TREATMENTS.reverse_charge.label);
   // Der Paragraf steht im Hinweis unter der Auswahl, nicht im Namen der Auswahl
   await expect(page.getByRole("combobox", { name: "Umsatzsteuer", exact: true })).toHaveAccessibleDescription(/sonstige Leistungen, § 3 Abs\. 9 UStG/);
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung Cloud-Architektur");
+  await bezeichnungFeld(page, 1).fill("Beratung Cloud-Architektur");
   await page.getByLabel("Menge Position 1").fill("2");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("1.200,50");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
@@ -421,7 +422,7 @@ test("Innergemeinschaftliche Lieferung: Kz 41 in der Voranmeldung und Umsatzart 
   await pickOption(page.getByRole("combobox", { name: "Umsatzsteuer", exact: true }), TAX_TREATMENTS.ig_lieferung.label);
   await expect(page.getByText(/Gelangensnachweis \(§ 17a UStDV\)/)).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Umsatzsteuer", exact: true })).toHaveAccessibleDescription(/§ 4 Nr\. 1 Buchst\. b, § 6a UStG/);
-  await page.getByLabel("Beschreibung Position 1").fill("Industrierechner");
+  await bezeichnungFeld(page, 1).fill("Industrierechner");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("3.000,00");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
@@ -514,7 +515,7 @@ test("Skonto: Vorgabe und Kunde, Rechnung mit Skonto, Zahlung mit Skonto abgleic
   await expect(page.getByLabel("Stufe 1: Skonto in %")).toHaveValue("3");
   await expect(page.getByLabel("Stufe 1: Frist in Tagen")).toHaveValue("7");
   await page.getByLabel("Rechnungsdatum").fill(issueDate);
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung Lagerlogistik");
+  await bezeichnungFeld(page, 1).fill("Beratung Lagerlogistik");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("1.000,00");
   const until = new Date(`${issueDate}T00:00:00Z`);

@@ -11,6 +11,7 @@ import { anzahlungsbilanzPruefen } from "./anzahlung-bilanz.ts";
 import { ericSenden, vermerkKarte } from "./elster-senden.ts";
 import { amHandy, perTastaturBisSpalte } from "./handy-tabelle.ts";
 import { aufNetto, nettoEintragen, nettoFeld } from "./beleg-positionen.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /**
  * Eine GmbH in eigener, leerer Datenbank (Projekt „gmbh“ in playwright.config.ts, eigener Server): einrichten mit
@@ -756,7 +757,7 @@ test("Geschäftsbrief (§ 35a GmbHG): Geschäftsführer in den Firmendaten, Pfli
     "/einstellungen?bereich=firma#company-register",
   );
   await kundeWaehlen(page, "Hafenkontor Logistik GmbH · Hamburg");
-  await page.getByLabel("Beschreibung Position 1").fill("Softwarewartung");
+  await bezeichnungFeld(page, 1).fill("Softwarewartung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("500");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();

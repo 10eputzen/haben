@@ -3,6 +3,7 @@ import postgres from "postgres";
 import { receiptJpeg } from "./belegbild.ts";
 import { BASE, expectClosed, ISSUER, providerLogin, startSso } from "./sso-helfer.ts";
 import { abgearbeitet } from "./warten.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 const status = (page: Page) => page.getByTestId("sso-erneuern-status");
 const writes = (page: Page) => {
@@ -81,7 +82,7 @@ async function auditSeq() {
 
 async function createInvoiceDraft(page: Page) {
   await page.goto("/rechnungen/neu", { waitUntil: "networkidle" });
-  await page.getByLabel("Beschreibung Position 1").fill("Ausgangsentwurf");
+  await bezeichnungFeld(page, 1).fill("Ausgangsentwurf");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("10");
   await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
@@ -177,7 +178,7 @@ test("Beleg: gehaltene Anbieter-Autorisierung schreibt nichts, Freigabe wiederho
 test("Rechnungsentwurf: bestehende Anbieter-Anmeldung erneuert ohne Interaktion und navigiert nicht", async ({ page }) => {
   await createInvoiceDraft(page);
   const marker = `SSO-RECHNUNG-${identities}`;
-  const description = page.getByLabel("Beschreibung Position 1");
+  const description = bezeichnungFeld(page, 1);
   await description.fill(marker);
   const url = page.url();
   await expireSession();
@@ -375,7 +376,7 @@ test("Token: Gruppenverweigerung erlaubt ausdrückliche Erneuerung und ausdrück
 test("Rechnungsentwurf: echte Schreibantwort als allgemeine 401 wird nicht wiederholt und bleibt genau eine DB-Wirkung", async ({ page }) => {
   await createInvoiceDraft(page);
   const marker = `SSO-GENERIC-${identities}`;
-  const description = page.getByLabel("Beschreibung Position 1");
+  const description = bezeichnungFeld(page, 1);
   await description.fill(marker);
   const url = page.url();
   const attempts = writes(page);

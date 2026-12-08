@@ -47,8 +47,8 @@ describe("RecurringLineRow", () => {
   it("markiert nach dem Speichern genau die Felder mit Fehler, jedes mit seiner Meldung", () => {
     const html = render(true);
     const id = (feld: string) => `pos-fehler-${line.key}-${feld}`;
-    expect(eingabe(html, "Beschreibung Position 1")).toContain(`aria-invalid="true"`);
-    expect(eingabe(html, "Beschreibung Position 1")).toContain(`aria-describedby="${id("beschreibung")}"`);
+    expect(eingabe(html, "Bezeichnung Position 1")).toContain(`aria-invalid="true"`);
+    expect(eingabe(html, "Bezeichnung Position 1")).toContain(`aria-describedby="${id("beschreibung")}"`);
     expect(eingabe(html, "Menge Position 1")).toContain(`aria-invalid="true"`);
     expect(eingabe(html, "Menge Position 1")).toContain(`aria-describedby="${id("menge")}"`);
     expect(eingabe(html, "Einzelpreis Position 1 in Euro")).not.toContain("aria-invalid");

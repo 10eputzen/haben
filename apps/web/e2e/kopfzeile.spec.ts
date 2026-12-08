@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { firstLink, SESSION, YEAR } from "./daten.ts";
 import { enterFreeText, kundeWaehlen, neuenKontaktOeffnen } from "./einrichtung.ts";
 import { HANDY, kopfUnterkante, LAPTOP, leisteOberkante, sichtbar, statusBleibtSichtbar, zumEnde } from "./kopfzeile.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /**
  * Fester Seitenkopf (#356): Titel, Status und Hauptaktionen bleiben beim Scrollen stehen, in den Einstellungen am
@@ -205,7 +206,7 @@ test("Festschreiben in der Aktionsleiste am Handy: die Rückfrage erscheint im F
   await page.setViewportSize(HANDY);
   await page.goto("/rechnungen/neu");
   await kundeWaehlen(page);
-  await enterFreeText(page.getByLabel("Beschreibung Position 1", { exact: true }), "Beratung");
+  await enterFreeText(bezeichnungFeld(page, 1), "Beratung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100");
   await zumEnde(page);
@@ -331,7 +332,7 @@ for (const [geraet, viewport] of [
 async function entwurfAusfuellen(page: Page): Promise<void> {
   await page.goto("/rechnungen/neu", { waitUntil: "networkidle" });
   await kundeWaehlen(page);
-  await enterFreeText(page.getByLabel("Beschreibung Position 1", { exact: true }), "Beratung");
+  await enterFreeText(bezeichnungFeld(page, 1), "Beratung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100");
 }

@@ -25,6 +25,7 @@ import {
 } from "./einrichtung.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { nettoEintragen } from "./beleg-positionen.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /**
  * Ein Durchlauf wie im echten Betrieb, in einer leeren Datenbank: Konto einrichten, Kunden anlegen,
@@ -347,7 +348,7 @@ test("Entwurf als PDF: speichert vorher, lädt herunter und vergibt keine Nummer
   await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).toBeFocused();
   await expect(page).toHaveURL(/\/rechnungen\/neu$/);
   await kundeWaehlen(page, "Rheinpixel GmbH · Köln");
-  await page.getByLabel("Beschreibung Position 1").fill("Konzept zur Prüfung");
+  await bezeichnungFeld(page, 1).fill("Konzept zur Prüfung");
   await page.getByLabel("Menge Position 1").fill("2");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("300");
 

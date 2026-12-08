@@ -5,6 +5,7 @@ import { day, fullPageScreenshot, USER, vorschauAnheften, YEAR } from "./daten.t
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { bestaetigen, dkb, kundeWaehlen, type Rechnung, rechnungFestschreiben } from "./einrichtung.ts";
 import { ericSenden, vermerkKarte } from "./elster-senden.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /**
  * Die Bilder in README und Doku (docs/screenshot-*.png), aufgenommen mit den Daten, die app.spec.ts
@@ -283,11 +284,11 @@ test("Daten für die Bilder ergänzen", async () => {
 test("Rechnung schreiben mit Vorschau", async () => {
   await go("/rechnungen/neu");
   await kundeWaehlen(page, "Alpenblick Media AG · München");
-  await page.getByLabel("Beschreibung Position 1").fill("Konzeption und Umsetzung Kundenportal");
+  await bezeichnungFeld(page, 1).fill("Konzeption und Umsetzung Kundenportal");
   await page.getByLabel("Menge Position 1").fill("24");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("95,00");
   await page.getByRole("button", { name: "Position hinzufügen" }).click();
-  await page.getByLabel("Beschreibung Position 2").fill("Hosting");
+  await bezeichnungFeld(page, 2).fill("Hosting");
   await page.getByLabel("Menge Position 2").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 2/).fill("49,00");
   await page.getByLabel("Leistung von").fill(`${day(-30).slice(0, 8)}01`);

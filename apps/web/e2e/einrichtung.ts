@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect, type Locator, type Page } from "@playwright/test";
 import { footerAction } from "./pick-option.ts";
 import { day, USER, vorschauAnheften } from "./daten.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /**
  * Was die Durchläufe app.spec.ts, rechnungen.spec.ts und belege-steuern.spec.ts gemeinsam brauchen (e2e/durchlaeufe.ts):
@@ -239,7 +240,7 @@ export async function ueberSchnellsuche(page: Page, suche: string, treffer: RegE
 
 /** Artikel aus der Trefferliste einer Position übernehmen */
 export async function artikelInPosition(page: Page, position: number, bezeichnung: string): Promise<void> {
-  await page.getByLabel(`Beschreibung Position ${position}`).fill(bezeichnung);
+  await bezeichnungFeld(page, position).fill(bezeichnung);
   await trefferliste(page).getByRole("option", { name: bezeichnung }).first().click();
 }
 
@@ -255,7 +256,7 @@ export async function rechnungFestschreiben(page: Page, rechnung: Rechnung): Pro
   await page.getByLabel("Rechnungsdatum").fill(rechnung.date);
   for (const [i, [description, quantity, price]] of rechnung.lines.entries()) {
     if (i > 0) await page.getByRole("button", { name: "Position hinzufügen" }).click();
-    await enterFreeText(page.getByLabel(`Beschreibung Position ${i + 1}`, { exact: true }), description);
+    await enterFreeText(bezeichnungFeld(page, i + 1), description);
     await page.getByLabel(`Menge Position ${i + 1}`).fill(quantity);
     await page.getByLabel(new RegExp(`Einzelpreis (?:netto |brutto )?Position ${i + 1}`)).fill(price);
   }

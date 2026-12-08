@@ -213,7 +213,7 @@ function LineTitle({
         onChange={(e) => updateLine(line.key, { itemNumber: e.target.value })}
       />
       <ArticleCombobox
-        label={`Beschreibung Position ${nummer}`}
+        label={`Bezeichnung Position ${nummer}`}
         placeholder={`Position ${nummer}`}
         value={line.description}
         articles={articles}

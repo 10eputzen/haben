@@ -341,7 +341,7 @@ function ConfirmationLines({ form, direct }: { form: ConfirmationFormState; dire
             special={special}
             arbeitskosten={false}
             amountLabel={amountLabel}
-            descriptionPlaceholder={`Beschreibung Position ${nummern[index]}`}
+            descriptionPlaceholder={`Bezeichnung Position ${nummern[index]}`}
             meldung={(field) => form.check.error(positionsSchluessel(line.key, field))}
             removable={lines.length > 1}
             update={(patch) => updateLine(line.key, patch)}

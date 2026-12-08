@@ -169,8 +169,8 @@ function LineTitle({
       />
       <input
         className="line-desc"
-        placeholder={descriptionPlaceholder ?? `Beschreibung Position ${nummer}, z. B. Wartung {monat} {jahr}`}
-        aria-label={`Beschreibung Position ${nummer}`}
+        placeholder={descriptionPlaceholder ?? `Bezeichnung Position ${nummer}, z. B. Wartung {monat} {jahr}`}
+        aria-label={`Bezeichnung Position ${nummer}`}
         value={line.description}
         onChange={(e) => update({ description: e.target.value })}
         {...zellenAttribute(meldung, line.key, "beschreibung")}

@@ -17,6 +17,7 @@ import {
   rechnungFestschreiben,
 } from "./einrichtung.ts";
 import { abzugEinspielen } from "./abzug.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /**
  * Abschnitt von rechnungen (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -68,7 +69,7 @@ test("Kasse: Rechnung bar bezahlt, erst ein Teil, dann der Rest von der Rechnung
   await go("/rechnungen/neu");
   await kundeWaehlen(page, "Rheinpixel GmbH · Köln");
   await page.getByLabel("Rechnungsdatum").fill(day(-3));
-  await page.getByLabel("Beschreibung Position 1").fill("Flyer gedruckt, bar bezahlt");
+  await bezeichnungFeld(page, 1).fill("Flyer gedruckt, bar bezahlt");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
@@ -215,7 +216,7 @@ test("Kasse: Barzahlung aufteilen, Rechnung voll und Trinkgeld als weitere Einna
   await go("/rechnungen/neu");
   await kundeWaehlen(page, "Rheinpixel GmbH · Köln");
   await page.getByLabel("Rechnungsdatum").fill(day(-1));
-  await page.getByLabel("Beschreibung Position 1").fill("Fotoshooting, bar bezahlt mit Trinkgeld");
+  await bezeichnungFeld(page, 1).fill("Fotoshooting, bar bezahlt mit Trinkgeld");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
   await page.getByRole("button", { name: "Entwurf speichern" }).click();
@@ -314,18 +315,18 @@ test("Entwurf aus dem stehenden Kopf speichern: die Bestätigung erscheint im Fe
   const menge = page.getByLabel("Menge Position 1");
   const preis = page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/);
   await festschreiben.click();
-  await expect(page.getByLabel("Beschreibung Position 1")).toBeFocused();
-  await expect(page.getByLabel("Beschreibung Position 1")).toHaveAccessibleDescription("Trag die Beschreibung ein.");
+  await expect(bezeichnungFeld(page, 1)).toBeFocused();
+  await expect(bezeichnungFeld(page, 1)).toHaveAccessibleDescription("Trag die Beschreibung ein.");
   await expect(preis).toHaveAttribute("aria-invalid", "true");
   await expect(preis).toHaveAccessibleDescription("Trag den Einzelpreis ein, etwa 95,00.");
   await expect(menge).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung");
+  await bezeichnungFeld(page, 1).fill("Beratung");
   await menge.fill("0");
   await festschreiben.click();
   await expect(menge).toBeFocused();
   await expect(menge).toHaveAccessibleDescription("Trag eine Menge über 0 ein, etwa 2 oder 1,5.");
-  await expect(page.getByLabel("Beschreibung Position 1")).not.toHaveAttribute("aria-invalid", "true");
+  await expect(bezeichnungFeld(page, 1)).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await menge.fill("1");
   await preis.fill("100");
@@ -335,7 +336,7 @@ test("Entwurf aus dem stehenden Kopf speichern: die Bestätigung erscheint im Fe
   await expect(speichern).toBeDisabled();
   // Nach dem ersten Speichern lädt die Seite neu: eine zu frühe Eingabe ginge dabei verloren
   await expect(async () => {
-    await page.getByLabel("Beschreibung Position 1").fill("Beratung geändert");
+    await bezeichnungFeld(page, 1).fill("Beratung geändert");
     await expect(speichern).toBeEnabled({ timeout: 1000 });
   }).toPass();
   await zumEnde(page);
@@ -420,7 +421,7 @@ test("Rechnung per SEPA-Lastschrift: Mandat wählen, festschreiben, Vorabankünd
   await expect(page.getByText("Das Mandat ist die Einzugsermächtigung deines Kunden")).toHaveCount(0);
   await expect(page.getByText("14 Kalendertage vorher beim Kunden sein")).toBeVisible();
   await expect(page.getByRole("button", { name: "Skontostufe hinzufügen" })).toHaveCount(0);
-  await page.getByLabel("Beschreibung Position 1").fill("Wartung");
+  await bezeichnungFeld(page, 1).fill("Wartung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("250");
   await page.getByRole("button", { name: "Entwurf speichern" }).first().click();
@@ -581,7 +582,7 @@ test("Ansprechpartner: am Kontakt anlegen, in der Rechnung wählen und festschre
   await feld.selectOption({ label: "Keiner" });
   await expect(feld).toHaveValue("");
   await feld.selectOption({ label: "Mara Beispiel" });
-  await page.getByLabel("Beschreibung Position 1").fill("Wartung");
+  await bezeichnungFeld(page, 1).fill("Wartung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("300");
   await page.getByRole("button", { name: "Entwurf speichern" }).first().click();
@@ -669,7 +670,7 @@ test("Rechnungsdatum vor der letzten festgeschriebenen Rechnung: Warnung beim Fe
   await go("/rechnungen/neu");
   await kundeWaehlen(page, "Rheinpixel GmbH · Köln");
   await page.getByLabel("Rechnungsdatum").fill("2026-10-01");
-  await page.getByLabel("Beschreibung Position 1").fill("Rückdatierte Leistung");
+  await bezeichnungFeld(page, 1).fill("Rückdatierte Leistung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("200");
 

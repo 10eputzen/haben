@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { gehe, kundeWaehlen, landWaehlen } from "./einrichtung.ts";
 import { pickOption } from "./pick-option.ts";
 import { TAX_TREATMENTS } from "@haben/core";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /** Die PLZ erklärt das Sondergebiet; die ausdrücklich gewählte Behandlung bleibt in beiden Editoren erhalten. */
 export async function sondergebietePruefen(page: Page) {
@@ -29,7 +30,7 @@ export async function sondergebietePruefen(page: Page) {
     await expect(hint).toBeVisible();
     await expect(treatment).toHaveAccessibleDescription(/Kanarische Inseln: umsatzsteuerlich Drittland/);
     await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
-    await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Beispielware");
+    await bezeichnungFeld(page, 1).fill("Beispielware");
     await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
     await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
     await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
@@ -90,7 +91,7 @@ export async function sondergebietsLeistungsortPruefen(page: Page) {
     await postalCode.fill("27498");
     await confirmation.selectOption("bestaetigt");
     if (series) await page.getByLabel("Bezeichnung", { exact: true }).fill(`Helgoland ${name}`);
-    await page.getByLabel("Beschreibung Position 1", { exact: true }).fill("Beispielleistung auf Helgoland");
+    await bezeichnungFeld(page, 1).fill("Beispielleistung auf Helgoland");
     await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
     await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
     await page.getByRole("button", { name: series ? "Vorlage anlegen" : "Entwurf speichern", exact: true }).click();

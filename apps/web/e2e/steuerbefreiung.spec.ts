@@ -6,6 +6,7 @@ import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, enterFreeText, gehe, kundeWaehlen, landWaehlen } from "./einrichtung.ts";
 import { HANDY, sichtbar } from "./kopfzeile.ts";
 import { pickOption, pickOptionByKeyboard } from "./pick-option.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /** Ein Handy mit Touch und ohne Maus: `hover: none` wie auf echten Geräten */
 const MOBILE_CONTEXT = { viewport: HANDY, isMobile: true, hasTouch: true };
@@ -91,7 +92,7 @@ async function newDraft(editor: Editor) {
     await page.getByLabel("Bezeichnung", { exact: true }).fill(`Steuerprobe ${token}`);
     await page.getByLabel("Nächste Rechnung am").fill(day(10));
   }
-  await enterFreeText(page.getByLabel("Beschreibung Position 1", { exact: true }), `Testleistung ${token}`);
+  await enterFreeText(bezeichnungFeld(page, 1), `Testleistung ${token}`);
   await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("123,45");
   await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.kleinunternehmer.label);
@@ -775,7 +776,7 @@ test("Gesamtumsatz: bekannte Einnahme, eigene Befreiungen und unbekannter histor
   ] as const) {
     await newDraft(editors[0]);
     await page.getByLabel("Rechnungsdatum", { exact: true }).fill(day(0));
-    await page.getByLabel("Beschreibung Position 1", { exact: true }).fill(`${label} ${token}`);
+    await bezeichnungFeld(page, 1).fill(`${label} ${token}`);
     await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill(formatDecimal(amount));
     await pickOption(page.getByLabel("Umsatzsteuer", { exact: true }), TAX_TREATMENTS[provision ? "steuerfrei" : "eu_sonstige"].label);
     if (provision) await page.getByLabel("Befreiungsvorschrift", { exact: true }).selectOption(provision);
