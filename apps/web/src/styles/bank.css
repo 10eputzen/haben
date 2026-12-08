@@ -6,7 +6,7 @@
 /* Ohne Pfeile steht die erste Karte bündig mit Seitenkopf und Hinweis; der Innenabstand der Rollfläche bleibt für den Fokusring */
 .konten-leiste:not([data-rollbar]) > .konten-karten { margin-inline: -4px; }
 /* Innenabstand, damit Fokusring und Rand der gewählten Karte nicht am Rand der Rollfläche abgeschnitten werden */
-.konten-karten { flex: 1; min-width: 0; display: flex; gap: 16px; overflow-x: auto; padding: 4px 4px 8px; scrollbar-width: thin; scroll-behavior: smooth; }
+.konten-karten { flex: 1; min-width: 0; display: flex; gap: 16px; overflow-x: auto; padding: 4px 4px 8px; scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { .konten-karten { scroll-behavior: auto; } }
 .konten-gruppe { flex: none; display: flex; flex-direction: column; gap: 4px; }
 /* Die Überschrift bleibt beim Rollen links stehen, solange ihre Gruppe zu sehen ist */

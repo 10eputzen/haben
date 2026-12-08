@@ -235,6 +235,21 @@ describe("Nicht-Text-Kontrast der Themes (WCAG 1.4.11)", () => {
         expect(unterGrenze(tokens(farbe, dunkel), BEDIENELEMENTE, 3)).toEqual([]);
       });
 
+  // Das Design der Leiste der Navigation gilt überall (styles.css am Anfang, DESIGN.md › Navigation): Der Daumen in
+  // --ink mit 55 % Deckkraft auf durchsichtiger Bahn, gegen Grund und Fläche mindestens 3 : 1. Am Fensterrand
+  // behält die Leiste ihre klassische Breite, nur die inneren Bereiche sind schmal; auf --nav färbt die
+  // Navigation den Daumen mit --nav-ink um (e2e/navigation-rollen.spec.ts)
+  for (const farbe of FARBEN)
+    for (const dunkel of [false, true])
+      it(`${farbe}${dunkel ? " dunkel" : ""}: Daumen der Leiste auf Grund und Fläche mindestens 3 : 1`, () => {
+        const t = tokens(farbe, dunkel);
+        expect(css).toMatch(/:root \{ scrollbar-color: color-mix\(in srgb, var\(--ink\) 55%, transparent\) transparent; \}/);
+        // Die klassische Breite am Fensterrand, schmal überall sonst
+        expect(css).toMatch(/\* \{ scrollbar-width: thin; \}\nhtml \{ scrollbar-width: auto; \}/);
+        for (const flaeche of FLAECHEN)
+          expect(kontrast(mischen(t["--ink"]!, t[flaeche]!, 0.55), t[flaeche]!), `--ink mit 55 % auf ${flaeche}`).toBeGreaterThanOrEqual(3);
+      });
+
   // Positionen im Belegeditor liegen auf einer getönten Fläche, der Kopf einer Gruppe auf --accent-soft (#2343, DESIGN.md
   // › Positionen im Editor). Dort mischt der Editor --ink in den Rahmen der Felder, damit er 3 : 1 hält.
   const FLAECHE_POSITION = 0.06;

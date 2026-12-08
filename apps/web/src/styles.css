@@ -166,6 +166,16 @@ html { scroll-padding-top: calc(var(--below-head) + 16px); scroll-padding-bottom
 [data-theme="graphit"][data-mode="dark"] { --accent: #e4e4e7; --accent-hover: #fafafa; --accent-ink: #e4e4e7; --accent-soft: #2c2c31; --accent-tint: #222226; }
 
 * { box-sizing: border-box; }
+/* Das Design der Leiste der Navigation überall, auch am Fensterrand und in den Einstellungen: Der Daumen in
+   --ink mit 55 % Deckkraft auf durchsichtiger Bahn, mindestens 3 : 1 gegen Grund und Fläche (WCAG 1.4.11,
+   theme-kontrast.test.ts). scrollbar-color vererbt sich und färbt so jede Leiste des Dokuments, scrollbar-width
+   vererbt sich nicht und steht deshalb am Universalselektor — nur rollende Bereiche zeigen eine Leiste, „keine“
+   bleibt in den Regeln der betroffenen Bereiche. Am Fensterrand behält die Leiste ihre klassische Breite, nur
+   die inneren Bereiche sind schmal. Auf --nav färbt die Navigation ihren Daumen eigen um (.nav-body); im
+   Kontrastmodus gilt die Systemleiste */
+:root { scrollbar-color: color-mix(in srgb, var(--ink) 55%, transparent) transparent; }
+* { scrollbar-width: thin; }
+html { scrollbar-width: auto; }
 body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--sans); font-size: 14px; }
 a { color: var(--link); }
 a:hover { color: var(--link-hover); }
@@ -344,7 +354,7 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
 .nav-foot-rail { width: 100%; align-items: center; gap: 8px; padding-top: 12px; }
 /* Das Flyout ist die Gruppe der ausgeklappten Leiste in einem schwebenden Menü (wie .split-menu), 4px neben der Leiste: Kopf wie
    .nav-group-label ohne Linie, Ecken 8px, Innenabstand 4px */
-.nav-flyout { position: fixed; z-index: 40; left: 68px; top: 12px; min-width: 224px; max-width: min(296px, calc(100vw - 84px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 4px; border-radius: 8px; background: var(--nav); border: 1px solid var(--nav-active); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--nav-ink); display: flex; flex-direction: column; }
+.nav-flyout { position: fixed; z-index: 40; left: 68px; top: 12px; min-width: 224px; max-width: min(296px, calc(100vw - 84px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 4px; border-radius: 8px; background: var(--nav); border: 1px solid var(--nav-active); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--nav-ink); display: flex; flex-direction: column; scrollbar-color: color-mix(in srgb, var(--nav-ink) 55%, transparent) transparent; }
 [data-mode="dark"] .nav-flyout { border-color: var(--line); }
 .nav-flyout[hidden] { display: none; }
 .nav-flyout-title { padding-top: 8px; }
@@ -368,9 +378,9 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
   .nav-body { min-height: 0; overflow: hidden auto; margin: -4px -16px -24px; padding: 4px 16px 24px; }
   [data-nav="collapsed"] .nav-body { align-self: stretch; width: auto; align-items: center; margin: -4px -12px -20px; padding: 4px 12px 20px; }
 }
-/* Schmale Leiste nur beim Rollen; der Daumen hat mindestens 3 : 1 gegen --nav (WCAG 1.4.11). color-scheme hilft
-   Browsern ohne scrollbar-color, im Kontrastmodus gilt die Systemleiste */
-.nav-body, .firma-liste { overscroll-behavior-y: contain; scroll-padding: 8px 0; color-scheme: dark; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--nav-ink) 55%, transparent) transparent; }
+/* Der Daumen hat mindestens 3 : 1 gegen --nav (WCAG 1.4.11); die Breite kommt aus der Regel am Anfang von styles.css.
+   color-scheme hilft Browsern ohne scrollbar-color, im Kontrastmodus gilt die Systemleiste */
+.nav-body, .firma-liste { overscroll-behavior-y: contain; scroll-padding: 8px 0; color-scheme: dark; scrollbar-color: color-mix(in srgb, var(--nav-ink) 55%, transparent) transparent; }
 
 @media (max-width: 860px) {
   .shell { flex-direction: column; }
