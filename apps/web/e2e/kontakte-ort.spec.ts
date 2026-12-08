@@ -1,6 +1,6 @@
+import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { USER } from "./daten.ts";
-import { einrichten, gehe, kontrasteInThemes, landWaehlen, ohneAxeVerstoesse, trefferliste, warteAufHydrierung } from "./einrichtung.ts";
+import { einrichten, gehe, kontrasteInThemes, landWaehlen, ohneAxeVerstoesse, trefferliste } from "./einrichtung.ts";
 
 /**
  * Ort zur deutschen PLZ vorgeschlagen (#2393): Im Kontaktformular nennt das Ortsfeld die Orte zur PLZ, gewählt wird per
@@ -8,8 +8,22 @@ import { einrichten, gehe, kontrasteInThemes, landWaehlen, ohneAxeVerstoesse, tr
  * Anfrage, die nicht an den eigenen Server geht, blockiert und zählt der Test, und er verlangt, dass keine abläuft.
  */
 
-// Ein Konto für alle drei Tests: Der erste richtet es ein, die übrigen melden sich an
+// Ein Konto für alle Tests, einmal eingerichtet und angemeldet: Mehrere Anmeldungen hintereinander drosselt der Server (429)
+const SITZUNG = "test-results/kontakte-ort-sitzung.json";
+// Leere Sitzung anlegen, damit der erste Kontext lesen kann; beforeAll schreibt die echte hinein
+mkdirSync("test-results", { recursive: true });
+writeFileSync(SITZUNG, JSON.stringify({ cookies: [], origins: [] }));
+test.use({ storageState: SITZUNG });
 test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await einrichten(page);
+  mkdirSync("test-results", { recursive: true });
+  writeFileSync(SITZUNG, JSON.stringify(await context.storageState()));
+  await context.close();
+});
 
 /** Alle Anfragen an fremde Hosts blockieren und zählen; der Test verlangt am Ende, dass keine abgelaufen ist */
 async function fremdeAnfragenZaehlen(page: Page): Promise<string[]> {
@@ -21,19 +35,7 @@ async function fremdeAnfragenZaehlen(page: Page): Promise<string[]> {
   return fremde;
 }
 
-/** Mit dem Zugang aus der Einrichtung anmelden, für die Tests nach dem ersten */
-async function anmelden(page: Page): Promise<void> {
-  await gehe(page, "/login");
-  await page.getByRole("button", { name: "Passwort verwenden" }).click();
-  await page.getByLabel("E-Mail").fill(USER.email);
-  await page.getByLabel("Passwort").fill(USER.password);
-  await page.getByRole("button", { name: "Mit Passwort anmelden" }).click();
-  await page.waitForURL((url) => url.pathname === "/");
-  await warteAufHydrierung(page);
-}
-
 test("Ort zur PLZ vorschlagen, wählen und speichern, ohne nach außen zu fragen", async ({ page }) => {
-  await einrichten(page);
   const fremde = await fremdeAnfragenZaehlen(page);
   await gehe(page, "/kontakte/neu");
   await expect(page.getByLabel("Name oder Firma")).toBeVisible();
@@ -63,7 +65,6 @@ test("Ort zur PLZ vorschlagen, wählen und speichern, ohne nach außen zu fragen
 
 test("Ort per Tastatur wählen, freier Text bleibt, andere Länder bleiben wie zuvor", async ({ page }) => {
   const fremde = await fremdeAnfragenZaehlen(page);
-  await anmelden(page);
   await gehe(page, "/kontakte/neu");
   const ort = page.getByRole("combobox", { name: "Ort", exact: true });
   await page.getByLabel("PLZ", { exact: true }).fill("01945");
@@ -91,8 +92,36 @@ test("Ort per Tastatur wählen, freier Text bleibt, andere Länder bleiben wie z
   expect(fremde).toEqual([]);
 });
 
+test("Nach einer geänderten PLZ schlägt das Ortsfeld die neuen Orte vor", async ({ page }) => {
+  await gehe(page, "/kontakte/neu");
+  const plz = page.getByLabel("PLZ", { exact: true });
+  const ort = page.getByRole("combobox", { name: "Ort", exact: true });
+  await plz.fill("01945");
+  await ort.click();
+  await trefferliste(page).getByRole("option", { name: "Guteborn" }).click();
+  await expect(ort).toHaveValue("Guteborn");
+
+  await plz.fill("80331");
+  await ort.click();
+  await trefferliste(page).getByRole("option", { name: "München" }).click();
+  await expect(ort).toHaveValue("München");
+});
+
+test("Enter im Ortsfeld ohne sichtbare Liste schickt das Formular ab", async ({ page }) => {
+  await gehe(page, "/kontakte/neu");
+  await page.getByLabel("Name oder Firma").fill("Enterwerk GmbH");
+  await page.getByLabel("Straße und Hausnummer").fill("Tastweg 2");
+  await page.getByLabel("PLZ", { exact: true }).fill("01945");
+  const ort = page.getByRole("combobox", { name: "Ort", exact: true });
+  await ort.fill("Klein Neudorf");
+  await expect(ort).toHaveValue("Klein Neudorf");
+  await expect(trefferliste(page)).toHaveCount(0);
+  await ort.press("Enter");
+  await expect(page.getByRole("heading", { name: "Versionen" })).toBeVisible();
+  await expect(page.getByLabel("Ort", { exact: true })).toHaveValue("Klein Neudorf");
+});
+
 test("Formular hell und dunkel, auf dem Handy ohne waagrechtes Scrollen", async ({ page }) => {
-  await anmelden(page);
   await gehe(page, "/kontakte/neu");
   await ohneAxeVerstoesse(page, ["/kontakte/neu"]);
   await kontrasteInThemes(page, ["/kontakte/neu"]);
