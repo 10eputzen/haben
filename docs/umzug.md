@@ -188,7 +188,7 @@ Für jedes Geschäftsjahr, aus dem Belege, Buchungen oder Dateien vorliegen, zei
 | Belege und Rechnungen per API abgerufen | mindestens ein Beleg mit Datum in diesem Jahr vorliegt |
 | Jeder Beleg hat eine Datei | kein Beleg des Jahres ohne Datei ist; bestätigte und Buchungen ohne Beleg zählen getrennt ([Dateistand](#dateistand)). **Belege mit fehlender Datei ansehen** zeigt die Liste |
 | DATEV-Buchungsstapel übernommen | Buchungen mit Datum in diesem Jahr eingelesen sind |
-| Jede Buchung mit Belegnummer findet ihren Beleg | jede Buchung mit Belegfeld 1 einen Beleg mit derselben Nummer oder über den Beleglink findet; Buchungen ohne Belegnummer, etwa Umbuchungen, zählt Haben nur |
+| Jede Buchung mit Belegnummer findet ihren Beleg | jede Buchung mit Belegfeld 1 einen Beleg mit derselben Nummer (Leerzeichen, führende Nullen und Groß-/Kleinschreibung egal) oder über den Beleglink findet; Buchungen ohne Belegnummer, etwa Umbuchungen, zählt Haben nur |
 | IDEA-Export archiviert | eine Datei der Art IDEA mit diesem Jahr vorliegt |
 | ELSTER-Protokolle archiviert | mindestens ein ELSTER-Protokoll mit diesem Jahr vorliegt |
 | Kontoauszüge archiviert | mindestens ein Kontoauszug mit diesem Jahr vorliegt |
@@ -197,7 +197,7 @@ Daneben stehen Einnahmen netto, Umsatzsteuer, Ausgaben netto und Vorsteuer nach 
 
 Was weder Einnahme noch Ausgabe ist (Privates, Geldtransit, Darlehen, bei GmbH und UG Gesellschafter, Kapital und Steuern vom Einkommen), fehlt in diesen Summen und steht in einer eigenen Tabelle **Weder Einnahme noch Ausgabe**. Weicht eine Summe ab, steckt der Unterschied oft hier.
 
-Gibt es für ein Jahr keine Belege, rechnet Haben die Summen näherungsweise aus dem DATEV-Stapel: Erlöse und Aufwand nach Kontenklassen (SKR03 8 sowie 3 und 4, SKR04 4 sowie 5 und 6), die Steuer aus Automatikkonten, BU-Schlüsseln und Steuerkonten. Sonderfälle wie § 13b stehen nur über die Steuerkonten drin.
+Gibt es für ein Jahr keine Belege, rechnet Haben die Summen näherungsweise aus dem DATEV-Stapel: Erlöse und Aufwand nach Kontenklassen (SKR03 8 sowie 3 und 4, SKR04 4 sowie 5 und 6), die Steuer wie im [Abschluss aus dem Stapel](#abschluss-aus-dem-datev-stapel-gmbh-und-ug) oder aus den Steuerkonten. Bei § 13b und beim innergemeinschaftlichen Erwerb zählt nur der Nettobetrag; Umbuchungen zwischen Steuerkonten zählen nicht.
 
 ### Umsatzsteuer je Monat
 
@@ -277,9 +277,12 @@ Für eine GmbH oder UG läuft der Umzug genauso. Weil sie bilanziert, kommen zu 
 
 Unter **DATEV-Buchungen** rechnet Haben aus dem Stapel eines Jahres Bilanz, GuV, Körperschaft- und Gewerbesteuer wie den [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug) aus dem eigenen Journal. So vergleichst du ein altes Jahr mit dem Abschluss der Steuerberatung. Gebucht wird nichts.
 
-- **Steuer:** Wo eine Steuerautomatik oder ein BU-Schlüssel greift, teilt Haben den Bruttobetrag auf Erlös- bzw. Aufwandskonto und Umsatz- bzw. Vorsteuer auf (SKR03 1776, 1771, 1576, 1571; SKR04 3806, 3801, 1406, 1401).
-- **Personenkonten:** Debitoren stehen auf Forderungen (SKR03 1400, SKR04 1200), Kreditoren auf Verbindlichkeiten (SKR03 1600, SKR04 3300).
-- **Bestände zum Jahresbeginn:** aus den Saldenvortragskonten des Stapels, sonst aus den Stapeln der Vorjahre. Fehlt beides, ist die Bilanz unvollständig; GuV und Steuern stimmen trotzdem.
+- **Steuer:**
+  - Auf einem Automatikkonto und mit Steuerschlüssel ist der Betrag brutto und wird auf Erlös-/Aufwandskonto und Umsatz-/Vorsteuer aufgeteilt (19 % oder 7 %: SKR03 1776, 1771, 1576, 1571; SKR04 3806, 3801, 1406, 1401).
+  - Bei § 13b und innergemeinschaftlichem Erwerb bleibt der Betrag netto; Vorsteuer und Umsatzsteuer kommen in gleicher Höhe dazu (§ 13b mit 19 %: SKR03 1577 und 1787, SKR04 1407 und 3837).
+  - Drei- und vierstellige Schlüssel gelten wie zweistellige (401 wie 9, 5401 als Minderung); Schlüssel 40 hebt die Automatik auf. Gegenüber einem Personenkonto gilt der Schlüssel dem Sachkonto, sonst dem Konto ohne „KU“ (bei beiden dem Erfolgskonto). Nicht nachgerechnete Fälle (etwa unbekannte oder nicht abziehbare Schlüssel, Sätze außer 7 und 19 %, § 13a, Dreiecksgeschäfte) bleiben wie gebucht und stehen als Hinweis über der Bilanz.
+- **Personenkonten:** Jeder Debitor (erste Ziffer 1–6) und Kreditor (7–9) wird einzeln saldiert und nach seinem Saldo ausgewiesen ([§ 246 Abs. 2 Satz 1 HGB](https://www.gesetze-im-internet.de/hgb/__246.html)): Debitoren mit Sollsaldo auf Forderungen (SKR03 1400, SKR04 1200) und mit Habensaldo auf sonstigen Verbindlichkeiten (SKR03 1700, SKR04 3500); Kreditoren mit Habensaldo auf Verbindlichkeiten (SKR03 1600, SKR04 3300) und mit Sollsaldo auf sonstigen Vermögensgegenständen (SKR03 1500, SKR04 1300).
+- **Bestände zum Jahresbeginn:** aus den Saldenvortragskonten 9000 bis 9009 des Stapels (Hinweis nur, wenn sie zusammen nicht null ergeben), sonst aus den Stapeln der Vorjahre samt Saldierung der Personenkonten. Fehlt beides, ist die Bilanz unvollständig; GuV und Steuern stimmen trotzdem.
 - **Kontenrahmen:** der aus den Firmendaten. Nennt ein Stapel einen anderen, meldet Haben einen Fehler.
 
 Hebesatz und Verlustvorträge trägst du unter **Buchhaltung › Jahresabschluss** für das Jahr ein.

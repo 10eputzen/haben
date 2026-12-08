@@ -3123,6 +3123,13 @@
       "when": 1796734263918,
       "tag": "0445_amazon_kein_kurs",
       "breakpoints": true
+    },
+    {
+      "idx": 446,
+      "version": "7",
+      "when": 1796736016715,
+      "tag": "0446_belegnummer_fuehrende_nullen",
+      "breakpoints": true
     }
   ]
 }

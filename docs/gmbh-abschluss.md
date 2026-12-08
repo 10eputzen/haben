@@ -72,7 +72,7 @@ Die Salden sind die der [Saldenliste](buchhaltung.md#die-seite-konten) zum 31.12
 
 - Nennt DATEV zwei Posten, gilt der zweite bei umgekehrtem Saldo: „Umsatzsteuer nicht fällig“ steht mit Haben-Saldo unter den Steuerrückstellungen, mit Soll-Saldo unter den sonstigen Vermögensgegenständen, das Gesellschafter-Verrechnungskonto je nach Saldo unter Verbindlichkeiten oder Forderungen.
 - Anlagevermögen gibt es nur in Klasse 0. Erhaltene Anzahlungen, die DATEV offen von den Vorräten absetzt (SKR03 1722, SKR04 1190), stehen negativ im Umlaufvermögen.
-- Konten ohne Posten, etwa Sonderposten und Konten der Ergebnisverwendung, und nicht ausgeglichene Vortragskonten (9000) nennt die Seite unter **Offene Punkte**.
+- Konten ohne Posten (etwa Sonderposten, Konten der Ergebnisverwendung und andere Konten der Klasse 9 mit Saldo) und Saldenvortragskonten 9000 bis 9009, die zusammen nicht null ergeben, nennt die Seite unter **Offene Punkte**.
 
 ### Vermerke unter der Bilanz
 
@@ -95,7 +95,7 @@ Hat die Bilanz eine Vorjahresspalte, steht der Vorjahresstichtag darunter; was d
 
 - Die AfA aller Anlagen und jeder Beleg mit Datum im Jahr sind gebucht.
 - Für jeden Monat, den **Monat abrechnen** rechnen kann, liegt ab dem ersten festgeschriebenen Monat eine gültige, festgeschriebene und gebuchte Lohnabrechnung vor; Entwürfe sperren immer.
-- Die Vortragskonten sind ausgeglichen, jedes Konto mit Saldo ist der Bilanz oder GuV zugeordnet und Aktiva und Passiva stimmen überein.
+- Die Vortragskonten sind ausgeglichen, die Saldenvortragskonten 9000 bis 9009 zusammen; jedes Konto mit Saldo ist der Bilanz oder GuV zugeordnet und Aktiva und Passiva stimmen überein.
 
 Unter **Offene Punkte** stehen:
 
