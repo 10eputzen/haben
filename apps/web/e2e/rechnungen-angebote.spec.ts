@@ -1140,10 +1140,41 @@ test("Leistungen: Eintrag mit eigenem Stundensatz anlegen, ändern, nach Kunde f
   await expect(liste).toContainText("2:00 Std.");
   await expect(liste).toContainText("190,00");
 
-  // Der Filter nach Kunde blendet fremde Einträge aus
-  await page.getByRole("group", { name: "Filter" }).getByLabel("Kunde").selectOption({ label: "Nordwerk Software GmbH" });
+  const filter = page.getByRole("search", { name: "Zeiteinträge filtern" });
+  await expect(filter.getByLabel("Kunde").getByRole("option", { name: "Nordwerk Software GmbH" })).toHaveCount(0);
+  const stand = filter.getByRole("group", { name: "Stand" });
+  const alle = stand.getByRole("link", { name: "Alle", exact: true });
+  await expect(alle).toHaveAttribute("aria-current", "page");
+  const jetzt = Date.now();
+  await page.clock.install({ time: jetzt });
+  await page.clock.pauseAt(jetzt + 1000);
+  await filter.getByLabel("Projekt").fill("Shop");
+  await expect(alle).toHaveAttribute("aria-current", "page");
+  await expect(alle).toHaveClass(/\bactive\b/);
+  const abgerechnet = stand.getByRole("link", { name: "Abgerechnet", exact: true });
+  const neuerTab = page.context().waitForEvent("page");
+  await abgerechnet.click({ modifiers: ["ControlOrMeta"] });
+  const ziel = await neuerTab;
+  await page.clock.runFor(350);
+  await expect(ziel).toHaveURL(
+    (url) => url.pathname === "/leistungen" && url.searchParams.get("projekt") === "Shop" && url.searchParams.get("stand") === "abgerechnet",
+  );
+  await expect(page).toHaveURL((url) => url.searchParams.get("projekt") === "Shop" && !url.searchParams.has("stand"));
+  await ziel.close();
+  await expect(filter.getByRole("status")).toHaveText("1 Zeiteintrag");
+  await expect(liste).toContainText("Konzept Datenmodell");
+  await filter.getByLabel("Tätigkeit").fill("Konzept");
+  await abgerechnet.click();
+  await page.clock.runFor(350);
+  await page.clock.resume();
+  await expect(page).toHaveURL(
+    (url) => url.searchParams.get("projekt") === "Shop" && url.searchParams.get("taetigkeit") === "Konzept" && url.searchParams.get("stand") === "abgerechnet",
+  );
+  await expect(abgerechnet).toHaveAttribute("aria-current", "page");
+  await expect(stand.locator("[aria-current]")).toHaveCount(1);
+  await expect(filter.getByRole("status")).toHaveText("0 von 1 Zeiteintrag");
   await expect(liste).toContainText("Keine Einträge für diesen Filter.");
-  await page.getByRole("group", { name: "Filter" }).getByLabel("Kunde").selectOption({ label: "Alle Kunden" });
+  await liste.getByRole("link", { name: "Filter zurücksetzen" }).click();
   await expect(liste).toContainText("Konzept Datenmodell");
 
   // Nicht abrechenbar: erfasst, aber ohne Betrag
@@ -1190,7 +1221,7 @@ test("Leistungen abrechnen: Filter und Kästchen, Vorschau, Rechnungsentwurf nur
   }
 
   const liste = page.getByRole("region", { name: "Leistungsliste" });
-  const filter = page.getByRole("group", { name: "Filter" });
+  const filter = page.getByRole("search", { name: "Zeiteinträge filtern" });
   const zeile = (text: string) => liste.locator(".table-row").filter({ hasText: text });
 
   // Projekt und Tätigkeit filtern ohne Rücksicht auf Groß- und Kleinschreibung und stehen in der Adresse
@@ -1209,8 +1240,23 @@ test("Leistungen abrechnen: Filter und Kästchen, Vorschau, Rechnungsentwurf nur
   await page.getByRole("button", { name: "Abrechnen", exact: true }).click();
   const abrechnen = page.getByRole("form", { name: "Leistungen abrechnen" });
   await expect(abrechnen.locator(".table-row").filter({ hasText: "Rheinpixel GmbH" })).toContainText(/3 Einträge.*4:30 Std\..*427,50/);
-  await expect(filter.getByLabel("Stand")).toHaveValue("offen");
-  await expect(filter.getByLabel("Stand")).toBeDisabled();
+  await expect(filter.getByRole("button", { name: "Offen" })).toHaveAttribute("aria-pressed", "true");
+  await expect(filter.getByRole("button", { name: "Abgerechnet" })).toBeDisabled();
+  // „Filter zurücksetzen“ im neuen Tab lässt die laufende Abrechnung im ursprünglichen Tab offen.
+  await filter.getByLabel("Tätigkeit").fill("Kein solcher Eintrag");
+  await expect(filter.getByRole("status")).toHaveText("0 von 4 Zeiteinträgen");
+  const ruecksetzen = liste.getByRole("link", { name: "Filter zurücksetzen" });
+  const neuerTab = page.context().waitForEvent("page");
+  await ruecksetzen.click({ modifiers: ["ControlOrMeta"] });
+  const ziel = await neuerTab;
+  await expect(ziel).toHaveURL(/\/leistungen$/);
+  await ziel.close();
+  await expect(abrechnen).toBeVisible();
+  await expect(filter.getByLabel("Tätigkeit")).toHaveValue("Kein solcher Eintrag");
+  await ruecksetzen.click();
+  await expect(abrechnen).toHaveCount(0);
+  await expect(filter.getByRole("status")).toHaveText("4 Zeiteinträge");
+  await page.getByRole("button", { name: "Abrechnen", exact: true }).click();
   // Einzelne Einträge wählt man mit dem Kunden im Filter
   await filter.getByLabel("Kunde").selectOption({ label: "Rheinpixel GmbH" });
   // Die offenen, abrechenbaren Einträge sind gewählt, der interne fehlt: 4,5 Std. zu 95,00 € = 427,50 €
@@ -1256,7 +1302,7 @@ test("Leistungen abrechnen: Filter und Kästchen, Vorschau, Rechnungsentwurf nur
   await expect(zeile("Konzept Datenmodell")).toContainText("Rechnungsentwurf: zum Ändern den Entwurf löschen");
   await expect(zeile("Entwicklung Warenkorb").getByRole("button", { name: /bearbeiten/ })).toBeEnabled();
   await expect(zeile("Interne Abstimmung").getByRole("button", { name: /bearbeiten/ })).toBeEnabled();
-  await filter.getByLabel("Stand").selectOption("abgerechnet");
+  await filter.getByRole("link", { name: "Abgerechnet" }).click();
   await expect(liste).toContainText("Konzept Datenmodell");
   await expect(liste).not.toContainText("Interne Abstimmung");
 

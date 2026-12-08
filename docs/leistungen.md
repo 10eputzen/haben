@@ -28,7 +28,7 @@ Eine Buchung entsteht aus einem Eintrag nicht: Er ist die Grundlage, aus der die
 
 Die Liste zeigt die neuesten Arbeitstage zuerst.
 
-- **Filter:** Kunde, Zeitraum, Projekt, Tätigkeit und **Stand** (offen, abgerechnet, nicht abrechenbar).
+- **Filter:** Kunde, Zeitraum, Projekt, Tätigkeit und **Stand** (offen, abgerechnet, nicht abrechenbar). Die Kundenauswahl zeigt Kunden mit Einträgen. Die Adresse behält die gewählten Filter.
 - **Summen:** Unter der Liste stehen Anzahl, Stunden und Summe der Einträge im Filter; ein Eintrag ohne Stundensatz zählt in der Summe nicht mit.
 - **Ändern und löschen** geht, solange ein Eintrag auf keiner Rechnung steht. Jede Änderung steht im Änderungsprotokoll.
 - **Vom Kontakt aus:** **Zeiteinträge** auf der Kontaktseite zeigt die Einträge des Kunden ([Kontakte](kontakte.md#rechnungen-und-belege-am-kontakt)).
