@@ -2,10 +2,11 @@
  * Die Liste PLZ → Ort für Deutschland (#2393) neu erzeugen, mit Netz: `bun scripts/plz-orte/erzeugen.ts`
  *
  * Quelle ist der Postal-Codes-Export von GeoNames (CC BY 4.0, https://download.geonames.org/export/zip/, Datei DE.zip),
- * dieselben Spalten wie in dessen README. Hat eine PLZ Zeilen mit Genauigkeit in Spalte 12, zählen nur sie. Hat sie keine,
- * zählen die übrigen Namen, ohne Firmen und Behörden (ORGANISATION). Dubletten fallen unter den Tisch, Orte je PLZ kommen
- * alphabetisch, die PLZ aufsteigend. Geschrieben wird apps/web/src/lib/plz-orte-de.json im Format von Biome; das Skript
- * formatiert die Datei selbst. Die eingecheckte Datei kommt mit dem Image, im Browser fragt nichts nach außen.
+ * dieselben Spalten wie in dessen README. Hat eine PLZ Zeilen mit Genauigkeit in Spalte 12, zählen nur sie. Sonst zählen
+ * ihre Namen, die auch anderswo als Ort mit Genauigkeit vorkommen: „Potsdam“ ja, eine Firma oder Behörde wie „BMW“ nicht.
+ * Doppelte Namen fallen unter den Tisch, „Rehfelde Rehfelde“ wird zu „Rehfelde“, Orte je PLZ stehen alphabetisch.
+ * Geschrieben wird apps/web/src/lib/plz-orte-de.json im Format von Biome; das Skript formatiert die Datei selbst. Die
+ * eingecheckte Datei kommt mit dem Image, im Browser fragt nichts nach außen.
  */
 
 import { spawnSync } from "node:child_process";
@@ -20,38 +21,44 @@ export const QUELLE = "https://download.geonames.org/export/zip/DE.zip";
 export const zielDatei = fileURLToPath(new URL("../../apps/web/src/lib/plz-orte-de.json", import.meta.url));
 
 /**
- * Namen, die nach Firma oder Behörde klingen. GeoNames führt sie auch ohne Genauigkeit; wo eine PLZ sonst keine Zeile mit
- * Genauigkeit hat, blieben sie sonst als Vorschlag stehen.
- */
-const ORGANISATION =
-  /\b(GmbH|AG|KG|OHG|GbR|SE|Amt|Finanzamt|Universität|Hochschule|Stadtverwaltung|Landratsamt|Gericht|Amtsgericht|Landgericht|Bank|Sparkasse|Versicherung|Krankenkasse|Krankenhaus|Klinik|Institut|Post|Polizei|Schule|Stiftung|Verwaltung)\b/;
-
-/**
  * Zeilen der DE.txt zu einem Objekt PLZ → Orte. Zeilen mit weniger als zwölf Spalten fallen weg. Hat eine PLZ Zeilen mit
- * Genauigkeit, zählen nur die; sonst die übrigen Namen ohne ORGANISATION.
+ * Genauigkeit, zählen nur die; sonst die Namen, die anderswo mit Genauigkeit stehen.
  */
 export function plzOrteAusZeilen(zeilen: readonly string[]): Record<string, string[]> {
-  const genau: Record<string, Set<string>> = {};
-  const ungenau: Record<string, Set<string>> = {};
+  const jePlz: Record<string, { genau: Set<string>; ungenau: Set<string> }> = {};
   for (const zeile of zeilen) {
     const spalten = zeile.split("\t");
     if (spalten.length < 12) continue;
-    const [plz, ort] = [spalten[1]!, spalten[2]!.trim()];
+    const [plz, ort] = [spalten[1]!, umlaute(spalten[2]!.trim())];
     if (!plz || !ort) continue;
-    const je = spalten[11] === "" ? ungenau : genau;
-    if (!je[plz]) je[plz] = new Set<string>();
-    je[plz]!.add(ort);
+    if (!jePlz[plz]) jePlz[plz] = { genau: new Set(), ungenau: new Set() };
+    (spalten[11] === "" ? jePlz[plz]!.ungenau : jePlz[plz]!.genau).add(ort);
   }
+  const bekannt = new Set(Object.values(jePlz).flatMap((eintrag) => [...eintrag.genau]));
   return Object.fromEntries(
-    Object.keys({ ...genau, ...ungenau })
+    Object.keys(jePlz)
       .sort()
       .map((plz) => {
-        const mitGenauigkeit = genau[plz];
-        const namen = mitGenauigkeit ? [...mitGenauigkeit] : [...(ungenau[plz] ?? [])].filter((ort) => !ORGANISATION.test(ort));
-        return [plz, namen.sort((a, b) => a.localeCompare(b, "de"))] as const;
+        const { genau, ungenau } = jePlz[plz]!;
+        const namen = genau.size > 0 ? [...genau] : [...ungenau].map(ohneDoppelung).filter((ort) => bekannt.has(ort));
+        const eindeutig = new Set(namen.map(ohneDoppelung));
+        return [plz, [...eindeutig].sort((a, b) => a.localeCompare(b, "de"))] as const;
       })
       .filter(([, namen]) => namen.length > 0),
   );
+}
+
+/** GeoNames führt einzelne Namen als UTF-8-Bytes in Latin-1 gelesen („KÃ¶ln“); zurück zur richtigen Schreibweise */
+function umlaute(ort: string): string {
+  if (!/[ÃÂ]/.test(ort)) return ort;
+  const repariert = Buffer.from(ort, "latin1").toString("utf8");
+  return repariert.includes("\uFFFD") ? ort : repariert;
+}
+
+/** „Rehfelde Rehfelde“ ist GeoNames-Schreibweise für den Ortsteil im gleichnamigen Ort; doppelt sagt nichts */
+function ohneDoppelung(ort: string): string {
+  const [erstes, zweites] = ort.split(" ");
+  return erstes && erstes === zweites ? erstes : ort;
 }
 
 async function main() {
