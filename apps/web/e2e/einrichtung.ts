@@ -260,7 +260,7 @@ export async function rechnungFestschreiben(page: Page, rechnung: Rechnung): Pro
     await page.getByLabel(`Menge Position ${i + 1}`).fill(quantity);
     await page.getByLabel(new RegExp(`Einzelpreis (?:netto |brutto )?Position ${i + 1}`)).fill(price);
   }
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Festschreiben" }).click();
@@ -293,6 +293,12 @@ export async function bestaetigen(page: Page, aktion: string): Promise<void> {
  * Original, Duplizieren, neu Auslesen und Löschen
  */
 export async function belegMenue(page: Page, punkt: string): Promise<void> {
+  await page.locator(".page-head, .action-bar").getByRole("button", { name: "Weitere Aktionen" }).filter({ visible: true }).click();
+  await page.getByRole("menuitem", { name: punkt, exact: true }).click();
+}
+
+/** Einen Punkt im Menü `⋯` des Rechnungs- und Angebotseditors wählen: im Kopf, am Handy in der Leiste unten (DESIGN.md, Seitenkopf) */
+export async function editorMenue(page: Page, punkt: string): Promise<void> {
   await page.locator(".page-head, .action-bar").getByRole("button", { name: "Weitere Aktionen" }).filter({ visible: true }).click();
   await page.getByRole("menuitem", { name: punkt, exact: true }).click();
 }

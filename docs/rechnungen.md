@@ -36,9 +36,9 @@ Um eine Rechnung anzulegen, schalte **Rechnungen schreiben** unter [Einstellunge
 8. Optional eine **Einleitung über den Positionen** (bis 2000 Zeichen), vorbelegt mit dem [Standard-Kopftext](rechnungen-texte.md#standard-je-belegart); **Textbaustein einfügen** übernimmt einen gespeicherten Text.
 9. [Positionen](#positionen) erfassen. **+ Position hinzufügen** übernimmt Einheit und Steuersatz der letzten Zeile.
 10. Optional einen **Hinweis auf der Rechnung** (Fußtext unter den Summen, bis 2000 Zeichen). Für private Grundstücksleistungen darunter den [Aufbewahrungshinweis](rechnungen-umsatzsteuer.md#aufbewahrungshinweis-bei-grundstücksleistungen) einschalten.
-11. **Entwurf speichern** oder direkt **Festschreiben**. Der Dialog nennt Nummer, Kunde und Betrag; erst **Festschreiben** dort führt es aus. Liegt das Rechnungsdatum vor dem der letzten Rechnung im Nummernkreis, weist er darauf hin.
+11. **Speichern** oder direkt **Festschreiben**. Der Dialog nennt Nummer, Kunde und Betrag; erst **Festschreiben** dort führt es aus. Liegt das Rechnungsdatum vor dem der letzten Rechnung im Nummernkreis, weist er darauf hin.
 
-Die Überschrift im Editor nennt die voraussichtliche Nummer; vergeben wird sie erst beim Festschreiben. Einen Entwurf, den du nicht mehr brauchst, entfernst du mit **Entwurf löschen**.
+Die Überschrift im Editor nennt die voraussichtliche Nummer; vergeben wird sie erst beim Festschreiben. Einen Entwurf, den du nicht mehr brauchst, entfernst du im Menü **⋯** mit **Entwurf löschen**, am Laptop rechts neben **Festschreiben**, am Handy in der Leiste unten.
 
 ### Vorschau
 
@@ -50,10 +50,10 @@ Die Überschrift im Editor nennt die voraussichtliche Nummer; vergeben wird sie 
 
 ### Entwurf als PDF
 
-**Entwurf als PDF** lädt den Entwurf als PDF herunter, etwa zur Prüfung durch die Steuerberatung, sobald ein Kunde gewählt ist. Es entsteht aus derselben Vorlage wie das endgültige PDF.
+**Entwurf als PDF** im Menü **⋯** lädt den Entwurf als PDF herunter, etwa zur Prüfung durch die Steuerberatung, sobald ein Kunde gewählt ist. Es entsteht aus derselben Vorlage wie das endgültige PDF.
 
 - Auf jeder Seite steht groß **ENTWURF** (englisch **DRAFT**), im Kopf statt der Nummer „ENTWURF“, statt des [GiroCodes](rechnungen-zahlung.md#girocode) ein Platzhalter.
-- Hast du seit dem Speichern etwas geändert, heißt der Knopf **Speichern und als PDF**.
+- Hast du seit dem Speichern etwas geändert, heißt der Eintrag im Menü **Speichern und als PDF**.
 - Der Download vergibt keine Nummer, bucht und versendet nichts und bettet kein XML ein.
 
 Das Entwurfs-PDF lädt nur der Inhaber; die [Steuerberatung](steuerberatung.md) sieht keine Entwürfe.

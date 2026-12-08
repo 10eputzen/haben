@@ -1379,6 +1379,8 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 .split-menu [role="menuitem"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .split-menu a[role="menuitem"] { box-sizing: border-box; text-decoration: none; }
 .split-menu [role="menuitem"] > svg { flex-shrink: 0; color: var(--muted); }
+.split-menu [role="menuitem"].danger { color: var(--danger-ink); }
+.split-menu [role="menuitem"].danger > svg { color: inherit; }
 .split-menu-text { display: flex; flex-direction: column; gap: 2px; }
 .split-menu [role="menuitem"]:disabled { color: var(--muted); cursor: default; }
 .split-menu [role="menuitem"]:disabled:hover { background: none; }

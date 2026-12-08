@@ -33,7 +33,7 @@ export async function sondergebietePruefen(page: Page) {
     await bezeichnungFeld(page, 1).fill("Beispielware");
     await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
     await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-    await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
     await page.waitForURL(/\/[0-9a-f-]{36}$/);
     const draftUrl = new URL(page.url()).pathname;
     await gehe(page, contactUrl);
@@ -94,7 +94,7 @@ export async function sondergebietsLeistungsortPruefen(page: Page) {
     await bezeichnungFeld(page, 1).fill("Beispielleistung auf Helgoland");
     await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
     await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-    await page.getByRole("button", { name: series ? "Vorlage anlegen" : "Entwurf speichern", exact: true }).click();
+    await page.getByRole("button", { name: series ? "Vorlage anlegen" : "Speichern", exact: true }).click();
     await page.waitForURL(/\/[0-9a-f-]{36}$/);
     await page.reload({ waitUntil: "networkidle" });
     await expect(country).toHaveValue("DE");

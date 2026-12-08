@@ -64,7 +64,7 @@ test.afterAll(async () => {
 
 const saveButton = (editor: Editor, existing = false) =>
   page.getByRole("button", {
-    name: editor.kind === "Serie" ? (existing ? "Speichern" : "Vorlage anlegen") : "Entwurf speichern",
+    name: editor.kind === "Serie" ? (existing ? "Speichern" : "Vorlage anlegen") : "Speichern",
     exact: true,
   });
 

@@ -150,7 +150,7 @@ test("Eigene Einheiten: in den Einstellungen anlegen, im Artikel und in der Rech
   await expect(page.getByLabel("Einheit Position 1").locator("option", { hasText: "m²" })).toHaveCount(0);
   await page.getByLabel("Menge Position 1").fill("2");
   await expect(page.getByLabel("Vorschau der Rechnung")).toContainText("2 UE");
-  await page.getByRole("button", { name: "Entwurf speichern" }).first().click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).first().click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Festschreiben" }).first().click();
@@ -948,7 +948,7 @@ test("Kundenauswahl: der Stift im Feld bearbeitet den gewählten Kunden im Dialo
   await calls.fertig();
   // Das Absenden im Dialog speichert den Entwurf darunter nicht mit (er stünde sonst unter seiner Adresse); die Eingaben bleiben
   await expect(page).toHaveURL(/\/rechnungen\/neu$/);
-  await expect(page.getByRole("button", { name: "Entwurf speichern", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeEnabled();
   await expect(customer).toHaveValue("Rheinpixel GmbH · Köln");
   await expect(bezeichnungFeld(page, 1)).toHaveValue("Pflege der Website");
   await pencil.click();

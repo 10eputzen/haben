@@ -14,6 +14,7 @@ import {
   CUSTOMERS,
   dkb,
   durchlaufSeite,
+  editorMenue,
   einrichten,
   gehe,
   INVOICES,
@@ -344,7 +345,7 @@ test("Entwurf als PDF: speichert vorher, lädt herunter und vergibt keine Nummer
   // Der Entwurf trägt seinen Status neben dem Titel wie die festgeschriebene Rechnung (DESIGN.md, Seitenkopf)
   await expect(page.locator(".main > .page-head .title-with-status .status-draft")).toHaveText("Entwurf");
   // Ohne Kunden gibt es noch kein Dokument: der Knopf sagt es am Feld Kunde (DESIGN.md, Gesperrte Knöpfe)
-  await page.getByRole("button", { name: "Speichern und als PDF" }).click();
+  await editorMenue(page, "Speichern und als PDF");
   await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).toBeFocused();
   await expect(page).toHaveURL(/\/rechnungen\/neu$/);
   await kundeWaehlen(page, "Rheinpixel GmbH · Köln");
@@ -353,7 +354,7 @@ test("Entwurf als PDF: speichert vorher, lädt herunter und vergibt keine Nummer
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("300");
 
   let download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Speichern und als PDF" }).click();
+  await editorMenue(page, "Speichern und als PDF");
   let file = await download;
   expect(file.suggestedFilename()).toMatch(/^Rechnung-Entwurf-\d{4}-\d{2}-\d{2}\.pdf$/);
   expect(
@@ -365,10 +366,12 @@ test("Entwurf als PDF: speichert vorher, lädt herunter und vergibt keine Nummer
   await page.waitForLoadState("networkidle");
 
   // Gespeichert: der Knopf lädt direkt; nach einer Änderung speichert er wieder zuerst
-  await expect(page.getByRole("button", { name: "Entwurf als PDF" })).toBeEnabled();
+  await page.getByRole("button", { name: "Weitere Aktionen", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Entwurf als PDF", exact: true })).toBeEnabled();
+  await page.keyboard.press("Escape");
   await page.getByLabel("Menge Position 1").fill("3");
   download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Speichern und als PDF" }).click();
+  await editorMenue(page, "Speichern und als PDF");
   file = await download;
   expect(file.suggestedFilename()).toMatch(/^Rechnung-Entwurf-/);
   await expect(page.getByText("Entwurf gespeichert, das PDF ist heruntergeladen.")).toBeVisible();
@@ -376,7 +379,7 @@ test("Entwurf als PDF: speichert vorher, lädt herunter und vergibt keine Nummer
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading!);
   await expect(page.getByRole("button", { name: "Festschreiben" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Entwurf löschen" }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await page.waitForURL(/\/rechnungen$/);
 });

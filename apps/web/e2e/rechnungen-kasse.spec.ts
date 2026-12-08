@@ -73,7 +73,7 @@ test("Kasse: Rechnung bar bezahlt, erst ein Teil, dann der Rest von der Rechnung
   await bezeichnungFeld(page, 1).fill("Flyer gedruckt, bar bezahlt");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Festschreiben" }).click();
@@ -219,7 +219,7 @@ test("Kasse: Barzahlung aufteilen, Rechnung voll und Trinkgeld als weitere Einna
   await bezeichnungFeld(page, 1).fill("Fotoshooting, bar bezahlt mit Trinkgeld");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Festschreiben" }).click();
@@ -330,7 +330,7 @@ test("Entwurf aus dem stehenden Kopf speichern: die Bestätigung erscheint im Fe
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await menge.fill("1");
   await preis.fill("100");
-  const speichern = page.locator(".main > .page-head").getByRole("button", { name: "Entwurf speichern" });
+  const speichern = page.locator(".main > .page-head").getByRole("button", { name: "Speichern", exact: true });
   await speichern.click();
   await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}/);
   await expect(speichern).toBeDisabled();
@@ -424,7 +424,7 @@ test("Rechnung per SEPA-Lastschrift: Mandat wählen, festschreiben, Vorabankünd
   await bezeichnungFeld(page, 1).fill("Wartung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("250");
-  await page.getByRole("button", { name: "Entwurf speichern" }).first().click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).first().click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   await expect(page.getByLabel("Zahlungsart")).toHaveValue("lastschrift");
@@ -585,7 +585,7 @@ test("Ansprechpartner: am Kontakt anlegen, in der Rechnung wählen und festschre
   await bezeichnungFeld(page, 1).fill("Wartung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("300");
-  await page.getByRole("button", { name: "Entwurf speichern" }).first().click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).first().click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   // Gespeichert: die Auswahl steht nach dem Neuladen noch da

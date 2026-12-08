@@ -85,7 +85,7 @@ async function createInvoiceDraft(page: Page) {
   await bezeichnungFeld(page, 1).fill("Ausgangsentwurf");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("10");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
 }
@@ -186,7 +186,7 @@ test("Rechnungsentwurf: bestehende Anbieter-Anmeldung erneuert ohne Interaktion 
   const beforeAudit = await auditSeq();
   const attempts = writes(page);
   const popupPromise = page.waitForEvent("popup");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   const popup = await popupPromise;
   await expectHeld(page);
   expect(page.url()).toBe(url);
@@ -390,7 +390,7 @@ test("Rechnungsentwurf: echte Schreibantwort als allgemeine 401 wird nicht wiede
     await route.fulfill({ status: 401, contentType: "application/json", body: '{"error":"unauthorized"}' });
   });
   const rejected = page.waitForResponse((response) => response.status() === 401 && response.request().method() === "POST");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await rejected;
   await abgearbeitet(page);
   expect(intercepted).toBe(1);

@@ -127,7 +127,7 @@ export function belegMenuItems(data: Detail, headState: BelegHeadState, zurAnlag
       ? [{ key: "duplizieren", label: "Beleg duplizieren", disabled: headState.duplizieren.busy, onSelect: headState.duplizieren.waehlen }]
       : []),
     ...(offen && auslesbar ? [{ key: "ki", label: "Mit KI neu auslesen", disabled: gesperrt, onSelect: () => headState.api.current?.reextract() }] : []),
-    ...(offen ? [{ key: "loeschen", label: "Löschen", trenner: true, disabled: gesperrt, onSelect: () => headState.api.current?.delete() }] : []),
+    ...(offen ? [{ key: "loeschen", label: "Löschen", danger: true, trenner: true, disabled: gesperrt, onSelect: () => headState.api.current?.delete() }] : []),
   ];
 }
 

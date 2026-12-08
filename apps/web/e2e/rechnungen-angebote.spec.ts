@@ -4,7 +4,17 @@ import { textPdf } from "../src/server/modules/belege/test-text-pdf.ts";
 import { currentDay, day, firstLink, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { kopfUnterkante, sichtbar, statusBleibtSichtbar } from "./kopfzeile.ts";
-import { axeVerstoesse, bestaetigen, durchlaufSeite, gehe, kundeWaehlen, ohneAxeVerstoesse, rechnungFestschreiben, ueberSchnellsuche } from "./einrichtung.ts";
+import {
+  axeVerstoesse,
+  bestaetigen,
+  durchlaufSeite,
+  editorMenue,
+  gehe,
+  kundeWaehlen,
+  ohneAxeVerstoesse,
+  rechnungFestschreiben,
+  ueberSchnellsuche,
+} from "./einrichtung.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { optionList, pickOption } from "./pick-option.ts";
 import { sondergebietePruefen, sondergebietsLeistungsortPruefen } from "./sondergebiete.ts";
@@ -57,7 +67,7 @@ test("Angebot festschreiben, annehmen und abrechnen", async () => {
   await page.getByLabel("Ort", { exact: true }).fill("München");
   await expect(page.getByLabel("Vorschau des Angebots")).toContainText("Lieferanschrift");
   await expect(page.getByLabel("Vorschau des Angebots")).toContainText("Dieses Angebot gilt bis zum");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Festschreiben" }).click();
@@ -73,7 +83,7 @@ test("Angebot festschreiben, annehmen und abrechnen", async () => {
   await expect(page.getByLabel("Rechnungsart")).toHaveValue("abschlag");
   await expect(page.getByRole("combobox", { name: /^Angebot\b/ }).locator("option:checked")).toHaveText(/^Angebot AN-\d{4}-001 vom/);
   await expect(bezeichnungFeld(page, 1)).toHaveValue(/^Abschlag gemäß Angebot AN-\d{4}-001 vom/);
-  await page.getByRole("button", { name: "Entwurf löschen" }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await page.waitForURL(/\/rechnungen$/);
   await page.goto(angebotUrl);
@@ -91,7 +101,7 @@ test("Angebot festschreiben, annehmen und abrechnen", async () => {
   await expect(page.getByLabel("Nur für diesen Beleg", { exact: true })).toBeChecked();
   await expect(page.getByLabel("Empfänger", { exact: true })).toHaveValue("Nordwerk Software GmbH, Lager Süd");
   // Den Entwurf wieder verwerfen; das Angebot lässt sich danach erneut abrechnen
-  await page.getByRole("button", { name: "Entwurf löschen" }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await page.waitForURL(/\/rechnungen$/);
   await go("/angebote");
@@ -256,7 +266,7 @@ test("Angebot mit Rabatt, Wahlpositionen und Zahlungsplan: Abschlag per Klick au
   await expect(plan.getByText("3.400,00 € netto · 4.046,00 € brutto")).toBeVisible();
   await expect(vorschau.locator('[data-teil="hinweise"]')).toContainText("2. Abschlag");
   await plan.getByLabel("Zahlungsplan auch in der Auftragsbestätigung").check();
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Festschreiben" }).click();
@@ -286,7 +296,7 @@ test("Angebot mit Rabatt, Wahlpositionen und Zahlungsplan: Abschlag per Klick au
   // Den Abschlag wieder verwerfen, damit Buchungen und Konten der übrigen Schritte unverändert bleiben
   await zahlungsplan.getByRole("link", { name: "Abschlagsrechnung (Entwurf)" }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.getByRole("button", { name: "Entwurf löschen" }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await page.waitForURL(/\/rechnungen$/);
 });
@@ -307,8 +317,8 @@ test("Rechnung mit Positions- und Gesamtrabatt in der Vorschau", async () => {
   await expect(vorschau).toContainText("1.017,45 €");
   await page.getByLabel("Gesamtrabatt (optional)").fill("2000");
   await expect(page.getByText("Der Gesamtrabatt ist höher als die Summe der Positionen")).toBeVisible();
-  // „Entwurf speichern“ speichert nicht, sondern setzt den Fokus auf den Rabatt (DESIGN.md, Gesperrte Knöpfe)
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  // „Speichern“ speichert nicht, sondern setzt den Fokus auf den Rabatt (DESIGN.md, Gesperrte Knöpfe)
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByLabel("Gesamtrabatt (optional)")).toBeFocused();
   await expect(page).toHaveURL(/\/rechnungen\/neu$/);
 });
@@ -569,15 +579,15 @@ test("Positionen verschieben: Menü am Griff und Ziehen, Alternative wandert mit
   const vorschau = page.getByLabel("Vorschau des Angebots");
   await expect(vorschau).toContainText("Alternative zu Pos. 1");
 
-  await page.getByRole("button", { name: "Entwurf speichern" }).first().click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).first().click();
   await page.waitForURL(/\/angebote\/[0-9a-f-]{36}$/);
   await page.reload();
   await page.waitForLoadState("networkidle");
   expect(await reihenfolge()).toEqual(["Website-Betreuung", "Website-Betreuung Plus", "Monatlicher Report"]);
   await ohneAxeVerstoesse(page, [new URL(page.url()).pathname]);
 
-  // Im gespeicherten Entwurf ist Verschieben eine Änderung: „Entwurf speichern“ wird frei, sonst ginge die Reihenfolge verloren
-  const speichern = page.getByRole("button", { name: "Entwurf speichern" }).first();
+  // Im gespeicherten Entwurf ist Verschieben eine Änderung: „Speichern“ wird frei, sonst ginge die Reihenfolge verloren
+  const speichern = page.getByRole("button", { name: "Speichern", exact: true }).first();
   await expect(speichern).toBeDisabled();
   await page.getByRole("button", { name: "Position 2 verschieben" }).click();
   await page.getByRole("menuitem", { name: "Nach oben" }).click();
@@ -691,14 +701,14 @@ test("Positionsgruppen: Gruppe am Griff der Überschrift verschieben, Zwischensu
   expect(await reihenfolge()).toEqual(["Anfahrt", "Konzept", "Server", "Reisekosten", "Design"]);
   expect(await nummern()).toEqual(["1", "2.1", "3.1", "3.2", "3.3"]);
 
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
   await page.reload();
   await page.waitForLoadState("networkidle");
   await expect(schalter).toBeChecked();
   expect(await nummern()).toEqual(["1", "2.1", "3.1", "3.2", "3.3"]);
   await ohneAxeVerstoesse(page, [new URL(page.url()).pathname]);
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
 });
 
@@ -830,7 +840,7 @@ test("Anhänge an der Rechnung: PDF hochladen, entfernen, festschreiben und beim
   await bezeichnungFeld(page, 1).fill("Beratung mit Stundennachweis");
   await page.getByLabel("Menge Position 1").fill("8");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("120,00");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
 
@@ -902,7 +912,7 @@ test("Anhänge in die E-Rechnung: im Entwurf einschalten, beim Festschreiben ste
   await expect(schalter).not.toBeChecked();
   await expect(schalter).toHaveAccessibleDescription(/höchstens 10 MB/);
   await schalter.check();
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("checkbox", { name: "Anhänge in die E-Rechnung" })).toBeChecked();
@@ -926,7 +936,7 @@ test("Anhänge am Angebot: PDF im Entwurf hochladen, festschreiben, beim Versand
   await bezeichnungFeld(page, 1).fill("Wartungsvertrag");
   await page.getByLabel("Menge Position 1").fill("12");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("150,00");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
 
@@ -991,7 +1001,7 @@ test("Standardanhänge: AGB in den Einstellungen, jedes neue Angebot hat sie, im
   await bezeichnungFeld(page, 1).fill("Konzeption Website");
   await page.getByLabel("Menge Position 1").fill("10");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("120,00");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   const anhaenge = page.getByRole("region", { name: "Anhänge" });
@@ -1022,7 +1032,7 @@ test("Abschlagsrechnung festschreiben und Schlussrechnung vorbereiten", async ()
   await bezeichnungFeld(page, 1).fill("1. Abschlag Relaunch Website");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("2000");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Festschreiben" }).click();
@@ -1309,7 +1319,7 @@ test("Verrechnung: Korrektur gegen die Rechnung ausgleichen, Rest sinkt, Aufhebe
   await page.waitForURL((url) => /\/rechnungen\/[0-9a-f-]{36}$/.test(url.pathname) && url.toString() !== rechnungUrl);
   const korrekturUrl = page.url();
   await page.getByLabel("Einzelpreis netto Position 1").fill("-20,00");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   // Das Neuladen setzt den Editor mit den gespeicherten Werten neu auf; erst danach die Rückfrage öffnen.
   await expect(page.getByText("Entwurf gespeichert.", { exact: true })).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -1386,7 +1396,7 @@ test("Bereits bezahlt speichert Zahlungsdienst und Datum und lässt die Rechnung
   await vorschau.click();
   await expect(vorschauDialog.getByLabel("Vorschau der Rechnung")).toContainText("über eBay bezahlt");
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await expect(zahlungsart).toHaveValue("bereits_bezahlt");
   await expect(page.getByLabel("Bezahlt über")).toHaveValue("eBay");
@@ -1397,13 +1407,13 @@ test("Bereits bezahlt speichert Zahlungsdienst und Datum und lässt die Rechnung
   await expect(page.getByRole("region", { name: "Angaben" }).getByText("Fällig", { exact: true })).toHaveCount(0);
 });
 
-test("Festschreiben direkt nach „Entwurf speichern“: erst nach dem Neuladen, der Dialog bleibt offen", async () => {
+test("Festschreiben direkt nach „Speichern“: erst nach dem Neuladen, der Dialog bleibt offen", async () => {
   await go("/rechnungen/neu");
   await kundeWaehlen(page);
   await bezeichnungFeld(page, 1).fill("Gleich festschreiben");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
   // Neu laden, damit sicher der gespeicherte Entwurf im Editor steht und nicht mehr das Formular von „/rechnungen/neu“
   await page.reload({ waitUntil: "networkidle" });
@@ -1421,7 +1431,7 @@ test("Festschreiben direkt nach „Entwurf speichern“: erst nach dem Neuladen,
     await route.fulfill({ response: antwort });
   });
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("120,00");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.locator(".main > .page-head").getByRole("button", { name: "Festschreiben" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: "Festschreiben", exact: true })).toBeVisible();
@@ -1430,7 +1440,7 @@ test("Festschreiben direkt nach „Entwurf speichern“: erst nach dem Neuladen,
 
   // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
 });
@@ -1449,7 +1459,7 @@ test("Position zu 0,00 €: bleibt nach dem Neuladen mit 0,00 stehen, mit Hinwei
   const hinweis = "Position zu 0,00 €: So steht sie auf dem Beleg. Fehlt der Preis, trag ihn ein.";
   await expect(preis).toHaveAccessibleDescription(hinweis);
   await expect(page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/)).not.toHaveAccessibleDescription(hinweis);
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
 
   // Neu geladen steht der gespeicherte Preis da; bisher war das Feld leer, die Position unvollständig
@@ -1465,13 +1475,13 @@ test("Position zu 0,00 €: bleibt nach dem Neuladen mit 0,00 stehen, mit Hinwei
 
   // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
 });
 
 /**
- * Nach „Entwurf speichern“ baut die Seite den Editor mit dem gespeicherten Stand neu auf: beim ersten Speichern auf der
+ * Nach „Speichern“ baut die Seite den Editor mit dem gespeicherten Stand neu auf: beim ersten Speichern auf der
  * Adresse des neuen Entwurfs, danach mit dem neuen `updatedAt` im `key`. Was man bis dahin tippt, ginge verloren (#1148):
  * Beim ersten Speichern steht bis dahin die Ladeansicht statt des Editors (Seitenwechsel, `routes/_app.tsx`), beim weiteren
  * sind die Felder gesperrt. Die Eingabe landet erst im neu aufgebauten Editor. Das Neuladen ist verzögert, damit die Lücke
@@ -1492,14 +1502,12 @@ async function eingabeNachDemSpeichern(bereich: "rechnungen" | "angebote") {
     await new Promise((fertig) => setTimeout(fertig, 1500));
     await route.fulfill({ response: await route.fetch() });
   });
-  const speichern = page.getByRole("button", { name: "Entwurf speichern", exact: true });
+  const speichern = page.getByRole("button", { name: "Speichern", exact: true });
 
   // Erstes Speichern: Wechsel von „neu“ auf den Entwurf, dazwischen die Ladeansicht ohne Editor
   await speichern.click();
   await expect(page.locator("#inhalt").getByRole("status")).toContainText("Seite wird geladen");
   await beschreibung.fill("Gleich danach getippt");
-  // „Entwurf löschen“ gibt es erst im Editor des gespeicherten Entwurfs
-  await expect(page.getByRole("button", { name: "Entwurf löschen", exact: true })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/${bereich}/[0-9a-f-]{36}$`));
   await expect(beschreibung).toHaveValue("Gleich danach getippt");
 
@@ -1512,7 +1520,7 @@ async function eingabeNachDemSpeichern(bereich: "rechnungen" | "angebote") {
   await page.unroute(abfrage);
 
   // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(new RegExp(`/${bereich}(?:\\?.*)?$`));
 }
@@ -1533,16 +1541,15 @@ async function kurzNacheinanderImEntwurf(bereich: "rechnungen" | "angebote") {
   await beschreibung.fill("Erster Stand");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-  const speichern = page.getByRole("button", { name: "Entwurf speichern", exact: true });
+  const speichern = page.getByRole("button", { name: "Speichern", exact: true });
   await speichern.click();
-  // „Entwurf löschen“ gibt es erst im Editor des gespeicherten Entwurfs
-  const loeschen = page.getByRole("button", { name: "Entwurf löschen", exact: true });
-  await expect(loeschen).toBeVisible();
+  // Ein gespeicherter Entwurf steht unter seiner Id als Adresse
+  await expect(page).toHaveURL(new RegExp(`/${bereich}/[0-9a-f-]{36}$`));
 
   await kurzNacheinanderSpeichern({ feld: beschreibung, speichern, texte: ["Stand eins", "Stand zwei", "Stand drei"] });
 
   // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
-  await loeschen.click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(new RegExp(`/${bereich}(?:\\?.*)?$`));
 }
@@ -1565,8 +1572,7 @@ async function meldungBeimWechsel(bereich: "rechnungen" | "angebote") {
   const name = (kunde: string) => kunde.split(" · ")[0]!;
   // Der Entwurf, nicht der Kontakt mit demselben Namen
   const treffer = (kunde: string) => new RegExp(`${art}\\s*${name(kunde)}`);
-  const speichern = page.getByRole("button", { name: "Entwurf speichern", exact: true });
-  const loeschen = page.getByRole("button", { name: "Entwurf löschen", exact: true });
+  const speichern = page.getByRole("button", { name: "Speichern", exact: true });
   const gespeichert = page.getByRole("status").filter({ hasText: "Entwurf gespeichert." });
   const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
@@ -1582,8 +1588,8 @@ async function meldungBeimWechsel(bereich: "rechnungen" | "angebote") {
       await page.getByLabel("Menge Position 1").fill("1");
       await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
       await speichern.click();
-      // „Entwurf löschen“ gibt es erst im Editor des gespeicherten Entwurfs
-      await expect(loeschen).toBeVisible();
+      // Ein gespeicherter Entwurf steht unter seiner Id als Adresse
+      await expect(page).toHaveURL(new RegExp(`/${bereich}/[0-9a-f-]{36}$`));
     }
     // Derselbe Entwurf geändert und gespeichert: Die Meldung bleibt, auch über den Neuaufbau des Editors
     await bezeichnungFeld(page, 1).fill("Beratung, zweiter Stand");
@@ -1595,11 +1601,11 @@ async function meldungBeimWechsel(bereich: "rechnungen" | "angebote") {
     await expect(gespeichert).toHaveCount(0);
 
     // Nicht festschreiben: die Nummern der übrigen Tests bleiben, wie sie sind
-    await loeschen.click();
+    await editorMenue(page, "Entwurf löschen");
     await bestaetigen(page, "Entwurf löschen");
     await expect(page).toHaveURL(new RegExp(`/${bereich}(?:\\?.*)?$`));
     await ueberSchnellsuche(page, name(kunden[1]), treffer(kunden[1]));
-    await loeschen.click();
+    await editorMenue(page, "Entwurf löschen");
     await bestaetigen(page, "Entwurf löschen");
     await expect(page).toHaveURL(new RegExp(`/${bereich}(?:\\?.*)?$`));
   } finally {
@@ -1647,15 +1653,15 @@ test("Kopieren mit Fehler im Entwurf: der Fokus steht auf dem Feld mit Fehler, n
   await bezeichnungFeld(page, 1).fill("Beratung");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Entwurf löschen", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}$/);
   const rabatt = page.getByLabel("Gesamtrabatt (optional)");
   await rabatt.fill("2000");
   // Kopieren prüft vorher die Angaben; während die Aktion läuft, sind die Felder gesperrt und nehmen keinen Fokus an
-  await page.getByRole("button", { name: "Kopieren", exact: true }).click();
+  await editorMenue(page, "Kopieren");
   await expect(page.getByText("Der Gesamtrabatt ist höher als die Summe der Positionen")).toBeVisible();
   await expect(rabatt).toBeFocused();
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
 });
@@ -1806,7 +1812,7 @@ test("Kopieren: festgeschriebene Rechnung und daraus wieder der Entwurf als neue
   // gespeichert, die Kopie und der Entwurf selbst zeigen also die geänderte Position
   const draftUrl = page.url();
   await bezeichnungFeld(page, 1).fill("Betreuung Server, Dezember");
-  await page.getByRole("button", { name: "Kopieren", exact: true }).click();
+  await editorMenue(page, "Kopieren");
   await page.waitForURL((url) => /\/rechnungen\/[0-9a-f-]{36}$/.test(url.pathname) && url.toString() !== draftUrl);
   await expect(bezeichnungFeld(page, 1)).toHaveValue("Betreuung Server, Dezember");
   await expect(page.getByRole("button", { name: "Festschreiben", exact: true }).first()).toBeVisible();
@@ -1826,14 +1832,16 @@ test("Angebotsentwurf kopieren: die Kopie hat Positionen und Ungespeichertes, de
   await page.getByLabel("Menge Position 1").fill("40");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("12,50");
   // Ein noch nie gespeichertes Angebot hat nichts zum Kopieren
-  await expect(page.getByRole("button", { name: "Kopieren", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Weitere Aktionen", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Kopieren", exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
   await page.waitForLoadState("networkidle");
 
   const vorlage = page.url();
   await bezeichnungFeld(page, 1).fill("Wartungspaket für 50 Geräte");
-  await page.getByRole("button", { name: "Kopieren", exact: true }).click();
+  await editorMenue(page, "Kopieren");
   await page.waitForURL((url) => /\/angebote\/[0-9a-f-]{36}$/.test(url.pathname) && url.href !== vorlage);
   await expect(bezeichnungFeld(page, 1)).toHaveValue("Wartungspaket für 50 Geräte");
   await expect(page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/)).toHaveValue("12,50");
@@ -1893,7 +1901,7 @@ test("Stornierte Rechnung als Ersatz erneut ausstellen, Leistungszeitraum und Be
   await bezeichnungFeld(page, 1).fill("Beratung zur Website");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await page.getByRole("button", { name: "Festschreiben", exact: true }).click();
   await bestaetigen(page, "Festschreiben");
@@ -1926,7 +1934,7 @@ test("Stornierte Rechnung als Ersatz erneut ausstellen, Leistungszeitraum und Be
   await expect(page.getByLabel("Leistung von")).toHaveValue(day(-24));
   await expect(page.getByLabel("Leistung bis")).toHaveValue(day(-23));
   await bezeichnungFeld(page, 1).fill("Beratung zur Website, ergänzte Beschreibung");
-  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Entwurf gespeichert.", { exact: true })).toBeVisible();
   await expect(originalLink).toHaveAttribute("href", original);
   await page.getByRole("button", { name: "Festschreiben", exact: true }).click();
