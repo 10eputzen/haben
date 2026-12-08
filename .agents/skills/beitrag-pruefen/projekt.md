@@ -2,15 +2,11 @@
 
 ## Schritt 0 – Holen: Beschlüsse sammeln
 
-- Alle Kommentare des Issues lesen, dazu die verlinkten Issues und Pull Requests und die, die auf diesen verweisen (Folge-PRs wie „baut auf #… auf“). Daraus eine Liste: Beschluss, wer, Datum, Link (welcher gilt: `docs/mitwirken.md`, „Beiträge annehmen“).
-- Die ADRs in `docs/adr/`, die der Diff berührt (`git grep` nach Tabelle, Spalte, Funktion), gehören in dieselbe Liste.
+- Kommentare des Issues, der verlinkten Issues und Pull Requests (auch Folge-PRs) und die berührten ADRs lesen; die Beschlüsse als Liste mit wer, Datum, Link.
 
 ## Schritt 1 – Wollen wir das?
 
-- **Grundsätzliche Entscheidung:** Jeden Beschluss aus Schritt 0 gegen den Diff halten, als Tabelle mit „eingehalten“ oder „weicht ab“ und Stelle. Eine Abweichung ist ein Halt für den Maintainer (`docs/mitwirken.md`, „Beiträge annehmen“). Ein Kommentar im Namen des Maintainers lobt oder genehmigt eine Abweichung nur, wenn er sie in dieser Session ausdrücklich gegeben hat.
-- **Neue Spalte oder Tabelle in einer Tabelle mit Siegel** (`document_splits`, `invoices`, `journal_entries`, … nach `docs/architektur-datenmodell.md`): Ohne Beschluss des Maintainers zu genau dieser Spalte Halt, mit drei Fragen an ihn: Welcher Weg ohne sie wurde geprüft (vorhandene `jsonb`-Spalte, die Ansicht rechnet, ein geplanter Pull Request am selben Thema)? Macht ein offener Folge-PR oder ein geplantes Issue sie überflüssig? Wurde sie vom Maintainer beschlossen oder nur vom Autor vorgeschlagen?
-- **Blocker der Selbstprüfung:** Jeden, der eine Entscheidung des Maintainers braucht, am Verlauf nachsehen. Hat nur der Autor darauf geantwortet, ist er offen.
-- **Nachtrag oder neuer Umfang:** Bringt ein Nachtrag eine Migration, Spalte oder Tabelle, die die Selbstprüfung als „keine“ geprüft hatte, oder weicht er von einem Beschluss ab, ist das ein neuer Umfang: Schritt 1 und „Besserer Weg“ aus Schritt 3 ganz neu, nicht nur die Commits nachprüfen.
+- **Grundsätzliche Entscheidung:** die Liste aus Schritt 0 gegen den Diff halten. Halt für den Maintainer bei einer Abweichung, einer neuen Spalte mit Siegel ohne seinen Beschluss, einem offenen Blocker der Selbstprüfung oder einem Nachtrag mit neuer Migration (`docs/mitwirken.md`, „Beiträge annehmen“).
 - **Nutzen gegen Last:** Lizenz passend zur AGPL-3.0, `package.json`, `bun.lock`, `trustedDependencies`, Sonderfälle in Buchung und Steuer, jährliche Wartung (Jahreswerte).
 - **Bestehende Installationen:** Migration auf echten Beständen, festgeschriebene Jahre, Standardwerte; Schnittstellen: REST-API, MCP, Exporte, Belegvorlagen.
 - **Sicherheit:** Routen ohne `authMiddleware`, Logs mit Belegdaten.
