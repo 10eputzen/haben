@@ -11,7 +11,7 @@ import {
   fintsUmsaetze,
   type FintsZugang,
 } from "./sitzung.ts";
-import { type FintsTestbank, startFintsTestbank } from "./testbank.ts";
+import { camtBericht, type FintsTestbank, startFintsTestbank } from "./testbank.ts";
 
 const PRODUKT = { id: "TESTPRODUKT0123456789ABCD", version: "0.9" };
 const IBAN = "DE02120300000000202051";
@@ -51,6 +51,8 @@ describe("FinTS-Sitzung gegen die nachgebaute Bank", () => {
       umsatzTanVerschwiegen: false,
       nichtErreichbar: false,
       mt940Unlesbar: false,
+      camt: false,
+      camtXml: {},
     });
   });
 
@@ -201,6 +203,59 @@ describe("FinTS-Sitzung gegen die nachgebaute Bank", () => {
     bank.zustand.mt940Unlesbar = false;
     const wieder = await fintsUmsaetze(client, konto, "2026-10-01", "2026-10-31");
     expect(wieder.art === "ok" && wieder.wert[0]?.transactions).toHaveLength(2);
+  });
+
+  describe("CAMT (HKCAZ)", () => {
+    const UMSATZ = { tag: "2026-10-05", betrag: "100,00", name: "Muster GmbH", zweck: "Rechnung RE-2026-0042", ref: "R1" };
+
+    /** Neuer Client, der CAMT abruft, mit den Nachrichten der Bank für das Konto */
+    async function camtKonto(nachrichten: string[]) {
+      bank.zustand.camt = true;
+      bank.zustand.camtXml[IBAN] = nachrichten;
+      const client = fintsClient(PRODUKT, zugang);
+      await fintsSynchronisieren(client);
+      client.selectTanMethod(921);
+      expect((await fintsSynchronisieren(client)).art).toBe("ok");
+      return { client, konto: fintsKonten(client).abrufbar[0]! };
+    }
+    const nichtLesbar = /^Die Bank hat die Umsätze von Konto …2051 als CAMT geschickt, Haben kann sie nicht lesen \(lib-fints: /;
+
+    it("liest einen Bericht mit Saldo und Umsatz", async () => {
+      const { client, konto } = await camtKonto([camtBericht(IBAN, { saldo: true, buchungen: [UMSATZ] })]);
+      const antwort = await fintsUmsaetze(client, konto, "2026-10-01", "2026-10-31");
+      expect(antwort.art === "ok" && antwort.wert).toMatchObject([{ format: "CAMT", transactions: [{ amount: 100, customerReference: "R1" }] }]);
+      expect(bank.zustand.anfragen.at(-2)?.segmente).toContain("HKCAZ");
+    });
+
+    it("meldet einen Bericht ohne Saldo und ohne Umsätze als Abruf ohne Umsätze (Speicherstadt/haben#2629)", async () => {
+      const { client, konto } = await camtKonto([camtBericht(IBAN)]);
+      expect(await fintsUmsaetze(client, konto, "2026-10-01", "2026-10-31")).toEqual({ art: "ok", wert: [] });
+      expect(bank.zustand.anfragen.flatMap((a) => a.segmente)).toContain("HKCAZ");
+    });
+
+    it("meldet mehrere leere Berichte ohne Saldo ebenso, auch nach einer Freigabe", async () => {
+      const { client, konto } = await camtKonto([camtBericht(IBAN, { tag: "2026-10-30" }), camtBericht(IBAN, { tag: "2026-10-31" })]);
+      bank.zustand.scaBeiUmsaetzen = true;
+      const anfrage = await fintsUmsaetze(client, konto, "2026-10-01", "2026-10-31");
+      if (anfrage.art !== "tan") throw new Error("TAN erwartet");
+      bank.zustand.freigegeben = true;
+      expect(await fintsUmsaetze(client, konto, "2026-10-01", "2026-10-31", { referenz: anfrage.anfrage.referenz })).toEqual({ art: "ok", wert: [] });
+    });
+
+    it("wirft weiter, wenn ein Bericht ohne Saldo Umsätze hat", async () => {
+      const { client, konto } = await camtKonto([camtBericht(IBAN, { buchungen: [UMSATZ] })]);
+      await expect(fintsUmsaetze(client, konto, "2026-10-01", "2026-10-31")).rejects.toThrow(nichtLesbar);
+    });
+
+    it("wirft weiter, wenn nur einer von zwei Berichten leer ist", async () => {
+      const { client, konto } = await camtKonto([camtBericht(IBAN, { tag: "2026-10-30" }), camtBericht(IBAN, { tag: "2026-10-31", buchungen: [UMSATZ] })]);
+      await expect(fintsUmsaetze(client, konto, "2026-10-01", "2026-10-31")).rejects.toThrow(nichtLesbar);
+    });
+
+    it("wirft weiter bei einer XML, die keine ist", async () => {
+      const { client, konto } = await camtKonto(["<Document><BkToCstmrAcctRpt><Rpt>"]);
+      await expect(fintsUmsaetze(client, konto, "2026-10-01", "2026-10-31")).rejects.toThrow(nichtLesbar);
+    });
   });
 
   it("arbeitet mit gespeicherten Bankdaten ohne neue Synchronisierung weiter", async () => {

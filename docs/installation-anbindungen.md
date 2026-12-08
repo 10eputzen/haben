@@ -269,7 +269,7 @@ Unter **Geld › Verbindungen** stehen an jedem Konto:
 - unter **⋯** **Zugang ändern**: neue PIN, andere Konten; ein abgewähltes behält seine Umsätze;
 - unter **⋯** **Trennen**: löscht PIN und Bankdaten, die Umsätze bleiben.
 
-Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940.
+Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940. Meldet die Bank ein Konto ohne Saldo und ohne Umsätze im Zeitraum, etwa ein Unterkonto mit 0 €, gilt das als Abruf ohne neue Umsätze.
 
 ??? info "Jahr bei MT940"
 

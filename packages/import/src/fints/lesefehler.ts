@@ -1,10 +1,17 @@
-import type { ClientResponse, FinTSClient } from "lib-fints";
+import type { ClientResponse, FinTSClient, Message, Segment } from "lib-fints";
+import { camtOhneSaldoUndUmsaetze } from "./camt-leer.ts";
 
 /*
  * lib-fints wählt CAMT oder MT940 selbst (getAccountStatements, preferCamt) und sagt nicht, in welchem Format die Bank
  * geantwortet hat. map.ts braucht es für das Jahr des Buchungstags aus MT940, und die Meldung eines Lesefehlers nennt es.
  * Ab 1.5.4 wirft lib-fints, wenn es MT940 oder CAMT nicht lesen kann, und beendet vorher den Dialog bei der Bank
  * (dist/dialog.js, sendAndHandle); 1.5.3 schrieb den Fehler nur mit console.warn ins Log und meldete keine Umsätze.
+ *
+ * Eine Ausnahme: ein Konto ohne Umsätze und ohne Saldo (Speicherstadt/haben#2629). Die Bank schickt dafür CAMT ohne Bal
+ * und ohne Ntry; lib-fints verlangt einen Saldo (camtParser.ts, parseReport: "No balance information found in CAMT report",
+ * Tag v1.5.4, github.com/robocode13/lib-fints) und wirft beim Lesen. Sind alle CAMT-Nachrichten der Antwort leer
+ * (camt-leer.ts), fängt Haben den Fehler hier ab und setzt statements auf [], sodass der Abruf ohne Fehler mit 0 Umsätzen
+ * endet; ist nur eine von mehreren leer oder hat eine davon Buchungen, bleibt der Fehler bestehen.
  */
 
 /** MT940 (HKKAZ) oder CAMT (HKCAZ) */
@@ -19,15 +26,20 @@ const lesefehlerFormate = new WeakMap<object, UmsatzFormat>();
 /** Ein Auftrag in lib-fints (CustomerOrderInteraction), soweit Haben ihn hier braucht */
 interface Auftrag {
   segId: string;
-  handleResponse(message: unknown, response: ClientResponse): void;
+  handleResponse(message: Message, response: ClientResponse): void;
 }
 
 const istObjekt = (wert: unknown): wert is object => typeof wert === "object" && wert !== null;
 
+/** Die CAMT-Nachrichten (XML) in den HICAZ-Segmenten der Antwort, wie lib-fints sie liest: eine je Buchungstag */
+const camtNachrichten = (message: Message): string[] =>
+  message.findAllSegments<Segment & { bookedTransactions?: string[] }>("HICAZ").flatMap((segment) => segment.bookedTransactions ?? []);
+
 /**
  * Hängt sich an jeden Auftrag des Clients, bevor sein Dialog läuft: startCustomerOrderInteraction ist in lib-fints
  * privat, bekommt den Auftrag aber als einzige Stelle vorher, und derselbe Auftrag liest auch die Antwort nach einer TAN.
- * Einen Fehler beim Lesen wirft lib-fints unverändert bis zu getAccountStatements weiter.
+ * Einen Fehler beim Lesen wirft lib-fints unverändert bis zu getAccountStatements weiter, außer bei leeren CAMT-Berichten
+ * ohne Saldo und ohne Umsätze.
  */
 export function formatMerken(client: FinTSClient): void {
   const intern = client as unknown as { startCustomerOrderInteraction(auftrag: Auftrag): Promise<ClientResponse> };
@@ -41,6 +53,10 @@ export function formatMerken(client: FinTSClient): void {
       try {
         lesen(message, response);
       } catch (error) {
+        if (format === "CAMT" && camtOhneSaldoUndUmsaetze(camtNachrichten(message))) {
+          (response as ClientResponse & { statements?: unknown[] }).statements = [];
+          return;
+        }
         if (istObjekt(error)) lesefehlerFormate.set(error, format);
         throw error;
       }
