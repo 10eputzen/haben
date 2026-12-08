@@ -68,7 +68,7 @@ Hier steht, wofür jedes Paket und jedes Modul zuständig ist und wo seine Grenz
 
 Dazu aus [bausteine](entwicklung.md#pakete-aus-bausteine): `@speicherstadt/auth-security`, `@speicherstadt/auth-baseline` (Mindestwerte der Anmeldung), `@speicherstadt/mail` (TLS-Pflicht für SMTP und IMAP) und `@speicherstadt/mcp` (MCP-Endpunkt mit `Origin`-Prüfung).
 
-**Länderpaket:** Ein Fork für ein anderes Land (wie [Haben AT](https://github.com/Speicherstadt/haben-at)) ersetzt deutsche Regeln, ohne Dateien von Haben zu ändern. Er legt ein Paket mit `packages/<paket>/src/land.ts` an, das `land` exportiert (Typ `Land` in `packages/core/src/laenderpaket.ts`); `apps/web/src/lib/land.ts` findet es beim Bauen mit `import.meta.glob`. Was das Paket nicht liefert, bleibt deutsch, ohne Paket also alles; mehr als ein Paket ist ein Fehler. Bisher geht das für das Kilometergeld der Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)); jede weitere Nahtstelle kommt als Feld in `Land` dazu.
+**Länderpaket:** Ein Fork für ein anderes Land (wie [Haben AT](https://github.com/Speicherstadt/haben-at)) ersetzt deutsche Regeln an genau einer Stelle: `apps/web/src/lib/land.ts` exportiert `land: Land` (Typ `Land` und Standard `LAND_DE` in `packages/core/src/laenderpaket.ts`). In Haben entspricht `land` dem Standard `LAND_DE`; der Fork überschreibt dort die gewünschten Felder über `{ ...LAND_DE, ... }` aus seinem Länderpaket. Bisher geht das für das Kilometergeld der Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)); jede weitere Nahtstelle kommt als Feld in `Land` dazu.
 
 ### apps/elster-helfer
 

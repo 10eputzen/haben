@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { einfacheStrecke, fahrtKilometergeld, fahrtStrecke, fahrzeugLabel, type KilometergeldAnbieter, kilometergeldDE } from "./kilometergeld.ts";
-import { LAND_DE, waehleLand } from "./laenderpaket.ts";
+import { LAND_DE } from "./laenderpaket.ts";
 
 const fahrt = (km: number, fahrzeug = "pkw", hinUndZurueck = false, datum = "2026-03-02") =>
   fahrtKilometergeld(kilometergeldDE, { datum, km, fahrzeug, hinUndZurueck });
@@ -53,13 +53,7 @@ describe("Kilometergeld (#2359)", () => {
     expect(fahrzeugLabel(testanbieter, "fahrrad")).toBe("Fahrrad");
   });
 
-  it("Länderpaket: ohne Paket Deutschland, sonst das Paket, mehr als eines ist ein Fehler", () => {
-    expect(waehleLand({})).toEqual(LAND_DE);
-    // Eine gefundene land.ts ohne Export `land` rechnet nicht still deutsch
-    expect(() => waehleLand({ "../../packages/kaputt/src/land.ts": {} })).toThrow(/ohne Export land/);
-    expect(waehleLand({ "../../packages/test/src/land.ts": { land: { kilometergeld: testanbieter } } }).kilometergeld).toBe(testanbieter);
-    expect(() => waehleLand({ a: { land: { kilometergeld: testanbieter } }, b: { land: { kilometergeld: testanbieter } } })).toThrow(
-      /Mehr als ein Länderpaket/,
-    );
+  it("Länderpaket: Standard LAND_DE nutzt das deutsche Kilometergeld", () => {
+    expect(LAND_DE.kilometergeld).toBe(kilometergeldDE);
   });
 });
