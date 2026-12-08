@@ -20,7 +20,10 @@ Ein Update lässt sich nicht einfach zurücknehmen: Migrationen ändern die Date
 | Repository auf einem zweiten System | `RESTIC_REPOSITORY` in `.env` | `RESTIC_REPOSITORY` in `~/.config/haben/backup.env` |
 | Test-Restore | alle `RESTORE_CHECK_DAYS` Tage (`.env`, Standard 7) | alle `RESTORE_CHECK_DAYS` Tage (`backup.env`, Standard 7) |
 
-Jeder Lauf sichert einen geprüften Dump der Datenbank und die Belegdateien verschlüsselt mit restic. Es bleiben 14 tägliche, 24 monatliche und 11 jährliche Stände; die Jahresstände decken die längste Aufbewahrungsfrist ab, 10 Jahre für Bücher und Aufzeichnungen (§ 147 Abs. 3 AO). Nicht dabei sind die Volumes `caddy`, `eric` und `eric-log` und die Schlüssel.
+Jeder Lauf sichert einen geprüften Dump der Datenbank und die Belegdateien verschlüsselt mit restic.
+
+- **Aufbewahrung:** Es bleiben 14 tägliche, 24 monatliche und 11 jährliche Stände; die Jahresstände decken die längste Aufbewahrungsfrist ab, 10 Jahre für Bücher und Aufzeichnungen (§ 147 Abs. 3 AO).
+- **Nicht dabei** sind die Volumes `caddy`, `eric` und `eric-log` und die Schlüssel.
 
 Ergebnis und Ziel stehen unter **Einstellungen › Prüfung und Betrieb** und in der [Verfahrensdokumentation](verfahrensdokumentation.md). Schlug der letzte Lauf fehl oder lief seit zwei Tagen keiner durch, warnt die Übersicht, und `docker compose ps` zeigt den Dienst `backup` als `unhealthy`.
 
@@ -70,13 +73,13 @@ restic kennt nur wenige Ziele selbst. Für alles andere ruft es `rclone` auf, un
 
     Das Passwort speichert rclone dabei verschleiert.
 
-2. **Datei zum Server und in den Container**, mit Rechten 600:
+2. **Datei zum Server**, mit Rechten 600:
 
     ```sh
     install -m 600 rclone.conf /root/haben/rclone.conf
     ```
 
-    Compose: die Datei in `compose.override.yml` bei `backup` und `restore` einhängen, damit sie beim nächsten Herunterladen von `compose.yml` erhalten bleibt:
+3. **Datei in den Container einhängen.** Compose: die Datei in `compose.override.yml` bei `backup` und `restore` einhängen, damit sie beim nächsten Herunterladen von `compose.yml` erhalten bleibt:
 
     ```yaml
     services:
@@ -116,9 +119,9 @@ restic kennt nur wenige Ziele selbst. Für alles andere ruft es `rclone` auf, un
 
     Liegt die Datei nicht unter `/var/lib/haben-backup/rclone.conf`, setzt du `RCLONE_CONFIG` auf ihren Pfad.
 
-3. **Ziel eintragen:** `RESTIC_REPOSITORY=rclone:<abschnitt>:<pfad>`. Der Abschnitt ist der Name in eckigen Klammern der Konfiguration, der Pfad der Ordner im Ziel, den Haben anlegt, etwa `rclone:onedrive:haben`. Ohne Konfigurationsdatei geht auch eine Verbindungszeichenkette wie `rclone::webdav,url='https://dav.example/haben':haben` (rclone-Doku, „Connection strings“); dann stehen die Zugangsdaten aber im Klartext in der `.env`.
+4. **Ziel eintragen:** `RESTIC_REPOSITORY=rclone:<abschnitt>:<pfad>`. Der Abschnitt ist der Name in eckigen Klammern der Konfiguration, der Pfad der Ordner im Ziel, den Haben anlegt, etwa `rclone:onedrive:haben`. Ohne Konfigurationsdatei geht auch eine Verbindungszeichenkette wie `rclone::webdav,url='https://dav.example/haben':haben` (rclone-Doku, „Connection strings“); dann stehen die Zugangsdaten aber im Klartext in der `.env`.
 
-4. **Starten** mit `docker compose up -d` bzw. `systemctl --user daemon-reload && systemctl --user start haben-backup.timer`, für einen Lauf sofort `systemctl --user start haben-backup`. Fehlt die Konfiguration oder der Abschnitt darin, meldet der Container das beim Start.
+5. **Starten** mit `docker compose up -d` bzw. `systemctl --user daemon-reload && systemctl --user start haben-backup.timer`, für einen Lauf sofort `systemctl --user start haben-backup`. Fehlt die Konfiguration oder der Abschnitt darin, meldet der Container das beim Start.
 
 > [!IMPORTANT]
 > Die rclone-Konfiguration ist ein Geheimnis: bei OneDrive steht ein OAuth-Token darin, bei WebDAV das Passwort. Verschleiert ist keine Verschlüsselung, wer die Datei liest, kommt an den Zugang. Deshalb Rechte 600, nicht ins Repository, und nicht in eine Sicherung, die jeder lesen kann.
@@ -152,7 +155,14 @@ Unterstützt das Ziel schreibgeschützte Stände (etwa Object Lock bei S3), sch�
 
 ### Test-Restore
 
-Alle `RESTORE_CHECK_DAYS` Tage (Standard 7, `0` schaltet es ab) liest der Backup-Container einen Teil der Daten im Repository (`restic check`, `RESTORE_CHECK_SUBSET`, Standard `5%`) und spielt das neue Backup in eine Wegwerf-Datenbank ein. Er prüft darin Hash-Kette und Siegel wie **Kette prüfen**, vergleicht den letzten Eintrag mit der laufenden Datenbank und prüft zufällige Dateien gegen ihre Prüfsumme (`RESTORE_CHECK_FILES`, Standard 20). Die beiden Variablen wirken nur bei den Quadlets in `backup.env`; `compose.yml` reicht sie nicht durch. Das Ergebnis steht in der App.
+Alle `RESTORE_CHECK_DAYS` Tage (Standard 7, `0` schaltet es ab) macht der Backup-Container Folgendes:
+
+- Er liest einen Teil der Daten im Repository (`restic check`, `RESTORE_CHECK_SUBSET`, Standard `5%`).
+- Er spielt das neue Backup in eine Wegwerf-Datenbank ein und prüft darin Hash-Kette und Siegel wie **Kette prüfen**.
+- Er vergleicht darin den letzten Eintrag mit der laufenden Datenbank.
+- Er prüft zufällige Dateien gegen ihre Prüfsumme (`RESTORE_CHECK_FILES`, Standard 20).
+
+`RESTORE_CHECK_SUBSET` und `RESTORE_CHECK_FILES` wirken nur bei den Quadlets in `backup.env`; `compose.yml` reicht sie nicht durch. Das Ergebnis steht in der App.
 
 Der Datenbankserver braucht dafür kurzzeitig Platz für eine zweite Kopie der Datenbank. Von Hand: `docker compose exec backup restore-check.sh` bzw. mit den Quadlets `podman run` wie unten unter Wiederherstellen, mit `restore-check.sh` statt `restore.sh latest` und `/belege` nur lesend.
 
@@ -181,7 +191,9 @@ podman run --rm -it --network haben --env-file ~/.config/haben/backup.env -e PGH
 systemctl --user start haben-app
 ```
 
-Liegt das Repository per SFTP auf einem anderen System, gehört `-v ~/.ssh:/root/.ssh:ro` dazu, bei einem rclone-Ziel `-v ~/haben/rclone.conf:/var/lib/haben-backup/rclone.conf:ro`. Danach meldest du dich an und prüfst Stichproben, etwa die letzte Rechnung, den letzten Beleg und die Bankumsätze.
+Liegt das Repository per SFTP auf einem anderen System, gehört `-v ~/.ssh:/root/.ssh:ro` dazu, bei einem rclone-Ziel `-v ~/haben/rclone.conf:/var/lib/haben-backup/rclone.conf:ro`.
+
+Danach meldest du dich an und prüfst Stichproben, etwa die letzte Rechnung, den letzten Beleg und die Bankumsätze.
 
 Auf einem frischen System:
 
@@ -197,10 +209,11 @@ Probiere die Wiederherstellung einmal aus, bevor du dich auf das Backup verläss
 Ein Umzug ist ein Backup auf dem alten und ein Wiederherstellen auf dem neuen System.
 
 1. **Anmeldung mit Passwort zulassen.** Nur wenn sich die Adresse ändert: Ist **Nur mit Passkey anmelden** eingeschaltet, lass auf dem alten System unter **Einstellungen › Sicherheit › Passkeys** mit **Passwort wieder zulassen** die Anmeldung mit Passwort wieder zu. Das gilt je Zugang, auch für die Steuerberatung. Passkeys sind an die Adresse gebunden und gehen an der neuen nicht mehr ([Passkeys nach einem Domainwechsel](installation-probleme.md#passkeys-und-domain)).
-2. **Prüfwert notieren, App stoppen, letztes Backup.** Unter **Einstellungen › Prüfung und Betrieb › Änderungsprotokoll prüfen** steht der aktuelle Prüfwert. Notiere ihn ganz, mit Nummer. Stoppe danach die App (`docker compose stop app` bzw. `systemctl --user stop haben-app`) und mach ein letztes Backup. Solange die App läuft, holt sie weiter Bankumsätze und Post von ELSTER ab und schreibt wiederkehrende Rechnungen. Das fehlte sonst im Backup.
-3. **Wiederherstellen.** Auf dem neuen System Haben einrichten und das Backup einspielen, wie unter [Wiederherstellen](#wiederherstellen) für ein frisches System beschrieben, mit denselben Schlüsseln.
-4. **Anmelden.** An derselben Adresse meldest du dich an wie bisher. An einer neuen Adresse meldest du dich mit E-Mail und Passwort an, legst neue Passkeys an und entfernst die alten. Mit [Single Sign-on](installation-sso.md#haben-konfigurieren) übernimmst du dessen Einstellungen und trägst beim Anmeldedienst die neue Adresse ein.
-5. **Prüfen.** „Kette prüfen“ zeigt, dass Festschreibungen, Änderungsprotokoll und Siegel zusammenpassen. Füge dann den notierten Prüfwert in das Feld **Prüfwert aus Mail oder Jahresarchiv** ein und klicke **Vergleichen**. Stimmt er, enthält das Backup den notierten Stand und ist kein älteres ([Hash-Kette und Siegel](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel)).
+2. **Prüfwert notieren.** Unter **Einstellungen › Prüfung und Betrieb › Änderungsprotokoll prüfen** steht der aktuelle Prüfwert. Notiere ihn ganz, mit Nummer.
+3. **App stoppen, letztes Backup.** Stoppe danach die App (`docker compose stop app` bzw. `systemctl --user stop haben-app`) und mach ein letztes Backup. Solange die App läuft, holt sie weiter Bankumsätze und Post von ELSTER ab und schreibt wiederkehrende Rechnungen. Das fehlte sonst im Backup.
+4. **Wiederherstellen.** Auf dem neuen System Haben einrichten und das Backup einspielen, wie unter [Wiederherstellen](#wiederherstellen) für ein frisches System beschrieben, mit denselben Schlüsseln.
+5. **Anmelden.** An derselben Adresse meldest du dich an wie bisher. An einer neuen Adresse meldest du dich mit E-Mail und Passwort an, legst neue Passkeys an und entfernst die alten. Mit [Single Sign-on](installation-sso.md#haben-konfigurieren) übernimmst du dessen Einstellungen und trägst beim Anmeldedienst die neue Adresse ein.
+6. **Prüfen.** „Kette prüfen“ zeigt, dass Festschreibungen, Änderungsprotokoll und Siegel zusammenpassen. Füge dann den notierten Prüfwert in das Feld **Prüfwert aus Mail oder Jahresarchiv** ein und klicke **Vergleichen**. Stimmt er, enthält das Backup den notierten Stand und ist kein älteres ([Hash-Kette und Siegel](buchhaltung.md#manipulationserkennung-hash-kette-und-siegel)).
 
 Die App auf dem alten System bleibt gestoppt, sonst arbeiten zwei Instanzen nebeneinander. Du löschst das alte System erst, wenn die Prüfung stimmt.
 
@@ -232,13 +245,17 @@ podman pull docker.io/tristanteu/haben-backup:latest
 
 `podman auto-update` erfasst nur laufende Container. Das Backup läuft bloß kurz, sein Image holst du deshalb mit `podman pull`.
 
-`haben-app.container` und `haben-db.container` tragen `AutoUpdate=registry`; mit `systemctl --user enable --now podman-auto-update.timer` prüft Podman täglich selbst auf neue Images. Für einen festen Stand lade die Quadlet-Vorlagen mit `TAG=vx.y.z` und setze `Image=` in `haben-app.container`, `haben-db.container` und `haben-backup.container` jeweils auf den Image-Tag `x.y.z`. Bei einem selbst gebauten Image: `git pull`, `podman build -t haben -f Containerfile .` und `systemctl --user restart haben-app`.
+- **Automatisch:** `haben-app.container` und `haben-db.container` tragen `AutoUpdate=registry`; mit `systemctl --user enable --now podman-auto-update.timer` prüft Podman täglich selbst auf neue Images.
+- **Fester Stand:** Lade die Quadlet-Vorlagen mit `TAG=vx.y.z` und setze `Image=` in `haben-app.container`, `haben-db.container` und `haben-backup.container` jeweils auf den Image-Tag `x.y.z`.
+- **Selbst gebautes Image:** `git pull`, `podman build -t haben -f Containerfile .` und `systemctl --user restart haben-app`.
 
 `podman auto-update` tauscht nur das Image. Lädst du neue Quadlet-Dateien wie `haben-app.container`, hole auch die `.volume`-Dateien, auf die sie verweisen (etwa `haben-eric-log.volume`), und führe danach `systemctl --user daemon-reload` aus.
 
 ### PostgreSQL-Update
 
-Die Datenbank läuft im Image `tristanteu/haben-db` (aus `deploy/db`): das offizielle `postgres:19` plus die Programme der älteren Versionen ab 16. Findet der Container beim Start im Volume noch einen Datenbestand einer älteren Version, hebt er ihn mit `pg_upgrade` an und startet danach normal. Ein Update auf ein neues Postgres ist damit ein normales Update wie oben, mit Backup vorher. Das Upgrade dauert bei einer Buchhaltung meist unter einer Minute; im Log steht es so:
+Die Datenbank läuft im Image `tristanteu/haben-db` (aus `deploy/db`): das offizielle `postgres:19` plus die Programme der älteren Versionen ab 16.
+
+Findet der Container beim Start im Volume noch einen Datenbestand einer älteren Version, hebt er ihn mit `pg_upgrade` an und startet danach normal. Ein Update auf ein neues Postgres ist damit ein normales Update wie oben, mit Backup vorher. Das Upgrade dauert bei einer Buchhaltung meist unter einer Minute; im Log steht es so:
 
 ```text
 haben-db: Aktualisiere die Datenbank von PostgreSQL 16 (/var/lib/postgresql/data) auf 19 (/var/lib/postgresql/data/19/docker) …
@@ -258,7 +275,9 @@ Steht in deiner `compose.yml` bzw. `haben-db.container` noch `postgres:16` (Inst
 
 ### Update auf das Journal
 
-Wer vor Version 0.7.0 gebucht hat, bei dem prüft Haben beim ersten Start nach dem Update einmal, ob die gesendeten Voranmeldungen, Zusammenfassenden Meldungen und Jahreserklärungen mit dem Journal übereinstimmen (wie der [Abgleich im Journal](buchhaltung.md#abgleich-im-journal)). Belege mit § 13b oder innergemeinschaftlichem Erwerb und Zahlungen auf Ausgangsrechnungen bei Ist, die vor dem Update gebucht wurden, liest Haben dabei mit der Bemessungsgrundlage, die eine heutige Buchung trüge; die gebuchten Zeilen bleiben unverändert, und eine Zahlung, die davon abweicht, meldet die Prüfung.
+Wer vor Version 0.7.0 gebucht hat, bei dem prüft Haben beim ersten Start nach dem Update einmal, ob die gesendeten Voranmeldungen, Zusammenfassenden Meldungen und Jahreserklärungen mit dem Journal übereinstimmen (wie der [Abgleich im Journal](buchhaltung.md#abgleich-im-journal)).
+
+Belege mit § 13b oder innergemeinschaftlichem Erwerb und Zahlungen auf Ausgangsrechnungen bei Ist, die vor dem Update gebucht wurden, liest Haben dabei mit der Bemessungsgrundlage, die eine heutige Buchung trüge; die gebuchten Zeilen bleiben unverändert, und eine Zahlung, die davon abweicht, meldet die Prüfung.
 
 Stimmt alles, ändert sich nichts. **Bei einer Abweichung startet Haben nicht**; im Log stehen Jahr, Zeitraum und Befund mit beiden Beträgen, die Daten bleiben unverändert. Dann gibt es zwei Wege:
 
