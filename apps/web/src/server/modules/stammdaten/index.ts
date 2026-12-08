@@ -92,6 +92,7 @@ export { searchContacts, type ContactHit } from "./contact-search.ts";
 export {
   deleteExchangeRate,
   ExchangeRateFetchError,
+  exchangeRateLookup,
   exchangeRateSchema,
   listExchangeRates,
   rateForMonth,

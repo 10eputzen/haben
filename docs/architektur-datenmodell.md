@@ -96,7 +96,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `cash_entries` | Kassenbuch: jede Bewegung der Barkasse mit lückenloser Nummer, Beleg oder Art, Buchung | nur anhängen, Bareinnahme nur auf eine festgeschriebene Rechnung, Audit |
 | `bank_imports` | Auszugsdateien und Bankabrufe mit SHA-256, Zeitraum, Salden und gegebenenfalls eigener CSV-Zuordnung | nur anhängen, Audit |
 | `amazon_sp_connections` | Zugang zur Selling Partner API von Amazon, genau eine Zeile | Audit ohne `ciphertext`, TRUNCATE gesperrt |
-| `amazon_settlement_reports` | Protokoll der Amazon-Abrechnungen: je übernommener Abrechnung (Datei oder Abruf) und je Versuch des Abrufs ohne Übernahme eine Zeile mit Quelle, Settlement-ID, Marktplatz, Währung, Zeitraum, Ergebnis, Konto und Import | nur anhängen, Audit, TRUNCATE gesperrt |
+| `amazon_settlement_reports` | Protokoll der Amazon-Abrechnungen: je übernommener Abrechnung (Datei oder Abruf) und je Versuch des Abrufs ohne Übernahme eine Zeile mit Quelle, Settlement-ID, Marktplatz, Währung, Zeitraum, Ergebnis (`kein_kurs`: der Umrechnungskurs fehlt, der nächste Abruf versucht es erneut), Konto und Import | nur anhängen, Audit, TRUNCATE gesperrt |
 | `bank_import_transactions` | Ordnet einem Enable-Banking-Abruf bereits vorhandene Umsätze aus einem früheren Abruf, einer Datei oder FinTS zu. Neue Umsätze sind über ihren ursprünglichen Import verbunden. | nur anhängen, Audit, kein `TRUNCATE` |
 | `bank_duplicate_reviews` | Verdachtspaare aus Bankabruf oder Bestandsprüfung und manuell gewählte Paare | nur anhängen, Audit, kein `TRUNCATE` |
 | `bank_duplicate_decisions` | Entscheidungen zu diesen Paaren und Gegenzeilen, die jeweils eine konkrete Entscheidung aufheben | nur anhängen, Audit, kein `TRUNCATE` |

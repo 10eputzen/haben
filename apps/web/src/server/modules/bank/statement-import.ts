@@ -1,6 +1,7 @@
 // Kontoauszüge importieren und speichern: Saldenfolge, Dubletten, Importprotokoll
 
 import { protokolliereAmazonUebernahme } from "./amazon-protokoll.ts";
+import { vortragEinordnen } from "./amazon-vortrag.ts";
 import { BankError } from "./bank-error.ts";
 import { paypalDateiabgleich, paypalVerdachtSpeichern, paypalDateizeilen } from "./paypal-dateiabgleich.ts";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@haben/import";
 import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
+import { exchangeRateLookup } from "../stammdaten/index.ts";
 import { importAccount } from "./import-konto.ts";
 import { recordDuplicateCandidates } from "./duplicate-scan.ts";
 import { lockImportObservations, recordImportObservations } from "./import-observations.ts";
@@ -54,7 +56,7 @@ export async function importStatement(
 ): Promise<ImportResult> {
   let statement;
   try {
-    statement = parseStatement(file.bytes, file.filename);
+    statement = parseStatement(file.bytes, file.filename, { rateFor: await exchangeRateLookup() });
   } catch (error) {
     if (error instanceof StatementParseError) throw new BankError(`${file.filename}: ${error.message}`);
     throw error;
@@ -68,12 +70,13 @@ export async function importStatement(
  */
 export async function storeStatement(
   tx: Tx,
-  original: ParsedStatement,
+  eingang: ParsedStatement,
   source: { filename: string; sha256: string; csvMapping?: BankCsvMapping; amazonReportId?: string },
   accountId: string | null,
   stichtagModus?: DateiStichtagModus,
 ): Promise<ImportResult> {
-  const account = await lockStatementAccount(tx, original, source.filename, accountId);
+  const account = await lockStatementAccount(tx, eingang, source.filename, accountId);
+  const original = await vortragEinordnen(tx, account.id, eingang);
   const stichtag = stichtagModus === "ueberspringen" ? await stichtagAmKonto(tx, account.id) : null;
   const teil = stichtag ? dateiVorAbruf(original, stichtag) : null;
   const vorAbruf = teil?.statement ?? original;

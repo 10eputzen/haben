@@ -3124,8 +3124,8 @@ export const amazonSpConnections = pgTable(
   ],
 );
 
-/** Ergebnis eines Settlement Reports im Protokoll; abgeschlossen sind nur uebernommen und fremdwaehrung */
-export const AMAZON_REPORT_ERGEBNISSE = ["uebernommen", "fremdwaehrung", "kein_konto", "mehrdeutig", "fehler"] as const;
+/** Ergebnis eines Settlement Reports im Protokoll; abgeschlossen sind uebernommen und fremdwaehrung (außer in GBP, PLN, SEK, siehe der Teilindex) */
+export const AMAZON_REPORT_ERGEBNISSE = ["uebernommen", "fremdwaehrung", "kein_konto", "mehrdeutig", "fehler", "kein_kurs"] as const;
 export type AmazonReportErgebnis = (typeof AMAZON_REPORT_ERGEBNISSE)[number];
 
 /**
@@ -3144,7 +3144,7 @@ export const amazonSettlementReports = pgTable(
     periodFrom: date("period_from", { mode: "string" }),
     periodTo: date("period_to", { mode: "string" }),
     ergebnis: text("ergebnis", { enum: AMAZON_REPORT_ERGEBNISSE }).notNull(),
-    /** Grund bei fehler, kein_konto und mehrdeutig */
+    /** Grund bei fehler, kein_konto, mehrdeutig und kein_kurs */
     meldung: text("meldung"),
     bankAccountId: uuid("bank_account_id").references(() => bankAccounts.id, { onDelete: "restrict" }),
     bankImportId: uuid("bank_import_id").references(() => bankImports.id, { onDelete: "restrict" }),
@@ -3152,8 +3152,11 @@ export const amazonSettlementReports = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    uniqueIndex("amazon_settlement_reports_abgeschlossen").on(t.reportId).where(sql`${t.ergebnis} in ('uebernommen', 'fremdwaehrung')`),
-    check("amazon_settlement_reports_ergebnis", sql`${t.ergebnis} in ('uebernommen', 'fremdwaehrung', 'kein_konto', 'mehrdeutig', 'fehler')`),
+    uniqueIndex("amazon_settlement_reports_abgeschlossen").on(t.reportId).where(
+      // Abrechnungen in GBP, PLN und SEK übernimmt Haben seit #2565; ein älterer Eintrag als Fremdwährung schließt sie nicht ab
+      sql`${t.ergebnis} = 'uebernommen' or (${t.ergebnis} = 'fremdwaehrung' and (${t.currency} is null or ${t.currency} not in ('GBP', 'PLN', 'SEK')))`,
+    ),
+    check("amazon_settlement_reports_ergebnis", sql`${t.ergebnis} in ('uebernommen', 'fremdwaehrung', 'kein_konto', 'mehrdeutig', 'fehler', 'kein_kurs')`),
     check("amazon_settlement_reports_quelle", sql`${t.quelle} in ('api', 'datei')`),
     check("amazon_settlement_reports_api", sql`(${t.quelle} = 'api') = (${t.reportId} is not null)`),
     check("amazon_settlement_reports_import", sql`(${t.ergebnis} = 'uebernommen') = (${t.bankImportId} is not null and ${t.bankAccountId} is not null)`),

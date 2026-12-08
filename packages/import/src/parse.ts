@@ -6,7 +6,7 @@ import { isCommerzbankHeader, parseCommerzbank } from "./commerzbank.ts";
 import { isConsorsbankHeader, parseConsorsbank } from "./consorsbank.ts";
 import { isDeutscheBankGroupAltHeader, isDeutscheBankGroupHeader, parseDeutscheBankGroup } from "./deutsche-bank-group.ts";
 import { isDkbAltHeader, isDkbHeader, parseDkb, parseDkbAlt } from "./dkb.ts";
-import { isAmazonSettlementHeader, parseAmazonSettlement } from "./amazon.ts";
+import { isAmazonSettlementHeader, type KursSuche, parseAmazonSettlement } from "./amazon.ts";
 import { isEbayHeader, parseEbay } from "./ebay.ts";
 import { StatementParseError } from "./errors.ts";
 import { isEtsyHeader, parseEtsy } from "./etsy.ts";
@@ -108,7 +108,7 @@ function detect(text: string, label: string): Detected {
  * Liest einen Kontoauszug. Bank und Format werden am Inhalt erkannt, nicht am Dateinamen;
  * der Dateiname dient nur der Fehlermeldung.
  */
-export function parseStatement(bytes: Uint8Array, filename?: string): ParsedStatement {
+export function parseStatement(bytes: Uint8Array, filename?: string, options: { rateFor?: KursSuche } = {}): ParsedStatement {
   const label = filename ? `„${filename}“` : "Die Datei";
   const text = decodeText(bytes).replace(/^\uFEFF/, "");
   if (text.trim() === "") throw new StatementParseError(`${label} ist leer.`);
@@ -147,7 +147,7 @@ export function parseStatement(bytes: Uint8Array, filename?: string): ParsedStat
     case "ebay-csv":
       return parseEbay(detected.rows, detected.headerRow);
     case "amazon-settlement":
-      return parseAmazonSettlement(detected.rows, detected.headerRow);
+      return parseAmazonSettlement(detected.rows, detected.headerRow, options);
     case "etsy-csv":
       return parseEtsy(detected.rows, detected.headerRow);
     // Der Abruf der Transaction Search von PayPal kommt über die API (paypal/statement.ts), nicht als Datei

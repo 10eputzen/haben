@@ -3116,6 +3116,13 @@
       "when": 1796711348346,
       "tag": "0444_lieferscheine_lieferanschrift",
       "breakpoints": true
+    },
+    {
+      "idx": 445,
+      "version": "7",
+      "when": 1796734263918,
+      "tag": "0445_amazon_kein_kurs",
+      "breakpoints": true
     }
   ]
 }
