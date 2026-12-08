@@ -79,7 +79,7 @@ export function ContactAddressFields({
  * Browser ruft nichts nach außen auf.
  */
 function OrtCombobox({ plz, value, onOrt, ...control }: FieldControlProps & { plz: string; value: string; onOrt: (ort: string) => void }) {
-  const orte = orteZuPlz(plz);
+  const orte = useOrteZuPlz(plz);
   // Eine korrigierte PLZ schlägt ihre Orte vor, auch wenn im Feld noch der alte steht: Dann filtert die Liste nicht nach ihm
   const letztePlz = useRef(plz);
   const [alleOrte, setAlleOrte] = useState(false);
@@ -111,4 +111,19 @@ function OrtCombobox({ plz, value, onOrt, ...control }: FieldControlProps & { pl
       <input type="hidden" name="ort" value={value} />
     </>
   );
+}
+
+/** Die Orte zur PLZ, sobald die Liste geladen ist; bis dahin und für eine andere PLZ keine */
+function useOrteZuPlz(plz: string): readonly string[] {
+  const [gefunden, setGefunden] = useState<{ plz: string; orte: readonly string[] }>({ plz: "", orte: [] });
+  useEffect(() => {
+    let aktuell = true;
+    void orteZuPlz(plz).then((orte) => {
+      if (aktuell) setGefunden({ plz, orte });
+    });
+    return () => {
+      aktuell = false;
+    };
+  }, [plz]);
+  return gefunden.plz === plz ? gefunden.orte : [];
 }
