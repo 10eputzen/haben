@@ -38,7 +38,17 @@ flowchart LR
   Packages -.->|optional| Stores["Google Play, App Store Connect<br/>Finanzberichte"]
 ```
 
-Der Browser spricht nur mit der eigenen Anwendung. Seiten laden ihre Daten über Server Functions; Dateien (Rechnungs-PDFs, Belege, Protokolle, CSV, ZIP) kommen über eigene API-Routen. Nach außen verbindet sich der Server nur mit ELSTER (über ERiC, dazu `download.elster.de` für das ERiC-Paket), optional mit der Anthropic-API oder einem OpenAI-kompatiblen KI-Dienst (selbst betrieben oder in der Cloud), mit Enable Banking oder über FinTS direkt mit der Bank für den Kontoabruf, mit Google Play und App Store Connect für die Finanzberichte der App-Stores, dem Datenportal des BMF für die Umrechnungskurse, GitHub (`api.github.com`) für die neueste stabile Version (abschaltbar mit `HABEN_UPDATE_CHECK=off`), dem BZSt (`api.evatr.vies.bzst.de`) für die [Bestätigung ausländischer USt-IdNrn.](kontakte.md#ust-idnr-beim-bzst-bestätigen) am Kontakt, vor dem Festschreiben und Buchen, in der Zusammenfassenden Meldung und monatlich im Hintergrund (abschaltbar mit `HABEN_EVATR=off`), dem eigenen Mailserver (SMTP, IMAP) und während des Umzugs mit Lexware Office oder sevDesk.
+Der Browser spricht nur mit der eigenen Anwendung. Seiten laden ihre Daten über Server Functions; Dateien (Rechnungs-PDFs, Belege, Protokolle, CSV, ZIP) kommen über eigene API-Routen. Nach außen verbindet sich der Server nur mit:
+
+- **ELSTER** über ERiC, dazu `download.elster.de` für das ERiC-Paket,
+- optional der **Anthropic-API** oder einem **OpenAI-kompatiblen KI-Dienst** (selbst betrieben oder in der Cloud),
+- **Enable Banking** oder über **FinTS** direkt mit der Bank für den Kontoabruf,
+- **Google Play** und **App Store Connect** für die Finanzberichte der App-Stores,
+- dem **Datenportal des BMF** für die Umrechnungskurse,
+- **GitHub** (`api.github.com`) für die neueste stabile Version (abschaltbar mit `HABEN_UPDATE_CHECK=off`),
+- dem **BZSt** (`api.evatr.vies.bzst.de`) für die [Bestätigung ausländischer USt-IdNrn.](kontakte.md#ust-idnr-beim-bzst-bestätigen) am Kontakt, vor dem Festschreiben und Buchen, in der Zusammenfassenden Meldung und monatlich im Hintergrund (abschaltbar mit `HABEN_EVATR=off`),
+- dem **eigenen Mailserver** (SMTP, IMAP)
+- und während des Umzugs mit **Lexware Office** oder **sevDesk**.
 
 ## Module
 
@@ -161,7 +171,14 @@ Braucht ein Modul etwas von einem Modul über sich, gehört der Code woanders hi
     - über `ledger.post` buchen und festschreiben; der Trigger prüft Soll = Haben.
 4. Schlägt ein Schritt fehl, wird alles zurückgerollt. Die Nummer ist dann nicht verbraucht; der Nummernkreis bleibt lückenlos.
 
-Ein eigenes Layout setzt der Render-Prozess (`withCustomLayout`) ebenfalls in der Transaktion, damit es keine festgeschriebene Rechnung ohne PDF gibt; sein Zeitlimit von 5 Sekunden gilt je Auftrag. Ein Storno (`cancelInvoice`) legt den Storno-Entwurf in derselben Transaktion an und schreibt ihn fest: erst das Original sperren, dann den Nummernkreis; weil der Entwurf schon einen Audit-Eintrag schreibt, entsteht sein PDF bei gesperrter Kette. Angebote nummeriert `finalizeQuote` nach demselben Muster (eigener Kreis). Wer schon etwas mit Audit-Eintrag geschrieben hat und danach eine Nummer braucht, sperrt den Kreis vorher (`lockNumbering`). Die Reihenfolge der Sperren steht unter [Hauptbuch und Transaktionen](#hauptbuch-und-transaktionen).
+Daneben:
+
+- **Eigenes Layout:** Der Render-Prozess (`withCustomLayout`) setzt es ebenfalls in der Transaktion, damit es keine festgeschriebene Rechnung ohne PDF gibt; sein Zeitlimit von 5 Sekunden gilt je Auftrag.
+- **Storno:** `cancelInvoice` legt den Storno-Entwurf in derselben Transaktion an und schreibt ihn fest: erst das Original sperren, dann den Nummernkreis; weil der Entwurf schon einen Audit-Eintrag schreibt, entsteht sein PDF bei gesperrter Kette.
+- **Angebote:** `finalizeQuote` nummeriert sie nach demselben Muster (eigener Kreis).
+- **Nummer nach einem Audit-Eintrag:** Wer schon etwas mit Audit-Eintrag geschrieben hat und danach eine Nummer braucht, sperrt den Kreis vorher (`lockNumbering`).
+
+Die Reihenfolge der Sperren steht unter [Hauptbuch und Transaktionen](#hauptbuch-und-transaktionen).
 
 ### Hauptbuch und Transaktionen
 
@@ -198,11 +215,25 @@ Rechnungs-PDFs und -XML sowie ERiC-Protokolle liegen dagegen direkt in der Daten
 
 ## ERiC-Worker
 
-ERiC, die native Bibliothek der Finanzverwaltung, läuft nie im Anwendungsprozess. `EricProcessClient` in `packages/elster` startet für jeden Aufruf einen kurzlebigen Kindprozess (`worker.ts`), der ERiC per `koffi` lädt (über die Node-API, die Bun nachbildet), genau eine Anfrage über IPC ausführt und sich beendet. Stürzt ERiC ab oder hängt, bekommt die Anwendung nur eine Fehlermeldung; nach 120 Sekunden wird der Kindprozess beendet. Der Kindprozess startet ohne Core-Dump (`ulimit -c 0`): Unter Bun wäre der Dump eines Absturzes mehrere GB groß, und wo ihn ein Dienst wie systemd-coredump annimmt, käme die Fehlermeldung erst nach Sekunden bis Minuten. Beim Postfachabruf sendet derselbe Kindprozess die PostfachAnfrage und lädt danach die Anhänge über Otto (`libotto.so` aus dem ERiC-Paket); die Dateien reisen base64-kodiert über IPC zurück, bestätigt wird erst, wenn die Anwendung sie gespeichert hat.
+ERiC, die native Bibliothek der Finanzverwaltung, läuft nie im Anwendungsprozess. `EricProcessClient` in `packages/elster` startet für jeden Aufruf einen kurzlebigen Kindprozess (`worker.ts`), der ERiC per `koffi` lädt (über die Node-API, die Bun nachbildet), genau eine Anfrage über IPC ausführt und sich beendet.
 
-Für eine Übermittlung entschlüsselt Haben das Zertifikat und schreibt es in ein temporäres Verzeichnis (Rechte 0700, Datei 0600), das nach dem Aufruf gelöscht wird. Die PIN wird je Übermittlung abgefragt; gespeichert wird sie nur, wenn du den automatischen Postfachabruf einschaltest (verschlüsselt, für Postfach, Belegabruf und Berechtigungen). Vor dem Senden prüft der Client, dass der Testmerker im XML zur gewünschten Art passt (Test- oder Echtübermittlung). Ohne ERiC verwendet Haben einen simulierten Client und zeigt das in der Oberfläche an.
+- **Absturz oder Hänger:** Stürzt ERiC ab oder hängt, bekommt die Anwendung nur eine Fehlermeldung; nach 120 Sekunden wird der Kindprozess beendet.
+- **Kein Core-Dump:** Der Kindprozess startet ohne Core-Dump (`ulimit -c 0`): Unter Bun wäre der Dump eines Absturzes mehrere GB groß, und wo ihn ein Dienst wie systemd-coredump annimmt, käme die Fehlermeldung erst nach Sekunden bis Minuten.
+- **Postfachabruf:** Beim Postfachabruf sendet derselbe Kindprozess die PostfachAnfrage und lädt danach die Anhänge über Otto (`libotto.so` aus dem ERiC-Paket); die Dateien reisen base64-kodiert über IPC zurück, bestätigt wird erst, wenn die Anwendung sie gespeichert hat.
 
-ERiC selbst liefert Haben nicht mit. `packages/elster/src/install.ts` lädt das Paket auf Wunsch von `download.elster.de` (Einstellungen, `ERIC_AUTO_INSTALL` im Entrypoint oder `install-cli.ts`), entpackt per Stream nur die Einträge unter `Linux-x86_64/` in einen Unterordner von `ERIC_DIR` und schaltet über die Datei `AKTUELL` um, wenn Bibliothek und Plugins vollständig sind; so lässt sich auch ein Volume als Ziel nutzen. `ERIC_HOME` hat Vorrang. Der ELSTER-Client wird neu erzeugt, sobald sich das ERiC-Verzeichnis ändert. Auf Rechnern ohne Linux x86_64 startet `ERIC_WORKER_COMMAND` den Worker als x86_64-Prozess unter QEMU (`deploy/eric-x86_64/einrichten.sh`), die App selbst bleibt nativ; mit dem Befehl lassen auch Installation und Oberfläche ERiC zu (`ericPlatformSupported`).
+Für eine Übermittlung:
+
+- **Zertifikat:** Haben entschlüsselt das Zertifikat und schreibt es in ein temporäres Verzeichnis (Rechte 0700, Datei 0600), das nach dem Aufruf gelöscht wird.
+- **PIN:** Die PIN wird je Übermittlung abgefragt; gespeichert wird sie nur, wenn du den automatischen Postfachabruf einschaltest (verschlüsselt, für Postfach, Belegabruf und Berechtigungen).
+- **Testmerker:** Vor dem Senden prüft der Client, dass der Testmerker im XML zur gewünschten Art passt (Test- oder Echtübermittlung).
+
+Ohne ERiC verwendet Haben einen simulierten Client und zeigt das in der Oberfläche an.
+
+ERiC selbst liefert Haben nicht mit.
+
+- **Installation:** `packages/elster/src/install.ts` lädt das Paket auf Wunsch von `download.elster.de` (Einstellungen, `ERIC_AUTO_INSTALL` im Entrypoint oder `install-cli.ts`), entpackt per Stream nur die Einträge unter `Linux-x86_64/` in einen Unterordner von `ERIC_DIR` und schaltet über die Datei `AKTUELL` um, wenn Bibliothek und Plugins vollständig sind; so lässt sich auch ein Volume als Ziel nutzen. `ERIC_HOME` hat Vorrang.
+- **Neuer Client:** Der ELSTER-Client wird neu erzeugt, sobald sich das ERiC-Verzeichnis ändert.
+- **Andere Plattformen:** Auf Rechnern ohne Linux x86_64 startet `ERIC_WORKER_COMMAND` den Worker als x86_64-Prozess unter QEMU (`deploy/eric-x86_64/einrichten.sh`), die App selbst bleibt nativ; mit dem Befehl lassen auch Installation und Oberfläche ERiC zu (`ericPlatformSupported`).
 
 ## ELSTER-Gateway
 
@@ -274,10 +305,19 @@ Für Änderungen gilt:
 - **Verschlüsselung:** ELSTER-Zertifikat und gespeicherte PIN, Lexware-API-Schlüssel, sevDesk-Token, FastBill- und MOCO-API-Schlüssel, der private Schlüssel für Enable Banking, die PIN für den Kontoabruf über FinTS, SMTP- und IMAP-Passwort, Client Secret oder privater Schlüssel für den Versand über Microsoft Graph, die Sitzungskennung des Kontoabrufs und der Anthropic-Schlüssel der KI-Auslesung aus den Einstellungen liegen mit AES-256-GCM verschlüsselt in der Datenbank (`server/crypto.ts`, Format IV | Tag | Chiffrat). Der Schlüssel `HABEN_ENCRYPTION_KEY` (32 Byte, base64) steht nur in der Umgebung.
 - **Dateiauslieferung:** Gespeicherte Dateien gehen mit `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-store` und einer Content-Security-Policy hinaus: für PDFs `default-src 'none'; object-src 'self'`, sonst `sandbox`. Nur PDFs und Bilder werden im Browser angezeigt; XML und JSON kommen als Text, alles andere als Download.
 - **Manipulationserkennung:** Hash-Kette und Siegel, siehe [Unveränderbarkeit und Manipulationserkennung](#unveränderbarkeit-und-manipulationserkennung).
-- **Eigene Seiten:** Der Rahmen hat `sandbox` ohne `allow-top-navigation` und `referrerpolicy="no-referrer"`; die fremde Seite bekommt weder Sitzung noch Token und kann Haben nicht wegnavigieren. Weil `allow-scripts` mit `allow-same-origin` auf derselben Herkunft die Sandbox aufheben würde, lehnt `checkPageUrl` die Herkunft von `BETTER_AUTH_URL` ab, ebenso andere Protokolle als http und https und Zugangsdaten in der Adresse. Haben setzt kein `frame-src`; ob die Seite sich einbetten lässt, entscheidet sie selbst mit `frame-ancestors`. Für den Hinweis darauf ruft der Server die Adresse einmal mit GET auf (nur der Inhaber, 5 s Zeitlimit) und liest nur die Header; den Inhalt verwirft er. Ein Menüeintrag „In neuem Tab“ ist ein Link mit `target="_blank"` und `rel="noreferrer"`.
+- **Eigene Seiten:**
+    - Der Rahmen hat `sandbox` ohne `allow-top-navigation` und `referrerpolicy="no-referrer"`; die fremde Seite bekommt weder Sitzung noch Token und kann Haben nicht wegnavigieren.
+    - Weil `allow-scripts` mit `allow-same-origin` auf derselben Herkunft die Sandbox aufheben würde, lehnt `checkPageUrl` die Herkunft von `BETTER_AUTH_URL` ab, ebenso andere Protokolle als http und https und Zugangsdaten in der Adresse.
+    - Haben setzt kein `frame-src`; ob die Seite sich einbetten lässt, entscheidet sie selbst mit `frame-ancestors`. Für den Hinweis darauf ruft der Server die Adresse einmal mit GET auf (nur der Inhaber, 5 s Zeitlimit) und liest nur die Header; den Inhalt verwirft er.
+    - Ein Menüeintrag „In neuem Tab“ ist ein Link mit `target="_blank"` und `rel="noreferrer"`.
 - **Rollen:** Die Steuerberatung erreicht nur lesende Funktionen und keine Geheimnisse; schreibend ist nur, was ausdrücklich für den Inhaber ist. Wie Middleware, `withActor` und API-Routen das durchsetzen, steht unter [Anmeldung](architektur-anmeldung.md#anmeldung).
 - **Kein Geheimnis im Export:** Das Jahresarchiv enthält weder Zertifikat noch API-Schlüssel. Das Audit-Log speichert Chiffrate gar nicht erst, der Export filtert sie zusätzlich heraus.
-- **Kontoabruf:** Die Rückleitung der Bank (`/api/bank/callback`) verlangt eine angemeldete Sitzung und einen `state`, den Haben beim Start zufällig erzeugt und nur einmal annimmt. Der Zugriff ist lesend; Zahlungen kann Haben nicht auslösen. Der private Schlüssel der Enable-Banking-Anwendung liegt in der Umgebung bzw. als Datei oder, unter Einstellungen eingetragen, verschlüsselt in `enable_banking_settings`. Über FinTS spricht Haben direkt mit der Bank, nur über https (http allein zur eigenen Maschine); PIN und Bankdaten (BPD, UPD, Kundensystem-ID) liegen verschlüsselt in `fints_connections`, eine laufende TAN-Abfrage oder Wahl der Konten nur im Speicher des Servers, höchstens zehn Minuten und nur für die Person, die sie begonnen hat. Antworten der Bank schreibt Haben nicht ins Log, auch keine, die sich nicht lesen lassen. Lehnt die Bank im Hintergrund ab, etwa eine geänderte PIN, versucht Haben es nicht wieder, damit die Bank den Zugang nicht nach Fehlversuchen sperrt.
+- **Kontoabruf:**
+    - Die Rückleitung der Bank (`/api/bank/callback`) verlangt eine angemeldete Sitzung und einen `state`, den Haben beim Start zufällig erzeugt und nur einmal annimmt. Der Zugriff ist lesend; Zahlungen kann Haben nicht auslösen.
+    - Der private Schlüssel der Enable-Banking-Anwendung liegt in der Umgebung bzw. als Datei oder, unter Einstellungen eingetragen, verschlüsselt in `enable_banking_settings`.
+    - Über FinTS spricht Haben direkt mit der Bank, nur über https (http allein zur eigenen Maschine); PIN und Bankdaten (BPD, UPD, Kundensystem-ID) liegen verschlüsselt in `fints_connections`, eine laufende TAN-Abfrage oder Wahl der Konten nur im Speicher des Servers, höchstens zehn Minuten und nur für die Person, die sie begonnen hat.
+    - Antworten der Bank schreibt Haben nicht ins Log, auch keine, die sich nicht lesen lassen.
+    - Lehnt die Bank im Hintergrund ab, etwa eine geänderte PIN, versucht Haben es nicht wieder, damit die Bank den Zugang nicht nach Fehlversuchen sperrt.
 - **Proxy:** Caddy terminiert TLS und setzt HSTS, `X-Frame-Options: SAMEORIGIN` und `Referrer-Policy: same-origin`. `SAMEORIGIN` statt `DENY`, weil die Vorschauen von Rechnungen, Angeboten, Lieferscheinen und den Dateien des Archivs iframes auf derselben Origin sind. Die App setzt zusätzlich selbst `Content-Security-Policy: frame-ancestors 'self'` auf alle HTML-Antworten (`src/start.ts`, `server/security-headers.ts`); Dateien aus `file-response.ts` behalten ihre eigene CSP.
 - **Cache:** Jede Antwort der App ohne eigenen `Cache-Control` bekommt `private, no-store` (`withCacheControl` in `server/security-headers.ts`): Seiten, `/_serverFn` und `/api` hängen von der Sitzung und dürfen in keinem geteilten Cache landen. `/assets/` mit Hash im Namen gilt ein Jahr (`immutable`), die übrigen Dateien aus `public/` wie `sw.js` bekommen `no-cache` und werden mit dem ETag neu geprüft (`routeRules` in `vite.config.ts`).
 
@@ -290,6 +330,8 @@ Der [Fachentwurf zur Bilanzierung erhaltener Anzahlungen bei GmbH und UG](adr/er
 aus [#750](https://github.com/Speicherstadt/haben/issues/750) ist als Entscheidung noch nicht angenommen; seinen vom
 Maintainer bestätigten Kern setzt Haben um ([Anzahlungen vor Leistung](buchhaltung.md#anzahlungen-vor-leistung)).
 
+Entscheidungen mit längerer Begründung stehen unter der Tabelle.
+
 | Entscheidung | Warum |
 | --- | --- |
 | Ganze Cent statt Dezimalzahlen | Keine Rundungsfehler durch Gleitkomma; Summen stimmen auf den Cent mit Rechnung und ELSTER überein |
@@ -301,20 +343,78 @@ Maintainer bestätigten Kern setzt Haben um ([Anzahlungen vor Leistung](buchhalt
 | Fachlogik in `packages/core` ohne Ein- und Ausgabe | Buchungssätze, EÜR und Steuerberechnung sind ohne Datenbank testbar |
 | Hauptbuch als einziger Schreiber des Journals | Festschreiben, Kontenrahmen und die Prüfung der Firmendaten stehen an einer Stelle; neue Buchungsarten können nichts davon vergessen |
 | Transaktion ausdrücklich übergeben statt implizit beitreten | Wer eine Funktion aufruft, sieht, in welcher Transaktion sie liest; `underSendLock` arbeitet bewusst auf anderen Verbindungen und bleibt davon unberührt |
-| Voranmeldung und EÜR aus dem Journal, Abgleich gespeicherter Daten gegen das Journal | Wie bei DATEV kommen die Kennzahlen der Voranmeldung (`umsatzsteuer/vat-journal.ts`) und die EÜR (`auswertungen/euer-quelle.ts`) aus Konto und Steuerschlüssel der Buchungen. Statt eines zweiten Rechenwegs aus den Nebenbüchern (#1116) prüft der Abgleich das Journal gegen Gespeichertes und in sich. Daneben rechnet die Voranmeldung nur, was das Journal nicht trägt, etwa die Privatnutzung von Fahrzeugen. Freie Buchungen mit Steuerschlüssel nie mit Vorsteuer: Der Vorsteuerabzug braucht eine Rechnung (§ 15 Abs. 1 Nr. 1 Satz 2 UStG). Hintergrund: [Journal als Quelle](adr/journal-als-quelle.md), [nur noch das Journal](adr/journal-einzige-quelle.md) |
-| Belege aus Positionen, Altbestand gelesen statt umgeschrieben | Jeder neue und offene Beleg trägt Kategorie, eigenes Konto und Privatanteil nur in seinen Positionen (`document_splits`), ein Privatanteil ist eine Position `privatentnahme`; die Beträge je Satz in `document_amounts` folgen daraus. Festgeschriebene Belege ohne Positionen bleiben versiegelt, wie sie sind: `belege/positionen.ts` liest sie als eine Position je Satz, ihr Privatanteil bleibt der Prozentsatz am Beleg; eine View wäre eine zweite Fassung davon in SQL. Hintergrund: [Entscheidung: Belege aus Positionen](adr/belege-positionen.md) |
-| E-Mail über Microsoft 365 nur App-only, ohne Upload-Session | Ein zweiter Versandweg neben SMTP hinter demselben `send()` mit Protokoll (`transport`). Haben sendet unbeaufsichtigt (wiederkehrende Rechnungen, Erinnerungen); ein delegiertes Token einer Person könnte ablaufen, deshalb Client Credentials über `@azure/msal-node`, bevorzugt mit Zertifikat, das Geheimnis wie jedes andere in `ciphertext`. Nur `Mail.Send`: Anhänge über 2,5 MB bräuchten eine Upload-Session und damit `Mail.ReadWrite`, also Lesezugriff auf die Postfächer; Haben bricht dann vor dem Senden mit einer Meldung ab (`graph/message.ts`). Wiederholt wird nur bei 429 und 503, nicht nach einer Zeitüberschreitung, sonst ginge eine Rechnung womöglich doppelt hinaus (`graph/send.ts`) Hintergrund: [Entscheidung E-Mail über Microsoft Graph](adr/mail-graph.md) |
 | Dateien unter SHA-256 | Keine Dubletten, Integrität bei jedem Lesen prüfbar, Hash im Export als Nachweis |
 | ERiC im Kindprozess | Eine abstürzende native Bibliothek reißt die Anwendung nicht mit |
 | Bun als Laufzeit und Paketmanager | Ein Programm statt Node, npm, pnpm und tsx; TypeScript läuft ohne Build (ERiC-Worker, Migrationen, Skripte). Ausgeliefert wird ohnehin als Container. Die Prüfung aller Nachrichten mit dem echten ERiC (`eric-echt.test.ts`) läuft unter Bun wie zuvor unter Node |
-| TanStack Redact statt React | Gleiche API, der Code importiert weiter aus `react`; das Plugin leitet die Imports beim Bauen um. Das Start-Bundle im Browser schrumpft von rund 94 auf 49 KB (gzip). Redact rendert synchron ohne Time-Slicing, das braucht Haben nicht. Die Version ist fest gepinnt, weil Redact noch 0.x ist; die Tests aus der Wurzel laden das Plugin ebenfalls (`vitest.config.ts`), damit sie prüfen, was ausgeliefert wird; zurück zu React geht es, indem man `redact()` aus beiden Dateien nimmt |
 | Jahresexport als Stream | Ein Jahr mit vielen Belegen braucht kaum Arbeitsspeicher; die Prüfsummen entstehen beim Packen |
 | Keine Job-Queue | Ein Prozess, eine Datenbank, einfacher Betrieb. Die einzigen langen Aufgaben sind wiederholbar bzw. fortsetzbar |
-| KI-Auslesung optional, auch selbst betrieben | Ohne Anbieter oder mit eigenem Modell bleiben alle Daten auf dem eigenen Server; E-Rechnungen werden ohnehin direkt gelesen. Über dieselbe OpenAI-kompatible Schnittstelle gehen auch Cloud-Dienste wie OpenRouter, ohne eigenen Anbieter im Code. Genau ein Anbieter, kein Ausweichen auf einen anderen. Eingestellt über Umgebungsvariablen wie die übrigen Dienste; ein Schlüssel für den eigenen Dienst liegt damit nicht in der Datenbank. Nur den Anthropic-Schlüssel kann man ohne Zugriff auf die Umgebung (gehostet, NAS) verschlüsselt in den Einstellungen eintragen; er gilt nur, wenn die Umgebung keinen Anbieter vorgibt |
-| Vorschau mit Typst statt HTML-Nachbau | Eine Vorlage statt zweier, die auseinanderlaufen können; Umbrüche und Seiten stimmen. Gemessen (Kompilieren plus SVG bei laufender Eingabe, MacBook Pro mit Apple M5 Pro (18 Kerne, 64 GB), im Linux-Container (OrbStack, arm64), mit `docker run --cpus` und `--memory` gedrosselt; ein echter schwacher Rechner ist nicht gemessen): 4 CPUs 4 ms je Seite und 19 ms bei 80 Positionen, 0,25 CPU 13 und 205 ms, 0,1 CPU 198 und 603 ms. Der Render-Prozess bleibt warm, bekommt nichts aus der Umgebung der App, kein Netz und wird nach 5 s hart beendet (`render-client.ts`) |
 | PDF-Seiten mit `pdftoppm` | Ein kleines Systempaket statt einer Rendering-Bibliothek im Serverprozess; läuft als Kindprozess mit Zeitlimit, ein kaputtes PDF trifft die App nicht. Typst kann PDFs nur als Vektor-SVG ausgeben, nicht als Bild |
-| Belegvorschau aus Seitenbildern vom Server, MuPDF im eigenen Prozess | Die Vorschau hängt nicht an der PDF-Anzeige des Browsers, und Bild und Wörter mit Lage kommen aus einer Quelle, sodass der Text genau über dem Bild liegt (`@speicherstadt/pdf`). MuPDF läuft als WebAssembly ohne Systempaket, aber nie im Serverprozess: ein eigener Prozess liest die fremde Datei, wird bei zu viel Zeit oder Speicher beendet und endet nach einer Minute ohne Auftrag von selbst; ein kaputtes oder bösartiges PDF trifft die App nicht. Ein PDF-Leser im Browser (pdf.js) bräuchte in jeder App ein eigenes Bundle mit Worker und läse die fremde Datei im Browser der angemeldeten Person. Vorschaubilder der Listen und die KI-Auslesung bleiben bei `pdftoppm`, bis [#659](https://github.com/Speicherstadt/haben/issues/659) sie umstellt |
-| Altbestand aus Umzügen getrennt | Gilt für jede Quelle in `LEGACY_SOURCES`. Archivierte Belege bleiben unverändert und zählen weder in Voranmeldung noch in Auswertungen; Teil der Buchhaltung werden nur ausdrücklich übernommene offene Posten. Für Originaljournale und Zahlungsbezüge siehe [Belegimport](belegimport.md#zahlungen-journal-und-eür), für deren zeitliche Berücksichtigung die [EÜR](auswertungen.md#eür-nach-zufluss-und-abfluss) und für außerhalb von Haben abgegebene Voranmeldungen den [Abgabevermerk](umsatzsteuer.md#abgabe-außerhalb-von-haben-vermerken). |
+
+### Voranmeldung und EÜR aus dem Journal, Abgleich gespeicherter Daten gegen das Journal
+
+Wie bei DATEV kommen die Kennzahlen der Voranmeldung (`umsatzsteuer/vat-journal.ts`) und die EÜR (`auswertungen/euer-quelle.ts`) aus Konto und Steuerschlüssel der Buchungen.
+
+- Statt eines zweiten Rechenwegs aus den Nebenbüchern (#1116) prüft der Abgleich das Journal gegen Gespeichertes und in sich.
+- Daneben rechnet die Voranmeldung nur, was das Journal nicht trägt, etwa die Privatnutzung von Fahrzeugen.
+- Freie Buchungen mit Steuerschlüssel nie mit Vorsteuer: Der Vorsteuerabzug braucht eine Rechnung (§ 15 Abs. 1 Nr. 1 Satz 2 UStG).
+
+Hintergrund: [Journal als Quelle](adr/journal-als-quelle.md), [nur noch das Journal](adr/journal-einzige-quelle.md).
+
+### Belege aus Positionen, Altbestand gelesen statt umgeschrieben
+
+- Jeder neue und offene Beleg trägt Kategorie, eigenes Konto und Privatanteil nur in seinen Positionen (`document_splits`), ein Privatanteil ist eine Position `privatentnahme`; die Beträge je Satz in `document_amounts` folgen daraus.
+- Festgeschriebene Belege ohne Positionen bleiben versiegelt, wie sie sind: `belege/positionen.ts` liest sie als eine Position je Satz, ihr Privatanteil bleibt der Prozentsatz am Beleg; eine View wäre eine zweite Fassung davon in SQL.
+
+Hintergrund: [Entscheidung: Belege aus Positionen](adr/belege-positionen.md).
+
+### E-Mail über Microsoft 365 nur App-only, ohne Upload-Session
+
+Ein zweiter Versandweg neben SMTP hinter demselben `send()` mit Protokoll (`transport`).
+
+- **App-only:** Haben sendet unbeaufsichtigt (wiederkehrende Rechnungen, Erinnerungen); ein delegiertes Token einer Person könnte ablaufen, deshalb Client Credentials über `@azure/msal-node`, bevorzugt mit Zertifikat, das Geheimnis wie jedes andere in `ciphertext`.
+- **Ohne Upload-Session:** Nur `Mail.Send`: Anhänge über 2,5 MB bräuchten eine Upload-Session und damit `Mail.ReadWrite`, also Lesezugriff auf die Postfächer; Haben bricht dann vor dem Senden mit einer Meldung ab (`graph/message.ts`).
+- **Wiederholen:** Wiederholt wird nur bei 429 und 503, nicht nach einer Zeitüberschreitung, sonst ginge eine Rechnung womöglich doppelt hinaus (`graph/send.ts`).
+
+Hintergrund: [Entscheidung E-Mail über Microsoft Graph](adr/mail-graph.md).
+
+### TanStack Redact statt React
+
+- Gleiche API, der Code importiert weiter aus `react`; das Plugin leitet die Imports beim Bauen um.
+- Das Start-Bundle im Browser schrumpft von rund 94 auf 49 KB (gzip).
+- Redact rendert synchron ohne Time-Slicing, das braucht Haben nicht.
+- Die Version ist fest gepinnt, weil Redact noch 0.x ist; die Tests aus der Wurzel laden das Plugin ebenfalls (`vitest.config.ts`), damit sie prüfen, was ausgeliefert wird; zurück zu React geht es, indem man `redact()` aus beiden Dateien nimmt.
+
+### KI-Auslesung optional, auch selbst betrieben
+
+- Ohne Anbieter oder mit eigenem Modell bleiben alle Daten auf dem eigenen Server; E-Rechnungen werden ohnehin direkt gelesen.
+- Über dieselbe OpenAI-kompatible Schnittstelle gehen auch Cloud-Dienste wie OpenRouter, ohne eigenen Anbieter im Code.
+- Genau ein Anbieter, kein Ausweichen auf einen anderen.
+- Eingestellt über Umgebungsvariablen wie die übrigen Dienste; ein Schlüssel für den eigenen Dienst liegt damit nicht in der Datenbank. Nur den Anthropic-Schlüssel kann man ohne Zugriff auf die Umgebung (gehostet, NAS) verschlüsselt in den Einstellungen eintragen; er gilt nur, wenn die Umgebung keinen Anbieter vorgibt.
+
+### Vorschau mit Typst statt HTML-Nachbau
+
+Eine Vorlage statt zweier, die auseinanderlaufen können; Umbrüche und Seiten stimmen. Gemessen wurde Kompilieren plus SVG bei laufender Eingabe, auf einem MacBook Pro mit Apple M5 Pro (18 Kerne, 64 GB), im Linux-Container (OrbStack, arm64), mit `docker run --cpus` und `--memory` gedrosselt; ein echter schwacher Rechner ist nicht gemessen:
+
+| CPUs | Je Seite | Bei 80 Positionen |
+| --- | --- | --- |
+| 4 | 4 ms | 19 ms |
+| 0,25 | 13 ms | 205 ms |
+| 0,1 | 198 ms | 603 ms |
+
+Der Render-Prozess bleibt warm, bekommt nichts aus der Umgebung der App, kein Netz und wird nach 5 s hart beendet (`render-client.ts`).
+
+### Belegvorschau aus Seitenbildern vom Server, MuPDF im eigenen Prozess
+
+- Die Vorschau hängt nicht an der PDF-Anzeige des Browsers, und Bild und Wörter mit Lage kommen aus einer Quelle, sodass der Text genau über dem Bild liegt (`@speicherstadt/pdf`).
+- MuPDF läuft als WebAssembly ohne Systempaket, aber nie im Serverprozess: ein eigener Prozess liest die fremde Datei, wird bei zu viel Zeit oder Speicher beendet und endet nach einer Minute ohne Auftrag von selbst; ein kaputtes oder bösartiges PDF trifft die App nicht.
+- Ein PDF-Leser im Browser (pdf.js) bräuchte in jeder App ein eigenes Bundle mit Worker und läse die fremde Datei im Browser der angemeldeten Person.
+- Vorschaubilder der Listen und die KI-Auslesung bleiben bei `pdftoppm`, bis [#659](https://github.com/Speicherstadt/haben/issues/659) sie umstellt.
+
+### Altbestand aus Umzügen getrennt
+
+Gilt für jede Quelle in `LEGACY_SOURCES`. Archivierte Belege bleiben unverändert und zählen weder in Voranmeldung noch in Auswertungen; Teil der Buchhaltung werden nur ausdrücklich übernommene offene Posten.
+
+Für Originaljournale und Zahlungsbezüge siehe [Belegimport](belegimport.md#zahlungen-journal-und-eür), für deren zeitliche Berücksichtigung die [EÜR](auswertungen.md#eür-nach-zufluss-und-abfluss) und für außerhalb von Haben abgegebene Voranmeldungen den [Abgabevermerk](umsatzsteuer.md#abgabe-außerhalb-von-haben-vermerken).
 
 ## Schnellsuche
 
