@@ -28,17 +28,11 @@ test("Einzelunternehmen: was nur ein Einzelunternehmen hat, bleibt sichtbar", as
   await gehe(page, "/finanzamt");
   await expect(page.getByRole("radio", { name: "Vorauszahlungen herabsetzen" })).toBeVisible();
   await expect(page.getByRole("heading", { name: `Einkommensteuer-Vorauszahlungen ${currentYear()}` })).toBeVisible();
-  // Die Schätzrechnung steht zugeklappt, öffnet sich per Klick und per Sprung auf #schaetzung (#1253)
-  const schaetzung = page.locator("details#schaetzung");
-  await expect(schaetzung).not.toHaveAttribute("open");
-  await schaetzung.locator("summary").click();
-  await expect(schaetzung.getByText("Hochgerechnet auf")).toBeVisible();
-  await page.goto("/");
-  await page.goto("/finanzamt#schaetzung");
-  await expect(page.locator("details#schaetzung")).toHaveAttribute("open");
+  // Ohne Steuerprognose (#2739): Gewinn bis heute, Hochrechnung und Vorjahr als Grundlage für die Begründung
+  await expect(page.getByRole("rowheader", { name: `Hochgerechnet auf ${currentYear()}` })).toBeVisible();
 
   await gehe(page, `/jahreserklaerung/${YEAR}`);
-  await expect(page.getByRole("heading", { name: `Belege von ELSTER ${YEAR}` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Für die Einkommensteuer" })).toBeVisible();
 
   await gehe(page, `/auswertungen?jahr=${YEAR}`);
   await expect(page.getByRole("link", { name: "EÜR als CSV" })).toBeVisible();
@@ -50,5 +44,5 @@ test("Einzelunternehmen: was nur ein Einzelunternehmen hat, bleibt sichtbar", as
   await expect(page.getByLabel("Bezahlung").getByRole("option", { name: "Privat bezahlt (Privateinlage)" })).toHaveCount(1);
 
   await gehe(page, "/einstellungen?bereich=persoenlich");
-  await expect(page.getByRole("group", { name: "Veranlagung" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Steuerpflichtige Person" })).toBeVisible();
 });

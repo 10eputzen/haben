@@ -50,7 +50,6 @@ describe.skipIf(!testDatabaseUrl)("Dauerfristverlängerung (Postgres)", () => {
       validate: (xml) => fake.validate(xml),
       send: (...args) => fake.send(...args),
       fetchPostfach: (...args) => fake.fetchPostfach(...args),
-      fetchBelege: (...args) => fake.fetchBelege(...args),
     };
   };
 

@@ -222,7 +222,6 @@ Einige Tests brauchen Werkzeuge oder Daten, die nicht überall da sind. Fehlen s
 | `HABEN_SUCHMESSUNG=1` | Messung der Schnellsuche mit den Mengen aus #617 übersprungen (`search-messung.test.ts`, [Entscheidung](adr/suche-postgres.md)); läuft ein bis zwei Minuten: `docker compose run --rm -u bun -e TEST_DATABASE_URL=postgres://haben:haben@db:5432/haben_test -e HABEN_SUCHMESSUNG=1 app bun --bun vitest run apps/web/src/server/functions/search-messung.test.ts` | mit `-e` | nachts und vor jedem Release (`ci-voll.yml`) |
 | `ERIC_DOKU` (Dokumentation von ERiC mit den Schemas der Lohnsteuerbescheinigung) | Schema-Test in `packages/elster/src/lstb.test.ts` übersprungen | nein | nein |
 | Java, wenn `ERIC_DOKU` gesetzt ist | derselbe Schema-Test schlägt fehl; sonst brauchen nur `kosit` und `zugferd` Java (eigene Befehle, keine Tests) | nein | `kosit` und `zugferd` als eigene Jobs |
-| Beispielantworten aus erica unter `/var/tmp/erica/tests/worker/samples/` | je ein Test in `vast.test.ts` und `berechtigung.test.ts` übersprungen | nein | nein |
 
 ### Umgebungsvariablen für Tests und Image
 
@@ -247,7 +246,7 @@ ERiC darf nicht im Repository oder in der CI liegen. Ist es lokal da (`ERIC_HOME
 bun packages/elster/src/install-cli.ts --lizenz-akzeptiert   # einmalig, lädt nach ERIC_DIR (Standard data/eric)
 ERIC_DIR=data/eric bun --bun vitest run packages/elster
 ERIC_DIR=data/eric TEST_DATABASE_URL=postgres://haben:haben@localhost:5432/haben_test bun run test
-bun packages/elster/src/check-formats-cli.ts   # Belegabruf, Berechtigung, Postfach; auch als Knopf unter Einstellungen › ELSTER › ERiC
+bun packages/elster/src/check-formats-cli.ts   # Nachrichten des Postfachs; auch als Knopf unter Einstellungen › ELSTER › ERiC
 ```
 
 Ohne Linux x86_64 (arm64) laufen die Tests mit `ERIC_WORKER_COMMAND` wie unter [ELSTER auf arm64](installation-anbindungen.md#elster-auf-arm64); emuliert dauert ein Aufruf rund 25 Sekunden, alle Dateien zusammen rund 40 Minuten. Die Test-Hersteller-ID `74931` sperrt ERiC seit 39.4 auch für die lokale Prüfung (Entwicklerhandbuch, Kap. 10.1.1); die Tests nehmen `ELSTER_HERSTELLER_ID` oder eine Platzhalter-ID.
@@ -364,7 +363,7 @@ Was davon neu erscheint, beobachtet der Workflow **Jahreswerte prüfen** (`.gith
 
 | Kennung | Befund |
 | --- | --- |
-| `pap-<Jahr>`, `pap-<Jahr>-geaendert`, `est-tarif-<Jahr>` | Der [BMF-Steuerrechner](https://www.bmf-steuerrechner.de/) hat einen PAP für ein Jahr ohne PAP in Haben, eine geänderte Fassung (anderer SHA-256) oder einen Tarif, der in `TARIFE` fehlt |
+| `pap-<Jahr>`, `pap-<Jahr>-geaendert` | Der [BMF-Steuerrechner](https://www.bmf-steuerrechner.de/) hat einen PAP für ein Jahr ohne PAP in Haben oder eine geänderte Fassung (anderer SHA-256) |
 | `sv-<Jahr>` | Die Sozialversicherungsrechengrößen-Verordnung eines Jahres ohne Werte in Haben steht auf gesetze-im-internet.de |
 | `pap-<Jahr>-fehlt`, `sv-<Jahr>-fehlt` | Im Dezember fehlen in Haben PAP oder Sozialversicherungswerte des nächsten Jahres, ob schon veröffentlicht oder nicht |
 | `eric`, `eric-<Version>-entfernt` | Auf download.elster.de gibt es eine neuere Version als `DEFAULT_ERIC_VERSION`, die keine BETA ist, oder die eingestellte ist weg; mit ihr kommen auch neue Taxonomien der E-Bilanz |

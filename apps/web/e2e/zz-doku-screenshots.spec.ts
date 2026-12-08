@@ -143,7 +143,6 @@ async function voranmeldungVermerken(href: string) {
 const ERKLAERUNGEN = [
   ["Anlage EÜR", "euer"],
   ["Umsatzsteuererklärung", "ust"],
-  ["Einkommensteuererklärung", "est"],
 ] as const;
 
 /** Die Jahreserklärung `titel` (etwa „Anlage EÜR 2025“) unter `href` als außerhalb von Haben abgegeben vermerken */

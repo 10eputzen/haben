@@ -29,7 +29,6 @@ import type { Frist } from "./fristen.ts";
 const FORM_LABEL = {
   ust: "Umsatzsteuererklärung",
   euer: "Anlage EÜR",
-  est: "Einkommensteuererklärung",
   kst: "Körperschaftsteuererklärung",
   gewst: "Gewerbesteuererklärung",
   ebilanz: "E-Bilanz",
@@ -134,14 +133,10 @@ export function erklaerungFristen(c: Kontext, sentAnnual: { form: string; year: 
     const datum = abgabefrist(year, c.bundesland);
     // Kleinunternehmer geben erst ab 2024 keine Umsatzsteuererklärung mehr ab (§ 18 Abs. 3 UStG); Stand im Jahr selbst
     const ust = !c.kleinunternehmerAm(`${year}-12-31`) || year < 2024;
-    // GmbH und UG: keine EÜR und keine Einkommensteuer, dafür Körperschaft- und Gewerbesteuer und die E-Bilanz mit der
-    // Frist der Steuererklärung (§ 5b EStG, § 149 Abs. 2 AO)
+    // GmbH und UG: keine EÜR, dafür Körperschaft- und Gewerbesteuer und die E-Bilanz mit der Frist der Steuererklärung
+    // (§ 5b EStG, § 149 Abs. 2 AO). Die Einkommensteuererklärung gibt man in Mein ELSTER ab; Haben führt ihre Frist nicht (#2739)
     const kapitalgesellschaft = isKapitalgesellschaft(c.company.rechtsform);
-    const forms = [
-      ...(ust ? (["ust"] as const) : []),
-      ...(kapitalgesellschaft ? (["kst", "gewst", "ebilanz"] as const) : (["euer"] as const)),
-      ...(isEinzelunternehmen(c.company.rechtsform) && c.company.taxpayer.a ? (["est"] as const) : []),
-    ];
+    const forms = [...(ust ? (["ust"] as const) : []), ...(kapitalgesellschaft ? (["kst", "gewst", "ebilanz"] as const) : (["euer"] as const))];
     for (const form of forms) {
       const erledigt = sentForms.has(`${form}-${year}`);
       if (!c.relevant(datum, !erledigt)) continue;
