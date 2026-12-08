@@ -13,43 +13,66 @@ Wie du Haben auf dem Server installierst, steht in [Installation](installation.m
 
 In dieser Reihenfolge kommst du am schnellsten zu einer vollständigen Buchhaltung:
 
-1. Konto anlegen und einen Passkey hinzufügen, siehe [Konto anlegen](#konto-anlegen)
-2. Die [Fragen zur Einrichtung](#fragen-zur-einrichtung) beantworten: Rechtsform, Kleinunternehmer, Versteuerung, Voranmeldungszeitraum, Kontenrahmen und welche Bereiche du brauchst
-3. Firmendaten vervollständigen: Name, Anschrift, Steuernummer, Bank
-4. Wenn du aus Lexoffice kommst: Umzug durchführen, siehe [Umzug aus Lexoffice](lexoffice.md). Der Abgleich zeigt dir die letzte Rechnungsnummer
-5. Nächste Rechnungsnummer setzen
-6. Hersteller-ID und ELSTER-Zertifikat **gleich jetzt** beantragen: Beides dauert Tage bis Wochen, siehe [Was du brauchst](einrichtung-elster.md#was-du-brauchst)
-7. Wenn beides da ist: ERiC laden, Hersteller-ID eintragen, Datenschutzhinweise bestätigen, Zertifikat hochladen, eine Voranmeldung mit „Nur prüfen“ und dann als Testübermittlung schicken, siehe [Schritte](einrichtung-elster.md#schritte)
-8. Für die Anlage EÜR Art des Betriebs eintragen und die Einkunftsart prüfen, siehe [Jahreserklärungen](jahreserklaerung.md)
-9. Bank verbinden (automatischer Abruf) oder ersten Kontoauszug importieren, siehe [Bank](bank.md)
-10. Optional: KI-Auslesung für Belege einschalten, mit Claude oder einem Modell über eine OpenAI-kompatible Schnittstelle (selbst betrieben oder ein Cloud-Dienst wie OpenRouter)
-11. Optional: deine Steuerberatung mit einem [eigenen Zugang](#zugang-für-die-steuerberatung) einladen
+1. **Konto anlegen** und einen Passkey hinzufügen ([Konto anlegen](#konto-anlegen)).
+2. **Fragen beantworten:** Rechtsform, Kleinunternehmer, Versteuerung, Voranmeldungszeitraum, Kontenrahmen und welche Bereiche du brauchst ([Fragen zur Einrichtung](#fragen-zur-einrichtung)).
+3. **Firmendaten vervollständigen:** Name, Anschrift, Steuernummer, Bank ([Firmendaten](#firmendaten)).
+4. **Umziehen,** wenn du aus Lexoffice kommst ([Umzug aus Lexoffice](lexoffice.md)). Der Abgleich zeigt dir die letzte Rechnungsnummer.
+5. **Nächste Rechnungsnummer setzen** ([Rechnungsnummern](#rechnungsnummern)).
+6. **Hersteller-ID und ELSTER-Zertifikat gleich jetzt beantragen:** Beides dauert Tage bis Wochen ([Was du brauchst](einrichtung-elster.md#was-du-brauchst)).
+7. **ELSTER einrichten,** wenn beides da ist: ERiC laden, Hersteller-ID eintragen, Datenschutzhinweise bestätigen, Zertifikat hochladen, eine Voranmeldung mit „Nur prüfen“ und dann als Testübermittlung schicken ([Schritte](einrichtung-elster.md#schritte)).
+8. **Anlage EÜR vorbereiten:** Art des Betriebs eintragen und die Einkunftsart prüfen ([Jahreserklärungen](jahreserklaerung.md)).
+9. **Bank verbinden** (automatischer Abruf) oder ersten Kontoauszug importieren ([Bank](bank.md)).
+10. Optional: **KI-Auslesung** für Belege einschalten, mit Claude oder einem Modell über eine OpenAI-kompatible Schnittstelle, selbst betrieben oder ein Cloud-Dienst wie OpenRouter ([KI-Auslesung](#ki-auslesung-von-belegen)).
+11. Optional: deine **Steuerberatung** mit einem [eigenen Zugang](#zugang-für-die-steuerberatung) einladen.
 
 > [!IMPORTANT]
 > Rechtsform, Versteuerung, Kontenrahmen und Kleinunternehmerstatus legst du fest, bevor du die erste Rechnung festschreibst oder den ersten Beleg buchst. Die Rechtsform ist ab der ersten Buchung fest, ausgenommen der [Registerstatus eines Einzelunternehmens](#eingetragene-kaufleute-ek). Bei GmbH und UG ist auch der Kontenrahmen fest. Sobald es im laufenden Jahr Buchungen gibt, sperrt Haben die Umstellung bis zum nächsten Jahreswechsel (siehe [Sperren](#wann-sich-die-einstellungen-ändern-lassen)).
 
 ## Konto anlegen
 
-Die folgenden Schritte gelten für den Standardmodus mit lokaler Anmeldung. Läuft Haben im SSO-Modus (`OIDC_ONLY=true`), zeigt `/setup` nur die Schaltfläche zum Einrichten über den Anbieter: Die erste Anmeldung eines Mitglieds der Inhaber-Gruppe richtet Haben ein, ohne Einrichtungscode, Passwort oder Passkey. Siehe [Single Sign-on mit OpenID Connect](installation-sso.md).
+> [!NOTE]
+> Die folgenden Schritte gelten für den Standardmodus mit lokaler Anmeldung. Läuft Haben im SSO-Modus (`OIDC_ONLY=true`), zeigt `/setup` nur die Schaltfläche zum Einrichten über den Anbieter: Die erste Anmeldung eines Mitglieds der Inhaber-Gruppe richtet Haben ein, ohne Einrichtungscode, Passwort oder Passkey. Siehe [Single Sign-on mit OpenID Connect](installation-sso.md).
 
-Beim ersten Aufruf leitet Haben auf `/setup` weiter. Das erste Konto ist der **Inhaber** mit allen Rechten: Du gibst den Einrichtungscode, Name, E-Mail und ein Passwort mit mindestens 12 Zeichen ein und klickst „Konto anlegen“.
+Den **Einrichtungscode** schreibt Haben beim Start ins Log, solange es noch kein Konto gibt, etwa `Einrichtungscode für https://haben.example.de/setup: K7QM-3XRP-W9TD`.
 
-Den Einrichtungscode schreibt Haben beim Start ins Log, solange es noch kein Konto gibt, etwa `Einrichtungscode für https://haben.example.de/setup: K7QM-3XRP-W9TD`. Du findest ihn mit `docker compose logs app` bzw. `journalctl --user -u haben-app`. Hast du Haben nicht selbst installiert, fragst du die Person, die es getan hat. Nach jedem Neustart gibt es einen neuen Code; einen festen setzt du mit `HABEN_SETUP_CODE`. Der Code gilt nur für dieses erste Konto, weitere Zugänge gibt es nur per Einladung.
+- Du findest ihn mit `docker compose logs app` bzw. `journalctl --user -u haben-app`. Hast du Haben nicht selbst installiert, fragst du die Person, die es getan hat.
+- Nach jedem Neustart gibt es einen neuen Code; einen festen setzt du mit `HABEN_SETUP_CODE`.
 
-Direkt danach bietet Haben an, einen Passkey hinzuzufügen. Damit meldest du dich künftig ohne Passwort an, etwa mit Fingerabdruck, Gesichtserkennung oder einem Sicherheitsschlüssel. Das Passwort bleibt als Rückfallebene, bis du es abschaltest. Den Namen nimmt Haben aus Browser und Gerät, etwa „Safari auf iPhone“. Du kannst den Schritt mit „Später“ überspringen. Danach folgen die [Fragen zur Einrichtung](#fragen-zur-einrichtung).
+Der Code gilt nur für dieses erste Konto, weitere Zugänge gibt es nur per Einladung.
+
+1. **Konto anlegen:** Beim ersten Aufruf leitet Haben auf `/setup` weiter. Das erste Konto ist der **Inhaber** mit allen Rechten: Du gibst den Einrichtungscode, Name, E-Mail und ein Passwort mit mindestens 12 Zeichen ein und klickst „Konto anlegen“.
+2. **Passkey hinzufügen:** Direkt danach bietet Haben einen Passkey an. Damit meldest du dich künftig ohne Passwort an, etwa mit Fingerabdruck, Gesichtserkennung oder einem Sicherheitsschlüssel. Das Passwort bleibt als Rückfallebene, bis du es abschaltest. Den Namen nimmt Haben aus Browser und Gerät, etwa „Safari auf iPhone“. Du kannst den Schritt mit „Später“ überspringen.
+3. **Fragen beantworten:** Danach folgen die [Fragen zur Einrichtung](#fragen-zur-einrichtung).
+
+### Anmelden und Passkeys verwalten
 
 Auf der Anmeldeseite wählst du „Mit Passkey anmelden“. Über „Passwort verwenden“ meldest du dich mit E-Mail und Passwort an. Unterstützt der Browser Passkey-Autofill, schlägt er den Passkey dort auch direkt im Feld E-Mail vor.
 
-Passkeys verwaltest du unter **Einstellungen › Sicherheit › Passkeys**: weitere hinzufügen (z. B. für Handy und Laptop), umbenennen oder alte nach einer Rückfrage entfernen. Beim Hinzufügen fragt Haben nach einem Namen mit höchstens 60 Zeichen und schlägt Browser und Gerät vor; ältere Passkeys heißen „Haben“, bis du sie umbenennst. Der Name gilt nur in Haben: Im Schlüsselbund deines Systems (etwa iCloud oder Google Passwortmanager) steht beim Passkey die E-Mail deines Zugangs. Passkeys hängen an der Domain aus `BETTER_AUTH_URL`; bei einem Domainwechsel musst du sie neu anlegen und die alten entfernen.
+Passkeys verwaltest du unter **Einstellungen › Sicherheit › Passkeys**: weitere hinzufügen (z. B. für Handy und Laptop), umbenennen oder alte nach einer Rückfrage entfernen.
 
-Meldest du dich nur noch mit Passkey an, schaltest du darunter mit **Nur mit Passkey anmelden** die Anmeldung mit Passwort für deinen Zugang ab. Solange sie offen ist, ist der Zugang nur so sicher wie das Passwort. Das geht erst, wenn
+- **Name:** Beim Hinzufügen fragt Haben nach einem Namen mit höchstens 60 Zeichen und schlägt Browser und Gerät vor; ältere Passkeys heißen „Haben“, bis du sie umbenennst. Der Name gilt nur in Haben: Im Schlüsselbund deines Systems (etwa iCloud oder Google Passwortmanager) steht beim Passkey die E-Mail deines Zugangs.
+- **Domain:** Passkeys hängen an der Domain aus `BETTER_AUTH_URL`; bei einem Domainwechsel musst du sie neu anlegen und die alten entfernen.
+
+### Nur mit Passkey anmelden
+
+Meldest du dich nur noch mit Passkey an, schaltest du unter **Einstellungen › Sicherheit › Passkeys** mit **Nur mit Passkey anmelden** die Anmeldung mit Passwort für deinen Zugang ab. Solange sie offen ist, ist der Zugang nur so sicher wie das Passwort. Das geht erst, wenn
 
 - du mindestens zwei Passkeys hast, damit dich ein verlorenes Gerät nicht aussperrt, und
 - du gerade mit einem Passkey angemeldet bist, damit sicher einer an dieser Adresse geht; bist du mit Passwort angemeldet, führt **Abmelden und mit Passkey anmelden** über die Anmeldeseite zurück.
 
-Solange sie abgeschaltet ist, lässt sich der vorletzte Passkey nicht entfernen. Nach einer Rückfrage enden alle Sitzungen, und du meldest dich mit einem Passkey wieder an. **Passwort wieder zulassen** schaltet es zurück. Kommst du an keinen Passkey mehr heran, lässt der Betreiber das Passwort wieder zu ([Kein Passkey geht mehr](installation-probleme.md#kein-passkey-geht-mehr)); der Steuerberatung lässt du es unter **Zugänge** mit **Passwort zulassen** wieder zu oder schickst ihr einen [Link für ein neues Passwort](steuerberatung.md#neues-passwort). Ein- und Ausschalten stehen im Änderungsprotokoll.
+Solange sie abgeschaltet ist, lässt sich der vorletzte Passkey nicht entfernen.
 
-Unter **Einstellungen › Sicherheit › Passwort ändern** gibst du dein bisheriges Passwort ein und bestätigst das neue Passwort mit mindestens 12 Zeichen durch erneute Eingabe. Alle Sitzungen enden, auch die im aktuellen Browser und die per Passkey eröffneten. Danach kannst du dich mit dem neuen Passwort oder einem vorhandenen Passkey anmelden. Ist **Nur mit Passkey anmelden** eingeschaltet, geht der Wechsel trotzdem, das neue Passwort gilt aber erst, wenn du die Anmeldung mit Passwort unter Passkeys mit **Passwort wieder zulassen** wieder erlaubst. Im Änderungsprotokoll steht der Wechsel ohne Passwort oder Hash.
+- **Beim Abschalten** enden nach einer Rückfrage alle Sitzungen, und du meldest dich mit einem Passkey wieder an. **Passwort wieder zulassen** schaltet es zurück.
+- **Kein Passkey mehr zur Hand:** Der Betreiber lässt das Passwort wieder zu ([Kein Passkey geht mehr](installation-probleme.md#kein-passkey-geht-mehr)); der Steuerberatung lässt du es unter **Zugänge** mit **Passwort zulassen** wieder zu oder schickst ihr einen [Link für ein neues Passwort](steuerberatung.md#neues-passwort).
+- Ein- und Ausschalten stehen im Änderungsprotokoll.
+
+### Passwort ändern
+
+Unter **Einstellungen › Sicherheit › Passwort ändern** gibst du dein bisheriges Passwort ein und bestätigst das neue Passwort mit mindestens 12 Zeichen durch erneute Eingabe.
+
+- Alle Sitzungen enden, auch die im aktuellen Browser und die per Passkey eröffneten. Danach kannst du dich mit dem neuen Passwort oder einem vorhandenen Passkey anmelden.
+- Ist **Nur mit Passkey anmelden** eingeschaltet, geht der Wechsel trotzdem, das neue Passwort gilt aber erst, wenn du die Anmeldung mit Passwort unter Passkeys mit **Passwort wieder zulassen** wieder erlaubst.
+- Im Änderungsprotokoll steht der Wechsel ohne Passwort oder Hash.
 
 ## Anmeldung mit Authenticator-App
 
@@ -62,7 +85,13 @@ Unter **Einstellungen › Sicherheit › Authenticator-App** kannst du deine Pas
 
 Die Aktivierung meldet alle Geräte ab. Verwende bei der erneuten Passwort-Anmeldung den nächsten Code deiner App: Ein bereits angenommener Code gilt nicht noch einmal. Ohne zusätzliche Aktivierung bleibt die Anmeldung wie bisher.
 
-Verlierst du die App, wähle nach dem Passwort **Wiederherstellungscode verwenden**. Jeder dieser Codes gilt nur einmal. Mit einem vorhandenen Passkey kannst du dich auch ohne App oder Wiederherstellungscode anmelden. Angemeldet kannst du mit deinem Passwort neue Codes erzeugen; damit werden die alten ungültig. **Authenticator entfernen** verlangt ebenfalls dein Passwort und eine Rückfrage und meldet alle Geräte ab. Ohne App, Wiederherstellungscode und nutzbaren Passkey gibt es keinen öffentlichen Rücksetzweg; der Betreiber kann Passwort und Authenticator-App offline auf dem Server zurücksetzen ([Kein Passkey geht mehr](installation-probleme.md#kein-passkey-geht-mehr)).
+Verlierst du die App:
+
+- **Wiederherstellungscode:** Wähle nach dem Passwort **Wiederherstellungscode verwenden**. Jeder dieser Codes gilt nur einmal.
+- **Passkey:** Mit einem vorhandenen Passkey kannst du dich auch ohne App oder Wiederherstellungscode anmelden.
+- **Nichts mehr da:** Ohne App, Wiederherstellungscode und nutzbaren Passkey gibt es keinen öffentlichen Rücksetzweg; der Betreiber kann Passwort und Authenticator-App offline auf dem Server zurücksetzen ([Kein Passkey geht mehr](installation-probleme.md#kein-passkey-geht-mehr)).
+
+Angemeldet kannst du mit deinem Passwort neue Wiederherstellungscodes erzeugen; damit werden die alten ungültig. **Authenticator entfernen** verlangt ebenfalls dein Passwort und eine Rückfrage und meldet alle Geräte ab.
 
 Nach zu vielen falschen Codes sperrt Haben die Prüfung kurz. Prüfe bei wiederholt abgewiesenen App-Codes die automatische Uhrzeit deines Geräts.
 
@@ -70,12 +99,23 @@ Nach zu vielen falschen Codes sperrt Haben die Prüfung kurz. Prüfe bei wiederh
 
 Nach dem ersten Konto stellt Haben ein paar Fragen in zwei Schritten:
 
-- **Dein Unternehmen:** freiberuflich (Einkunftsart selbständige Arbeit), mit Gewerbe (Gewerbebetrieb), GbR mit EÜR, GmbH oder UG; Kleinunternehmer; ohne Kleinunternehmer Ist- oder Soll-Versteuerung und ob du die Voranmeldung monatlich oder vierteljährlich abgibst; nur steuerfreie Umsätze ohne Vorsteuerabzug; mit Steuerberatung deren Kontenrahmen. Am Ende steht, ob du neu anfängst oder von einem anderen Programm wechselst; wer wechselt, findet dort den Weg zum Umzug im Archiv. Haben speichert diese Antwort nicht.
+- **Dein Unternehmen:**
+    - freiberuflich (Einkunftsart selbständige Arbeit), mit Gewerbe (Gewerbebetrieb), GbR mit EÜR, GmbH oder UG;
+    - Kleinunternehmer; ohne Kleinunternehmer Ist- oder Soll-Versteuerung und ob du die Voranmeldung monatlich oder vierteljährlich abgibst;
+    - nur steuerfreie Umsätze ohne Vorsteuerabzug;
+    - mit Steuerberatung deren Kontenrahmen;
+    - am Ende, ob du neu anfängst oder von einem anderen Programm wechselst; wer wechselt, findet dort den Weg zum Umzug im Archiv. Haben speichert diese Antwort nicht.
 - **Bereiche:** ob du deine Rechnungen mit Haben schreibst und mahnst, Artikel, Zeiteinträge und Textbausteine nutzt, Angebote schreibst, Angestellte hast, Bargeld einnimmst, per Lastschrift einziehst und Anlagen oder Darlehen hast.
 
-Die Antworten schreiben die [Firmendaten](#firmendaten) und den [Voranmeldungszeitraum](umsatzsteuer.md#voranmeldungszeitraum) ab Januar des laufenden Jahres, mit denselben [Sperren](#wann-sich-die-einstellungen-ändern-lassen) wie dort. „Weiß ich nicht“ lässt die bisherige Angabe stehen (beim ersten Mal Einzelunternehmen, kein Kleinunternehmer), „Später“ überspringt alles; bleiben Rechtsform oder Kleinunternehmer offen, erinnert die Übersicht daran.
+Die Antworten schreiben die [Firmendaten](#firmendaten) und den [Voranmeldungszeitraum](umsatzsteuer.md#voranmeldungszeitraum) ab Januar des laufenden Jahres, mit denselben [Sperren](#wann-sich-die-einstellungen-ändern-lassen) wie dort.
 
-Unter **Einstellungen › Bereiche** öffnet „Fragen erneut durchgehen“ die Fragen noch einmal mit den gespeicherten Antworten. Ändert sich dabei Rechtsform, Einkunftsart, Kleinunternehmer, Versteuerung, Voranmeldungszeitraum, Vorsteuerabzug oder Kontenrahmen, zeigt Haben die Änderungen vor dem Speichern. Passen nach einem Wechsel des Voranmeldungszeitraums Entwürfe von Voranmeldungen nicht mehr, nennt Haben sie danach; senden lassen sie sich nicht mehr.
+- **„Weiß ich nicht“** lässt die bisherige Angabe stehen (beim ersten Mal Einzelunternehmen, kein Kleinunternehmer).
+- **„Später“** überspringt alles; bleiben Rechtsform oder Kleinunternehmer offen, erinnert die Übersicht daran.
+
+Unter **Einstellungen › Bereiche** öffnet „Fragen erneut durchgehen“ die Fragen noch einmal mit den gespeicherten Antworten.
+
+- Ändert sich dabei Rechtsform, Einkunftsart, Kleinunternehmer, Versteuerung, Voranmeldungszeitraum, Vorsteuerabzug oder Kontenrahmen, zeigt Haben die Änderungen vor dem Speichern.
+- Passen nach einem Wechsel des Voranmeldungszeitraums Entwürfe von Voranmeldungen nicht mehr, nennt Haben sie danach; senden lassen sie sich nicht mehr.
 
 ### Bereiche ausblenden
 
@@ -118,7 +158,8 @@ Haben lässt sich auf Handy und Rechner wie eine App installieren (Progressive W
 | Mac mit Safari (ab macOS 14) | Haben in Safari öffnen, **Ablage › Zum Dock hinzufügen**; Haben liegt dann als eigenes Programm im Dock |
 | iPhone und iPad | Haben in Safari öffnen, **Teilen › Zum Home-Bildschirm** |
 
-Die installierte App bringt zwei Kurzbefehle mit, **Beleg hochladen** und **Neue Rechnung**: am Handy lange auf das Symbol drücken, am Rechner mit der rechten Maustaste. Unter Android steht Haben außerdem im **Teilen-Menü**: Ein PDF oder Foto aus einer anderen App teilst du direkt als Beleg ([Belege](belege.md)). Safari auf iPhone und iPad bietet das Teilen an Web-Apps nicht an; dort lädst du Belege in Haben hoch oder nimmst sie mit der Kamera auf.
+- **Kurzbefehle:** Die installierte App bringt **Beleg hochladen** und **Neue Rechnung** mit: am Handy lange auf das Symbol drücken, am Rechner mit der rechten Maustaste.
+- **Teilen:** Unter Android steht Haben außerdem im **Teilen-Menü**: Ein PDF oder Foto aus einer anderen App teilst du direkt als Beleg ([Belege](belege.md)). Safari auf iPhone und iPad bietet das Teilen an Web-Apps nicht an; dort lädst du Belege in Haben hoch oder nimmst sie mit der Kamera auf.
 
 Die App ist dieselbe Seite wie im Browser und speichert nichts auf dem Gerät zwischen. Sie braucht also eine Verbindung zu deinem Server, und die Anmeldung mit Passkey gilt auch dort. Installieren lässt sich Haben nur über HTTPS, wie es die [Installation](installation.md) einrichtet.
 
@@ -126,7 +167,12 @@ Die App ist dieselbe Seite wie im Browser und speichert nichts auf dem Gerät zw
 
 Unter **Einstellungen › Firma** hinterlegst du die Angaben, die auf Rechnungen und in der Voranmeldung stehen. Fehlt etwas für ELSTER, zeigt das Formular oben „Für ELSTER fehlt noch: …“.
 
-Seltenes steht eingeklappt, mit dem Gesetzten in der Überschrift: **[Abweichende Postanschrift](#abweichende-postanschrift)** („c/o Musterbüro GmbH · Hafenweg 3 · 20457 Hamburg“), **Handelsregister** (e.K.) bzw. **Handelsregister und Geschäftsführung** (GmbH und UG, etwa „HRB 12345 HB“), **Privatanteile** (Einzelunternehmen und GbR, „Telefon 20 % · Internet 50 %“) und **Mahnwesen** („Basiszinssatz 2,27 % · Gebühren 0 / 5,00 / 10,00 €“). Die Felder gehen auch zugeklappt mit, wenn du speicherst.
+Seltenes steht eingeklappt, mit dem Gesetzten in der Überschrift. Die Felder gehen auch zugeklappt mit, wenn du speicherst.
+
+- **[Abweichende Postanschrift](#abweichende-postanschrift):** „c/o Musterbüro GmbH · Hafenweg 3 · 20457 Hamburg“
+- **Handelsregister** (e.K.) bzw. **Handelsregister und Geschäftsführung** (GmbH und UG): etwa „HRB 12345 HB“
+- **Privatanteile** (Einzelunternehmen und GbR): „Telefon 20 % · Internet 50 %“
+- **Mahnwesen:** „Basiszinssatz 2,27 % · Gebühren 0 / 5,00 / 10,00 €“
 
 | Feld | Wofür |
 | --- | --- |
@@ -167,9 +213,12 @@ Mehr zu den Pflichtangaben auf Rechnungen steht in [Rechnungen](rechnungen.md).
 
 ### Abweichende Postanschrift
 
-Unter **Einstellungen › Firma**, eingeklappt unter der Anschrift, trägst du eine Postanschrift für Rechnung, Angebot, Auftragsbestätigung, Lieferschein und Mahnung ein, etwa „c/o“ bei einem Dienstleister oder ein Postfach: Adresszusatz, Straße und Hausnummer oder Postfach, PLZ und Ort, in der Reihenfolge der Absenderzeile. Darunter steht, wie die Absenderzeile damit aussieht. Für die Rechnung reicht jede Anschrift, unter der du per Post erreichbar bist, auch ein Postfach oder eine c/o-Anschrift (Abschnitt 14.5 Abs. 2 UStAE zu [§ 14 Abs. 4 Satz 1 Nr. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html)).
+Unter **Einstellungen › Firma**, eingeklappt unter der Anschrift, trägst du eine Postanschrift für Rechnung, Angebot, Auftragsbestätigung, Lieferschein und Mahnung ein, etwa „c/o“ bei einem Dienstleister oder ein Postfach.
 
-Sie steht in Absenderzeile und Fußzeile der Belege und in der E-Rechnung, der Zusatz dort als zweite Zeile der Anschrift (BT-36). Straße, PLZ und Ort gehen nur zusammen; bleiben sie leer, steht die Anschrift oben auf den Belegen, ein Zusatz trotzdem. ELSTER, Lohn und Bescheinigungen nehmen immer die Anschrift oben.
+- **Felder:** Adresszusatz, Straße und Hausnummer oder Postfach, PLZ und Ort, in der Reihenfolge der Absenderzeile. Darunter steht, wie die Absenderzeile damit aussieht.
+- **Zulässig:** Für die Rechnung reicht jede Anschrift, unter der du per Post erreichbar bist, auch ein Postfach oder eine c/o-Anschrift (Abschnitt 14.5 Abs. 2 UStAE zu [§ 14 Abs. 4 Satz 1 Nr. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html)).
+- **Wo sie steht:** in Absenderzeile und Fußzeile der Belege und in der E-Rechnung, der Zusatz dort als zweite Zeile der Anschrift (BT-36). ELSTER, Lohn und Bescheinigungen nehmen immer die Anschrift oben.
+- **Nur vollständig:** Straße, PLZ und Ort gehen nur zusammen; bleiben sie leer, steht die Anschrift oben auf den Belegen, ein Zusatz trotzdem.
 
 Festgeschriebene Rechnungen, [Auftragsbestätigungen](angebote.md#auftragsbestätigung-und-lieferschein) und [Lieferscheine](angebote.md#lieferscheine) behalten die Anschrift vom Festschreiben; Mahnung, Lieferschein zur Rechnung und die Auftragsbestätigung auf Abruf am Angebot nehmen die aktuelle ([Festgeschriebene Rechnungen bleiben, wie sie sind](rechnungen.md#pflichtangaben-einer-gmbh-oder-ug)).
 
@@ -181,7 +230,12 @@ Unter **Einstellungen › Firma › Zeichen in der Navigation** wählst du, wora
 
 Unter **Einstellungen › Persönliche Angaben** stehen die Angaben zu dir als Person, die ELSTER für manche Vorgänge braucht: Anrede, steuerliche Identifikationsnummer (Steuer-ID), Vor- und Nachname, Geburtsdatum, Religion und ausgeübter Beruf. Bei der Zusammenveranlagung kommen das Heiratsdatum und dieselben Angaben zum Ehegatten dazu.
 
-Gebraucht werden sie für [Bankverbindung ändern](finanzamt.md#bankverbindung-ändern) und die Einkommensteuererklärung. Bei GbR, GmbH und UG fehlen Veranlagung und Ehegatte; die Angaben zur Person (bei der GbR einer Ansprechperson) braucht ELSTER dort für Nachrichten, Postfach und Bankverbindung. Haben prüft die Prüfziffer der Steuer-ID. Die Religion bestimmt, ob Kirchensteuer anfällt; Haben nutzt die Religionsschlüssel von ELSTER. Im Einzelunternehmen erscheint darunter, sobald die Angaben stehen, das Kästchen „Keine Einkommensteuer-Vorauszahlungen festgesetzt“: Wer keine zahlt, schaltet damit die Quartalshinweise im [Fristenkalender](fristen.md) ab; unter Finanzamt › [Vorauszahlungen herabsetzen](finanzamt.md#vorauszahlungen-herabsetzen) steht dann ein Hinweis.
+Gebraucht werden sie für [Bankverbindung ändern](finanzamt.md#bankverbindung-ändern) und die Einkommensteuererklärung.
+
+- **GbR, GmbH und UG:** Veranlagung und Ehegatte fehlen; die Angaben zur Person (bei der GbR einer Ansprechperson) braucht ELSTER dort für Nachrichten, Postfach und Bankverbindung.
+- **Steuer-ID:** Haben prüft die Prüfziffer.
+- **Religion:** bestimmt, ob Kirchensteuer anfällt; Haben nutzt die Religionsschlüssel von ELSTER.
+- **Keine Vorauszahlungen:** Im Einzelunternehmen erscheint darunter, sobald die Angaben stehen, das Kästchen „Keine Einkommensteuer-Vorauszahlungen festgesetzt“. Wer keine zahlt, schaltet damit die Quartalshinweise im [Fristenkalender](fristen.md) ab; unter Finanzamt › [Vorauszahlungen herabsetzen](finanzamt.md#vorauszahlungen-herabsetzen) steht dann ein Hinweis.
 
 <a id="rechtsform-einzelunternehmen-gmbh-oder-ug"></a>
 
@@ -210,24 +264,27 @@ Die Rechtsform bestimmt, wohin Geld zwischen dem Unternehmen und dir gebucht wir
 | [E-Bilanz](gmbh-abschluss.md#e-bilanz-gmbh-und-ug) an das Finanzamt | nein | nein | ja |
 | [Gewinnausschüttung](gmbh-abschluss.md#gewinnausschüttung-gmbh-und-ug) mit Kapitalertragsteuer-Anmeldung | nein | nein | ja |
 
-### Eingetragene Kaufleute (e.K.)
-
-Unter **Firmendaten › Steuern › Rechtsform** „Eingetragene Kaufleute (e.K.)“ wählen. Im Abschnitt **Unternehmen** die vollständige **Firma laut Handelsregister** einschließlich `e.K.`, `e.Kfm.` oder `e.Kfr.` eintragen; Haben verändert den Wortlaut nicht ([§ 19 HGB](https://www.gesetze-im-internet.de/hgb/__19.html)). Unter **Handelsregister** Ort der Handelsniederlassung, Registergericht und HRA-Nummer angeben. Ein leerer Ort der Handelsniederlassung verwendet den Ort der Anschrift.
-
-Die Angaben erscheinen automatisch auf neuen Rechnungen, Angeboten, Auftragsbestätigungen, Lieferscheinen und Mahnungen sowie in Geschäfts-E-Mails ([§ 37a HGB](https://www.gesetze-im-internet.de/hgb/__37a.html)). Es gibt keine Geschäftsführungs- oder Aufsichtsratsangaben. Bereits erzeugte Belege und ihre PDFs bleiben unverändert; neue Briefe zu älteren Belegen verwenden die heutigen Firmendaten.
-
-Ein bestehendes Einzelunternehmen lässt sich auch nach der ersten Buchung auf e.K. umstellen und nach Löschung der Eintragung zurückstellen: Es bleibt derselbe Rechtsträger mit denselben Privatkonten und Buchungen. Andere Rechtsformwechsel und die Sperren für Kontenrahmen und Versteuerung bleiben bestehen.
-
-Haben unterstützt e.K. hier mit EÜR, soweit die Voraussetzungen nach [§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html) vorliegen. Handelsrechtliche Befreiung und steuerliche Buchführungspflicht sind getrennt zu prüfen ([§ 241a HGB](https://www.gesetze-im-internet.de/hgb/__241a.html), [§ 141 AO](https://www.gesetze-im-internet.de/ao_1977/__141.html)). Ein bilanzierendes Einzelunternehmen unterstützt Haben nicht.
-
-Eine GbR mit EÜR ermittelt Gewinn und Umsatzsteuer auf Ebene der Gesellschaft. Gesellschafter, Gewinnanteile und was Haben für die GbR nicht abbildet, stehen unter [Jahreserklärung › Feststellung](jahreserklaerung.md#feststellung-für-die-gbr).
-
-Eine Kapitalgesellschaft hat kein Privat: Was der Gesellschafter für sie auslegt oder von ihr bekommt, läuft über das Verrechnungskonto, und Privatanteile oder Pauschalen bucht Haben bei ihr nicht. Erstattet die GmbH dir Reisekosten, lädst du die Abrechnung als Beleg hoch und wählst „Vom Gesellschafter ausgelegt“. Den Ablauf eines Jahres und was Haben für GmbH und UG nicht macht, zeigt [GmbH und UG](gmbh.md).
-
 > [!WARNING]
-> **Nur das Kalenderjahr als Wirtschaftsjahr:** Ein abweichendes Wirtschaftsjahr, wie es GmbH, UG und eingetragene Gewerbetreibende mit dem Finanzamt vereinbaren können (§ 4a Abs. 1 Satz 2 Nr. 2 EStG, § 7 Abs. 4 KStG) oder Land- und Forstwirte haben (Nr. 1), unterstützt Haben nicht; Jahresabschluss, Hinterlegung, E-Bilanz, Körperschaft- und Gewerbesteuer und DATEV-Export wären dann falsch. Freiberufler und nicht eingetragene Gewerbetreibende rechnen ohnehin im Kalenderjahr (§ 4a Abs. 1 Satz 1 und Satz 2 Nr. 3 EStG), die Umsatzsteuer immer (§ 16 Abs. 1 Satz 2 UStG).
+> **Nur das Kalenderjahr als Wirtschaftsjahr:** Ein abweichendes Wirtschaftsjahr, wie es GmbH, UG und eingetragene Gewerbetreibende mit dem Finanzamt vereinbaren können (§ 4a Abs. 1 Satz 2 Nr. 2 EStG, § 7 Abs. 4 KStG) oder Land- und Forstwirte haben (Nr. 1), unterstützt Haben nicht; Jahresabschluss, Hinterlegung, E-Bilanz, Körperschaft- und Gewerbesteuer und DATEV-Export wären dann falsch.
+>
+> Freiberufler und nicht eingetragene Gewerbetreibende rechnen ohnehin im Kalenderjahr (§ 4a Abs. 1 Satz 1 und Satz 2 Nr. 3 EStG), die Umsatzsteuer immer (§ 16 Abs. 1 Satz 2 UStG).
 
 Die Rechtsform lässt sich nur vor der ersten Buchung festlegen ([Sperren](#wann-sich-die-einstellungen-ändern-lassen)), ausgenommen der Wechsel Einzelunternehmen ↔ e.K.: Ein Wechsel des Rechtsträgers braucht eine eigene Buchhaltung.
+
+### Eingetragene Kaufleute (e.K.)
+
+1. Unter **Firmendaten › Steuern › Rechtsform** „Eingetragene Kaufleute (e.K.)“ wählen.
+2. Im Abschnitt **Unternehmen** die vollständige **Firma laut Handelsregister** einschließlich `e.K.`, `e.Kfm.` oder `e.Kfr.` eintragen; Haben verändert den Wortlaut nicht ([§ 19 HGB](https://www.gesetze-im-internet.de/hgb/__19.html)).
+3. Unter **Handelsregister** Ort der Handelsniederlassung, Registergericht und HRA-Nummer angeben. Ein leerer Ort der Handelsniederlassung verwendet den Ort der Anschrift.
+
+- **Auf Belegen:** Die Angaben erscheinen automatisch auf neuen Rechnungen, Angeboten, Auftragsbestätigungen, Lieferscheinen und Mahnungen sowie in Geschäfts-E-Mails ([§ 37a HGB](https://www.gesetze-im-internet.de/hgb/__37a.html)). Es gibt keine Geschäftsführungs- oder Aufsichtsratsangaben. Bereits erzeugte Belege und ihre PDFs bleiben unverändert; neue Briefe zu älteren Belegen verwenden die heutigen Firmendaten.
+- **Umstellen:** Ein bestehendes Einzelunternehmen lässt sich auch nach der ersten Buchung auf e.K. umstellen und nach Löschung der Eintragung zurückstellen: Es bleibt derselbe Rechtsträger mit denselben Privatkonten und Buchungen. Andere Rechtsformwechsel und die Sperren für Kontenrahmen und Versteuerung bleiben bestehen.
+- **Nur mit EÜR:** Haben unterstützt e.K. hier mit EÜR, soweit die Voraussetzungen nach [§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html) vorliegen. Handelsrechtliche Befreiung und steuerliche Buchführungspflicht sind getrennt zu prüfen ([§ 241a HGB](https://www.gesetze-im-internet.de/hgb/__241a.html), [§ 141 AO](https://www.gesetze-im-internet.de/ao_1977/__141.html)). Ein bilanzierendes Einzelunternehmen unterstützt Haben nicht.
+
+### GbR, GmbH und UG
+
+- **GbR:** Eine GbR mit EÜR ermittelt Gewinn und Umsatzsteuer auf Ebene der Gesellschaft. Gesellschafter, Gewinnanteile und was Haben für die GbR nicht abbildet, stehen unter [Jahreserklärung › Feststellung](jahreserklaerung.md#feststellung-für-die-gbr).
+- **GmbH und UG:** Eine Kapitalgesellschaft hat kein Privat: Was der Gesellschafter für sie auslegt oder von ihr bekommt, läuft über das Verrechnungskonto, und Privatanteile oder Pauschalen bucht Haben bei ihr nicht. Erstattet die GmbH dir Reisekosten, lädst du die Abrechnung als Beleg hoch und wählst „Vom Gesellschafter ausgelegt“. Den Ablauf eines Jahres und was Haben für GmbH und UG nicht macht, zeigt [GmbH und UG](gmbh.md).
 
 > [!IMPORTANT]
 > Das Gesellschafter-Verrechnungskonto ist das Sammelkonto „Verbindlichkeiten gegenüber Gesellschaftern“ aus dem DATEV-Kontenrahmen. Im Abschluss steht sein Saldo je nach Seite unter den Verbindlichkeiten oder Forderungen, jeweils mit dem Vermerk „gegenüber Gesellschaftern“ (§ 42 Abs. 3 GmbHG); welcher Teil länger als ein Jahr läuft, bestätigst du beim [Jahresabschluss](gmbh-abschluss.md#vermerke-unter-der-bilanz). Stimme die Kontenzuordnung, besonders die Aufwandskonten der Belegkategorien, vor dem Echtbetrieb mit der Steuerberatung ab.
@@ -242,13 +299,21 @@ Die Einstellung bestimmt, wann die Umsatzsteuer aus deinen Rechnungen in der Vor
 | Umsatzsteuer in der Voranmeldung | im Monat des zugeordneten Zahlungseingangs, bei Teilzahlungen anteilig | im Monat des Rechnungsdatums |
 | Zahlungseingang im Bankabgleich | bucht den Steueranteil von „nicht fällig“ auf „Umsatzsteuer“ um | nur Bank an Forderungen |
 
-Die Vorsteuer aus Belegen zählt in beiden Fällen nach Belegdatum, § 13b und innergemeinschaftlicher Erwerb im Monat der Entstehung ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)). Bei Ist-Versteuerung ist der Bankabgleich deshalb Pflicht: Ein nicht zugeordneter Zahlungseingang fehlt sonst in der Voranmeldung, und die Vorprüfung warnt davor.
+- **Vorsteuer:** Die Vorsteuer aus Belegen zählt in beiden Fällen nach Belegdatum, § 13b und innergemeinschaftlicher Erwerb im Monat der Entstehung ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)).
+- **Bankabgleich bei Ist:** Bei Ist-Versteuerung ist der Bankabgleich Pflicht: Ein nicht zugeordneter Zahlungseingang fehlt sonst in der Voranmeldung, und die Vorprüfung warnt davor.
+- **Wirkung:** Die Einstellung wirkt auf alles, was danach gebucht wird. Bereits festgeschriebene Rechnungen behalten ihre Buchung.
+- **Umstellen:** nur, solange es im laufenden Jahr keine Buchungen und keine offenen Rechnungen gibt (siehe [unten](#wann-sich-die-einstellungen-ändern-lassen)).
+- **Erlaubnis:** Ob du Ist-Versteuerung nutzen darfst, entscheidet das Finanzamt; das klärst du mit deiner Steuerberatung.
 
-Die Einstellung wirkt auf alles, was danach gebucht wird. Bereits festgeschriebene Rechnungen behalten ihre Buchung. Umstellen lässt sie sich nur, solange es im laufenden Jahr keine Buchungen und keine offenen Rechnungen gibt (siehe [unten](#wann-sich-die-einstellungen-ändern-lassen)). Ob du Ist-Versteuerung nutzen darfst, entscheidet das Finanzamt; das klärst du mit deiner Steuerberatung. Details zur Berechnung stehen in [Umsatzsteuer](umsatzsteuer.md).
+Details zur Berechnung stehen in [Umsatzsteuer](umsatzsteuer.md).
 
 ## Kontenrahmen: SKR03 oder SKR04
 
-Der Kontenrahmen legt fest, auf welche Kontonummern Haben bucht. Wähle denselben wie in Lexoffice oder bei deiner Steuerberatung. Er wirkt auf alle Buchungen (Rechnungen, Belege, Zahlungen) und auf die Kontonamen im Journal. Jede Buchung speichert den Kontenrahmen, mit dem sie erstellt wurde; ein späterer Wechsel ändert bestehende Buchungen nicht. Wechseln kannst du nur zum Jahresbeginn, bevor im neuen Jahr gebucht wird. Bei GmbH und UG ist der Kontenrahmen ab der ersten Buchung fest: Die Bestandskonten tragen ihre Salden vor, und im neuen Kontenrahmen kämen die Vorträge nicht an. Einen Wechsel stellt die Steuerberatung mit einer neuen Eröffnungsbilanz um.
+Der Kontenrahmen legt fest, auf welche Kontonummern Haben bucht. Wähle denselben wie in Lexoffice oder bei deiner Steuerberatung.
+
+- **Wirkung:** auf alle Buchungen (Rechnungen, Belege, Zahlungen) und auf die Kontonamen im Journal. Jede Buchung speichert den Kontenrahmen, mit dem sie erstellt wurde; ein späterer Wechsel ändert bestehende Buchungen nicht.
+- **Wechsel:** nur zum Jahresbeginn, bevor im neuen Jahr gebucht wird.
+- **GmbH und UG:** Der Kontenrahmen ist ab der ersten Buchung fest: Die Bestandskonten tragen ihre Salden vor, und im neuen Kontenrahmen kämen die Vorträge nicht an. Einen Wechsel stellt die Steuerberatung mit einer neuen Eröffnungsbilanz um.
 
 Einige Beispiele:
 
@@ -275,19 +340,31 @@ Nutzt du die Kleinunternehmerregelung nach § 19 UStG, setzt du unter **Einstell
 | Übersicht | Die Aufgaben „Voranmeldung senden“, zum ELSTER-Zertifikat und zu den Firmendaten für ELSTER entfallen. |
 | EÜR | Die Einnahmen stehen in der Zeile „Betriebseinnahmen als umsatzsteuerlicher Kleinunternehmer“. |
 
-Trage in den **Firmendaten** unter **Unternehmen** das **Gründungsdatum** ein. Im Gründungsjahr gilt eine Grenze von 25.000 €. Danach gilt für das laufende Jahr die Grenze von 100.000 €, sofern dein Gesamtumsatz im Vorjahr höchstens 25.000 € betrug. Ohne Gründungsdatum rechnet Haben für das laufende Jahr mit 100.000 €. [§ 19 Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html), [BMF-Schreiben vom 18. März 2025, Abschnitt 19.1](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-03-18-sonderregelung-kleinunternehmer.pdf?__blob=publicationFile&v=3)
+### Grenzen
 
-Die **Übersicht** warnt ab 80 % der laufenden Grenze, also ab 20.000 € im Gründungsjahr und ab 80.000 € im bestehenden Betrieb. Ab 20.000 € weist sie auch auf die 25.000-€-Grenze für das Folgejahr hin. Liegt der erfasste Vorjahresumsatz über 25.000 €, erscheint ein Hinweis für das laufende Jahr.
+Trage in den **Firmendaten** unter **Unternehmen** das **Gründungsdatum** ein. Danach richtet sich die Grenze ([§ 19 Abs. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html), [BMF-Schreiben vom 18. März 2025, Abschnitt 19.1](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-03-18-sonderregelung-kleinunternehmer.pdf?__blob=publicationFile&v=3)):
+
+| Jahr | Grenze | Warnung in der Übersicht ab |
+| --- | --- | --- |
+| Gründungsjahr | 25.000 € | 20.000 € (80 %) |
+| danach, wenn der Gesamtumsatz im Vorjahr höchstens 25.000 € betrug | 100.000 € im laufenden Jahr | 80.000 € (80 %) |
+| ohne Gründungsdatum | Haben rechnet mit 100.000 € für das laufende Jahr | 80.000 € (80 %) |
+
+Ab 20.000 € weist die **Übersicht** auch auf die 25.000-€-Grenze für das Folgejahr hin. Liegt der erfasste Vorjahresumsatz über 25.000 €, erscheint ein Hinweis für das laufende Jahr.
 
 Was zum Gesamtumsatz zählt ([§ 19 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html)), steht unter [Gesamtumsatz nach § 19 UStG](auswertungen.md#gesamtumsatz-nach--19-ustg). Anlagenverkäufe, die du als normale Rechnung erfasst hast, erkennt Haben nicht; prüfe den Betrag dann selbst.
 
-Überschreitest du die laufende Grenze, unterliegt bereits der Umsatz, der sie überschreitet, in voller Höhe der Regelbesteuerung. Lag dein Gesamtumsatz im Vorjahr über 25.000 €, entfällt die Befreiung ab dem 1. Januar des laufenden Jahres. [BMF-Schreiben, Abschnitte 19.1 und 19.7](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-03-18-sonderregelung-kleinunternehmer.pdf?__blob=publicationFile&v=3)
-
-Für Rechnungen unter der Regelbesteuerung nimmst du in den Firmendaten den Haken heraus; das geht jederzeit, auch mitten im Jahr. Danach lassen sich Kleinunternehmer-Rechnungen nicht mehr festschreiben. Belege, die vorher ohne Vorsteuerabzug gebucht wurden, bleiben so.
+- **Grenze überschritten:** Überschreitest du die laufende Grenze, unterliegt bereits der Umsatz, der sie überschreitet, in voller Höhe der Regelbesteuerung. Lag dein Gesamtumsatz im Vorjahr über 25.000 €, entfällt die Befreiung ab dem 1. Januar des laufenden Jahres ([BMF-Schreiben, Abschnitte 19.1 und 19.7](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-03-18-sonderregelung-kleinunternehmer.pdf?__blob=publicationFile&v=3)).
+- **Wechsel zur Regelbesteuerung:** Für Rechnungen unter der Regelbesteuerung nimmst du in den Firmendaten den Haken heraus; das geht jederzeit, auch mitten im Jahr. Danach lassen sich Kleinunternehmer-Rechnungen nicht mehr festschreiben. Belege, die vorher ohne Vorsteuerabzug gebucht wurden, bleiben so.
 
 ## Steuerfreie Umsätze nach § 4 UStG
 
-Führst du nur Umsätze aus, die den Vorsteuerabzug ausschließen — etwa Heilbehandlung oder Unterricht nach § 4 Nr. 14 oder 21 UStG —, setzt du unter **Einstellungen › Firma** den Haken **Ohne Vorsteuerabzug (steuerfreie Umsätze nach § 4 UStG)**. Belege buchst du ab dann ohne Vorsteuer, am einzelnen Beleg änderbar; Rechnungen bleiben, wie sie sind. Setze den Haken nur, wenn wirklich alle Umsätze den Abzug ausschließen: steuerfreie Umsätze nach § 4 Nr. 1 bis 7, etwa Ausfuhren und innergemeinschaftliche Lieferungen, behalten ihn (§ 15 Abs. 3 UStG). Mehr unter [Belege](belege.md#ohne-vorsteuerabzug).
+Führst du nur Umsätze aus, die den Vorsteuerabzug ausschließen — etwa Heilbehandlung oder Unterricht nach § 4 Nr. 14 oder 21 UStG —, setzt du unter **Einstellungen › Firma** den Haken **Ohne Vorsteuerabzug (steuerfreie Umsätze nach § 4 UStG)**.
+
+- Belege buchst du ab dann ohne Vorsteuer, am einzelnen Beleg änderbar; Rechnungen bleiben, wie sie sind.
+- Setze den Haken nur, wenn wirklich alle Umsätze den Abzug ausschließen: steuerfreie Umsätze nach § 4 Nr. 1 bis 7, etwa Ausfuhren und innergemeinschaftliche Lieferungen, behalten ihn (§ 15 Abs. 3 UStG).
+
+Mehr unter [Belege](belege.md#ohne-vorsteuerabzug).
 
 ## Mahnwesen
 
@@ -302,11 +379,19 @@ Mehr unter [Rechnungen › Mahnwesen](rechnungen-zahlung.md#mahnwesen).
 
 ## Privatanteile
 
-Im Einzelunternehmen und in der GbR; bei GmbH und UG fehlt der Abschnitt. Unter **Privatanteil Telefon in %** und **Privatanteil Internet in %** legst du fest, welcher Anteil dieser Rechnungen privat ist, z. B. 20 %. Leer oder 0 heißt kein Privatanteil. Am Beleg schlägt Haben den Wert vor; vorschlagen lassen sich 1 bis 99 %. Bei 100 % legt die Auslesung die Positionen als Privatentnahme an. Mehr unter [Belege](belege.md#privatanteil).
+Im Einzelunternehmen und in der GbR; bei GmbH und UG fehlt der Abschnitt. Unter **Privatanteil Telefon in %** und **Privatanteil Internet in %** legst du fest, welcher Anteil dieser Rechnungen privat ist, z. B. 20 %.
+
+- Leer oder 0 heißt kein Privatanteil.
+- Am Beleg schlägt Haben den Wert vor; vorschlagen lassen sich 1 bis 99 %. Bei 100 % legt die Auslesung die Positionen als Privatentnahme an.
+
+Mehr unter [Belege](belege.md#privatanteil).
 
 ## Fremdwährung
 
-Rechnest du Belege oder Rechnungen in US-Dollar, Pfund oder einer anderen Währung ab, braucht Haben die Umsatzsteuer-Umrechnungskurse (§ 16 Abs. 6 UStG). Das Bundesministerium der Finanzen veröffentlicht sie monatlich im Datenportal als CSV (Datenlizenz Deutschland – Namensnennung 2.0). Haben ruft sie von selbst ab, sobald du Fremdwährung nutzt: höchstens einmal am Tag und nur, solange die Kurse des Vormonats fehlen. Belege und Rechnungsentwürfe, die auf einen Kurs warten, rechnet es danach um.
+Rechnest du Belege oder Rechnungen in US-Dollar, Pfund oder einer anderen Währung ab, braucht Haben die Umsatzsteuer-Umrechnungskurse (§ 16 Abs. 6 UStG).
+
+- **Quelle:** Das Bundesministerium der Finanzen veröffentlicht sie monatlich im Datenportal als CSV (Datenlizenz Deutschland – Namensnennung 2.0).
+- **Abruf:** Haben ruft sie von selbst ab, sobald du Fremdwährung nutzt: höchstens einmal am Tag und nur, solange die Kurse des Vormonats fehlen. Belege und Rechnungsentwürfe, die auf einen Kurs warten, rechnet es danach um.
 
 Unter **Einstellungen › Fremdwährung** siehst du die gespeicherten Kurse nach Monat (Standard: neuester Monat mit BMF-Kursen, mit Filter nach Währung) oder als Verlauf für eine einzelne Währung (sowie gesammelt für selbst eingetragene Kurse) und kannst
 
@@ -347,11 +432,15 @@ Kläre einen Wechsel vorher mit deiner Steuerberatung.
 
 ## Rechnungsnummern
 
-Rechnungsnummern haben ab Werk die Form `JAHR-NNN`, zum Beispiel `2026-034`; das Format lässt sich ändern (siehe unten). Der Zähler beginnt ab Werk jedes Jahr bei 1 oder läuft auf Wunsch weiter (siehe [Zähler](#zähler)); das Jahr kommt aus dem Rechnungsdatum. Eine Nummer vergibt Haben erst beim Festschreiben, in derselben Transaktion wie PDF, XML und Buchung. Schlägt dabei etwas fehl, wird keine Nummer verbraucht. Entwürfe haben noch keine Nummer, deshalb entstehen keine Lücken.
+Rechnungsnummern haben ab Werk die Form `JAHR-NNN`, zum Beispiel `2026-034`; das Format lässt sich ändern ([Nummernformat](#nummernformat)). Lückenlos und fortlaufend sollen die Nummern sein, damit das Finanzamt bei einer Prüfung sieht, dass keine Rechnung fehlt.
 
-Lückenlos und fortlaufend sollen die Nummern sein, damit das Finanzamt bei einer Prüfung sieht, dass keine Rechnung fehlt.
+- **Zähler:** beginnt ab Werk jedes Jahr bei 1 oder läuft auf Wunsch weiter (siehe [Zähler](#zähler)); das Jahr kommt aus dem Rechnungsdatum.
+- **Vergabe:** erst beim Festschreiben, in derselben Transaktion wie PDF, XML und Buchung. Schlägt dabei etwas fehl, wird keine Nummer verbraucht. Entwürfe haben noch keine Nummer, deshalb entstehen keine Lücken.
 
-Unter **Einstellungen › Rechnungen › Rechnungsnummern** siehst du die nächste Nummer des laufenden Jahres, bei durchlaufendem Zähler die nächste überhaupt; **Angebotsnummern** darunter dasselbe für Angebote. Auftragsbestätigungen haben einen festen Nummernkreis ohne Einstellung ([Auftragsbestätigung](angebote.md#auftragsbestätigung-und-lieferschein)). Kommst du aus Lexoffice oder sevDesk, trägst du dort die nächste laufende Nummer ein (z. B. `35`, wenn die letzte Rechnung `2026-034` war). Der Wert muss größer sein als die zuletzt vergebene Nummer; zurücksetzen geht nicht. Die letzte Lexoffice-Nummer zeigt dir auch der Abgleich in [Umzug aus Lexoffice](lexoffice.md).
+Unter **Einstellungen › Rechnungen › Rechnungsnummern** siehst du die nächste Nummer des laufenden Jahres, bei durchlaufendem Zähler die nächste überhaupt; **Angebotsnummern** darunter dasselbe für Angebote. Auftragsbestätigungen haben einen festen Nummernkreis ohne Einstellung ([Auftragsbestätigung](angebote.md#auftragsbestätigung-und-lieferschein)).
+
+- **Aus Lexoffice oder sevDesk:** Trag unter **Rechnungsnummern** die nächste laufende Nummer ein (z. B. `35`, wenn die letzte Rechnung `2026-034` war). Die letzte Lexoffice-Nummer zeigt dir auch der Abgleich in [Umzug aus Lexoffice](lexoffice.md).
+- **Nur vorwärts:** Der Wert muss größer sein als die zuletzt vergebene Nummer; zurücksetzen geht nicht.
 
 ### Nummernformat
 
@@ -383,8 +472,11 @@ Neben jedem Format wählst du für Rechnungen und Angebote getrennt, wie der Zä
 | beginnt jedes Jahr neu (ab Werk) | Im Januar wieder bei 1: `RE-2026-0412`, dann `RE-2027-0001`. Das Jahr muss im Format stehen. |
 | läuft weiter | Über den Jahreswechsel hinweg: `RE-2026-12-0412`, dann `RE-2027-01-0413`. Das Jahr im Format ist frei, `RE-{NNNN}` geht auch. |
 
-Beides ist zulässig; eine Rechnungsnummer muss nur einmalig sein (UStAE 14.5 Abs. 10). Schaltest du auf **läuft weiter**, zählt Haben hinter der letzten Nummer des jüngsten Jahres weiter; die nächste Nummer kannst du danach unter **Rechnungsnummern** bzw. **Angebotsnummern** setzen, etwa auf die nächste aus sevDesk. Zurück auf **beginnt jedes Jahr neu** geht nur mit dem Jahr im Format; der Zähler des Jahres steht dann, wo er vor dem Umschalten stand. Ergibt das eine schon vergebene Nummer, meldet Haben sie wie bei einem Formatwechsel (unten). Storno und Korrektur zählen im selben Kreis wie Rechnungen.
+Beides ist zulässig; eine Rechnungsnummer muss nur einmalig sein (UStAE 14.5 Abs. 10).
 
+- **Auf „läuft weiter“ umschalten:** Haben zählt hinter der letzten Nummer des jüngsten Jahres weiter; die nächste Nummer kannst du danach unter **Rechnungsnummern** bzw. **Angebotsnummern** setzen, etwa auf die nächste aus sevDesk.
+- **Zurück auf „beginnt jedes Jahr neu“:** geht nur mit dem Jahr im Format; der Zähler des Jahres steht dann, wo er vor dem Umschalten stand. Ergibt das eine schon vergebene Nummer, meldet Haben sie wie bei einem Formatwechsel (unten).
+- Storno und Korrektur zählen im selben Kreis wie Rechnungen.
 - **Eigener Zähler je Kunde** geht mit beiden Zähler-Arten: Jeder Kunde zählt in einem eigenen Kreis, das Format braucht dann `{KUNDENNR}`. Beim Einschalten übernimmt der Kundenkreis den höchsten Zählerstand seiner bisherigen Belege, sonst beginnt er bei 1; die nächste Nummer steht auf der Seite des Kontakts. Die Kundennummer muss über alle Kontakte eindeutig sein und ist gesperrt, sobald ein Beleg in ihrem Kreis festgeschrieben ist.
 - Das Format gilt für alles, was ab dann festgeschrieben wird; schon vergebene Nummern bleiben, wie sie sind. Der Zähler läuft beim Wechsel weiter.
 - Ergibt das neue Format eine Nummer, die es schon gibt, schreibt Haben nicht fest, sondern meldet „Die Nummer … ist schon vergeben“; der Zähler bleibt stehen. Das passiert nur bei sehr ähnlichen Formaten.
@@ -422,7 +514,9 @@ Unter **Einstellungen › Rechnungen › Kundennummern** legst du ein Format fes
 
 ## KI-Auslesung von Belegen
 
-Optional. E-Rechnungen (ZUGFeRD, Factur-X, XRechnung) liest Haben immer selbst aus. Für andere PDFs und Fotos (JPEG, PNG, WebP) kann ein Modell die Felder vorbefüllen: Lieferant, USt-IdNr., Rechnungsnummer, Datum, Fälligkeit, Beträge je Steuersatz und eine vorgeschlagene Kategorie. Dafür gibt es zwei Schnittstellen: Claude richtest du in Haben oder über eine Umgebungsvariable ein, die anderen nur über Umgebungsvariablen auf dem Server.
+Optional. E-Rechnungen (ZUGFeRD, Factur-X, XRechnung) liest Haben immer selbst aus. Für andere PDFs und Fotos (JPEG, PNG, WebP) kann ein Modell die Felder vorbefüllen: Lieferant, USt-IdNr., Rechnungsnummer, Datum, Fälligkeit, Beträge je Steuersatz und eine vorgeschlagene Kategorie.
+
+Dafür gibt es zwei Schnittstellen: Claude richtest du in Haben oder über eine Umgebungsvariable ein, die anderen nur über Umgebungsvariablen auf dem Server.
 
 | | Claude (Anthropic-API) | OpenAI-kompatibel, selbst betrieben | OpenAI-kompatibel, in der Cloud |
 | --- | --- | --- | --- |
@@ -433,17 +527,26 @@ Optional. E-Rechnungen (ZUGFeRD, Factur-X, XRechnung) liest Haben immer selbst a
 | Kosten | ein paar Cent je Beleg | Rechenzeit auf deinem Server, mit CPU leicht ein bis mehrere Minuten je Beleg | nach Preisliste des Anbieters und Modells |
 | Genauigkeit | sehr gut, auch bei Fotos und Kassenzetteln | gut bei sauberen PDFs, schwächer bei Fotos und Kassenzetteln | je nach gewähltem Vision-Modell |
 
-Den Anthropic-Schlüssel trägst du unter **Einstellungen › KI-Assistenten und API › Belegauslesung** ein; Haben speichert ihn verschlüsselt und zeigt ihn nicht wieder an. Das geht nur, solange der Server keinen Anbieter vorgibt: Ist `ANTHROPIC_API_KEY`, `EXTRACTION_BASE_URL` oder `EXTRACTION_PROVIDER` gesetzt, gilt allein die Umgebung, und das Feld fehlt.
+- **Anthropic-Schlüssel in Haben:** unter **Einstellungen › KI-Assistenten und API › Belegauslesung**; Haben speichert ihn verschlüsselt und zeigt ihn nicht wieder an. Das geht nur, solange der Server keinen Anbieter vorgibt: Ist `ANTHROPIC_API_KEY`, `EXTRACTION_BASE_URL` oder `EXTRACTION_PROVIDER` gesetzt, gilt allein die Umgebung, und das Feld fehlt.
+- **Genau ein Dienst:** Welcher gilt, zeigt **Einstellungen › KI-Assistenten und API › Belegauslesung**; darunter stellst du die Grenzen deines Anbieters ein, etwa Tokens pro Minute ([Warteschlange und Grenzen](belege.md#warteschlange-und-grenzen)).
+- **Ohne Dienst** bleibt alles lokal, und du füllst die Felder von Hand aus.
+- **Immer bestätigt:** Haben bucht einen Beleg erst, wenn du die Felder bestätigt hast. Weicht die Summe vom Gesamtbetrag ab oder ist die Währung nicht Euro, zeigt Haben einen Hinweis.
 
-Es gilt immer genau ein Dienst; welcher, zeigt **Einstellungen › KI-Assistenten und API › Belegauslesung**; darunter stellst du die Grenzen deines Anbieters ein, etwa Tokens pro Minute ([Warteschlange und Grenzen](belege.md#warteschlange-und-grenzen)). Ohne einen davon bleibt alles lokal, und du füllst die Felder von Hand aus. In jedem Fall bucht Haben einen Beleg erst, wenn du die Felder bestätigt hast. Weicht die Summe vom Gesamtbetrag ab oder ist die Währung nicht Euro, zeigt Haben einen Hinweis. Mehr in [Belege](belege.md).
+Mehr in [Belege](belege.md).
 
 <a id="beispiel-ollama-mit-qwen-vl"></a><a id="beispiel-openrouter"></a>Beispiele für Ollama auf dem Server und für OpenRouter stehen unter [Anbindungen](installation-anbindungen.md#ki-auslesung-über-openai-kompatible-schnittstelle).
 
 ## Bankkonten
 
-Bankkonten musst du meist nicht von Hand anlegen. Mit dem automatischen Abruf über Enable Banking oder FinTS legt Haben beim Verbinden die Konten an, die du dabei wählst (Einrichtung in [Anbindungen](installation-anbindungen.md#kontoabruf-enable-banking) und [Kontoabruf über FinTS](installation-anbindungen.md#kontoabruf-über-fints), Ablauf in [Bank](bank.md#automatischer-abruf)). Beim ersten Import eines DKB-CSV oder CAMT.053-Auszugs legt Haben das Konto über die IBAN aus der Datei an. Für Dateien ohne eigene IBAN wie N26-CSV legst du das Konto vorher unter **Bank** mit **Konto verbinden › Konto ohne Abruf anlegen** an ([So gehst du vor](bank.md#so-gehst-du-vor)).
+Bankkonten musst du meist nicht von Hand anlegen.
 
-Name und Zweck eines Kontos (Geschäftskonto, Steuerkonto, Rücklagen, Privatkonto) änderst du auf der Seite **Bank** mit **⋯ › Name und Zweck …** auf der Karte des Kontos, auch für automatisch angelegte Konten (siehe [Bank](bank.md#name-und-zweck)). Jede IBAN gibt es nur einmal. Ohne eigene Wahl buchen alle Bankkonten außer den privaten auf die Bank (SKR03 1200, SKR04 1800), ein eigenes Sachkonto je Konto geht auch ([Sachkonto](bank.md#sachkonto)). Import, Abgleich und Buchungen sind in [Bank](bank.md) beschrieben.
+- **Automatischer Abruf** über Enable Banking oder FinTS: Haben legt beim Verbinden die Konten an, die du dabei wählst (Einrichtung in [Anbindungen](installation-anbindungen.md#kontoabruf-enable-banking) und [Kontoabruf über FinTS](installation-anbindungen.md#kontoabruf-über-fints), Ablauf in [Bank](bank.md#automatischer-abruf)).
+- **DKB-CSV oder CAMT.053:** Beim ersten Import legt Haben das Konto über die IBAN aus der Datei an.
+- **Dateien ohne eigene IBAN** wie N26-CSV: Lege das Konto vorher unter **Bank** mit **Konto verbinden › Konto ohne Abruf anlegen** an ([So gehst du vor](bank.md#so-gehst-du-vor)).
+
+Name und Zweck eines Kontos (Geschäftskonto, Steuerkonto, Rücklagen, Privatkonto) änderst du auf der Seite **Bank** mit **⋯ › Name und Zweck …** auf der Karte des Kontos, auch für automatisch angelegte Konten (siehe [Bank](bank.md#name-und-zweck)). Jede IBAN gibt es nur einmal. Ohne eigene Wahl buchen alle Bankkonten außer den privaten auf die Bank (SKR03 1200, SKR04 1800), ein eigenes Sachkonto je Konto geht auch ([Sachkonto](bank.md#sachkonto)).
+
+Import, Abgleich und Buchungen sind in [Bank](bank.md) beschrieben.
 
 ## Wie es weitergeht
 
