@@ -18,6 +18,7 @@ import {
 } from "./einrichtung.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { bezeichnungFeld } from "./positionen.ts";
+import { pickOption } from "./pick-option.ts";
 
 /**
  * Abschnitt von rechnungen (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -51,7 +52,7 @@ test("Kassenbuch: Einlage, Entnahme über Bestand abgelehnt, Storno", async () =
   await form.getByLabel("Text (optional)").fill("Wechselgeld");
   await form.getByRole("button", { name: "Buchen" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Nr. 1 gebucht" })).toBeVisible();
-  await form.getByRole("radio", { name: "Entnahme" }).check();
+  await pickOption(form.getByRole("combobox", { name: "Art" }), "Entnahme");
   await form.getByLabel("Betrag (€)").fill("80");
   await form.getByRole("button", { name: "Buchen" }).click();
   await expect(page.getByRole("alert")).toContainText("negativ");
@@ -96,7 +97,7 @@ test("Kasse: Rechnung bar bezahlt, erst ein Teil, dann der Rest von der Rechnung
   // Teilzahlung in der Kasse: 50,00 € von 119,00 €
   await go("/kasse");
   const form = page.getByRole("form", { name: "Kassenbuchung eintragen" });
-  await form.getByRole("radio", { name: "Rechnung bar bezahlt" }).check();
+  await pickOption(form.getByRole("combobox", { name: "Art" }), "Rechnung bar bezahlt");
   const option = form.getByRole("option", { name: new RegExp(`^${number} · Rheinpixel GmbH`) });
   await form.getByRole("combobox", { name: /^Rechnung/ }).selectOption((await option.getAttribute("value"))!);
   await expect(form.getByLabel("Betrag (€)")).toHaveValue("119,00");
@@ -116,7 +117,7 @@ test("Kasse: Rechnung bar bezahlt, erst ein Teil, dann der Rest von der Rechnung
   await zahlungen.getByRole("link", { name: "Barzahlung in der Kasse erfassen" }).click();
   await page.waitForURL(/\/kasse\?rechnung=/);
   await page.waitForLoadState("networkidle");
-  await expect(form.getByRole("radio", { name: "Rechnung bar bezahlt" })).toBeChecked();
+  await expect(form.getByRole("combobox", { name: "Art" })).toHaveText("Rechnung bar bezahlt");
   await expect(form.getByLabel("Betrag (€)")).toHaveValue("69,00");
   // Die Bareinnahme mit Rechnung prüft axe hier, am Desktop und am Handy (WCAG 2.2 AA wie barrierefreiheit.spec.ts)
   const context = await browser.newContext({ storageState: await page.context().storageState() });
@@ -168,8 +169,7 @@ test("Kasse: Rechnung bar bezahlt, erst ein Teil, dann der Rest von der Rechnung
 test("Kasse: Bareinnahme ohne Rechnung als Tagessumme mit Steuer und Notiz, Storno (#276)", async ({ browser }) => {
   await go("/kasse");
   const form = page.getByRole("form", { name: "Kassenbuchung eintragen" });
-  await form.getByRole("radio", { name: "Bareinnahme ohne Rechnung" }).check();
-  await expect(form.getByRole("radio", { name: "Bareinnahme ohne Rechnung" })).toBeChecked();
+  await pickOption(form.getByRole("combobox", { name: "Art" }), "Bareinnahme ohne Rechnung");
   // Regelbesteuert: 19 %, 7 % oder steuerfrei; die Kleinunternehmer-Option fehlt
   const steuer = form.getByLabel("Umsatzsteuer");
   await expect(steuer).toHaveValue("regulaer:1900");
@@ -183,7 +183,7 @@ test("Kasse: Bareinnahme ohne Rechnung als Tagessumme mit Steuer und Notiz, Stor
     await axePage.setViewportSize({ width, height: 900 });
     await axePage.goto(page.url());
     await axePage.waitForLoadState("networkidle");
-    await axePage.getByRole("radio", { name: "Bareinnahme ohne Rechnung" }).check();
+    await pickOption(axePage.getByRole("combobox", { name: "Art" }), "Bareinnahme ohne Rechnung");
     await expect(axePage.getByLabel("Umsatzsteuer")).toBeVisible();
     const { violations } = await new AxeBuilder({ page: axePage })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
@@ -230,7 +230,7 @@ test("Kasse: Barzahlung aufteilen, Rechnung voll und Trinkgeld als weitere Einna
 
   await go("/kasse");
   const form = page.getByRole("form", { name: "Kassenbuchung eintragen" });
-  await form.getByRole("radio", { name: "Rechnung bar bezahlt" }).check();
+  await pickOption(form.getByRole("combobox", { name: "Art" }), "Rechnung bar bezahlt");
   const option = form.getByRole("option", { name: new RegExp(`^${number} · Rheinpixel GmbH`) });
   await form.getByRole("combobox", { name: /^Rechnung/ }).selectOption((await option.getAttribute("value"))!);
   // 125,00 € für 119,00 €: Die Rechnung ist bezahlt, 6,00 € werden eine weitere Einnahme
@@ -364,7 +364,7 @@ test("Kasse: Bareinnahme ohne Rechnung aus einem Monat, in dem noch § 19 galt, 
   }
   await go("/kasse");
   const form = page.getByRole("form", { name: "Kassenbuchung eintragen" });
-  await form.getByRole("radio", { name: "Bareinnahme ohne Rechnung" }).check();
+  await pickOption(form.getByRole("combobox", { name: "Art" }), "Bareinnahme ohne Rechnung");
   await form.getByLabel("Datum").fill(datum);
   const steuer = form.getByLabel("Umsatzsteuer");
   // Für dieses Datum ist nur „Kleinunternehmer“ oder „steuerfrei“ buchbar; 19 % lehnt der Server ab

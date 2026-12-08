@@ -1,3 +1,4 @@
+import { pickOption } from "./pick-option.ts";
 import { writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
@@ -254,7 +255,7 @@ test("Daten für die Bilder ergänzen", async () => {
   await homeoffice.getByLabel("Tage im Homeoffice", { exact: true }).fill("16");
   await homeoffice.getByRole("button", { name: /buchen$/ }).click();
   await expect(neu.getByRole("status")).toContainText("gebucht");
-  await neu.getByRole("radio", { name: "Fahrt", exact: true }).check();
+  await pickOption(neu.getByRole("combobox", { name: "Art der Pauschale" }), "Fahrt");
   const fahrt = neu.getByRole("form", { name: "Fahrt mit dem Privatfahrzeug" });
   await fahrt.getByLabel("Anlass und Ziel", { exact: true }).fill("Workshop Alpenblick, München");
   await fahrt.getByLabel("Kilometer einfach", { exact: true }).fill("120");

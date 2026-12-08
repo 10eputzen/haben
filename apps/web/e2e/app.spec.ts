@@ -77,7 +77,7 @@ test("Einrichtung: Konto, Firmendaten und Rechnungsnummer", async () => {
   await firma.getByRole("button", { name: "Speichern" }).click();
   await expect(nav.getByRole("link", { name: "Pauschalen" })).toHaveCount(0);
   await go("/kasse");
-  await expect(page.getByRole("radio", { name: "Vom Gesellschafter" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Art" })).toHaveText("Vom Gesellschafter");
   await go("/einstellungen");
   await firma.getByLabel("Rechtsform").selectOption("einzelunternehmen");
   await expect(firma.getByLabel("Einkunftsart", { exact: true })).toBeVisible();
