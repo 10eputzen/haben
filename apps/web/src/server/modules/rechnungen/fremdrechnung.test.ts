@@ -157,7 +157,9 @@ describe.skipIf(!testDatabaseUrl)("Fremde Ausgangsrechnung übernehmen (Postgres
       foreign.adoptForeignInvoice(actor, input(eu, { taxTreatment: "reverse_charge", taxes: [{ rate: 0, net: 100_000, tax: 0 }] }), pdf, kleinunternehmerStand),
     ).rejects.toThrow(/USt-IdNr/);
     // Schon ausgestellt, trotzdem wie beim Festschreiben: eine USt-IdNr. im falschen Aufbau sperrt (#1433, wie die Lieferung seit #1422)
-    const kurz = await customer("FR", "FR123456");
+    const kurz = await customer("FR", "");
+    // Stand von vor der Prüfung: eine alte Nummer im falschen Aufbau bleibt gespeichert (#914)
+    await sql`update contacts set ust_id = 'FR123456' where id = ${kurz}`;
     await expect(
       foreign.adoptForeignInvoice(
         actor,

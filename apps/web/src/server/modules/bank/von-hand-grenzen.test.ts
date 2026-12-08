@@ -6,7 +6,7 @@ import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
  * Umsätze von Hand (#1867): Grenzen des Eintrags und des Stornos, Zuschnitt einer Datei nach den Einträgen
  */
 
-const GIRO = "DE12 1203 0000 1234 5678 90";
+const GIRO = "DE45 1203 0000 1234 5678 90";
 
 /** DKB-CSV mit Zeitraum und Kontostand im Kopf; daraus leitet Haben Anfangs- und Endsaldo ab */
 function dkbCsvMitSaldo(zeitraum: string, kontostand: { tag: string; betrag: string }, rows: [date: string, name: string, amount: string][]) {

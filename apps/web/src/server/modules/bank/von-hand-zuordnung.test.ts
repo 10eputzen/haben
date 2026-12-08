@@ -94,7 +94,7 @@ describe.skipIf(!testDatabaseUrl)("Umsätze von Hand zuordnen (Postgres, #1867)"
     await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '+49 941 1', '198/113/10010',
               'DE123456789', 'BY', 'DE89370400440532013000', ${versteuerung}, ${kontenrahmen})`;
-    const konto = await bank.createAccount(actor, { name: "Geschäftskonto", iban: "DE12 1203 0000 1234 5678 90" });
+    const konto = await bank.createAccount(actor, { name: "Geschäftskonto", iban: "DE45 1203 0000 1234 5678 90" });
     const invoice = await rechnung(20_000);
     const documentId = await beleg();
     const eingang = await bank.umsatzEintragen(actor, {

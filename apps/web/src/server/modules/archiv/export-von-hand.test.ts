@@ -17,7 +17,7 @@ it.skipIf(!testDatabaseUrl)(
       const [calendar] = await sql<{ year: number }[]>`select extract(year from now() at time zone 'Europe/Berlin')::int as year`;
       const year = calendar!.year;
       const actor = "test-von-hand-archiv";
-      const konto = await bank.createAccount(actor, { name: "Geschäftskonto", iban: "DE12 1203 0000 1234 5678 90" });
+      const konto = await bank.createAccount(actor, { name: "Geschäftskonto", iban: "DE45 1203 0000 1234 5678 90" });
       const eintrag = (amount: number, counterpartyName: string) => ({
         id: crypto.randomUUID(),
         bankAccountId: konto.id,
@@ -40,7 +40,7 @@ it.skipIf(!testDatabaseUrl)(
       expect(header).toBe("Konto;Buchungsdatum;Betrag;Gegenpartei;Fundstelle;Fundstelle eingetragen;Storno von;Eingetragen von;Eingetragen;Umsatz-ID");
       expect(rows).toHaveLength(3);
       const zeile = (id: string) => rows.find((r) => r.endsWith(`;${id}`))!;
-      expect(zeile(bleibt.transactionId)).toMatch(new RegExp(`^DE12120300001234567890;${year}-01-15;-49,90;Büromarkt Nord;Auszug 1, Position 3;.+;;${actor};`));
+      expect(zeile(bleibt.transactionId)).toMatch(new RegExp(`^DE45120300001234567890;${year}-01-15;-49,90;Büromarkt Nord;Auszug 1, Position 3;.+;;${actor};`));
       expect(zeile(falsch.transactionId)).toContain(";12,00;Kundin Meyer;Auszug 1, Position 2;");
       // Die Gegenzeile hat keine Fundstelle und verweist auf den stornierten Umsatz
       expect(zeile(storno.transactionId)).toContain(`;-12,00;Kundin Meyer;;;${falsch.transactionId};${actor};`);

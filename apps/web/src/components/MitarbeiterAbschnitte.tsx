@@ -1,6 +1,7 @@
 import { BESCHAEFTIGUNGSARTEN, KONFESSIONEN, type Beschaeftigungsart, type Konfession } from "@haben/core";
 import { type ReactNode, useId } from "react";
 import { Field } from "./Field.tsx";
+import { ibanAnzeige, IbanInput } from "./IbanInput.tsx";
 import type { MitarbeiterFeld, MitarbeiterWerte, Texte } from "./mitarbeiter-pruefung.ts";
 
 /* Die Abschnitte des Mitarbeiterformulars (MitarbeiterForm); jedes Feld mit Meldung trägt seinen Schlüssel aus mitarbeiter-pruefung.ts */
@@ -20,8 +21,7 @@ type TextFeld =
   | "personengruppe"
   | "beitragsgruppen"
   | "taetigkeitsschluessel"
-  | "svNummer"
-  | "iban";
+  | "svNummer";
 
 export interface AbschnittProps {
   w: MitarbeiterWerte;
@@ -63,7 +63,17 @@ export function Person({ w, set, feld, error }: AbschnittProps) {
         </Field>
       </div>
       <Field label="IBAN für die Auszahlung" error={error("iban")}>
-        {(control) => <input {...control} {...feld("iban")} className="mono" autoComplete="off" spellCheck={false} autoCapitalize="off" />}
+        {(control) => (
+          <IbanInput
+            {...control}
+            value={ibanAnzeige(w.iban)}
+            onChange={(v) => set("iban", v)}
+            className="mono"
+            autoComplete="off"
+            spellCheck={false}
+            autoCapitalize="off"
+          />
+        )}
       </Field>
     </Abschnitt>
   );

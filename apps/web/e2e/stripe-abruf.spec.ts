@@ -479,6 +479,14 @@ test("Konto ohne Abruf anlegen: nur Bankkonten, der Link führt zu den Zahlungsd
   const form = page.getByRole("form", { name: "Konto hinzufügen" });
   await expect(form.getByLabel("Art")).toHaveCount(0);
   await expect(form.getByLabel("IBAN")).toBeVisible();
+  // Eine IBAN mit falscher Prüfziffer meldet der Dialog am Feld — nicht erst der Server hinter dem offenen Dialog,
+  // wo die Meldung niemand sieht (DESIGN.md, Gesperrte Knöpfe: Ein Druck prüft die Angaben)
+  await form.getByLabel("Name", { exact: true }).fill("Probebank");
+  await form.getByLabel("IBAN", { exact: true }).fill("DE00370400440532013000");
+  await expect(form.getByLabel("IBAN", { exact: true })).toHaveValue("DE00 3704 0044 0532 0130 00");
+  await form.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(form.getByText("Die IBAN stimmt nicht (Prüfziffer oder Länge).")).toBeVisible();
+  await expect(form.getByLabel("IBAN", { exact: true })).toBeFocused();
   await form.getByRole("button", { name: "Zahlungsdienstleister hinzufügen" }).click();
   await expect(page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" })).toBeVisible();
   await expect(form).toHaveCount(0);

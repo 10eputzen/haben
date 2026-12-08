@@ -1477,7 +1477,7 @@ describe.skipIf(!testDatabaseUrl)("Bankabgleich (Postgres)", () => {
     await expect(bank.importStatement(actor, { bytes: n26, filename: "n26.csv" }, null)).rejects.toThrow(/keine IBAN/);
     // Eigene Fehlerart: Die Meldung auf der Bankseite fragt dann nach dem Konto (#1951)
     await expect(bank.importStatement(actor, { bytes: n26, filename: "n26.csv" }, null)).rejects.toBeInstanceOf(bank.KontoWaehlenError);
-    const account = await bank.createAccount(actor, { name: "N26 Business", iban: "DE55100110012620000000" });
+    const account = await bank.createAccount(actor, { name: "N26 Business", iban: "DE69100110012620000000" });
     const result = await bank.importStatement(actor, { bytes: n26, filename: "n26.csv" }, account.id);
     expect(result).toMatchObject({ added: 1, accountName: "N26 Business" });
   });

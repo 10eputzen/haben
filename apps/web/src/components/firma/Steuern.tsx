@@ -19,11 +19,17 @@ export function Steuern({
   locks,
   rechtsform,
   onRechtsform,
+  ustId,
+  onUstId,
+  error,
 }: {
   company: Firma;
   locks: Sperren;
   rechtsform: Rechtsform;
   onRechtsform: (rechtsform: Rechtsform) => void;
+  ustId: string;
+  onUstId: (ustId: string) => void;
+  error: (name: "ustId") => string | undefined;
 }) {
   const gesellschaft = isKapitalgesellschaft(rechtsform);
   return (
@@ -46,9 +52,18 @@ export function Steuern({
         <Field label="Finanzamt">{(control) => <input {...control} name="finanzamt" defaultValue={company.finanzamt} />}</Field>
       </div>
       <div className="form-row cols-2">
-        <Field label="USt-IdNr.">
+        <Field label="USt-IdNr." error={error("ustId")}>
           {(control) => (
-            <input {...control} name="ustId" defaultValue={company.ustId} placeholder="DE123456789" className="mono" spellCheck={false} autoCapitalize="off" />
+            <input
+              {...control}
+              name="ustId"
+              value={ustId}
+              onChange={(e) => onUstId(e.target.value)}
+              placeholder="DE123456789"
+              className="mono"
+              spellCheck={false}
+              autoCapitalize="off"
+            />
           )}
         </Field>
         <Field

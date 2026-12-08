@@ -8,7 +8,7 @@ import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
  * Gegenzeile am selben Tag, mit dem Original verrechnet. Die Fundstelle auf dem Auszug wird angehängt; es gilt die letzte.
  */
 
-const GIRO = "DE12 1203 0000 1234 5678 90";
+const GIRO = "DE45 1203 0000 1234 5678 90";
 
 function dkbCsv(rows: [date: string, name: string, purpose: string, amount: string][]) {
   const header = `"Girokonto";"${GIRO}"\n""\n`;
