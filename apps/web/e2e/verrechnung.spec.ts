@@ -3,8 +3,9 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { currentDay, day } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, gehe, ohneAxeVerstoesse } from "./einrichtung.ts";
+import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { nettoEintragen } from "./beleg-positionen.ts";
+import { gehe, warteAufSeite } from "./warten.ts";
 
 /**
  * Verrechnung zweier Eingangsbelege ohne Zahlung (#274), eigener Durchlauf mit leerer Datenbank (e2e/durchlaeufe.ts,
@@ -61,7 +62,7 @@ async function belegAnlegen(browser: Browser, beleg: { nummer: string; datum: st
     .first()
     .click();
   await page.waitForURL(/\/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const id = page.url().match(/\/belege\/([0-9a-f-]{36})/)![1]!;
 
   await page.getByLabel("Lieferant", { exact: true }).fill(LIEFERANT);

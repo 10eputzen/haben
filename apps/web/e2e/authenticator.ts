@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { USER } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { gehe } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /** Gegenprobe nach RFC 6238 ohne den Generator der Auth-Bibliothek. */
 function totp(secret: string) {

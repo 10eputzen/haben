@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { zipSync } from "fflate";
 import postgres from "postgres";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { bestaetigen, durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
+import { bestaetigen, durchlaufSeite, einrichten } from "./einrichtung.ts";
+import { gehe, warteAufHydrierung } from "./warten.ts";
 
 /** Umzug aus BuchhaltungsButler mit Testlauf, Import und PDF im Archiv, in eigener, leerer Datenbank (Projekt „bb-import“, e2e/durchlaeufe.ts) */
 const BB_HEADERS = [
@@ -144,7 +145,7 @@ test("BuchhaltungsButler: Testlauf, Import und PDF im Archiv", async ({ browser 
     await sql.end();
   }
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   const datei = page.getByRole("group", { name: "Angezeigte Datei" });
   await expect(datei.getByRole("radio", { name: "127.pdf", exact: true })).toBeChecked();
   await datei.getByRole("radio", { name: "E-Rechnung (XML)", exact: true }).check();

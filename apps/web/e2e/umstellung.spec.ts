@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import postgres from "postgres";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { einrichten, gehe } from "./einrichtung.ts";
+import { einrichten } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /*
  * Update auf das Journal als einzige Quelle (#1116): ein Jahr, dessen Abweichung beim Update übernommen wurde

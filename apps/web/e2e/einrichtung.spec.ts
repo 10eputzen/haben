@@ -4,7 +4,8 @@ import { strToU8, zipSync } from "fflate";
 import postgres from "postgres";
 import { USER } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { durchlaufSeite, gehe, SETUP_CODE } from "./einrichtung.ts";
+import { durchlaufSeite, SETUP_CODE } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Eigener Durchlauf zu #266: Fragen zur Einrichtung nach dem ersten Konto, ausgeblendete Bereiche in Navigation und

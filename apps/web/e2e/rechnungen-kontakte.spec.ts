@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type Route, test } from "@playwright/test";
 import postgres from "postgres";
-import { serverAufrufe } from "./warten.ts";
+import { gehe, serverAufrufe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 import { USER, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import {
@@ -12,7 +12,6 @@ import {
   bestaetigen,
   durchlaufSeite,
   editorMenue,
-  gehe,
   INVOICES,
   kundeWaehlen,
   neuenKontaktOeffnen,
@@ -79,13 +78,15 @@ test("Grundstücksleistung: fester Aufbewahrungshinweis, Speichern und erneut la
   await expect(vorschau).toContainText("zwei Jahre aufzubewahren");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}$/);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(haken).toBeChecked();
   await haken.uncheck();
   await expect(vorschau).not.toContainText("zwei Jahre aufzubewahren");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Entwurf gespeichert." })).toBeVisible();
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(haken).not.toBeChecked();
   await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
@@ -130,7 +131,8 @@ test("§ 35a EStG: Artikel mit Arbeitskosten setzt den Haken, die Vorschau nennt
   await expect(vorschau).toContainText("Fahrtkosten");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}$/);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(haken).toBeChecked();
   await expect(kosten(2)).toHaveValue("ja");
 
@@ -140,7 +142,8 @@ test("§ 35a EStG: Artikel mit Arbeitskosten setzt den Haken, die Vorschau nennt
   await expect(vorschau).not.toContainText("Fahrtkosten");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Entwurf gespeichert." })).toBeVisible();
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(haken).not.toBeChecked();
   await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
@@ -175,7 +178,8 @@ test("Gliederung: Überschrift, ausgeblendeter Preis und Zwischensumme über das
 
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}$/);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(ueberschrift).toHaveValue("Paket Website");
   await expect(zwischensumme).toContainText("800,00");
 
@@ -1007,7 +1011,7 @@ test("REST-API: Token mit Rechten anlegen, Rechnungsentwurf mit Bestellnummer un
   await expect(row).toContainText("Zu prüfen");
   await row.click();
   await page.waitForURL(new URL(document.url).pathname);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   // Nicht buchen: wieder löschen, damit die übrigen Seiten und Bilder dieselben Daten zeigen wie ohne diesen Test
   await belegLoeschen(page);
   await page.waitForURL(/\/belege$/);
@@ -1211,7 +1215,7 @@ test("CSV-Import: Kontakte, Artikel und Anlagen mit Vorschau, Zuordnung und Dubl
   const axePage = await context.newPage();
   await axePage.goto(new URL("/csv-import?art=kontakte", page.url()).toString());
   // Erst nach der Hydration wählen; sonst verwirft React die gewählte Datei
-  await axePage.waitForLoadState("networkidle");
+  await warteAufHydrierung(axePage);
   await axePage.getByLabel("CSV-Datei").setInputFiles([{ name: "kontakte.csv", mimeType: "text/csv", buffer: Buffer.from(kontakte, "latin1") }]);
   await axePage.getByRole("button", { name: "Vorschau" }).click();
   await expect(axePage.getByRole("region", { name: "Vorschau" })).toContainText("mit Fehlern");
@@ -1334,7 +1338,7 @@ test("CSV-Import: Debitoren und Kreditoren aus DATEV-Stammdaten, Vorschlag nur m
   const axePage = await context.newPage();
   await axePage.goto(new URL("/csv-import?art=kontakte", page.url()).toString());
   // Erst nach der Hydration wählen; sonst verwirft React die gewählte Datei
-  await axePage.waitForLoadState("networkidle");
+  await warteAufHydrierung(axePage);
   await axePage.getByLabel("CSV-Datei").setInputFiles(datei);
   await axePage.getByRole("button", { name: "Vorschau" }).click();
   await expect(axePage.getByRole("checkbox", { name: "Bestätigen" })).toBeVisible();
@@ -1508,7 +1512,7 @@ test("Lieferanschriften am Kontakt: anlegen mit Vorgabe, im Entwurf wählen, als
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   const entwurf = page.url();
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await expect(auswahl).toHaveText(/Baustelle Rheinauhafen/);
 
   // Am Handy: die gespeicherte am Kontakt ändern; der Entwurf behält seine Kopie, jetzt als „Nur für diesen Beleg“

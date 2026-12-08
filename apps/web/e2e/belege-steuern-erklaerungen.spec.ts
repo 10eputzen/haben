@@ -13,7 +13,6 @@ import {
   dkb,
   durchlaufSeite,
   fristenOeffnen,
-  gehe,
   kundeWaehlen,
   landWaehlen,
   neuenLieferantenOeffnen,
@@ -24,7 +23,7 @@ import {
 import { abzugEinspielen } from "./abzug.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { ustIdBestaetigungPruefen, zmBestaetigungPruefen } from "./ustid-bestaetigung.ts";
-import { abgearbeitet } from "./warten.ts";
+import { abgearbeitet, gehe, mitServerAufrufen, warteAufSeite } from "./warten.ts";
 import { ericSenden } from "./elster-senden.ts";
 import { eingabeNachAktion, fokusNachFehlschlag, gesperrtBisNeuGeladen, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
 import { TAX_TREATMENTS } from "@haben/core";
@@ -360,9 +359,8 @@ test("Zusammenfassende Meldung: Leistung ins EU-Ausland, Quartal prüfen und tes
   await go("/einstellungen");
   const firma = page.getByRole("form", { name: "Firmendaten" });
   await firma.getByLabel("USt-IdNr.").fill("DE136695976");
-  await firma.getByRole("button", { name: "Speichern" }).click();
+  await mitServerAufrufen(page, () => firma.getByRole("button", { name: "Speichern" }).click());
   await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
-  await page.waitForLoadState("networkidle");
 
   await go("/kontakte/neu");
   await page.getByLabel("Name oder Firma").fill("Donaublick GmbH");
@@ -385,7 +383,7 @@ test("Zusammenfassende Meldung: Leistung ins EU-Ausland, Quartal prüfen und tes
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("1.200,50");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
@@ -427,7 +425,7 @@ test("Innergemeinschaftliche Lieferung: Kz 41 in der Voranmeldung und Umsatzart 
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("3.000,00");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
@@ -455,7 +453,7 @@ test("Beleg mit innergemeinschaftlichem Erwerb: 500 € netto, 95 € Erwerbsteu
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await weitereAngabenOeffnen(page);
   await page.getByLabel(/^USt-IdNr\. des Lieferanten/).fill("NL123456789B01");
   await waehleKategorie(page.getByLabel("Kategorie"), "wareneinkauf");
@@ -535,8 +533,7 @@ test("Skonto: Vorgabe und Kunde, Rechnung mit Skonto, Zahlung mit Skonto abgleic
     const axePage = await context.newPage();
     for (const width of [1440, 390]) {
       await axePage.setViewportSize({ width, height: 900 });
-      await axePage.goto(new URL(path, page.url()).toString());
-      await axePage.waitForLoadState("networkidle");
+      await gehe(axePage, new URL(path, page.url()).toString());
       await ready(axePage);
       const { violations } = await new AxeBuilder({ page: axePage })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
@@ -551,7 +548,7 @@ test("Skonto: Vorgabe und Kunde, Rechnung mit Skonto, Zahlung mit Skonto abgleic
 
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const invoicePath = new URL(page.url()).pathname;
   await axe(invoicePath, (p) => expect(p.getByLabel("Stufe 1: Skonto in %")).toHaveValue("3"));
   await page.getByRole("button", { name: "Festschreiben" }).click();
@@ -591,17 +588,16 @@ test("Skonto: Vorgabe und Kunde, Rechnung mit Skonto, Zahlung mit Skonto abgleic
     .getByRole("link", { name: /Kontor Lindner KG/ })
     .first()
     .click();
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const panel = page.getByRole("complementary", { name: "Zuordnung" });
   await expect(panel.getByRole("heading", { name: "Kontor Lindner KG" })).toBeVisible();
   await expect(panel.getByText("Betrag stimmt mit 3 % Skonto (35,70 €), in der Frist")).toBeVisible();
   await axe(new URL(page.url()).pathname + new URL(page.url()).search, (p) =>
     expect(p.getByRole("button", { name: "Zuordnen, Rest 35,70 € als Skonto" })).toBeVisible(),
   );
-  await panel.getByRole("button", { name: "Zuordnen, Rest 35,70 € als Skonto" }).click();
+  await mitServerAufrufen(page, () => panel.getByRole("button", { name: "Zuordnen, Rest 35,70 € als Skonto" }).click());
   // Ohne weiteren offenen Umsatz bleibt der Umsatz offen im Blick, nur ohne die Zuordnung
   await expect(panel.getByRole("button", { name: "Zuordnen, Rest 35,70 € als Skonto" })).toBeHidden();
-  await page.waitForLoadState("networkidle");
 
   // Die Rechnung ist bezahlt, das Skonto ausgebucht
   await go(invoicePath);
@@ -627,7 +623,7 @@ test("Zusammenfassende Meldung außerhalb von Haben abgegeben: Abgabe vermerken,
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("800,00");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
@@ -761,15 +757,14 @@ test("Voranmeldung außerhalb von Haben abgegeben: Abgabe vermerken, Zahllast im
     .getByRole("link", { name: /Finanzamt Regensburg/ })
     .first()
     .click();
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const panel = page.getByRole("complementary", { name: "Zuordnung" });
   await expect(panel.getByRole("heading", { name: "Finanzamt Regensburg" })).toBeVisible();
   await expect(panel.getByText(`Voranmeldung USt 06/${year}`)).toBeVisible();
   await expect(panel.getByText("Zeitraum im Verwendungszweck")).toBeVisible();
-  await panel.getByRole("button", { name: "Zuordnen", exact: true }).click();
+  await mitServerAufrufen(page, () => panel.getByRole("button", { name: "Zuordnen", exact: true }).click());
   // Ohne weiteren offenen Umsatz bleibt der Umsatz im Blick, nur ohne die Zuordnung
   await expect(panel.getByRole("button", { name: "Zuordnen", exact: true })).toBeHidden();
-  await page.waitForLoadState("networkidle");
 
   await go(`/umsatzsteuer/${year}-06`);
   await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toContainText("Ausgeglichen");

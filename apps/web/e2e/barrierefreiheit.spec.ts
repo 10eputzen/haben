@@ -1,8 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { footerAction } from "./pick-option.ts";
-import { fristenOeffnen, warteAufHydrierung } from "./einrichtung.ts";
+import { fristenOeffnen } from "./einrichtung.ts";
 import { ANONYMOUS, chunks, currentYear, fakeEigeneSeite, firstLink, SESSION, USER } from "./daten.ts";
+import { warteAufHydrierung } from "./warten.ts";
 
 /**
  * Barrierefreiheit und Tastaturbedienung, mit den Daten und der Sitzung aus app.spec.ts (Projekt „mit-daten“ in

@@ -2,7 +2,8 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import { expect, type Page, test } from "@playwright/test";
 import postgres from "postgres";
 import { databaseUrlFuer, KI_PORT } from "./durchlaeufe.ts";
-import { axeVerstoesse, durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
+import { axeVerstoesse, durchlaufSeite, einrichten } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Warteschlange der KI-Auslesung (#1735) in eigener, leerer Datenbank (Projekt „ki-warteschlange“, e2e/durchlaeufe.ts):

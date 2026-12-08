@@ -3,6 +3,7 @@ import { type Browser, expect, type Locator, type Page } from "@playwright/test"
 import { footerAction } from "./pick-option.ts";
 import { day, USER, vorschauAnheften } from "./daten.ts";
 import { bezeichnungFeld } from "./positionen.ts";
+import { gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
 /**
  * Was die Durchläufe app.spec.ts, rechnungen.spec.ts und belege-steuern.spec.ts gemeinsam brauchen (e2e/durchlaeufe.ts):
@@ -66,16 +67,6 @@ export async function durchlaufSeite(browser: Browser, storageState?: string): P
     if (message.type() === "error" && /NaN/.test(message.text())) pageErrors.push(`${page.url()}: ${message.text()}`);
   });
   return { page, pageErrors };
-}
-
-/** Wartet, bis React die Seite im Browser hydriert hat (routes/__root.tsx), ohne die 500 ms Pause von networkidle */
-export async function warteAufHydrierung(page: Page): Promise<void> {
-  await page.locator('html[data-bereit="1"]').waitFor();
-}
-
-export async function gehe(page: Page, path: string): Promise<void> {
-  await page.goto(path);
-  await warteAufHydrierung(page);
 }
 
 /**
@@ -224,7 +215,7 @@ export async function weitereAngabenOeffnen(page: Page): Promise<void> {
 /** Klappt „Fristen und Zeitraum ändern“ auf der Voranmeldung (Voranmeldungszeitraum, Dauerfristverlängerung) auf, wenn sie zu sind */
 export async function fristenOeffnen(page: Page): Promise<void> {
   // Erst nach der Hydration klicken, sonst klappt React den Bereich danach wieder zu
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   const bereich = page.locator('section[aria-labelledby="ust-fristen"] > details');
   if (await bereich.evaluate((el) => (el as HTMLDetailsElement).open)) return;
   // Nur die eigene Zeile: Die Dauerfristverlängerung darin hat ohne ERiC ihr eigenes „Über ERiC senden“ (#2114)
@@ -265,7 +256,7 @@ export async function rechnungFestschreiben(page: Page, rechnung: Rechnung): Pro
   }
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });

@@ -10,7 +10,6 @@ import {
   axeVerstoesse,
   bestaetigen,
   durchlaufSeite,
-  gehe,
   kundeWaehlen,
   ohneAxeVerstoesse,
   trefferliste,
@@ -18,7 +17,7 @@ import {
   searchCombobox,
 } from "./einrichtung.ts";
 import { footerAction } from "./pick-option.ts";
-import { serverAufrufe } from "./warten.ts";
+import { gehe, mitServerAufrufen, serverAufrufe, warteAufSeite } from "./warten.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 
@@ -152,7 +151,7 @@ test("Eigene Einheiten: in den Einstellungen anlegen, im Artikel und in der Rech
   await expect(page.getByLabel("Vorschau der Rechnung")).toContainText("2 UE");
   await page.getByRole("button", { name: "Speichern", exact: true }).first().click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Festschreiben" }).first().click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
@@ -734,9 +733,8 @@ test("Absenderzeile: in der Vorschau von Rechnung und Angebot ganz zu sehen, lan
     await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Straße und Hausnummer").fill(strasse);
     await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("PLZ").fill(plz);
     await firma.getByRole("region", { name: "Anschrift", exact: true }).getByLabel("Ort").fill(ort);
-    await firma.getByRole("button", { name: "Speichern" }).click();
+    await mitServerAufrufen(page, () => firma.getByRole("button", { name: "Speichern" }).click());
     await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
-    await page.waitForLoadState("networkidle");
   };
   // Beispiel aus dem Issue, 81 Zeichen: im PDF bricht die Zeile im 85 mm breiten Anschriftfeld um
   const zeile = "Muster Consulting, Inh. Max Mustermann · Musterweg 8 · 09999 Musterhausen-Neudorf";

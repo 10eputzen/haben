@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
+import { durchlaufSeite, einrichten } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 test("Bestehendes Einzelunternehmen als e.K. führen, Privatkonten und EÜR behalten", async ({ browser }) => {
   const { page, pageErrors } = await durchlaufSeite(browser);

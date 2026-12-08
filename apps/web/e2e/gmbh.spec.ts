@@ -5,13 +5,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { FORM01 } from "@haben/core";
-import { bestaetigen, fragenUeberspringen, faktenZeigen, gehe, kundeWaehlen, ueberSchnellsuche } from "./einrichtung.ts";
+import { bestaetigen, fragenUeberspringen, faktenZeigen, kundeWaehlen, ueberSchnellsuche } from "./einrichtung.ts";
 import { currentDay, currentYear, vorschauAnheften } from "./daten.ts";
 import { anzahlungsbilanzPruefen } from "./anzahlung-bilanz.ts";
 import { ericSenden, vermerkKarte } from "./elster-senden.ts";
 import { amHandy, perTastaturBisSpalte } from "./handy-tabelle.ts";
 import { aufNetto, nettoEintragen, nettoFeld } from "./beleg-positionen.ts";
 import { bezeichnungFeld } from "./positionen.ts";
+import { gehe, mitServerAufrufen, warteAufSeite } from "./warten.ts";
 
 /**
  * Eine GmbH in eigener, leerer Datenbank (Projekt „gmbh“ in playwright.config.ts, eigener Server): einrichten mit
@@ -179,7 +180,7 @@ test("Manuelle Buchung: Stammkapital erfassen, prüfen, stornieren", async () =>
   await go("/buchungen");
   await page.locator(".page-head").getByRole("link", { name: "Buchung erfassen" }).click();
   await page.waitForURL("**/buchungen/neu");
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   expect(await axe(), "/buchungen/neu").toEqual([]);
 
   // Auch direkt aufgerufen (ohne die Buchungsliste davor) sind die Zeilen eine gestaltete Tabelle mit echten Eingabefeldern
@@ -264,7 +265,7 @@ test("Jahresabschluss: Bilanz und GuV der Kleinst-GmbH, Vorjahr abschließen", a
   await go("/");
   await nav.getByRole("link", { name: "Jahresabschluss" }).click();
   await page.waitForURL(`**/abschluss/${year - 1}`);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
 
   await go(`/abschluss/${year}`);
   await expect(page.getByRole("note")).toContainText("Entwurf für die Steuerberatung");
@@ -440,7 +441,7 @@ test("Ausschüttungen: Steuerabzug berechnen, ohne Gewinnvortrag nicht buchbar",
   await go("/");
   await nav.getByRole("link", { name: "Ausschüttungen" }).click();
   await page.waitForURL("**/ausschuettungen");
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await expect(page.getByRole("heading", { name: `Ausschüttungen ${year}` })).toBeVisible();
   await expect(page.getByText(`Noch keine Ausschüttung, die in ${year} bei den Gesellschaftern ankommt`)).toBeVisible();
 
@@ -693,7 +694,7 @@ test("Beleg stornieren und neu erfassen: Gegenbuchung, Hinweis am Beleg, Entwurf
     .first()
     .click();
   await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const original = page.url();
   await page.getByLabel("Lieferant", { exact: true }).fill("Codewerk Lizenzen GmbH");
   await page.getByLabel("Rechnungsnummer").fill("L-4711");
@@ -717,7 +718,7 @@ test("Beleg stornieren und neu erfassen: Gegenbuchung, Hinweis am Beleg, Entwurf
 
   await page.getByRole("button", { name: "Neu erfassen" }).click();
   await page.waitForURL((url) => url.href !== original && /belege\/[0-9a-f-]{36}$/.test(url.pathname));
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await expect(page.getByText("Neu erfasst aus einem")).toBeVisible();
   await expect(page.getByLabel("Lieferant", { exact: true })).toHaveValue("Codewerk Lizenzen GmbH");
   await aufNetto(page);
@@ -762,7 +763,7 @@ test("Geschäftsbrief (§ 35a GmbHG): Geschäftsführer in den Firmendaten, Pfli
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("500");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const entwurf = new URL(page.url()).pathname;
 
   await go("/einstellungen");
@@ -833,9 +834,8 @@ test("Fußzeile der GmbH (#1651): Pflichtangaben in der Vorschau, Platzhalter al
   // Aus und wieder an: Der Text ist noch da. Erst neu laden, sonst überholt der neue Stand vom Server den Klick
   await go("/einstellungen?bereich=gestaltung");
   await karte.getByLabel("Eigene Fußzeile").uncheck();
-  await speichern.click();
+  await mitServerAufrufen(page, () => speichern.click());
   await expect(karte.getByRole("status").last()).toContainText("Fußzeile gespeichert");
-  await page.waitForLoadState("networkidle");
   await go("/einstellungen?bereich=gestaltung");
   await expect(vorschau).toContainText("Registergericht: Amtsgericht Bremen");
   await karte.getByLabel("Eigene Fußzeile").check();
@@ -924,7 +924,7 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
   expect(await axe(), "/lohn ohne Mitarbeiter").toEqual([]);
   await page.getByRole("link", { name: "Mitarbeiter anlegen" }).click();
   await page.waitForURL("**/lohn/mitarbeiter/neu");
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   expect(await axe(), "/lohn/mitarbeiter/neu").toEqual([]);
 
   const form = page.getByRole("form", { name: "Stammdaten des Mitarbeiters" });
@@ -1034,7 +1034,7 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
     .getByRole("link", { name: /Erika Gesellschafter/ })
     .first()
     .click();
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await expect(page.getByRole("heading", { name: "Erika Gesellschafter" })).toBeVisible();
   await page.getByRole("button", { name: "Direkt buchen" }).click();
   await page.getByLabel("Buchen als").selectOption({ label: "Lohn/Gehalt an Mitarbeiter" });
@@ -1069,7 +1069,7 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
 
   await mitarbeiterLink.click();
   await page.waitForURL(/\/lohn\/mitarbeiter\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Erika Gesellschafter");
   expect(await axe(), "/lohn/mitarbeiter/<id>").toEqual([]);
 });
@@ -1125,7 +1125,7 @@ test("Lohnsteuerbescheinigung: Austritt im Vormonat, Werte, Entwurf und Ausdruck
 
   await page.getByRole("link", { name: `Lohnsteuerbescheinigungen ${lohnJahr}` }).click();
   await page.waitForURL(`**/lohn/bescheinigung/${lohnJahr}`);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Lohnsteuerbescheinigungen ${lohnJahr}`);
   await expect(page.getByText(/LSTMitteilung über ElsterKMV/)).toBeVisible();
   const karte = page.getByRole("region", { name: "Max Kurzzeit" });
@@ -1223,7 +1223,7 @@ test("SV-Meldeportal: Minijob abrechnen, Beitragsnachweis und Anmeldung abtippen
     .getByRole("link", { name: "SV-Meldeportal" })
     .click();
   await page.waitForURL("**/sv-meldeportal");
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`SV-Meldeportal ${lohnMonatsname} ${lohnJahr}`);
   await expect(page.getByText("Haben übermittelt nicht an die Sozialversicherung.")).toBeVisible();
   await expect(page.getByText(/Erika Gesellschafter.*\(Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht\)/)).toBeVisible();
@@ -1317,7 +1317,7 @@ test("Fahrzeug der GmbH übernehmen: keine Staffel nach § 7 Abs. 2a EStG, linea
   await form.getByRole("textbox", { name: /^Abgang/ }).fill("");
   await form.getByRole("button", { name: "Anlage übernehmen" }).click();
   await page.waitForURL(/\/anlagen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const plan = page.getByRole("region", { name: "Abschreibungsplan" });
   await expect(plan).toContainText("Linear über die Nutzungsdauer, 6 Jahre, Erinnerungswert 1 €");
   await expect(plan.locator(".table-row", { hasText: /^2026/ })).toContainText("6.666,67");
@@ -1425,7 +1425,7 @@ test("Anzeige nach Rechtsform: nichts, was es nur im Einzelunternehmen gibt", as
     .getByRole("link", { name: /Gerda Einleger/ })
     .first()
     .click();
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByRole("button", { name: "Direkt buchen" }).click();
   await page.getByLabel("Buchen als").selectOption({ label: "Gesellschafter (Verrechnungskonto)" });
   await page.getByRole("button", { name: "Buchen", exact: true }).click();

@@ -6,6 +6,7 @@ import { TESTSCHRIFT_FAMILIE, testschrift } from "@haben/dokumente/testschrift";
 import { paketArchiv } from "../src/server/modules/stammdaten/test-paket.ts";
 import { SESSION } from "./daten.ts";
 import { LAYOUT_PAKETE_PORT } from "./durchlaeufe.ts";
+import { gehe, warteAufHydrierung } from "./warten.ts";
 
 /*
  * Eigene Belegvorlagen (#113): hochladen mit Prüfung, Rückfrage bei Paketen, zuordnen, in der Vorschau sehen, löschen.
@@ -32,8 +33,7 @@ test.afterAll(() => new Promise<void>((resolve) => paketquelle.close(() => resol
 
 async function einstellungen(browser: Browser): Promise<Page> {
   const page = await (await browser.newContext({ viewport: { width: 1400, height: 1000 }, storageState: SESSION })).newPage();
-  await page.goto("/einstellungen?bereich=gestaltung");
-  await page.waitForLoadState("networkidle");
+  await gehe(page, "/einstellungen?bereich=gestaltung");
   return page;
 }
 
@@ -117,15 +117,13 @@ test("Hochladen, dem Angebot zuordnen, in der Vorschau sehen und löschen", asyn
     await auswahl.selectOption({ label: "Rotes Angebot" });
     await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
 
-    await page.goto("/angebote/neu");
-    await page.waitForLoadState("networkidle");
+    await gehe(page, "/angebote/neu");
     await page.locator(".main > .page-head").getByRole("button", { name: "Vorschau", exact: true }).click();
     const bild = page.getByRole("dialog", { name: "Vorschau" }).locator(".sheet-page img").first();
     await expect(bild).toBeVisible();
     await expect.poll(() => bild.evaluate(async (img: HTMLImageElement) => (await fetch(img.src)).text())).toContain('fill="#d40000"');
   } finally {
-    await page.goto("/einstellungen?bereich=gestaltung");
-    await page.waitForLoadState("networkidle");
+    await gehe(page, "/einstellungen?bereich=gestaltung");
     const zeile = karte(page).getByRole("listitem").filter({ hasText: "Rotes Angebot" });
     await zeile.getByRole("button", { name: "Löschen" }).click();
     await page
@@ -144,8 +142,7 @@ test("Eigene Schrift (#1376): Layout vor der Schrift mit Hinweis, Schrift mit Li
   await expect(meldung(page)).toContainText("„testschrift a“, die nicht hochgeladen ist");
   const auswahl = await layoutFuer(page, "Angebot");
   const vorschau = async () => {
-    await page.goto("/angebote/neu");
-    await page.waitForLoadState("networkidle");
+    await gehe(page, "/angebote/neu");
     await page.locator(".main > .page-head").getByRole("button", { name: "Vorschau", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Vorschau" });
     await expect(dialog.locator(".sheet-page img").first()).toBeVisible();
@@ -157,8 +154,7 @@ test("Eigene Schrift (#1376): Layout vor der Schrift mit Hinweis, Schrift mit Li
     await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
     await expect((await vorschau()).locator(".banner-warn")).toContainText("„testschrift a“");
 
-    await page.goto("/einstellungen?bereich=gestaltung");
-    await page.waitForLoadState("networkidle");
+    await gehe(page, "/einstellungen?bereich=gestaltung");
     await schriften()
       .getByLabel("Schriftdateien")
       .setInputFiles([
@@ -189,8 +185,7 @@ test("Eigene Schrift (#1376): Layout vor der Schrift mit Hinweis, Schrift mit Li
     await expect(dialog.locator(".sheet-page img").first()).toBeVisible();
     await expect(dialog.locator(".banner-warn")).toHaveCount(0);
 
-    await page.goto("/einstellungen?bereich=gestaltung");
-    await page.waitForLoadState("networkidle");
+    await gehe(page, "/einstellungen?bereich=gestaltung");
     // Zum Schluss alle auf einmal; die Rückfrage nennt das Layout, das die Familie dann nicht mehr fände
     await schriften()
       .getByRole("button", { name: /^Alle \d+ Schriften löschen$/ })
@@ -200,8 +195,7 @@ test("Eigene Schrift (#1376): Layout vor der Schrift mit Hinweis, Schrift mit Li
     await rueckfrage.getByRole("button", { name: "Alle Schriften löschen" }).click();
     await expect(schriften().getByText("Noch keine eigenen Schriften.")).toBeVisible();
   } finally {
-    await page.goto("/einstellungen?bereich=gestaltung");
-    await page.waitForLoadState("networkidle");
+    await gehe(page, "/einstellungen?bereich=gestaltung");
     await karte(page).getByRole("listitem").filter({ hasText: "Hausschrift" }).getByRole("button", { name: "Löschen" }).click();
     await page
       .getByRole("dialog", { name: /Layout „Hausschrift“ löschen\?/ })
@@ -222,7 +216,7 @@ test("Ein Layout, das nur look.logoLeft kennt: Hinweis zu „Mitte“, der Knopf
     await (await layoutFuer(page, "Angebot")).selectOption({ label: "Altes Angebot" });
     await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     const blatt = page.getByRole("region", { name: "Logo und Blatt" });
     await expect(blatt).toContainText("Wirkt nicht auf Angebote: Das Layout „Altes Angebot“ verwendet look.logoPosition nicht. „Mitte“ steht dort rechts.");
     await expect(blatt.getByRole("group", { name: "Stelle des Logos" }).getByRole("button", { name: "Mitte", exact: true })).toBeEnabled();
@@ -251,7 +245,7 @@ test("Eingebautes Layout mit Optionen: zuordnen, gesperrte Werte ausgegraut, Wah
     // Zweispaltig geht nur mit dem Fuß unten
     await expect(kerndaten.getByRole("button", { name: "Zweispaltig" })).toBeDisabled();
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     await expect(karte(page).getByRole("group", { name: "Fuß (Atelier)" }).getByRole("button", { name: "In der Randspalte" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -270,12 +264,12 @@ test("Ein Layout für alle Belegarten: oben wählen, die Tabelle bleibt zu; weic
     await alle.selectOption({ label: "Modern (eingebaut)" });
     await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     await expect(alle).toHaveValue("eingebaut:modern");
     await expect(karte(page).locator("details.layouts-je-beleg")).not.toHaveAttribute("open");
     await (await layoutFuer(page, "Mahnung")).selectOption({ label: "Klar (eingebaut)" });
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await warteAufHydrierung(page);
     await expect(alle.locator("option:checked")).toHaveText("Je Belegart verschieden");
     await expect(karte(page).locator("details.layouts-je-beleg")).toHaveAttribute("open");
   } finally {

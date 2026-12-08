@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import postgres from "postgres";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { einrichten, fristenOeffnen } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /** #652: Hinweis nach dem Speichern; echte Bankzuordnung und übermittelte Jahreserklärung in eigener Datenbank. */
 test.describe.configure({ mode: "serial" });
@@ -107,15 +108,13 @@ test("Kennzahl und Sondervorauszahlung stehen zuerst in Klartext, der Paragraf d
 });
 
 test("Zeitraum per Tastatur wechseln: Die Auswahl behält über den Neuaufbau der Seite den Fokus", async () => {
-  await page.goto("/umsatzsteuer/2026-12");
-  await page.waitForLoadState("networkidle");
+  await gehe(page, "/umsatzsteuer/2026-12");
   const zeitraum = page.getByRole("combobox", { name: "Zeitraum", exact: true });
   // Die Auswahl reicht 13 Monate bis heute zurück, neueste oben; ein Zeitraum außerhalb steht unten angehängt. Aus der Mitte
   // hat jeder Pfeil einen Nachbarn, gleich in welchem Monat der Test läuft (2026-12 stand bis November unten, ab Dezember oben).
   const middle = await zeitraum.evaluate((auswahl: HTMLSelectElement) => auswahl.options[Math.floor(auswahl.options.length / 2)]?.value);
   expect(middle).toMatch(/^\d{4}-/);
-  await page.goto(`/umsatzsteuer/${middle}`);
-  await page.waitForLoadState("networkidle");
+  await gehe(page, `/umsatzsteuer/${middle}`);
   const titel = page.getByRole("heading", { level: 1 });
   await zeitraum.focus();
   // Pfeil hoch in der geschlossenen Auswahl wählt den Zeitraum darüber; die Seite wechselt ohne neuen Aufruf und entsteht neu
@@ -137,8 +136,7 @@ test("Zeitraum per Tastatur wechseln: Die Auswahl behält über den Neuaufbau de
 });
 
 test("Zeitraum mit den Pfeilen blättern: Der Pfeil behält über den Neuaufbau der Seite den Fokus (#2112)", async () => {
-  await page.goto("/umsatzsteuer/2026-12");
-  await page.waitForLoadState("networkidle");
+  await gehe(page, "/umsatzsteuer/2026-12");
   const wahl = page.locator(".page-head").getByRole("navigation", { name: "Zeitraum wählen" });
   const titel = page.getByRole("heading", { level: 1 });
   // Über den Rand der Auswahl hinaus: Die Pfeile blättern um einen Monat, auch in Monate ohne Voranmeldung
@@ -157,8 +155,7 @@ test("Fristen und Zeitraum stehen offen, wenn der Wechsel auf einen Zeitraum fü
   // Ab Oktober vierteljährlich, der gesendete Dezember bleibt monatlich und passt nicht mehr dazu
   await sql`insert into vat_frequencies (year, from_month, frequency) values (2026, 10, 'vierteljaehrlich')`;
   try {
-    await page.goto("/umsatzsteuer/2026-Q4");
-    await page.waitForLoadState("networkidle");
+    await gehe(page, "/umsatzsteuer/2026-Q4");
     const bereich = page.locator('section[aria-labelledby="ust-fristen"] > details');
     await expect(bereich).toHaveJSProperty("open", false);
     // Im Verlauf führt der Link ohne neuen Seitenaufruf zum Dezember: Der Zustand der Seite bleibt, der Bereich muss trotzdem aufgehen

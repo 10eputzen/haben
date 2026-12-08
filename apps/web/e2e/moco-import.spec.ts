@@ -2,7 +2,8 @@ import { createCipheriv, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
+import { durchlaufSeite, einrichten } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Umzug aus MOCO: Prüfungen im Formular der Verbindung, der verbundene Stand nach einem Abruf und der Kasten der offenen Zeiten, in eigener, leerer Datenbank

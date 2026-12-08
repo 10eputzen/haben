@@ -3,7 +3,6 @@ import {
   bestaetigen,
   durchlaufSeite,
   editorMenue,
-  gehe,
   kundeWaehlen,
   landWaehlen,
   neuenKontaktOeffnen,
@@ -13,6 +12,7 @@ import {
 import type { Durchlauf } from "./durchlaeufe.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { bezeichnungFeld } from "./positionen.ts";
+import { gehe, warteAufSeite } from "./warten.ts";
 
 /**
  * Abschnitt von rechnungen mit eigenem Server und eigener Datenbank (e2e/durchlaeufe.ts): Rückfrage „Ohne Speichern
@@ -95,7 +95,7 @@ test("Angebot: nach dem Speichern keine Rückfrage, eine weitere Änderung fragt
   await angebotAusfuellen();
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const adresse = page.url();
   await ohneRueckfrageNach("Kontakte", /\/kontakte$/);
 
@@ -136,7 +136,7 @@ test("Rechnung: Festschreiben und Löschen verlassen die Seite ohne Rückfrage",
   await page.getByLabel(/Einzelpreis (netto|brutto) Position 1/).fill("80");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await page.getByLabel("Menge Position 1").fill("2");
   await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
@@ -179,7 +179,7 @@ test("Kontaktformular: Land und Skontostufen zählen als Änderung, Anlegen und 
   await page.getByRole("button", { name: "Kontakt anlegen" }).click();
   await page.waitForURL(/\/kontakte\/[0-9a-f-]{36}/);
   await expect(page.getByRole("heading", { name: "Versionen" })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await ohneRueckfrageNach("Rechnungen", /\/rechnungen$/);
 
   await page.goBack();
@@ -236,7 +236,6 @@ test("Tab schließen oder neu laden: die Seite hält es nur mit Eingaben auf", a
 test("Kontakt im Dialog des Editors: das Formular darin hält die Seite nicht zusätzlich auf", async () => {
   // Ein zweiter Blocker aus dem Dialogformular würde beim Seitenwechsel ein zweites Mal fragen und den Tab aufhalten
   await go("/rechnungen/neu");
-  await page.waitForLoadState("networkidle");
   await neuenKontaktOeffnen(page);
   await page.getByRole("dialog").getByLabel("Name oder Firma").fill("Dialog Verlassen GmbH");
   await expect(page.getByRole("dialog").getByLabel("Name oder Firma")).toHaveValue("Dialog Verlassen GmbH");

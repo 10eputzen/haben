@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
-import { fragenUeberspringen, gehe } from "./einrichtung.ts";
+import { fragenUeberspringen } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Belege ohne Datei aus dem Accountable-Stapel (#1235, #1236): Eine Buchung ohne Beleg-GUID aus dem DATEV-Export lässt sich

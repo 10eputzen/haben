@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 import anlagen from "../../../packages/import/test-fixtures/sevdesk/buchhaltung-1.0/asset-mit-kontoart.json" with { type: "json" };
 import { USER } from "./daten.ts";
 import { SEVDESK_PORT } from "./durchlaeufe.ts";
-import { bestaetigen, durchlaufSeite, einrichten, faktenZeigen, gehe, kontoVerbinden } from "./einrichtung.ts";
+import { bestaetigen, durchlaufSeite, einrichten, faktenZeigen, kontoVerbinden } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /*
  * Anlagen aus sevDesk (#472) in eigener, leerer Datenbank (Projekt „sevdesk-anlagen“, e2e/durchlaeufe.ts): Token speichern,

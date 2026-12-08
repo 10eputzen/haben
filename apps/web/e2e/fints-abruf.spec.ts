@@ -2,7 +2,8 @@ import { type FintsTestbank, type FintsTestbankUmsatz, startFintsTestbank } from
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import postgres from "postgres";
 import { databaseUrlFuer, FINTS_BANK_PORT, FINTS_PRODUKT_E2E } from "./durchlaeufe.ts";
-import { axeVerstoesse, bankVerbinden, bestaetigen, durchlaufSeite, einrichten, gehe, kontoVerbinden } from "./einrichtung.ts";
+import { axeVerstoesse, bankVerbinden, bestaetigen, durchlaufSeite, einrichten, kontoVerbinden } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Kontoabruf über FinTS (#654) in eigener, leerer Datenbank (Projekt „fints-abruf“, e2e/durchlaeufe.ts). Der Server

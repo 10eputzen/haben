@@ -2,7 +2,7 @@ import { type Browser, type BrowserContext, expect, type Page, test } from "@pla
 import postgres from "postgres";
 import { ANONYMOUS, day, SESSION, USER, YEAR } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { abgearbeitet } from "./warten.ts";
+import { abgearbeitet, gehe, warteAufSeite } from "./warten.ts";
 
 /*
  * Anmeldestatus im App-Layout (#2250): beforeLoad fragt getAuthState nicht neu ab, wenn eine Liste nach einer Tipp-Pause
@@ -29,7 +29,7 @@ function anmeldestatusAbrufe(page: Page): () => Promise<number> {
 async function suchen(page: Page, feld: string, text: string): Promise<void> {
   await page.getByLabel(feld).fill(text);
   await expect(page).toHaveURL(new RegExp(`suche=(%22)?${text}`));
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   await abgearbeitet(page);
 }
 
@@ -45,7 +45,7 @@ async function eigeneSitzung(browser: Browser) {
   const adresse = `192.0.2.${((test.info().parallelIndex * 50 + anmeldungen) % 254) + 1}`;
   const context = await browser.newContext({ ...ANONYMOUS, extraHTTPHeaders: { "x-forwarded-for": adresse } });
   const page = await context.newPage();
-  await page.goto("/login", { waitUntil: "networkidle" });
+  await gehe(page, "/login");
   await page.getByRole("button", { name: "Passwort verwenden" }).click();
   await page.getByLabel("E-Mail").fill(USER.email);
   await page.getByLabel("Passwort").fill(USER.password);
@@ -65,7 +65,7 @@ async function sitzungBeenden(context: BrowserContext, sql: postgres.Sql): Promi
 }
 
 test("Eine Tipp-Pause im Journal und in der Belegliste fragt den Anmeldestatus nicht ab, ein Seitenwechsel schon", async ({ page }) => {
-  await page.goto(JOURNAL, { waitUntil: "networkidle" });
+  await gehe(page, JOURNAL);
   await abgearbeitet(page);
   const abrufe = anmeldestatusAbrufe(page);
   await suchen(page, "Buchungen durchsuchen", "rechnung");
@@ -74,7 +74,7 @@ test("Eine Tipp-Pause im Journal und in der Belegliste fragt den Anmeldestatus n
 
   await hauptnavigation(page).getByRole("link", { name: "Belege", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Belege", level: 1 })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   const nachSeitenwechsel = await abrufe();
   expect(nachSeitenwechsel).toBeGreaterThan(0);
 
@@ -86,7 +86,7 @@ test("Eine Tipp-Pause im Journal und in der Belegliste fragt den Anmeldestatus n
 test("Nach dem Abmelden führt auch eine Navigation, die nur die Suche ändert, zur Anmeldung", async ({ browser }) => {
   const { context, page } = await eigeneSitzung(browser);
   try {
-    await page.goto(JOURNAL, { waitUntil: "networkidle" });
+    await gehe(page, JOURNAL);
     await abgearbeitet(page);
     await suchen(page, "Buchungen durchsuchen", "rechnung");
     await hauptnavigation(page).getByRole("button", { name: "Abmelden" }).click();
@@ -102,7 +102,7 @@ test("Nach dem Abmelden führt auch eine Navigation, die nur die Suche ändert, 
     await zurueck;
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole("button", { name: "Mit Passkey anmelden" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await warteAufSeite(page);
     expect(abgelehnt).toEqual([]);
   } finally {
     await context.close();
@@ -113,7 +113,7 @@ test("Am Server beendete Sitzung: Server Functions lehnen mit 401 ab, der nächs
   const { context, page } = await eigeneSitzung(browser);
   const sql = postgres(databaseUrlFuer(), { max: 1, onnotice: () => {} });
   try {
-    await page.goto("/belege", { waitUntil: "networkidle" });
+    await gehe(page, "/belege");
     await abgearbeitet(page);
     await sitzungBeenden(context, sql);
 
@@ -136,7 +136,7 @@ test("Am Server beendete Sitzung: Wechselt das Journal nur den Monat, führt die
   const { context, page } = await eigeneSitzung(browser);
   const sql = postgres(databaseUrlFuer(), { max: 1, onnotice: () => {} });
   try {
-    await page.goto(JOURNAL, { waitUntil: "networkidle" });
+    await gehe(page, JOURNAL);
     await abgearbeitet(page);
     await sitzungBeenden(context, sql);
     // Derselbe Pfad mit anderem Monat: beforeLoad nimmt den Stand der Seite, der Loader des Journals bekommt 401
@@ -165,18 +165,18 @@ test("Lehnt ein Loader ab, obwohl der Anmeldestatus noch einen Nutzer meldet, pr
       else neuGeprueft += 1;
       return route.fulfill(mitNutzer);
     });
-    await page.goto("/belege", { waitUntil: "networkidle" });
+    await gehe(page, "/belege");
     await abgearbeitet(page);
     await hauptnavigation(page).getByRole("link", { name: "Buchungen", exact: true }).click();
     await expect(page.getByRole("link", { name: /^Vormonat / })).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await warteAufSeite(page);
     expect(mitNutzer).toBeDefined();
     await sitzungBeenden(context, sql);
     neuGeprueft = 0;
     await page.getByRole("link", { name: /^Vormonat / }).click();
     // Einmal neu geprüft, dann die Fehlerseite statt Prüfen und Ablehnen im Kreis
     await expect(page.getByRole("heading", { level: 1, name: "Seite konnte nicht geladen werden" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await warteAufSeite(page);
     expect(neuGeprueft).toBe(1);
   } finally {
     await sql.end();

@@ -13,7 +13,6 @@ import {
   faktenZeigen,
   kontoVerbinden,
   durchlaufSeite,
-  gehe,
   kontrasteInThemes,
   neuenLieferantenOeffnen,
   ohneAxeVerstoesse,
@@ -23,6 +22,7 @@ import { LAPTOP } from "./kopfzeile.ts";
 import { pickOption } from "./pick-option.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { ericSenden, vermerkKarte } from "./elster-senden.ts";
+import { gehe, warteAufHydrierung } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -141,7 +141,7 @@ test("Vorsorgeaufwand: Rürup, Wahlleistungen und Zuschüsse überstehen das Spe
   await expect(form.getByRole("status").filter({ hasText: "Angaben gespeichert." })).toBeVisible();
   await expect(block().locator("summary")).toContainText(/4\.200,00\s€/);
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   // Nach dem Neuladen trägt der Blocktitel die Summe; die Blöcke starten zugeklappt, also aufklappen.
   await expect(block().locator("summary")).toContainText(/4\.200,00\s€/);
   if ((await block().getAttribute("open")) === null) await block().locator("summary").click();
@@ -165,7 +165,7 @@ test("Vorsorgeaufwand: Zuschüsse zur gesetzlichen KV (Nr. 24 a) und zur Pflegev
   await form.getByRole("button", { name: "Angaben speichern" }).click();
   await expect(form.getByRole("status").filter({ hasText: "Angaben gespeichert." })).toBeVisible();
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   if ((await block().getAttribute("open")) === null) await block().locator("summary").click();
   await expect(feld("agZuschussGkv")).toHaveValue("840,00");
   await expect(feld("agZuschussPv")).toHaveValue("120,00");
@@ -187,7 +187,7 @@ test("Einkommensersatzleistungen: eintragen, speichern, nach dem Neuladen wieder
   await expect(form.getByRole("status").filter({ hasText: "Angaben gespeichert." })).toBeVisible();
   await expect(block().locator("summary")).toContainText(/1\.680,40\s€/);
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   // Nach dem Neuladen trägt der Blocktitel die Summe; der Block startet trotzdem zugeklappt wie die anderen (#1086)
   await expect(block().locator("summary")).toContainText(/1\.680,40\s€/);
   await expect(block()).not.toHaveAttribute("open");
@@ -213,7 +213,7 @@ test("Einkommensteuer: Kinder, Angaben des Ehegatten und ungültige Beträge bei
       });
     const neuLaden = async () => {
       await page.reload();
-      await page.waitForLoadState("networkidle");
+      await warteAufHydrierung(page);
       await aufklappen();
     };
     await aufklappen();

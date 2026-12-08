@@ -4,10 +4,10 @@ import { abzugEinspielen } from "./abzug.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
-import { axeVerstoesse, belegLoeschen, durchlaufSeite, gehe, weitereAngabenOeffnen } from "./einrichtung.ts";
+import { axeVerstoesse, belegLoeschen, durchlaufSeite, weitereAngabenOeffnen } from "./einrichtung.ts";
 import { waehleKategorie } from "./kategorie.ts";
 import { HANDY } from "./kopfzeile.ts";
-import { abgearbeitet } from "./warten.ts";
+import { abgearbeitet, gehe } from "./warten.ts";
 import { nettoEintragen, positionHinzufuegen, positionsKarte } from "./beleg-positionen.ts";
 
 /**
@@ -403,7 +403,6 @@ test("Belegdaten: daneben steht, woher und wann ausgelesen wurde (#1975)", async
     await sql.end();
   }
   await gehe(page, `/belege/${id}`);
-  await page.waitForLoadState("networkidle");
   await expect(page.locator("legend").filter({ hasText: "Belegdaten" })).toContainText("mit KI ausgelesen am 06.11.");
   await belegLoeschen(page);
 });

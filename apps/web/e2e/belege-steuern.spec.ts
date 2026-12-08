@@ -1,9 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import { TEST_PIN, testZertifikatsdatei } from "../src/test-fixtures/elster-zertifikat.ts";
 import { YEAR } from "./daten.ts";
-import { durchlaufSeite, einrichten, gehe } from "./einrichtung.ts";
+import { durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { abzugSichern } from "./abzug.ts";
 import { vermerkKarte } from "./elster-senden.ts";
+import { gehe, warteAufHydrierung } from "./warten.ts";
 
 /**
  * Belege, Bank und Steuern in eigener, leerer Datenbank (Projekt „belege-steuern“, e2e/durchlaeufe.ts), parallel zu
@@ -149,7 +150,7 @@ test("Anlage G: Gewerbegewinn und erklärte Steuerermäßigung nachtragen (#1214
   await expect(form.getByText("Diese Zahlen stammen aus dem Übermittlungsprotokoll", { exact: false })).toBeVisible();
 
   await page.reload();
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   const aufstellung = form.locator("details", { hasText: "Alle erklärten Zeilen" });
   await aufstellung.locator("summary").click();
   await expect(aufstellung.locator('th[scope="rowgroup"]')).toHaveText(["Anlage G", "Anlage S", "Berechnung"]);

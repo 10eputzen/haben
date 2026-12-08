@@ -2,7 +2,8 @@ import { createServer, type Server } from "node:http";
 import { expect, type Page, test } from "@playwright/test";
 import postgres from "postgres";
 import { databaseUrlFuer, PAYPAL_PORT } from "./durchlaeufe.ts";
-import { durchlaufSeite, einrichten, gehe, kontoVerbinden } from "./einrichtung.ts";
+import { durchlaufSeite, einrichten, kontoVerbinden } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * PayPal über die Transaction Search (#1512) in eigener, leerer Datenbank (Projekt „paypal-abruf“, e2e/durchlaeufe.ts):
