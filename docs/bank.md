@@ -111,9 +111,10 @@ Ein Konto hat höchstens eine Quelle: Mit Bank-, Etsy-, PayPal- oder Stripe-Abru
 | Swan-CSV | – | ja | aus dem Kopfblock |
 | BW-Bank-CSV ([Baden-Württembergische Bank](https://www.bw-bank.de/)) | nur der Export **Excel (CSV-CAMT V8)**; andere Exporte lehnt Haben mit der Bitte um einen neuen ab | ja | nein |
 | Commerzbank-CSV | im Online-Banking bei den Umsätzen **PDF / CSV**, Format CSV ([Commerzbank-Hilfe](https://www.commerzbank.de/service/wie-kann-ich-meine-umsaetze-exportieren/)); Gegen-IBAN nur bei Ausgängen | ja | nein |
-| ING-CSV | Umsatzanzeige als CSV; ein exportiertes Suchergebnis bringt keine Salden; keine Gegen-IBAN | ja | aus der Spalte „Saldo“ |
+| ING-CSV | Umsatzanzeige als CSV; ein exportiertes Suchergebnis bringt keine Salden; keine Gegen-IBAN | ja | aus der Spalte „Saldo“, wenn sie lückenlos aufgeht |
 | C24-CSV | `Transaktionen.csv` je Konto oder Pocket; Konto vorher anlegen | nein | nein |
 | Consorsbank-CSV | Konto vorher anlegen | nein | aus dem Kopfblock |
+| Volks- und Raiffeisenbank (CSV) | – | ja | aus der Spalte „Saldo nach Buchung“, wenn sie lückenlos aufgeht |
 | Deutsche Bank, Norisbank und Postbank (CSV) | Norisbank: **Finanzübersicht**, Konto, Drei-Punkte-Menü, **Als CSV exportieren**; Export bis Anfang 2024: Konto vorher anlegen; noch ältere über die [Spaltenzuordnung](bank-spaltenzuordnung.md) | ja (bis Anfang 2024 nein) | Anfangs- und Endstand, wenn die Summe aufgeht |
 | CAMT.053 (XML) | nur der Tagesauszug; CAMT.052 und CAMT.054 lehnt Haben ab | ja | Anfangs- und Endsaldo des Auszugs |
 | PayPal, Stripe, Shopify Payments, eBay, Etsy, Amazon | Export des Anbieters in das Konto des [Zahlungsdienstleisters](bank-zahlungsdienstleister.md) | nein | Anfangsbestand plus Umsätze |
@@ -206,7 +207,7 @@ Ohne Abruf und ohne Datei trägst du die Umsätze vom Kontoauszug selbst ein, mi
 Gleiche Umsätze (Buchungsdatum, Betrag, IBAN der Gegenseite und Verwendungszweck) überspringt Haben. Du kannst also überlappende Zeiträume oder dieselbe Datei noch einmal importieren. Zwei echte, gleiche Buchungen in einer Datei bleiben beide. Beim Abruf erkennt Haben Umsätze zuerst an der Kennung der Bank.
 
 > [!WARNING]
-> Die Gegen-IBAN gehört zum Vergleich. Hast du einen Zeitraum über eine [Spaltenzuordnung](bank-spaltenzuordnung.md) ohne IBAN-Spalte importiert, importiere ihn nicht noch einmal im Format der Bank (etwa Consorsbank, Deutsche Bank), sonst kommen Umsätze mit Gegen-IBAN doppelt. Ebenso CAMT.053 von Vivid Business, die du bis Version 0.11.0 importiert hast: Damals blieb die Gegenpartei leer.
+> Die Gegen-IBAN gehört zum Vergleich. Hast du einen Zeitraum über eine [Spaltenzuordnung](bank-spaltenzuordnung.md) ohne IBAN-Spalte importiert, importiere ihn nicht noch einmal im Format der Bank (etwa Consorsbank, Deutsche Bank, Volks- und Raiffeisenbank), sonst kommen Umsätze mit Gegen-IBAN doppelt. Ebenso CAMT.053 von Vivid Business, die du bis Version 0.11.0 importiert hast: Damals blieb die Gegenpartei leer.
 
 Ähnliche Umsätze ohne belastbare Bankreferenz, die getrennt abgerufen wurden, zeigt Haben als **Mögliche Dublette**; in den Umsatzdetails stehen beide Texte, und Vorschläge lassen den Verdacht aus.
 

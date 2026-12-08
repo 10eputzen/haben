@@ -13,6 +13,7 @@ import { isEtsyHeader, parseEtsy } from "./etsy.ts";
 import { isIngHeader, parseIng } from "./ing.ts";
 import { isBwBankHeader, parseBwBank } from "./bw-bank.ts";
 import { isN26Header, parseN26 } from "./n26.ts";
+import { isVolksbankHeader, parseVolksbank } from "./volksbank.ts";
 import { isSwanHeader, parseSwan } from "./swan.ts";
 import { isPayPalHeader, isShopifyHeader, isStripeHeader, parsePayPal, parseShopify, parseStripe } from "./psp.ts";
 import { findHeaderRow } from "./table.ts";
@@ -75,6 +76,8 @@ function detect(text: string, label: string): Detected {
   if (deutscheBankAlt >= 0) return { format: "deutsche-bank-group-csv", rows: parseCsv(text, ";"), headerRow: deutscheBankAlt };
   const consorsbank = findHeaderRow(semicolon, isConsorsbankHeader);
   if (consorsbank >= 0) return { format: "consorsbank-csv", rows: parseCsv(text, ";"), headerRow: consorsbank };
+  const volksbank = findHeaderRow(semicolon, isVolksbankHeader);
+  if (volksbank >= 0) return { format: "volksbank-csv", rows: parseCsv(text, ";"), headerRow: volksbank };
   const ebaySemicolon = findHeaderRow(semicolon, isEbayHeader);
   if (ebaySemicolon >= 0) return { format: "ebay-csv", rows: parseCsv(text, ";"), headerRow: ebaySemicolon };
 
@@ -100,7 +103,7 @@ function detect(text: string, label: string): Detected {
   if (etsy >= 0) return { format: "etsy-csv", rows: parseCsv(text, ","), headerRow: etsy };
 
   throw new StatementParseError(
-    `${label} wurde nicht erkannt. Unterstützt werden CSV-Exporte von DKB, Commerzbank, BW-Bank, Deutscher Bank, Norisbank, Postbank, ING, C24, Consorsbank, N26 und Swan, CAMT.053 (XML) sowie die Exporte von PayPal, Stripe, Shopify Payments, der Transaktionsbericht von eBay, die Abrechnung von Amazon und die Monatsabrechnung von Etsy.`,
+    `${label} wurde nicht erkannt. Unterstützt werden CSV-Exporte von DKB, Commerzbank, BW-Bank, Deutscher Bank, Norisbank, Postbank, ING, C24, Consorsbank, Volks- und Raiffeisenbanken, N26 und Swan, CAMT.053 (XML) sowie die Exporte von PayPal, Stripe, Shopify Payments, der Transaktionsbericht von eBay, die Abrechnung von Amazon und die Monatsabrechnung von Etsy.`,
   );
 }
 
@@ -138,6 +141,8 @@ export function parseStatement(bytes: Uint8Array, filename?: string, options: { 
       return parseDeutscheBankGroup(detected.rows, detected.headerRow);
     case "consorsbank-csv":
       return parseConsorsbank(detected.rows, detected.headerRow);
+    case "volksbank-csv":
+      return parseVolksbank(detected.rows, detected.headerRow);
     case "paypal-csv":
       return parsePayPal(detected.rows, detected.headerRow);
     case "stripe-csv":

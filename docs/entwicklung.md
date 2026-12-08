@@ -501,7 +501,7 @@ Die Parser liegen in `packages/import/src/`. Ohne eigenen Parser liest Haben ein
 3. In `parse.ts` die Erkennung in `detect()` und den Fall in `parseStatement()` eintragen. Erkannt wird am Inhalt, nicht am Dateinamen.
 4. Eine anonymisierte Beispieldatei unter `packages/import/test-fixtures/` ablegen und Tests in `parse.test.ts` ergänzen, auch für die Deduplizierung.
 
-Das Format wird als Text in `bank_imports.format` gespeichert; eine Migration ist dafür nicht nötig. Liefert die Datei keine eigene IBAN, muss das Konto vor dem Import angelegt werden (wie bei N26).
+Das Format wird als Text in `bank_imports.format` gespeichert. Eine Migration braucht es trotzdem: Das Format kommt in die Liste der Dateiformate in `haben_bank_duplicate_import_blocked`; die Funktion übernimmst du aus der neuesten Migration, die sie ändert (`git grep -l "FUNCTION haben_bank_duplicate_import_blocked" apps/web/drizzle`, die letzte Datei), denn jede ersetzt sie samt der ganzen Liste. Sonst lassen sich zwei gleiche Zeilen derselben Datei nicht von Hand als Dublette markieren. Den Sollbestand ziehst du nach, wie unter [Migrationen](#migrationen) beschrieben. Liefert die Datei keine eigene IBAN, muss das Konto vor dem Import angelegt werden (wie bei N26).
 
 ## Neuer Zahlungsdienstleister
 
