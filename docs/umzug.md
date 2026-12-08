@@ -26,6 +26,8 @@ Haben übernimmt deinen Bestand aus der bisherigen Buchhaltung, damit du das Abo
 
 Nach der Kündigung kommst du nicht mehr an Rechnungen, Belege und Buchungen in der alten Buchhaltung. Das Finanzamt kann aber noch Jahre später danach fragen ([§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html)). Haben holt deshalb alles, was die Schnittstelle oder der Export hergibt, legt die Exporte unverändert daneben und zeigt je Geschäftsjahr, ob etwas fehlt. Was einmal im Archiv ist, lässt sich nicht mehr ändern oder löschen.
 
+Bei Belegen, Auftragsdokumenten und DATEV-Buchungen stehen die Filter und das gewählte Jahr in der Adresse. Ohne Jahreswahl öffnet Haben das jüngste Archivjahr. Gibt es keine Treffer, öffnet **Filter zurücksetzen** die ungefilterte Liste desselben Jahres.
+
 Der Altbestand bleibt von deiner laufenden Buchhaltung getrennt: Er fließt nicht in Bankabgleich, Voranmeldung und Auswertungen von Haben ein. Die einzige Ausnahme sind offene Posten, die du in [Schritt 3](#schritt-3-offene-posten-übernehmen) ausdrücklich übernimmst.
 
 > [!WARNING]

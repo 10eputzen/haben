@@ -12,6 +12,7 @@ import {
   type ArchiveKind,
   attachOrderPdf,
   listOrderDocuments,
+  orderKindCounts,
   orderArchiveOverview,
   orderDocumentDetail,
   externalImportOverview,
@@ -364,7 +365,10 @@ export const takeOverAllOpenItems = createServerFn({ method: "POST" })
 export const getOrderDocuments = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ year: yearSchema, search: z.string().max(100).default(""), kind: z.enum(["AN", "AB", "LI"]).optional() }))
-  .handler(async ({ data }) => listOrderDocuments(data));
+  .handler(async ({ data }) => {
+    const [rows, arten] = await Promise.all([listOrderDocuments(data), orderKindCounts(data.year)]);
+    return { rows, arten };
+  });
 
 export const getOrderDocument = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

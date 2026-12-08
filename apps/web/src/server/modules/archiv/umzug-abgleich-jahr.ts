@@ -47,6 +47,7 @@ export function abgleichJahr(year: number, d: ReconciliationData) {
   const checks = jahresPruefungen(year, d, { vouchers, yearRows, fileStatuses, sevdeskExport });
   return {
     year,
+    belegzahl: yearRows.length,
     einnahmen: summen.einnahmen,
     ausgaben: summen.ausgaben,
     /** Weder Einnahme noch Ausgabe, je Art: zum Vergleich sichtbar statt still weggelassen */

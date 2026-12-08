@@ -1012,7 +1012,7 @@ test("Auftragsarchiv: suchen, Original-PDF nachreichen und unverändert herunter
   }
   await go(`/archiv?ansicht=auftraege&jahr=${YEAR}`);
   await page.getByLabel("Nummer oder Kontakt").fill("AN-ARCHIV-1");
-  await page.getByRole("button", { name: "Suchen", exact: true }).click();
+  await expect(page).toHaveURL(/suche=AN-ARCHIV-1/);
   await page.getByRole("link", { name: "AN-ARCHIV-1", exact: true }).click();
   await expect(page.getByRole("heading", { name: "AN-ARCHIV-1" })).toBeVisible();
   await expect(page.getByText("Archivleistung")).toBeVisible();
