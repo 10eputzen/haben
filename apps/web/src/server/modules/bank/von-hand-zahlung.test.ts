@@ -50,7 +50,7 @@ describe.skipIf(!testDatabaseUrl)("Zahlung von Hand an Rechnung und Beleg (Postg
     await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '+49 941 1', '198/113/10010',
               'DE123456789', 'BY', 'DE89370400440532013000', ${versteuerung}, ${kontenrahmen})`;
-    return bank.createAccount(actor, { name: "Geschäftskonto", iban: "DE12 1203 0000 1234 5678 90" });
+    return bank.createAccount(actor, { name: "Geschäftskonto", iban: "DE45 1203 0000 1234 5678 90" });
   }
 
   async function rechnung(netto = 20_000, iban = "DE02100100100006820101") {
@@ -152,9 +152,10 @@ describe.skipIf(!testDatabaseUrl)("Zahlung von Hand an Rechnung und Beleg (Postg
   });
 
   it("eine IBAN mit falscher Prüfziffer im Kontakt wird nicht vorbelegt, damit sich die Vorlage eintragen lässt", async () => {
-    // Kontakte prüfen die IBAN nur nach der Form, das Eintragen auch nach der Prüfziffer (Review)
+    // Altbestand aus der Zeit vor der IBAN-Prüfung beim Speichern (#2678): darf die Vorlage nicht blockieren
     const konto = await firma();
-    const invoice = await rechnung(20_000, "DE02100100100006820102");
+    const invoice = await rechnung(20_000);
+    await sql`update contacts set iban = 'DE02100100100006820102' where id = ${invoice.contactId}`;
     const ziel = { kind: "invoice" as const, invoiceId: invoice.id };
     const vorlage = (await bank.vonHandVorlage(ziel))!;
     expect(vorlage.counterpartyIban).toBe("");
@@ -231,7 +232,7 @@ describe.skipIf(!testDatabaseUrl)("Zahlung von Hand an Rechnung und Beleg (Postg
     const ziel = { kind: "invoice" as const, invoiceId: (await rechnung()).id };
     // Ohne Bankkonto nicht; welche Konten Umsätze von Hand bekommen, prüft von-hand.test.ts
     expect(await bank.zahlungVonHandMoeglich("inhaber", ziel)).toBe(false);
-    await bank.createAccount(actor, { name: "Geschäftskonto", iban: "DE12 1203 0000 1234 5678 90" });
+    await bank.createAccount(actor, { name: "Geschäftskonto", iban: "DE45 1203 0000 1234 5678 90" });
     expect(await bank.zahlungVonHandMoeglich("inhaber", ziel)).toBe(true);
     expect(await bank.zahlungVonHandMoeglich("steuerberatung", ziel)).toBe(false);
     expect(await bank.zahlungVonHandMoeglich("inhaber", { kind: "document", documentId: await beleg("privat") })).toBe(false);
