@@ -478,6 +478,7 @@ test("Lastschriftdatei: fällige Rechnung wählen, pain.008 herunterladen, danac
 test("Beleggestaltung: Einstellungen, die das zugeordnete eigene Layout nicht verwendet, sind aus und sagen warum (#113)", async () => {
   // Hier statt in layouts.spec.ts: Ein eigenes Layout für Rechnungen sähen dort die parallelen Tests der Rechnungsvorschau
   const karte = page.getByRole("region", { name: "Layouts", exact: true });
+  const eigeneLayouts = karte.getByRole("region", { name: "Eigene Layouts" });
   const blatt = page.getByRole("region", { name: "Logo und Blatt" });
   const giroCode = blatt.getByRole("checkbox", { name: "GiroCode" });
   const falzmarken = blatt.getByRole("checkbox", { name: "Falz- und Lochmarken" });
@@ -501,7 +502,7 @@ test("Beleggestaltung: Einstellungen, die das zugeordnete eigene Layout nicht ve
     await form.getByLabel("Typst-Datei").setInputFiles({ name: `${name}.typ`, mimeType: "text/plain", buffer: Buffer.from(quelltext) });
     await form.getByRole("button", { name: "Prüfen und speichern" }).click();
     // Die Meldung stünde vom vorigen Hochladen noch da; erst der Eintrag in der Liste zeigt, dass dieses gespeichert ist
-    await expect(karte.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) })).toBeVisible({ timeout: 60_000 });
+    await expect(eigeneLayouts.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) })).toBeVisible({ timeout: 60_000 });
   };
 
   await go("/einstellungen?bereich=gestaltung");
@@ -532,7 +533,7 @@ test("Beleggestaltung: Einstellungen, die das zugeordnete eigene Layout nicht ve
   } finally {
     // Löschen setzt die Zuordnung auf das eingebaute Layout zurück
     for (const name of ["Schlicht", "Schlicht Mahnung"]) {
-      await karte
+      await eigeneLayouts
         .getByRole("listitem")
         .filter({ has: page.getByText(name, { exact: true }) })
         .getByRole("button", { name: "Löschen" })
@@ -541,7 +542,7 @@ test("Beleggestaltung: Einstellungen, die das zugeordnete eigene Layout nicht ve
         .getByRole("dialog", { name: `Layout „${name}“ löschen?` })
         .getByRole("button", { name: "Layout löschen" })
         .click();
-      await expect(karte.getByText(name, { exact: true })).toHaveCount(0);
+      await expect(eigeneLayouts.getByText(name, { exact: true })).toHaveCount(0);
     }
   }
   await go("/einstellungen?bereich=gestaltung");

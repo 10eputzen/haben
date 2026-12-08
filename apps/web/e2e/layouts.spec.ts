@@ -47,6 +47,10 @@ async function layoutFuer(p: Page, art: string) {
 const hochladen = (p: Page) => karte(p).getByRole("form", { name: "Layout hochladen" });
 /** Meldung nach dem Hochladen; der Hinweis „Keine Gewähr“ steht immer darüber */
 const meldung = (p: Page) => hochladen(p).locator(".banner:not(.banner-warn)");
+/** Meldung nach dem Speichern; die Muster, die noch gesetzt werden, sind auch Statusbereiche */
+const gespeichert = (p: Page) => karte(p).getByRole("status").filter({ hasText: "Gespeichert" }).first();
+/** Die Kachel eines Layouts im Muster, am Namen erkannt */
+const kachel = (p: Page, name: string) => karte(p).locator(".layout-kachel").filter({ hasText: name });
 
 async function datei(page: Page, name: string, inhalt: string) {
   await hochladen(page).getByLabel("Name").fill(name);
@@ -62,14 +66,28 @@ const ROT = `#place(top + left, dx: 5mm, dy: 5mm, text(14pt, fill: rgb("#d40000"
 // Hier statt in gestaltung.spec.ts: Die Tests dieser Datei ändern die Zuordnung und liefen dort parallel daneben
 test("Die Einstellungen nennen je Belegart das eingebaute Layout", async ({ browser }) => {
   const page = await einstellungen(browser);
-  // Oben ein Layout für alle; die Tabelle je Belegart steht eingeklappt, solange alle dasselbe haben
-  await expect(karte(page).getByLabel("Layout", { exact: true })).toHaveValue("eingebaut:klar");
+  // Die Kachel, die gilt, trägt „Aktuell“; die Tabelle je Belegart steht eingeklappt, solange alle dasselbe haben
+  await expect(karte(page).locator(".layout-kachel:has(.layout-kachel-aktuell)")).toContainText("Klar");
+  await expect(karte(page).locator(".layout-kachel-aktuell")).toHaveText("Aktuell: alle Belegarten");
   await karte(page).getByText("Je Belegart abweichend wählen").click();
   await expect(karte(page).getByRole("row")).toHaveCount(6);
   // Ohne eigene Zuordnung steht je Belegart das eingebaute Layout in der Auswahl
   const mahnung = karte(page).getByLabel("Layout für Mahnung");
   await expect(mahnung).toHaveValue("eingebaut:klar");
   await expect(mahnung.locator("option:checked")).toHaveText("Klar (eingebaut)");
+  await page.context().close();
+});
+
+test("Jedes Layout zeigt sein Muster; ein Klick vergrößert es, Escape schließt", async ({ browser }) => {
+  const page = await einstellungen(browser);
+  await expect(karte(page).locator(".layout-kachel").filter({ hasText: "Eingebaut" })).toHaveCount(5);
+  await expect(karte(page).locator(".layout-kachel-seite img")).toHaveCount(5, { timeout: 60_000 });
+  await karte(page).getByRole("button", { name: "Muster Atelier vergrößern" }).click();
+  const dialog = page.getByRole("dialog", { name: "Atelier" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("img")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await page.context().close();
 });
 
@@ -115,7 +133,7 @@ test("Hochladen, dem Angebot zuordnen, in der Vorschau sehen und löschen", asyn
   const auswahl = await layoutFuer(page, "Angebot");
   try {
     await auswahl.selectOption({ label: "Rotes Angebot" });
-    await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
+    await expect(gespeichert(page)).toContainText("Gespeichert");
 
     await gehe(page, "/angebote/neu");
     await page.locator(".main > .page-head").getByRole("button", { name: "Vorschau", exact: true }).click();
@@ -151,7 +169,7 @@ test("Eigene Schrift (#1376): Layout vor der Schrift mit Hinweis, Schrift mit Li
   const schriften = () => karte(page).getByRole("region", { name: "Eigene Schriften" });
   try {
     await auswahl.selectOption({ label: "Hausschrift" });
-    await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
+    await expect(gespeichert(page)).toContainText("Gespeichert");
     await expect((await vorschau()).locator(".banner-warn")).toContainText("„testschrift a“");
 
     await gehe(page, "/einstellungen?bereich=gestaltung");
@@ -214,7 +232,7 @@ test("Ein Layout, das nur look.logoLeft kennt: Hinweis zu „Mitte“, der Knopf
   await expect(meldung(page)).toContainText("Geprüft und gespeichert");
   try {
     await (await layoutFuer(page, "Angebot")).selectOption({ label: "Altes Angebot" });
-    await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
+    await expect(gespeichert(page)).toContainText("Gespeichert");
     await page.reload();
     await warteAufHydrierung(page);
     const blatt = page.getByRole("region", { name: "Logo und Blatt" });
@@ -232,11 +250,10 @@ test("Ein Layout, das nur look.logoLeft kennt: Hinweis zu „Mitte“, der Knopf
   await page.context().close();
 });
 
-test("Eingebautes Layout mit Optionen: zuordnen, gesperrte Werte ausgegraut, Wahl bleibt gespeichert", async ({ browser }) => {
+test("Eingebautes Layout mit Optionen: wählen, gesperrte Werte ausgegraut, Wahl bleibt gespeichert", async ({ browser }) => {
   const page = await einstellungen(browser);
   try {
-    await (await layoutFuer(page, "Angebot")).selectOption({ label: "Atelier (eingebaut)" });
-    await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
+    await kachel(page, "Atelier").getByRole("button", { name: "Verwenden" }).click();
     const fuss = karte(page).getByRole("group", { name: "Fuß (Atelier)" });
     const kerndaten = karte(page).getByRole("group", { name: "Kerndaten (Atelier)" });
     await expect(kerndaten.getByRole("button", { name: "Zweispaltig" })).toBeEnabled();
@@ -244,6 +261,8 @@ test("Eingebautes Layout mit Optionen: zuordnen, gesperrte Werte ausgegraut, Wah
     await expect(fuss.getByRole("button", { name: "In der Randspalte" })).toHaveAttribute("aria-pressed", "true");
     // Zweispaltig geht nur mit dem Fuß unten
     await expect(kerndaten.getByRole("button", { name: "Zweispaltig" })).toBeDisabled();
+    await karte(page).getByRole("button", { name: "Übernehmen" }).click();
+    await expect(gespeichert(page)).toContainText("Gespeichert");
     await page.reload();
     await warteAufHydrierung(page);
     await expect(karte(page).getByRole("group", { name: "Fuß (Atelier)" }).getByRole("button", { name: "In der Randspalte" })).toHaveAttribute(
@@ -251,30 +270,34 @@ test("Eingebautes Layout mit Optionen: zuordnen, gesperrte Werte ausgegraut, Wah
       "true",
     );
   } finally {
-    await (await layoutFuer(page, "Angebot")).selectOption({ label: "Klar (eingebaut)" });
+    await kachel(page, "Klar").getByRole("button", { name: "Verwenden" }).click();
+    await karte(page).getByRole("button", { name: "Übernehmen" }).click();
     await expect(karte(page).getByRole("group", { name: "Fuß (Atelier)" })).toHaveCount(0);
   }
   await page.context().close();
 });
 
-test("Ein Layout für alle Belegarten: oben wählen, die Tabelle bleibt zu; weicht eine ab, steht sie offen", async ({ browser }) => {
+test("Ein Layout für alle Belegarten: wählen und übernehmen; weicht eine Belegart ab, zeigt es die Kachel", async ({ browser }) => {
   const page = await einstellungen(browser);
-  const alle = karte(page).getByLabel("Layout", { exact: true });
+  const aktuell = (name: string) => kachel(page, name).locator(".layout-kachel-aktuell");
   try {
-    await alle.selectOption({ label: "Modern (eingebaut)" });
-    await expect(karte(page).getByRole("status").first()).toContainText("Gespeichert");
+    await kachel(page, "Modern").getByRole("button", { name: "Verwenden" }).click();
+    await karte(page).getByRole("button", { name: "Übernehmen" }).click();
+    await expect(gespeichert(page)).toContainText("Gespeichert");
     await page.reload();
     await warteAufHydrierung(page);
-    await expect(alle).toHaveValue("eingebaut:modern");
+    await expect(aktuell("Modern")).toHaveText("Aktuell: alle Belegarten");
     await expect(karte(page).locator("details.layouts-je-beleg")).not.toHaveAttribute("open");
     await (await layoutFuer(page, "Mahnung")).selectOption({ label: "Klar (eingebaut)" });
+    await expect(gespeichert(page)).toContainText("Gespeichert");
     await page.reload();
     await warteAufHydrierung(page);
-    await expect(alle.locator("option:checked")).toHaveText("Je Belegart verschieden");
-    await expect(karte(page).locator("details.layouts-je-beleg")).toHaveAttribute("open");
+    await expect(aktuell("Modern")).toHaveText("Aktuell: Rechnung, Angebot, Bestätigung, Lieferschein");
+    await expect(aktuell("Klar")).toHaveText("Aktuell: Mahnung");
   } finally {
-    await alle.selectOption({ label: "Klar (eingebaut)" });
-    await expect(alle).toHaveValue("eingebaut:klar");
+    await kachel(page, "Klar").getByRole("button", { name: "Verwenden" }).click();
+    await karte(page).getByRole("button", { name: "Übernehmen" }).click();
+    await expect(aktuell("Klar")).toHaveText("Aktuell: alle Belegarten");
   }
   await page.context().close();
 });
