@@ -8,51 +8,83 @@ description: >-
 
 PayPal, Stripe, Shopify Payments, eBay, Etsy, Amazon, SumUp, Google Play oder der App Store führen ein eigenes Guthaben: Kunden zahlen dorthin, der Dienstleister behält Gebühren ein, zieht Erstattungen und Rückbuchungen ab und zahlt den Rest gesammelt auf dein Bankkonto aus. Eine Auszahlung auf der Bank entspricht dann vielen Rechnungen abzüglich vieler Gebühren. Dafür legst du den Dienstleister als eigenes Konto an; für den Abruf von PayPal, Stripe, eBay und Etsy legt Haben es selbst an (siehe [Verbindungen über die API](#verbindungen-über-die-api)).
 
-1. Auf der Seite **Bank** oder **Geld › Verbindungen** **Konto verbinden › Zahlungsdienstleister hinzufügen** wählen, dann den Anbieter. Unter jedem steht, wie seine Umsätze kommen. Bei PayPal, Stripe und eBay fragt der erste Schritt, ob über die API ([Verbindungen über die API](#verbindungen-über-die-api)) oder **Mit Exportdatei**, bei Etsy, ob über die [Verbindung unter **Geld › Verbindungen**](#etsy-zahlungsverlauf-über-die-api) oder mit Datei, bei Amazon, ob mit Exportdatei oder [über die SP-API](#amazon-abrechnungen-über-die-sp-api).
-2. **Konto:** einen Namen, bei **Amazon** den Marktplatz; gibt es schon ein Konto des Anbieters, lässt es sich wählen. Das Konto hat keine IBAN, aber ein eigenes Verrechnungskonto: SKR03 1361 bis 1369, SKR04 1461 bis 1469, je Dienstleister eine Nummer. Im Feld **Sachkonto** wählst du stattdessen ein Bank-Sachkonto (SKR03 1201 bis 1288, SKR04 1801 bis 1888), wenn deine Steuerberatung das Guthaben wie ein Bankkonto führt; ob das passt, klärst du mit ihr. Wie bei Bankkonten lässt es sich unter **Name und Zweck** bis zur ersten Buchung ändern ([Sachkonto](bank.md#sachkonto)).
-3. **Datei:** Der Schritt sagt, wo der Export beim Anbieter liegt (PayPal: Aktivitäten als CSV; Stripe: Saldenverlauf, in den Spalten zusätzlich `customer_name` und `customer_email`, sonst haben Zahlungen ohne Beschreibung keinen Namen; Shopify Payments: Transaktionen; eBay: Transaktionsbericht im Verkäufer-Cockpit Pro; Etsy: Monatliche Abrechnungen; Amazon: Settlement Report im Format V2 im Seller Central). Haben legt das Konto an und importiert die gewählten Dateien; **Nur Konto anlegen, Datei später** legt es ohne Datei an. SumUp und **Anderer Zahlungsdienstleister** haben keinen Import: Dort legt die Einrichtung nur das Konto an.
-4. Neue Exporte importierst du unter **Geld › Verbindungen** an der Zeile des Kontos (**⋯ › Datei importieren …**, bei „Veraltet“ als Knopf) oder auf der Bankseite über **⋯ › Datei importieren** der Karte. Ein Export geht nur in das Konto desselben Anbieters, nicht in ein Bankkonto und nicht in ein Konto, das Haben über die API abruft; Amazon nimmt beides an. Ein Konto „Anderer Zahlungsdienstleister“ nimmt jeden Export an, außer einer Amazon-Abrechnung.
-5. Jede Zeile des Exports wird zu bis zu zwei Umsätzen: dem Bruttobetrag (Kundenzahlung, Erstattung, Auszahlung) und der einbehaltenen Gebühr. Nur abgeschlossene Zeilen in Euro werden übernommen; die übrigen meldet Haben. Dazu:
-    - **PayPal:** Nimm den Export mit der Spalte „Auswirkung auf Guthaben“ (englisch „Balance Impact“), sonst bleiben Vormerkungen wie die „Allgemeine Autorisierung“ stehen und die Bankgutschrift zur Lastschrift fehlt. Mit der Spalte lässt Haben weg, was kein Geld bewegt, auch vorübergehende Einbehaltungen. Schon importierte Vormerkungen entfernt ein erneuter Import nicht; stehen Vormerkung und Rückbuchung beide im Konto, [verrechnest du sie](bank.md#gegenläufige-umsätze-verrechnen).
-    - **PayPal per Lastschrift:** Die „Bankgutschrift auf PayPal-Konto“ übernimmt Haben, obwohl PayPal sie als ausstehend führt: Sie ist das Gegenstück der Lastschrift auf dem Bankkonto (Schritt 8).
-    - **Shopify** nennt Auszahlungen nicht als eigene Zeile: Haben bildet je ausgezahlter Transaktion einen Auszahlungsteil am Auszahlungstag, mit der Auszahlungs-ID im Verwendungszweck; jeder Teil kommt genau einmal an.
-6. Zahlungen ordnest du wie auf der Bank den Rechnungen zu, mit dem vollen Bruttobetrag. Der Erlös und bei Ist-Versteuerung die Umsatzsteuer zählen damit am Tag der Zahlung beim Dienstleister, nicht erst bei der Auszahlung.
-7. **Zahlung und Gebühr stehen in der Liste in einer Zeile** (PayPal, Stripe, Shopify Payments, eBay, Amazon), solange beide ganz offen sind; bei Etsy stehen sie immer einzeln.
-    - Ordnest du die Zahlung einer Rechnung oder einem Beleg zu, bleibt die Gebühr offen und erscheint danach als eigene Zeile. Das Kästchen **Gebühr mitbuchen** ist aus, weil die Gebühren von Stripe und Shopify meist unter § 13b fallen und einen Beleg brauchen; ohne ihn fehlte die Steuer in der Voranmeldung.
-    - Setzt du das Häkchen, ordnet **Zuordnen und Gebühr buchen** beides zu: die Zahlung brutto, die Gebühr als Nebenkosten des Geldverkehrs ohne Steuer. Das passt bei steuerfreien Gebühren wie denen von PayPal. Für Vorsteuer oder § 13b wählst du unter **Steuer der Gebühr** den gebuchten Beleg der Gebühr.
-    - Gebühren, die du nicht mit der Zahlung buchst, buchst du **ohne Rechnung** als Kontoführung und Bankgebühren, oder du ordnest sie der monatlichen Sammelrechnung des Dienstleisters zu (siehe unten).
-8. Auszahlungen sind Geldtransit:
-    - **Im Konto des Dienstleisters** schlägt Haben bei einer Auszahlung „Geldtransit“ vor und sucht auf den Bankkonten den Eingang über denselben Betrag (± 5 Tage), dessen Gegenpartei der Dienstleister ist. **Beide Seiten als Geldtransit buchen** ordnet beide zu.
-    - **Auf der Bank** erkennt Haben einen Umsatz von „PayPal …“ nur mit Gegenstück im PayPal-Konto als Geldtransit: einen Eingang mit der Auszahlung, eine Lastschrift mit der Bankgutschrift. Ohne Gegenstück ist eine mit PayPal bezahlte Rechnung kein Geldtransit.
-    - **Shopify Payments:** Haben verbindet den Eingang auf der Bank mit allen Teilen derselben Auszahlungs-ID, wenn sie zusammen genau den Eingang ergeben. Fehlt ein Teil noch, etwa weil der Export des Vormonats fehlt, gibt es keinen Vorschlag.
+| Anbieter | Export beim Anbieter | Abruf |
+| --- | --- | --- |
+| PayPal | Aktivitäten als CSV | [über die API](#paypal-umsätze-über-die-api) |
+| Stripe | Saldenverlauf, in den Spalten zusätzlich `customer_name` und `customer_email`, sonst haben Zahlungen ohne Beschreibung keinen Namen | [über die API](#stripe-umsätze-über-die-api) |
+| Shopify Payments | Transaktionen | – |
+| eBay | Transaktionsbericht im Verkäufer-Cockpit Pro | [über die API](#ebay-umsätze-über-die-api) |
+| Etsy | Monatliche Abrechnungen | [Zahlungsverlauf über die API](#etsy-zahlungsverlauf-über-die-api) |
+| Amazon | Settlement Report im Format V2 im Seller Central | [über die SP-API](#amazon-abrechnungen-über-die-sp-api) |
+| Google Play, App Store | – | [Finanzberichte](#google-play-und-app-store) |
+| SumUp, **Anderer Zahlungsdienstleister** | kein Import, die Einrichtung legt nur das Konto an | – |
 
-**eBay-Transaktionsbericht:** Eine Bestellung oder Rückerstattung wird zum Transaktionsbetrag und zu den einbehaltenen Gebühren. Steuer, die eBay selbst abführt (Spalte „Von eBay eingezogene Steuer“), zählt weder zum Erlös noch zu den Gebühren. Welche Spalten der Bericht enthält, stellst du bei eBay ein; Haben braucht mindestens Datum, Typ, Nettobetrag und Auszahlung Nr., für die Trennung der Gebühren den Transaktionsbetrag (inkl. Kosten).
+## Konto anlegen und importieren
+
+1. Auf der Seite **Bank** oder **Geld › Verbindungen** **Konto verbinden › Zahlungsdienstleister hinzufügen** wählen, dann den Anbieter. Unter jedem steht, wie seine Umsätze kommen. Bei PayPal, Stripe und eBay fragt der erste Schritt, ob über die API ([Verbindungen über die API](#verbindungen-über-die-api)) oder **Mit Exportdatei**, bei Etsy, ob über die [Verbindung unter **Geld › Verbindungen**](#etsy-zahlungsverlauf-über-die-api) oder mit Datei, bei Amazon, ob mit Exportdatei oder [über die SP-API](#amazon-abrechnungen-über-die-sp-api).
+2. **Konto:** einen Namen, bei **Amazon** den Marktplatz; gibt es schon ein Konto des Anbieters, lässt es sich wählen.
+    - Das Konto hat keine IBAN, aber ein eigenes Verrechnungskonto: SKR03 1361 bis 1369, SKR04 1461 bis 1469, je Dienstleister eine Nummer.
+    - Im Feld **Sachkonto** wählst du stattdessen ein Bank-Sachkonto (SKR03 1201 bis 1288, SKR04 1801 bis 1888), wenn deine Steuerberatung das Guthaben wie ein Bankkonto führt; ob das passt, klärst du mit ihr. Wie bei Bankkonten lässt es sich unter **Name und Zweck** bis zur ersten Buchung ändern ([Sachkonto](bank.md#sachkonto)).
+3. **Datei:** Der Schritt sagt, wo der Export beim Anbieter liegt (siehe Tabelle oben). Haben legt das Konto an und importiert die gewählten Dateien; **Nur Konto anlegen, Datei später** legt es ohne Datei an.
+4. Neue Exporte importierst du unter **Geld › Verbindungen** an der Zeile des Kontos (**⋯ › Datei importieren …**, bei „Veraltet“ als Knopf) oder auf der Bankseite über **⋯ › Datei importieren** der Karte.
+
+Ein Export geht nur in das Konto desselben Anbieters, nicht in ein Bankkonto und nicht in ein Konto, das Haben über die API abruft; Amazon nimmt beides an. Ein Konto „Anderer Zahlungsdienstleister“ nimmt jeden Export an, außer einer Amazon-Abrechnung.
+
+## Was der Import übernimmt
+
+Jede Zeile des Exports wird zu bis zu zwei Umsätzen: dem Bruttobetrag (Kundenzahlung, Erstattung, Auszahlung) und der einbehaltenen Gebühr. Nur abgeschlossene Zeilen in Euro werden übernommen; die übrigen meldet Haben. Dazu je Anbieter:
+
+- **PayPal:** Nimm den Export mit der Spalte „Auswirkung auf Guthaben“ (englisch „Balance Impact“), sonst bleiben Vormerkungen wie die „Allgemeine Autorisierung“ stehen und die Bankgutschrift zur Lastschrift fehlt. Mit der Spalte lässt Haben weg, was kein Geld bewegt, auch vorübergehende Einbehaltungen. Schon importierte Vormerkungen entfernt ein erneuter Import nicht; stehen Vormerkung und Rückbuchung beide im Konto, [verrechnest du sie](bank.md#gegenläufige-umsätze-verrechnen).
+- **PayPal per Lastschrift:** Die „Bankgutschrift auf PayPal-Konto“ übernimmt Haben, obwohl PayPal sie als ausstehend führt: Sie ist das Gegenstück der Lastschrift auf dem Bankkonto ([Auszahlungen](#auszahlungen)).
+- **Shopify** nennt Auszahlungen nicht als eigene Zeile: Haben bildet je ausgezahlter Transaktion einen Auszahlungsteil am Auszahlungstag, mit der Auszahlungs-ID im Verwendungszweck; jeder Teil kommt genau einmal an.
+- **Etsy-Monatsabrechnung:** Ein Verkauf wird zum Bruttobetrag; Gebühren, Etsy Ads und Offsite Ads werden je eigene Umsätze, die du der monatlichen [Sammelrechnung](#sammelrechnung-der-gebühren) zuordnest. Steuer, die Etsy für den Käufer abführt (etwa Sales Tax), verrechnet Haben mit dem Verkauf derselben Bestellung am selben Tag, sodass er mit dem Betrag der Rechnung ankommt. Findet Haben keinen solchen Verkauf, bleibt die Steuer als eigener Umsatz „Umsatzsteuer“ mit Hinweis stehen; wie sie zu buchen ist, klärst du mit deiner Steuerberatung.
+- **Amazon-Abrechnung (Settlement Report):** Ein Amazon-Konto gehört zu genau einem Marktplatz; beim Anlegen ist er Pflicht, und eine Abrechnung eines anderen Marktplatzes lehnt Haben ab. Übernommen werden nur die EUR-Marktplätze (Amazon.de, .fr, .it, .es, .nl, .com.be, .ie). Je Bestellung entstehen der Erlös brutto und die einbehaltene Gebühr. Steht die Bestellnummer als [Bestellnummer oder eigene Auftragsnummer](rechnungen.md#bestellnummer-auftrag-und-lieferschein) an der Rechnung, schlägt der Bankabgleich sie vor. Wie der Erlös zu kontieren ist (Marktplatz, Lieferland, OSS), klärst du mit deiner Steuerberatung.
+- **eBay-Transaktionsbericht:** Eine Bestellung oder Rückerstattung wird zum Transaktionsbetrag und zu den einbehaltenen Gebühren. Steuer, die eBay selbst abführt (Spalte „Von eBay eingezogene Steuer“), zählt weder zum Erlös noch zu den Gebühren. Welche Spalten der Bericht enthält, stellst du bei eBay ein; Haben braucht mindestens Datum, Typ, Nettobetrag und Auszahlung Nr., für die Trennung der Gebühren den Transaktionsbetrag (inkl. Kosten).
 
 > [!WARNING]
 > eBay hält die Daten nur 90 Tage vor: Lade den Bericht mindestens jedes Quartal herunter.
 
-**Etsy-Monatsabrechnung:** Ein Verkauf wird zum Bruttobetrag; Gebühren, Etsy Ads und Offsite Ads werden je eigene Umsätze, die du der monatlichen Sammelrechnung zuordnest (siehe unten). Steuer, die Etsy für den Käufer abführt (etwa Sales Tax), verrechnet Haben mit dem Verkauf derselben Bestellung am selben Tag, sodass er mit dem Betrag der Rechnung ankommt. Findet Haben keinen solchen Verkauf, bleibt die Steuer als eigener Umsatz „Umsatzsteuer“ mit Hinweis stehen; wie sie zu buchen ist, klärst du mit deiner Steuerberatung.
+## Zahlungen und Gebühren zuordnen
 
-**Amazon-Abrechnung (Settlement Report):** Ein Amazon-Konto gehört zu genau einem Marktplatz; beim Anlegen ist er Pflicht, und eine Abrechnung eines anderen Marktplatzes lehnt Haben ab. Übernommen werden nur die EUR-Marktplätze (Amazon.de, .fr, .it, .es, .nl, .com.be, .ie). Je Bestellung entstehen der Erlös brutto und die einbehaltene Gebühr. Steht die Bestellnummer als [Bestellnummer oder eigene Auftragsnummer](rechnungen.md#bestellnummer-auftrag-und-lieferschein) an der Rechnung, schlägt der Bankabgleich sie vor. Wie der Erlös zu kontieren ist (Marktplatz, Lieferland, OSS), klärst du mit deiner Steuerberatung.
+Zahlungen ordnest du wie auf der Bank den Rechnungen zu, mit dem vollen Bruttobetrag. Der Erlös und bei Ist-Versteuerung die Umsatzsteuer zählen damit am Tag der Zahlung beim Dienstleister, nicht erst bei der Auszahlung.
+
+**Zahlung und Gebühr stehen in der Liste in einer Zeile** (PayPal, Stripe, Shopify Payments, eBay, Amazon), solange beide ganz offen sind; bei Etsy stehen sie immer einzeln.
+
+- Ordnest du die Zahlung einer Rechnung oder einem Beleg zu, bleibt die Gebühr offen und erscheint danach als eigene Zeile. Das Kästchen **Gebühr mitbuchen** ist aus, weil die Gebühren von Stripe und Shopify meist unter § 13b fallen und einen Beleg brauchen; ohne ihn fehlte die Steuer in der Voranmeldung.
+- Setzt du das Häkchen, ordnet **Zuordnen und Gebühr buchen** beides zu: die Zahlung brutto, die Gebühr als Nebenkosten des Geldverkehrs ohne Steuer. Das passt bei steuerfreien Gebühren wie denen von PayPal. Für Vorsteuer oder § 13b wählst du unter **Steuer der Gebühr** den gebuchten Beleg der Gebühr.
+- Gebühren, die du nicht mit der Zahlung buchst, buchst du **ohne Rechnung** als Kontoführung und Bankgebühren, oder du ordnest sie der monatlichen [Sammelrechnung](#sammelrechnung-der-gebühren) des Dienstleisters zu.
 
 Gebucht wird statt auf die Bank auf das Verrechnungskonto des Dienstleisters oder, wenn gewählt, auf sein Bank-Sachkonto. Ist alles zugeordnet, steht es auf null, sobald das Guthaben ausgezahlt ist.
 
-**Saldo und Anfangsbestand:** Ein Dienstleister nennt beim Import keinen Kontostand. Ohne Anfangsbestand ist der Saldo die Summe der importierten Umsätze, und die Karte nennt „Summe seit …“.
+In der **Übersicht** erscheinen Umsätze eines Dienstleisters, die seit über zwei Wochen offen sind.
 
-1. Unter **⋯ › Name und Zweck …** den **Anfangsbestand** eintragen: den Stand beim Anbieter am Ende des **Stichtags**, etwa aus seinem Kontoauszug. Vorgeschlagen ist der Tag vor dem ersten Umsatz.
-2. Der Saldo ist dann dieser Stand plus die Umsätze danach, auf der Karte, unter **Verbindungen** und in der [Liquiditätsvorschau](liquiditaet.md). Ein beim [Umzug aus sevDesk](sevdesk.md#anfangsbestand-der-bankkonten) bestätigter Anfangsbestand gilt ebenso.
+## Auszahlungen
+
+Auszahlungen sind Geldtransit:
+
+- **Im Konto des Dienstleisters** schlägt Haben bei einer Auszahlung „Geldtransit“ vor und sucht auf den Bankkonten den Eingang über denselben Betrag (± 5 Tage), dessen Gegenpartei der Dienstleister ist. **Beide Seiten als Geldtransit buchen** ordnet beide zu.
+- **Auf der Bank** erkennt Haben einen Umsatz von „PayPal …“ nur mit Gegenstück im PayPal-Konto als Geldtransit: einen Eingang mit der Auszahlung, eine Lastschrift mit der Bankgutschrift. Ohne Gegenstück ist eine mit PayPal bezahlte Rechnung kein Geldtransit.
+- **Shopify Payments:** Haben verbindet den Eingang auf der Bank mit allen Teilen derselben Auszahlungs-ID, wenn sie zusammen genau den Eingang ergeben. Fehlt ein Teil noch, etwa weil der Export des Vormonats fehlt, gibt es keinen Vorschlag.
+
+In der **Übersicht** erscheint auch ein Geldtransit ohne Gegenseite: Bleibt auf dem Geldtransitkonto ein Saldo stehen, fehlt zu einem Übertrag oder einer Auszahlung die andere Seite.
+
+## Saldo und Anfangsbestand
+
+Ein Dienstleister nennt beim Import keinen Kontostand. Ohne Anfangsbestand ist der Saldo die Summe der importierten Umsätze, und die Karte nennt „Summe seit …“.
+
+Unter **⋯ › Name und Zweck …** trägst du den **Anfangsbestand** ein: den Stand beim Anbieter am Ende des **Stichtags**, etwa aus seinem Kontoauszug. Vorgeschlagen ist der Tag vor dem ersten Umsatz. Der Saldo ist dann dieser Stand plus die Umsätze danach, auf der Karte, unter **Verbindungen** und in der [Liquiditätsvorschau](liquiditaet.md). Ein beim [Umzug aus sevDesk](sevdesk.md#anfangsbestand-der-bankkonten) bestätigter Anfangsbestand gilt ebenso.
 
 Haben bucht dabei nichts: Für die EÜR braucht es keine Buchung. Bei GmbH und UG gehört das Guthaben in die [Eröffnung](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug); den Anfangsbestand aus sevDesk schlägt Haben dort vor, einen von Hand eingetragenen buchst du selbst.
 
-**Sammelrechnung der Gebühren:** Stellt der Dienstleister die Gebühren monatlich in Rechnung (mit Umsatzsteuer oder als § 13b):
+## Sammelrechnung der Gebühren
+
+Stellt der Dienstleister die Gebühren monatlich in Rechnung (mit Umsatzsteuer oder als § 13b):
 
 1. Die Rechnung unter [Belege](belege.md) hochladen und buchen. Stehen Gebühren verschiedener Art darauf, etwa Transaktionsgebühren und Werbung, [teilst du den Beleg auf](belege.md#mehrere-kategorien-auf-einem-beleg).
 2. Im Konto des Dienstleisters eine Gebühr wählen; passt der Beleg genau, steht er schon als bester Treffer da, sonst unter **Andere Rechnung**.
-3. **Alle offenen Gebühren aus … diesem Beleg zuordnen** ordnet die offenen Gebühren des Monats dem Beleg zu, bis er erledigt ist; Vorsteuer bzw. § 13b laufen einmal über den Beleg. Gutschriften des Monats gehen nur mit, wenn Gebühren und Gutschriften zusammen genau den offenen Betrag des Belegs ergeben; sonst bleiben sie offen.
+3. **Alle offenen Gebühren aus … diesem Beleg zuordnen** wählen.
 
-Fehlt die Rechnung noch, bleiben die Gebühren offen.
-
-In der **Übersicht** erscheinen Umsätze eines Dienstleisters, die seit über zwei Wochen offen sind, und ein Geldtransit ohne Gegenseite: Bleibt auf dem Geldtransitkonto ein Saldo stehen, fehlt zu einem Übertrag oder einer Auszahlung die andere Seite.
+Das ordnet die offenen Gebühren des Monats dem Beleg zu, bis er erledigt ist; Vorsteuer bzw. § 13b laufen einmal über den Beleg. Gutschriften des Monats gehen nur mit, wenn Gebühren und Gutschriften zusammen genau den offenen Betrag des Belegs ergeben; sonst bleiben sie offen. Fehlt die Rechnung noch, bleiben die Gebühren offen.
 
 ## Google Play und App Store
 
@@ -84,7 +116,13 @@ Jeder Monat lässt sich nur einer Auszahlung zuordnen. Hebst du den Geldtransit 
 2. Unter **Geld › Verbindungen › Stores und Marktplätze › Google Play und App Store** bei **Store-Gesellschaft für die Rechnungsentwürfe** diesen Kontakt wählen. Ab dann legt jeder Abruf für neu übernommene Monate einen Entwurf an; **Rechnungsentwürfe für alle Monate anlegen** holt das für ältere nach.
 3. Den Entwurf unter **Rechnungen** prüfen und festschreiben, dann im Konto des Stores dem Monatsumsatz zuordnen.
 
-Der Entwurf geht über den Auszahlungsanspruch des Monats, zu 0 % mit Reverse Charge bei einer Gesellschaft im EU-Ausland (auch in Monaco, siehe [Umsatzsteuer](umsatzsteuer.md#zusammenfassende-meldung)) bzw. als nicht steuerbare Leistung ins Drittland (Kz 45) bei einer außerhalb, auf Englisch, mit dem Berichtszeitraum als Leistungszeitraum. Bei Fremdwährung trägt er den Kurs des Monatsumsatzes, damit Rechnung und Umsatz in Euro übereinstimmen. Ein gelöschter Entwurf kommt beim Abruf nicht wieder. Keinen Entwurf gibt es ohne gewählten Kontakt, für einen Monat ohne positiven Betrag und als Kleinunternehmer (das klärst du mit deiner Steuerberatung).
+Der Entwurf
+
+- geht über den Auszahlungsanspruch des Monats, zu 0 % mit Reverse Charge bei einer Gesellschaft im EU-Ausland (auch in Monaco, siehe [Umsatzsteuer](umsatzsteuer.md#zusammenfassende-meldung)) bzw. als nicht steuerbare Leistung ins Drittland (Kz 45) bei einer außerhalb,
+- ist auf Englisch, mit dem Berichtszeitraum als Leistungszeitraum,
+- trägt bei Fremdwährung den Kurs des Monatsumsatzes, damit Rechnung und Umsatz in Euro übereinstimmen.
+
+Ein gelöschter Entwurf kommt beim Abruf nicht wieder. Keinen Entwurf gibt es ohne gewählten Kontakt, für einen Monat ohne positiven Betrag und als Kleinunternehmer (das klärst du mit deiner Steuerberatung).
 
 **Grenzen:**
 
@@ -102,9 +140,16 @@ PayPal, Stripe und eBay ruft Haben über deren Schnittstelle ab. Verbunden wird 
 
 Danach steht die Verbindung als Zeile unter **Geld › Verbindungen**: der Pfeil (**Jetzt abrufen**) holt die Umsätze sofort, **⋯ › Bearbeiten …** ändert Zugang und Einstellungen, **⋯ › Verbindung entfernen** löscht den Zugang. Übernommene Umsätze bleiben im Konto stehen. Schlägt ein Abruf fehl, steht **Zugang ändern** an der Zeile und im Hinweis unter den Karten.
 
-Zugangsdaten aller Anbieter liegen verschlüsselt in der Datenbank. Schon Übernommenes erkennt Haben bei jedem Abruf wieder. Liefert ein Anbieter eine übernommene Bewegung mit anderem Betrag, Tag oder anderer Art, nimmt Haben den Abruf nicht an und zeigt den Konflikt zum Klären, mit denselben zwei Wegen wie beim [Bankabruf](bank.md#konflikt-klären). Eine Art, die Haben nicht einordnet, übernimmt es mit Hinweis; der Zeitraum gilt dann nicht als vollständig abgerufen.
+Zugangsdaten aller Anbieter liegen verschlüsselt in der Datenbank. Schon Übernommenes erkennt Haben bei jedem Abruf wieder.
 
-Mehrere Verbindungen beim selben Anbieter gehen, etwa zwei Stripe-Konten; jede schreibt in ihr eigenes Konto. Steht unter **Konto in Haben** „Automatisch“, nimmt Haben das älteste freie Konto des Anbieters oder legt eines mit dem Namen der Verbindung an. Nach dem ersten Abruf schreibt dasselbe Konto beim Anbieter immer in dasselbe Konto in Haben, auch nach Entfernen und neu Verbinden. Haben sieht neun Verrechnungskonten für Zahlungsdienstleister vor, über alle Anbieter zusammen; sind alle vergeben, lehnt Haben eine Verbindung ab, die ein neues Konto braucht.
+Liefert ein Anbieter eine übernommene Bewegung mit anderem Betrag, Tag oder anderer Art, nimmt Haben den Abruf nicht an und zeigt den Konflikt zum Klären, mit denselben zwei Wegen wie beim [Bankabruf](bank.md#konflikt-klären). Eine Art, die Haben nicht einordnet, übernimmt es mit Hinweis; der Zeitraum gilt dann nicht als vollständig abgerufen.
+
+Welches Konto in Haben eine Verbindung füllt:
+
+- Mehrere Verbindungen beim selben Anbieter gehen, etwa zwei Stripe-Konten; jede schreibt in ihr eigenes Konto.
+- Steht unter **Konto in Haben** „Automatisch“, nimmt Haben das älteste freie Konto des Anbieters oder legt eines mit dem Namen der Verbindung an.
+- Nach dem ersten Abruf schreibt dasselbe Konto beim Anbieter immer in dasselbe Konto in Haben, auch nach Entfernen und neu Verbinden.
+- Haben sieht neun Verrechnungskonten für Zahlungsdienstleister vor, über alle Anbieter zusammen; sind alle vergeben, lehnt Haben eine Verbindung ab, die ein neues Konto braucht.
 
 Die Abrechnungen von Amazon holt Haben getrennt davon ([Amazon-Abrechnungen über die SP-API](#amazon-abrechnungen-über-die-sp-api)).
 
@@ -142,7 +187,7 @@ Statt des Aktivitätenexports (CSV) kann Haben die Umsätze von PayPal selbst ab
 - **CSV und Abruf:** Bei Überschneidungen zeigt Haben Umsätze mit derselben PayPal-Kennung und demselben Betrag als [mögliche Dubletten](bank.md#dubletten). Vermeide das, indem du **Abruf ab** auf den Tag nach dem letzten Tag des Exports stellst.
 - **Tag:** Der Export nennt den Tag der Fertigstellung, der Abruf den Beginn der Transaktion; bei verzögerten Zahlungen wie einer Lastschrift weichen sie ab.
 - **Nur Euro:** Andere Währungen meldet Haben und übernimmt sie nicht.
-- **Kein Saldo:** Was vor **Abruf ab** im Guthaben lag, trägst du als Anfangsbestand ein (siehe **Saldo und Anfangsbestand** oben).
+- **Kein Saldo:** Was vor **Abruf ab** im Guthaben lag, trägst du als Anfangsbestand ein (siehe [Saldo und Anfangsbestand](#saldo-und-anfangsbestand)).
 - Der Abruf ist noch nicht an einem Konto im Livebetrieb geprüft.
 
 ## Etsy-Zahlungsverlauf über die API
@@ -155,7 +200,14 @@ Statt der Monatsabrechnung kann Haben den Zahlungsverlauf von Etsy Payments selb
 2. Als **Redirect-URI** `<Adresse von Haben>/api/etsy/callback` eintragen, mit genau der Adresse, unter der du Haben im Browser öffnest.
 3. Die App braucht die Rechte `transactions_r` und `shops_r`; Etsy fragt sie bei der Freigabe ab.
 
-**In Haben:** Unter **Geld › Verbindungen** in der Karte **Etsy Payments** App-Schlüssel und Geheimnis eintragen, **Abruf ab Monat** wählen, **Speichern** und **Verbinden**. Haben öffnet Etsy zur Freigabe; danach steht in der Karte „Verbunden mit“ und der Name des Shops. Gibt es noch kein Etsy-Konto, legt Haben eines mit dem Namen „Etsy“ an. Unter **Automatischer Abruf** wählst du stündlich, täglich (Vorgabe), wöchentlich oder monatlich. **Trennen** hebt die Verbindung auf und behält den Schlüssel, **Zugang entfernen** löscht beides.
+**In Haben:**
+
+1. Unter **Geld › Verbindungen** in der Karte **Etsy Payments** App-Schlüssel und Geheimnis eintragen, **Abruf ab Monat** und unter **Automatischer Abruf** stündlich, täglich (Vorgabe), wöchentlich oder monatlich wählen, dann **Speichern**.
+2. **Verbinden** wählen und bei Etsy freigeben.
+
+Danach steht in der Karte „Verbunden mit“ und der Name des Shops. Gibt es noch kein Etsy-Konto, legt Haben eines mit dem Namen „Etsy“ an.
+
+**Trennen** hebt die Verbindung auf und behält den Schlüssel, **Zugang entfernen** löscht beides.
 
 **Was im Konto ankommt:**
 
@@ -166,13 +218,21 @@ Statt der Monatsabrechnung kann Haben den Zahlungsverlauf von Etsy Payments selb
 
 **Der 5. des Folgemonats:** Etsy korrigiert Gebühren in den ersten Tagen des Folgemonats noch. Haben bündelt einen Monat deshalb erst ab dem 5.; lade auch die Gebührenrechnung erst dann herunter, dann passt sie zu den Sammelzeilen. Eine Gebühr, die später noch mit dem Datum eines gebündelten Monats kommt, übernimmt Haben nicht und weist darauf hin.
 
-**Grenzen:** Eine unbekannte Art kommt einzeln mit Hinweis. Die Umsatzsteuer auf Gebühren ist noch nicht an einem echten Verlauf geprüft. Rechnungen an Kunden legt der Abruf nicht an. Ob Etsy die Rechte für deine App freigibt, entscheidet Etsy.
+**Grenzen:**
+
+- Eine unbekannte Art kommt einzeln mit Hinweis.
+- Die Umsatzsteuer auf Gebühren ist noch nicht an einem echten Verlauf geprüft.
+- Rechnungen an Kunden legt der Abruf nicht an.
+- Ob Etsy die Rechte für deine App freigibt, entscheidet Etsy.
 
 ## Stripe-Umsätze über die API
 
 Statt des CSV-Exports „Balance history“ kann Haben die Umsätze von Stripe selbst abrufen: nach Zeitplan und mit **Jetzt abrufen**. Der Export bleibt der Weg für Zeiträume vor dem ersten Abruf. Stelle **Abruf ab** auf den Tag nach dem letzten Tag des Exports: Nur mit dem aktuellen Export (Spalten `reporting_category` und `description`) erkennt Haben Zahlungen aus Abruf und Export als dieselben, beim älteren entstünden sie doppelt.
 
-**Bei Stripe (einmalig):** Im [Dashboard](https://dashboard.stripe.com/apikeys) unter **Entwickler › API-Schlüssel** einen **eingeschränkten Schlüssel** anlegen, nur mit Lesezugriff auf **Guthaben** und **Konto**, alles andere auf „Keiner“. Ein geheimer Schlüssel (`sk_…`) geht auch, gibt Haben aber mehr Rechte, als es braucht. Mit zusätzlichem Lesezugriff auf Zahlungen und Erstattungen kommen Name des Kunden, Bezug von Erstattungen und Streitfällen und Metadaten dazu, aber nur bei neuen Umsätzen.
+**Bei Stripe (einmalig):** Im [Dashboard](https://dashboard.stripe.com/apikeys) unter **Entwickler › API-Schlüssel** einen **eingeschränkten Schlüssel** anlegen, nur mit Lesezugriff auf **Guthaben** und **Konto**, alles andere auf „Keiner“.
+
+- Ein geheimer Schlüssel (`sk_…`) geht auch, gibt Haben aber mehr Rechte, als es braucht.
+- Mit zusätzlichem Lesezugriff auf Zahlungen und Erstattungen kommen Name des Kunden, Bezug von Erstattungen und Streitfällen und Metadaten dazu, aber nur bei neuen Umsätzen.
 
 **In Haben:** Eine [Verbindung](#verbindungen-über-die-api) mit Anbieter **Stripe** anlegen: den Schlüssel eintragen und prüfen, später **Abruf ab** wählen. Haben nimmt nur Schlüssel des Livemodus an, damit Testdaten nicht in den Bankabgleich kommen.
 
@@ -186,15 +246,27 @@ Statt des CSV-Exports „Balance history“ kann Haben die Umsätze von Stripe s
 - Wähle nur, was dort dauerhaft stehen darf, denn Bankumsätze lassen sich nicht ändern.
 - Darf der Schlüssel Zahlungen nicht lesen, sagt das schon **Zugang prüfen**; ergänze das Recht vor dem ersten Abruf.
 
-**Grenzen:** Nur Euro; andere Währungen meldet Haben und übernimmt sie nicht. Einen Saldo liefert Stripe nicht, deshalb gibt es keine Saldenprüfung. Der Abruf ist noch nicht an einem Konto im Livemodus geprüft.
+**Grenzen:**
+
+- Nur Euro; andere Währungen meldet Haben und übernimmt sie nicht.
+- Einen Saldo liefert Stripe nicht, deshalb gibt es keine Saldenprüfung.
+- Der Abruf ist noch nicht an einem Konto im Livemodus geprüft.
 
 ## Amazon-Abrechnungen über die SP-API
 
 Statt jeden Settlement Report in Seller Central herunterzuladen, kann Haben die Abrechnungen über die Selling Partner API von Amazon holen: **Amazon Datenabruf** lädt alle neuen Reports und legt jeden im Amazon-Konto seines Marktplatzes ab. Der Knopf steht im Abschnitt **Amazon-Abrechnungen**, im **⋯** der Amazon-Karte auf der Bankseite und an den Amazon-Zeilen unter **Geld › Verbindungen**.
 
-**Bei Amazon (einmalig):** Im [Solution Provider Portal](https://solutionproviderportal.amazon.com) als privater Entwickler registrieren, eine private App mit der Rolle **Finance and Accounting** anlegen und sie mit **Authorize** für dein Verkäuferkonto selbst autorisieren ([Self Authorization](https://developer-docs.amazon.com/sp-api/docs/self-authorization)). Dabei zeigt Amazon das Refresh-Token; Client-ID und Client-Secret stehen bei der App. Amazon schaltet eine Autorisierung ab, wenn sie länger als 365 Tage weder genutzt noch erneuert wurde ([Authorizations FAQ](https://developer-docs.amazon.com/sp-api/docs/selling-partner-authorizations-faq)); dann autorisierst du die App neu und trägst das neue Refresh-Token ein.
+**Bei Amazon (einmalig):**
 
-**In Haben:** Im Weg **Über die SP-API** legt **Konto verbinden › Zahlungsdienstleister hinzufügen › Amazon** das Konto mit Marktplatz an und führt in den Abschnitt **Amazon-Abrechnungen** unter **Geld › Verbindungen**; dort trägst du Client-ID, Client-Secret und Refresh-Token ein und wählst **Speichern**. Haben prüft den Zugang dabei und nennt, wenn Amazon ihn ablehnt oder die Rolle fehlt. Leer gelassene Felder behalten den gespeicherten Wert. Übernommen werden nur Abrechnungen der EUR-Marktplätze; die übrigen der EU-Region meldet Haben als Fremdwährung.
+1. Im [Solution Provider Portal](https://solutionproviderportal.amazon.com) als privater Entwickler registrieren.
+2. Eine private App mit der Rolle **Finance and Accounting** anlegen.
+3. Sie mit **Authorize** für dein Verkäuferkonto selbst autorisieren ([Self Authorization](https://developer-docs.amazon.com/sp-api/docs/self-authorization)). Dabei zeigt Amazon das Refresh-Token; Client-ID und Client-Secret stehen bei der App.
+
+Amazon schaltet eine Autorisierung ab, wenn sie länger als 365 Tage weder genutzt noch erneuert wurde ([Authorizations FAQ](https://developer-docs.amazon.com/sp-api/docs/selling-partner-authorizations-faq)); dann autorisierst du die App neu und trägst das neue Refresh-Token ein.
+
+**In Haben:** Im Weg **Über die SP-API** legt **Konto verbinden › Zahlungsdienstleister hinzufügen › Amazon** das Konto mit Marktplatz an und führt in den Abschnitt **Amazon-Abrechnungen** unter **Geld › Verbindungen**; dort trägst du Client-ID, Client-Secret und Refresh-Token ein und wählst **Speichern**.
+
+Haben prüft den Zugang beim Speichern und nennt, wenn Amazon ihn ablehnt oder die Rolle fehlt. Leer gelassene Felder behalten den gespeicherten Wert. Übernommen werden nur Abrechnungen der EUR-Marktplätze; die übrigen der EU-Region meldet Haben als Fremdwährung.
 
 **Automatischer Abruf:** Im Abschnitt **Amazon-Abrechnungen** stellst du ein, ob Haben **täglich** (Vorgabe), **wöchentlich** oder **alle 14 Tage** nachsieht, und ab welcher Stunde. Der Zeitplan ist nach dem Einrichten **aus**; erst **Zeitplan aktiv** schaltet ihn ein. Amazon erzeugt die Reports selbst; anfordern lässt sich keiner. Der Abschnitt zeigt letzten und nächsten Abruf sowie den letzten Fehler.
 
@@ -208,7 +280,11 @@ Statt jeden Settlement Report in Seller Central herunterzuladen, kann Haben die 
 > [!WARNING]
 > Amazon hält Reports nur 90 Tage ab ihrer Erzeugung bereit ([Settlement Reports](https://developer-docs.amazon.com/sp-api/docs/report-type-values-settlement)). Ältere Abrechnungen kommen über den Dateiimport.
 
-**Ablauf:** **Amazon Datenabruf** läuft im Hintergrund; eine Statuszeile zeigt die Phase und, wenn Amazon drosselt, die ungefähre Restzeit. Die Seite darf zu, die Meldungen stehen beim nächsten Öffnen von Bank oder Verbindungen oben. **Abbrechen** beendet den Abruf sofort; Übernommenes bleibt. Endet ein Abruf vorzeitig, etwa durch einen Neustart des Servers, macht der nächste weiter. Doppelt übernommen wird nichts.
+**Ablauf:** **Amazon Datenabruf** läuft im Hintergrund; eine Statuszeile zeigt die Phase und, wenn Amazon drosselt, die ungefähre Restzeit.
+
+- Die Seite darf zu, die Meldungen stehen beim nächsten Öffnen von Bank oder Verbindungen oben.
+- **Abbrechen** beendet den Abruf sofort; Übernommenes bleibt.
+- Endet ein Abruf vorzeitig, etwa durch einen Neustart des Servers, macht der nächste weiter. Doppelt übernommen wird nichts.
 
 **Datei und Abruf zusammen:** Importierst du über **Datei importieren** im Kopf der Bankseite, ohne ein Konto zu wählen, nimmt Haben das aktive Amazon-Konto des Marktplatzes aus der Abrechnung. Abruf und Dateiimport lesen denselben Report gleich und erkennen schon vorhandene Umsätze; mit einer Datei lässt sich so auch ein Abruf korrigieren.
 
