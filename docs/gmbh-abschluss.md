@@ -23,7 +23,9 @@ Eine GmbH oder UG bilanziert: Ihre Bestandskonten laufen über den Jahreswechsel
 
 Die Summe aller Vorträge ist null wie im Journal. Bestandskonten sind nach DATEV im SKR04 die Klassen 0 bis 3, im SKR03 die Klassen 0, 1 und 7 sowie 3970 bis 3989; die Klasse 9 trägt ebenfalls vor.
 
-Der Vortrag ist berechnet, nicht gebucht: Bucht jemand nachträglich ins Vorjahr (eine Rechnung vom 31.12., eine Abschlussbuchung), stimmt der Vortrag sofort wieder. Vorgetragen wird im Kontenrahmen der Firmendaten; bei GmbH und UG ist er deshalb ab der ersten Buchung fest. Im Einzelunternehmen mit EÜR beginnt jedes Jahr bei null. Den DATEV-Export betrifft der Vortrag nicht; den Saldenvortrag in DATEV übernimmt die Steuerberatung aus dem Vorjahr.
+- **Berechnet, nicht gebucht:** Bucht jemand nachträglich ins Vorjahr (eine Rechnung vom 31.12., eine Abschlussbuchung), stimmt der Vortrag sofort wieder.
+- **Kontenrahmen:** Vorgetragen wird im Kontenrahmen der Firmendaten; bei GmbH und UG ist er deshalb ab der ersten Buchung fest. Im Einzelunternehmen mit EÜR beginnt jedes Jahr bei null.
+- **DATEV:** Den DATEV-Export betrifft der Vortrag nicht; den Saldenvortrag in DATEV übernimmt die Steuerberatung aus dem Vorjahr.
 
 **Eröffnungsbuchung:** Beginnt die Buchhaltung der GmbH nicht in Haben, übernimmst du die Bestände der bisherigen Buchhaltung mit **Buchung erfassen › Eröffnungsbuchung**. Sie steht am 1. Januar des ersten Jahres in Haben und bucht nur Bestandskonten, dazu den Kontostand der Bank und 9000 Saldenvorträge, zum Beispiel:
 
@@ -32,13 +34,15 @@ Der Vortrag ist berechnet, nicht gebucht: Bucht jemand nachträglich ins Vorjahr
 | Bank an Saldenvorträge | 1200 an 9000 | 1800 an 9000 |
 | Saldenvorträge an Gezeichnetes Kapital, Gewinnvortrag, Gesellschafter | 9000 an 0800, 0860, 0730 | 9000 an 2900, 2970, 3510 |
 
-Offene Rechnungen und Belege übernimmst du einzeln über den [Umzug](lexoffice.md) (Forderung bzw. Verbindlichkeit an 9000), Anlagen über das [Anlagenverzeichnis](anlagen.md), die Kasse über das Kassenbuch. Sind alle Bestände übernommen, ist 9000 ausgeglichen.
+- **Offene Rechnungen und Belege** übernimmst du einzeln über den [Umzug](lexoffice.md) (Forderung bzw. Verbindlichkeit an 9000), Anlagen über das [Anlagenverzeichnis](anlagen.md), die Kasse über das Kassenbuch.
+- **Bankbestände aus sevDesk:** Den im Umzug bestätigten [Anfangsbestand der Bankkonten](sevdesk.md#anfangsbestand-der-bankkonten) schlägt Haben unter dem Formular der Eröffnungsbuchung vor.
+- **Eröffnung aus dem DATEV-Stapel:** Liegt der Buchungsstapel der bisherigen Buchhaltung im Archiv, schlägt Haben auf derselben Seite die ganze Eröffnung aus der Schlussbilanz des letzten Stapeljahres vor und bucht sie nach deiner Bestätigung ([Eröffnung aus dem DATEV-Stapel](umzug.md#eröffnung-aus-dem-datev-stapel-gmbh-und-ug)). Danach lehnt Haben eine weitere Eröffnung von Hand ab.
 
-**Bankbestände aus sevDesk:** Den im Umzug bestätigten [Anfangsbestand der Bankkonten](sevdesk.md#anfangsbestand-der-bankkonten) schlägt Haben unter dem Formular der Eröffnungsbuchung vor.
+Sind alle Bestände übernommen, ist 9000 ausgeglichen.
 
-**Eröffnung aus dem DATEV-Stapel:** Liegt der Buchungsstapel der bisherigen Buchhaltung im Archiv, schlägt Haben auf derselben Seite die ganze Eröffnung aus der Schlussbilanz des letzten Stapeljahres vor und bucht sie nach deiner Bestätigung ([Eröffnung aus dem DATEV-Stapel](umzug.md#eröffnung-aus-dem-datev-stapel-gmbh-und-ug)). Danach lehnt Haben eine weitere Eröffnung von Hand ab.
-
-Gibt es vor dem 1. Januar schon Buchungen in Haben, lehnt Haben eine Eröffnung ab; die Salden trägt es dann selbst vor. Umgekehrt lässt sich nach einer Eröffnung nichts mehr davor buchen, auch kein rückdatierter Beleg, sonst zählten die übernommenen Salden doppelt.
+> [!IMPORTANT]
+> Gibt es vor dem 1. Januar schon Buchungen in Haben, lehnt Haben eine Eröffnung ab; die Salden trägt es dann selbst vor.
+> Umgekehrt lässt sich nach einer Eröffnung nichts mehr davor buchen, auch kein rückdatierter Beleg, sonst zählten die übernommenen Salden doppelt.
 
 ## Jahresabschluss (GmbH und UG)
 
@@ -82,7 +86,7 @@ Unter den Posten stehen Vermerke, die das Gesetz auch der Kleinstkapitalgesellsc
 - **Fest** ist der Teil bei Konten, deren Name im DATEV-Kontenrahmen die Restlaufzeit nennt (etwa SKR03 0631/SKR04 3151 „Verbindlichkeiten gegenüber Kreditinstituten – Restlaufzeit bis 1 Jahr“, 0640/3160 „1 bis 5 Jahre“), und bei Konten, deren Saldo auf der Gegenseite den Posten mindert.
 - **Vorgeschlagen** wird für Forderungen und Verbindlichkeiten aus Lieferungen und Leistungen, was an offenen Rechnungen bzw. gebuchten Belegen am Stichtag erst mehr als ein Jahr später fällig ist. Für alle anderen Konten, auch das Gesellschafter-Verrechnungskonto, kennt Haben keine Laufzeit und schlägt 0 vor: Ohne vereinbarte Zeit ist eine Leistung sofort fällig ([§ 271 Abs. 1 BGB](https://www.gesetze-im-internet.de/bgb/__271.html)). Für ein Darlehen oder eine Stundung trägst du den Teil ein, der erst nach dem 31.12. des Folgejahres fällig ist.
 
-Hat die Bilanz eine Vorjahresspalte, steht der Vorjahresstichtag darunter; was du für das Vorjahr bestätigt hast, gilt dort schon. **Restlaufzeiten bestätigen** speichert beides für das Jahr, mit Änderungsprotokoll. Bestätige nach den Abschlussbuchungen; ändert sich danach ein Betrag, etwa durch eine Buchung ins Jahr, sagt die Seite, dass neu zu bestätigen ist. Ohne bestätigte Restlaufzeiten fehlen sie unter der Bilanz und in der E-Bilanz, und die Bilanz zur Hinterlegung lässt sich nicht herunterladen.
+Hat die Bilanz eine Vorjahresspalte, steht der Vorjahresstichtag darunter; was du für das Vorjahr bestätigt hast, gilt dort schon. **Restlaufzeiten bestätigen** speichert beide Stichtage für das Jahr, mit Änderungsprotokoll. Bestätige nach den Abschlussbuchungen; ändert sich danach ein Betrag, etwa durch eine Buchung ins Jahr, sagt die Seite, dass neu zu bestätigen ist. Ohne bestätigte Restlaufzeiten fehlen sie unter der Bilanz und in der E-Bilanz, und die Bilanz zur Hinterlegung lässt sich nicht herunterladen.
 
 > [!WARNING]
 > Bilanz und GuV sind ein **Entwurf für die Steuerberatung**. Die Rückstellungen für Körperschaft- und Gewerbesteuer rechnet und bucht Haben ([unten](#körperschaft--und-gewerbesteuer-gmbh-und-ug)); andere Abschlussbuchungen wie Abschlusskosten, Rechnungsabgrenzung und Wertberichtigungen erfasst ihr vorher als [manuelle Buchung](buchhaltung.md#manuelle-und-freie-buchungen). Die Bilanz zur Hinterlegung beim Unternehmensregister erstellt Haben aus denselben Zahlen ([unten](#hinterlegung-beim-unternehmensregister-gmbh-und-ug)).
@@ -93,11 +97,14 @@ Hat die Bilanz eine Vorjahresspalte, steht der Vorjahresstichtag darunter; was d
 - Für jeden Monat, den **Monat abrechnen** rechnen kann, liegt ab dem ersten festgeschriebenen Monat eine gültige, festgeschriebene und gebuchte Lohnabrechnung vor; Entwürfe sperren immer.
 - Die Vortragskonten sind ausgeglichen, jedes Konto mit Saldo ist der Bilanz oder GuV zugeordnet und Aktiva und Passiva stimmen überein.
 
-Lohnmonate, die Haben nicht rechnen kann oder die als [Kein Lohn in Haben](lohn.md#kein-lohn-in-haben) vermerkt sind, stehen unter **Offene Punkte** als Hinweis und sperren nicht; eine externe Abrechnung prüft Haben nicht.
+Unter **Offene Punkte** stehen:
+
+- die sperrenden Fehler;
+- als Hinweis, ohne zu sperren, Lohnmonate, die Haben nicht rechnen kann oder die als [Kein Lohn in Haben](lohn.md#kein-lohn-in-haben) vermerkt sind; eine externe Abrechnung prüft Haben nicht.
 
 Bilanzfehler sperren auch das Senden der E-Bilanz und, solange das Jahr offen ist, der Körperschaft- und Gewerbesteuererklärung; in einem abgeschlossenen Jahr stehen sie bei den Erklärungen als Hinweis.
 
-Sperrende Fehler stehen ebenfalls unter **Offene Punkte**. Nach dem Abschluss:
+Nach dem Abschluss:
 
 - nimmt das Jahr keine Buchung mehr an, auch keine Gegenbuchung; das sperrt auch die Datenbank selbst. Rückgängig machen lässt sich der Abschluss nicht.
 - hält Haben Zahl und Prüfwert der Buchungen des Jahres fest; die Seite rechnet ihn bei jedem Aufruf nach und zeigt, ob die Buchungen seitdem unverändert sind. Der Abschluss steht mit Prüfwert im Änderungsprotokoll.
@@ -123,7 +130,7 @@ Die Vorlage umfasst weder Ausschüttung noch Rücklagenbildung oder -auflösung,
 
 Eine Kleinstkapitalgesellschaft (§ 267a HGB) muss ihren Jahresabschluss nicht offenlegen, sondern kann nur die Bilanz beim Unternehmensregister hinterlegen (§ 326 Abs. 2 HGB). Dritte sehen sie dann nur auf Antrag und gegen Gebühr. Die Frist endet ein Jahr nach dem Bilanzstichtag, für 2025 also am 31.12.2026 (§ 325 Abs. 1a HGB); wer sie versäumt, riskiert ein Ordnungsgeld (§ 335 HGB).
 
-Auf der Seite **Jahresabschluss** eines vergangenen Jahres erstellt Haben dafür unter **Hinterlegung beim Unternehmensregister** die Bilanz als PDF. Die Seite nennt die Frist und weist darauf hin, solange das Jahr nicht abgeschlossen ist: Hinterlegt wird erst, wenn die Steuerberatung den Abschluss freigegeben hat, die Gesellschafter ihn festgestellt haben und das Jahr in Haben abgeschlossen ist. Danach ändert keine Buchung mehr die Zahlen.
+Auf der Seite **Jahresabschluss** eines vergangenen Jahres erstellt Haben dafür unter **Hinterlegung beim Unternehmensregister** die Bilanz als PDF. Die Seite nennt die Frist. Solange das Jahr nicht abgeschlossen ist, weist sie darauf hin: Hinterlegt wird erst, wenn die Steuerberatung den Abschluss freigegeben hat, die Gesellschafter ihn festgestellt haben und das Jahr in Haben abgeschlossen ist. Danach ändert keine Buchung mehr die Zahlen.
 
 **Was auf dem Blatt steht:**
 
@@ -151,7 +158,9 @@ Die GuV gehört nicht zur Hinterlegung. Die Angaben unter der Bilanz und ein ein
 >
 > Das Eigenkapital steht als ein Posten ohne gezeichnetes Kapital: Das genügt bei der Kleinstkapitalgesellschaft (§ 266 Abs. 1 Satz 4 HGB, nur die Posten mit Buchstaben).
 
-Gesetzestexte: [§ 264](https://www.gesetze-im-internet.de/hgb/__264.html), [§ 265](https://www.gesetze-im-internet.de/hgb/__265.html), [§ 266](https://www.gesetze-im-internet.de/hgb/__266.html), [§ 267a](https://www.gesetze-im-internet.de/hgb/__267a.html), [§ 268](https://www.gesetze-im-internet.de/hgb/__268.html), [§ 274a](https://www.gesetze-im-internet.de/hgb/__274a.html), [§ 285](https://www.gesetze-im-internet.de/hgb/__285.html), [§ 325](https://www.gesetze-im-internet.de/hgb/__325.html), [§ 326](https://www.gesetze-im-internet.de/hgb/__326.html), [§ 328](https://www.gesetze-im-internet.de/hgb/__328.html), [§ 335 HGB](https://www.gesetze-im-internet.de/hgb/__335.html), [§ 42 GmbHG](https://www.gesetze-im-internet.de/gmbhg/__42.html).
+??? info "Gesetzestexte"
+
+    [§ 264](https://www.gesetze-im-internet.de/hgb/__264.html), [§ 265](https://www.gesetze-im-internet.de/hgb/__265.html), [§ 266](https://www.gesetze-im-internet.de/hgb/__266.html), [§ 267a](https://www.gesetze-im-internet.de/hgb/__267a.html), [§ 268](https://www.gesetze-im-internet.de/hgb/__268.html), [§ 274a](https://www.gesetze-im-internet.de/hgb/__274a.html), [§ 285](https://www.gesetze-im-internet.de/hgb/__285.html), [§ 325](https://www.gesetze-im-internet.de/hgb/__325.html), [§ 326](https://www.gesetze-im-internet.de/hgb/__326.html), [§ 328](https://www.gesetze-im-internet.de/hgb/__328.html), [§ 335 HGB](https://www.gesetze-im-internet.de/hgb/__335.html), [§ 42 GmbHG](https://www.gesetze-im-internet.de/gmbhg/__42.html).
 
 ### Hinterlegung vermerken
 
@@ -163,7 +172,13 @@ XML oder XBRL zur Hinterlegung erzeugt Haben nicht: Schema und Dokumentation des
 
 ## Körperschaft- und Gewerbesteuer (GmbH und UG)
 
-Auf der Seite **Jahresabschluss** rechnet Haben Körperschaftsteuer, Solidaritätszuschlag und Gewerbesteuer des Jahres aus dem Jahresergebnis und bucht die Rückstellungen dafür. Dazu braucht es je Jahr drei Angaben: den **Hebesatz** der Gemeinde und die **Verlustvorträge** zum 31.12. des Vorjahres für Körperschaftsteuer und Gewerbesteuer, wie sie im Bescheid stehen. Den Hebesatz gibst du in ganzen Prozent ein; er beträgt bis 2026 mindestens 200 %, ab 2027 mindestens 280 % (§ 16 Abs. 4 Satz 2, § 36 Abs. 5b GewStG). Ohne gespeicherte Angaben schlägt Haben die des Vorjahres vor, mindestens den Mindesthebesatz; speichere sie erst, wenn sie zum Bescheid passen.
+Auf der Seite **Jahresabschluss** rechnet Haben Körperschaftsteuer, Solidaritätszuschlag und Gewerbesteuer des Jahres aus dem Jahresergebnis und bucht die Rückstellungen dafür. Dazu braucht es je Jahr drei Angaben:
+
+- den **Hebesatz** der Gemeinde, in ganzen Prozent; er beträgt bis 2026 mindestens 200 %, ab 2027 mindestens 280 % (§ 16 Abs. 4 Satz 2, § 36 Abs. 5b GewStG);
+- den **Verlustvortrag Körperschaftsteuer** zum 31.12. des Vorjahres, wie er im Bescheid steht;
+- den **Gewerbeverlust** zum 31.12. des Vorjahres, wie er im Bescheid steht.
+
+Ohne gespeicherte Angaben schlägt Haben die des Vorjahres vor, mindestens den Mindesthebesatz; speichere sie erst, wenn sie zum Bescheid passen.
 
 | Schritt | Was Haben rechnet |
 | --- | --- |
@@ -176,13 +191,20 @@ Auf der Seite **Jahresabschluss** rechnet Haben Körperschaftsteuer, Solidaritä
 | − Gewerbeverlust | bis 1 Mio. € voll, darüber 60 % (§ 10a GewStG) |
 | Gewerbesteuer | Gewerbeertrag auf volle 100 € abgerundet, ohne Freibetrag (Kapitalgesellschaft), Messzahl 3,5 %, mal Hebesatz |
 
-**Typisch stille Beteiligung:** Haben liest Gewinnanteile im Soll und steuerlich wirksame Verlustanteile im Haben auf SKR03 2493 bzw. SKR04 7399 (§ 8 Nr. 1 Buchst. c GewStG). Bleibt die Summe der Finanzierungsanteile nach Abzug der Verlustanteile negativ, geht ein Viertel der negativen Summe in den Gewerbeertrag ein. Der Freibetrag gilt für positive Summen. [BFH I R 4/14](https://www.bundesfinanzhof.de/de/entscheidung/entscheidungen-online/detail/STRE201510286/), [BFH I R 15/15](https://www.bundesfinanzhof.de/de/entscheidung/entscheidungen-online/detail/STRE201610113/).
+??? info "Typisch stille Beteiligung"
+
+    Haben liest Gewinnanteile im Soll und steuerlich wirksame Verlustanteile im Haben auf SKR03 2493 bzw. SKR04 7399 (§ 8 Nr. 1 Buchst. c GewStG). Bleibt die Summe der Finanzierungsanteile nach Abzug der Verlustanteile negativ, geht ein Viertel der negativen Summe in den Gewerbeertrag ein. Der Freibetrag gilt für positive Summen. [BFH I R 4/14](https://www.bundesfinanzhof.de/de/entscheidung/entscheidungen-online/detail/STRE201510286/), [BFH I R 15/15](https://www.bundesfinanzhof.de/de/entscheidung/entscheidungen-online/detail/STRE201610113/).
 
 Zu den Entgelten für Schulden zählen gewinnmindernd abgesetzte Zinsen zu betrieblichen Steuern und die als Aufwand erfassten Abschreibungen auf Disagio oder Damnum. [Erstattungszinsen zur Umsatz- und Gewerbesteuer](bank-steuern-darlehen.md) mindern die Hinzurechnung nicht. [Ländererlasse vom 02.07.2012, Rz. 24a](https://amtliche-handbuecher.bundesfinanzministerium.de/gewsth/2024/B-Anhaenge/Anhang-01/I/anhang-1-I.html#doc482182bodyText20) · [R 8.1 Abs. 1 Satz 4 GewStR](https://gewsth.bundesfinanzministerium.de/gewsth/2024/A-Gewerbesteuergesetz/II-Bemessung-der-Gewerbesteuer/Paragraf-8/paragraf-8.html)
 
 **Leasing für Elektrofahrzeuge und Fahrräder** liest Haben von SKR03 4575 bzw. SKR04 6565 mit den Unterkonten bis 4579 bzw. 6569 (§ 8 Nr. 1 Buchst. d Satz 2, § 36 Abs. 4 GewStG); vor 2020 und ab 2031 zählt es wie übriges Leasing. Ob ein Vertrag die Voraussetzungen erfüllt, prüft Haben nicht. Belege mit „Kfz: Leasing“ landen auf 4570 bzw. 6560; auf 4575 bzw. 6565 bringst du die Raten mit einer [manuellen Buchung](buchhaltung.md#manuelle-und-freie-buchungen) 4575 an 4570 bzw. 6565 an 6560.
 
-Weil die gebuchten Steuern wieder hinzugerechnet werden, ändert eine gebuchte Rückstellung das Ergebnis nicht. **Rückstellungen zum 31.12.‹Jahr› buchen** nennt in einer Rückfrage Stichtag und Beträge und bucht dann als Umbuchung zum 31.12., was zur Steuer noch fehlt: Körperschaftsteuer und Soli an Körperschaftsteuerrückstellung (SKR03 0963, SKR04 3040), Gewerbesteuer an Gewerbesteuerrückstellung (0956 bzw. 3035). Vorauszahlungen, auf die Steueraufwandskonten gebucht (SKR03 2200, 2208, 4320; SKR04 7600, 7608, 7610), sind abgezogen; im Bankabgleich ordnest du sie als [Steuerzahlung](bank-steuern-darlehen.md#steuerzahlungen) des laufenden Jahres zu. Übersteigen sie die Steuer, bucht Haben keine Erstattung; die Forderung gegen das Finanzamt bucht ihr mit der Steuerberatung. Eine Nachzahlung für ein Vorjahr verbraucht im Bankabgleich zuerst die Rückstellung dieses Jahres, der Rest geht auf die Konten für Vorjahre. Zinsen und Zuschläge zu Körperschaft- und Gewerbesteuer (SKR03 2102, 2104, 2105, 2108, 4397; SKR04 7302, 7304, 7308, 7306, 6437) rechnet die Steuerberechnung als nicht abziehbar hinzu (§ 10 Nr. 2 KStG, § 4 Abs. 5b EStG), in der Anlage GK unter den übrigen nicht abziehbaren Aufwendungen.
+**Rückstellungen zum 31.12.‹Jahr› buchen** nennt in einer Rückfrage Stichtag und Beträge und bucht dann als Umbuchung zum 31.12., was zur Steuer noch fehlt. Weil die gebuchten Steuern wieder hinzugerechnet werden, ändert eine gebuchte Rückstellung das Ergebnis nicht.
+
+- **Buchung:** Körperschaftsteuer und Soli an Körperschaftsteuerrückstellung (SKR03 0963, SKR04 3040), Gewerbesteuer an Gewerbesteuerrückstellung (0956 bzw. 3035).
+- **Vorauszahlungen,** auf die Steueraufwandskonten gebucht (SKR03 2200, 2208, 4320; SKR04 7600, 7608, 7610), sind abgezogen; im Bankabgleich ordnest du sie als [Steuerzahlung](bank-steuern-darlehen.md#steuerzahlungen) des laufenden Jahres zu. Übersteigen sie die Steuer, bucht Haben keine Erstattung; die Forderung gegen das Finanzamt bucht ihr mit der Steuerberatung.
+
+Eine Nachzahlung für ein Vorjahr verbraucht im Bankabgleich zuerst die Rückstellung dieses Jahres, der Rest geht auf die Konten für Vorjahre. Zinsen und Zuschläge zu Körperschaft- und Gewerbesteuer (SKR03 2102, 2104, 2105, 2108, 4397; SKR04 7302, 7304, 7308, 7306, 6437) rechnet die Steuerberechnung als nicht abziehbar hinzu (§ 10 Nr. 2 KStG, § 4 Abs. 5b EStG), in der Anlage GK unter den übrigen nicht abziehbaren Aufwendungen.
 
 **Nach dem Abschluss des Jahres** bleiben Hebesatz und Verlustvorträge änderbar, solange keine Steuerrückstellung für das Jahr gebucht ist, etwa im Verlustjahr; sie gehen dann nur in die [Erklärung](jahreserklaerung.md#körperschaft--und-gewerbesteuererklärung-gmbh-und-ug) ein. Mit gebuchter Rückstellung sind sie gesperrt, weil sich die Rückstellung im abgeschlossenen Jahr nicht mehr anpassen lässt; fehlen die Angaben ganz, lassen sie sich immer nachtragen.
 
@@ -192,7 +214,14 @@ Nicht gerechnet werden steuerfreie Erträge (§ 8b KStG), der Spendenabzug (§ 9
 
 ## Gewinnausschüttung (GmbH und UG)
 
-Unter **Steuern › Ausschüttungen** bucht Haben den Gewinnverwendungsbeschluss einer GmbH oder UG und meldet die Kapitalertragsteuer an. Du gibst Datum des Beschlusses, das Geschäftsjahr, dessen Gewinn ausgeschüttet wird (vorbelegt mit dem Vorjahr; es steht in der Steuerbescheinigung), den Betrag und, wenn der Beschluss einen bestimmt, den Tag der Auszahlung ein. Ohne Auszahlungstag fließt die Ausschüttung am Tag nach dem Beschluss zu (§ 44 Abs. 2 Satz 2 EStG).
+Unter **Steuern › Ausschüttungen** bucht Haben den Gewinnverwendungsbeschluss einer GmbH oder UG und meldet die Kapitalertragsteuer an. Du gibst ein:
+
+- **Datum des Beschlusses**;
+- **Auszahlungstag laut Beschluss**, wenn der Beschluss einen bestimmt;
+- **Geschäftsjahr, dessen Gewinn ausgeschüttet wird** (vorbelegt mit dem Vorjahr; es steht in der Steuerbescheinigung);
+- **Ausschüttung brutto**.
+
+Ohne Auszahlungstag fließt die Ausschüttung am Tag nach dem Beschluss zu (§ 44 Abs. 2 Satz 2 EStG).
 
 **Steuerabzug je Gesellschafter:** Gesellschafter, Beteiligung in Euro und Kirchensteuerabzugsmerkmal kommen aus den [Angaben zur Körperschaftsteuererklärung](jahreserklaerung.md#körperschaft--und-gewerbesteuererklärung-gmbh-und-ug) des Jahres.
 
