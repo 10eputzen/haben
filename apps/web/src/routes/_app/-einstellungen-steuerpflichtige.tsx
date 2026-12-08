@@ -2,6 +2,7 @@ import { isEinzelunternehmen } from "@haben/core";
 import { useRouter, getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
+import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { RELIGIONEN } from "../../lib/religion.ts";
@@ -45,9 +46,7 @@ export function PersonFields({ prefix, person }: { prefix: PersonKey; person: Ta
         <Field label="Nachname">{(control) => <input {...control} name={id("name")} defaultValue={person?.name ?? ""} />}</Field>
       </div>
       <div className="form-row cols-2">
-        <Field label="Geburtsdatum">
-          {(control) => <input {...control} name={id("geburtsdatum")} type="date" defaultValue={person?.geburtsdatum ?? ""} />}
-        </Field>
+        <Field label="Geburtsdatum">{(control) => <DatumFeld {...control} name={id("geburtsdatum")} defaultValue={person?.geburtsdatum ?? ""} />}</Field>
         <Field label="Religion">
           {(control) => (
             <select {...control} name={id("religion")} defaultValue={person?.religion ?? "11"}>
@@ -143,7 +142,7 @@ export function TaxpayerForm() {
               </Field>
               {veranlagung === "zusammen" && (
                 <Field label="Verheiratet seit">
-                  {(control) => <input {...control} name="verheiratetSeit" type="date" defaultValue={taxpayer.verheiratetSeit ?? ""} />}
+                  {(control) => <DatumFeld {...control} name="verheiratetSeit" defaultValue={taxpayer.verheiratetSeit ?? ""} />}
                 </Field>
               )}
             </div>

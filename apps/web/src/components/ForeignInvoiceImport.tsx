@@ -5,6 +5,7 @@ import type { UmsatzgrenzeBestaetigung } from "../lib/kleinunternehmer.ts";
 import { adoptForeignInvoiceFn, readForeignInvoice } from "../server/functions/fremdrechnung.ts";
 import { EMPTY_DETAILS } from "./OutgoingTaxFields.tsx";
 import { ContactCombobox, replaceContactChoice, savedAsChoice } from "./ContactCombobox.tsx";
+import { DatumFeld } from "./DatumFeld.tsx";
 import type { SavedContact } from "./ContactForm.tsx";
 import { Field } from "./Field.tsx";
 import { FilePicker } from "./FilePicker.tsx";
@@ -353,11 +354,9 @@ function BasicsSection({ value, onChange }: { value: Basics; onChange: (value: B
           label="Leistung von"
           hint="Nur wenn die Leistung in einem anderen Monat liegt als das Rechnungsdatum: Bei Soll-Versteuerung zählt der Monat der Leistung"
         >
-          {(control) => <input {...control} type="date" value={value.serviceFrom} onChange={(e) => set({ serviceFrom: e.target.value })} />}
+          {(control) => <DatumFeld {...control} value={value.serviceFrom} onChange={(wert) => set({ serviceFrom: wert })} />}
         </Field>
-        <Field label="Leistung bis">
-          {(control) => <input {...control} type="date" value={value.serviceTo} onChange={(e) => set({ serviceTo: e.target.value })} />}
-        </Field>
+        <Field label="Leistung bis">{(control) => <DatumFeld {...control} value={value.serviceTo} onChange={(wert) => set({ serviceTo: wert })} />}</Field>
       </div>
     </section>
   );

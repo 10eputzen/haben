@@ -429,6 +429,10 @@ Wird eine Datei sofort hochgeladen, ohne Formular (Belege, Kontoauszüge, Anhän
 
 Monate (`JJJJ-MM`) im Formular wählt `MonthPicker` (`components/MonthPicker.tsx`) in einem `Field`, nicht `<input type="month">`: Firefox kennt diesen Feldtyp nicht und zeigt sonst ein Textfeld. Der Auslöser zeigt den gewählten Monat als deutschen Monatsnamen mit Jahr und öffnet ein 3×4-Monatsraster mit Jahreswechsel und `min`/`max`-Grenzen. Den Monat, für den die ganze Seite gilt, wählt `Zeitraumwahl` (siehe Seitenkopf, Jahr und Zeitraum).
 
+### Datumsfelder
+
+Ein optionales Datum (JJJJ-MM-TT) in einem Formular steht in `DatumFeld` (`components/DatumFeld.tsx`), als Kind von `Field` oder mit eigenem `aria-label`, nicht als nacktes `<input type="date">` (außer `ZeitraumPicker`, der einen eigenen Zurücksetzen-Knopf hat): Die Komponente hält das Feld des Browsers und zeigt, solange ein Wert steht, ein × zum Leeren — am Handy lässt sich ein einmal gewähltes Datum sonst nicht zurücksetzen (#2472). Das × steht als runder Knopf mit Kreuz am rechten Rand (`field-icon`, „Datum leeren“): ein grauer Kreis, auf Überfahren dunkel, auf Touchgeräten 44px Klickfläche mit kleinerem Kreis. Das Feld hält dafür Platz frei (`--field-icons`, wie im Endbereich der Auswahllisten). Pflicht-, gesperrte und schreibgeschützte Felder haben kein ×: Für sie gibt es nichts zu leeren.
+
 ### Felder mit Auszeichnungen
 
 Text, der auf dem Beleg fett, kursiv oder unterstrichen stehen kann, wird in `FormattedTextarea` eingegeben, nicht mit einer eigenen Werkzeugleiste. Die Knöpfe F, K und U (`.format-bar`) schweben an der Markierung, auf Touchgeräten rechts über dem Feld, weil das System sein Menü an die Auswahl legt. Dazu gelten Strg+B, I und U, am Mac mit ⌘. In der Leiste wechseln die Pfeiltasten den Knopf. Solange die Leiste zu sehen ist, schließt Esc nur sie; ein umgebender Dialog bleibt offen.
