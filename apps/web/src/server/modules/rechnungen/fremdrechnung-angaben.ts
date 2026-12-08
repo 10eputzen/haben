@@ -71,7 +71,7 @@ function abweichungen(xml: ForeignInvoiceProposal, angaben: ForeignInvoiceAngabe
   if (mitZeitraum && zeitraumAngaben && (angaben.serviceFrom !== xml.serviceFrom || angaben.serviceTo !== xml.serviceTo))
     hinweise.push(gilt("Leistungszeitraum", zeitraum(angaben.serviceFrom, angaben.serviceTo), zeitraum(xml.serviceFrom, xml.serviceTo)));
   if (angaben.taxTreatment !== undefined && angaben.taxTreatment !== xml.taxTreatment)
-    hinweise.push(gilt("Steuerbehandlung", `„${TAX_TREATMENTS[angaben.taxTreatment].label}“`, `„${TAX_TREATMENTS[xml.taxTreatment].label}“`));
+    hinweise.push(gilt("Steuerbehandlung", `„${TAX_TREATMENTS[angaben.taxTreatment].kurz}“`, `„${TAX_TREATMENTS[xml.taxTreatment].kurz}“`));
   if (angaben.taxes !== undefined && !gleicheSteuer(angaben.taxes, xml.taxes))
     hinweise.push("Die REST-API nennt andere Beträge je Steuersatz als die E-Rechnung; vorgeschlagen sind die Werte aus der E-Rechnung.");
   if (angaben.contactId !== undefined && xml.contactId !== null && angaben.contactId !== xml.contactId)

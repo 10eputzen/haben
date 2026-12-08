@@ -29,7 +29,7 @@ export async function sondergebietePruefen(page: Page) {
     await kundeWaehlen(page, `${name} · Santa Cruz de Tenerife`);
     await expect(hint).toBeVisible();
     await expect(treatment).toHaveAccessibleDescription(/Kanarische Inseln: umsatzsteuerlich Drittland/);
-    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
+    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
     await bezeichnungFeld(page, 1).fill("Beispielware");
     await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
     await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
@@ -42,7 +42,7 @@ export async function sondergebietePruefen(page: Page) {
     await page.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(page.getByText("Gespeichert. Die vorige Fassung bleibt als Version erhalten.")).toBeVisible();
     await gehe(page, draftUrl);
-    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
+    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
     await expect(page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/)).toHaveValue("100,00");
     await expect(hint).toHaveCount(0);
     await gehe(page, contactUrl);
@@ -51,7 +51,7 @@ export async function sondergebietePruefen(page: Page) {
     await expect(page.getByText("Gespeichert. Die vorige Fassung bleibt als Version erhalten.")).toBeVisible();
     await gehe(page, draftUrl);
     await expect(hint).toBeVisible();
-    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
+    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
   }
 }
 
@@ -100,6 +100,6 @@ export async function sondergebietsLeistungsortPruefen(page: Page) {
     await expect(country).toHaveValue("DE");
     await expect(postalCode).toHaveValue("27498");
     await expect(confirmation).toHaveValue("bestaetigt");
-    await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.drittland.label);
+    await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.drittland.kurz);
   }
 }

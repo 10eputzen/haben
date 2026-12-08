@@ -95,7 +95,7 @@ async function newDraft(editor: Editor) {
   await enterFreeText(bezeichnungFeld(page, 1), `Testleistung ${token}`);
   await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("123,45");
-  await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.kleinunternehmer.label);
+  await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.kleinunternehmer.kurz);
   await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toBeEnabled();
 }
 
@@ -132,7 +132,7 @@ for (const editor of editors) {
       await page.getByLabel("Befreiungsvorschrift", { exact: true }).selectOption(provision);
       await expect(page.getByLabel("Hinweis zur Steuerbefreiung", { exact: true })).toHaveValue(`Steuerfreie Leistung nach ${note}.`);
       await saveAndReopen(editor);
-      await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.steuerfrei.label);
+      await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.steuerfrei.kurz);
       await expect(page.getByLabel("Befreiungsvorschrift", { exact: true })).toHaveValue(provision);
       await expect(page.getByLabel("Hinweis zur Steuerbefreiung", { exact: true })).toHaveAttribute("readonly", "");
       await preview(editor, note);
@@ -228,21 +228,22 @@ test("Auswahl Umsatzsteuer: Gruppen, ein Satz je Behandlung, Ausgeschlossenes ge
   // Ein gesperrter Eintrag lässt sich ansehen, aber nicht wählen
   await oldOption.click({ force: true });
   await expect(optionList).toBeVisible();
-  await expect(field).toHaveText(igLabel);
+  await expect(field).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
 
   // Esc schließt ohne Übernahme, der Fokus bleibt am Knopf
   await field.press("End");
   await expect(await active()).toHaveAccessibleName(TAX_TREATMENTS.ausfuhr.label);
   await field.press("Escape");
   await expect(optionList).toHaveCount(0);
-  await expect(field).toHaveText(igLabel);
+  await expect(field).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
   await expect(field).toBeFocused();
 
-  // Ein Buchstabe öffnet beim passenden Eintrag, Enter übernimmt
+  // Buchstaben öffnen beim passenden Eintrag, Enter übernimmt
   await field.press("s");
+  await field.press("t");
   await expect(await active()).toHaveAccessibleName(TAX_TREATMENTS.steuerfrei.label);
   await field.press("Enter");
-  await expect(field).toHaveText(TAX_TREATMENTS.steuerfrei.label);
+  await expect(field).toHaveText(TAX_TREATMENTS.steuerfrei.kurz);
   await expect(page.getByLabel("Befreiungsvorschrift", { exact: true })).toBeVisible();
   // Danach ist das Feld gültig; der alte Wert bleibt gesperrt in der Liste
   await expect(field).not.toHaveAttribute("aria-invalid", "true");
@@ -298,7 +299,7 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   await field.press("ArrowDown");
   await field.press("ArrowDown");
   await field.press(" ");
-  await expect(field).toHaveText(TAX_TREATMENTS.steuerfrei.label);
+  await expect(field).toHaveText(TAX_TREATMENTS.steuerfrei.kurz);
   await expect(field).toHaveAttribute("aria-expanded", "false");
 
   await field.press("ArrowUp");
@@ -307,7 +308,7 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   await expectActive("nicht_steuerbar");
   await field.press("ArrowUp");
   await field.press("Alt+ArrowUp");
-  await expect(field).toHaveText(TAX_TREATMENTS.kleinunternehmer.label);
+  await expect(field).toHaveText(TAX_TREATMENTS.kleinunternehmer.kurz);
   await expect(field).toHaveAttribute("aria-expanded", "false");
 
   // Über gesperrte Einträge und die Gruppengrenze hinweg
@@ -317,7 +318,7 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
     await expectActive(treatment);
   }
   await field.press("Tab");
-  await expect(field).toHaveText(TAX_TREATMENTS.reverse_charge.label);
+  await expect(field).toHaveText(TAX_TREATMENTS.reverse_charge.kurz);
   await expect(field).not.toBeFocused();
   // Die Leertaste wählt beim Drücken; auch das Loslassen ist abgefangen, sonst löste ein Browser noch einen Klick aus
   expect(await field.evaluate((el) => el.dispatchEvent(new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true })))).toBe(false);
@@ -690,7 +691,7 @@ test("EU-Ausland verlangt Leistungsort und ausdrückliche Bestätigung ohne ausl
       await taxActionRejected(editor);
       await page.getByLabel("Ausländische Umsatzsteuer", { exact: true }).selectOption("bestaetigt");
       await saveAndReopen(editor);
-      await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.eu_sonstige.label);
+      await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.eu_sonstige.kurz);
       await expect(page.getByLabel("Land des tatsächlichen Leistungsorts")).toHaveValue("AT");
       await expect(page.getByLabel("Ausländische Umsatzsteuer", { exact: true })).toHaveValue("bestaetigt");
       await preview(editor, "Im Inland nicht steuerbare sonstige Leistung");

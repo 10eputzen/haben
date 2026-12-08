@@ -126,8 +126,8 @@ Die Seite **Umsatzsteuer › Zusammenfassende Meldung** erreichst du über den H
 
 | Umsatz | Quartal |
 | --- | --- |
-| Rechnung mit **EU, Reverse Charge: Dienstleistung oder Nutzungsrecht**, Umsatzart S (sonstige Leistung) | Wie [Kz 21](#umsätze-ohne-steuer-kz-21-41-43-45-und-48), unabhängig von Ist/Soll |
-| Rechnung mit **Warenlieferung in die EU (innergemeinschaftliche Lieferung)**, Umsatzart L (Lieferung) | Rechnungsdatum, auch bei Ist-Versteuerung, wie Kz 41 |
+| Rechnung mit **EU: Dienstleistung, Kunde schuldet die Steuer (Reverse Charge)**, Umsatzart S (sonstige Leistung) | Wie [Kz 21](#umsätze-ohne-steuer-kz-21-41-43-45-und-48), unabhängig von Ist/Soll |
+| Rechnung mit **EU: Ware, steuerfrei (innergemeinschaftliche Lieferung)**, Umsatzart L (Lieferung) | Rechnungsdatum, auch bei Ist-Versteuerung, wie Kz 41 |
 | Storno und Rechnungskorrektur (Gutschrift) dazu | ihr eigenes Datum: Sie mindern das Quartal, in dem sie ausgestellt sind (§ 18a Abs. 7 Satz 2 mit § 17 UStG); überwiegen sie, steht die Zeile negativ. Ausgenommen ist das [Papierstorno einer neuen Bilanz-Schlussrechnung](rechnungen.md#abschlags--und-schlussrechnung) |
 | Skonto und Forderungsausfall dazu | Datum der Ausbuchung; für Skonto vor der Schlussleistung gelten die [Ausnahmen bei neuen Bilanz-Anzahlungsketten](#umsätze-ohne-steuer-kz-21-41-43-45-und-48) |
 
@@ -206,12 +206,12 @@ Rechnungen ohne Steuerausweis (siehe [Rechnungen](rechnungen.md#umsatzsteuer-auf
 
 | Kennzahl | Umsatzsteuer an der Rechnung | Maßgeblich |
 | --- | --- | --- |
-| 21 | EU, Reverse Charge: Dienstleistung oder Nutzungsrecht | [Leistungstag](#leistungstag-bei-soll-versteuerung), unabhängig von Ist/Soll ([§ 18b Satz 3 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18b.html)) |
-| 41 | Warenlieferung in die EU (innergemeinschaftliche Lieferung) | immer das Rechnungsdatum, auch bei Ist (§ 18b Satz 1 Nr. 1 und Satz 2 UStG) |
-| 43 | Warenlieferung ins Nicht-EU-Ausland (Ausfuhrlieferung) | [Leistungstag](#leistungstag-bei-soll-versteuerung), unabhängig von Ist/Soll; Anzahlungen nicht, die Schlussrechnung mit der ganzen Leistung. Storno und Korrektur im Monat ihres Datums, auf schon bezahltes Entgelt erst mit der [Rückzahlung](rechnungen-korrigieren.md#bereits-bezahlte-rechnung); Skonto und Forderungsausfall im Monat der Ausbuchung |
-| 45 | Nicht-EU-Ausland: Dienstleistung oder Nutzungsrecht | immer das Rechnungsdatum, auch bei Ist, wie bei DATEV ([DATEV-Dok. 1080673](https://help-center.apps.datev.de/documents/1080673)) |
-| 60 | Inland, Bauleistung: Kunde schuldet die Steuer | das Rechnungsdatum, spätestens der letzte Tag des Monats nach dem [Leistungstag](#leistungstag-bei-soll-versteuerung), auch bei Ist ([§ 13b Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html), [DATEV-Dok. 1007335](https://help-center.apps.datev.de/documents/1007335)) |
-| 48 | Steuerfreie Leistung, z. B. Heilbehandlung oder Unterricht (§ 4 UStG, ohne Vorsteuerabzug) | wie Kz 43; Bareinnahme ohne Rechnung: Tag der Zahlung |
+| 21 | EU: Dienstleistung, Kunde schuldet die Steuer (Reverse Charge) | [Leistungstag](#leistungstag-bei-soll-versteuerung), unabhängig von Ist/Soll ([§ 18b Satz 3 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18b.html)) |
+| 41 | EU: Ware, steuerfrei (innergemeinschaftliche Lieferung) | immer das Rechnungsdatum, auch bei Ist (§ 18b Satz 1 Nr. 1 und Satz 2 UStG) |
+| 43 | Nicht-EU-Ausland: Ware, steuerfrei (Ausfuhrlieferung) | [Leistungstag](#leistungstag-bei-soll-versteuerung), unabhängig von Ist/Soll; Anzahlungen nicht, die Schlussrechnung mit der ganzen Leistung. Storno und Korrektur im Monat ihres Datums, auf schon bezahltes Entgelt erst mit der [Rückzahlung](rechnungen-korrigieren.md#bereits-bezahlte-rechnung); Skonto und Forderungsausfall im Monat der Ausbuchung |
+| 45 | Nicht-EU-Ausland: Dienstleistung, ohne deutsche Umsatzsteuer | immer das Rechnungsdatum, auch bei Ist, wie bei DATEV ([DATEV-Dok. 1080673](https://help-center.apps.datev.de/documents/1080673)) |
+| 60 | Inland: Bauleistung, Kunde schuldet die Steuer (Reverse Charge) | das Rechnungsdatum, spätestens der letzte Tag des Monats nach dem [Leistungstag](#leistungstag-bei-soll-versteuerung), auch bei Ist ([§ 13b Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html), [DATEV-Dok. 1007335](https://help-center.apps.datev.de/documents/1007335)) |
+| 48 | Inland: Steuerfreie Leistung, z. B. Heilbehandlung oder Unterricht (§ 4 UStG, ohne Vorsteuerabzug) | wie Kz 43; Bareinnahme ohne Rechnung: Tag der Zahlung |
 | 48 | Umsatz als Kleinunternehmer (§ 19 Abs. 1 UStG), ab 2025 | wie Kz 43; Bareinnahme und Direktbuchung: Tag der Zahlung |
 
 Kz 41 und 43 sind steuerfreie Umsätze **mit** Vorsteuerabzug: Die Vorsteuer aus den Einkäufen dafür bleibt abziehbar.

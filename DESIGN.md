@@ -390,7 +390,7 @@ Am Handy (bis 640px) ist die Liste ein Blatt von unten (`OptionSheet`), kein Pop
 
 Was der Kern kann:
 
-- **Gruppen** mit Überschrift (`role="group"`), getrennt durch eine Haarlinie, etwa Inland, EU und außerhalb der EU.
+- **Gruppen** mit Überschrift (`role="group"`), getrennt durch eine Haarlinie, etwa Inland, EU und außerhalb der EU. Steht der Ort in der Gruppe, nennen die Einträge ihn nicht noch einmal in der Bezeichnung; das geschlossene Feld zeigt die kurze Form mit dem Ort vorn (`closedLabel`, etwa „Inland: Schadensersatz oder Mahnkosten, nicht steuerbar“), die Bezeichnung in der Liste bleibt kurz.
 - **Ein Satz je Eintrag** unter der Bezeichnung, vorgelesen als Beschreibung, nicht als Name. Er sagt in Alltagsworten, wofür der Eintrag gilt; Paragrafen und Kennzahlen stehen im Hinweis unter dem Feld.
 - **Ausgrauen statt filtern:** Was eine Einstellung der Firma oder der Beleg selbst ausschließt, bleibt in der Liste, gesperrt mit Grund am Ende seiner Gruppe, etwa „Regulär“ für Kleinunternehmer: Wer es sucht, findet es und erfährt, warum es nicht geht. Der Grund sagt, was stattdessen zu tun ist, und ist derselbe Satz wie der Fehler, den das Speichern meldet. Der Normalfall steht vorn (für Kleinunternehmer § 19). Passt der gewählte Wert nicht mehr (alter Entwurf), zeigt das schon das geschlossene Feld: `aria-invalid` und der Fehler direkt darunter.
 - **Gesperrte Einträge** bleiben sichtbar:
