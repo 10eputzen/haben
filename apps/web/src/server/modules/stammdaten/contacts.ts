@@ -128,6 +128,9 @@ export type Contact = typeof schema.contacts.$inferSelect;
 
 export { ContactError } from "./contact-feldpruefung.ts";
 
+/** Gesamtzahl für die Kontaktliste, einschließlich archivierter Kontakte. */
+export const contactCount = () => db.$count(schema.contacts);
+
 /** Kontakte nach Name; mit role nur Kunden bzw. nur Lieferanten (wer beides ist, steht in beiden) */
 export async function listContacts(includeArchived = false, role?: ContactRole, query = ""): Promise<Contact[]> {
   const roleFilter = role === "kunde" ? eq(schema.contacts.isCustomer, true) : role === "lieferant" ? eq(schema.contacts.isSupplier, true) : undefined;
