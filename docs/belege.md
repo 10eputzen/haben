@@ -19,8 +19,12 @@ Der Beleg steht neben dem Formular, wenn das Fenster breit genug ist; sonst öff
 
 1. Beleg hochladen (siehe unten).
 2. Den Beleg in der Liste öffnen. Ist er aus einer E-Rechnung oder von der KI vorbefüllt, steht neben **Belegdaten**, woher und wann, etwa „mit KI ausgelesen am 05.11.“.
-3. Unter **Belegdaten** **Lieferant**, **Rechnungsnummer**, **Belegdatum**, **Leistung** (von und bis, leer gilt das Belegdatum), **Fällig am**, [**Bezahlung**](belege-bezahlen.md#bezahlung) und **Umsatzsteuer** prüfen oder eintragen. Liegt die Leistung nach dem Belegdatum, zählt die Vorsteuer eines über die Bank bezahlten Belegs erst später ([Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66)). Unter **Weitere Angaben** liegen **USt-IdNr. des Lieferanten**, **Teilleistungen je Monat** (§ 13b), **Währung**, der [abziehbare Anteil der Vorsteuer](#anteiliger-vorsteuerabzug) und **Notiz**; der Bereich klappt von selbst auf, wenn eines davon gebraucht wird.
-4. Unter **Positionen** je Zeile **Kategorie**, Betrag und **Satz** prüfen oder eintragen, dazu wahlweise eine **Beschreibung** (siehe [Beträge](#beträge)). Die **Kategorie** findest du beim Tippen über Nummer, Name oder Gruppe, auch ohne Umlaute („burobedarf“ findet Bürobedarf). Gehören Teile der Rechnung in verschiedene Kategorien, bekommt jeder Teil seine Position (siehe [Mehrere Kategorien auf einem Beleg](#mehrere-kategorien-auf-einem-beleg)).
+3. Unter **Belegdaten** **Lieferant**, **Rechnungsnummer**, **Belegdatum**, **Leistung** (von und bis, leer gilt das Belegdatum), **Fällig am**, [**Bezahlung**](belege-bezahlen.md#bezahlung) und **Umsatzsteuer** prüfen oder eintragen.
+    - Liegt die Leistung nach dem Belegdatum, zählt die Vorsteuer eines über die Bank bezahlten Belegs erst später ([Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66)).
+    - Unter **Weitere Angaben** liegen **USt-IdNr. des Lieferanten**, **Teilleistungen je Monat** (§ 13b), **Währung**, der [abziehbare Anteil der Vorsteuer](#anteiliger-vorsteuerabzug) und **Notiz**; der Bereich klappt von selbst auf, wenn eines davon gebraucht wird.
+4. Unter **Positionen** je Zeile **Kategorie**, Betrag und **Satz** prüfen oder eintragen, dazu wahlweise eine **Beschreibung** (siehe [Beträge](#beträge)).
+    - Die **Kategorie** findest du beim Tippen über Nummer, Name oder Gruppe, auch ohne Umlaute („burobedarf“ findet Bürobedarf).
+    - Gehören Teile der Rechnung in verschiedene Kategorien, bekommt jeder Teil seine Position (siehe [Mehrere Kategorien auf einem Beleg](#mehrere-kategorien-auf-einem-beleg)).
 5. **Buchen**, dann im Dialog **Buchen und weiter** oder **Buchen** (siehe [Belege nacheinander prüfen](#belege-nacheinander-prüfen)). Ungespeicherte Änderungen werden vorher gespeichert. Danach steht am Beleg „Gebucht …“ mit Links auf seine Buchungen im [Journal](buchhaltung.md#die-seite-buchungen).
 
 **Speichern** und **Buchen** stehen im Seitenkopf, am Handy in der Leiste unten. Mit **Speichern** sicherst du Zwischenstände, ohne zu buchen. Fehlt vor dem Buchen etwas, springt Haben zum ersten Feld, das es braucht. Das Menü **⋯** hinter **Buchen** bietet **Zur Anlage**, **Original herunterladen**, **Beleg duplizieren**, **Mit KI neu auslesen** und **Löschen**.
@@ -53,8 +57,10 @@ Danach liest Haben eine [E-Rechnung](#e-rechnungen) selbst aus. Andere PDFs und 
 
 ## Belege per E-Mail
 
-Unter **Einstellungen › E-Mail › Belege per E-Mail** trägst du ein IMAP-Postfach ein: Server, Port, Verschlüsselung, Benutzername, Passwort und den Ordner für Eingangsrechnungen. Für Gmail, GMX, web.de, Posteo und mailbox.org sind Server und Port vorbelegt; Gmail, GMX und web.de brauchen ein App-Passwort bzw. freigeschaltetes IMAP. Das Passwort speichert Haben verschlüsselt, die Verbindung ist immer verschlüsselt (TLS oder STARTTLS). Am besten nimmst du eine eigene Adresse wie `belege@…` oder einen Ordner mit Filterregel, in den du Rechnungen weiterleitest.
+Unter **Einstellungen › E-Mail › Belege per E-Mail** trägst du ein IMAP-Postfach ein: Server, Port, Verschlüsselung, Benutzername, Passwort und den Ordner für Eingangsrechnungen. Am besten nimmst du eine eigene Adresse wie `belege@…` oder einen Ordner mit Filterregel, in den du Rechnungen weiterleitest.
 
+- **Anbieter:** Für Gmail, GMX, web.de, Posteo und mailbox.org sind Server und Port vorbelegt; Gmail, GMX und web.de brauchen ein App-Passwort bzw. freigeschaltetes IMAP.
+- **Sicherheit:** Das Passwort speichert Haben verschlüsselt, die Verbindung ist immer verschlüsselt (TLS oder STARTTLS).
 - **Abruf:** stündlich, solange **Stündlich abrufen** an ist, oder sofort mit **Jetzt abrufen**, je Lauf höchstens 50 Mails je Ordner. Haben holt jede ungelesene Mail und legt ihre Anhänge wie beim Hochladen als Belege ab, mit Absender und Betreff als Notiz. Logos, Signaturen, Dateien wie Word oder ZIP und Mails über 60 MB überspringt es; der Grund steht im Abrufprotokoll.
 - **Freigegebene Absender** (optional): Adressen oder Domains. Mails anderer Absender bleiben ungelesen im Postfach, Haben zählt sie nur. So lässt sich auch ein Hauptpostfach anbinden. Bei Weiterleitungen trägst du im Zweifel beide Adressen ein.
 - **Ordner für Ausgangsrechnungen** (optional, ein anderer Ordner): PDFs von Rechnungen, die ein Fremdsystem wie ein Shop schickt. Sie werden nie Belege, sondern warten unter **Rechnungen › Zu übernehmen** ([Rechnungen aus einem Fremdsystem](rechnungen.md#rechnungen-aus-einem-fremdsystem)).
@@ -101,7 +107,9 @@ Einen ungebuchten Beleg aus einem Dauerbeleg kannst du [löschen](#löschen), et
 
 ### Vorsteuer nur mit Steuerausweis oder als Kleinbetragsrechnung
 
-Vorsteuer ziehst du nur aus einer Rechnung ab, die die Umsatzsteuer gesondert ausweist (§ 15 Abs. 1 Satz 1 Nr. 1 und § 14 Abs. 4 Satz 1 Nr. 8 UStG); bei einer Kleinbetragsrechnung bis 250 € wirkt der angegebene Steuersatz wie der gesonderte Ausweis (§ 33 UStDV, UStAE 14c.2 Abs. 1 Satz 10). Ein Vertrag gilt als Rechnung, wenn er die Pflichtangaben enthält, bei Miete etwa ein Mietvertrag mit Steuerbetrag nach einer Option zur Umsatzsteuer (§ 9 UStG), oder eine Dauerrechnung des Leasinggebers.
+- Vorsteuer ziehst du nur aus einer Rechnung ab, die die Umsatzsteuer gesondert ausweist (§ 15 Abs. 1 Satz 1 Nr. 1 und § 14 Abs. 4 Satz 1 Nr. 8 UStG).
+- Bei einer Kleinbetragsrechnung bis 250 € wirkt der angegebene Steuersatz wie der gesonderte Ausweis (§ 33 UStDV, UStAE 14c.2 Abs. 1 Satz 10).
+- Ein Vertrag gilt als Rechnung, wenn er die Pflichtangaben enthält, bei Miete etwa ein Mietvertrag mit Steuerbetrag nach einer Option zur Umsatzsteuer (§ 9 UStG), oder eine Dauerrechnung des Leasinggebers.
 
 Unter **Umsatzsteuer im Dokument** wählst du, was das Dokument zur Steuer sagt:
 
@@ -170,7 +178,9 @@ Haben liest höchstens so viele Belege gleichzeitig aus, wie unter **Parallele A
 - **Anhalten** und **Fortsetzen:** Laufende Belege werden noch fertig, die übrigen warten, auch über einen Neustart hinweg.
 - **Neu auslesen** für die markierten ungebuchten Belege und **Fehlgeschlagene neu auslesen** für die angezeigten. Ein zweiter Lauf hilft auch ohne Fehler, denn ein Modell liefert nicht immer dasselbe.
 
-Unter **Einstellungen › KI-Assistenten und API › Grenzen der Belegauslesung** stellst du die parallelen Anfragen und das Kontingent deines Anbieters ein: Tokens je Anfrage, Anfragen pro Minute und Tokens pro Minute, je optional. Haben schickt eine Anfrage erst, wenn sie alle gesetzten Grenzen einhält; eine, die allein schon darüber liegt, schickt es nicht und nennt den Grund am Beleg. Meldet der Dienst trotzdem „ausgelastet“, steht der Fehler am Beleg, und Haben fragt nicht von selbst erneut.
+Unter **Einstellungen › KI-Assistenten und API › Grenzen der Belegauslesung** stellst du die parallelen Anfragen und das Kontingent deines Anbieters ein: Tokens je Anfrage, Anfragen pro Minute und Tokens pro Minute, je optional.
+
+Haben schickt eine Anfrage erst, wenn sie alle gesetzten Grenzen einhält; eine, die allein schon darüber liegt, schickt es nicht und nennt den Grund am Beleg. Meldet der Dienst trotzdem „ausgelastet“, steht der Fehler am Beleg, und Haben fragt nicht von selbst erneut.
 
 ## Vorschläge aus früheren Belegen
 
@@ -179,11 +189,21 @@ Kategorie und Bezahlung schlägt Haben aus allen gebuchten Belegen desselben Lie
 - **Kategorie:** die häufigste, bei Gleichstand die zuletzt gebuchte, bei mehreren Zeilen für jede Zeile.
 - **Bezahlung:** nur wenn sie mindestens zweimal und bei mehr als der Hälfte der Belege so gebucht wurde.
 
-Über den Positionen bzw. unter **Bezahlung** steht, wie oft und wann zuletzt, etwa „Bisher 7 von 9 Belegen als Software und Lizenzen (6837) gebucht, zuletzt am 03.11.2026“. Mit **für Positionen ohne Kategorie übernehmen** setzt du die Kategorie dort, wo noch keine steht; die Bezahlung übernimmst du mit **übernehmen**. Liest Haben einen Beleg aus einer E-Rechnung oder mit der KI aus, trägt es beides gleich ein. Für Bankumsätze ohne Beleg lernt der [Bankabgleich](bank.md#vorschläge-ohne-rechnung-und-geldtransit) auf dieselbe Weise.
+Über den Positionen bzw. unter **Bezahlung** steht, wie oft und wann zuletzt, etwa „Bisher 7 von 9 Belegen als Software und Lizenzen (6837) gebucht, zuletzt am 03.11.2026“.
+
+- Mit **für Positionen ohne Kategorie übernehmen** setzt du die Kategorie dort, wo noch keine steht; die Bezahlung übernimmst du mit **übernehmen**.
+- Liest Haben einen Beleg aus einer E-Rechnung oder mit der KI aus, trägt es beides gleich ein.
+
+Für Bankumsätze ohne Beleg lernt der [Bankabgleich](bank.md#vorschläge-ohne-rechnung-und-geldtransit) auf dieselbe Weise.
 
 ## Eigene Ausgangsrechnung erkennen
 
-Lädst du eine Rechnung hoch, die du selbst ausgestellt hast, etwa das PDF aus einem Shop, ist das keine Ausgabe. Haben vergleicht E-Rechnung, Text im PDF und KI-Auslesung mit deinen [Firmendaten](einrichtung.md) (USt-IdNr., Steuernummer, IBAN, Name und PLZ) und mit deinen festgeschriebenen Rechnungen. Spricht genug dafür, steht am Beleg „Das ist eine eigene Ausgangsrechnung, keine Ausgabe“ oder „vermutlich …“ mit den Gründen, und Haben schlägt keine Kategorie vor. Gebucht oder gelöscht wird nichts. Laufende Rechnungen aus einem anderen Programm übernimmst du unter [Rechnungen aus einem Fremdsystem](rechnungen.md#rechnungen-aus-einem-fremdsystem).
+Lädst du eine Rechnung hoch, die du selbst ausgestellt hast, etwa das PDF aus einem Shop, ist das keine Ausgabe.
+
+- **Vergleich:** Haben vergleicht E-Rechnung, Text im PDF und KI-Auslesung mit deinen [Firmendaten](einrichtung.md) (USt-IdNr., Steuernummer, IBAN, Name und PLZ) und mit deinen festgeschriebenen Rechnungen.
+- **Hinweis:** Spricht genug dafür, steht am Beleg „Das ist eine eigene Ausgangsrechnung, keine Ausgabe“ oder „vermutlich …“ mit den Gründen, und Haben schlägt keine Kategorie vor. Gebucht oder gelöscht wird nichts.
+
+Laufende Rechnungen aus einem anderen Programm übernimmst du unter [Rechnungen aus einem Fremdsystem](rechnungen.md#rechnungen-aus-einem-fremdsystem).
 
 ## Anhänge, die kein Beleg sind
 
@@ -262,7 +282,13 @@ Darunter stehen die Summen wie auf einer Rechnung: je Satz Netto und Umsatzsteue
 - **Umsatzsteuer je Satz:** Leer folgt sie den Positionen. Weicht die Rechnung ab, etwa um einen Cent, trägst du ihren Betrag ein. Gebucht wird die Steuer je Satz genau so: maßgeblich ist der ausgewiesene Betrag (UStAE 14c.1 Abs. 9), höchstens aber die gesetzlich geschuldete Steuer. Was der Lieferant nur wegen des Ausweises schuldet (§ 14c UStG), weil er zu viel ausweist oder als Kleinunternehmer gar keine Steuer ausweisen darf, ist keine Vorsteuer (§ 15 Abs. 1 Satz 1 Nr. 1 UStG, UStAE 15.2 Abs. 1 Satz 1 und 2).
 - **Gesamt:** Haben gleicht die Positionen dagegen ab. Darunter steht „Stimmt mit dem Beleg“ oder was fehlt („10,91 € nicht verteilt“, mit **Rest als Position**) oder zu viel ist. **Buchen** springt zum Gesamt, bis es stimmt; leer prüft Haben nichts. Gebucht wird immer die Summe der Positionen. Ausgelesene Werte sind getönt und gestrichelt umrandet, zum Vergleich mit dem Beleg.
 
-Auf einer Kleinbetragsrechnung bis 250 € stehen oft nur Endbetrag und Steuersatz (§ 33 UStDV). Den Endbetrag trägst du als Brutto der Position ein: Haben teilt ihn in Netto und Steuer auf (§ 35 Abs. 1 UStDV), kaufmännisch gerundet (11,90 € zu 19 % ergeben 10,00 € und 1,90 €). Für Fahrausweise gilt das unabhängig vom Betrag (§ 34 und § 35 Abs. 2 UStDV): Steht auf dem Fahrschein kein Steuersatz, wählst du 7 %, bei Flugscheinen gibt es Vorsteuer nur mit angegebenem Satz von 19 %, bei grenzüberschreitenden Fahrten nur für den Inlandsanteil laut Bescheinigung des Beförderers.
+Auf einer Kleinbetragsrechnung bis 250 € stehen oft nur Endbetrag und Steuersatz (§ 33 UStDV). Den Endbetrag trägst du als Brutto der Position ein: Haben teilt ihn in Netto und Steuer auf (§ 35 Abs. 1 UStDV), kaufmännisch gerundet (11,90 € zu 19 % ergeben 10,00 € und 1,90 €).
+
+Für Fahrausweise gilt das unabhängig vom Betrag (§ 34 und § 35 Abs. 2 UStDV):
+
+- Steht auf dem Fahrschein kein Steuersatz, wählst du 7 %.
+- Bei Flugscheinen gibt es Vorsteuer nur mit angegebenem Satz von 19 %.
+- Bei grenzüberschreitenden Fahrten gibt es sie nur für den Inlandsanteil laut Bescheinigung des Beförderers.
 
 ### Eigener Steuersatz
 
@@ -301,7 +327,12 @@ Was mit mehreren Kategorien nicht geht, steht unter [Grenzen](#grenzen).
 
 ## Privatanteil
 
-Den Privatanteil gibt es im Einzelunternehmen und in der GbR; bei einer GmbH oder UG fehlt er (siehe [Rechtsform](einrichtung.md#rechtsform-einzelunternehmen-gmbh-oder-ug)). Wird etwas auch privat genutzt, etwa der Handy- oder Internetvertrag, wählst du im Menü **⋯** der Position **Privatanteil abspalten** (nicht bei Anlagen und Einfuhrumsatzsteuer). Darunter steht dann die Zeile **davon privat**: Du gibst den Prozentsatz (1 bis 99) oder den Betrag ein, es gilt das Feld, das du zuletzt geändert hast. Ganz privat wählst du stattdessen die Kategorie **Privatentnahme**.
+Den Privatanteil gibt es im Einzelunternehmen und in der GbR; bei einer GmbH oder UG fehlt er (siehe [Rechtsform](einrichtung.md#rechtsform-einzelunternehmen-gmbh-oder-ug)). Wird etwas auch privat genutzt, etwa der Handy- oder Internetvertrag:
+
+1. Im Menü **⋯** der Position **Privatanteil abspalten** wählen (nicht bei Anlagen und Einfuhrumsatzsteuer). Darunter steht dann die Zeile **davon privat**.
+2. Den Prozentsatz (1 bis 99) oder den Betrag eingeben; es gilt das Feld, das du zuletzt geändert hast.
+
+Ganz privat wählst du stattdessen die Kategorie **Privatentnahme**.
 
 Nur der betriebliche Teil wird Ausgabe und Vorsteuer, der private Teil ist eine Entnahme:
 
@@ -319,7 +350,11 @@ Vorgaben je Kategorie stellst du in den [Einstellungen](einrichtung.md#privatant
 
 Vor dem Buchen müssen Lieferant, Belegdatum und in jeder Position eine Kategorie gesetzt sein und mindestens ein Betrag eingetragen sein; steht ein Gesamt laut Beleg da, müssen die Positionen es ergeben; bei einer Fremdwährung braucht es den Umrechnungskurs. Fehlt etwas, steht oberhalb der Knöpfe „Vor dem Buchen: …“.
 
-**Mögliche Dublette:** Gibt es schon einen nicht stornierten Beleg desselben Lieferanten mit derselben Rechnungsnummer (ohne Leerzeichen und Groß- und Kleinschreibung), steht ein Hinweis mit Link zu jedem solchen Beleg, auch im Dialog **Beleg buchen?**. Speichern und Buchen bleiben möglich: Eine Rechnungsnummer darf ein Lieferant nur einmal vergeben ([§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html)), aber nicht jeder hält sich daran. Ist es dieselbe Rechnung, buchst du sie nur einmal; sonst stünde die Ausgabe doppelt in den Büchern, mit Vorsteuerabzug auch die Vorsteuer. Belege eines [Dauerbelegs](#dauerbelege) und Gutschriften zu einer Rechnung mit derselben Nummer gelten nicht als Dublette.
+**Mögliche Dublette:** Gibt es schon einen nicht stornierten Beleg desselben Lieferanten mit derselben Rechnungsnummer (ohne Leerzeichen und Groß- und Kleinschreibung), steht ein Hinweis mit Link zu jedem solchen Beleg, auch im Dialog **Beleg buchen?**.
+
+- Speichern und Buchen bleiben möglich: Eine Rechnungsnummer darf ein Lieferant nur einmal vergeben ([§ 14 Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html)), aber nicht jeder hält sich daran.
+- Ist es dieselbe Rechnung, buchst du sie nur einmal; sonst stünde die Ausgabe doppelt in den Büchern, mit Vorsteuerabzug auch die Vorsteuer.
+- Belege eines [Dauerbelegs](#dauerbelege) und Gutschriften zu einer Rechnung mit derselben Nummer gelten nicht als Dublette.
 
 Beim Buchen legt Haben einen Buchungssatz mit dem Belegdatum an, schreibt ihn fest und sperrt den Beleg. Bei § 13b und innergemeinschaftlichem Erwerb bucht Haben im Monat, in dem die Steuer entsteht ([§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger), [Innergemeinschaftlicher Erwerb](umsatzsteuer.md#innergemeinschaftlicher-erwerb)).
 
@@ -435,7 +470,9 @@ Nicht stornieren lassen sich:
 
 ## Liste und Status
 
-Die Liste zeigt je Beleg ein kleines Bild der ersten Seite, Datum, Lieferant mit Rechnungsnummer und Quelle (ZUGFeRD, XRechnung, KI oder Hand), Kategorie mit Kontonummer (bei einer Aufteilung „Aufgeteilt auf 3 Zeilen“), Bruttobetrag und Status. Ein Klick auf das Bild öffnet das Dokument mit seinen Angaben, der Rest der Zeile die Seite des Belegs. Ohne gewählte Spalte steht der zuletzt hochgeladene Beleg oben. Die Liste zeigt höchstens 500 Belege; Suche, Filter und Sortierung gelten trotzdem für alle.
+Die Liste zeigt je Beleg ein kleines Bild der ersten Seite, Datum, Lieferant mit Rechnungsnummer und Quelle (ZUGFeRD, XRechnung, KI oder Hand), Kategorie mit Kontonummer (bei einer Aufteilung „Aufgeteilt auf 3 Zeilen“), Bruttobetrag und Status.
+
+Ein Klick auf das Bild öffnet das Dokument mit seinen Angaben, der Rest der Zeile die Seite des Belegs. Ohne gewählte Spalte steht der zuletzt hochgeladene Beleg oben. Die Liste zeigt höchstens 500 Belege; Suche, Filter und Sortierung gelten trotzdem für alle.
 
 - **Filter:** **Alle**, **Zu prüfen** (alle ungebuchten), **Kein Beleg** (laut KI keiner) und **Gebucht**.
 - **Zeitraum wählen:** Jahr, Quartal, Monat oder **Von** und **Bis** nach Belegdatum; ohne Belegdatum zählt der Tag des Hochladens.
