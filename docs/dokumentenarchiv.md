@@ -41,6 +41,8 @@ Paperless verarbeitet ein Dokument erst nach der Annahme und antwortet nur mit d
 
 ### Belegt
 
+[Belegt](https://belegt.store) ist das Dokumentenarchiv aus der Speicherstadt, wie Haben Open Source und selbst gehostet: E-Mails, E-Rechnungen und Scans mit OCR, im GoBD-Modus unveränderbar bis zum Ende der Aufbewahrungsfrist.
+
 | Feld | Wert |
 | --- | --- |
 | Adresse | `https://belegt.example/api/dokumente` |
