@@ -7,7 +7,11 @@ description: >-
 
 # Liquiditätsvorschau
 
-Die Liquiditätsvorschau (**Auswertungen › Liquidität**) zeigt, wie sich der Kontostand in den nächsten 4 oder 13 Wochen bzw. 6 oder 12 Monaten entwickelt: Kontostand heute, Tiefpunkt mit Datum, Stand am Ende und Rücklage, dazu die Kurve je Tag und eine Tabelle je Woche bzw. Monat; ein Klick auf einen Zeitraum zeigt seine Posten mit Sicherheit und Link zur Quelle. Die Vorschau rechnet nur und bucht nichts; die Steuerberatung sieht sie auch.
+Die Liquiditätsvorschau (**Auswertungen › Liquidität**) zeigt, wie sich der Kontostand in den nächsten 4 oder 13 Wochen bzw. 6 oder 12 Monaten entwickelt: Kontostand heute, Tiefpunkt mit Datum, Stand am Ende und Rücklage, dazu die Kurve je Tag und eine Tabelle je Woche bzw. Monat.
+
+Ein Klick auf einen Zeitraum zeigt seine Posten mit Sicherheit und Link zur Quelle. Die Vorschau rechnet nur und bucht nichts; die Steuerberatung sieht sie auch.
+
+## Kontostand am Start
 
 **Start** ist die Summe der Kontostände von Geschäfts-, Steuer- und Zahlungsdienstleisterkonten aus dem letzten Kontoauszug oder Abruf, beim Zahlungsdienstleister sein Anfangsbestand plus die Umsätze danach. Rücklagekonten stehen nur daneben, private und ausgeschlossene Konten zählen nicht. Ein Hinweis oben nennt:
 
@@ -15,6 +19,8 @@ Die Liquiditätsvorschau (**Auswertungen › Liquidität**) zeigt, wie sich der 
 - Stände, die älter als drei Tage sind,
 - Zahlungsdienstleister ohne Anfangsbestand,
 - noch nicht zugeordnete Umsätze: Deren Rechnung oder Beleg steht sonst noch als offen in der Vorschau.
+
+## Was die Vorschau einrechnet
 
 | Posten | Termin | Sicherheit |
 | --- | --- | --- |
@@ -33,21 +39,41 @@ Die Liquiditätsvorschau (**Auswertungen › Liquidität**) zeigt, wie sich der 
 | Lohnsteuer mit Soli und Kirchensteuer, je [Anmeldungszeitraum](lohn.md#anmeldungszeitraum) eine Summe | Frist der Lohnsteuer-Anmeldung | wie die Löhne |
 | Beiträge zur Sozialversicherung, je Monat und Einzugsstelle eine Summe | drittletzter Bankarbeitstag des Monats, wie im [SV-Meldeportal](lohn.md#beitragsnachweis) | wie die Löhne |
 
-**Fest** heißt, Betrag und Termin stehen; **erwartet**, der Betrag steht, aber ob und wann er fließt, ist offen; **geschätzt**, Haben hat den Betrag gerechnet. Steuertermine verschieben sich wie unter [Fristen](fristen.md#welche-fristen) auf den nächsten Werktag. Was überfällig ist, steht heute, Forderungen am nächsten Werktag, mit dem Status „Überfällig“ und dem eigentlichen Termin.
+## Sicherheit und Termine
 
-**Umsatzsteuer:** Für jeden noch nicht abgegebenen Zeitraum nimmt Haben die Werte, die seine Voranmeldung heute hätte, plus die Steuer der erwarteten Posten im Zeitraum: Umsatzsteuer offener und wiederkehrender Rechnungen (bei Istversteuerung am erwarteten Zahlungseingang, bei Sollversteuerung im Monat der Leistung) und abziehbare Vorsteuer aus Dauerbelegen. Kleinunternehmer und die Vorgabe „Ohne Vorsteuerabzug“ haben keine Vorsteuer.
+**Fest** heißt, Betrag und Termin stehen; **erwartet**, der Betrag steht, aber ob und wann er fließt, ist offen; **geschätzt**, Haben hat den Betrag gerechnet. Steuertermine verschieben sich wie unter [Fristen](fristen.md#welche-fristen) auf den nächsten Werktag.
 
-**Vorauszahlungen:** Die Beträge aus den Bescheiden kennt Haben nicht; es schreibt je Steuerart die letzte im Bankabgleich zugeordnete Vorauszahlung des laufenden Jahres fort. Fehlt sie bei der Einkommensteuer, steht im Einzelunternehmen ein Viertel der [Steuerprognose](finanzamt.md#steuerprognose), mit „Keine Einkommensteuer-Vorauszahlungen festgesetzt“ gar nichts. Einkommensteuer, Soli und Kirchensteuer tragen im Einzelunternehmen den Vermerk „privat“ (§ 12 Nr. 3 EStG) und stehen trotzdem in der Vorschau, weil sie meist vom Geschäftskonto gehen.
+Was überfällig ist, steht heute, Forderungen am nächsten Werktag, mit dem Status „Überfällig“ und dem eigentlichen Termin.
 
-**Überfällige Steuertermine:** Ein nicht gezahlter Termin vor heute bleibt in der Vorschau. Ob gezahlt ist, sieht Haben nur an den Bankumsätzen; deshalb zählen nur Termine nach dem ersten Bankumsatz, und Vorauszahlungen, die nur geschätzt sind, fallen nach ihrem Termin weg. Der Schalter „Überfällige Forderungen einrechnen“ betrifft Steuertermine nicht.
+## Umsatzsteuer
 
-**Darlehen:** Rate und Intervall kennt Haben am Darlehen nicht. Dabei gilt:
+Für jeden noch nicht abgegebenen Zeitraum nimmt Haben die Werte, die seine Voranmeldung heute hätte, plus die Steuer der erwarteten Posten im Zeitraum: Umsatzsteuer offener und wiederkehrender Rechnungen (bei Istversteuerung am erwarteten Zahlungseingang, bei Sollversteuerung im Monat der Leistung) und abziehbare Vorsteuer aus Dauerbelegen. Kleinunternehmer und die Vorgabe „Ohne Vorsteuerabzug“ haben keine Vorsteuer.
+
+## Vorauszahlungen
+
+Die Beträge aus den Bescheiden kennt Haben nicht; es schreibt je Steuerart die letzte im Bankabgleich zugeordnete Vorauszahlung des laufenden Jahres fort. Fehlt sie bei der Einkommensteuer, steht im Einzelunternehmen ein Viertel der [Steuerprognose](finanzamt.md#steuerprognose), mit „Keine Einkommensteuer-Vorauszahlungen festgesetzt“ gar nichts. Einkommensteuer, Soli und Kirchensteuer tragen im Einzelunternehmen den Vermerk „privat“ (§ 12 Nr. 3 EStG) und stehen trotzdem in der Vorschau, weil sie meist vom Geschäftskonto gehen.
+
+## Überfällige Steuertermine
+
+Ein nicht gezahlter Termin vor heute bleibt in der Vorschau. Ob gezahlt ist, sieht Haben nur an den Bankumsätzen; deshalb zählen nur Termine nach dem ersten Bankumsatz, und Vorauszahlungen, die nur geschätzt sind, fallen nach ihrem Termin weg. Der Schalter „Überfällige Forderungen einrechnen“ betrifft Steuertermine nicht.
+
+## Darlehen
+
+Rate und Intervall kennt Haben am Darlehen nicht. Dabei gilt:
 
 - Haben schreibt Tilgung und Zinsen im Rhythmus fort, den du im Bankabgleich zugeordnet hast; die Tilgungen enden mit dem Bestand.
 - Sondertilgungen und Gebühren zählen nicht.
 - Legst du die Rate zusätzlich als Dauerbeleg an, zählt sie doppelt; ordne sie im Bankabgleich dem Darlehen zu.
 
-**Löhne:** Unten auf der Seite stellst du unter **Lohn in der Vorschau** ein, ob Löhne zählen: **Automatisch** heißt an, sobald eine Abrechnung in Haben festgeschrieben ist, **An** oder **Aus** gilt immer. Rechnest du den Lohn extern ab und buchst ihn als Beleg, stell **Aus** ein, sonst zählt er doppelt; ändern kann den Schalter nur der Inhaber. Es zählt die Auszahlung an die Beschäftigten (SKR03 1740, SKR04 3720). Dabei gilt:
+## Löhne, Lohnsteuer und Beiträge
+
+Unten auf der Seite stellst du unter **Lohn in der Vorschau** ein, ob Löhne zählen: **Automatisch** heißt an, sobald eine Abrechnung in Haben festgeschrieben ist, **An** oder **Aus** gilt immer.
+
+Rechnest du den Lohn extern ab und buchst ihn als Beleg, stell **Aus** ein, sonst zählt er doppelt; ändern kann den Schalter nur der Inhaber.
+
+### Auszahlung der Löhne
+
+Es zählt die Auszahlung an die Beschäftigten (SKR03 1740, SKR04 3720). Dabei gilt:
 
 - Für einen Monat mit Abrechnung zählt ihr Betrag. Ohne Abrechnung rechnet Haben den Monat aus den Stammdaten; geht das nicht, etwa weil die Werte des neuen Jahres noch fehlen, schreibt es die letzte Abrechnung mit dem Monatsgehalt fort.
 - Der Zahltag ist der des Lohnlaufs im Monat, sonst der nach dem Muster der letzten drei Läufe, an einem Wochenende oder Feiertag der Werktag davor. Ohne einen Lauf kennt Haben keinen Zahltag und zeigt nichts.
@@ -57,7 +83,9 @@ Die Liquiditätsvorschau (**Auswertungen › Liquidität**) zeigt, wie sich der 
 - Sonderzahlungen zählen erst, wenn sie abgerechnet sind. Gab es im selben Monat des Vorjahres eine (mehr als das Monatsgehalt), nennt ein Hinweis oben den Monat.
 - Der Posten verlinkt in den Monat der Abrechnungen unter [Lohn](lohn.md); die Steuerberatung sieht nur den Text.
 
-**Lohnsteuer und Beiträge** folgen demselben Schalter und denselben Beträgen wie die Löhne, mit eigenen Terminen:
+### Lohnsteuer und Beiträge
+
+Lohnsteuer und Beiträge folgen demselben Schalter und denselben Beträgen wie die Löhne, mit eigenen Terminen:
 
 - Lohnsteuer, Soli und Kirchensteuer gehören nach dem Zahltag in den Anmeldungszeitraum, den die Lohnsteuer-Anmeldung für das Jahr des Zahltags nimmt, und sind zu ihrer Frist fällig; der Dezember mit Zahltag im Januar zählt also zum Januar. Die Pauschsteuer im Minijob steht nicht hier.
 - Die Beiträge stehen je Monat der Beschäftigung und Einzugsstelle am drittletzten Bankarbeitstag dieses Monats, oft vor dem Zahltag; Haben nimmt dafür die Feiertage aller Länder. Beim Minijob gehen Beiträge, Umlagen und Pauschsteuer zusammen an die Minijob-Zentrale. Ein Gesellschafter-Geschäftsführer ohne Sozialversicherung hat keine Beiträge.
@@ -65,7 +93,9 @@ Die Liquiditätsvorschau (**Auswertungen › Liquidität**) zeigt, wie sich der 
 - Liegt der Termin vor heute, steht nur der offene Teil gebuchter Abrechnungen, überfällig und nur nach dem ersten Bankumsatz, wie bei den Löhnen; sonst fällt er weg.
 - Der Posten verlinkt in die Lohnsteuer-Anmeldung des Zeitraums bzw. den Monat im SV-Meldeportal; die Steuerberatung sieht nur den Text.
 
-**Mindestbestand:** Unten auf der Seite trägst du ein, wie viel mindestens auf den Konten bleiben soll; leer heißt keine Warnung, 0 € warnt vor einem Minus. Ändern kann ihn nur der Inhaber.
+## Mindestbestand
+
+Unten auf der Seite trägst du ein, wie viel mindestens auf den Konten bleiben soll; leer heißt keine Warnung, 0 € warnt vor einem Minus. Ändern kann ihn nur der Inhaber.
 
 - Die Kurve zeigt ihn als gestrichelte Linie.
 - Fällt der erwartete Stand im gewählten Horizont darunter, nennt ein Hinweis über den Kennzahlen den ersten solchen Tag mit Stand und Fehlbetrag.
@@ -74,7 +104,7 @@ Die Liquiditätsvorschau (**Auswertungen › Liquidität**) zeigt, wie sich der 
 
 Ein KI-Assistent liest dieselbe Vorschau samt Warnung über das Werkzeug `liquiditaet` ([KI-Assistenten](ki-assistenten.md#werkzeuge)).
 
-Grenzen:
+## Grenzen
 
 - Beiträge zur Berufsgenossenschaft, Erstattungen aus U1 und U2, Privatentnahmen, Zahlungspläne aus Angeboten und das Zahlungsverhalten je Kunde fehlen.
 - Gewerbesteuer ohne frühere Zahlung fehlt bei jeder Rechtsform, Körperschaftsteuer ohne frühere Zahlung bei GmbH und UG; für sie gibt es keine Prognose des laufenden Jahres.
