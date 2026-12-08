@@ -86,14 +86,14 @@ test("sevDesk: Anlagen als Vorschlag abrufen, Art wählen und übernehmen", asyn
   const karte = page.getByRole("region", { name: "Anlagen übernehmen" });
   const tabelle = karte.getByRole("table", { name: "Anlagen aus sevDesk" });
   // Ein anderer Stichtag verwirft den Vorschlag: die Restbuchwerte gälten sonst für ein anderes Jahr
-  await karte.getByLabel("Übernahmestichtag").fill("2026-01-01");
+  await karte.getByLabel("Erster Tag in Haben").fill("2026-01-01");
   await karte.getByRole("button", { name: "Anlagen abrufen" }).click();
   await expect(tabelle).toBeVisible();
-  await karte.getByLabel("Übernahmestichtag").fill("2027-01-01");
+  await karte.getByLabel("Erster Tag in Haben").fill("2027-01-01");
   await expect(tabelle).toHaveCount(0);
   await expect(karte.getByRole("button", { name: /Anlagen? übernehmen/ })).toHaveCount(0);
 
-  await karte.getByLabel("Übernahmestichtag").fill("2026-01-01");
+  await karte.getByLabel("Erster Tag in Haben").fill("2026-01-01");
   await karte.getByRole("button", { name: "Anlagen abrufen" }).click();
   const zeile = (name: string) => tabelle.getByRole("row").filter({ hasText: name });
   await expect(zeile("Motorrad")).toContainText("9.142,86 €");

@@ -248,13 +248,13 @@ test("Anlage: ein Satz über dem Höchstsatz ist ein Fehler am Satz, der Fokus g
   await expect(form.getByRole("combobox", { name: "Abschreibung", exact: true })).not.toHaveAttribute("aria-describedby", /method-hint/);
   await form.getByLabel("Nutzungsdauer in Jahren").fill("10");
   await form.getByLabel("Abschreibungssatz in % (degressiv)").fill("30");
-  await form.getByLabel("Übernahmestichtag").fill("2026-01-01");
-  await form.getByLabel("Restbuchwert zum Stichtag (€)").fill("");
+  await form.getByLabel("Erster Tag in Haben").fill("2026-01-01");
+  await form.getByLabel("Restbuchwert zum Vortag (€)").fill("");
   await form.getByRole("button", { name: "Anlage übernehmen" }).click();
   // Erstes Feld mit Fehler ist der Satz, und er sagt warum; der Restbuchwert darunter trägt seinen eigenen Fehler
   await expect(form.getByLabel("Abschreibungssatz in % (degressiv)")).toBeFocused();
   await expect(form.getByLabel("Abschreibungssatz in % (degressiv)")).toHaveAccessibleDescription(/Höchstens 20 %/);
-  await expect(form.getByLabel("Restbuchwert zum Stichtag (€)")).toHaveAccessibleDescription(/Trag den Restbuchwert ein/);
+  await expect(form.getByLabel("Restbuchwert zum Vortag (€)")).toHaveAccessibleDescription(/Trag den Restbuchwert ein/);
 });
 
 test("Anlage übernehmen: degressive AfA mit Höchstsatz, Restbuchwert geprüft, Wechsel zur linearen", async () => {
@@ -273,11 +273,11 @@ test("Anlage übernehmen: degressive AfA mit Höchstsatz, Restbuchwert geprüft,
   await form.getByLabel("Nutzungsdauer in Jahren").fill("10");
   // Wachstumschancengesetz: April bis Dezember 2024 höchstens das Doppelte des linearen Satzes und 20 %
   await expect(form.getByText("Höchstens 20 %; leer lassen für den Höchstsatz.")).toBeVisible();
-  await form.getByLabel("Übernahmestichtag").fill("2026-01-01");
-  await form.getByLabel("Restbuchwert zum Stichtag (€)").fill("30.000,00");
+  await form.getByLabel("Erster Tag in Haben").fill("2026-01-01");
+  await form.getByLabel("Restbuchwert zum Vortag (€)").fill("30.000,00");
   await form.getByRole("button", { name: "Anlage übernehmen" }).click();
   await expect(page.getByRole("alert")).toContainText("Restbuchwert passt nicht zur degressiven AfA (rechnerisch 34.000,00 €)");
-  await form.getByLabel("Restbuchwert zum Stichtag (€)").fill("34.000,00");
+  await form.getByLabel("Restbuchwert zum Vortag (€)").fill("34.000,00");
   await form.getByRole("button", { name: "Anlage übernehmen" }).click();
   await page.waitForURL(/\/anlagen\/[0-9a-f-]{36}$/);
   const plan = page.getByRole("region", { name: "Abschreibungsplan", exact: true });
@@ -314,6 +314,29 @@ test("Anlage übernehmen: degressive AfA mit Höchstsatz, Restbuchwert geprüft,
   await expect(plan.locator(".table-row", { hasText: /^2026/ })).not.toContainText("Sonder-AfA");
 });
 
+test("Anlage übernehmen: der erste Tag in Haben ist ein Monatserster, der 31.12. fragt nach dem 01.01. (#2714)", async () => {
+  await go("/anlagen/neu");
+  const form = page.getByRole("region", { name: "Angaben" });
+  await form.getByLabel("Bezeichnung").fill("Drehbank Stichtag");
+  await form.getByRole("combobox", { name: "Art", exact: true }).selectOption({ label: "Sonstige Betriebs- und Geschäftsausstattung" });
+  await form.getByLabel("Anschaffungsdatum").fill("2025-10-01");
+  await form.getByLabel("Anschaffungskosten netto (€)").fill("1.200,00");
+  await form.getByLabel("Nutzungsdauer in Jahren").fill("5");
+  const tag = form.getByLabel("Erster Tag in Haben");
+  await tag.fill("2025-12-31");
+  await form.getByLabel("Restbuchwert zum Vortag (€)").fill("1.140,00");
+  await form.getByRole("button", { name: "Anlage übernehmen" }).click();
+  // Der Restbuchwert zum 31.12. gehört zum 01.01.; sonst zählte der Dezember doppelt
+  await expect(tag).toBeFocused();
+  await expect(tag).toHaveAccessibleDescription(/Der 31\.12\.2025 ist der letzte Tag des Jahres: Nimm den 01\.01\.2026/);
+  await tag.fill("2026-01-01");
+  await form.getByRole("button", { name: "Anlage übernehmen" }).click();
+  await page.waitForURL(/\/anlagen\/[0-9a-f-]{36}$/);
+  const plan = page.getByRole("region", { name: "Abschreibungsplan", exact: true });
+  await expect(plan.locator(".table-row", { hasText: /^2025/ })).toHaveCount(0);
+  await expect(plan.locator(".table-row", { hasText: /^2026/ })).toContainText("240,00");
+});
+
 test("Beleg als Anlagegut: Wechsel von Fahrzeug zu Sonstige Transportmittel lässt die sechs Jahre für Pkw nicht stehen (#312)", async ({ browser }) => {
   await go("/belege");
   await page
@@ -348,8 +371,8 @@ test("Anlage anlegen: Erinnerungswert angehakt, dann zu Computer gewechselt, wir
   await expect(form.getByLabel("Erinnerungswert 1 € bis zum Abgang stehen lassen")).toHaveCount(0);
   await form.getByLabel("Anschaffungsdatum").fill("2025-03-01");
   await form.getByLabel("Anschaffungskosten netto (€)").fill("1.500,00");
-  await form.getByLabel("Übernahmestichtag").fill("2026-01-01");
-  await form.getByLabel("Restbuchwert zum Stichtag (€)").fill("0,00");
+  await form.getByLabel("Erster Tag in Haben").fill("2026-01-01");
+  await form.getByLabel("Restbuchwert zum Vortag (€)").fill("0,00");
   await form.getByRole("button", { name: "Anlage übernehmen" }).click();
   await page.waitForURL(/\/anlagen\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("region", { name: "Abschreibungsplan", exact: true })).not.toContainText("Erinnerungswert");
@@ -364,8 +387,8 @@ test("Anlage: Eingaben direkt nach dem Speichern bleiben erhalten (#1793)", asyn
   await form.getByLabel("Nutzungsdauer in Jahren").fill("10");
   await form.getByLabel("Anschaffungsdatum").fill("2025-03-01");
   await form.getByLabel("Anschaffungskosten netto (€)").fill("2.400,00");
-  await form.getByLabel("Übernahmestichtag").fill("2026-01-01");
-  await form.getByLabel("Restbuchwert zum Stichtag (€)").fill("2.200,00");
+  await form.getByLabel("Erster Tag in Haben").fill("2026-01-01");
+  await form.getByLabel("Restbuchwert zum Vortag (€)").fill("2.200,00");
   await form.getByRole("button", { name: "Anlage übernehmen" }).click();
   await page.waitForURL(/\/anlagen\/[0-9a-f-]{36}$/);
   // Das Formular der neuen Seite, nicht mehr das von „neu“
@@ -407,8 +430,8 @@ test("Anlage: Abgang als Entnahme ins Privatvermögen mit Entnahmewert und Vorst
   await form.getByLabel("Anschaffungsdatum").fill(`${YEAR - 2}-01-10`);
   await form.getByLabel("Anschaffungskosten netto (€)").fill("2.400,00");
   await form.getByLabel("Nutzungsdauer in Jahren").fill("4");
-  await form.getByLabel("Übernahmestichtag").fill(`${YEAR}-01-01`);
-  await form.getByLabel("Restbuchwert zum Stichtag (€)").fill("1.200,00");
+  await form.getByLabel("Erster Tag in Haben").fill(`${YEAR}-01-01`);
+  await form.getByLabel("Restbuchwert zum Vortag (€)").fill("1.200,00");
   // Die Art des Abgangs gibt es erst mit Abgangsdatum; vorgewählt ist der Verkauf wie bisher
   const entnahme = form.getByRole("radio", { name: "Entnahme ins Privatvermögen" });
   await expect(entnahme).toHaveCount(0);
@@ -456,8 +479,8 @@ test("BWA: Abschreibungen anteilig aus dem Anlagenverzeichnis, mit Hinweis und L
   await form.getByLabel("Anschaffungsdatum").fill(`${YEAR - 2}-01-10`);
   await form.getByLabel("Anschaffungskosten netto (€)").fill("2.400,00");
   await form.getByLabel("Nutzungsdauer in Jahren").fill("4");
-  await form.getByLabel("Übernahmestichtag").fill(`${YEAR}-01-01`);
-  await form.getByLabel("Restbuchwert zum Stichtag (€)").fill("1.200,00");
+  await form.getByLabel("Erster Tag in Haben").fill(`${YEAR}-01-01`);
+  await form.getByLabel("Restbuchwert zum Vortag (€)").fill("1.200,00");
   await form.getByRole("button", { name: "Anlage übernehmen" }).click();
   await page.waitForURL(/\/anlagen\/[0-9a-f-]{36}$/);
   const anlage = new URL(page.url()).pathname;

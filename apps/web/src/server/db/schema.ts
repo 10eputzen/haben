@@ -5027,7 +5027,7 @@ export const legacyFileStates = pgTable(
 
 /**
  * Anlagenverzeichnis. Anschaffung per Beleg (Kategorie „anlage“) oder übernommen aus der
- * Vorgänger-Buchhaltung mit Restbuchwert zum Stichtag. Sobald eine Abschreibung gebucht ist,
+ * Vorgänger-Buchhaltung mit Restbuchwert zum Vortag des ersten Tages in Haben. Sobald eine Abschreibung gebucht ist,
  * sind die Berechnungsgrundlagen unveränderlich (Trigger).
  */
 export const assets = pgTable(

@@ -1308,9 +1308,9 @@ test("Fahrzeug der GmbH übernehmen: keine Staffel nach § 7 Abs. 2a EStG, linea
   await expect(methode.locator('option[value="degressiv"]')).toHaveCount(1);
   await form.getByLabel("Nutzungsdauer in Jahren").fill("6");
   await form.getByLabel("Erinnerungswert 1 € bis zum Abgang stehen lassen").check();
-  await form.getByLabel("Übernahmestichtag").fill("2026-01-01");
+  await form.getByLabel("Erster Tag in Haben").fill("2026-01-01");
   // 5 von 72 Monaten abgeschrieben
-  await form.getByLabel("Restbuchwert zum Stichtag (€)").fill("37.222,22");
+  await form.getByLabel("Restbuchwert zum Vortag (€)").fill("37.222,22");
   // Entnahme ins Privatvermögen gibt es nur im Einzelunternehmen (verdeckte Gewinnausschüttung, #1970)
   await form.getByRole("textbox", { name: /^Abgang/ }).fill("2031-07-31");
   await expect(form.getByRole("radio", { name: "Entnahme ins Privatvermögen" })).toHaveCount(0);

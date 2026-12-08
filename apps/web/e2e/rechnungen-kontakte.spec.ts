@@ -1267,14 +1267,14 @@ test("CSV-Import: Kontakte, Artikel und Anlagen mit Vorschau, Zuordnung und Dubl
   await go("/anlagen");
   await page.getByRole("link", { name: "CSV importieren" }).click();
   await page.waitForURL(/art=anlagen$/);
-  await page.getByLabel("Übernahmestichtag").fill(`${YEAR}-01-01`);
+  await page.getByLabel("Erster Tag in Haben").fill(`${YEAR}-01-01`);
   await page.getByLabel("CSV-Datei").setInputFiles([{ name: "anlagen.csv", mimeType: "text/csv", buffer: Buffer.from(anlagen) }]);
   await page.getByRole("button", { name: "Vorschau" }).click();
   await expect(page.getByRole("region", { name: "Vorschau" })).toContainText("als Beleg mit der Kategorie Anlagegut buchen");
   // Ein anderer Stichtag nach der Vorschau gilt nicht ungesehen: Der Import übernähme sonst andere Werte als gezeigt
-  await page.getByLabel("Übernahmestichtag").fill(`${YEAR - 1}-01-01`);
+  await page.getByLabel("Erster Tag in Haben").fill(`${YEAR - 1}-01-01`);
   await expect(page.getByRole("button", { name: "2 Anlagen übernehmen" })).toHaveCount(0);
-  await page.getByLabel("Übernahmestichtag").fill(`${YEAR}-01-01`);
+  await page.getByLabel("Erster Tag in Haben").fill(`${YEAR}-01-01`);
   await page.getByRole("button", { name: "Vorschau" }).click();
   await page.getByRole("button", { name: "2 Anlagen übernehmen" }).click();
   await expect(page.getByRole("status").filter({ hasText: "übernommen" })).toHaveText("2 Anlagen übernommen, 1 Dublette und 1 fehlerhafte Zeile übersprungen.");
