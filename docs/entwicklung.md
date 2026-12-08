@@ -344,7 +344,9 @@ cd apps/web && bun --bun drizzle-kit generate --custom --name=mein_trigger
 
 Pull Requests mit Migration werden einzeln gemergt; deine Migration erzeugst du erst kurz vor dem Merge auf dem aktuellen `main` neu, wenn der Maintainer sagt, dass du dran bist.
 
-Bestehende Migrationen änderst du nicht; sie sind auf laufenden Installationen schon angewendet.
+Bestehende Migrationen änderst du nicht; sie sind auf laufenden Installationen schon angewendet. Drizzle wendet nur neuere Migrationen an und prüft die alten nicht nach, eine geänderte Datei ließe Datenbanken still auseinanderlaufen.
+
+Eine Spalte oder Tabelle, die noch in keinem Release war, auch keinem Release Candidate, darf eine neue Migration wieder entfernen oder umbenennen, auch in einer Tabelle, die in ein Siegel eingeht. Vorher läuft keine Installation produktiv damit; wer `:edge` oder einen Stand von `main` betreibt, trägt das Risiko selbst, auf solchen Instanzen passen die Siegel danach nicht mehr. Ob eine Migration schon veröffentlicht ist, zeigt `git tag --contains $(git log --diff-filter=A --format=%H -1 origin/main -- apps/web/drizzle/<datei>)`: keine Ausgabe heißt noch nicht.
 
 Rechnet eine Datenmigration mit Logik, die nur in TypeScript steht (etwa aus `@haben/core`), schreibst du sie nicht in SQL nach, sondern als Schritt in `apps/web/src/server/db/migrate.ts` (Beispiel: `dauerbelege-positionen.ts`):
 
@@ -399,7 +401,7 @@ Wie das Skript sucht, steht in `scripts/jahreswerte/`; lokal ohne Issues: `bun s
 
 - **Unveränderlichkeit (GoBD) in der Datenbank:** Festgeschriebene Rechnungen, Buchungen, gesendete Voranmeldungen, Bankumsätze und übernommene Lexoffice-Daten sperren Postgres-Trigger gegen `UPDATE` und `DELETE`, ebenso gegen `TRUNCATE`. Korrekturen sind neue Datensätze (Storno, Gegenbuchung, berichtigte Anmeldung). Beim Festschreiben einer Buchung prüft ein Trigger Soll = Haben. Eine Sperre oder ein Siegel wird nie gelockert, damit etwas funktioniert.
     - Eine neue Tabelle mit Trigger gegen `DELETE` oder mit Audit-Trigger braucht auch einen vor `TRUNCATE` (`haben_reject_truncate`, sonst schlägt `apps/web/src/server/db/truncate.test.ts` fehl).
-    - In versiegelten Tabellen (`invoices`, `journal_entries`, …) wird keine Spalte umbenannt, gelöscht oder neu berechnet. Neue Spalten gehen, solange ihr Standardwert eine Konstante ist und keine Migration ihn später ändert oder die Spalte für festgeschriebene Zeilen füllt: An älteren Siegeln erwartet die Prüfung dort `NULL` oder den Standardwert (`apps/web/src/server/db/siegel-altbestand.test.ts`).
+    - In versiegelten Tabellen (`invoices`, `journal_entries`, …) wird keine Spalte umbenannt, gelöscht oder neu berechnet, die schon in einem Release war ([Migrationen](#migrationen)). Neue Spalten gehen, solange ihr Standardwert eine Konstante ist und keine Migration ihn später ändert oder die Spalte für festgeschriebene Zeilen füllt: An älteren Siegeln erwartet die Prüfung dort `NULL` oder den Standardwert (`apps/web/src/server/db/siegel-altbestand.test.ts`).
     - Ausnahme `assets`: Dort nennt `haben_seal_columns` die Spalten fest, die `haben_reject_booked_asset` sperrt; eine neue Spalte, die ab der ersten Buchung fest sein soll, kommt in derselben Migration in beide. Eine Spalte der Anlage, die je gebuchtem Jahr fest wird (wie die Sonder-AfA), kommt in den Teil `assets` des AfA-Siegels (`haben_seal_columns` und `haben_seal_digest` für `asset_depreciations`).
     - Kommt eine Kindtabelle neu ins Siegel, trägt dieselbe Migration in `haben_integrity_problems` ein, über welche Spalte ihre Zeilen zum Datensatz gehören.
     - Eine neue nur anhängbare Tabelle ohne Siegel bekommt einen Audit-Trigger beim Einfügen, und dieselbe Migration trägt sie in `haben_audited_append_only_tables()` ein (sonst schlägt `apps/web/src/server/modules/auswertungen/integrity-anhaengbar.test.ts` fehl).

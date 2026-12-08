@@ -152,7 +152,7 @@ Das [Project „Roadmap Haben“](https://github.com/orgs/Speicherstadt/projects
 - **Ein Thema:** Ein Pull Request trägt nur seine eigenen Commits.
 - **Aufräumen (Pfadfinder-Regel):** Was beim Arbeiten in den berührten Dateien auffällt, etwa ein wackeliger Test, eine zu lange Funktion, toter Code oder ein unnötig verschachtelter Abschnitt, wird im selben Pull Request mit verbessert und in der Beschreibung unter „Aufgeräumt“ genannt.
     - Das Verhalten ändert sich dabei nicht, die Tests zeigen es; ein wackeliger Test wird an der Ursache behoben, nicht abgeschwächt.
-    - Nicht über die berührten Dateien hinaus. Bestehende Migrationen, versiegelte Spalten und GoBD-Sperren sind kein Aufräumen (nie ändern, `CLAUDE.md`, Never); in fachlich heiklen Dateien gilt auch das Aufräumen als heikel ([Wer mergt was](#wer-mergt-was)).
+    - Nicht über die berührten Dateien hinaus. Bestehende Migrationen, versiegelte Spalten und GoBD-Sperren sind kein Aufräumen (`CLAUDE.md`, Never; vor dem ersten Release: [Migrationen](entwicklung.md#migrationen)); in fachlich heiklen Dateien gilt auch das Aufräumen als heikel ([Wer mergt was](#wer-mergt-was)).
 - **Tests für das, was sich ändert:** Vitest für Logik, Postgres-Integrationstests neben dem Modul, Playwright in `apps/web/e2e/` für das, was ein Nutzer anklickt. Ein Bugfix beginnt mit einem Test, der fehlschlägt.
     - Änderungen an Buchungen oder Steuerberechnung mit Testfällen für SKR03 und SKR04 sowie Ist und Soll: Jede der vier Angaben kommt in einem Fall vor, das volle Kreuzprodukt mit weiteren Varianten nur, wo sich der Weg durch den Code dabei unterscheidet.
     - Ein Fall gegen Postgres kostet bei jedem Lauf der CI rund eine Sekunde; was ohne Datenbank geht (Konten, Beträge, Fristen), wird ohne Datenbank getestet.
@@ -273,7 +273,8 @@ Bevor ein Pull Request ins [Review](#review) geht, egal von wem, beantwortet ein
 1. **Wollen wir das?**
     - Es passt zu Haben (Buchhaltung für Freiberufler und kleine GmbHs, nichts aus [Bewusst nicht](roadmap.md#bewusst-nicht), nichts, was ohne Zertifizierung nicht geht) und hat ein Issue, am besten eine zugewiesene Karte ([Etwas übernehmen](#etwas-übernehmen)); ohne Issue entscheidet der Maintainer zuerst, ob er die Änderung will.
     - Es gibt sie noch nicht, und sie wurde nicht mit Grund abgelehnt.
-    - Der Nutzen ist größer als die dauerhafte Last: Jede Einstellung, Abhängigkeit, Tabelle, externe Verbindung und jeder Sonderfall muss gepflegt werden, eine Migration bleibt für immer; eine neue Abhängigkeit braucht eine zur AGPL-3.0 passende Lizenz und Pflege.
+    - Sie hält sich an die Beschlüsse im Issue, in verlinkten Issues und Pull Requests und in den ADRs; es gilt der jüngste Beschluss des Maintainers. Weicht der Pull Request davon ab, entscheidet der Maintainer neu, auch wenn die Abweichung begründet ist.
+    - Der Nutzen ist größer als die dauerhafte Last: Jede Einstellung, Abhängigkeit, Tabelle, externe Verbindung und jeder Sonderfall muss gepflegt werden, eine Migration bleibt für immer. Eine neue Spalte oder Tabelle, die in ein Siegel eingeht, lässt sich nach dem ersten Release nicht mehr entfernen; sie ist eine Grundsatzfrage für den Maintainer, mit den Wegen ohne sie daneben (vorhandene Spalte, ein geplanter Pull Request am selben Thema, die Ansicht rechnet). Eine neue Abhängigkeit braucht eine zur AGPL-3.0 passende Lizenz und Pflege.
     - Ein Thema je Pull Request; vorhandene Daten bleiben beim Update richtig, geänderte Schnittstellen nennt die Beschreibung; jedes Akzeptanzkriterium ist erfüllt, sonst `Refs #…`.
 2. **Nach den Quellen gebaut und fachlich richtig?**
     - Jedes fachliche Detail steht mit Primärquelle im Kommentar und in der Commit-Nachricht ([Konventionen](entwicklung.md#konventionen)).
@@ -289,7 +290,8 @@ Bevor ein Pull Request ins [Review](#review) geht, egal von wem, beantwortet ein
 **Selbstprüfung:**
 
 - Beitragende beantworten die vier Fragen vor „Ready for review“ selbst, in einem frischen Agenten oder durch jemand anderen, bessern nach und posten das Ergebnis mit Belegen und offenen Fragen als Kommentar.
-- Sie läuft einmal; was danach nachgebessert wird, kommt als Nachtrag mit den Commits in denselben Kommentar. Eine neue braucht erst ein geänderter Umfang oder Ansatz.
+- Sie läuft einmal; was danach nachgebessert wird, kommt als Nachtrag mit den Commits in denselben Kommentar. Eine neue braucht erst ein geänderter Umfang oder Ansatz, etwa eine neue Migration, Spalte oder Tabelle.
+- Ein Blocker der Selbstprüfung, der eine Entscheidung des Maintainers braucht, bleibt offen, bis der Maintainer entschieden hat; eine Begründung des Autors räumt ihn nicht aus.
 - Danach bringen Beitragende auch das unabhängige [Review](#review) mit, durch jemand anderen oder einen frischen Agenten (Punkt 1).
 - Dann prüft der Maintainer die Selbstprüfung nur nach und reviewt nicht noch einmal. Ob die Änderung gewollt ist und ob es einen besseren Weg gibt (Frage 3), entscheidet er weiter selbst; bei fachlich heiklen Änderungen liest er mindestens eine Quelle selbst und rechnet einen Fall gegen.
 - Bei Beitragenden ohne Schreibrecht prüfen wir erst, wenn beides vorliegt und bis zu ihrem letzten Commit reicht; sonst bitten wir einmal im Pull Request darum. Was sie auf unsere Befunde hin nachbessern, prüfen wir selbst.

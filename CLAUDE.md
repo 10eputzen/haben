@@ -46,8 +46,8 @@ Modules, the audit hash chain and seals: `docs/architektur.md`, tables: `docs/ar
 ## Never
 
 - Floats for money: amounts in whole cents, tax rates in basis points, quantities in thousandths.
-- Weaken a GoBD lock or seal, rename or recompute a sealed column, change an existing migration, write
-  `drizzle/meta/` by hand.
+- Weaken a GoBD lock or seal, rename, drop or recompute a sealed column that was in a release (before that:
+  `entwicklung.md`: Migrationen), change an existing migration, write `drizzle/meta/` by hand.
 - Store a secret outside a `ciphertext` column; run ERiC in the app process.
 - Point tests at a database with real data; skip, weaken or delete a test to get green; report a skipped
   test as passed.
