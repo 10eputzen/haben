@@ -525,6 +525,38 @@ export const zmSubmissions = pgTable(
   ],
 );
 
+/**
+ * Abgabevermerk einer Zusammenfassenden Meldung, die außerhalb von Haben abgegeben wurde (Mein ELSTER, BZStOnline-Portal,
+ * #2727): Tag der Abgabe, Transferticket oder Vorgangsnummer, die Meldezeilen, die Haben beim Vermerk zeigte, und das
+ * Übermittlungsprotokoll als PDF im Dokumentenspeicher (SHA-256). Der Vermerk zählt wie die erste Echtübermittlung;
+ * nur anhängen, je Quartal höchstens einer.
+ */
+export const zmFilings = pgTable(
+  "zm_filings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    year: smallint("year").notNull(),
+    /** Kalendervierteljahr 41–44; auch bei Monatsmeldungen ein Vermerk je Quartal */
+    month: smallint("month").notNull(),
+    /** Tag der Abgabe laut Protokoll; bei Monatsmeldungen der Tag der letzten */
+    filedOn: date("filed_on", { mode: "string" }).notNull(),
+    /** Transferticket (Mein ELSTER) oder Vorgangsnummer (BZStOnline-Portal), wie im Protokoll */
+    kennung: text("kennung").notNull(),
+    /** Gemeldeter Stand: die Meldezeilen aus den Rechnungen zum Zeitpunkt des Vermerks */
+    zeilen: jsonb("zeilen").$type<{ ustId: string; art: "L" | "S" | "D"; betrag: Cents }[]>().notNull(),
+    filename: text("filename").notNull(),
+    sha256: text("sha256").notNull(),
+    size: integer("size").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("zm_filings_period").on(t.year, t.month),
+    uniqueIndex("zm_filings_kennung").on(t.kennung),
+    index("zm_filings_sha256").on(t.sha256),
+    check("zm_filings_month", sql`${t.month} between 41 and 44`),
+  ],
+);
+
 /** Jede Prüfung oder Übermittlung an ELSTER, nur anhängen. */
 export const vatReturnSubmissions = pgTable("vat_return_submissions", {
   id: uuid("id").primaryKey().defaultRandom(),

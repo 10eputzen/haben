@@ -151,9 +151,21 @@ Haben fasst alles je USt-IdNr. des Kunden und Umsatzart zusammen und meldet voll
 
 Wie die Voranmeldung über ERiC ([Abgabe an ELSTER](elster-abgabe.md#direkt-aus-haben)), mit demselben Zertifikat und eigener Hersteller-ID. Ein Quartal nimmt ERiC erst ab dem ersten Tag seines zweiten Monats an. Die Frist ist erledigt, sobald die Meldung echt übermittelt ist; danach ändert sie niemand mehr.
 
+### Außerhalb von Haben abgegeben
+
+Hast du die Meldung in Mein ELSTER oder im BZStOnline-Portal abgegeben, etwa weil Haben das Senden sperrt, hältst du das unter **Schon anders abgegeben?** fest. Der Bereich steht offen, solange die Vorprüfung das Senden sperrt oder die eigene Hersteller-ID fehlt, und verschwindet, sobald eine Meldung übermittelt oder vermerkt ist.
+
+| Feld | Aus dem Übermittlungsprotokoll |
+| --- | --- |
+| Tag der Abgabe | Datum der Übermittlung, nicht in der Zukunft und nicht vor Beginn des Quartals; bei Monatsmeldungen der Tag der letzten |
+| Transferticket oder Vorgangsnummer | die Kennung aus dem Protokoll; jede nur einmal |
+| Übermittlungsprotokoll (PDF) | Pflicht; bei Monatsmeldungen die Protokolle der Monate in einer PDF |
+
+Die Meldezeilen tippst du nicht ab: Als gemeldet gelten die Zeilen, die Haben zeigt, und mit **Abgabe vermerken** bestätigst du, dass sie dem Protokoll entsprechen. Weichen sie ab, korrigiere erst Rechnungen oder Kontakte. Je Quartal gibt es einen Vermerk, auch bei drei Monatsmeldungen; er lässt sich nicht ändern oder zurücknehmen und steht mit dem Protokoll im **Verlauf**. Danach ist die Frist erledigt, und Haben vergleicht wie nach einer Übermittlung ([Berichtigung](#berichtigung)).
+
 ### Berichtigung
 
-Nach der Echtübermittlung vergleicht Haben die Zeilen aus den Rechnungen mit dem Stand beim BZSt. Ändert sich eine Zeile, etwa weil eine Rechnung mit Datum im Quartal erst später festgeschrieben wird, zeigt der Bereich **Übermittelt** die Zeilen, die eine Berichtigung senden würde: nur die geänderten, eine entfallene mit 0 €. Die Berichtigung geht innerhalb eines Monats, nachdem du den Fehler erkannt hast (§ 18a Abs. 10 UStG).
+Nach der Echtübermittlung oder dem Vermerk vergleicht Haben die Zeilen aus den Rechnungen mit dem Stand beim BZSt. Ändert sich eine Zeile, etwa weil eine Rechnung mit Datum im Quartal erst später festgeschrieben wird, zeigt der Bereich **Übermittelt** (nach einem Vermerk **Abgegeben**) die Zeilen, die eine Berichtigung senden würde: nur die geänderten, eine entfallene mit 0 €. Die Berichtigung geht innerhalb eines Monats, nachdem du den Fehler erkannt hast (§ 18a Abs. 10 UStG). Haben berichtigt nur das Quartal: Hast du monatlich gemeldet und vermerkt, berichtige die Monatsmeldung dort, wo du sie abgegeben hast.
 
 Ein Storno oder eine Gutschrift in einem späteren Quartal ist keine Berichtigung: Sie mindert das Quartal, in dem sie ausgestellt ist.
 
@@ -161,6 +173,7 @@ Ein Storno oder eine Gutschrift in einem späteren Quartal ist keine Berichtigun
 
 - Keine Dreiecksgeschäfte (Umsatzart D, § 25b UStG): Die Rechnungen von Haben kennen sie nicht.
 - Keine Monatsmeldung (§ 18a Abs. 1 Satz 2 und Abs. 3 UStG). Die vier vorangegangenen Quartale prüft Haben nicht.
+- Eine außerhalb von Haben abgegebene Berichtigung lässt sich nicht [vermerken](#außerhalb-von-haben-abgegeben).
 
 ## Wie die Kennzahlen entstehen
 

@@ -108,7 +108,7 @@ export function sondervorauszahlungFristen(c: Kontext, frequencies: Frequencies,
 export async function zmFristen(c: Kontext): Promise<Frist[]> {
   const fristen: Frist[] = [];
   // Zusammenfassende Meldung je Quartal mit sonstigen Leistungen ins EU-Ausland, bis zum 25. nach Quartalsende (§ 18a Abs. 2
-  // UStG); nur Quartale mit solchen Umsätzen, erledigt mit der ersten Echtübermittlung
+  // UStG); nur Quartale mit solchen Umsätzen, erledigt mit der ersten Echtübermittlung oder dem Vermerk der Abgabe außerhalb
   for (const quartal of await zmQuartale()) {
     const datum = zmFrist(quartal.year, quartal.month - 40);
     if (!c.relevant(datum, !quartal.sent)) continue;

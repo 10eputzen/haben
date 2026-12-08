@@ -3998,6 +3998,34 @@
       "function": "public.haben_reject_truncate()"
     },
     {
+      "table": "public.zm_filings",
+      "name": "zm_filings_append_only",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER zm_filings_append_only BEFORE DELETE OR UPDATE ON public.zm_filings FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+      "function": "public.haben_append_only()"
+    },
+    {
+      "table": "public.zm_filings",
+      "name": "zm_filings_audit",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER zm_filings_audit AFTER INSERT ON public.zm_filings FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+      "function": "public.haben_audit()"
+    },
+    {
+      "table": "public.zm_filings",
+      "name": "zm_filings_check",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER zm_filings_check BEFORE INSERT ON public.zm_filings FOR EACH ROW EXECUTE FUNCTION public.haben_check_new_zm_filing()",
+      "function": "public.haben_check_new_zm_filing()"
+    },
+    {
+      "table": "public.zm_filings",
+      "name": "zm_filings_no_truncate",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER zm_filings_no_truncate BEFORE TRUNCATE ON public.zm_filings FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+      "function": "public.haben_reject_truncate()"
+    },
+    {
       "table": "public.zm_submissions",
       "name": "zm_submissions_append_only",
       "enabled": "O",
@@ -4121,8 +4149,8 @@
       "config": [],
       "language": "sql",
       "securityDefiner": false,
-      "sourceHash": "bcea6740d41f47a30ea0d1ddac305bebf268be9c877ad18b9585e7d4a515eb90",
-      "definitionHash": "84918f655e3d9fc63a10291b61b929691eb33c43dc884e855f2c3b51ba9ec46a"
+      "sourceHash": "23df34fc99b2309d8df276836a0411ff9ef2e243fce8917228499beb21db9687",
+      "definitionHash": "062a26e47256e7c1653a7b01145227c1d5fef0d08d5567a34e4d082920cd2a17"
     },
     {
       "name": "public.haben_bank_duplicate(umsatz_id uuid)",
@@ -4355,6 +4383,14 @@
       "securityDefiner": false,
       "sourceHash": "0ab908262ab3135038aca9e4b23d7e6eb9d45ed373835771f9acf6c2f70f6d22",
       "definitionHash": "9769ff948a9587087d0487d8a27d89f37538f9560d47e12d2787ea8b48f30651"
+    },
+    {
+      "name": "public.haben_check_new_zm_filing()",
+      "config": [],
+      "language": "plpgsql",
+      "securityDefiner": false,
+      "sourceHash": "2e7f243f0d4a03e163fca467eb4343033ea0d7f04326e8f81b9c9b4ac1e46945",
+      "definitionHash": "5c7b6c168436f3060e58dac829224e378df2f45a983a1079c7355216507bef48"
     },
     {
       "name": "public.haben_check_password_reset_link()",

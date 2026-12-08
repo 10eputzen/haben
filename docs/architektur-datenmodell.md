@@ -127,6 +127,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `vat_extensions` | Dauerfristverlängerung je Jahr mit angemeldeter Sondervorauszahlung, aus der Echtübermittlung oder von Hand | Audit |
 | `vat_extension_submissions` | Prüfungen und Übermittlungen des Antrags auf Dauerfristverlängerung (USt 1 H) mit XML und Protokoll | nur anhängen, Audit mit SHA-256 statt PDF und XML |
 | `zm_submissions` | Prüfungen und Übermittlungen der Zusammenfassenden Meldung je Quartal mit den gemeldeten Zeilen, XML und Protokoll | nur anhängen, Audit mit SHA-256 statt PDF und XML |
+| `zm_filings` | Abgabevermerk einer außerhalb von Haben abgegebenen Zusammenfassenden Meldung je Quartal: Tag, Transferticket oder Vorgangsnummer, die Meldezeilen zum Zeitpunkt des Vermerks, Protokoll-PDF im Dokumentenspeicher (SHA-256) | nur anhängen, je Quartal und je Kennung einer, nicht nach einer Echtübermittlung (Trigger), Audit |
 | `vat_items_since` | Stichtag der offenen Posten aus Voranmeldungen; vorher gesendete sind nur mit einer Zahlung mit Bezug ein Posten | eine Zeile, nur anhängen, Audit |
 | `vat_return_submissions` | Jede Prüfung und Übermittlung mit XML und Protokoll-PDF | nur anhängen, Audit mit SHA-256 statt PDF und XML |
 | `elster_messages` | Nachrichten an das Finanzamt (Sonstige Nachricht, Antrag auf Anpassung der Vorauszahlungen, Änderung der Bankverbindung) mit Text, Werten und XML | nur anhängen, Audit mit SHA-256 statt XML |

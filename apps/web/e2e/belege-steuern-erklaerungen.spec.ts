@@ -615,6 +615,57 @@ test("Skonto: Vorgabe und Kunde, Rechnung mit Skonto, Zahlung mit Skonto abgleic
   await expect(firma.getByRole("status")).toContainText("Firmendaten gespeichert.");
 });
 
+test("Zusammenfassende Meldung außerhalb von Haben abgegeben: Abgabe vermerken, danach nur noch Berichtigung (#2727)", async () => {
+  // Ein Quartal vor dem Vorjahr: Der Tag der Abgabe liegt dann nicht in der Zukunft, und die übrigen Seiten bleiben unverändert
+  const year = YEAR - 2;
+  await go("/rechnungen/neu");
+  await kundeWaehlen(page, "Donaublick GmbH · Wien");
+  await page.getByLabel("Rechnungsdatum").fill(`${year}-08-10`);
+  await pickOption(page.getByRole("combobox", { name: "Umsatzsteuer", exact: true }), TAX_TREATMENTS.reverse_charge.label);
+  await bezeichnungFeld(page, 1).fill("Beratung Datenmigration");
+  await page.getByLabel("Menge Position 1").fill("1");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("800,00");
+  await page.getByRole("button", { name: "Entwurf speichern" }).click();
+  await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Festschreiben" }).click();
+  await bestaetigen(page, "Festschreiben");
+  await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
+
+  await go(`/umsatzsteuer/zm/${year}-Q3`);
+  await expect(page.getByRole("table", { name: `Meldezeilen 3. Quartal ${year}` })).toContainText("800 €");
+  // Ohne Hersteller-ID kann Haben nicht echt senden: „Schon anders abgegeben?“ steht offen
+  await expect(page.locator('section[aria-labelledby="zm-vermerk"] > details')).toHaveJSProperty("open", true);
+  const vermerk = page.getByRole("form", { name: "Außerhalb von Haben abgegeben" });
+  // Der Knopf sagt am Feld, was fehlt, statt gesperrt zu sein
+  await vermerk.getByRole("button", { name: "Abgabe vermerken" }).click();
+  await expect(vermerk.getByLabel("Transferticket oder Vorgangsnummer")).toBeFocused();
+  await expect(vermerk.getByLabel("Transferticket oder Vorgangsnummer")).toHaveAccessibleDescription(
+    "Trag das Transferticket oder die Vorgangsnummer aus dem Protokoll ein.",
+  );
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await vermerk.getByLabel("Tag der Abgabe").fill(`${year}-10-20`);
+  await vermerk.getByLabel("Transferticket oder Vorgangsnummer").fill("BZSt-0815-4711");
+  await vermerk
+    .locator('input[type="file"]')
+    .setInputFiles([{ name: "ZM-Protokoll.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% Protokoll ZM\n%%EOF\n") }]);
+  await vermerk.getByRole("button", { name: "Abgabe vermerken" }).click();
+  const rueckfrage = page.getByRole("dialog", { name: "Meldung als abgegeben vermerken?" });
+  await faktenZeigen(page, "Zeitraum", "Tag der Abgabe", "Kennung", "Meldezeilen");
+  await expect(rueckfrage).toContainText(`20.10.${year}`);
+  await expect(rueckfrage).toContainText("BZSt-0815-4711");
+  await expect(rueckfrage).toContainText("1 Zeile, zusammen 800 €");
+  await bestaetigen(page, "Abgabe vermerken");
+
+  // Wie nach einer Übermittlung: nichts mehr zu senden, kein zweiter Vermerk, der Vermerk steht mit Protokoll im Verlauf
+  await expect(page.getByRole("region", { name: "Abgegeben" })).toContainText("stimmt mit den Rechnungen überein");
+  await expect(vermerk).toHaveCount(0);
+  const verlauf = page.getByRole("region", { name: "Verlauf" });
+  await expect(verlauf).toContainText(`Abgabe vermerkt (außerhalb von Haben) OK · abgegeben am 20.10.${year} · 1 Zeile · Kennung BZSt-0815-4711`);
+  const protokoll = await page.request.get((await verlauf.getByRole("link", { name: "Protokoll" }).getAttribute("href"))!);
+  expect(protokoll.headers()["content-type"]).toContain("application/pdf");
+});
+
 test("Voranmeldung außerhalb von Haben abgegeben: Abgabe vermerken, Zahllast im Bankabgleich zuordnen", async () => {
   // Ein Monat vor dem Vorjahr ohne Buchungen, damit die übrigen Seiten, Bilder und die Sondervorauszahlung unverändert bleiben
   const year = YEAR - 2;
@@ -848,7 +899,7 @@ test("Voranmeldung von Hand: Nach „Nur prüfen“ werden die Felder bis zum Ne
 });
 
 test("Seiten mit den Daten dieses Abschnitts ohne axe-Verstöße", async () => {
-  await ohneAxeVerstoesse(page, ["/auswertungen", "/umsatzsteuer", `/umsatzsteuer/zm/${YEAR + 1}-Q1`]);
+  await ohneAxeVerstoesse(page, ["/auswertungen", "/umsatzsteuer", `/umsatzsteuer/zm/${YEAR + 1}-Q1`, `/umsatzsteuer/zm/${YEAR - 2}-Q3`]);
 });
 
 test("Keine Fehler im Browser", async () => {

@@ -3137,6 +3137,20 @@
       "when": 1796738985454,
       "tag": "0447_volksbank_dubletten",
       "breakpoints": true
+    },
+    {
+      "idx": 448,
+      "version": "7",
+      "when": 1796743991451,
+      "tag": "0448_zm_vermerk",
+      "breakpoints": true
+    },
+    {
+      "idx": 449,
+      "version": "7",
+      "when": 1796744005314,
+      "tag": "0449_zm_vermerk_trigger",
+      "breakpoints": true
     }
   ]
 }

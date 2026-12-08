@@ -134,6 +134,8 @@ Weicht der Betrag von Haben ab, ist beim Finanzamt etwas anderes angekommen, als
 - **Voranmeldung:** Haben lehnt den Vermerk ab. Stimmen die Werte des Finanzamts, überschreibst du die Kennzahlen [von Hand](umsatzsteuer.md#werte-von-hand-ändern) mit Begründung und vermerkst dann.
 - **Jahreserklärung:** Haben nennt die Differenz; der Vermerk geht erst durch, wenn du die Abweichung bestätigst. Gespeichert wird der Betrag laut Protokoll; die einzelnen Zeilen trägst du unter [Zeilenwerte aus dem Übermittlungsprotokoll](jahreserklaerung.md#zeilenwerte-aus-dem-übermittlungsprotokoll) nach.
 
+Die Zusammenfassende Meldung hat ihren eigenen Vermerk mit Transferticket oder Vorgangsnummer und ohne Betrag: [Außerhalb von Haben abgegeben](umsatzsteuer.md#außerhalb-von-haben-abgegeben).
+
 Mit dem Vermerk gilt die Abgabe wie nach einem Senden aus Haben:
 
 - Die Voranmeldung bzw. Erklärung ist festgeschrieben, Status „Abgegeben … (vermerkt)“ bzw. „Außerhalb abgegeben“, und die [Frist](fristen.md) ist erledigt.
