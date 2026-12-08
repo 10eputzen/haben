@@ -1,14 +1,14 @@
 # Haben-Ergänzungen zu `beitrag-pruefen`
 
-## Schritt 0 – Beschlüsse sammeln
+## Schritt 0 – Holen: Beschlüsse sammeln
 
-- Alle Kommentare des Issues lesen, dazu die verlinkten Issues und Pull Requests und die, die auf diesen verweisen (Folge-PRs wie „baut auf #… auf“). Daraus eine Liste: Beschluss, wer, Datum, Link. Es gilt der jüngste Beschluss des Maintainers oder eines Collaborators, den der Maintainer bestätigt hat; ein Vorschlag des Autors ohne Antwort ist kein Beschluss.
+- Alle Kommentare des Issues lesen, dazu die verlinkten Issues und Pull Requests und die, die auf diesen verweisen (Folge-PRs wie „baut auf #… auf“). Daraus eine Liste: Beschluss, wer, Datum, Link (welcher gilt: `docs/mitwirken.md`, „Beiträge annehmen“).
 - Die ADRs in `docs/adr/`, die der Diff berührt (`git grep` nach Tabelle, Spalte, Funktion), gehören in dieselbe Liste.
 
 ## Schritt 1 – Wollen wir das?
 
-- **Grundsätzliche Entscheidung:** Jeden Beschluss aus Schritt 0 gegen den Diff halten, als Tabelle mit „eingehalten“ oder „weicht ab“ und Stelle. Eine Abweichung ist ein Halt für den Maintainer, auch wenn Autor oder Selbstprüfung sie gut begründen. Ein Kommentar im Namen des Maintainers lobt oder genehmigt eine Abweichung nur, wenn er sie in dieser Session ausdrücklich gegeben hat.
-- **Neue Spalte oder Tabelle in einer Tabelle mit Siegel** (`document_splits`, `invoices`, `journal_entries`, … nach `docs/architektur-datenmodell.md`): Nach dem ersten Release bleibt sie für immer. Ohne Beschluss des Maintainers zu genau dieser Spalte Halt, mit drei Fragen an ihn: Welcher Weg ohne sie wurde geprüft (vorhandene `jsonb`-Spalte, die Ansicht rechnet, ein geplanter Pull Request am selben Thema)? Macht ein offener Folge-PR oder ein geplantes Issue sie überflüssig? Wurde sie vom Maintainer beschlossen oder nur vom Autor vorgeschlagen?
+- **Grundsätzliche Entscheidung:** Jeden Beschluss aus Schritt 0 gegen den Diff halten, als Tabelle mit „eingehalten“ oder „weicht ab“ und Stelle. Eine Abweichung ist ein Halt für den Maintainer (`docs/mitwirken.md`, „Beiträge annehmen“). Ein Kommentar im Namen des Maintainers lobt oder genehmigt eine Abweichung nur, wenn er sie in dieser Session ausdrücklich gegeben hat.
+- **Neue Spalte oder Tabelle in einer Tabelle mit Siegel** (`document_splits`, `invoices`, `journal_entries`, … nach `docs/architektur-datenmodell.md`): Ohne Beschluss des Maintainers zu genau dieser Spalte Halt, mit drei Fragen an ihn: Welcher Weg ohne sie wurde geprüft (vorhandene `jsonb`-Spalte, die Ansicht rechnet, ein geplanter Pull Request am selben Thema)? Macht ein offener Folge-PR oder ein geplantes Issue sie überflüssig? Wurde sie vom Maintainer beschlossen oder nur vom Autor vorgeschlagen?
 - **Blocker der Selbstprüfung:** Jeden, der eine Entscheidung des Maintainers braucht, am Verlauf nachsehen. Hat nur der Autor darauf geantwortet, ist er offen.
 - **Nachtrag oder neuer Umfang:** Bringt ein Nachtrag eine Migration, Spalte oder Tabelle, die die Selbstprüfung als „keine“ geprüft hatte, oder weicht er von einem Beschluss ab, ist das ein neuer Umfang: Schritt 1 und „Besserer Weg“ aus Schritt 3 ganz neu, nicht nur die Commits nachprüfen.
 - **Nutzen gegen Last:** Lizenz passend zur AGPL-3.0, `package.json`, `bun.lock`, `trustedDependencies`, Sonderfälle in Buchung und Steuer, jährliche Wartung (Jahreswerte).

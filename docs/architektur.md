@@ -299,7 +299,7 @@ Was gesperrt ist und was die Prüfung meldet, steht für Nutzer und Prüfer unte
 Für Änderungen gilt:
 
 - Wer in einer Transaktion weitere Sperren nimmt (etwa die der Kasse), nimmt sie vor der ersten Änderung mit Audit-Eintrag; teure Arbeit (PDF, XML) gehört davor, sonst hält sie alle anderen Schreibvorgänge auf (siehe [Rechnung festschreiben](#rechnung-festschreiben)).
-- Eine Migration, die eine Spalte einer versiegelten Tabelle umbenennt, löscht oder umrechnet, lässt die Siegel nicht mehr passen; die Prüfung meldet das zu Recht als Änderung festgeschriebener Daten ([Konventionen](entwicklung.md#konventionen)).
+- Eine Migration, die eine Spalte einer versiegelten Tabelle umbenennt, löscht oder umrechnet, lässt die Siegel nicht mehr passen; die Prüfung meldet das als Änderung festgeschriebener Daten ([Konventionen](entwicklung.md#konventionen)). Erlaubt ist das nur für Spalten, die noch in keinem Release waren ([Migrationen](entwicklung.md#migrationen)).
 - Eine neue Tabelle bekommt einen Audit-Trigger; eine geschützte zusätzlich ihren Trigger vor `TRUNCATE`.
 
 ## Sicherheit

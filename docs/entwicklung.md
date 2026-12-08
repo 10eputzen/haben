@@ -346,7 +346,7 @@ Pull Requests mit Migration werden einzeln gemergt; deine Migration erzeugst du 
 
 Bestehende Migrationen änderst du nicht; sie sind auf laufenden Installationen schon angewendet. Drizzle wendet nur neuere Migrationen an und prüft die alten nicht nach, eine geänderte Datei ließe Datenbanken still auseinanderlaufen.
 
-Eine Spalte oder Tabelle, die noch in keinem Release war, auch keinem Release Candidate, darf eine neue Migration wieder entfernen oder umbenennen, auch in einer Tabelle, die in ein Siegel eingeht. Vorher läuft keine Installation produktiv damit; wer `:edge` oder einen Stand von `main` betreibt, trägt das Risiko selbst, auf solchen Instanzen passen die Siegel danach nicht mehr. Ob eine Migration schon veröffentlicht ist, zeigt `git tag --contains $(git log --diff-filter=A --format=%H -1 origin/main -- apps/web/drizzle/<datei>)`: keine Ausgabe heißt noch nicht.
+Eine Spalte oder Tabelle, die noch in keinem Release war, auch keinem Release Candidate, darf eine neue Migration wieder entfernen oder umbenennen, auch in einer Tabelle, die in ein Siegel eingeht. Vorher läuft keine Installation produktiv damit; wer `:edge` oder einen Stand von `main` betreibt, trägt das Risiko selbst, auf solchen Instanzen passen die Siegel danach nicht mehr. Ob eine Migration schon veröffentlicht ist, zeigt `git fetch --tags origin && git tag -l 'v*' | xargs -I{} git ls-tree --name-only {} -- apps/web/drizzle/<datei>`: keine Ausgabe heißt noch nicht. Der Befehl braucht keine volle Historie, er stimmt auch in einem flachen Klon.
 
 Rechnet eine Datenmigration mit Logik, die nur in TypeScript steht (etwa aus `@haben/core`), schreibst du sie nicht in SQL nach, sondern als Schritt in `apps/web/src/server/db/migrate.ts` (Beispiel: `dauerbelege-positionen.ts`):
 
