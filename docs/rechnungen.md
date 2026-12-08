@@ -40,6 +40,10 @@ Um eine Rechnung anzulegen, schalte **Rechnungen schreiben** unter [Einstellunge
 
 Die Überschrift im Editor nennt die voraussichtliche Nummer; vergeben wird sie erst beim Festschreiben. Einen Entwurf, den du nicht mehr brauchst, entfernst du im Menü **⋯** mit **Entwurf löschen**, am Laptop rechts neben **Festschreiben**, am Handy in der Leiste unten.
 
+### Ungespeicherte Änderungen
+
+Verlässt du den Editor oder ein Formular wie den [Kontakt](kontakte.md) mit Änderungen, die noch nicht gespeichert sind, fragt Haben in einem Dialog nach, ob sie wegsollen: über die Navigation, mit „Zurück“ im Browser und über die Schnellsuche. **Ohne Speichern verlassen** verwirft sie, **Abbrechen** lässt dich mit allen Eingaben auf der Seite. Beim Schließen oder Neuladen des Tabs fragt der Browser. Ein neuer Entwurf, in den du noch nichts eingetragen hast, fragt nicht; nach dem Speichern auch nicht.
+
 ### Vorschau
 
 **Vorschau** im Kopf des Editors zeigt die Rechnung so, wie sie gerade im Formular steht, aus derselben Vorlage wie das PDF, mit dem Layout der Belegart ([eigene Layouts](belegvorlagen.md#hochladen-und-zuordnen)). Statt des GiroCodes steht ein Platzhalter, damit niemand eine Vorschau bezahlt. **Schließen** oder Esc bringt dich an dieselbe Stelle im Formular zurück.

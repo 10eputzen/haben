@@ -29,6 +29,7 @@ import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { ContactAddressFields } from "./ContactAddressFields.tsx";
 import type { BankverbindungOption } from "./BankverbindungField.tsx";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
+import { VerlassenNachfragen } from "./VerlassenNachfragen.tsx";
 
 const EMPTY: ContactInput = {
   kundennummer: "",
@@ -97,15 +98,40 @@ export function ContactForm({
   const [ustId, setUstId] = useState(contact?.ustId ?? prefill?.ustId ?? "");
   // Skonto: null = Vorgabe aus den Einstellungen; eigene Stufen, leer = ohne Skonto
   const [ownSkonto, setOwnSkonto] = useState(contact?.skonto != null);
-  const [skontoRows, setSkontoRows] = useState(() => toSkontoRows(contact?.skonto ?? []));
+  const [skontoRows, setSkontoRowsState] = useState(() => toSkontoRows(contact?.skonto ?? []));
+  // Seit dem Öffnen geändert (#2550): die Felder ohne React-State über onInput am Formular (anders als onChange sieht es jede Eingabe, auch Auswahl und Häkchen),
+  // verglichen mit dem Stand beim Öffnen, damit eine Eingabe, die man wieder auf den Ausgangswert zurücksetzt, nichts ändert; Kontaktwege, Land und Skonto-Zeilen über ihre Setter
+  const [felderGeaendert, setFelderGeaendert] = useState(false);
+  const [kommunikationGeaendert, setKommunikationGeaendert] = useState(false);
+  const [andereGeaendert, setAndereGeaendert] = useState(false);
+  const geaendert = felderGeaendert || kommunikationGeaendert || andereGeaendert;
+  const setGeaendert = (wert: boolean) => {
+    setFelderGeaendert(wert);
+    setKommunikationGeaendert(wert);
+    setAndereGeaendert(wert);
+  };
+  const ausgangsstand = useRef<string | null>(null);
+  const setSkontoRows = (rows: SkontoRow[]) => {
+    setSkontoRowsState(rows);
+    setAndereGeaendert(true);
+  };
   const [weitereOffen, setWeitereOffen] = useState(false);
   const initial = initialValues(contact, prefill);
-  // Kontaktwege (#912): beim Bearbeiten die gespeicherte Liste, beim Anlegen aus den Vorgaben
-  const [kommunikation, setKommunikation] = useState<KommunikationEintrag[]>(() => kontaktwege(initial));
+  // Kontaktwege (#912): beim Bearbeiten die gespeicherte Liste, beim Anlegen aus den Vorgaben; Vergleich ohne leere Zeilen, damit Zurückleeren nicht als Änderung zählt
+  const [kommunikation, setKommunikationState] = useState<KommunikationEintrag[]>(() => kontaktwege(initial));
+  const [ausgangsKommunikation] = useState(() => kommunikationStand(kommunikation));
+  const setKommunikation = (liste: KommunikationEintrag[]) => {
+    setKommunikationState(liste);
+    setKommunikationGeaendert(kommunikationStand(liste) !== ausgangsKommunikation);
+  };
   // PLZ und Land hier, weil die Prüfung beim Speichern beide braucht (#914); IBAN und USt-IdNr., weil beide Felder sie
   // formatiert bzw. beim Speichern geprüft zeigen
   const [plz, setPlz] = useState(initial.plz);
-  const [land, setLand] = useState(initial.land);
+  const [land, setLandState] = useState(initial.land);
+  const setLand = (code: string) => {
+    setLandState(code);
+    setAndereGeaendert(true);
+  };
   const [iban, setIban] = useState(ibanAnzeige(initial.iban));
   const pruefung = useSubmitCheck({
     plz: plzFehler(contact, land, plz),
@@ -120,19 +146,26 @@ export function ContactForm({
     skontoRows,
     kommunikation,
     setWeitereOffen,
+    setGeaendert,
     check: pruefung.check,
   });
 
   return (
     <form
+      onInput={(event) => {
+        setFelderGeaendert(formularStand(event.currentTarget) !== ausgangsstand.current);
+      }}
       ref={(element) => {
         form.current = element;
+        if (element) ausgangsstand.current ??= formularStand(element);
         pruefung.form(element);
       }}
       className="card form-card contact-form"
       onSubmit={onSubmit}
       aria-label="Kontakt"
     >
+      {/* Im Dialog eines anderen Formulars bleibt die Seite stehen, dort gibt es nichts zu verlassen */}
+      <VerlassenNachfragen geaendert={geaendert} aus={Boolean(onSaved)} />
       {/* Gesperrt, solange gespeichert wird: Danach baut die Seite das Formular mit der neuen Version im `key` neu auf, und
           was man bis dahin tippt, ginge verloren (#1824) */}
       <fieldset className="fieldset-plain" disabled={busy}>
@@ -177,6 +210,16 @@ export function ContactForm({
   );
 }
 
+/** Alle Feldwerte des Formulars als ein Text, zum Vergleichen mit dem Stand beim Öffnen */
+function formularStand(form: HTMLFormElement): string {
+  return JSON.stringify(Array.from(new FormData(form), ([name, wert]) => [name, typeof wert === "string" ? wert : wert.name]));
+}
+
+/** Kontaktwege mit Inhalt als Text, zum Vergleichen mit dem Stand beim Öffnen; leere Zeilen zählen noch nicht als Änderung */
+export function kommunikationStand(liste: readonly KommunikationEintrag[]): string {
+  return JSON.stringify(liste.filter((e) => e.wert.trim() !== "").map(({ art, zweck, wert }) => [art, zweck, wert.trim()]));
+}
+
 /** Die Felder zu Beginn: der gespeicherte Kontakt oder, beim Anlegen, die Vorgaben aus prefill */
 function initialValues(contact: Contact | null, prefill: Partial<ContactInput> | undefined): ContactInput {
   if (!contact) return { ...EMPTY, ...prefill };
@@ -203,6 +246,7 @@ function useKontaktSpeichern({
   skontoRows,
   kommunikation,
   setWeitereOffen,
+  setGeaendert,
   check,
 }: {
   contact: Contact | null;
@@ -212,6 +256,7 @@ function useKontaktSpeichern({
   skontoRows: SkontoRow[];
   kommunikation: KommunikationEintrag[];
   setWeitereOffen: (offen: boolean) => void;
+  setGeaendert: (geaendert: boolean) => void;
   /** Prüfung am Feld (useSubmitCheck); false heißt: nicht speichern, der Fokus steht im ersten Feld mit Fehler */
   check: () => boolean;
 }) {
@@ -249,13 +294,20 @@ function useKontaktSpeichern({
     void run(async () => {
       try {
         const result = await save({ data: { id: contact?.id ?? null, contact: eingaben } });
+        setGeaendert(false);
         if (onSaved) {
           onSaved({ ...eingaben, id: result.id });
         } else if (contact) {
           await router.invalidate({ sync: true });
           onUpdated?.();
         } else {
-          await navigate({ to: "/kontakte/$id", params: { id: result.id }, search: evatrPruefbar(eingaben.ustId) ? { bestaetigen: true } : {} });
+          await navigate({
+            to: "/kontakte/$id",
+            params: { id: result.id },
+            search: evatrPruefbar(eingaben.ustId) ? { bestaetigen: true } : {},
+            // Gespeichert, `geaendert` kann hier noch der alte Stand sein (VerlassenNachfragen)
+            ignoreBlocker: true,
+          });
         }
       } catch (error) {
         feldZeigen(error);
