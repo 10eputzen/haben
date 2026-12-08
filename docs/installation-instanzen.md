@@ -46,6 +46,7 @@ Danach liegt unter `~/haben` (anders mit `--basis` oder `HABEN_INSTANZEN`):
 | `liste` | Name, Domain und Verzeichnis |
 | `entfernen <name>` | Räumt nach dem Löschen einer Instanz den gemeinsamen Caddy auf, siehe [Instanz löschen](#instanz-löschen) |
 | `firmen [<name> …]` | Schreibt die Liste für [Firma wechseln](#firma-wechseln) in die `.env` der Instanzen und startet laufende Apps neu |
+| `backup-zeit <name> HH:MM` | Ändert die Uhrzeit des täglichen Backups einer Instanz (`BACKUP_TIME` in der `.env`) und startet nur den Dienst `backup` neu; App und Datenbank laufen weiter. Läuft die Instanz nicht, ändert er nur die `.env`. Warum man die Zeiten verteilt, steht unter [Uhrzeit des Backups ändern](installation-backup.md#uhrzeit-des-backups-ändern) |
 | `portal [<domain> --oidc-…]` | Richtet beim ersten Aufruf das [Firmenportal](#firmenportal) ein und gleicht es danach mit den Instanzen mit SSO ab |
 
 Alle Optionen nennt `bun deploy/instanzen/haben-instanzen.ts --help`. Die wichtigsten für `neu`:
@@ -56,6 +57,7 @@ Alle Optionen nennt `bun deploy/instanzen/haben-instanzen.ts --help`. Die wichti
 | `--fints-produkt-id NR` | setzt eine [eigene Registrierungsnummer für FinTS](installation-anbindungen.md#eigene-nummer). Ohne die Option bleibt FinTS aus, weil der Abruf für andere eine [Registrierung bei der BaFin](installation-anbindungen.md#kontoabruf-über-fints) braucht |
 | `--firmenname NAME` | Name dieser Instanz in der Liste von `firmen` (Vorgabe: der Name der Instanz) |
 | `--betreiber-name NAME`, `--betreiber-support-url URL`, `--betreiber-impressum-url URL`, `--betreiber-datenschutz-url URL` | „Betrieben von NAME“ mit Links in Navigation und Anmeldeseite, siehe [Für andere betreiben](#für-andere-betreiben) |
+| `--backup-zeit HH:MM` | setzt `BACKUP_TIME`, die Uhrzeit des täglichen Backups (Vorgabe 03:15), siehe [Uhrzeit des Backups ändern](installation-backup.md#uhrzeit-des-backups-ändern) |
 | `--eric-home PFAD` | bindet ein von Hand entpacktes ERiC ein, siehe [Weitere Punkte](#weitere-punkte) |
 | `--eigener-proxy` | kein gemeinsamer Caddy: legt nur das Netz `haben-proxy-<name>` an und gibt den Block für deinen Proxy aus. Trag das Netz in die Compose-Datei deines Proxys ein wie unter [Von Hand](#von-hand) und leite an `haben-<name>:3000` weiter |
 | `--sso --oidc-issuer URL --oidc-client-id ID` | nur [Single Sign-on](installation-sso.md), siehe [Mit SSO](#mit-sso). Das Clientsecret kommt mit `--oidc-client-secret-file PFAD` oder `--oidc-client-secret-stdin`, nie als Argument |

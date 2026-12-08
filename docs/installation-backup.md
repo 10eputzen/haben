@@ -12,7 +12,7 @@ Ein Update lässt sich nicht einfach zurücknehmen: Migrationen ändern die Date
 
 | | Compose | Quadlets |
 | --- | --- | --- |
-| Zeitplan | Dienst `backup`, täglich um `BACKUP_TIME` (Standard 03:15, Zeitzone Europe/Berlin) | `haben-backup.timer` startet `haben-backup.container` täglich um 03:15 Uhr, ein verpasster Lauf wird nachgeholt (`Persistent=true`) |
+| Zeitplan | Dienst `backup`, täglich um `BACKUP_TIME` (Standard 03:15, Zeitzone Europe/Berlin), [Uhrzeit ändern](#uhrzeit-des-backups-ändern) | `haben-backup.timer` startet `haben-backup.container` täglich um 03:15 Uhr, ein verpasster Lauf wird nachgeholt (`Persistent=true`), [Uhrzeit ändern](#uhrzeit-des-backups-ändern) |
 | Backup jetzt | `docker compose exec backup backup.sh` | `systemctl --user start haben-backup` |
 | Protokoll | `docker compose logs backup` | `journalctl --user -u haben-backup` |
 | Stand | `docker compose exec app haben status`: Version, ERiC, letzte erfolgreiche Sicherung und Speicher (`--json` für Skripte; das Feld `schema` steigt, wenn ein Feld entfällt oder seine Bedeutung ändert) | `podman exec haben-app haben status` |
@@ -33,6 +33,42 @@ Ergebnis und Ziel stehen unter **Einstellungen › Prüfung und Betrieb** und in
 > - `HABEN_ENCRYPTION_KEY` (Compose: `ENCRYPTION_KEY`, Quadlet-Secret: `haben-encryption-key`): Ohne ihn sind ELSTER-Zertifikat, PIN, Mail-Zugänge, Bankabruf, die Schlüssel für Lexoffice und sevDesk und der in den Einstellungen eingetragene Anthropic-Schlüssel im Backup nicht lesbar; den Anthropic-Schlüssel trägst du dann neu ein.
 > - `BETTER_AUTH_SECRET` (Compose: `AUTH_SECRET`, Quadlet-Secret: `haben-auth-secret`): Ohne ihn sind Authenticator-Schlüssel und Wiederherstellungscodes nicht lesbar; die Passwort-Anmeldung mit aktiviertem Authenticator scheitert. Ein vorhandener Passkey bleibt nutzbar.
 > - `RESTIC_PASSWORD` (Quadlet-Secret: `haben-restic-password`): Ohne dieses Passwort lässt sich das Backup nicht öffnen.
+
+### Uhrzeit des Backups ändern
+
+Laufen viele Instanzen auf einem Server, verteilst du die Zeiten, damit nicht alle Backups gleichzeitig Platte, Prozessor und Backup-Ziel belasten.
+
+**Compose:** Trag `BACKUP_TIME=02:40` (Form `HH:MM`, 00:00 bis 23:59) in die `.env` ein und erstelle den Dienst neu. `--no-deps` lässt App und Datenbank unberührt:
+
+```bash
+docker compose up -d --no-deps backup
+```
+
+Mit dem [Werkzeug für mehrere Instanzen](installation-instanzen.md#mit-dem-werkzeug) erledigt `backup-zeit` beides und prüft die Form vorher:
+
+```bash
+bun deploy/instanzen/haben-instanzen.ts backup-zeit firma1 02:40
+```
+
+Bei neuen Instanzen setzt `neu <name> <domain> --backup-zeit 02:40` die Zeit gleich beim Anlegen. Läuft gerade ein Backup, bricht das Neuerstellen des Dienstes es ab: Ändere die Zeit also nicht mitten im Lauf (`docker compose logs backup`).
+
+**Quadlets:** Ändere `haben-backup.timer` nicht selbst, sonst lässt sie sich nicht mehr unverändert neu herunterladen. Lege die Zeit in einem Drop-in ab, `~/.config/systemd/user/haben-backup.timer.d/zeit.conf`:
+
+```ini
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 02:40:00
+```
+
+Die leere Zeile `OnCalendar=` setzt die Liste der Vorlage zurück; ohne sie liefe das Backup um 03:15 und um 02:40. Die Uhrzeit gilt in der Zeitzone des Servers. Danach:
+
+```bash
+systemctl --user daemon-reload
+systemctl --user restart haben-backup.timer
+systemctl --user list-timers haben-backup.timer
+```
+
+`list-timers` zeigt in der Spalte `NEXT`, wann der nächste Lauf ansteht.
 
 ### Repository auf einem zweiten System
 

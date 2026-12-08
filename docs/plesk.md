@@ -117,7 +117,7 @@ Der Dienst `backup` sichert Datenbank und Belege jeden Tag um 03:15 Uhr mit rest
 Backup von Plesk erfasst sie nicht. Trag deshalb in `.env` bei `RESTIC_REPOSITORY` ein zweites System ein, etwa einen
 S3-Speicher oder einen restic REST-Server, siehe
 [Repository auf einem zweiten System](installation-backup.md#repository-auf-einem-zweiten-system). Die Uhrzeit änderst
-du mit `BACKUP_TIME` in `.env` und `docker compose up -d backup`.
+du wie unter [Uhrzeit des Backups ändern](installation-backup.md#uhrzeit-des-backups-ändern).
 
 Ein Backup von Hand, Test-Restore und Wiederherstellen gehen in `/opt/haben` wie unter
 [Backup und Wiederherstellen](installation-backup.md#backup-und-wiederherstellen).
