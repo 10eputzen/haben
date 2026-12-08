@@ -1,5 +1,5 @@
 import { type BankAccount, type BankAnswer, type BankingInformation, type ClientResponse, FinTSClient, FinTSConfig, type Statement } from "lib-fints";
-import { lesefehler, lesefehlerMerken, type UmsatzFormat, umsatzFormat } from "./lesefehler.ts";
+import { formatMerken, lesefehlerFormat, type UmsatzFormat, umsatzFormat } from "./lesefehler.ts";
 import { gespeichertesSparkassenMediumErgaenzen, synchronisierenMitSparkassenMedium } from "./sparkasse-medium.ts";
 import { mitEingetippterTan } from "./tan-eintippen.ts";
 import { umsatzabrufMitTanSchritt } from "./tan-schritt.ts";
@@ -7,8 +7,8 @@ import { umsatzabrufMitTanSchritt } from "./tan-schritt.ts";
 /**
  * Dünne Schicht über lib-fints (FinTS 3.0 mit PIN/TAN): baut den Client, übersetzt Antworten der Bank in
  * „fertig / TAN nötig / abgelehnt“ und hält die Texte der Bank fest. Was gespeichert wird und wann wer gefragt wird,
- * entscheidet die App. Das Debug-Log von lib-fints bleibt aus: Es schriebe jede Nachricht samt PIN auf die Konsole.
- * Was lib-fints auch ohne Debug-Log über Antworten der Bank schreibt, filtert log.ts.
+ * entscheidet die App. Das Debug-Log von lib-fints bleibt aus: Es schriebe jede Antwort der Bank mit Umsätzen, Namen und
+ * IBANs auf die Konsole, auch eine, die lib-fints nicht dekodieren kann (dist/httpClient.js, sendMessage).
  */
 
 /** Produktregistrierung bei der Deutschen Kreditwirtschaft: Nummer an..25 und Version an..5 (HKVVB, FinTS 3.0 Formals) */
@@ -82,7 +82,7 @@ export function fintsClient(produkt: FintsProdukt, zugang: FintsZugang, gespeich
   }
   config.debugEnabled = false;
   const client = new FinTSClient(config);
-  lesefehlerMerken(client);
+  formatMerken(client);
   return client;
 }
 
@@ -172,9 +172,10 @@ function datum(tag: string): Date {
 
 /**
  * Gebuchte Umsätze eines Kontos von bis einschließlich (CAMT, wenn die Bank es für das Konto anbietet, sonst MT940).
- * Wirft, wenn lib-fints die Umsätze nicht lesen kann (lesefehler.ts), statt sie als leer zu melden. Verlangt die Bank
- * entgegen HIPINS einen TAN-Schritt (9075), fragt sie Haben einmal mit TAN-Schritt neu (tan-schritt.ts), auch nach einer
- * Fortsetzung: Brauchte schon die Anmeldung des Abrufs eine TAN, geht HKKAZ im selben Dialog danach ohne HKTAN hinaus.
+ * Kann lib-fints die Umsätze nicht lesen, wirft es (ab 1.5.4); Haben nennt dann Konto, Format und den Weg über eine
+ * Datei. Verlangt die Bank entgegen HIPINS einen TAN-Schritt (9075), fragt sie Haben einmal mit TAN-Schritt neu
+ * (tan-schritt.ts), auch nach einer Fortsetzung: Brauchte schon die Anmeldung des Abrufs eine TAN, geht HKKAZ im selben
+ * Dialog danach ohne HKTAN hinaus.
  */
 export async function fintsUmsaetze(
   client: FinTSClient,
@@ -184,12 +185,16 @@ export async function fintsUmsaetze(
   weiter?: FintsWeiter,
 ): Promise<FintsAntwort<FintsAuszug[]>> {
   const abrufen = () => client.getAccountStatements(konto, datum(von), datum(bis));
-  let response = weiter ? await mitEingetippterTan(client, weiter.tan, () => client.getAccountStatementsWithTan(weiter.referenz, weiter.tan)) : await abrufen();
-  if (umsatzabrufMitTanSchritt(client, response)) response = await abrufen();
-  const fehler = lesefehler(response);
-  if (fehler) {
+  let response: ClientResponse;
+  try {
+    response = weiter ? await mitEingetippterTan(client, weiter.tan, () => client.getAccountStatementsWithTan(weiter.referenz, weiter.tan)) : await abrufen();
+    if (umsatzabrufMitTanSchritt(client, response)) response = await abrufen();
+  } catch (error) {
+    const format = lesefehlerFormat(error);
+    if (!format) throw error;
     throw new Error(
-      `Die Bank hat die Umsätze von Konto …${(konto.iban ?? "").slice(-4)} als ${fehler.format} geschickt, Haben kann sie nicht lesen (lib-fints: ${fehler.grund}). Bleibt der Fehler, die fehlenden Umsätze als Datei aus dem Online-Banking importieren.`,
+      `Die Bank hat die Umsätze von Konto …${(konto.iban ?? "").slice(-4)} als ${format} geschickt, Haben kann sie nicht lesen (lib-fints: ${error instanceof Error ? error.message : String(error)}). Bleibt der Fehler, die fehlenden Umsätze als Datei aus dem Online-Banking importieren.`,
+      { cause: error },
     );
   }
   const format = umsatzFormat(response);

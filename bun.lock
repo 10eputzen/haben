@@ -135,7 +135,7 @@
         "@haben/core": "workspace:*",
         "fast-xml-parser": "^5.11.2",
         "fflate": "^0.8.3",
-        "lib-fints": "1.5.3",
+        "lib-fints": "1.5.4",
         "zod": "^4.6.5",
       },
       "devDependencies": {
@@ -932,7 +932,7 @@
 
     "leac": ["leac@0.7.0", "", {}, "sha512-qMrZeyEekgdRQ9o6a4NAB2EQZrv827GJdn1vnapwSJ90hWRB4TzUSunvacPkxQ2TnNqHNI1/zSt0hlo0crG8Jw=="],
 
-    "lib-fints": ["lib-fints@1.5.3", "", { "dependencies": { "fast-xml-parser": "^5.8.0" } }, "sha512-KokpujO3nhnWFSvIyqUFs3DGadHfvEUEAwUkEXXlSmjZCqqB2e262KofKQWc3NlJIguAPyfht8g7iDt2simcgg=="],
+    "lib-fints": ["lib-fints@1.5.4", "", { "dependencies": { "fast-xml-parser": "^5.8.0" } }, "sha512-nQK6WO2fPXLWpztOuYQyEDRjFy1nSIMXFNizFjjpXVEUPX1JHJ8c9YalO3S0t2JUta2XcciNBKnRSywO2E99+g=="],
 
     "libbase64": ["libbase64@1.4.1", "", {}, "sha512-Nyh3H90B3gRtrcxIe56Ayy7635J0jmh6AbxbQgQae8wrSPQMH5wFqJChiMTB13yKG512L3YspbA5DzumhFTITA=="],
 
