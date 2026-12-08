@@ -49,7 +49,11 @@ Was auf deiner Installation nicht eingerichtet ist, steht ausgegraut mit dem, wa
 
 Danach ruft Haben jede Verbindung einmal täglich ab, im Hintergrund und ohne dass du angemeldet sein musst. **Jetzt abrufen** holt die Umsätze sofort.
 
-Die Wahl der Konten änderst du ohne neue Anmeldung unter **Verbindungen** mit **⋯ › Konten wählen …**. Ein abgewähltes Konto ruft Haben nicht mehr ab, seine Umsätze bleiben. Ein Konto, das du bei der Bank später eröffnest, erscheint erst nach **Neu anmelden**. Deine Zustimmung bei der Bank gilt für alle freigegebenen Konten, auch die abgewählten; einschränken lässt sie sich nur bei der Bank.
+Die Wahl der Konten änderst du ohne neue Anmeldung unter **Verbindungen** mit **⋯ › Konten wählen …**.
+
+- Ein abgewähltes Konto ruft Haben nicht mehr ab, seine Umsätze bleiben.
+- Ein Konto, das du bei der Bank später eröffnest, erscheint erst nach **Neu anmelden**.
+- Deine Zustimmung bei der Bank gilt für alle freigegebenen Konten, auch die abgewählten; einschränken lässt sie sich nur bei der Bank.
 
 ### Zustimmung
 
@@ -71,7 +75,9 @@ Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum und Kontost
 
 #### Konflikt klären
 
-Liefert die Bank einen schon übernommenen Umsatz mit anderem Betrag oder Buchungstag, ändert Haben den gespeicherten nicht und übernimmt für dieses Konto nichts mehr, bis du entschieden hast; die anderen Konten laufen weiter. An Karte und Zeile steht **Konflikt**. **Klären** im Hinweis über der Liste oder an der Zeile unter **Verbindungen** zeigt den bisherigen Umsatz mit seiner Zuordnung neben dem neuen, mit zwei Wegen. Überschrieben wird nie, und zurücknehmen lässt sich die Entscheidung nicht.
+Liefert die Bank einen schon übernommenen Umsatz mit anderem Betrag oder Buchungstag, ändert Haben den gespeicherten nicht und übernimmt für dieses Konto nichts mehr, bis du entschieden hast; die anderen Konten laufen weiter. An Karte und Zeile steht **Konflikt**.
+
+**Klären** im Hinweis über der Liste oder an der Zeile unter **Verbindungen** zeigt den bisherigen Umsatz mit seiner Zuordnung neben dem neuen, mit zwei Wegen. Überschrieben wird nie, und zurücknehmen lässt sich die Entscheidung nicht.
 
 - **Bisherigen Umsatz behalten:** Haben merkt sich die neuen Angaben und legt nichts an.
 - **Als weiteren Umsatz übernehmen:** Haben legt den gelieferten Umsatz zusätzlich an. Der bisherige bleibt mit seinen Zuordnungen stehen; beide zeigen einen Hinweis auf den anderen.
@@ -151,9 +157,11 @@ Welche IBAN auf Rechnungen steht, bestimmen die Firmendaten oder ein [weiteres Z
 
 ### Sachkonto
 
-Ohne eigene Wahl bucht Haben alle Bankkonten außer den privaten auf die Bank (SKR03 1200, SKR04 1800). Führst du je Bankkonto ein eigenes Sachkonto, etwa wie deine Steuerberatung, wählst du im Feld **Sachkonto** beim Anlegen (**Konto ohne Abruf anlegen**) oder unter **Name und Zweck** eins der weiteren Bankkonten: SKR03 1201 bis 1288, SKR04 1801 bis 1888 (DATEV-Kontenrahmen [SKR03](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=6) und [SKR04](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=6): Bank, weitere Bankkonten; 1289 bzw. 1889 hält DATEV für eine eigene Funktion frei). Jedes gehört zu höchstens einem Konto; die Auswahl bietet nur freie an.
+Ohne eigene Wahl bucht Haben alle Bankkonten außer den privaten auf die Bank (SKR03 1200, SKR04 1800).
 
-Ändern lässt sich das Sachkonto nur, solange kein Umsatz des Kontos zugeordnet ist und es keinen Anfangsbestand hat, weder aus einem [Umzug](sevdesk.md#anfangsbestand-der-bankkonten) noch beim Zahlungsdienstleister von Hand. Danach ist das Feld gesperrt; Haben bucht nichts um. Ein privates Konto hat kein Sachkonto, und ein gebuchtes Konto mit eigenem Sachkonto lässt sich nicht mehr auf den Zweck „Privatkonto“ stellen.
+- **Eigenes Sachkonto:** Führst du je Bankkonto ein eigenes, etwa wie deine Steuerberatung, wählst du im Feld **Sachkonto** beim Anlegen (**Konto ohne Abruf anlegen**) oder unter **Name und Zweck** eins der weiteren Bankkonten: SKR03 1201 bis 1288, SKR04 1801 bis 1888 (DATEV-Kontenrahmen [SKR03](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=6) und [SKR04](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=6): Bank, weitere Bankkonten; 1289 bzw. 1889 hält DATEV für eine eigene Funktion frei). Jedes gehört zu höchstens einem Konto; die Auswahl bietet nur freie an.
+- **Ändern** lässt sich das Sachkonto nur, solange kein Umsatz des Kontos zugeordnet ist und es keinen Anfangsbestand hat, weder aus einem [Umzug](sevdesk.md#anfangsbestand-der-bankkonten) noch beim Zahlungsdienstleister von Hand. Danach ist das Feld gesperrt; Haben bucht nichts um. Ein gebuchtes Konto mit eigenem Sachkonto lässt sich auch nicht mehr auf den Zweck „Privatkonto“ stellen.
+- **Privates Konto:** Es hat kein Sachkonto.
 
 ### Privates Konto: Geschäftsvorfälle gegen Entnahme und Einlage
 
@@ -380,7 +388,10 @@ Hast du selbst Skonto abgezogen, gibt es beim Beleg **Rest … als erhaltenes Sk
 
 **Rechnung minus Korrektur:** Gleichen offene Korrekturen den Rest genau aus, hat der Kunde sie gleich abgezogen. **Mit Korrektur … zuordnen** bucht dann Rechnung und Korrekturen als Aufteilung; ausgebucht wird nichts.
 
-Zieht der Kunde die Korrektur und dann Skonto ab, rechnet Haben das Skonto vom geminderten Betrag (Rechnung 119,00 €, Korrektur −23,80 €, 2 % Skonto auf 95,20 € = 1,90 €, Zahlung 93,30 €); **Mit Korrektur … zuordnen, Rest … als Skonto** bucht nur diese 1,90 € als Skonto aus. Bei mehreren Steuersätzen mindert das Skonto die Entgelte, die nach den Korrekturen übrig sind, nicht den Mix der Rechnung ([§ 17 Abs. 1 Satz 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html)). Hat eine Korrektur einen Steuersatz, den die Rechnung nicht hat, gibt es den Knopf nicht; dann teilst du auf und buchst den Rest einzeln.
+**Korrektur und Skonto:** Zieht der Kunde die Korrektur und dann Skonto ab, rechnet Haben das Skonto vom geminderten Betrag (Rechnung 119,00 €, Korrektur −23,80 €, 2 % Skonto auf 95,20 € = 1,90 €, Zahlung 93,30 €); **Mit Korrektur … zuordnen, Rest … als Skonto** bucht nur diese 1,90 € als Skonto aus.
+
+- Bei mehreren Steuersätzen mindert das Skonto die Entgelte, die nach den Korrekturen übrig sind, nicht den Mix der Rechnung ([§ 17 Abs. 1 Satz 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html)).
+- Hat eine Korrektur einen Steuersatz, den die Rechnung nicht hat, gibt es den Knopf nicht; dann teilst du auf und buchst den Rest einzeln.
 
 Einen Forderungsausfall ohne Zahlung, etwa bei Insolvenz des Kunden, buchst du auf der Seite der Rechnung unter **Rest ausbuchen** ([Ausbuchen](rechnungen-korrigieren.md#ausbuchen)). Hebst du die Zuordnung einer Zahlung auf, hebt Haben einen mit ihr ausgebuchten Rest mit auf.
 
@@ -390,7 +401,9 @@ Steht auf deiner Rechnung [Skonto](rechnungen-zahlung.md#skonto) und geht in der
 
 ### Kursdifferenz bei Fremdwährung
 
-Rechnungen und Belege in Fremdwährung stehen im Bankabgleich mit ihrem Euro-Betrag zum Kurs der Rechnung (USt-Umrechnungskurs oder eigener Kurs). Die Bank rechnet zum Tageskurs, die Zahlung weicht also meist ab. Weicht sie um höchstens 5 % ab, zählt das als Grund „Betrag passt bis auf eine Kursdifferenz (USD)“; vorgeschlagen wird die Rechnung, sobald ein weiterer Grund wie Rechnungsnummer, IBAN oder Name dazukommt. Ist eine Rechnung oder ein Beleg in Fremdwährung gewählt, bietet Haben **Ausgleichen, … als Kursdifferenz** an:
+Rechnungen und Belege in Fremdwährung stehen im Bankabgleich mit ihrem Euro-Betrag zum Kurs der Rechnung (USt-Umrechnungskurs oder eigener Kurs). Die Bank rechnet zum Tageskurs, die Zahlung weicht also meist ab.
+
+Weicht die Zahlung um höchstens 5 % ab, zählt das als Grund „Betrag passt bis auf eine Kursdifferenz (USD)“; vorgeschlagen wird die Rechnung, sobald ein weiterer Grund wie Rechnungsnummer, IBAN oder Name dazukommt. Ist eine Rechnung oder ein Beleg in Fremdwährung gewählt, bietet Haben **Ausgleichen, … als Kursdifferenz** an:
 
 - **Weniger** als offen: Die Zahlung wird zugeordnet, der Rest ausgebucht.
 - **Mehr** als offen: Haben teilt den Umsatz auf, den offenen Betrag auf die Rechnung bzw. den Beleg und den Überschuss als Kursdifferenz.
@@ -466,9 +479,13 @@ In GmbH und UG gibt es die Aufladung nicht: Dort bleibt der gezahlte Betrag bis 
 
 ### Auf eine Kategorie buchen
 
-Eine Einnahme ohne Rechnung, etwa die Zahlung eines Privatkunden, oder eine kleine Ausgabe ohne Beleg buchst du unter **Direkt buchen** als **Einnahme oder Ausgabe (Kategorie, Steuersatz)**. Du wählst die **Kategorie** in einem Suchfeld; die Nummer des Kontos („Telefon (6805)“ in SKR04), die Bezeichnung oder die Gruppe finden sie. Bei Erlösen wählst du außerdem den **Steuersatz** (19 % oder 7 %). Das geht auch als Teil einer Aufteilung.
+Eine Einnahme ohne Rechnung, etwa die Zahlung eines Privatkunden, oder eine kleine Ausgabe ohne Beleg buchst du unter **Direkt buchen** als **Einnahme oder Ausgabe (Kategorie, Steuersatz)**. Das geht auch als Teil einer Aufteilung.
 
-Hast du zu einer Ausgabekategorie ein [eigenes Aufwandskonto](buchhaltung.md#eigene-konten) angelegt, wählst du es im Feld **Eigenes Konto**; leer heißt das Konto der Kategorie. In EÜR, BWA und Voranmeldung zählt es wie seine Kategorie. Gebucht wird nur auf eine Kategorie, nicht frei auf ein Konto mit Steuerschlüssel; für Vorgänge ohne Bankumsatz gibt es [freie Buchungen mit Steuerschlüssel](buchhaltung.md#manuelle-und-freie-buchungen). Die Karte **Wird gebucht** zeigt vorher, was Haben bucht.
+- **Kategorie:** in einem Suchfeld wählen; die Nummer des Kontos („Telefon (6805)“ in SKR04), die Bezeichnung oder die Gruppe finden sie.
+- **Steuersatz:** bei Erlösen außerdem 19 % oder 7 %.
+- **Eigenes Konto:** Hast du zu einer Ausgabekategorie ein [eigenes Aufwandskonto](buchhaltung.md#eigene-konten) angelegt, wählst du es hier; leer heißt das Konto der Kategorie. In EÜR, BWA und Voranmeldung zählt es wie seine Kategorie.
+
+Gebucht wird nur auf eine Kategorie, nicht frei auf ein Konto mit Steuerschlüssel; für Vorgänge ohne Bankumsatz gibt es [freie Buchungen mit Steuerschlüssel](buchhaltung.md#manuelle-und-freie-buchungen). Die Karte **Wird gebucht** zeigt vorher, was Haben bucht.
 
 | Kategorie | SKR03 | SKR04 | Voranmeldung | EÜR (Einzelunternehmen) |
 | --- | --- | --- | --- | --- |
@@ -481,13 +498,13 @@ Hast du zu einer Ausgabekategorie ein [eigenes Aufwandskonto](buchhaltung.md#eig
 
 Für Buchungsjahre bis 2024 steht statt 8192 bzw. 4184 das Konto 8195 bzw. 4185 ([Neue Ausgabe des Kontenrahmens](buchhaltung.md#neue-ausgabe-des-kontenrahmens)).
 
-Beispiel: Ein Privatkunde überweist für eine Reparatur 119,00 €, Erlöse 19 %:
+??? info "Beispiel: Ein Privatkunde überweist für eine Reparatur 119,00 €, Erlöse 19 %"
 
-| Konto SKR03 | Konto SKR04 | Soll | Haben |
-| --- | --- | ---: | ---: |
-| 1200 Bank | 1800 Bank | 119,00 | |
-| 8400 Erlöse 19 % USt | 4400 | | 100,00 |
-| 1776 Umsatzsteuer 19 % | 3806 | | 19,00 |
+    | Konto SKR03 | Konto SKR04 | Soll | Haben |
+    | --- | --- | ---: | ---: |
+    | 1200 Bank | 1800 Bank | 119,00 | |
+    | 8400 Erlöse 19 % USt | 4400 | | 100,00 |
+    | 1776 Umsatzsteuer 19 % | 3806 | | 19,00 |
 
 - **Erlöse:** Die Umsatzsteuer entsteht mit der Leistung, nicht mit einer Rechnung (§ 13 Abs. 1 Nr. 1 UStG); an Privatkunden musst du keine Rechnung ausstellen (§ 14 Abs. 2 Satz 1 Nr. 2 UStG).
     - Ohne Rechnung kennt Haben nur den Tag der Zahlung; daran wird die Steuer fällig, bei Ist und bei Soll, auch für eine Anzahlung (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG).
@@ -513,7 +530,11 @@ Gebucht wird mit dem Buchungsdatum des Bankumsatzes. Die Buchungssätze für Zah
 
 ## Zuordnung aufheben
 
-Unter **Zugeordnet** steht neben jeder Zuordnung **Aufheben**, bei einer Aufteilung **Aufteilung aufheben** für alle Teile. Der Dialog fragt nach dem **Tag der Aufhebung**; vorbelegt ist der Buchungstag der Zahlung, solange deren Zeitraum nicht gemeldet ist, sonst heute. Er darf nicht in der Zukunft und nicht vor der Zuordnung liegen. Haben löscht nichts, sondern bucht an diesem Tag die ursprüngliche Buchung mit vertauschten Seiten zurück („Storno: …“). Die aufgehobene Zuordnung bleibt durchgestrichen sichtbar, der Betrag ist wieder offen.
+Unter **Zugeordnet** steht neben jeder Zuordnung **Aufheben**, bei einer Aufteilung **Aufteilung aufheben** für alle Teile.
+
+- **Tag der Aufhebung:** Der Dialog fragt danach; vorbelegt ist der Buchungstag der Zahlung, solange deren Zeitraum nicht gemeldet ist, sonst heute. Er darf nicht in der Zukunft und nicht vor der Zuordnung liegen.
+- **Gegenbuchung:** Haben löscht nichts, sondern bucht an diesem Tag die ursprüngliche Buchung mit vertauschten Seiten zurück („Storno: …“).
+- **Danach:** Die aufgehobene Zuordnung bleibt durchgestrichen sichtbar, der Betrag ist wieder offen.
 
 Eine Aufhebung in einem schon gemeldeten Zeitraum bleibt erlaubt. Die Gegenbuchung wirkt an ihrem Tag, die abgegebene Voranmeldung ändert sich nicht nachträglich.
 
@@ -537,6 +558,8 @@ Manche Umsätze heben sich auf, ohne dass Geld fließt: Bei einer Kartenprüfung
 2. Unter **Gegenumsatz** den passenden wählen; der zeitlich nächste steht oben.
 3. Unter **Notiz** den Grund eintragen, etwa „PayPal-Autorisierung mit automatischer Rückbuchung“. Ohne Notiz geht es nicht.
 4. **Verrechnen** klicken. Beide Umsätze stehen danach in der Liste als „Verrechnet“ unter **Zugeordnet**, rechts unter **Verrechnet** mit Gegenumsatz und Notiz.
+
+<!-- Trennt die Listen -->
 
 - Voranmeldung, EÜR, Journal und DATEV-Export bleiben unverändert; die Verrechnung steht im [Änderungsprotokoll](buchhaltung.md#änderungsprotokoll) und im [Jahresexport](exporte.md#jahresexport).
 - Es geht nur mit zwei Umsätzen auf demselben Konto, die zusammen genau 0,00 € ergeben und beide ohne Zuordnung sind.
