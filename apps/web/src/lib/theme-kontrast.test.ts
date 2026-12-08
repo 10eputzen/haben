@@ -265,6 +265,20 @@ describe("Nicht-Text-Kontrast der Themes (WCAG 1.4.11)", () => {
           .filter(({ wert }) => wert < 3);
         expect(zuWenig).toEqual([]);
       });
+  // Rollbare Listen (Combobox, Blatt am Handy) und die Navigation zeigen eine schmale Leiste, deren Daumen in der
+  // Schriftfarbe mit 55 % Deckkraft über der Fläche darunter liegt (DESIGN.md › Felder bzw. › Navigation)
+  for (const farbe of FARBEN)
+    for (const dunkel of [false, true])
+      it(`${farbe}${dunkel ? " dunkel" : ""}: Daumen der schmalen Rollleisten mindestens 3 : 1`, () => {
+        const t = tokens(farbe, dunkel);
+        expect(kontrast(mischen(t["--ink"]!, t["--surface"]!, 0.55), t["--surface"]!), "Combobox-Liste auf --surface").toBeGreaterThanOrEqual(3);
+        expect(kontrast(mischen(t["--nav-ink"]!, t["--nav"]!, 0.55), t["--nav"]!), "Navigation auf --nav").toBeGreaterThanOrEqual(3);
+      });
+  it("die Regeln der Rollleisten nehmen die Schriftfarbe mit 55 % Deckkraft", () => {
+    expect(block('.combobox-popup [role="listbox"]')["scrollbar-color"]).toBe("color-mix(in srgb, var(--ink) 55%, transparent) transparent");
+    expect(block(".nav-body, .firma-liste")["scrollbar-color"]).toBe("color-mix(in srgb, var(--nav-ink) 55%, transparent) transparent");
+  });
+
   it("die Regeln der Positionsfläche mischen mit denselben Anteilen wie der Test", () => {
     const flaeche = block(".line-row:not(.head, .line-group-head, .line-subtotal-row)");
     expect(flaeche.background).toBe(`color-mix(in srgb, var(--ink) ${FLAECHE_POSITION * 100}%, var(--surface))`);

@@ -21,7 +21,7 @@ PayPal, Stripe, Shopify Payments, eBay, Etsy, Amazon, SumUp, Google Play oder de
 
 ## Konto anlegen und importieren
 
-1. Auf der Seite **Bank** oder **Geld › Verbindungen** **Konto verbinden › Zahlungsdienstleister hinzufügen** wählen, dann den Anbieter. Unter jedem steht, wie seine Umsätze kommen. Bei PayPal, Stripe und eBay fragt der erste Schritt, ob über die API ([Verbindungen über die API](#verbindungen-über-die-api)) oder **Mit Exportdatei**, bei Etsy, ob über die [Verbindung unter **Geld › Verbindungen**](#etsy-zahlungsverlauf-über-die-api) oder mit Datei, bei Amazon, ob mit Exportdatei oder [über die SP-API](#amazon-abrechnungen-über-die-sp-api).
+1. Auf der Seite **Bank** oder **Geld › Verbindungen** **Konto verbinden › Zahlungsdienstleister hinzufügen** wählen, dann den Anbieter in der Combobox suchen und übernehmen — die Wahl führt direkt zur Einrichtung. Unter jedem steht, wie seine Umsätze kommen. Bei PayPal, Stripe und eBay fragt der erste Schritt, ob über die API ([Verbindungen über die API](#verbindungen-über-die-api)) oder **Mit Exportdatei**, bei Etsy, ob über die [Verbindung unter **Geld › Verbindungen**](#etsy-zahlungsverlauf-über-die-api) oder mit Datei, bei Amazon, ob mit Exportdatei oder [über die SP-API](#amazon-abrechnungen-über-die-sp-api).
 2. **Konto:** einen Namen, bei **Amazon** den Marktplatz; gibt es schon ein Konto des Anbieters, lässt es sich wählen.
     - Das Konto hat keine IBAN, aber ein eigenes Verrechnungskonto: SKR03 1361 bis 1369, SKR04 1461 bis 1469, je Dienstleister eine Nummer.
     - Im Feld **Sachkonto** wählst du stattdessen ein Bank-Sachkonto (SKR03 1201 bis 1288, SKR04 1801 bis 1888), wenn deine Steuerberatung das Guthaben wie ein Bankkonto führt; ob das passt, klärst du mit ihr. Wie bei Bankkonten lässt es sich unter **Name und Zweck** bis zur ersten Buchung ändern ([Sachkonto](bank.md#sachkonto)).
@@ -132,7 +132,7 @@ Ein gelöschter Entwurf kommt beim Abruf nicht wieder. Keinen Entwurf gibt es oh
 
 ## Verbindungen über die API
 
-PayPal, Stripe und eBay ruft Haben über deren Schnittstelle ab. Verbunden wird auf der Seite **Bank** mit **Konto verbinden › Zahlungsdienstleister hinzufügen**; **Weiter** fragt zuerst nach dem Weg, **Über die API** führt durch die Schritte:
+PayPal, Stripe und eBay ruft Haben über deren Schnittstelle ab. Verbunden wird auf der Seite **Bank** mit **Konto verbinden › Zahlungsdienstleister hinzufügen**; **Über die API** führt durch die Schritte:
 
 1. **Zugang:** eintragen, was der Anbieter braucht (steht in seinem Abschnitt unten), und **Zugang prüfen**. Haben zeigt die Kennung des Kontos beim Anbieter; ist es schon verbunden, nennt Haben die Verbindung und geht nicht weiter.
 2. **Name und Zeitraum:** einen **Namen** vergeben, etwa „Shop DE“, dazu **Konto in Haben**, **Abruf ab** und **Automatischer Abruf** (stündlich, täglich oder wöchentlich). **Speichern und abrufen** legt die Verbindung an.

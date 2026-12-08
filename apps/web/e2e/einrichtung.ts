@@ -360,14 +360,16 @@ export async function kontrasteInThemes(page: Page, paths: string[]): Promise<vo
 }
 
 /**
- * Einrichtung eines Zahlungsdienstleisters bis zum Schritt „Konto“ (#2008): „Zahlungsdienstleister hinzufügen“, Anbieter
- * wählen und, wo es mehrere Wege gibt, „Mit Exportdatei“. Gibt das Formular des Schritts zurück.
+ * Einrichtung eines Zahlungsdienstleisters bis zum Schritt „Konto“ (#2008): „Zahlungsdienstleister hinzufügen“, den
+ * Anbieter in der Combobox suchen und übernehmen — die Wahl führt direkt hin — und, wo es mehrere Wege gibt, „Mit
+ * Exportdatei“. Gibt das Formular des Schritts zurück.
  */
 export async function zahlungsdienstleisterKontoSchritt(page: Page, anbieter: string): Promise<Locator> {
   await kontoVerbinden(page, "Zahlungsdienstleister hinzufügen");
   const dialog = page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" });
-  await dialog.getByLabel(anbieter, { exact: true }).check();
-  await dialog.getByRole("button", { name: "Weiter" }).click();
+  const wahl = dialog.getByRole("combobox", { name: "Anbieter" });
+  await wahl.fill(anbieter);
+  await wahl.press("Enter");
   const weg = page.getByRole("form", { name: "Weg" });
   const konto = page.getByRole("form", { name: "Konto" });
   await expect(weg.or(konto)).toBeVisible();
