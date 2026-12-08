@@ -7,7 +7,12 @@ description: >-
 
 # Lohn
 
-Unter **Personal › Lohn** legst du Mitarbeiter an, rechnest jeden Monat ab und schreibst die Abrechnung fest. Haben rechnet Lohnsteuer, Solidaritätszuschlag, Kirchensteuer und die Beiträge zur Sozialversicherung, erzeugt die Entgeltabrechnung als PDF, bucht die Abrechnung ins Journal, führt das Lohnkonto je Mitarbeiter und Jahr, übermittelt die [Lohnsteuer-Anmeldung](#lohnsteuer-anmeldung) über ELSTER und erstellt die [Lohnsteuerbescheinigung](#lohnsteuerbescheinigung).
+Unter **Personal › Lohn** legst du Mitarbeiter an, rechnest jeden Monat ab und schreibst die Abrechnung fest. Haben
+
+- rechnet Lohnsteuer, Solidaritätszuschlag, Kirchensteuer und die Beiträge zur Sozialversicherung,
+- erzeugt die Entgeltabrechnung als PDF und bucht die Abrechnung ins Journal,
+- führt das Lohnkonto je Mitarbeiter und Jahr,
+- übermittelt die [Lohnsteuer-Anmeldung](#lohnsteuer-anmeldung) über ELSTER und erstellt die [Lohnsteuerbescheinigung](#lohnsteuerbescheinigung).
 
 > [!IMPORTANT]
 > Haben übermittelt nicht an die Sozialversicherung. Beitragsnachweise und Meldungen gibst du selbst im SV-Meldeportal ab; Haben liefert die Werte dafür Feld für Feld. Die [Lohnsteuerbescheinigung](#lohnsteuerbescheinigung) rechnet Haben; übermitteln musst du sie in Mein ELSTER.
@@ -40,7 +45,9 @@ Gerechnet wird mit den Werten eines Jahres: dem Programmablaufplan des BMF für 
 **Mitarbeiter anlegen** fragt ab, was Abrechnung, Entgeltbescheinigung und Lohnkonto brauchen:
 
 - **Person:** Name, Anschrift, Geburtsdatum, IBAN für die Auszahlung.
-- **Beschäftigung:** Art (Stufe A, B oder C; den Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG, im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme; einer aus der Zeit vor der Wahl der Rechtsform bleibt änderbar, etwa für den Austritt, gebucht wird er nicht), Monatsgehalt brutto, Eintritt und Austritt. Beim Gesellschafter-Geschäftsführer zusätzlich der Stand der Statusfeststellung (§ 7a SGB IV): Solange sie keine Versicherungsfreiheit ergeben hat, steht ein Hinweis an der Abrechnung; hat sie Versicherungspflicht ergeben, rechnet Haben ihn nicht mehr ohne Sozialversicherung.
+- **Beschäftigung:** Art (Stufe A, B oder C), Monatsgehalt brutto, Eintritt und Austritt.
+    - Den Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein Gesellschafter-Geschäftsführer aus der Zeit vor der Wahl der Rechtsform bleibt änderbar, etwa für den Austritt, gebucht wird er nicht.
+    - Beim Gesellschafter-Geschäftsführer zusätzlich der Stand der Statusfeststellung (§ 7a SGB IV): Solange sie keine Versicherungsfreiheit ergeben hat, steht ein Hinweis an der Abrechnung; hat sie Versicherungspflicht ergeben, rechnet Haben ihn nicht mehr ohne Sozialversicherung.
 - **Lohnsteuerabzugsmerkmale (ELStAM):** Steuer-ID, Steuerklasse, Kinderfreibeträge und Kirchensteuermerkmal. Den Abruf über ELSTER gibt es noch nicht; du überträgst die Merkmale aus dem ELSTER-Portal (Arbeitgeber › ELStAM).
 - **Kranken- und Pflegeversicherung:** gesetzlich mit dem Zusatzbeitrag der Kasse oder privat mit dem Monatsbeitrag zur Basisabsicherung; Zuschlag für Kinderlose und Kinder unter 25 für die Pflegeversicherung. Bei Beschäftigten (Stufe C) Krankenkasse mit Betriebsnummer und die Umlagesätze U1 und U2 der Kasse.
 - **Meldedaten der Sozialversicherung** (Stufen B und C): Versicherungsnummer, Personengruppe, Beitragsgruppenschlüssel und Tätigkeitsschlüssel. Haben rechnet nicht mit ihnen, druckt sie aber auf die Entgeltbescheinigung. Im Minijob zusätzlich Pauschsteuer, Befreiung von der Rentenversicherung und die Teilnahme am U1-Verfahren; die Sätze sind die der Minijob-Zentrale.
@@ -58,7 +65,13 @@ Im [Jahresabschluss](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug) der GmbH und
 
 ## Monat abrechnen
 
-Wähle Monat und Jahr rechts im Kopf (‹ und › blättern nach Monaten), trage den **Zahltag** ein und klicke **Monat abrechnen**. Für jeden Mitarbeiter, der im ganzen Monat beschäftigt ist und noch keine Abrechnung hat, entsteht ein Entwurf; ein geänderter Zahltag gilt auch für die Entwürfe, die der Monat schon hat, festgeschriebene Abrechnungen behalten ihren. Schon vor dem Abrechnen steht an jedem Namen, was voraussichtlich brutto und netto herauskommt. Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem Namen:
+Schon vor dem Abrechnen steht an jedem Namen, was voraussichtlich brutto und netto herauskommt.
+
+1. Monat und Jahr rechts im Kopf wählen (‹ und › blättern nach Monaten).
+2. Den **Zahltag** eintragen.
+3. **Monat abrechnen** klicken.
+
+Für jeden Mitarbeiter, der im ganzen Monat beschäftigt ist und noch keine Abrechnung hat, entsteht ein Entwurf. Ein geänderter Zahltag gilt auch für die Entwürfe, die der Monat schon hat; festgeschriebene Abrechnungen behalten ihren. Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem Namen:
 
 | Grund | Bedeutung |
 | --- | --- |
@@ -66,13 +79,21 @@ Wähle Monat und Jahr rechts im Kopf (‹ und › blättern nach Monaten), trage
 | nicht unterstützt | Ein Fall aus der Liste oben, etwa ein Teilmonat |
 | ungültig | Eine Angabe passt nicht, etwa ein Minijob über 603 € oder ein Monat außerhalb der Beschäftigung |
 
-**Regelmäßiges Entgelt:** Ob eine Beschäftigung im Übergangsbereich liegt, entscheidet das regelmäßige Entgelt (§ 20 Abs. 2 SGB IV), nicht der einzelne Monat. Haben nimmt dafür das Monatsgehalt aus den Stammdaten. Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**; liegt es in einem anderen Bereich als das Monatsgehalt (bis 603 €, Übergangsbereich bis 2.000 €, darüber), rechnet Haben nicht, weil die Beiträge dann nach eigenen Regeln bemessen werden (§ 2 Abs. 2 BVV).
+**Regelmäßiges Entgelt:** Ob eine Beschäftigung im Übergangsbereich liegt, entscheidet das regelmäßige Entgelt (§ 20 Abs. 2 SGB IV), nicht der einzelne Monat. Haben nimmt dafür das Monatsgehalt aus den Stammdaten.
+
+Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Liegt es in einem anderen Bereich als das Monatsgehalt (bis 603 €, Übergangsbereich bis 2.000 €, darüber), rechnet Haben nicht, weil die Beiträge dann nach eigenen Regeln bemessen werden (§ 2 Abs. 2 BVV).
 
 ## Prüfen und festschreiben
 
 Der Entwurf zeigt Brutto, Steuern, den Anteil zur Sozialversicherung, Netto, Auszahlung und was der Arbeitgeber zusätzlich trägt. **Entwurf ansehen (PDF)** zeigt die Entgeltabrechnung mit dem Vermerk „Entwurf“ im Kopf und groß und schräg über jeder Seite, wie bei [Rechnungsentwürfen](rechnungen.md#entwurf-als-pdf). Ändern sich danach die Stammdaten, rechnest du den Entwurf neu; ein Entwurf lässt sich nach einer Rückfrage auch löschen.
 
-**Festschreiben** (mit einer Rückfrage im Dialog) setzt das PDF, speichert es mit der Abrechnung und sperrt beides. Haben lehnt das Festschreiben ab, solange für die Entgeltbescheinigung etwas fehlt (Anschrift, Steuer-ID, bei Sozialversicherung Versicherungsnummer, Personengruppe und Beitragsgruppen, bei Beschäftigten in Stufe C dazu die Krankenkasse mit Betriebsnummer als Einzugsstelle) oder die Stammdaten seit dem Entwurf geändert sind. Ebenso, wenn die Rechnung jetzt ein anderes Ergebnis ergäbe, etwa weil sich das Bundesland in den Firmendaten geändert hat (Kirchensteuersatz, Pflegeversicherung in Sachsen); dann rechnest du den Entwurf neu. In Stufe C setzt du vorher den Haken „gegengeprüft“.
+**Festschreiben** (mit einer Rückfrage im Dialog) setzt das PDF, speichert es mit der Abrechnung und sperrt beides. In Stufe C setzt du vorher den Haken „gegengeprüft“. Haben lehnt das Festschreiben ab,
+
+- solange für die Entgeltbescheinigung etwas fehlt: Anschrift, Steuer-ID, bei Sozialversicherung Versicherungsnummer, Personengruppe und Beitragsgruppen, bei Beschäftigten in Stufe C dazu die Krankenkasse mit Betriebsnummer als Einzugsstelle;
+- wenn die Stammdaten seit dem Entwurf geändert sind;
+- wenn die Rechnung jetzt ein anderes Ergebnis ergäbe, etwa weil sich das Bundesland in den Firmendaten geändert hat (Kirchensteuersatz, Pflegeversicherung in Sachsen).
+
+Im letzten Fall rechnest du den Entwurf neu.
 
 Mit dem Festschreiben bucht Haben die Abrechnung ins Journal (siehe [Buchung](#buchung)). Lässt sie sich nicht buchen, etwa weil das Jahr abgeschlossen ist, bleibt sie ein Entwurf.
 
@@ -80,17 +101,31 @@ Festgeschriebene Abrechnungen sind wie Rechnungen und Buchungen in der Datenbank
 
 ## Storno und Korrektur
 
-Eine festgeschriebene Abrechnung korrigierst du mit **Stornieren**: Haben hält das Storno mit Tag und Grund in einer eigenen, versiegelten Zeile fest, lässt die Abrechnung selbst unverändert, bucht gegen und legt gleich einen neuen Entwurf für denselben Monat mit den aktuellen Stammdaten an. Der neue Entwurf verweist auf die stornierte Abrechnung; gebucht wird er erst, wenn du ihn festschreibst.
+Eine festgeschriebene Abrechnung korrigierst du mit **Stornieren**. Haben
+
+- hält das Storno mit Tag und Grund in einer eigenen, versiegelten Zeile fest und lässt die Abrechnung selbst unverändert,
+- bucht gegen,
+- legt gleich einen neuen Entwurf für denselben Monat mit den aktuellen Stammdaten an. Der neue Entwurf verweist auf die stornierte Abrechnung; gebucht wird er erst, wenn du ihn festschreibst.
 
 ## Buchung
 
 Beim Festschreiben bucht Haben den Aufwand des Monats an die Verbindlichkeiten gegenüber Beschäftigtem, Finanzamt und Krankenkasse bzw. Minijob-Zentrale, auf den letzten Tag des abgerechneten Monats; ein Storno bucht dieselben Zeilen mit getauschten Seiten am selben Tag. Konten und Buchungssätze stehen unter [Buchungssätze](buchhaltung-buchungssaetze.md#lohnabrechnung).
 
-**Bezahlen** ordnest du im [Bankabgleich](bank.md#direkt-buchen) mit **Direkt buchen** zu: „Lohn/Gehalt an Mitarbeiter“, „Lohnsteuer an das Finanzamt“ oder „SV-Beiträge an Krankenkasse oder Minijob-Zentrale“. Die Zuordnung bucht die Verbindlichkeit an Bank. Das geht erst, wenn es eine festgeschriebene Abrechnung gibt, und höchstens über den Betrag, der auf dem Konto noch offen ist. Was offen ist und an den nächsten Zahltagen kommt, zeigt die [Liquiditätsvorschau](liquiditaet.md#liquiditätsvorschau).
+**Bezahlen** ordnest du im [Bankabgleich](bank.md#direkt-buchen) mit **Direkt buchen** zu:
+
+- „Lohn/Gehalt an Mitarbeiter“,
+- „Lohnsteuer an das Finanzamt“,
+- „SV-Beiträge an Krankenkasse oder Minijob-Zentrale“.
+
+Die Zuordnung bucht die Verbindlichkeit an Bank. Das geht erst, wenn es eine festgeschriebene Abrechnung gibt, und höchstens über den Betrag, der auf dem Konto noch offen ist. Was offen ist und an den nächsten Zahltagen kommt, zeigt die [Liquiditätsvorschau](liquiditaet.md#liquiditätsvorschau).
 
 **Nebenbuch:** Die Lohnkonten (Aufwand und Verbindlichkeiten) bebucht nur die Lohnabrechnung; eine [manuelle Buchung](buchhaltung.md#manuelle-und-freie-buchungen) darauf lehnt Haben ab. Ausnahme ist die Eröffnung: Offene Lohnverbindlichkeiten aus der bisherigen Buchhaltung, etwa die Lohnsteuer für Dezember, übernimmst du dort und bezahlst sie im neuen Jahr über die Bank.
 
-**Einzelunternehmen:** Die [EÜR](auswertungen.md) zählt den Lohn bei Zahlung, nicht bei der Abrechnung. Was du als Lohn, Lohnsteuer oder SV-Beiträge im Bankabgleich zuordnest, zählt am Tag der Zahlung als „Löhne und Gehälter einschließlich Lohnsteuer und Sozialversicherung“, in der Anlage EÜR in der Zeile „Ausgaben für eigenes Personal“. Liegt eine Lohnzahlung zwischen 22. Dezember und 10. Januar, weist die Jahreserklärung darauf hin: Regelmäßig wiederkehrende Ausgaben gehören dann in das Jahr, zu dem sie wirtschaftlich gehören (§ 11 Abs. 2 Satz 2 EStG). Haben ordnet sie nicht selbst um. Einen Gesellschafter-Geschäftsführer gibt es im Einzelunternehmen nicht; seine Abrechnung lässt sich dort nicht festschreiben.
+**Einzelunternehmen:** Die [EÜR](auswertungen.md) zählt den Lohn bei Zahlung, nicht bei der Abrechnung.
+
+- Was du als Lohn, Lohnsteuer oder SV-Beiträge im Bankabgleich zuordnest, zählt am Tag der Zahlung als „Löhne und Gehälter einschließlich Lohnsteuer und Sozialversicherung“, in der Anlage EÜR in der Zeile „Ausgaben für eigenes Personal“.
+- Liegt eine Lohnzahlung zwischen 22. Dezember und 10. Januar, weist die Jahreserklärung darauf hin: Regelmäßig wiederkehrende Ausgaben gehören dann in das Jahr, zu dem sie wirtschaftlich gehören (§ 11 Abs. 2 Satz 2 EStG). Haben ordnet sie nicht selbst um.
+- Einen Gesellschafter-Geschäftsführer gibt es im Einzelunternehmen nicht; seine Abrechnung lässt sich dort nicht festschreiben.
 
 Nicht gebucht werden die Beiträge zur Berufsgenossenschaft (jährlich nach Bescheid, als Beleg der Kategorie „Beiträge“ oder von der Steuerberatung auf SKR03 4138 bzw. SKR04 6120) und ein Zuschuss zur privaten Krankenversicherung, den Haben nicht abrechnet.
 
@@ -108,9 +143,10 @@ Der Zeitraum richtet sich nach der Lohnsteuer des Vorjahres (§ 41a Abs. 2 EStG)
 | mehr als 1.080 €, höchstens 5.000 € | Kalendervierteljahr |
 | mehr als 5.000 € | Kalendermonat |
 
-Haben schlägt den Zeitraum vor und nennt den Grund; bestand der Betrieb nicht das ganze Vorjahr, rechnet es die Lohnsteuer auf ein Jahr um (Satz 3 und 4), ohne Grundlage gilt der Kalendermonat (Satz 1). Maßgeblich ist, was das Finanzamt festlegt: Unter **Anmeldungszeitraum** stellst du ihn je Jahr ein. Passt eine schon gesendete Anmeldung nicht zum neuen Zeitraum, lehnt Haben die Änderung ab.
-
 Die Pauschsteuer im Minijob zählt dabei nicht mit; sie geht an die Minijob-Zentrale.
+
+- **Vorschlag:** Haben schlägt den Zeitraum vor und nennt den Grund. Bestand der Betrieb nicht das ganze Vorjahr, rechnet es die Lohnsteuer auf ein Jahr um (§ 41a Abs. 2 Satz 3 und 4 EStG); ohne Grundlage gilt der Kalendermonat (§ 41a Abs. 2 Satz 1 EStG).
+- **Festlegen:** Maßgeblich ist, was das Finanzamt festlegt: Unter **Anmeldungszeitraum** stellst du ihn je Jahr ein. Passt eine schon gesendete Anmeldung nicht zum neuen Zeitraum, lehnt Haben die Änderung ab.
 
 ### Was in die Anmeldung geht
 
@@ -133,7 +169,11 @@ Die Lohnsteuer-Anmeldung 2027 braucht ERiC ab Version 45; mit einem älteren leh
 
 ### Berichtigung
 
-Nach der ersten Echtübermittlung geht jede weitere als **berichtigte Anmeldung** (Kz 10) mit allen Werten des Zeitraums. Haben vergleicht die zuletzt gesendeten Kennzahlen mit den aktuellen Abrechnungen: Nach einem [Storno](#storno-und-korrektur) weichen sie ab, die Frist ist wieder offen, und die Seite bietet die Berichtigung an. Schreibst du die neue Abrechnung mit denselben Werten fest, gibt es nichts zu berichtigen. Gesendete Anmeldungen bleiben in der Datenbank unverändert (nur anhängen) und stehen im Änderungsprotokoll.
+Nach der ersten Echtübermittlung geht jede weitere als **berichtigte Anmeldung** (Kz 10) mit allen Werten des Zeitraums.
+
+- Haben vergleicht die zuletzt gesendeten Kennzahlen mit den aktuellen Abrechnungen: Nach einem [Storno](#storno-und-korrektur) weichen sie ab, die Frist ist wieder offen, und die Seite bietet die Berichtigung an.
+- Schreibst du die neue Abrechnung mit denselben Werten fest, gibt es nichts zu berichtigen.
+- Gesendete Anmeldungen bleiben in der Datenbank unverändert (nur anhängen) und stehen im Änderungsprotokoll.
 
 ### Nicht unterstützt
 
@@ -148,7 +188,13 @@ Die Steuernummer ist die aus den Firmendaten; meldet das Finanzamt die Lohnsteue
 
 ### Ohne Hersteller-ID: Mein ELSTER
 
-Ohne eigene Hersteller-ID zeigt die Seite eine **Ausfüllliste**: jedes Feld mit Bezeichnung, Kennzahl und dem Wert so, wie du ihn in Mein ELSTER eintippst, aus denselben Daten, die Haben senden würde. In Mein ELSTER öffnest du das Formular Lohnsteuer-Anmeldung des Jahres, wählst den Zeitraum, trägst die Werte ein, prüfst und sendest dort. Haben erfährt davon nichts; die Frist bleibt offen (siehe [Abgabe an ELSTER](elster-abgabe.md#über-mein-elster)).
+Ohne eigene Hersteller-ID zeigt die Seite eine **Ausfüllliste**: jedes Feld mit Bezeichnung, Kennzahl und dem Wert so, wie du ihn in Mein ELSTER eintippst, aus denselben Daten, die Haben senden würde.
+
+1. In Mein ELSTER das Formular Lohnsteuer-Anmeldung des Jahres öffnen.
+2. Den Zeitraum wählen und die Werte eintragen.
+3. Prüfen und dort senden.
+
+Haben erfährt davon nichts; die Frist bleibt offen (siehe [Abgabe an ELSTER](elster-abgabe.md#über-mein-elster)).
 
 ### Zahlen
 
@@ -167,13 +213,21 @@ Das Kirchensteuermerkmal darf der Beschäftigte schwärzen (§ 2 Abs. 2 EntgBV).
 
 ## Lohnkonto
 
-Für jeden Mitarbeiter und jedes Jahr führt Haben das Lohnkonto (§ 41 Abs. 1 EStG) aus den festgeschriebenen Abrechnungen, als **PDF** oder **CSV** in der Mitarbeiterliste und auf der Seite des Mitarbeiters. Es enthält die Angaben nach § 4 LStDV: Name, Geburtstag, Wohnung, die Besteuerungsmerkmale (je Abrechnung, so ist eine Änderung im Jahr zu sehen) und je Lohnzahlung Tag, Zeitraum, Arbeitslohn, Lohnsteuer, Soli, Kirchensteuer, pauschal besteuerte Bezüge mit Pauschsteuer und die Beiträge zur Sozialversicherung. Die Spalte der Arbeitgeberbeiträge enthält Anteile und Umlagen, die Pauschsteuer steht nur in ihrer eigenen Spalte. Ein Storno steht mit negativen Beträgen am Tag des Stornos.
+Für jeden Mitarbeiter und jedes Jahr führt Haben das Lohnkonto (§ 41 Abs. 1 EStG) aus den festgeschriebenen Abrechnungen, als **PDF** oder **CSV** in der Mitarbeiterliste und auf der Seite des Mitarbeiters. Es enthält die Angaben nach § 4 LStDV:
+
+- Name, Geburtstag, Wohnung;
+- die Besteuerungsmerkmale, je Abrechnung, so ist eine Änderung im Jahr zu sehen;
+- je Lohnzahlung Tag, Zeitraum, Arbeitslohn, Lohnsteuer, Soli, Kirchensteuer, pauschal besteuerte Bezüge mit Pauschsteuer und die Beiträge zur Sozialversicherung.
+
+Die Spalte der Arbeitgeberbeiträge enthält Anteile und Umlagen, die Pauschsteuer steht nur in ihrer eigenen Spalte. Ein Storno steht mit negativen Beträgen am Tag des Stornos.
 
 Aufbewahren musst du das Lohnkonto bis zum Ablauf des sechsten Kalenderjahres nach der letzten Lohnzahlung (§ 41 Abs. 1 Satz 9 EStG); das PDF nennt das Datum.
 
 ## SV-Meldeportal
 
-Meldungen und Beitragsnachweise an die Sozialversicherung gehen nur aus systemgeprüften Programmen oder Ausfüllhilfen wie dem [SV-Meldeportal](https://info.sv-meldeportal.de/) der ITSG (§ 95b SGB IV). Haben ist keines davon und übermittelt nichts. Das Portal kennt keinen Datei-Import und verbietet, seine Formulare durch andere Programme zu füllen (Fragen und Antworten 9.7). **Personal › SV-Meldeportal** zeigt deshalb je Monat jedes Feld zum Abtippen, in der Reihenfolge der Formulare (Benutzerhandbuch, Kap. 4.1 und 4.2), mit Hinweisen und dem, was fehlt.
+Meldungen und Beitragsnachweise an die Sozialversicherung gehen nur aus systemgeprüften Programmen oder Ausfüllhilfen wie dem [SV-Meldeportal](https://info.sv-meldeportal.de/) der ITSG (§ 95b SGB IV). Haben ist keines davon und übermittelt nichts. Das Portal kennt keinen Datei-Import und verbietet, seine Formulare durch andere Programme zu füllen (Fragen und Antworten 9.7).
+
+**Personal › SV-Meldeportal** zeigt deshalb je Monat jedes Feld zum Abtippen, in der Reihenfolge der Formulare (Benutzerhandbuch, Kap. 4.1 und 4.2), mit Hinweisen und dem, was fehlt.
 
 Den Menüpunkt gibt es erst, wenn unter **Personal › Lohn** ein Mitarbeiter angelegt ist; ausgetretene zählen mit, weil ihre Ab- und Jahresmeldungen noch anstehen können. Vorher verweist die Seite auf Lohn.
 
@@ -193,7 +247,10 @@ Für jeden Monat und jede Einzugsstelle ein Beitragsnachweis: die Krankenkasse d
 | 0001 Pflegeversicherung, voller Beitrag, mit Zuschlag für Kinderlose | 0050 Insolvenzgeldumlage |
 | Umlagen U1 und U2, 0050 Insolvenzgeldumlage | Einheitliche Pauschsteuer, mit der Steuernummer der Firma (§ 28f Abs. 3 Satz 4 SGB IV) |
 
-Dazu die Gesamtsumme, den Zeitraum und die Termine. Wer im Monat beschäftigt ist, aber noch keine festgeschriebene Abrechnung hat, fehlt in der Summe; das steht als Hinweis am Nachweis. Passen Beitragsgruppen- oder Personengruppenschlüssel in den Stammdaten nicht zu dem, womit Haben gerechnet hat (1111 und 101 für Beschäftigte, 6100, 6500, 0100 oder 0500 und 109 im Minijob), steht auch das als Hinweis da. Haben ändert die Schlüssel nicht selbst.
+Dazu die Gesamtsumme, den Zeitraum und die Termine. Hinweise am Nachweis:
+
+- Wer im Monat beschäftigt ist, aber noch keine festgeschriebene Abrechnung hat, fehlt in der Summe.
+- Beitragsgruppen- oder Personengruppenschlüssel in den Stammdaten passen nicht zu dem, womit Haben gerechnet hat (1111 und 101 für Beschäftigte, 6100, 6500, 0100 oder 0500 und 109 im Minijob). Haben ändert die Schlüssel nicht selbst.
 
 **Termine:** Fälligkeit der Beiträge und Frist des Nachweises stehen unter [Fristen](fristen.md#welche-fristen). Den Sitz der Kasse kennt Haben nicht und nimmt die Feiertage aller Länder; der Termin ist so nie zu spät, in manchen Monaten einen Tag früher als bei der Kasse.
 
@@ -208,7 +265,11 @@ Für jeden Beschäftigten und jeden Minijob die DEÜV-Meldungen, im Monat ihres 
 | Jahresmeldung | 50 | erster Zahltag im neuen Jahr, spätestens 15. Februar (§ 10 DEÜV); entfällt bei Abmeldung zum 31. Dezember |
 | Sofortmeldung | 20 | spätestens bei Aufnahme der Beschäftigung, nur in den Branchen nach § 28a Abs. 4 SGB IV (Bau, Gastronomie, Transport, Gebäudereinigung, Friseure und weitere); Haben kennt die Branche nicht und führt keine Frist |
 
-Jede Meldung zeigt Einzugsstelle, Versicherungsnummer, Name, Anschrift, Zeitraum, Personengruppe, Beitragsgruppe und Tätigkeitsschlüssel aus den Stammdaten. Ab- und Jahresmeldung zeigen das in der Rentenversicherung beitragspflichtige Entgelt des Kalenderjahres in vollen Euro (§ 5 Abs. 4 DEÜV), im Übergangsbereich die reduzierte Einnahme mit Kennzeichen und das tatsächliche Entgelt für die Rentenberechnung; im Minijob die Steuer-ID, die Steuernummer der Firma und die Art der Besteuerung. Fehlt eine Abrechnung im Zeitraum, bleibt das Entgelt leer. Was Haben nicht kennt, etwa die Staatsangehörigkeit oder das Statuskennzeichen, steht als leeres Feld mit Hinweis da. Den Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht meldet Haben nicht.
+- **Jede Meldung** zeigt Einzugsstelle, Versicherungsnummer, Name, Anschrift, Zeitraum, Personengruppe, Beitragsgruppe und Tätigkeitsschlüssel aus den Stammdaten.
+- **Ab- und Jahresmeldung** zeigen das in der Rentenversicherung beitragspflichtige Entgelt des Kalenderjahres in vollen Euro (§ 5 Abs. 4 DEÜV), im Übergangsbereich die reduzierte Einnahme mit Kennzeichen und das tatsächliche Entgelt für die Rentenberechnung; im Minijob die Steuer-ID, die Steuernummer der Firma und die Art der Besteuerung. Fehlt eine Abrechnung im Zeitraum, bleibt das Entgelt leer.
+- **Was Haben nicht kennt,** etwa die Staatsangehörigkeit oder das Statuskennzeichen, steht als leeres Feld mit Hinweis da.
+
+Den Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht meldet Haben nicht.
 
 Meldungen früherer Monate mit Frist, die noch nicht als abgegeben vermerkt sind, stehen oben unter „Offene Meldungen aus anderen Monaten“, mit Frist und Link zu ihrem Monat.
 
@@ -222,7 +283,9 @@ Hast du einen Nachweis oder eine Meldung im Portal abgegeben, trägst du das mit
 
 ## Lohnsteuerbescheinigung
 
-Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, übermittelt der Arbeitgeber für jeden Arbeitnehmer die elektronische Lohnsteuerbescheinigung (§ 41b Abs. 1 EStG), spätestens bis zum letzten Tag im Februar des Folgejahres (§ 93c Abs. 1 Nr. 1 AO; fällt er auf ein Wochenende, der nächste Werktag), und gibt ihm einen Ausdruck nach amtlichem Muster. **Lohnsteuerbescheinigungen** in der Mitarbeiterliste unter **Personal › Lohn** führt zur Seite des Jahres.
+Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, übermittelt der Arbeitgeber für jeden Arbeitnehmer die elektronische Lohnsteuerbescheinigung (§ 41b Abs. 1 EStG) und gibt ihm einen Ausdruck nach amtlichem Muster. Übermitteln musst du bis zum letzten Tag im Februar des Folgejahres (§ 93c Abs. 1 Nr. 1 AO; fällt er auf ein Wochenende, der nächste Werktag).
+
+**Lohnsteuerbescheinigungen** in der Mitarbeiterliste unter **Personal › Lohn** führt zur Seite des Jahres.
 
 **Werte:** Haben nimmt sie aus den festgeschriebenen, nicht stornierten Abrechnungen des Jahres (Lohnzahlungszeitraum, § 38a Abs. 1 Satz 2 EStG). Die Seite zeigt sie mit den Zeilen des Musters; das ist zugleich die Ausfüllliste für Mein ELSTER:
 
@@ -271,25 +334,30 @@ Ab 2026 gibst du die Bescheinigung in Mein ELSTER ab; die Schnittstelle dafür l
 
 ### Korrektur und Storno
 
-Wird eine Abrechnung des Jahres nach der Übermittlung storniert und neu festgeschrieben, steht die Bescheinigung auf „Korrektur nötig“. Du korrigierst sie in Mein ELSTER mit demselben Formular und vermerkst die **Korrektur**. Nach Ablauf der Frist ist eine Korrektur nur für falsch übermittelte Daten gedacht: Den Lohnsteuerabzug selbst darf der Arbeitgeber nach der Übermittlung nicht mehr ändern (§ 41c Abs. 3 Satz 1 EStG). Eine **Stornierung** ist für Bescheinigungen, die nie hätten übermittelt werden dürfen, etwa für den falschen Arbeitnehmer (§ 93c Abs. 3 AO); auch sie vermerkst du mit Transferticket.
+- **Korrektur:** Wird eine Abrechnung des Jahres nach der Übermittlung storniert und neu festgeschrieben, steht die Bescheinigung auf „Korrektur nötig“. Du korrigierst sie in Mein ELSTER mit demselben Formular und vermerkst die **Korrektur**. Nach Ablauf der Frist ist eine Korrektur nur für falsch übermittelte Daten gedacht: Den Lohnsteuerabzug selbst darf der Arbeitgeber nach der Übermittlung nicht mehr ändern (§ 41c Abs. 3 Satz 1 EStG).
+- **Stornierung:** für Bescheinigungen, die nie hätten übermittelt werden dürfen, etwa für den falschen Arbeitnehmer (§ 93c Abs. 3 AO); auch sie vermerkst du mit Transferticket.
 
-Jede Übermittlung, jeder Vermerk und jede Prüfung steht im Verlauf der Karte. Die Einträge lassen sich nicht ändern oder löschen und stehen im Änderungsprotokoll. In den [Fristen](fristen.md) steht die Lohnsteuerbescheinigung je Jahr, bis für jeden Arbeitnehmer eine passende übermittelt oder sie storniert ist. Den Namen des Finanzamts, an das die Lohnsteuer abgeführt wird, trägst du in den [Firmendaten](einrichtung.md#firmendaten) ein; er steht auf der Bescheinigung.
+Jede Übermittlung, jeder Vermerk und jede Prüfung steht im Verlauf der Karte. Die Einträge lassen sich nicht ändern oder löschen und stehen im Änderungsprotokoll. In den [Fristen](fristen.md) steht die Lohnsteuerbescheinigung je Jahr, bis für jeden Arbeitnehmer eine passende übermittelt oder sie storniert ist.
+
+Den Namen des Finanzamts, an das die Lohnsteuer abgeführt wird, trägst du in den [Firmendaten](einrichtung.md#firmendaten) ein; er steht auf der Bescheinigung.
 
 ## Quellen
 
-- DATEV-Kontenrahmen 2026 SKR 03 (Art.-Nr. 11174) und SKR 04 (Art.-Nr. 11175), siehe [Plan](lohn-plan.md#quellen)
-- Datenart LStA: Schemas `LStA-2026.xsd` und `LStA-2027.xsd`, Jahresdokumentationen LStA_2026 und LStA_2027 und Beispiel `lsta_2026_ok.xml` in der Dokumentation zu ERiC 45.1.5.0 (`Datenarten/ElsterAnmeldung/LStA`); Muster der Lohnsteuer-Anmeldung 2026, BMF-Schreiben vom 14. August 2025
-- § 38 und § 38a EStG: <https://www.gesetze-im-internet.de/estg/__38.html>, <https://www.gesetze-im-internet.de/estg/__38a.html>
-- § 11 Abs. 2 EStG: <https://www.gesetze-im-internet.de/estg/__11.html>; § 40a Abs. 6 EStG: <https://www.gesetze-im-internet.de/estg/__40a.html>; § 41a EStG: <https://www.gesetze-im-internet.de/estg/__41a.html>
-- § 108 GewO: <https://www.gesetze-im-internet.de/gewo/__108.html>
-- Entgeltbescheinigungsverordnung §§ 1 und 2: <https://www.gesetze-im-internet.de/entgbv/__1.html>, <https://www.gesetze-im-internet.de/entgbv/__2.html>
-- § 41 EStG: <https://www.gesetze-im-internet.de/estg/__41.html>; § 4 LStDV: <https://www.gesetze-im-internet.de/lstdv/__4.html>
-- § 41b EStG: <https://www.gesetze-im-internet.de/estg/__41b.html>; § 41c EStG: <https://www.gesetze-im-internet.de/estg/__41c.html>; § 93c AO: <https://www.gesetze-im-internet.de/ao_1977/__93c.html>
-- Ausdruck der elektronischen Lohnsteuerbescheinigung für 2026, BMF-Schreiben vom 29.8.2025: <https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2025-08-29-ausdruck-elektr-lstbesch-2026.html>
-- ERiC-Entwicklerhandbuch 45.1.5.0, Kap. 9.5 (Lohnsteuerbescheinigung bis 2025) und 9.8 (ElsterKMV, LSTMitteilung ab 2026); Schemas `lstb202501.xsd` und `lstb_storno_000002.xsd` im ERiC-Dokumentationspaket
-- § 20 Abs. 2 SGB IV (Übergangsbereich): <https://www.gesetze-im-internet.de/sgb_4/__20.html>; § 2 BVV: <https://www.gesetze-im-internet.de/beitrvv/__2.html>
-- SV-Meldeportal: Benutzerhandbuch (Stand 01.12.2025), Kap. 4.1 und 4.2: <https://info.sv-meldeportal.de/wp-content/uploads/de-benutzerhandbuch.pdf>; Fragen und Antworten: <https://info.sv-meldeportal.de/fragen-antworten/>
-- § 23 SGB IV (Fälligkeit): <https://www.gesetze-im-internet.de/sgb_4/__23.html>; § 28a SGB IV (Meldungen): <https://www.gesetze-im-internet.de/sgb_4/__28a.html>; § 28f SGB IV (Beitragsnachweis): <https://www.gesetze-im-internet.de/sgb_4/__28f.html>
-- DEÜV §§ 5, 6, 8, 10: <https://www.gesetze-im-internet.de/de_v/__5.html>, <https://www.gesetze-im-internet.de/de_v/__6.html>, <https://www.gesetze-im-internet.de/de_v/__8.html>, <https://www.gesetze-im-internet.de/de_v/__10.html>
-- TK-Beratungsblatt „Beitragsnachweis“ (07/2026) mit Fälligkeitsterminen 2026: <https://www.tk.de/resource/blob/2032950/db10bad9264a10f8b84f84a1edd9ee10/beratungsblatt-beitragsnachweis-data.pdf>; Bankarbeitstage, 24. und 31. Dezember: <https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/angaben-beitragszahlung/zu-welchem-zeitpunkt-sind-die-beitraege-faellig-2031324>
-- Übergangsbereich in Meldungen: DRV, summa summarum, Lexikon „Übergangsbereich“: <https://www.deutsche-rentenversicherung.de/DRV/DE/Experten/Arbeitgeber-und-Steuerberater/summa-summarum/Lexikon/U/uebergangsbereich.html>
+??? info "Gesetze, Formate und Handbücher"
+
+    - DATEV-Kontenrahmen 2026 SKR 03 (Art.-Nr. 11174) und SKR 04 (Art.-Nr. 11175), siehe [Plan](lohn-plan.md#quellen)
+    - Datenart LStA: Schemas `LStA-2026.xsd` und `LStA-2027.xsd`, Jahresdokumentationen LStA_2026 und LStA_2027 und Beispiel `lsta_2026_ok.xml` in der Dokumentation zu ERiC 45.1.5.0 (`Datenarten/ElsterAnmeldung/LStA`); Muster der Lohnsteuer-Anmeldung 2026, BMF-Schreiben vom 14. August 2025
+    - § 38 und § 38a EStG: <https://www.gesetze-im-internet.de/estg/__38.html>, <https://www.gesetze-im-internet.de/estg/__38a.html>
+    - § 11 Abs. 2 EStG: <https://www.gesetze-im-internet.de/estg/__11.html>; § 40a Abs. 6 EStG: <https://www.gesetze-im-internet.de/estg/__40a.html>; § 41a EStG: <https://www.gesetze-im-internet.de/estg/__41a.html>
+    - § 108 GewO: <https://www.gesetze-im-internet.de/gewo/__108.html>
+    - Entgeltbescheinigungsverordnung §§ 1 und 2: <https://www.gesetze-im-internet.de/entgbv/__1.html>, <https://www.gesetze-im-internet.de/entgbv/__2.html>
+    - § 41 EStG: <https://www.gesetze-im-internet.de/estg/__41.html>; § 4 LStDV: <https://www.gesetze-im-internet.de/lstdv/__4.html>
+    - § 41b EStG: <https://www.gesetze-im-internet.de/estg/__41b.html>; § 41c EStG: <https://www.gesetze-im-internet.de/estg/__41c.html>; § 93c AO: <https://www.gesetze-im-internet.de/ao_1977/__93c.html>
+    - Ausdruck der elektronischen Lohnsteuerbescheinigung für 2026, BMF-Schreiben vom 29.8.2025: <https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2025-08-29-ausdruck-elektr-lstbesch-2026.html>
+    - ERiC-Entwicklerhandbuch 45.1.5.0, Kap. 9.5 (Lohnsteuerbescheinigung bis 2025) und 9.8 (ElsterKMV, LSTMitteilung ab 2026); Schemas `lstb202501.xsd` und `lstb_storno_000002.xsd` im ERiC-Dokumentationspaket
+    - § 20 Abs. 2 SGB IV (Übergangsbereich): <https://www.gesetze-im-internet.de/sgb_4/__20.html>; § 2 BVV: <https://www.gesetze-im-internet.de/beitrvv/__2.html>
+    - SV-Meldeportal: Benutzerhandbuch (Stand 01.12.2025), Kap. 4.1 und 4.2: <https://info.sv-meldeportal.de/wp-content/uploads/de-benutzerhandbuch.pdf>; Fragen und Antworten: <https://info.sv-meldeportal.de/fragen-antworten/>
+    - § 23 SGB IV (Fälligkeit): <https://www.gesetze-im-internet.de/sgb_4/__23.html>; § 28a SGB IV (Meldungen): <https://www.gesetze-im-internet.de/sgb_4/__28a.html>; § 28f SGB IV (Beitragsnachweis): <https://www.gesetze-im-internet.de/sgb_4/__28f.html>
+    - DEÜV §§ 5, 6, 8, 10: <https://www.gesetze-im-internet.de/de_v/__5.html>, <https://www.gesetze-im-internet.de/de_v/__6.html>, <https://www.gesetze-im-internet.de/de_v/__8.html>, <https://www.gesetze-im-internet.de/de_v/__10.html>
+    - TK-Beratungsblatt „Beitragsnachweis“ (07/2026) mit Fälligkeitsterminen 2026: <https://www.tk.de/resource/blob/2032950/db10bad9264a10f8b84f84a1edd9ee10/beratungsblatt-beitragsnachweis-data.pdf>; Bankarbeitstage, 24. und 31. Dezember: <https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/angaben-beitragszahlung/zu-welchem-zeitpunkt-sind-die-beitraege-faellig-2031324>
+    - Übergangsbereich in Meldungen: DRV, summa summarum, Lexikon „Übergangsbereich“: <https://www.deutsche-rentenversicherung.de/DRV/DE/Experten/Arbeitgeber-und-Steuerberater/summa-summarum/Lexikon/U/uebergangsbereich.html>
