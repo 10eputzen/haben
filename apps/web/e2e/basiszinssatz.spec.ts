@@ -149,14 +149,14 @@ test("Basiszinssatz: Unlesbares und Sätze außerhalb von −10 % bis 20 % stehe
   await expect(page.getByLabel("Basiszinssatz in %")).toHaveValue(vorher);
 });
 
-test("Privatanteil: keine ganze Zahl von 0 bis 100 steht am Feld, gespeichert wird nichts (#1221)", async ({ page }) => {
+test("Privatanteil: mehr als zwei Nachkommastellen stehen am Feld, gespeichert wird nichts (#1221, #2623)", async ({ page }) => {
   await openDunning(page, "Privatanteile");
   const telefon = page.getByLabel("Privatanteil Telefon in %");
   const vorher = await telefon.inputValue();
-  await telefon.fill("20,5");
+  await telefon.fill("20,555");
   await page.getByRole("form", { name: "Firmendaten" }).getByRole("button", { name: "Speichern" }).click();
   await expect(telefon).toBeFocused();
-  await expect(telefon).toHaveAccessibleDescription(/ganze Zahl von 0 bis 100/);
+  await expect(telefon).toHaveAccessibleDescription(/Trag einen Wert von 0 bis 100 mit höchstens zwei Nachkommastellen ein\./);
   await expect(page.getByText("Firmendaten gespeichert.")).toHaveCount(0);
   await openDunning(page, "Privatanteile");
   await expect(page.getByLabel("Privatanteil Telefon in %")).toHaveValue(vorher);
@@ -183,7 +183,7 @@ test("Zugeklappter Abschnitt: Ein Fehler darin klappt ihn auf, der Fokus geht in
   await page.getByRole("form", { name: "Firmendaten" }).getByRole("button", { name: "Speichern" }).click();
   await expect(telefon).toBeVisible();
   await expect(telefon).toBeFocused();
-  await expect(telefon).toHaveAccessibleDescription(/ganze Zahl von 0 bis 100/);
+  await expect(telefon).toHaveAccessibleDescription(/Trag einen Wert von 0 bis 100 mit höchstens zwei Nachkommastellen ein\./);
   await expect(page.getByText("Firmendaten gespeichert.")).toHaveCount(0);
   await openDunning(page, "Privatanteile");
   await expect(page.getByLabel("Privatanteil Telefon in %")).toHaveValue(vorher);

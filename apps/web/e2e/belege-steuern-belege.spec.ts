@@ -296,6 +296,38 @@ test("Beleg prüfen: Die Wahl der Kategorie schlägt die Privatanteil-Vorgabe vo
     await page.keyboard.press("Enter");
     await page.getByRole("menuitem", { name: "Privatanteil abspalten", exact: true }).click();
     await expect(privat).toHaveValue("20");
+    // Leer sagt das Feld darunter, was hineingehört; mehr als zwei Nachkommastellen meldet es beim Verlassen, nicht erst beim
+    // Speichern, und die Eingabe bleibt stehen (#2623)
+    const feldHinweis = karte.getByText("Der private Anteil mit höchstens zwei Nachkommastellen, etwa 81,63.");
+    await expect(feldHinweis).toHaveCount(0);
+    await privat.fill("");
+    await expect(feldHinweis).toBeVisible();
+    // Am Handy braucht das Feld eine Tastatur mit Komma
+    await expect(privat).toHaveAttribute("inputmode", "decimal");
+    await expect(privat).toHaveAccessibleDescription("Der private Anteil mit höchstens zwei Nachkommastellen, etwa 81,63.");
+    await privat.fill("81,6339");
+    await privat.press("Tab");
+    await expect(privat).toHaveAttribute("aria-invalid", "true");
+    await expect(privat).toHaveAccessibleDescription("Höchstens zwei Nachkommastellen. Betrieblich 18,37 %, privat 81,63 %.");
+    await expect(privat).toHaveValue("81,6339");
+    await expect(feldHinweis).toHaveCount(0);
+    // Die Meldung beim Verlassen wird angesagt, nicht erst beim Zurückkehren ins Feld
+    await expect(karte.getByRole("alert")).toHaveText("Höchstens zwei Nachkommastellen. Betrieblich 18,37 %, privat 81,63 %.");
+    // Beim Korrigieren sagt der Screenreader nichts mitten ins Tippen, erst das nächste Verlassen wieder
+    await privat.fill("81,6339x");
+    await expect(karte.getByText("Trag den Privatanteil als Wert von 0,01 bis 99,99 ein.")).toBeVisible();
+    await expect(karte.getByRole("alert")).toHaveCount(0);
+    await privat.press("Tab");
+    await expect(karte.getByRole("alert")).toHaveText("Trag den Privatanteil als Wert von 0,01 bis 99,99 ein.");
+    await privat.fill("20");
+    await expect(privat).not.toHaveAttribute("aria-invalid", "true");
+    // Nach einem gültigen Verlassen meldet das Feld eine neue Eingabe wieder erst beim nächsten Verlassen
+    await privat.press("Tab");
+    await privat.fill("81,6339");
+    await expect(privat).not.toHaveAttribute("aria-invalid", "true");
+    await privat.press("Tab");
+    await expect(privat).toHaveAttribute("aria-invalid", "true");
+    await privat.fill("20");
     // Statt des Prozentsatzes der Betrag (Entwurf R3): Er gilt, wie er eingegeben ist, das Prozentfeld zeigt, was er ergibt
     await karte.getByRole("button", { name: "Position 2 entfernen", exact: true }).click();
     await privatBetrag.fill("14,00");
