@@ -4,12 +4,13 @@ import { camtOhneSaldoUndUmsaetze } from "./camt-leer.ts";
 /*
  * lib-fints wählt CAMT oder MT940 selbst (getAccountStatements, preferCamt) und sagt nicht, in welchem Format die Bank
  * geantwortet hat. map.ts braucht es für das Jahr des Buchungstags aus MT940, und die Meldung eines Lesefehlers nennt es.
- * Ab 1.5.4 wirft lib-fints, wenn es MT940 oder CAMT nicht lesen kann, und beendet vorher den Dialog bei der Bank
- * (dist/dialog.js, sendAndHandle); 1.5.3 schrieb den Fehler nur mit console.warn ins Log und meldete keine Umsätze.
+ * Kann lib-fints MT940 oder CAMT nicht lesen, meldet es ab 1.6.0 eine Antwort mit success: false und dem Fehler als
+ * error.cause und beendet den Dialog bei der Bank (dist/interactions/customerInteraction.js, handleClientResponse;
+ * dist/dialog.js, sendAndProcess).
  *
  * Eine Ausnahme: ein Konto ohne Umsätze und ohne Saldo (Speicherstadt/haben#2629). Die Bank schickt dafür CAMT ohne Bal
  * und ohne Ntry; lib-fints verlangt einen Saldo (camtParser.ts, parseReport: "No balance information found in CAMT report",
- * Tag v1.5.4, github.com/robocode13/lib-fints) und wirft beim Lesen. Sind alle CAMT-Nachrichten der Antwort leer
+ * Tag v1.6.0, github.com/robocode13/lib-fints) und scheitert beim Lesen. Sind alle CAMT-Nachrichten der Antwort leer
  * (camt-leer.ts), fängt Haben den Fehler hier ab und setzt statements auf [], sodass der Abruf ohne Fehler mit 0 Umsätzen
  * endet; ist nur eine von mehreren leer oder hat eine davon Buchungen, bleibt der Fehler bestehen.
  */
@@ -20,7 +21,7 @@ export type UmsatzFormat = "MT940" | "CAMT";
 /** Antwort von lib-fints → Format der Umsätze darin */
 const formate = new WeakMap<object, UmsatzFormat>();
 
-/** Fehler, den lib-fints beim Lesen von Umsätzen geworfen hat → Format der Umsätze */
+/** Fehler, an dem lib-fints beim Lesen von Umsätzen gescheitert ist → Format der Umsätze */
 const lesefehlerFormate = new WeakMap<object, UmsatzFormat>();
 
 /** Ein Auftrag in lib-fints (CustomerOrderInteraction), soweit Haben ihn hier braucht */
@@ -38,7 +39,7 @@ const camtNachrichten = (message: Message): string[] =>
 /**
  * Hängt sich an jeden Auftrag des Clients, bevor sein Dialog läuft: startCustomerOrderInteraction ist in lib-fints
  * privat, bekommt den Auftrag aber als einzige Stelle vorher, und derselbe Auftrag liest auch die Antwort nach einer TAN.
- * Einen Fehler beim Lesen wirft lib-fints unverändert bis zu getAccountStatements weiter, außer bei leeren CAMT-Berichten
+ * Den Fehler beim Lesen gibt lib-fints unverändert als error.cause der Antwort zurück, außer bei leeren CAMT-Berichten
  * ohne Saldo und ohne Umsätze.
  */
 export function formatMerken(client: FinTSClient): void {
