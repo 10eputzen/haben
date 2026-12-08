@@ -260,7 +260,7 @@ programmieren. Gebaut wird mit Agenten, gemergt von einem Menschen: [Agentic Eng
 
 ## Selbst betreiben oder betreiben lassen
 
-<p class="showcase-claim">Die Software ist dieselbe, mit allen Funktionen. Der Unterschied ist, wer sich um Server,
+<p class="showcase-claim">Die Software ist dieselbe. Der Unterschied ist, wer sich um Server,
 Updates und Backups kümmert.</p>
 
 </div>

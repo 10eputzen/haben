@@ -8,7 +8,7 @@ description: >-
 # Ohne eigenen Server
 
 Haben ist Open Source und kostenlos selbst zu betreiben. Ohne eigenen Server hosten wir es für dich, oder ein
-IT-Dienstleister richtet es dir ein. Die Software ist in jedem Fall dieselbe, mit allen Funktionen.
+IT-Dienstleister richtet es dir ein. Die Software ist in jedem Fall dieselbe.
 
 <a id="haben-gehostet"></a><a id="hosting-der-maintainer"></a>
 
