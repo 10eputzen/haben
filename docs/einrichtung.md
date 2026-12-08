@@ -277,6 +277,8 @@ Die Rechtsform lässt sich nur vor der ersten Buchung festlegen ([Sperren](#wann
 2. Im Abschnitt **Unternehmen** die vollständige **Firma laut Handelsregister** einschließlich `e.K.`, `e.Kfm.` oder `e.Kfr.` eintragen; Haben verändert den Wortlaut nicht ([§ 19 HGB](https://www.gesetze-im-internet.de/hgb/__19.html)).
 3. Unter **Handelsregister** Ort der Handelsniederlassung, Registergericht und HRA-Nummer angeben. Ein leerer Ort der Handelsniederlassung verwendet den Ort der Anschrift.
 
+Außerdem gilt für e.K.:
+
 - **Auf Belegen:** Die Angaben erscheinen automatisch auf neuen Rechnungen, Angeboten, Auftragsbestätigungen, Lieferscheinen und Mahnungen sowie in Geschäfts-E-Mails ([§ 37a HGB](https://www.gesetze-im-internet.de/hgb/__37a.html)). Es gibt keine Geschäftsführungs- oder Aufsichtsratsangaben. Bereits erzeugte Belege und ihre PDFs bleiben unverändert; neue Briefe zu älteren Belegen verwenden die heutigen Firmendaten.
 - **Umstellen:** Ein bestehendes Einzelunternehmen lässt sich auch nach der ersten Buchung auf e.K. umstellen und nach Löschung der Eintragung zurückstellen: Es bleibt derselbe Rechtsträger mit denselben Privatkonten und Buchungen. Andere Rechtsformwechsel und die Sperren für Kontenrahmen und Versteuerung bleiben bestehen.
 - **Nur mit EÜR:** Haben unterstützt e.K. hier mit EÜR, soweit die Voraussetzungen nach [§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html) vorliegen. Handelsrechtliche Befreiung und steuerliche Buchführungspflicht sind getrennt zu prüfen ([§ 241a HGB](https://www.gesetze-im-internet.de/hgb/__241a.html), [§ 141 AO](https://www.gesetze-im-internet.de/ao_1977/__141.html)). Ein bilanzierendes Einzelunternehmen unterstützt Haben nicht.

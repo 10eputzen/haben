@@ -11,7 +11,7 @@ Unter **Bank** holst du die Umsätze automatisch über Enable Banking oder FinTS
 
 ## Konten und Verbindungen
 
-<a id="konto"></a>Oben stehen alle Konten als Karten mit Name, Saldo, offenen Umsätzen und woher der letzte Stand kommt („FinTS · heute 06:00“). Ein Zahlungsdienstleister ohne [Anfangsbestand](bank-zahlungsdienstleister.md) zeigt „Summe seit …“. Stimmt etwas nicht, steht auf der Karte ein Status und über der Liste ein Hinweis mit dem Knopf, der ihn löst:
+Oben stehen alle Konten als Karten mit Name, Saldo, offenen Umsätzen und woher der letzte Stand kommt („FinTS · heute 06:00“). Ein Zahlungsdienstleister ohne [Anfangsbestand](bank-zahlungsdienstleister.md) zeigt „Summe seit …“. Stimmt etwas nicht, steht auf der Karte ein Status und über der Liste ein Hinweis mit dem Knopf, der ihn löst:
 
 | Status | Wann |
 | --- | --- |
