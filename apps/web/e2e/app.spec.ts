@@ -1559,6 +1559,24 @@ test("sevDesk-Gutschrift auf Buchungskonto: Widerspruch zum Kontostamm bietet nu
   }
 });
 
+test("Suchmaschinen: Seiten und API tragen noindex im Antwortkopf, die Seite auch im Seitenkopf (#2559)", async ({ playwright, baseURL }) => {
+  // Ein Kontext ohne Anmeldung: so sieht ein Crawler die Instanz
+  const anonym = await playwright.request.newContext({ baseURL: baseURL! });
+  try {
+    for (const pfad of ["/login", "/setup", "/api/health", "/gibt-es-nicht", "/favicon.svg", "/manifest.webmanifest"]) {
+      const antwort = await anonym.get(pfad, { maxRedirects: 0 });
+      expect(antwort.headers()["x-robots-tag"], pfad).toBe("noindex, nofollow");
+    }
+    const login = await anonym.get("/login");
+    expect(await login.text()).toMatch(/<meta name="robots" content="noindex"\s*\/?>/);
+    // Die Caches der Antworten bleiben, wie sie sind
+    expect((await anonym.get("/login")).headers()["cache-control"]).toBe("private, no-store");
+    expect((await anonym.get("/favicon.svg")).headers()["cache-control"]).toBe("no-cache");
+  } finally {
+    await anonym.dispose();
+  }
+});
+
 test("Keine Fehler im Browser, Sitzung für die übrigen Tests speichern", async () => {
   expect(pageErrors).toEqual([]);
   await page.context().storageState({ path: SESSION });
