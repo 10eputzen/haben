@@ -20,7 +20,7 @@ Den Menüpunkt **Artikel** blendest du unter [Einstellungen › Bereiche](einric
 - Unten in der Liste legst du mit **Neuen Artikel anlegen** bzw. **„…“ als neuen Artikel anlegen** einen Artikel an, ohne den Entwurf zu verlassen.
 - Das Lesezeichen-Symbol neben einer Position speichert sie als Artikel.
 - **CSV importieren** übernimmt Artikel aus einer Datei, etwa aus Lexware Office ([CSV-Import](csv-import.md#artikel)).
-- Änderungen am Katalog wirken nur auf neue Positionen. Nicht mehr gebrauchte Artikel archivierst du.
+- Änderungen am Katalog wirken nur auf neue Positionen. Nicht mehr gebrauchte Artikel archivierst du. Über der Liste suchst du nach Bezeichnung, Nummer oder Text. **Archiviert** zeigt die abgelegten Artikel.
 
 Wiederkehrende Rechnungen nutzen den Katalog nicht; die Artikelnummer trägst du dort je Position ein.
 

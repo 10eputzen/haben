@@ -316,7 +316,7 @@ const LEERZUSTAND = [
   { pfad: "/dauerbelege", rolle: "link", name: "Neuer Dauerbeleg" },
   { pfad: "/buchungen", rolle: "link", name: "Buchung erfassen" },
   { pfad: "/anlagen", rolle: "link", name: "Anlage übernehmen" },
-  { pfad: "/artikel", rolle: "button", name: "Neuer Artikel", filter: "Archiviert" },
+  { pfad: "/artikel", rolle: "button", name: "Neuer Artikel", filter: "?archiv=true" },
   { pfad: "/textbausteine", rolle: "button", name: "Neuer Textbaustein", filter: "?archiv=true" },
   { pfad: "/leistungen", rolle: "button", name: "Neuer Eintrag", filter: "?von=2020-01-01" },
 ] as const;
