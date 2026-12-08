@@ -44,7 +44,7 @@ Beträge und Kennzahlen stehen in `--sans` mit gleich breiten Ziffern (`font-var
 ## Sprache und Umfang
 
 1. **Klartext zuerst.** Ein Hinweis nennt erst die Folge im Alltag, dann Fachbegriff, Paragraf oder den Link zur Doku. Kein Hinweis beginnt mit einem Paragrafen, und ein Fachbegriff ist beim ersten Auftreten erklärt. Vorbild ist „Senden ist noch nicht eingerichtet“ (`EricHinweis`, siehe Karten).
-2. **Seltenes eingeklappt.** Regel und Baustein `EinklappAbschnitt`: Felder.
+2. **Sonderfälle auf Abruf, Seltenes eingeklappt.** Was nur ein Teil der Nutzer oder nur eine Kategorie braucht, steht nicht dauerhaft im Formular, auch nicht leer oder gesperrt. Man holt es über `⋯` oder einen leisen Knopf, etwa „Privatanteil abspalten“ im Menü `⋯` einer Position oder „Rabatt hinzufügen“ (Positionen im Editor). Ein Sonderfall, der nur zu bestimmten Kategorien gehört, steht nur bei ihnen im Menü. Eine Aktion, die es an jeder Position gibt, bleibt dagegen auch dort, wo sie gerade nicht geht, und steht gesperrt mit Grund (Gesperrte Knöpfe), etwa „Privatanteil abspalten“ bei Anlage oder Einfuhrumsatzsteuer. Wird daraus eine eigene Zeile wie „davon privat“, unterscheidet man sie am Aussehen vom Normalfall und entfernt sie mit × wieder. Seltene Angaben eines ganzen Formulars stehen eingeklappt: Regel und Baustein `EinklappAbschnitt` unter Felder.
 3. **Ein nächster Schritt je Seite.** Leerzustände: Seitenkopf, Absatz „Eine leere Liste …“.
 4. **Gleiche Muster an gleicher Stelle.** Eyebrow aus `menueGruppe`, Kopf und Leerzustand stehen unter Seitenkopf, die Filterleiste unter Filter über Listen.
 
