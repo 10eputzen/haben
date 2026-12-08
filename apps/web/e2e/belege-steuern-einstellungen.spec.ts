@@ -821,6 +821,9 @@ test("Pauschalen: fehlende Angaben stehen nach dem Druck auf Buchen am Feld, geb
   await expect(fahrt.getByLabel("Datum", { exact: true })).toHaveAccessibleDescription(/^Wähle einen Tag vom 01\.01\.\d{4} bis/);
   await expect(fahrt.getByLabel("Anlass und Ziel", { exact: true })).toHaveAccessibleDescription("Trag Anlass und Ziel ein.");
   await expect(fahrt.getByLabel("Kilometer einfach", { exact: true })).toHaveAccessibleDescription("Trag die Kilometer ein.");
+  // Der Knopf nennt den Betrag, den der Server bucht: 12,34 km zählen wie dort als 12,3 km, hin und zurück 24,6 km × 0,30 € (#2359)
+  await fahrt.getByLabel("Kilometer einfach", { exact: true }).fill("12,34");
+  await expect(fahrt.getByRole("button", { name: "7,38 € buchen" })).toBeVisible();
 
   // Mahlzeiten ohne Field: Fehler unter den Kästchen, Fokus aufs erste
   await pickOption(neu.getByRole("combobox", { name: "Art der Pauschale" }), "Verpflegung");

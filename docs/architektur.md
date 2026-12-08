@@ -68,6 +68,8 @@ Hier steht, wofür jedes Paket und jedes Modul zuständig ist und wo seine Grenz
 
 Dazu aus [bausteine](entwicklung.md#pakete-aus-bausteine): `@speicherstadt/auth-security`, `@speicherstadt/auth-baseline` (Mindestwerte der Anmeldung), `@speicherstadt/mail` (TLS-Pflicht für SMTP und IMAP) und `@speicherstadt/mcp` (MCP-Endpunkt mit `Origin`-Prüfung).
 
+**Länderpaket:** Ein Fork für ein anderes Land (wie [Haben AT](https://github.com/Speicherstadt/haben-at)) ersetzt deutsche Regeln, ohne Dateien von Haben zu ändern. Er legt ein Paket mit `packages/<paket>/src/land.ts` an, das `land` exportiert (Typ `Land` in `packages/core/src/laenderpaket.ts`); `apps/web/src/lib/land.ts` findet es beim Bauen mit `import.meta.glob`. Was das Paket nicht liefert, bleibt deutsch, ohne Paket also alles; mehr als ein Paket ist ein Fehler. Bisher geht das für das Kilometergeld der Fahrten ([#2359](https://github.com/Speicherstadt/haben/issues/2359)); jede weitere Nahtstelle kommt als Feld in `Land` dazu.
+
 ### apps/elster-helfer
 
 Die Browser-Erweiterung „Haben für Mein ELSTER“ (Manifest V3): Sie trägt Werte aus Haben über die amtliche Feldkennung in die Formulare von Mein ELSTER ein. Das Format der Werte ist der Typ `MeinElsterWerte` aus `packages/elster/src/felder.ts`. Sie läuft nur auf den Formularseiten von Mein ELSTER und verbindet sich nicht mit Haben; jedes Release packt sie als ZIP für den Chrome Web Store ([Mein ELSTER mit Erweiterung](elster-mit-erweiterung.md)).
