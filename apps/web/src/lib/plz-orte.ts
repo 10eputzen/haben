@@ -1,3 +1,4 @@
+import { plzProblem } from "@haben/core";
 import plzOrteDe from "./plz-orte-de.json" with { type: "json" };
 
 /**
@@ -11,6 +12,6 @@ const ORTE_ZU_PLZ: ReadonlyMap<string, readonly string[]> = new Map(Object.entri
 /** Die Orte zu einer deutschen PLZ; leer, wenn die PLZ keine fünf Ziffern hat oder die Liste sie nicht kennt */
 export function orteZuPlz(plz: string): readonly string[] {
   const wert = plz.trim();
-  // Dieselbe Form wie plzProblem: erst eine vollständige deutsche PLZ schlägt vor
-  return /^\d{5}$/.test(wert) ? (ORTE_ZU_PLZ.get(wert) ?? []) : [];
+  // Dieselbe Prüfung wie am Feld (plzProblem): erst eine vollständige deutsche PLZ schlägt vor
+  return wert !== "" && plzProblem("DE", wert) === null ? (ORTE_ZU_PLZ.get(wert) ?? []) : [];
 }

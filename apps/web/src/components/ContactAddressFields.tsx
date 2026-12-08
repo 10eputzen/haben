@@ -1,5 +1,5 @@
 import { vatTerritory } from "@haben/core";
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { searchOptions } from "../lib/combobox.ts";
 import { orteZuPlz } from "../lib/plz-orte.ts";
 import { Combobox } from "./Combobox.tsx";
@@ -80,6 +80,18 @@ export function ContactAddressFields({
  */
 function OrtCombobox({ plz, value, onOrt, ...control }: FieldControlProps & { plz: string; value: string; onOrt: (ort: string) => void }) {
   const orte = orteZuPlz(plz);
+  // Eine korrigierte PLZ schlägt ihre Orte vor, auch wenn im Feld noch der alte steht: Dann filtert die Liste nicht nach ihm
+  const letztePlz = useRef(plz);
+  const [alleOrte, setAlleOrte] = useState(false);
+  useEffect(() => {
+    if (letztePlz.current === plz) return;
+    letztePlz.current = plz;
+    setAlleOrte(true);
+  }, [plz]);
+  const waehlen = (ort: string) => {
+    setAlleOrte(false);
+    onOrt(ort);
+  };
   return (
     <>
       <Combobox
@@ -87,10 +99,13 @@ function OrtCombobox({ plz, value, onOrt, ...control }: FieldControlProps & { pl
         freeText
         commitOnTab
         value={value}
-        onInput={onOrt}
-        search={() => searchOptions(orte, value, (ort) => [ort])}
+        onInput={(text) => {
+          setAlleOrte(false);
+          onOrt(text);
+        }}
+        search={() => searchOptions(orte, alleOrte ? "" : value, (ort) => [ort])}
         describe={(ort: string) => ({ key: ort, label: ort })}
-        onPick={onOrt}
+        onPick={waehlen}
       />
       {/* Der getippte oder gewählte Ort, wie das Formular ihn aus FormData liest */}
       <input type="hidden" name="ort" value={value} />
