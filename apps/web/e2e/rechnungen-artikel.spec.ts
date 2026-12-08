@@ -457,10 +457,14 @@ test("Textknöpfe: Doppelklick am rechten Rand markiert das Wort, das dort stand
   await einleitung.fill("");
 });
 
-test("Wiederkehrende Rechnung: die Vorschau zeigt die Auszeichnung statt der Zeichen", async () => {
+test("Wiederkehrende Rechnung: Beschreibung über den Knopf, die Vorschau zeigt die Auszeichnung statt der Zeichen", async () => {
   await go("/rechnungen/wiederkehrend/neu");
   await page.getByLabel("Beschreibung Position 1").fill("Hosting");
-  const text = page.getByLabel("Text zu Position 1 (optional)");
+  // Leer steht die Beschreibung hinter dem Knopf wie im Rechnungseditor; der Knopf öffnet das Feld mit Fokus (#2642)
+  const text = page.getByLabel("Beschreibung zu Position 1 (optional)");
+  await expect(text).toHaveCount(0);
+  await page.getByRole("button", { name: "Beschreibung ergänzen zu Position 1" }).click();
+  await expect(text).toBeFocused();
   await text.fill("Wartung");
   await text.focus();
   await text.evaluate((feld: HTMLTextAreaElement) => feld.setSelectionRange(0, 7));
@@ -470,6 +474,30 @@ test("Wiederkehrende Rechnung: die Vorschau zeigt die Auszeichnung statt der Zei
   const vorschau = page.getByRole("region", { name: "Vorschau" });
   await expect(vorschau).toContainText("Wartung");
   await expect(vorschau).not.toContainText("*Wartung*");
+});
+
+test("Wiederkehrende Rechnung: Beschreibung einer gespeicherten Vorlage bleibt beim Leeren als Feld (#2642)", async () => {
+  await go("/rechnungen/wiederkehrend/neu");
+  await page.getByLabel("Bezeichnung").fill("Wartung mit Beschreibung");
+  await kundeWaehlen(page);
+  await page.getByLabel("Beschreibung Position 1").fill("Wartung");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
+  await page.getByRole("button", { name: "Beschreibung ergänzen zu Position 1" }).click();
+  await page.getByLabel("Beschreibung zu Position 1 (optional)").fill("Updates im {monat}");
+  await page.getByRole("button", { name: "Vorlage anlegen" }).click();
+  await page.waitForURL(/\/rechnungen\/wiederkehrend\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: "Wartung mit Beschreibung", level: 1 })).toBeVisible();
+
+  // Frisch geladen steht das Feld wegen seines Inhalts; geleert bleibt es samt Fokus, statt zum Knopf zu werden
+  const text = page.getByLabel("Beschreibung zu Position 1 (optional)");
+  await expect(text).toHaveValue("Updates im {monat}");
+  await text.fill("");
+  await expect(text).toBeFocused();
+  await expect(page.getByRole("button", { name: "Beschreibung ergänzen zu Position 1" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Löschen", exact: true }).click();
+  await bestaetigen(page, "Vorlage löschen");
+  await expect(page).toHaveURL(/\/rechnungen\/wiederkehrend(?:\?.*)?$/);
 });
 
 test("Entfernen fehlt an der einzigen Position und erscheint mit der zweiten, in Rechnung und Vorlage (#2199)", async () => {

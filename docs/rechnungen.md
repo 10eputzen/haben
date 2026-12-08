@@ -277,7 +277,7 @@ Für Pauschalen, Wartungsverträge oder Hosting legst du unter **Rechnungen › 
 | Kunde, Einleitung, Positionen, Zahlungsziel, Format, Umsatzsteuer, Preise, Hinweis, Aufbewahrungshinweis, § 35a EStG | wie im Rechnungseditor |
 | Zahlungsart | Überweisung oder SEPA-Lastschrift ([Lastschrift](rechnungen-zahlung.md#lastschrift)) |
 
-In Einleitung, Überschriften, Beschreibungen und Hinweis ersetzt Haben zusätzlich zu den [Platzhaltern für den Belegtext](rechnungen-texte.md#platzhalter):
+In Einleitung, Überschriften, Bezeichnung und Beschreibung der Positionen und Hinweis ersetzt Haben zusätzlich zu den [Platzhaltern für den Belegtext](rechnungen-texte.md#platzhalter):
 
 | Platzhalter | Beispiel |
 |---|---|
