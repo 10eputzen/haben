@@ -87,19 +87,22 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
         contactId={contactId || null}
       />
       <div className="positionen-beleg-rahmen" ref={rahmen.ref} data-breite={rahmen.breite}>
-        <div className="line-row with-discount head" aria-hidden="true">
-          <div className="line-main">Position</div>
-          <div className="line-zahlen">
-            <div className="num">Menge</div>
-            <div>Einheit</div>
-            <div className="num">{einzelpreisKopf(grossPrices)}</div>
-            <div>USt</div>
-            <div className="num">Rabatt</div>
-            <div className="num">{amountLabel}</div>
-            <div />
+        {/* Eigener Behälter, damit der stehende Spaltenkopf mit der letzten Position endet (#2644) */}
+        <div className="positionen-liste">
+          <div className="line-row with-discount head" aria-hidden="true">
+            <div className="line-main">Position</div>
+            <div className="line-zahlen">
+              <div className="num">Menge</div>
+              <div>Einheit</div>
+              <div className="num">{einzelpreisKopf(grossPrices)}</div>
+              <div>USt</div>
+              <div className="num">Rabatt</div>
+              <div className="num">{amountLabel}</div>
+              <div />
+            </div>
           </div>
+          <SortierbarePositionen editor={editor} />
         </div>
-        <SortierbarePositionen editor={editor} />
         {kindIssue && (
           <p className="field-error" role="alert" style={{ margin: 0 }}>
             {kindIssue}.
