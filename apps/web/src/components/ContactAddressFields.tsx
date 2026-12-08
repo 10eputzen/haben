@@ -1,26 +1,33 @@
 import { vatTerritory } from "@haben/core";
 import { useId } from "react";
-import { Field } from "./Field.tsx";
+import { searchOptions } from "../lib/combobox.ts";
+import { orteZuPlz } from "../lib/plz-orte.ts";
+import { Combobox } from "./Combobox.tsx";
+import { Field, type FieldControlProps } from "./Field.tsx";
 import { LandCombobox } from "./LandCombobox.tsx";
 import { VatTerritoryHint } from "./VatTerritoryHint.tsx";
 
 /**
  * Anschrift mit unverbindlichem Sondergebiets-Hinweis, auch im Dialog für einen neuen Kontakt. Das Land ist eine Auswahl
- * (#914). PLZ und Land hält das Formular, weil es die PLZ je Land beim Speichern prüft (useSubmitCheck); `plzFehler`
- * ist der Fehler, den es am Feld zeigt. `autoComplete="off"`: Der Kontakt ist ein Dritter, der Browser füllte sonst die
- * eigene Anschrift ein (#2108); die Firmendaten behalten ihre Tokens.
+ * (#914). PLZ, Ort und Land hält das Formular: die PLZ je Land beim Speichern prüfen (useSubmitCheck), der Ort bekommt
+ * seine Vorschläge zur PLZ. `plzFehler` ist der Fehler, den es am Feld zeigt. `autoComplete="off"`: Der Kontakt ist ein
+ * Dritter, der Browser füllte sonst die eigene Anschrift ein (#2108); die Firmendaten behalten ihre Tokens.
  */
 export function ContactAddressFields({
   initial,
   plz,
   onPlz,
+  ort,
+  onOrt,
   land,
   onLand,
   plzFehler,
 }: {
-  initial: { adresszusatz?: string; strasse: string; ort: string };
+  initial: { adresszusatz?: string; strasse: string };
   plz: string;
   onPlz: (plz: string) => void;
+  ort: string;
+  onOrt: (ort: string) => void;
   land: string;
   onLand: (land: string) => void;
   plzFehler: string | undefined;
@@ -48,12 +55,45 @@ export function ContactAddressFields({
             />
           )}
         </Field>
-        <Field label="Ort">{(control) => <input {...control} name="ort" defaultValue={initial.ort} autoComplete="off" />}</Field>
+        <Field label="Ort">
+          {(control) =>
+            land === "DE" ? (
+              <OrtCombobox {...control} plz={plz} value={ort} onOrt={onOrt} />
+            ) : (
+              <input {...control} name="ort" value={ort} onChange={(event) => onOrt(event.target.value)} autoComplete="off" />
+            )
+          }
+        </Field>
         <Field label="Land" describedBy={describedBy}>
           {(control) => <LandCombobox {...control} name="land" value={land} onChoose={onLand} />}
         </Field>
       </div>
       <VatTerritoryHint id={hintId} country={land} postalCode={plz} />
     </section>
+  );
+}
+
+/**
+ * Ort mit Vorschlägen zur deutschen PLZ (#2393): freier Text bleibt gültig, gewählt wird nur ausdrücklich, über Pfeile
+ * und Enter, Tab oder Klick. Ohne Netz: Die Vorschläge lesen die Liste `plz-orte-de.json` (GeoNames, CC BY 4.0), der
+ * Browser ruft nichts nach außen auf.
+ */
+function OrtCombobox({ plz, value, onOrt, ...control }: FieldControlProps & { plz: string; value: string; onOrt: (ort: string) => void }) {
+  const orte = orteZuPlz(plz);
+  return (
+    <>
+      <Combobox
+        {...control}
+        freeText
+        commitOnTab
+        value={value}
+        onInput={onOrt}
+        search={() => searchOptions(orte, value, (ort) => [ort])}
+        describe={(ort: string) => ({ key: ort, label: ort })}
+        onPick={onOrt}
+      />
+      {/* Der getippte oder gewählte Ort, wie das Formular ihn aus FormData liest */}
+      <input type="hidden" name="ort" value={value} />
+    </>
   );
 }

@@ -96,9 +96,10 @@ export function ContactForm({
   const [skontoRows, setSkontoRows] = useState(() => toSkontoRows(contact?.skonto ?? []));
   const [weitereOffen, setWeitereOffen] = useState(false);
   const initial = initialValues(contact, prefill);
-  // PLZ und Land hier, weil die Prüfung beim Speichern beide braucht (#914); IBAN und USt-IdNr., weil beide Felder sie
-  // formatiert bzw. beim Speichern geprüft zeigen
+  // PLZ und Land hier, weil die Prüfung beim Speichern beide braucht (#914); der Ort, weil er seine Vorschläge zur PLZ bekommt (#2393);
+  // IBAN und USt-IdNr., weil beide Felder sie formatiert bzw. beim Speichern geprüft zeigen
   const [plz, setPlz] = useState(initial.plz);
+  const [ort, setOrt] = useState(initial.ort);
   const [land, setLand] = useState(initial.land);
   const [iban, setIban] = useState(ibanAnzeige(initial.iban));
   const pruefung = useSubmitCheck({
@@ -122,7 +123,16 @@ export function ContactForm({
           was man bis dahin tippt, ginge verloren (#1824) */}
       <fieldset className="fieldset-plain" disabled={busy}>
         <ContactBasics initial={initial} isNew={!contact} nextNumber={nextNumber} />
-        <ContactAddressFields initial={initial} plz={plz} onPlz={setPlz} land={land} onLand={setLand} plzFehler={pruefung.error("plz")} />
+        <ContactAddressFields
+          initial={initial}
+          plz={plz}
+          onPlz={setPlz}
+          ort={ort}
+          onOrt={setOrt}
+          land={land}
+          onLand={setLand}
+          plzFehler={pruefung.error("plz")}
+        />
         <ContactTax ustId={ustId} onUstId={setUstId} iban={iban} onIban={setIban} error={pruefung.error} ibanSuggestion={ibanSuggestion} />
         <ContactInvoices initial={initial} />
         <ContactWeitereAngaben

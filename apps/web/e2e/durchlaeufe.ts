@@ -83,6 +83,8 @@ export const DURCHLAEUFE = {
   ek: 63,
   // Umsätze von Hand (#1867): eintragen, Fundstelle nachtragen, stornieren
   "bank-von-hand": 64,
+  // Ort zur deutschen PLZ vorschlagen (#2393): das Kontaktformular, ohne Aufruf nach außen
+  "kontakte-ort": 65,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -135,6 +137,7 @@ export const TEILE = {
     "vivid-abruf",
     "ebay-abruf",
     "eb-kontenwahl",
+    "kontakte-ort",
   ],
   "mit-daten": ["abzug", "mit-daten"],
   "mit-daten-2": ["abzug", "mit-daten-2"],
