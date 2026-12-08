@@ -51,6 +51,9 @@ const searchSchema = z.object({
   wahl: z.optional(z.uuid()),
   /** „Umsätze importieren“ aus der Schnellsuche (#1052): Fokus auf „Datei importieren“ */
   neu: neuParam,
+  /** „Zahlung von Hand eintragen“ von einer Rechnung oder einem Beleg aus (#1867): Dialog offen und vorbelegt */
+  rechnung: z.optional(z.uuid()),
+  beleg: z.optional(z.uuid()),
 });
 
 export const Route = createFileRoute("/_app/bank")({
@@ -66,6 +69,8 @@ export const Route = createFileRoute("/_app/bank")({
     bis: search.bis,
     bewegung: search.bewegung,
     dublette: search.dublette,
+    rechnung: search.rechnung,
+    beleg: search.beleg,
   }),
   loader: async ({ deps }) => {
     const [overview, amazonAbruf] = await Promise.all([
@@ -81,6 +86,8 @@ export const Route = createFileRoute("/_app/bank")({
           bis: deps.bis,
           bewegung: deps.bewegung,
           dublette: deps.dublette,
+          rechnung: deps.rechnung,
+          beleg: deps.beleg,
         },
       }),
       // „Amazon Datenabruf“ nur mit eingerichtetem Zugang (#1947)
@@ -132,7 +139,7 @@ function BankPage() {
   const amazonKonten = new Set(data.accounts.filter((a) => a.provider === "amazon").map((a) => a.id));
   const [nameFuer, setNameFuer] = useState<string | null>(null);
   const nameKonto = data.accounts.find((a) => a.id === nameFuer);
-  const { vonHand, eintragenDialog } = useVonHand(data.accounts, data.vonHandKonten);
+  const { vonHand, eintragenDialog } = useVonHand(data);
   const zuVerbindungen = () => void navigate({ to: "/bank/verbindungen" });
   const hatVerbindungen = data.karten.karten.some((k) => k.zugang);
   const aktionen = (k: Kontokarte | "alle") =>

@@ -1,38 +1,75 @@
-import { amountError, formatEuro, parseEuro } from "@haben/core";
+import { amountError, formatDecimal, formatEuro, parseEuro } from "@haben/core";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
+import { Select } from "../../components/Select.tsx";
 import { errorMessage, formatDate, formatDateTime } from "../../lib/format.ts";
 import { fundstelleSetzenFn, umsatzEintragenFn, umsatzStornierenFn } from "../../server/functions/bank-von-hand.ts";
 import { today } from "../../server/today.ts";
-import type { Detail } from "./-bank-daten.ts";
+import type { Data, Detail } from "./-bank-daten.ts";
 import type { VonHandAktion } from "./-bank-kartenleiste.tsx";
 
 /*
- * Umsätze von Hand (#1867): der Dialog „Umsatz eintragen“ für ein Bankkonto ohne Abruf und ohne externe Quelle, und am
- * gewählten Umsatz die Herkunft, die Fundstelle auf dem Kontoauszug und das Storno.
+ * Umsätze von Hand (#1867): der Dialog „Umsatz eintragen“ für ein Bankkonto ohne Abruf und ohne externe Quelle, auch als
+ * „Zahlung von Hand eintragen“ von Rechnung oder Beleg aus, und am gewählten Umsatz die Herkunft, die Fundstelle auf dem
+ * Kontoauszug und das Storno.
  */
 
-/** Dialog „Umsatz eintragen“; nach dem Eintragen ist der neue Umsatz gewählt */
-/** „Umsatz eintragen“ an Konten ohne Abruf und ohne externe Quelle (#1867): Aktion für Kontokarte und Menü, dazu der Dialog */
-export function useVonHand(konten: readonly { id: string; name: string }[], vonHandKonten: readonly string[]) {
+/**
+ * „Umsatz eintragen“ an Konten ohne Abruf und ohne externe Quelle (#1867): Aktion für Kontokarte und Menü, dazu der Dialog.
+ * Mit Vorlage (von Rechnung oder Beleg aus, „Zahlung von Hand eintragen“, `?rechnung=` bzw. `?beleg=`) ist der Dialog gleich
+ * offen und vorbelegt; Schließen nimmt die Vorlage wieder aus der Adresse.
+ */
+export function useVonHand(data: Pick<Data, "accounts" | "vonHandKonten" | "vonHandVorlage" | "accountId">) {
+  const navigate = useNavigate({ from: "/bank" });
   const [eintragenFuer, setEintragenFuer] = useState<string | null>(null);
-  const konto = konten.find((a) => a.id === eintragenFuer);
-  const vonHand: VonHandAktion = { konten: new Set(vonHandKonten), eintragen: setEintragenFuer };
-  const eintragenDialog = konto ? <UmsatzEintragenDialog konto={konto} onClose={() => setEintragenFuer(null)} /> : null;
+  const konto = data.accounts.find((a) => a.id === eintragenFuer);
+  const vonHand: VonHandAktion = { konten: new Set(data.vonHandKonten), eintragen: setEintragenFuer };
+  const zahlungKonten = data.accounts.filter((a) => data.vonHandKonten.includes(a.id));
+  const vorlage = data.vonHandVorlage;
+  const eintragenDialog =
+    vorlage && zahlungKonten.length > 0 ? (
+      <UmsatzEintragenDialog
+        konten={zahlungKonten}
+        kontoId={zahlungKonten.some((a) => a.id === data.accountId) ? data.accountId! : zahlungKonten[0]!.id}
+        vorlage={vorlage}
+        onClose={() => void navigate({ search: (prev) => ({ ...prev, rechnung: undefined, beleg: undefined }), replace: true })}
+      />
+    ) : konto ? (
+      <UmsatzEintragenDialog konten={[konto]} kontoId={konto.id} vorlage={null} onClose={() => setEintragenFuer(null)} />
+    ) : null;
   return { vonHand, eintragenDialog };
 }
 
-function UmsatzEintragenDialog({ konto, onClose }: { konto: { id: string; name: string }; onClose: () => void }) {
+type Vorlage = NonNullable<Data["vonHandVorlage"]>;
+
+/**
+ * Dialog „Umsatz eintragen“; nach dem Eintragen ist der neue Umsatz gewählt. Mit Vorlage: Richtung, Betrag, Gegenpartei,
+ * IBAN und Verwendungszweck aus dem offenen Posten, Auswahl des Kontos, wenn mehrere in Frage kommen, und der Umsatz wird
+ * beim Eintragen dem Posten zugeordnet.
+ */
+function UmsatzEintragenDialog({
+  konten,
+  kontoId,
+  vorlage,
+  onClose,
+}: {
+  konten: readonly { id: string; name: string }[];
+  kontoId: string;
+  vorlage: Vorlage | null;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const navigate = useNavigate({ from: "/bank" });
   const eintragen = useServerFn(umsatzEintragenFn);
   // Je geöffnetem Dialog eine Kennung: Ein zweiter Klick auf „Eintragen“ legt nichts doppelt an
   const [id] = useState(() => crypto.randomUUID());
-  const [richtung, setRichtung] = useState<"eingang" | "ausgang">("ausgang");
+  const [kontoWahl, setKontoWahl] = useState(kontoId);
+  const konto = konten.find((a) => a.id === kontoWahl) ?? konten[0]!;
+  const [richtung, setRichtung] = useState<Richtung>(vorlage && vorlage.amount > 0 ? "eingang" : "ausgang");
   const [fehler, setFehler] = useState<{ betrag?: string; server?: string }>({});
   const [busy, setBusy] = useState(false);
 
@@ -54,10 +91,14 @@ function UmsatzEintragenDialog({ konto, onClose }: { konto: { id: string; name: 
           purpose: String(form.get("zweck")),
           counterpartyIban: String(form.get("iban")),
           reference: String(form.get("fundstelle")),
+          ...(vorlage ? { ziel: vorlage.ziel } : {}),
         },
       });
       onClose();
-      await navigate({ search: (prev) => ({ ...prev, konto: konto.id, filter: "offen", umsatz: transactionId }) });
+      // Zugeordnet steht der Umsatz nicht mehr unter „offen“
+      await navigate({
+        search: (prev) => ({ ...prev, konto: konto.id, filter: vorlage ? "alle" : "offen", umsatz: transactionId, rechnung: undefined, beleg: undefined }),
+      });
       await router.invalidate();
     } catch (error) {
       setFehler({ server: errorMessage(error) });
@@ -67,12 +108,65 @@ function UmsatzEintragenDialog({ konto, onClose }: { konto: { id: string; name: 
   }
 
   return (
-    <FormDialog open title={`Umsatz eintragen: ${konto.name}`} onClose={onClose}>
-      <form onSubmit={(e) => void onSubmit(e)} aria-label="Umsatz eintragen">
+    <FormDialog open title={vorlage ? `Zahlung von Hand eintragen: ${vorlage.titel}` : `Umsatz eintragen: ${konto.name}`} onClose={onClose}>
+      <form onSubmit={(e) => void onSubmit(e)} aria-label={vorlage ? "Zahlung von Hand eintragen" : "Umsatz eintragen"}>
         <p className="small muted" style={{ margin: 0 }}>
+          {vorlage &&
+            `Haben trägt die Zahlung als Umsatz auf dem Konto ein und ordnet sie ${vorlage.ziel.kind === "invoice" ? "der Rechnung" : "dem Beleg"} zu. `}
           Der Kontoauszug bleibt der Beleg: Bewahre ihn auf, einen elektronischen im Format, in dem die Bank ihn geschickt hat. Einen eingetragenen Umsatz
           änderst du nicht; einen Fehler hebst du mit Stornieren auf.
         </p>
+        <KontoUndRichtung vorlage={vorlage} konten={konten} konto={konto} setKonto={setKontoWahl} richtung={richtung} setRichtung={setRichtung} />
+        <UmsatzFelder vorlage={vorlage} betragFehler={fehler.betrag} />
+        {fehler.server && (
+          <p className="error" role="alert" style={{ margin: 0 }}>
+            {fehler.server}
+          </p>
+        )}
+        <div className="actions">
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+            Abbrechen
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? "Trage ein …" : vorlage ? "Eintragen und zuordnen" : "Eintragen"}
+          </button>
+        </div>
+      </form>
+    </FormDialog>
+  );
+}
+
+type Richtung = "eingang" | "ausgang";
+
+/** Mit Vorlage: das Konto (zur Wahl, wenn mehrere in Frage kommen) und die Richtung aus dem Posten; ohne: die Richtung zur Wahl */
+function KontoUndRichtung({
+  vorlage,
+  konten,
+  konto,
+  setKonto,
+  richtung,
+  setRichtung,
+}: {
+  vorlage: Vorlage | null;
+  konten: readonly { id: string; name: string }[];
+  konto: { id: string; name: string };
+  setKonto: (id: string) => void;
+  richtung: Richtung;
+  setRichtung: (richtung: Richtung) => void;
+}) {
+  return (
+    <>
+      {vorlage && konten.length > 1 && (
+        <Field label="Konto">
+          {(control) => <Select {...control} value={konto.id} options={konten.map((a) => ({ value: a.id, label: a.name }))} onChange={setKonto} />}
+        </Field>
+      )}
+      {vorlage ? (
+        <p style={{ margin: 0 }}>
+          {konten.length > 1 ? "" : `Konto: ${konto.name} · `}
+          {richtung === "eingang" ? "Eingang (Geld kommt an)" : "Ausgang (Geld geht ab)"}
+        </p>
+      ) : (
         <fieldset className="choice-group">
           <legend>Richtung</legend>
           <label className="checkbox">
@@ -84,33 +178,46 @@ function UmsatzEintragenDialog({ konto, onClose }: { konto: { id: string; name: 
             <span>Eingang (Geld kommt an)</span>
           </label>
         </fieldset>
-        <Field label="Buchungstag">{(control) => <input {...control} name="datum" type="date" required max={today()} />}</Field>
-        <Field label="Betrag in €" error={fehler.betrag}>
-          {(control) => <input {...control} name="betrag" required inputMode="decimal" className="num" autoComplete="off" />}
-        </Field>
-        <Field label="Gegenpartei">{(control) => <input {...control} name="gegenpartei" required maxLength={200} />}</Field>
-        <Field label="Verwendungszweck">{(control) => <input {...control} name="zweck" maxLength={500} />}</Field>
-        <Field label="IBAN der Gegenpartei" hint="Optional">
-          {(control) => <input {...control} name="iban" className="mono" spellCheck={false} autoCapitalize="off" />}
-        </Field>
-        <Field label="Fundstelle auf dem Kontoauszug" hint="Optional, etwa „Auszug 3/2027, Blatt 2, Position 5“; lässt sich nachtragen.">
-          {(control) => <input {...control} name="fundstelle" maxLength={200} />}
-        </Field>
-        {fehler.server && (
-          <p className="error" role="alert" style={{ margin: 0 }}>
-            {fehler.server}
-          </p>
+      )}
+    </>
+  );
+}
+
+/** Buchungstag, Betrag, Gegenpartei, Verwendungszweck, IBAN und Fundstelle; mit Vorlage aus dem offenen Posten vorbelegt */
+function UmsatzFelder({ vorlage, betragFehler }: { vorlage: Vorlage | null; betragFehler: string | undefined }) {
+  return (
+    <>
+      <Field label="Buchungstag">
+        {(control) => <input {...control} name="datum" type="date" required max={today()} defaultValue={vorlage ? today() : undefined} />}
+      </Field>
+      <Field
+        label="Betrag in €"
+        error={betragFehler}
+        hint={vorlage ? `Offen: ${formatEuro(Math.abs(vorlage.amount))}; ein Teilbetrag lässt den Rest offen.` : undefined}
+      >
+        {(control) => (
+          <input
+            {...control}
+            name="betrag"
+            required
+            inputMode="decimal"
+            className="num"
+            autoComplete="off"
+            defaultValue={vorlage ? formatDecimal(Math.abs(vorlage.amount)) : undefined}
+          />
         )}
-        <div className="actions">
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>
-            Abbrechen
-          </button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Trage ein …" : "Eintragen"}
-          </button>
-        </div>
-      </form>
-    </FormDialog>
+      </Field>
+      <Field label="Gegenpartei">
+        {(control) => <input {...control} name="gegenpartei" required maxLength={200} defaultValue={vorlage?.counterpartyName} />}
+      </Field>
+      <Field label="Verwendungszweck">{(control) => <input {...control} name="zweck" maxLength={500} defaultValue={vorlage?.purpose} />}</Field>
+      <Field label="IBAN der Gegenpartei" hint="Optional">
+        {(control) => <input {...control} name="iban" className="mono" spellCheck={false} autoCapitalize="off" defaultValue={vorlage?.counterpartyIban} />}
+      </Field>
+      <Field label="Fundstelle auf dem Kontoauszug" hint="Optional, etwa „Auszug 3/2027, Blatt 2, Position 5“; lässt sich nachtragen.">
+        {(control) => <input {...control} name="fundstelle" maxLength={200} />}
+      </Field>
+    </>
   );
 }
 

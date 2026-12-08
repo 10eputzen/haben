@@ -64,7 +64,14 @@ import {
   saveExtractionLimits,
   setExtractionPaused,
 } from "../modules/stammdaten/index.ts";
-import { belegGirocodeFuer, documentBankAllocations, documentIbanCheck, documentPaymentList, documentSepaTransfers } from "../modules/bank/index.ts";
+import {
+  belegGirocodeFuer,
+  documentBankAllocations,
+  documentIbanCheck,
+  documentPaymentList,
+  documentSepaTransfers,
+  zahlungVonHandMoeglich,
+} from "../modules/bank/index.ts";
 import { buchungenZu } from "../modules/buchhaltung/index.ts";
 import { db, schema } from "../db/index.ts";
 import { eq } from "drizzle-orm";
@@ -130,6 +137,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       payments: zeigtZahlungen(result.document, cancellation !== null) ? await documentPaymentList(data) : null,
       // GiroCode zum Überweisen, solange der Beleg über die Bank offen ist; bezahlen kann nur der Inhaber (#1967)
       girocode: await belegGirocodeFuer(context.user.role, data, today()),
+      // „Zahlung von Hand eintragen“ (#1867), solange der Beleg über das Konto offen ist und ein Konto dafür da ist
+      zahlungVonHand: await zahlungVonHandMoeglich(context.user.role, { kind: "document", documentId: data }),
       // IBAN der E-Rechnung gegen die des Kontakts (#410)
       ibanCheck: await documentIbanCheck(data),
       // Bestätigter Umfang einschließlich ganzer Aufteilungen; der Storno prüft ihn erneut in seiner Transaktion.

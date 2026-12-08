@@ -93,7 +93,7 @@ function DocumentPage() {
           {/* key: nach dem Auslesen oder Speichern mit den neuen Werten aufsetzen, mit Millisekunden auch in derselben Sekunde (#1824).
               Kopf und Beleg bleiben stehen, sonst lüde das PDF bei jedem Speichern neu */}
           <DocumentForm key={doc.updatedAt.toISOString()} data={data} inhaber={inhaber} api={api} onDirtyChange={setDirty} onBusyChange={setBusy} />
-          <BelegZahlungen payments={data.payments} rolle={rolle} />
+          <BelegZahlungen documentId={data.document.id} payments={data.payments} rolle={rolle} zahlungVonHand={data.zahlungVonHand} />
           {/* Außerhalb des Formulars: Enter im Feld „Grund“ speichert nicht */}
           {inhaber && <DocumentCancellation data={data} />}
           <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber} />

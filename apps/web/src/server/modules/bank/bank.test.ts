@@ -586,7 +586,7 @@ describe.skipIf(!testDatabaseUrl)("Bankabgleich (Postgres)", () => {
           { kind: "gebuehren", amount: -16_000 },
         ],
       }),
-    ).rejects.toThrow(/nur noch über 4760 € offen/);
+    ).rejects.toThrow(/nur noch über 4\.760,00\s€ offen/);
     expect(Number((await sql`select count(*) as n from allocations`)[0]?.n)).toBe(0);
 
     await bank.allocateSplit(actor, { transactionId: tx!.id, parts });

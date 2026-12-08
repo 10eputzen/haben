@@ -8,14 +8,17 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { sha256Of } from "../../storage.ts";
 import { today } from "../../today.ts";
 import { gebundeneKonten } from "./abruf-bindung.ts";
+import { allocateIn } from "./allocation.ts";
 import { BankError } from "./bank-error.ts";
+import { vonHandVorlage, type ZahlungsZiel, zahlungsZielSchema, zielPruefen } from "./von-hand-zahlung.ts";
 
 /*
  * Umsätze von Hand (#1867): Wer sein Konto nicht mit Haben verbindet und keine Datei importiert, trägt Ein- und Ausgänge
  * selbst ein. Ein solcher Umsatz ist ein Bankumsatz wie jeder andere (Vorschläge, Zuordnung, Teilzahlung), mit einem eigenen
  * Import im Format „hand“. Er bleibt unverändert; einen Fehler hebt ein Storno auf: eine Gegenzeile am selben Tag, mit dem
  * Original verrechnet (#457). Die Fundstelle auf dem Kontoauszug (GoBD, Rz. 71 bis 74) lässt sich nachtragen:
- * Jeder Nachtrag ist eine eigene Zeile, es gilt die letzte.
+ * Jeder Nachtrag ist eine eigene Zeile, es gilt die letzte. Von Rechnung oder Beleg aus nennt der Eintrag sein Ziel und
+ * wird ihm in derselben Transaktion zugeordnet (von-hand-zahlung.ts).
  */
 
 export const FORMAT_VON_HAND = "hand";
@@ -46,6 +49,8 @@ export const umsatzEintragenSchema = z.object({
     .refine((iban) => iban === "" || isValidIban(iban), "IBAN ist ungültig (Prüfziffer oder Länge)")
     .optional(),
   reference: referenceSchema.default(""),
+  /** Von Rechnung oder Beleg aus: der Umsatz wird ihm gleich zugeordnet, über den ganzen Betrag */
+  ziel: zahlungsZielSchema.optional(),
 });
 
 export type UmsatzEintragenInput = z.input<typeof umsatzEintragenSchema>;
@@ -103,6 +108,7 @@ export async function umsatzEintragen(actor: string, input: UmsatzEintragenInput
     const { konto, letzterImportierter } = await kontoFuerEintrag(tx, data.bankAccountId);
     const [schonDa] = await tx.select().from(schema.bankManualEntries).where(eq(schema.bankManualEntries.id, data.id));
     if (schonDa) return { transactionId: schonDa.transactionId };
+    if (data.ziel) await zielPruefen(data.ziel, data.amount);
     if (data.bookingDate > today()) throw new BankError("Das Datum liegt in der Zukunft; trag den Umsatz ein, wenn er gebucht ist.");
     if (letzterImportierter && data.bookingDate <= letzterImportierter) {
       throw new BankError(
@@ -118,6 +124,8 @@ export async function umsatzEintragen(actor: string, input: UmsatzEintragenInput
     });
     await tx.insert(schema.bankManualEntries).values({ id: data.id, transactionId, createdBy: actor });
     if (data.reference) await tx.insert(schema.bankManualEntryReferences).values({ entryId: data.id, reference: data.reference, createdBy: actor });
+    // Scheitert die Zuordnung (offener Betrag, abgegebene Voranmeldung), bleibt auch der Umsatz nicht stehen
+    if (data.ziel) await allocateIn(tx, { ...data.ziel, transactionId, amount: data.amount });
     return { transactionId };
   });
 }
@@ -203,6 +211,15 @@ export async function fundstelleSetzen(actor: string, input: z.input<typeof fund
 export async function vonHandKonten(konten: readonly { id: string; purpose: string; excludedAt: Date | null }[]): Promise<string[]> {
   const gebunden = new Set(await gebundeneKonten(db));
   return konten.filter((k) => k.purpose !== "zahlungsdienstleister" && !k.excludedAt && !gebunden.has(k.id)).map((k) => k.id);
+}
+
+/** „Zahlung von Hand eintragen“ an Rechnung oder Beleg (#1867): Inhaber, ein Konto für Umsätze von Hand, Posten offen */
+export async function zahlungVonHandMoeglich(rolle: string, ziel: ZahlungsZiel): Promise<boolean> {
+  if (rolle !== "inhaber" || (await vonHandVorlage(ziel)) === null) return false;
+  const konten = await db
+    .select({ id: schema.bankAccounts.id, purpose: schema.bankAccounts.purpose, excludedAt: schema.bankAccounts.excludedAt })
+    .from(schema.bankAccounts);
+  return (await vonHandKonten(konten)).length > 0;
 }
 
 export type VonHand = { reference: string; createdBy: string; createdAt: Date; storniert: boolean; stornoVon: string | null };

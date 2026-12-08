@@ -33,7 +33,7 @@ Unter **Zahlungen** stehen an einem gebuchten, nicht stornierten Beleg, der übe
 - „Bank“ für eine Zuordnung im [Bankabgleich](bank.md); der Link öffnet den Umsatz, auch wenn er ganz zugeordnet ist.
 - „bar“ mit der Nummer im [Kassenbuch](kasse.md).
 
-Aufgehobene Zuordnungen erscheinen nicht. Bei einer Gutschrift steht die Erstattung mit Minus wie der Beleg.
+Aufgehobene Zuordnungen erscheinen nicht. Bei einer Gutschrift steht die Erstattung mit Minus wie der Beleg. Ist ein Beleg über das Geschäftskonto offen, führt **Zahlung von Hand eintragen** zum [Umsatz von Hand](bank-von-hand.md#von-rechnung-oder-beleg-aus), schon zugeordnet.
 
 ## Überweisen (SEPA-Datei)
 
