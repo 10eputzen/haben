@@ -279,13 +279,13 @@ Mit einem älteren ERiC nennt der Abschnitt für 2027 einen offenen Punkt und se
 
 **Was gesendet wird:** ein Einzelabschluss nach deutschem Steuerrecht, Kerntaxonomie, GuV nach dem Gesamtkostenverfahren, mit
 
-- **Bilanz und GuV** in der Gliederung der Taxonomie. Die ist feiner als der Kleinst-Abschluss: Umsatzerlöse nach Umsatzsteuer (Regelsatz, ermäßigt, nicht steuerbar, steuerfrei), sonstige Aufwendungen nach Art (Kommunikation, Beratung, Fuhrpark, Werbung …), Anlagen nach Bilanzposition.
+- **Bilanz und GuV** in der Gliederung der Taxonomie. Die ist feiner als der Kleinst-Abschluss: Umsatzerlöse nach Umsatzsteuer (Regelsatz, ermäßigt, nicht steuerbar, steuerfrei), sonstige Aufwendungen nach Art (Kommunikation, Beratung, Fuhrpark, Werbung …), Anlagen nach Bilanzposition. Hat ein Jahr keine Buchung in der GuV, etwa im Gründungsjahr, steht der Jahresüberschuss mit 0 da; eine leere GuV lehnt ERiC ab.
 - **Anlagenspiegel** je Bilanzposition des Anlagevermögens aus dem [Anlagenverzeichnis](anlagen.md): Anschaffungskosten am Jahresanfang, Zugänge, Abgänge, kumulierte AfA und AfA des Jahres. Eine übernommene Anlage bringt ihre Anschaffungskosten mit, die AfA davor ist der Unterschied zum übernommenen Buchwert. GWG und Sammelposten gehen ab, sobald sie abgeschrieben sind.
 - **Kontennachweis:** jedes Konto mit Saldo am Jahresende einzeln, mit Nummer, Bezeichnung und Saldo auf seiner Position (§ 5b Abs. 1 EStG, für Wirtschaftsjahre ab 2025).
 - **Betriebsvermögensvergleich:** Eigenkapital am Ende des Vorjahres (der EB-Wert der Eigenkapitalkonten aus Vortrag und Eröffnungsbuchung), Einlagen (Buchungen im Haben der Eigenkapitalkonten im Jahr) und Ausschüttungen (Buchungen im Soll). Er muss den Jahresüberschuss der GuV ergeben. Zahlt ihr das Stammkapital im Gründungsjahr ein, bucht das deshalb als normale Buchung, nicht als Eröffnung.
 - **Davon-Positionen zu Restlaufzeiten**, sobald sie [bestätigt](#vermerke-unter-der-bilanz) sind: je Gruppe der Forderungen und Verbindlichkeiten (aus Lieferungen und Leistungen, gegenüber Kreditinstituten, gegenüber Gesellschaftern, sonstige) „Restlaufzeit bis 1 Jahr“ und „größer 1 Jahr“ und die Summen über alle Forderungen und Verbindlichkeiten. Die Taxonomie verlangt sie nicht; ohne Bestätigung fehlen sie, und der Abschnitt weist darauf hin.
 
-Den Kontennachweis sendet Haben in 6.9 und 6.10 mit (Technischer Leitfaden 6.10, Tz. B.12.1). Den Gesellschafter führen die Stammdaten als Mussfeld, für eine GmbH ohne Angaben (Tz. B.14.3.1.19).
+Den Kontennachweis sendet Haben in 6.9 und 6.10 mit (Technischer Leitfaden 6.10, Tz. B.12.1). In 6.9 geht das nur, wenn in Bilanz und GuV je mindestens ein Konto einen Saldo hat (Technischer Leitfaden 6.9, Tz. B.12); sonst, etwa ohne Buchung in der GuV, sendet Haben stattdessen die Begründung `NoKS`, und ihr reicht den Kontennachweis auf anderem Weg beim Finanzamt ein (BMF-Schreiben vom 10. Juni 2025). Den Gesellschafter führen die Stammdaten als Mussfeld, für eine GmbH ohne Angaben (Tz. B.14.3.1.19).
 
 **Zuordnung der Konten:** Jedes Konto, das Haben selbst bucht, hat eine feste Position, abhängig vom Saldo wie im Kleinst-Abschluss. Dabei gilt:
 
