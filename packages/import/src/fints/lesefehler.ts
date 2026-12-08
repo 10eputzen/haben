@@ -3,8 +3,9 @@ import type { ClientResponse, FinTSClient } from "lib-fints";
 /*
  * lib-fints wählt CAMT oder MT940 selbst (getAccountStatements, preferCamt) und sagt nicht, in welchem Format die Bank
  * geantwortet hat. map.ts braucht es für das Jahr des Buchungstags aus MT940, und die Meldung eines Lesefehlers nennt es.
- * Ab 1.5.4 wirft lib-fints, wenn es MT940 oder CAMT nicht lesen kann, und beendet vorher den Dialog bei der Bank
- * (dist/dialog.js, sendAndHandle); 1.5.3 schrieb den Fehler nur mit console.warn ins Log und meldete keine Umsätze.
+ * Kann lib-fints MT940 oder CAMT nicht lesen, meldet es ab 1.6.0 eine Antwort mit success: false und dem Fehler als
+ * error.cause und beendet den Dialog bei der Bank (dist/interactions/customerInteraction.js, handleClientResponse;
+ * dist/dialog.js, sendAndProcess).
  */
 
 /** MT940 (HKKAZ) oder CAMT (HKCAZ) */
@@ -13,7 +14,7 @@ export type UmsatzFormat = "MT940" | "CAMT";
 /** Antwort von lib-fints → Format der Umsätze darin */
 const formate = new WeakMap<object, UmsatzFormat>();
 
-/** Fehler, den lib-fints beim Lesen von Umsätzen geworfen hat → Format der Umsätze */
+/** Fehler, an dem lib-fints beim Lesen von Umsätzen gescheitert ist → Format der Umsätze */
 const lesefehlerFormate = new WeakMap<object, UmsatzFormat>();
 
 /** Ein Auftrag in lib-fints (CustomerOrderInteraction), soweit Haben ihn hier braucht */
@@ -27,7 +28,7 @@ const istObjekt = (wert: unknown): wert is object => typeof wert === "object" &&
 /**
  * Hängt sich an jeden Auftrag des Clients, bevor sein Dialog läuft: startCustomerOrderInteraction ist in lib-fints
  * privat, bekommt den Auftrag aber als einzige Stelle vorher, und derselbe Auftrag liest auch die Antwort nach einer TAN.
- * Einen Fehler beim Lesen wirft lib-fints unverändert bis zu getAccountStatements weiter.
+ * Den Fehler beim Lesen gibt lib-fints unverändert als error.cause der Antwort zurück.
  */
 export function formatMerken(client: FinTSClient): void {
   const intern = client as unknown as { startCustomerOrderInteraction(auftrag: Auftrag): Promise<ClientResponse> };
