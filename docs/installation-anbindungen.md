@@ -16,11 +16,10 @@ ERiC ist die Bibliothek der Finanzverwaltung für ELSTER. Sie ist kostenlos, dar
 | Beim Start | `ERIC_AUTO_INSTALL=ja` in `.env` bzw. `haben.env`. Fehlt ERiC, lädt der Container es vor dem Start der App; schlägt das fehl, startet die App trotzdem (simuliert) |
 | Auf der Kommandozeile | `docker compose exec app bun /app/packages/elster/src/install-cli.ts --lizenz-akzeptiert [Version]` bzw. `podman exec haben-app …` |
 
-Mit `ERIC_SHA256` legst du die erwartete Prüfsumme fest, etwa die einer Installation, der du schon vertraust; weicht der Download ab, installiert Haben ihn nicht. ERiC landet im Volume `eric` bzw. `haben-eric`; während der Installation braucht es kurz rund 800 MB frei.
-
-Die Version, die Haben vorschlägt, ist die zuletzt bekannte; die aktuelle steht auf der Infoseite. Die Finanzverwaltung stellt alte Versionen nach einiger Zeit ab, und Vordrucke eines neuen Jahres brauchen meist eine neue Version. Dann die neue Versionsnummer eintragen und erneut laden.
-
-Zum Prüfen und Übermitteln brauchst du zusätzlich eine eigene Hersteller-ID; ERiC nimmt die frühere Test-Hersteller-ID nicht mehr an. Vor der ersten Nutzung bestätigst du außerdem unter **Einstellungen › ELSTER › ERiC** die Datenschutzhinweise der Finanzverwaltung, wie es der ERiC-Lizenzvertrag verlangt. Siehe [ELSTER einrichten](einrichtung-elster.md), dort auch, wer bei Haben als Hersteller gilt.
+- **Prüfsumme:** Mit `ERIC_SHA256` legst du die erwartete Prüfsumme fest, etwa die einer Installation, der du schon vertraust; weicht der Download ab, installiert Haben ihn nicht.
+- **Speicher:** ERiC landet im Volume `eric` bzw. `haben-eric`; während der Installation braucht es kurz rund 800 MB frei.
+- **Version:** Die Version, die Haben vorschlägt, ist die zuletzt bekannte; die aktuelle steht auf der Infoseite. Die Finanzverwaltung stellt alte Versionen nach einiger Zeit ab, und Vordrucke eines neuen Jahres brauchen meist eine neue Version. Dann die neue Versionsnummer eintragen und erneut laden.
+- **Hersteller-ID und Datenschutzhinweise:** Zum Prüfen und Übermitteln brauchst du zusätzlich eine eigene Hersteller-ID; ERiC nimmt die frühere Test-Hersteller-ID nicht mehr an. Vor der ersten Nutzung bestätigst du außerdem unter **Einstellungen › ELSTER › ERiC** die Datenschutzhinweise der Finanzverwaltung, wie es der ERiC-Lizenzvertrag verlangt. Siehe [ELSTER einrichten](einrichtung-elster.md), dort auch, wer bei Haben als Hersteller gilt.
 
 Lieber von Hand? Entpacke das Paket auf dem Host nach `/opt/eric`, sodass `/opt/eric/lib/libericapi.so` und `/opt/eric/lib/plugins/` existieren (bei älteren ERiC-Versionen `lib/plugins2/`), und binde es ein. `ERIC_HOME` hat Vorrang vor dem heruntergeladenen ERiC.
 
@@ -80,7 +79,12 @@ An Anthropic geht nur die Belegdatei mit einer festen Anweisung, nach dem Hochla
 
 ## KI-Auslesung über OpenAI-kompatible Schnittstelle
 
-Optional und statt Anthropic. Haben spricht jeden Dienst an, der die OpenAI-Schnittstelle `POST /v1/chat/completions` anbietet. Das kann ein selbst betriebenes Modell sein, etwa mit [Ollama](https://docs.ollama.com/api/openai-compatibility), LM Studio, vLLM oder Docker Model Runner (`docker model run`), oder ein Dienst in der Cloud wie [OpenRouter](https://openrouter.ai/docs/quickstart), OpenAI oder ein anderer Anbieter mit OpenAI-kompatibler API. Ein schon laufender Dienst genügt; einen Modell-Container bringt Haben nicht mit. Das Modell muss Bilder lesen können (Vision-Modell, z. B. aus der Qwen-VL-Familie wie `qwen2.5vl`). Ein reines Textmodell oder reine Texterkennung (OCR) genügt nicht: Haben braucht die Belegfelder, nicht nur den Text.
+Optional und statt Anthropic. Haben spricht jeden Dienst an, der die OpenAI-Schnittstelle `POST /v1/chat/completions` anbietet:
+
+- **Selbst betrieben:** etwa mit [Ollama](https://docs.ollama.com/api/openai-compatibility), LM Studio, vLLM oder Docker Model Runner (`docker model run`). Ein schon laufender Dienst genügt; einen Modell-Container bringt Haben nicht mit.
+- **In der Cloud:** etwa [OpenRouter](https://openrouter.ai/docs/quickstart), OpenAI oder ein anderer Anbieter mit OpenAI-kompatibler API.
+
+Das Modell muss Bilder lesen können (Vision-Modell, z. B. aus der Qwen-VL-Familie wie `qwen2.5vl`). Ein reines Textmodell oder reine Texterkennung (OCR) genügt nicht: Haben braucht die Belegfelder, nicht nur den Text.
 
 ```sh
 # .env (Compose) bzw. haben.env (Quadlets)
@@ -174,7 +178,12 @@ Optional. Haben holt die Umsätze einmal täglich selbst über [Enable Banking](
 4. Die Anwendung aktivieren, indem du im Kontrollzentrum deine eigenen Konten verknüpfst; sie darf dann nur diese abrufen. Für den produktiven Abruf verlangt Enable Banking eine bezahlte Vereinbarung je Firma ([Bedingungen bei Enable Banking](https://enablebanking.com)); ohne sie bleiben [FinTS](#kontoabruf-über-fints) oder der Datei-Import.
 5. Als **Privacy Policy URL** und **Terms of Service URL** trägst du Datenschutzerklärung und Impressum deiner eigenen Website ein: Die Instanz betreibst du selbst, Haben bringt keine eigenen Seiten dafür mit.
 
-Schlüssel und ID an Haben übergeben, am einfachsten in der Oberfläche: Unter **Einstellungen › Bank** die heruntergeladene `.pem`-Datei wählen; die Application ID übernimmt Haben aus dem Dateinamen. **Prüfen und speichern** fragt bei Enable Banking die Bankliste ab und speichert Schlüssel und ID nur, wenn das klappt. Der Schlüssel liegt danach verschlüsselt in der Datenbank wie das SMTP-Passwort; im Audit-Log steht nur die Application ID.
+Schlüssel und ID an Haben übergeben, am einfachsten in der Oberfläche:
+
+1. Unter **Einstellungen › Bank** die heruntergeladene `.pem`-Datei wählen; die Application ID übernimmt Haben aus dem Dateinamen.
+2. **Prüfen und speichern** klicken. Haben fragt bei Enable Banking die Bankliste ab und speichert Schlüssel und ID nur, wenn das klappt.
+
+Der Schlüssel liegt danach verschlüsselt in der Datenbank wie das SMTP-Passwort; im Audit-Log steht nur die Application ID.
 
 Alternativ über die Umgebung, etwa wenn du die Einrichtung automatisierst. Was in den Einstellungen gespeichert ist, geht vor:
 
@@ -232,9 +241,9 @@ Optional. Über FinTS (früher HBCI) holt Haben die Umsätze direkt bei der Bank
 > [!WARNING]
 > **Betreibst du Haben für andere, etwa als Hoster oder IT-Dienstleister, schalte FinTS ab.**
 >
-> Für dich selbst ist FinTS kein Problem: Du rufst mit deiner eigenen PIN deine eigenen Konten ab, mit Software, über die du selbst verfügst, auch auf einem selbst verwalteten Mietserver. Das ist wie Online-Banking und fällt nicht unter das Aufsichtsrecht ([Merkblatt ZAG der BaFin, B.VII](https://www.bafin.de/SharedDocs/Veroeffentlichungen/DE/Merkblatt/mb_111222_zag.html): ausgenommen ist Software „im Verfügungsbereich des Zahlungsdienstnutzers“).
->
-> Für andere ist es ein Dienst: Deine Kunden geben PIN und TAN auf deinem Server ein, und du rufst damit ihre Konten ab. Genau daran knüpft die BaFin an. Du erbringst dann einen Kontoinformationsdienst und musst bei der BaFin registriert sein ([§ 34 ZAG](https://www.gesetze-im-internet.de/zag_2018/__34.html)); ohne Registrierung ist das strafbar, auch fahrlässig ([§ 63 Abs. 1 Nr. 4, Abs. 3 ZAG](https://www.gesetze-im-internet.de/zag_2018/__63.html)). Auch eine eigene Instanz je Kunde hilft nach unserer Einschätzung nicht, solange du Server und Schlüssel hast. Richtest du Haben dagegen nur auf einem Server ein, den dein Kunde selbst betreibt, ruft er seine Konten selbst ab, und FinTS darf an bleiben.
+> - **Für dich selbst** ist FinTS kein Problem: Du rufst mit deiner eigenen PIN deine eigenen Konten ab, mit Software, über die du selbst verfügst, auch auf einem selbst verwalteten Mietserver. Das ist wie Online-Banking und fällt nicht unter das Aufsichtsrecht ([Merkblatt ZAG der BaFin, B.VII](https://www.bafin.de/SharedDocs/Veroeffentlichungen/DE/Merkblatt/mb_111222_zag.html): ausgenommen ist Software „im Verfügungsbereich des Zahlungsdienstnutzers“).
+> - **Für andere** ist es ein Dienst: Deine Kunden geben PIN und TAN auf deinem Server ein, und du rufst damit ihre Konten ab. Genau daran knüpft die BaFin an. Du erbringst dann einen Kontoinformationsdienst und musst bei der BaFin registriert sein ([§ 34 ZAG](https://www.gesetze-im-internet.de/zag_2018/__34.html)); ohne Registrierung ist das strafbar, auch fahrlässig ([§ 63 Abs. 1 Nr. 4, Abs. 3 ZAG](https://www.gesetze-im-internet.de/zag_2018/__63.html)). Auch eine eigene Instanz je Kunde hilft nach unserer Einschätzung nicht, solange du Server und Schlüssel hast.
+> - **Auf dem Server des Kunden:** Richtest du Haben nur auf einem Server ein, den dein Kunde selbst betreibt, ruft er seine Konten selbst ab, und FinTS darf an bleiben.
 >
 > Instanzen, die du mit [`haben-instanzen`](installation.md#mehrere-instanzen) anlegst, haben FinTS von Anfang an aus. Sonst zum Abschalten `FINTS_PRODUKT_ID` leer lassen und die Nummer im Image ausblenden: in `compose.override.yml` beim Dienst `app` unter `volumes` `- /dev/null:/app/fints-produkt-id:ro`, bei Quadlets in `haben-app.container` `Volume=/dev/null:/app/fints-produkt-id:ro`. Enable Banking mit eigenem Vertrag des Kunden und der Dateiimport bleiben: Dort kommen PIN und TAN nicht auf deinen Server.
 
@@ -252,9 +261,19 @@ FinTS-Zugang gibt es nur für Software, die bei der Deutschen Kreditwirtschaft (
 3. Freigeben: die TAN eintragen oder in der App der Bank freigeben und **Freigegeben, weiter** klicken. Eine offene Freigabe wartet zehn Minuten.
 4. Die Konten anhaken, die Haben übernehmen soll, etwa nicht das private Girokonto unter demselben Zugang. Kreditkarten, Depots und Konten in Fremdwährung stehen nicht zur Wahl.
 
-Haben ordnet die Konten über die IBAN zu, legt fehlende an, holt die ersten Umsätze und ruft danach einmal täglich ab. Unter **Geld › Verbindungen** stehen an jedem Konto **Jetzt abrufen** und unter **⋯** **Zugang ändern** (neue PIN, andere Konten; ein abgewähltes behält seine Umsätze) und **Trennen**. Trennen löscht PIN und Bankdaten, die Umsätze bleiben. Ein Konto ruft Haben nur über einen Weg ab: Kam es bisher über Enable Banking oder Vivid, holt es ab jetzt FinTS.
+Haben ordnet die Konten über die IBAN zu, legt fehlende an, holt die ersten Umsätze und ruft danach einmal täglich ab. Ein Konto ruft Haben nur über einen Weg ab: Kam es bisher über Enable Banking oder Vivid, holt es ab jetzt FinTS.
 
-Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940. MT940 nennt beim Buchungstag kein Jahr; Haben nimmt es aus Anfangs- und Endsaldo des Auszugs. Passt der Tag in kein oder in mehr als ein Jahr dazwischen, nimmt es das Jahr, in dem der Buchungstag der Wertstellung am nächsten liegt: Eine Erstattung, deren Wertstellung über ein halbes Jahr zurückliegt, landet dann im Vorjahr.
+Unter **Geld › Verbindungen** stehen an jedem Konto:
+
+- **Jetzt abrufen**;
+- unter **⋯** **Zugang ändern**: neue PIN, andere Konten; ein abgewähltes behält seine Umsätze;
+- unter **⋯** **Trennen**: löscht PIN und Bankdaten, die Umsätze bleiben.
+
+Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940.
+
+??? info "Jahr bei MT940"
+
+    MT940 nennt beim Buchungstag kein Jahr; Haben nimmt es aus Anfangs- und Endsaldo des Auszugs. Passt der Tag in kein oder in mehr als ein Jahr dazwischen, nimmt es das Jahr, in dem der Buchungstag der Wertstellung am nächsten liegt: Eine Erstattung, deren Wertstellung über ein halbes Jahr zurückliegt, landet dann im Vorjahr.
 
 Was an die Bank geht: Produktnummer und Version von Haben, Anmeldename und PIN und danach Abrufe von Umsätzen der Konten, über TLS direkt zur Bank. Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, damit der tägliche Abruf ohne dich läuft; im Audit-Log steht sie nicht. Eine TAN speichert Haben nie. Zahlungen auslösen kann Haben über FinTS nicht.
 
