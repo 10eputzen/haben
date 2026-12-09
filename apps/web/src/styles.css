@@ -557,6 +557,9 @@ code { overflow-wrap: anywhere; }
 /* .field input (padding 0 12px) steht später mit derselben Spezifität und nähme dem Pfeil sonst den Platz */
 .combobox input[role="combobox"] { padding-right: var(--field-end); }
 .combobox input::placeholder { text-overflow: ellipsis; }
+/* Freier Text mit Vorschlägen (Ort zur PLZ): ohne Pfeil, sonst wirkte das Feld wie eine feste Auswahl; ohne Symbole im Feld */
+.combobox.combobox-no-arrow { --field-end: 12px; }
+.combobox.combobox-no-arrow input { background-image: none; }
 .line-row .combobox input { padding: 0 var(--field-end) 0 8px; }
 .catalog-combobox { flex: 0 1 360px; }
 /* Kontofeld der manuellen Buchung: enge Zelle, die Liste breiter als das Feld, aber nie breiter als der Bildschirm */

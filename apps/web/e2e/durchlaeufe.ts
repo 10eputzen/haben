@@ -85,6 +85,8 @@ export const DURCHLAEUFE = {
   "bank-von-hand": 64,
   // Rückfrage beim Verlassen von Editor und Kontaktformular (#2550), Abschnitt von rechnungen
   "rechnungen-verlassen": 65,
+  // Ort zur deutschen PLZ vorschlagen (#2393): das Kontaktformular, ohne Aufruf nach außen
+  "kontakte-ort": 66,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -138,6 +140,7 @@ export const TEILE = {
     "vivid-abruf",
     "ebay-abruf",
     "eb-kontenwahl",
+    "kontakte-ort",
   ],
   "mit-daten": ["abzug", "mit-daten"],
   "mit-daten-2": ["abzug", "mit-daten-2"],
