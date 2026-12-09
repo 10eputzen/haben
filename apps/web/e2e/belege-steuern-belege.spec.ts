@@ -2062,6 +2062,117 @@ test("Review #2463: „Position hinzufügen“ ohne Griff am Handy bündig mit d
   expect(versaetze).toEqual(["390 px: 0", "320 px: 0"]);
 });
 
+/**
+ * Wo Text und Linie unter einer Position stehen, waagerecht von der linken Kante der Liste: „davon privat“ (`text`) samt
+ * seiner Linie (`linie`), die Meldung darunter (`meldung`) und, wo es sie gibt, der Hinweis der Entnahme einer normalen
+ * Position (`normal`)
+ */
+async function anteilLage(seite: Page) {
+  return seite.locator(".positionen").evaluate((liste) => {
+    const links = liste.getBoundingClientRect().left;
+    const x = (el: Element | null | undefined) => (el ? Math.round((el.getBoundingClientRect().left - links) * 10) / 10 : null);
+    const anteil = liste.querySelector(".position-anteil");
+    const meldung = anteil?.nextElementSibling?.classList.contains("position-meldungen") ? anteil.nextElementSibling.firstElementChild : null;
+    return {
+      linie: x(anteil?.querySelector(".anteil-name")),
+      text: x(anteil?.querySelector(".anteil-name > :first-child")),
+      meldung: x(meldung),
+      normal: x(liste.querySelector(".position-hinweis")),
+    };
+  });
+}
+
+/**
+ * Hinweis und Fehler unter „davon privat“ (#2783) stehen bündig mit dem Text „davon privat“ und rechts von der Linie, mit
+ * und ohne Griff, am Desktop und am Handy mit Touch. Erwartet wird die Lage des Texts, nicht ein fester Wert: Sie ändert
+ * sich mit der Breite der Karte und der Spalte des Griffs. Der Hinweis einer normalen Position bleibt, wo er war.
+ */
+async function anteilMeldungenGeprueft(browser: Browser, url: string, mitGriff: boolean) {
+  const storageState = await page.context().storageState();
+  for (const [touch, widths] of [
+    [false, [1280, 1024]],
+    [true, [375, 320]],
+  ] as const) {
+    const context = await browser.newContext({ storageState, viewport: { width: widths[0], height: 900 }, hasTouch: touch, isMobile: touch });
+    const seite = await context.newPage();
+    try {
+      for (const width of widths) {
+        await seite.setViewportSize({ width, height: 900 });
+        await seite.goto(url);
+        await warteAufHydrierung(seite);
+        const name = `${mitGriff ? "mit" : "ohne"} Griff, ${width} px${touch ? ", Touch" : ""}`;
+        const meldungen = seite.locator(".position-anteil + .position-meldungen");
+        // Hinweis: ein Betrag, der kein ganzer Prozentsatz ist
+        await seite.getByLabel(/^Privatanteil Position 1 (netto|brutto)/).fill("7,77");
+        await expect(meldungen.getByText("Gilt als Betrag", { exact: false })).toBeVisible();
+        const hinweis = await anteilLage(seite);
+        // Fehler: kein ganzer Prozentsatz beim Speichern
+        await seite.getByLabel("Privatanteil Position 1 in Prozent", { exact: true }).fill("abc");
+        await seite.getByRole("button", { name: "Speichern" }).click();
+        await expect(meldungen.getByText("ganzen Prozentsatz")).toBeVisible();
+        const fehler = await anteilLage(seite);
+        for (const [art, lage] of [
+          ["Hinweis", hinweis],
+          ["Fehler", fehler],
+        ] as const) {
+          // Der Text „davon privat“ steht rechts seiner Linie (2 px Rand), die Meldung bündig damit
+          expect(lage.text, `${art}: Text rechts der Linie, ${name}`).toBeGreaterThan(lage.linie! + 2);
+          expect(Math.abs(lage.meldung! - lage.text!), `${art} bündig mit „davon privat“, ${name}: ${lage.meldung} statt ${lage.text}`).toBeLessThanOrEqual(1);
+          expect(lage.meldung!, `${art} rechts der Linie, ${name}`).toBeGreaterThan(lage.linie! + 2);
+          // Der Hinweis einer Position mit Entnahme gehört nicht dazu: mit Griff wie vor der Änderung 48 px von links
+          if (mitGriff) expect(lage.normal, `Hinweis der Position, ${name}`).toBe(48);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  }
+}
+
+test("Privatanteil: Hinweis und Fehler stehen bündig mit „davon privat“, rechts der Linie (#2783)", async ({ browser }) => {
+  await go("/belege");
+  await page
+    .locator("input[type=file][multiple]")
+    .setInputFiles([{ name: "anteil-meldungen.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Bürohaus Ost GmbH") }]);
+  await expect(page.getByText("anteil-meldungen.jpg: abgelegt.")).toBeVisible();
+  await page
+    .getByRole("link", { name: /anteil-meldungen\.jpg/ })
+    .first()
+    .click();
+  await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
+  await page.locator("#beleg-form").waitFor();
+  const speichern = async () => {
+    const antwort = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    expect((await antwort).ok()).toBe(true);
+    await page.reload();
+    await warteAufHydrierung(page);
+  };
+  await waehleKategorie(kategorieFeld(page, 1), "buero");
+  await nettoEintragen(page, "50,00");
+  await page.getByRole("button", { name: "Mehr zu Position 1", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Privatanteil abspalten", exact: true }).click();
+  await page.getByLabel("Privatanteil Position 1 in Prozent", { exact: true }).fill("30");
+  await speichern();
+  // Eine Position mit „davon privat“: kein Griff, die Linie liegt am Rand der Spalte Kategorie
+  await expect(page.locator(".positionen.mit-griff")).toHaveCount(0);
+  await anteilMeldungenGeprueft(browser, page.url(), false);
+  // Mit einer zweiten Position (Privatentnahme mit eigenem Hinweis) hat jede Zeile einen Griff
+  await positionHinzufuegen(page);
+  await waehleKategorie(kategorieFeld(page, 2), "privatentnahme");
+  await nettoEintragen(page, "20,00", 2);
+  await speichern();
+  await expect(page.locator(".positionen.mit-griff")).toHaveCount(1);
+  await anteilMeldungenGeprueft(browser, page.url(), true);
+  // Der Hinweis der Entnahme einer einzelnen Position ohne Griff steht am linken Rand der Liste
+  await page.getByRole("button", { name: "Position 1 entfernen", exact: true }).click();
+  await expect(page.locator(".position-anteil")).toHaveCount(0);
+  await expect(page.locator(".positionen.mit-griff")).toHaveCount(0);
+  expect((await anteilLage(page)).normal).toBe(0);
+  await belegLoeschen(page);
+  await page.waitForURL(/\/belege(?:\/[0-9a-f-]{36})?$/);
+});
+
 test("Eigene Konten: anlegen, je Position wählen, buchen, archivieren (#270)", async ({ browser }) => {
   await go("/einstellungen?bereich=konten");
   const karte = page.getByRole("region", { name: "Eigene Konten", exact: true });
