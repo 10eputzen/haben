@@ -5,7 +5,6 @@ import { CategoryCombobox } from "../../../components/CategoryCombobox.tsx";
 import { FundMarke } from "../../../components/Fundstellen.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { ausWahl, gruppeMitKonten, kategorienMitKonten, wahlWert } from "../../../components/KategorieMitKonten.ts";
-import { kost1Auswahl } from "../../../components/KostenstelleWahl.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
 import { PositionGriff } from "../../../components/PositionGriff.tsx";
 import { Segmented } from "../../../components/Segmented.tsx";
@@ -173,7 +172,7 @@ function PositionsListe({ f, data, children }: { f: DocumentFormState; data: Det
   // Verschieben erst ab zwei Positionen; ein Anteil zählt nicht mit
   const mitGriff = list.blocks.length > 1 && !f.readOnly;
   // Spalte Kostenstelle nur, wenn die Firma welche angelegt hat oder eine Position noch eine archivierte trägt (#313)
-  const mitKost = kost1Auswahl(data.kostenstellen, "").length > 0 || positionen.some((p) => p.kost1Id !== "");
+  const mitKost = data.kostenstellen.some((k) => !k.archivedAt) || positionen.some((p) => p.kost1Id || p.kost2Id);
   return (
     <div className={["positionen", mitGriff && "mit-griff", mitKost && "mit-kost"].filter(Boolean).join(" ")}>
       <div className="position-row head" aria-hidden="true">
