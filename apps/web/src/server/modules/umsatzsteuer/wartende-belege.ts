@@ -1,5 +1,5 @@
-import { addDays, formatRateMonth, type VatPeriod, periodRange } from "@haben/core";
-import { and, eq, gte, isNotNull, lt, or } from "drizzle-orm";
+import { buchungstagBeleg, formatRateMonth, periodRange, type VatPeriod } from "@haben/core";
+import { and, eq, gte, isNotNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 
 /*
@@ -10,28 +10,34 @@ import { db, schema } from "../../db/index.ts";
  */
 
 /**
- * Wartende Belege, deren Steuer im Zeitraum entstehen kann: Belegdatum im Zeitraum, bei § 13b und Erwerb auch im Monat davor
- * (die Steuer entsteht spätestens mit Ablauf des Folgemonats, belegBuchungstag). Je Währung und Kursmonat gezählt.
+ * Wartende Belege, deren Steuer im Zeitraum entsteht: der Tag der Steuerentstehung (buchungstagBeleg, wie beim Buchen) liegt im
+ * Zeitraum, bei § 13b und Erwerb also auch vor dem Belegdatum. Je Währung und Kursmonat gezählt.
  */
 export async function wartendeBelegeImZeitraum(period: VatPeriod): Promise<{ currency: string; month: string; belege: number }[]> {
   const { start, end } = periodRange(period);
   const d = schema.documents;
-  const vorMonat = addDays(start, -31).slice(0, 7);
+  // Der Tag der Steuerentstehung liegt nie nach dem Belegdatum: ein Beleg davor kann nicht in den Zeitraum fallen
   const rows = await db
-    .select({ currency: d.currency, documentDate: d.documentDate, serviceFrom: d.serviceFrom, serviceTo: d.serviceTo, reverseCharge: d.reverseCharge })
+    .select({
+      currency: d.currency,
+      documentDate: d.documentDate,
+      serviceFrom: d.serviceFrom,
+      serviceTo: d.serviceTo,
+      reverseCharge: d.reverseCharge,
+      teilleistungen13b: d.teilleistungen13b,
+    })
     .from(d)
-    .where(
-      and(
-        eq(d.status, "wartend"),
-        isNotNull(d.documentDate),
-        or(
-          and(gte(d.documentDate, start), lt(d.documentDate, end)),
-          and(isNotNull(d.reverseCharge), gte(d.documentDate, `${vorMonat}-01`), lt(d.documentDate, start)),
-        ),
-      ),
-    );
+    .where(and(eq(d.status, "wartend"), isNotNull(d.documentDate), gte(d.documentDate, start)));
   const je = new Map<string, { currency: string; month: string; belege: number }>();
   for (const r of rows) {
+    const tag = buchungstagBeleg({
+      belegdatum: r.documentDate!,
+      leistungVon: r.serviceFrom,
+      leistungBis: r.serviceTo,
+      reverseCharge: r.reverseCharge,
+      teilleistungen13b: r.teilleistungen13b,
+    });
+    if (tag < start || tag >= end) continue;
     const month = (r.serviceTo ?? r.serviceFrom ?? r.documentDate!).slice(0, 7);
     const key = `${r.currency}/${month}`;
     const e = je.get(key) ?? { currency: r.currency, month, belege: 0 };

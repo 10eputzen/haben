@@ -273,6 +273,26 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
       expect(sent.ok).toBe(true);
     });
 
+    it("§ 13b: Leistung im Oktober, Rechnung im Dezember: die Steuer entsteht im November, dort fehlt der wartende Beleg und sperrt das Senden", async () => {
+      await reset("SKR03", "ist");
+      await zertifikat();
+      const id = await beleg({ ...eingabe("drittland", "2026-12-05"), serviceFrom: "2026-10-01", serviceTo: "2026-10-31" });
+      await documents.bookDocument(actor, id);
+      expect((await stand(id)).status).toBe("wartend");
+
+      const hinweise = (await preflightModul.preflight(november, await preflightModul.computeVatFigures(november))).map((i) => i.text).join(" ");
+      expect(hinweise).toMatch(/1 Beleg wartet auf den Umrechnungskurs \(USD 10\/2026\)/);
+      const draft = await vatReturns.saveDraft(actor, november, { kz81: 0, kz86: 0, kz66: 0 });
+      await expect(vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(
+        /wartet auf den Umrechnungskurs/,
+      );
+      // Der Dezember ist nicht betroffen
+      const dezember = { year: 2026, month: 12 };
+      expect((await preflightModul.preflight(dezember, await preflightModul.computeVatFigures(dezember))).map((i) => i.text).join(" ")).not.toMatch(
+        /wartet auf den Umrechnungskurs/,
+      );
+    });
+
     it("Endbuchung nach dem Senden: die abgegebene Meldung bleibt, Haben ändert sie nicht still; die Korrektur bleibt eine berichtigte Anmeldung", async () => {
       await reset("SKR03", "ist");
       await zertifikat();
