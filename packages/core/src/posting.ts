@@ -1,5 +1,6 @@
 import type { BasisPoints, Cents } from "./money.ts";
 import { formatRate, type InvoiceTotals, type TaxRate } from "./invoice.ts";
+import { invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition } from "./invoice-revenue.ts";
 import { fixedRate, type TaxTreatment } from "./treatment.ts";
 import { anlagenverkaufKonto } from "./anlagenverkauf.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";
@@ -7,6 +8,7 @@ import { paidTaxShares, type TaxShare } from "./steueranteile.ts";
 import { CUSTOM_RATE_MAX, CUSTOM_RATE_MIN } from "./tax-rate.ts";
 
 export * from "./kontenplan.ts";
+export { invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
 export * from "./steueranteile.ts";
 export * from "./direktbuchung.ts";
 export * from "./eroeffnungsbuchung.ts";
@@ -151,13 +153,19 @@ export function invoicePosting(
   versteuerung: Versteuerung,
   treatment: TaxTreatment = "regulaer",
   assetDisposal = false,
+  positionen?: readonly InvoiceRevenuePosition[],
+  waehrung?: Erloeswaehrung,
 ): PostingLine[] {
   const accounts = ACCOUNTS[kontenrahmen];
   const lines: PostingLine[] = [side(accounts.forderungen, totals.gross, true, null)];
-  for (const { rate, base, tax } of totals.taxes) {
+  const kostenstellen = positionen?.some(({ kost1, kost2 }) => kost1 || kost2) ? invoiceRevenueShares(positionen, totals.taxes, waehrung) : undefined;
+  for (const [index, { rate, base, tax }] of totals.taxes.entries()) {
     const code = revenueTaxCode(rate, treatment);
     const revenue = revenueAccount(kontenrahmen, treatment, rate, assetDisposal);
-    if (base !== 0) lines.push(side(revenue, base, false, code));
+    const erloese = kostenstellen?.get(rate) ?? [{ betrag: base }];
+    for (const { betrag, ...kennung } of erloese) {
+      if (betrag !== 0) lines.push({ ...side(revenue, betrag, false, code), ...kennung, ...(erloese.length > 1 ? { euerGruppierung: index } : {}) });
+    }
     if (tax !== 0) {
       const taxAccounts = versteuerung === "ist" ? accounts.ustNichtFaellig : accounts.ust;
       lines.push(side(taxAccounts[vatRate(rate)], tax, false, code));

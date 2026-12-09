@@ -20,7 +20,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate seals, audit_log, company, invoices, invoice_number_counters, contacts, journal_entries cascade`;
+    await leeren(sql)`truncate seals, audit_log, company, invoices, invoice_number_counters, contacts, journal_entries, cost_centers cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, bundesland, iban, kontenrahmen, versteuerung)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '0941 1',
         '198/113/10010', 'BY', 'DE89370400440532013000', 'SKR03', 'soll')`;
@@ -75,6 +75,32 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     expect((await invoices.getInvoice(draft.id))?.lines).toMatchObject([
       { description: "Beratung", kost1Id: projekt, kost2Id: null },
       { description: "Einrichtung", kost1Id: null, kost2Id: standort },
+    ]);
+  });
+
+  it.each(["ist", "soll"] as const)("bucht rabattierte Erlöspositionen nach Kostenstelle (%s, #2521)", async (versteuerung) => {
+    await sql`update company set versteuerung = ${versteuerung} where id = 1`;
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "BERATUNG", name: "Beratung" });
+    const standort = await createCostCenter(actor, { dimension: "kost2", code: "NORD", name: "Standort Nord" });
+    const eingabe = input("2026-10-05");
+    const position = eingabe.lines[0]!;
+    const draft = await invoices.createDraft(actor, {
+      ...eingabe,
+      discount: { kind: "betrag", value: 100 },
+      lines: [
+        { ...position, unitPrice: 6_000, kost1Id: projekt },
+        { ...position, unitPrice: 4_000, kost2Id: standort },
+      ],
+    });
+    const rechnung = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    const zeilen = await sql`select l.account, l.debit, l.credit, l.kost1, l.kost2 from journal_lines l
+      join journal_entries e on e.id = l.entry_id where e.source_id = ${rechnung.id} order by l.account, l.credit`;
+    expect(zeilen).toEqual([
+      { account: "1400", debit: 11_781, credit: 0, kost1: null, kost2: null },
+      { account: versteuerung === "ist" ? "1766" : "1776", debit: 0, credit: 1_881, kost1: null, kost2: null },
+      { account: "8400", debit: 0, credit: 3_960, kost1: null, kost2: "NORD" },
+      { account: "8400", debit: 0, credit: 5_940, kost1: "BERATUNG", kost2: null },
     ]);
   });
 

@@ -1,8 +1,27 @@
+import type { InvoiceRevenuePosition } from "@haben/core";
 import { and, eq, isNotNull, or } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { prepareCostCenterCodes, type CostCenterAssignment } from "../kostenstellen/index.ts";
 
+import type { InvoiceLine } from "./invoices.ts";
+
 const zeilen = schema.invoiceLines;
+
+/** Die Kennung und Dimension sind unveränderlich. Archivierte Zuordnungen bleiben buchbar. */
+export async function kostenstellenErloesPositionen(
+  tx: Tx,
+  positionen: readonly InvoiceLine[],
+  neueNettos?: readonly number[],
+): Promise<InvoiceRevenuePosition[] | undefined> {
+  if (!positionen.some(({ kost1Id, kost2Id }) => kost1Id || kost2Id)) return;
+  const codes = await prepareCostCenterCodes(tx, positionen, false);
+  return positionen.map((line, i) => ({
+    taxRate: line.taxRate,
+    net: neueNettos?.[i] ?? line.net,
+    deductionOf: line.deductionOf,
+    ...codes(line, { allowArchived: true }),
+  }));
+}
 
 export async function hatRechnungskostenstellen(tx: Tx, rechnungId: string): Promise<boolean> {
   const [zuordnung] = await tx
