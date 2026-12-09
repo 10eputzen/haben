@@ -20,7 +20,7 @@ Der Beleg steht neben dem Formular, wenn das Fenster breit genug ist; sonst öff
 Haben umrahmt im PDF jeden gespeicherten Wert, den es dort findet: Lieferant, Rechnungsnummer, Belegdatum, Leistung, Fällig am, USt-IdNr., die Positionen mit Beschreibung und Betrag, die Steuer je Satz und das Gesamt. Box und Feld tragen dieselbe Nummer.
 
 - Zeigst du auf ein Feld oder eine Nummer, hebt Haben beide hervor.
-- Klickst du in ein Feld, rollt seine Box ins Bild; ein Klick auf die Nummer an der Box springt ins Feld, auch in **Weitere Angaben**. Am Handy und im vergrößerten Beleg schließt sich dabei der Beleg.
+- Klickst du in ein Feld, rollt seine Box ins Bild; ein Klick auf die Nummer an der Box springt ins Feld, auch in **Weitere Angaben**. Liegt der Beleg über dem Formular, schließt er sich dabei.
 - Am Handy und im vergrößerten Beleg stehen unter dem Beleg die gefundenen Werte als Knöpfe (ein Klick rollt zur Box) und die Einträge mit „!“ als Hinweiszeilen.
 - Das Auge in der Leiste blendet die Boxen aus und wieder ein. Haben merkt sich die Wahl auf diesem Gerät, auch für die nächsten Belege.
 
