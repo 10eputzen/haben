@@ -324,7 +324,6 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
         validate: (xml: string) => fake.validate(xml),
         send: (...args: Parameters<typeof fake.send>) => fake.send(...args),
         fetchPostfach: (...args: Parameters<typeof fake.fetchPostfach>) => fake.fetchPostfach(...args),
-        fetchBelege: (...args: Parameters<typeof fake.fetchBelege>) => fake.fetchBelege(...args),
       };
     };
     async function zertifikat() {
