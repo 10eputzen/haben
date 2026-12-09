@@ -70,7 +70,6 @@ import {
   sperreKostenstellen,
 } from "./positionen.ts";
 import { kursAusstehend, resolveRate } from "./kurs.ts";
-import { today } from "../../today.ts";
 import { belegZahlungBuchen, zahlungGetrennt } from "./belegzahlung.ts";
 import { LAUT_BELEG, lautBelegAus, ohneVerworfeneSaetze } from "./laut-beleg.ts";
 

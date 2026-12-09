@@ -68,8 +68,8 @@ export function rateMonth(date: string): string {
 
 /**
  * Ab wie vielen Tagen nach Monatsende Haben einen fehlenden USt-Umrechnungskurs als überfällig meldet. Produktentscheidung,
- * keine gesetzliche Frist: Das BMF gibt die Kurse am ersten Arbeitstag des Folgemonats bekannt (spätestens am 4.), eine
- * Woche Luft vermeidet falschen Alarm. Die Schwelle ändert nur, wie auffällig die Oberfläche warnt; gebucht wird danach
+ * keine gesetzliche Frist: Das BMF gibt die Kurse regelmäßig am ersten Werktag des Folgemonats bekannt; eine Woche Luft
+ * vermeidet falschen Alarm. Die Schwelle ändert nur, wie auffällig die Oberfläche warnt; gebucht wird danach
  * nicht anders, ein Beleg wartet auch bei überfälligem Kurs.
  */
 export const KURS_UEBERFAELLIG_NACH_TAGEN = 7;
