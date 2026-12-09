@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { einrichten, gehe, kontrasteInThemes, landWaehlen, ohneAxeVerstoesse, trefferliste } from "./einrichtung.ts";
+import { einrichten, kontrasteInThemes, landWaehlen, neuenKontaktOeffnen, ohneAxeVerstoesse, trefferliste } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Ort zur deutschen PLZ vorgeschlagen (#2393): Im Kontaktformular nennt das Ortsfeld die Orte zur PLZ, gewählt wird per
@@ -119,6 +120,25 @@ test("Enter im Ortsfeld ohne sichtbare Liste schickt das Formular ab", async ({ 
   await ort.press("Enter");
   await expect(page.getByRole("heading", { name: "Versionen" })).toBeVisible();
   await expect(page.getByLabel("Ort", { exact: true })).toHaveValue("Klein Neudorf");
+});
+
+test("Esc im Ortsfeld ohne sichtbare Liste schließt den Dialog des Editors", async ({ page }) => {
+  // Mit Liste schließt Esc nur die Liste; ohne sichtbare Liste gehört Esc dem Dialog und darf nicht verschluckt werden
+  await gehe(page, "/rechnungen/neu");
+  await neuenKontaktOeffnen(page);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("PLZ", { exact: true }).fill("01945");
+  const ort = dialog.getByRole("combobox", { name: "Ort", exact: true });
+  await ort.click();
+  await expect(trefferliste(page).getByRole("option", { name: "Guteborn" })).toBeVisible();
+  await ort.press("Escape");
+  await expect(trefferliste(page)).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+
+  await ort.fill("Klein Neudorf");
+  await expect(trefferliste(page)).toHaveCount(0);
+  await ort.press("Escape");
+  await expect(dialog).toHaveCount(0);
 });
 
 test("Formular hell und dunkel, auf dem Handy ohne waagrechtes Scrollen", async ({ page }) => {
