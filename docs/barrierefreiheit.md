@@ -40,7 +40,7 @@ Haben lässt sich vollständig mit der Tastatur bedienen und erfüllt nach den a
     - Schließen: `Enter`, `Leertaste` und `Alt`+`Pfeil hoch` übernehmen, `Tab` übernimmt und geht weiter, `Esc` schließt ohne Änderung.
     - Am Handy öffnet die Liste als Blatt von unten, mit denselben Tasten.
     - Bei der Schrift in der Vorschau zeigt das Blatt den aktiven Eintrag zur Probe; `Enter` und `Leertaste` übernehmen dort, ohne die Liste zu schließen, `Esc` nimmt die Probe zurück.
-- **Datum:** Tippe das Datum als `TT.MM.JJJJ` (auch „3.11.2026“ oder „03112026“). `Tab` führt zu **Kalender öffnen**, `Enter` öffnet den Kalender mit dem Fokus auf dem gewählten Tag, sonst auf heute; `Alt`+`Pfeil runter` öffnet ihn direkt aus dem Feld.
+- **Datum:** Tippe das Datum als `TT.MM.JJJJ` (auch „3.11.2026“ oder „03112026“). `Tab` führt bei einem ausgefüllten optionalen Feld zuerst zu **Datum leeren**, dann zu **Kalender öffnen**; `Enter` öffnet den Kalender mit dem Fokus auf dem gewählten Tag, sonst auf heute. `Alt`+`Pfeil runter` öffnet ihn direkt aus dem Feld.
     - Im Kalender: Die Pfeile wandern um einen Tag bzw. eine Woche, `Pos1` und `Ende` zum Anfang und Ende der Woche, `Bild auf` und `Bild ab` um einen Monat, mit `Umschalt` um ein Jahr. `Enter` oder `Leertaste` wählen, `Esc` schließt ohne Änderung, der Fokus geht zurück ins Feld.
     - Am Handy öffnet der Kalender als Blatt von unten, mit denselben Tasten.
 - **Darstellung** unten in der Navigation: eine Auswahl mit zwei Spalten, links Farbe, rechts Modus. `Pfeil links` und `Pfeil rechts` wechseln die Spalte, die Pfeile hoch und runter zeigen den Eintrag zur Probe; `Enter` übernimmt, `Esc` stellt die gespeicherte Wahl wieder her. Am Handy öffnet ein Blatt mit Optionsfeldern.
