@@ -220,7 +220,9 @@ Skonto steht in `skonto` als Liste von Stufen, Frist in Tagen ab dem Rechnungsda
 
 Endpreise inklusive Umsatzsteuer, wie in Shops üblich, gehen mit `"priceMode": "brutto"`; dann ist `unitPrice` der Bruttopreis in Cent. Einheiten sind `Std.`, `Tag`, `Monat`, `Stk.`, `Psch.`, `km` und die [eigenen Einheiten](rechnungen-texte.md#eigene-einheiten), mit ihrer Bezeichnung als Text.
 
-Entwurf ändern, nur die genannten Felder; `lines` ersetzt alle Positionen. Ohne `skonto` passt sich das Skonto des Entwurfs an: Stufen über ein neues Zahlungsziel hinaus entfallen, bei Fremdwährung und bei Lastschrift entfällt es ganz. Beispiel:
+Ein `PATCH` ändert die genannten Felder des Entwurfs. `lines` ersetzt alle Positionen. Hat der Entwurf eine Kostenstellenvorgabe oder zugeordnete Kostenstellen an einer Position, antwortet ein `PATCH` mit `lines` mit `422`. Bearbeite die Positionen dieses Entwurfs in Haben. Ein `PATCH` ohne `lines` erhält die vorhandenen Positionen samt Kostenstellen.
+
+Ohne `skonto` passt sich das Skonto des Entwurfs an: Stufen über ein neues Zahlungsziel hinaus entfallen, bei Fremdwährung und bei Lastschrift entfällt es ganz. Beispiel:
 
 ```sh
 curl -s -X PATCH "$HABEN/rechnungen/5f3e…" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
