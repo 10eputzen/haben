@@ -2087,12 +2087,14 @@ async function anteilLage(seite: Page) {
  * und ohne Griff, am Desktop und am Handy mit Touch. Erwartet wird die Lage des Texts, nicht ein fester Wert: Sie ändert
  * sich mit der Breite der Karte und der Spalte des Griffs. Der Hinweis einer normalen Position bleibt, wo er war.
  */
-async function anteilMeldungenGeprueft(browser: Browser, url: string, mitGriff: boolean) {
+async function anteilMeldungenGeprueft(browser: Browser, url: string, mitGriff: boolean, desktop: number[], mitKostenstelle = false) {
   const storageState = await page.context().storageState();
   for (const [touch, widths] of [
-    [false, [1280, 1024]],
+    [false, desktop],
     [true, [375, 320]],
   ] as const) {
+    // Mit Kostenstelle nur die Breiten am Desktop: Die Karte ist dort zweizeilig, ihre Stufe (unter 760 px) steht nur dort
+    if (mitKostenstelle && touch) continue;
     const context = await browser.newContext({ storageState, viewport: { width: widths[0], height: 900 }, hasTouch: touch, isMobile: touch });
     const seite = await context.newPage();
     try {
@@ -2100,7 +2102,7 @@ async function anteilMeldungenGeprueft(browser: Browser, url: string, mitGriff: 
         await seite.setViewportSize({ width, height: 900 });
         await seite.goto(url);
         await warteAufHydrierung(seite);
-        const name = `${mitGriff ? "mit" : "ohne"} Griff, ${width} px${touch ? ", Touch" : ""}`;
+        const name = `${mitGriff ? "mit" : "ohne"} Griff${mitKostenstelle ? " und Kostenstelle" : ""}, ${width} px${touch ? ", Touch" : ""}`;
         const meldungen = seite.locator(".position-anteil + .position-meldungen");
         // Hinweis: ein Betrag, der kein ganzer Prozentsatz ist
         await seite.getByLabel(/^Privatanteil Position 1 (netto|brutto)/).fill("7,77");
@@ -2156,14 +2158,27 @@ test("Privatanteil: Hinweis und Fehler stehen bündig mit „davon privat“, re
   await speichern();
   // Eine Position mit „davon privat“: kein Griff, die Linie liegt am Rand der Spalte Kategorie
   await expect(page.locator(".positionen.mit-griff")).toHaveCount(0);
-  await anteilMeldungenGeprueft(browser, page.url(), false);
+  // 440 px ohne Touch: ein schmales Fenster, dessen Karte unter 460 px liegt, mit feinem Zeiger
+  await anteilMeldungenGeprueft(browser, page.url(), false, [1280, 1024, 440]);
   // Mit einer zweiten Position (Privatentnahme mit eigenem Hinweis) hat jede Zeile einen Griff
   await positionHinzufuegen(page);
   await waehleKategorie(kategorieFeld(page, 2), "privatentnahme");
   await nettoEintragen(page, "20,00", 2);
   await speichern();
   await expect(page.locator(".positionen.mit-griff")).toHaveCount(1);
-  await anteilMeldungenGeprueft(browser, page.url(), true);
+  await anteilMeldungenGeprueft(browser, page.url(), true, [1920, 1280, 1024, 440]);
+  // Mit Kostenstelle wird die Zeile früher zweizeilig (Container unter 760 px); die Spalte Kategorie bleibt, wo der Griff sie lässt.
+  // Der Abzug dieses Abschnitts hat noch keine, der Test zur Kostenstelle legt eine an: dieselbe nur, wenn keine da ist
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e-anteil-meldungen', true)`;
+      await tx`insert into cost_centers (dimension, code, name, created_by) select 'kost1', '220', 'Vertrieb Anteil E2E', 'e2e-anteil-meldungen' where not exists (select 1 from cost_centers where dimension = 'kost1')`;
+    });
+  } finally {
+    await sql.end();
+  }
+  await anteilMeldungenGeprueft(browser, page.url(), true, [1920, 1280], true);
   // Der Hinweis der Entnahme einer einzelnen Position ohne Griff steht am linken Rand der Liste
   await page.getByRole("button", { name: "Position 1 entfernen", exact: true }).click();
   await expect(page.locator(".position-anteil")).toHaveCount(0);
