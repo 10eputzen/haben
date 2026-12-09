@@ -26,6 +26,22 @@ async function readText(file: File): Promise<string> {
   }
 }
 
+/** Worauf Belege warten: Währung, Monat und Zahl; überfällige (siehe kursUeberfaellig) als Warnung mit den Wegen zum Kurs */
+function WartendeKurse({ wartend }: { wartend: Data["wartend"] }) {
+  if (wartend.length === 0) return null;
+  const ueberfaellig = wartend.some((w) => w.ueberfaellig);
+  const liste = wartend.map((w) => `${w.currency} ${formatRateMonth(w.month)} (${plural(w.belege, "Beleg", "Belege")})`).join(", ");
+  return (
+    <div className={ueberfaellig ? "banner banner-warn" : "banner banner-info"} role="status">
+      <span>
+        {ueberfaellig
+          ? `Belege warten auf Kurse, die noch fehlen: ${liste}. Ruf die Kurse jetzt ab, lade die CSV-Datei des BMF hoch oder trag den vom BMF veröffentlichten Kurs unten von Hand ein; Haben bucht die Belege danach.`
+          : `Belege warten auf den Kurs: ${liste}. Haben bucht sie, sobald das BMF den Kurs veröffentlicht hat.`}
+      </span>
+    </div>
+  );
+}
+
 function ManualExchangeRateForm({ busy, onSave }: { busy: boolean; onSave: (currency: string, month: string, rate: string, reset: () => void) => void }) {
   const [currency, setCurrency] = useState("");
   const [month, setMonth] = useState("");
@@ -189,6 +205,7 @@ export function ExchangeRatesCard({ data }: { data: Data }) {
         </button>
       </div>
       <NoticeBanner notice={notice} />
+      <WartendeKurse wartend={data.wartend} />
       <ManualExchangeRateForm
         busy={busy}
         onSave={(currency, month, rate, reset) =>

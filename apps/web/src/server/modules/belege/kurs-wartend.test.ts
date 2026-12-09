@@ -1,5 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { EricGeprueftClient } from "../../test-eric.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 /*
@@ -22,6 +23,8 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
   let stammdaten: typeof import("../stammdaten/index.ts");
   let vat: typeof import("../umsatzsteuer/vat-figures.ts");
   let offen: typeof import("../vollstaendigkeit/offen.ts");
+  let vatReturns: typeof import("../umsatzsteuer/vat.ts");
+  let preflightModul: typeof import("../umsatzsteuer/vat-figures.ts");
   let sql: postgres.Sql;
   const actor = "test-user";
   let seq = 0;
@@ -32,6 +35,8 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     stammdaten = await import("../stammdaten/index.ts");
     vat = await import("../umsatzsteuer/vat-figures.ts");
     offen = await import("../vollstaendigkeit/offen.ts");
+    vatReturns = await import("../umsatzsteuer/vat.ts");
+    preflightModul = vat;
   }, 30_000);
 
   afterAll(async () => {
@@ -211,16 +216,83 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     expect(await buchungen(id)).toBe(0);
   });
 
-  it("auch in den ersten Tagen des Folgemonats wartet der Beleg, danach lehnt Buchen ab", async () => {
+  it("auch ein längst vergangener Monat wartet, ohne Frist und ohne Ersatzkurs; mit dem Kurs wird gebucht", async () => {
     await reset("SKR03", "ist");
-    const id = await beleg(eingabe("drittland", "2026-10-15"));
-    vi.setSystemTime(new Date("2026-11-07T10:00:00Z"));
+    const id = await beleg(eingabe("drittland", "2026-08-15"));
     await documents.bookDocument(actor, id);
+    expect(await stand(id)).toMatchObject({ status: "wartend", exchangeRate: null, lockedAt: null });
+    // Über die Warnschwelle hinaus bleibt es beim Warten; die Oberfläche warnt (kursUeberfaellig), gesperrt wird nichts
+    await expect(documents.applyPublishedRates(actor)).resolves.toBe(0);
     expect((await stand(id)).status).toBe("wartend");
 
-    const spaet = await beleg(eingabe("drittland", "2026-10-15"));
-    vi.setSystemTime(new Date("2026-11-08T10:00:00Z"));
-    await expect(documents.bookDocument(actor, spaet)).rejects.toThrow(/Umrechnungskurs für USD 10\/2026 fehlt/);
+    await stammdaten.storeExchangeRates(actor, [{ currency: "USD", month: "2026-08", rate: "1.25" }], "bmf");
+    expect(await documents.applyPublishedRates(actor)).toBe(1);
+    expect(await stand(id)).toMatchObject({ status: "gebucht", exchangeRate: "1.250000", net: 80_000 });
+  });
+
+  describe("Umsatzsteuer-Voranmeldung", () => {
+    const november = { year: 2026, month: 11 };
+    const liveClient = () => {
+      const fake = new EricGeprueftClient();
+      return {
+        validate: (xml: string) => fake.validate(xml),
+        send: (...args: Parameters<typeof fake.send>) => fake.send(...args),
+        fetchPostfach: (...args: Parameters<typeof fake.fetchPostfach>) => fake.fetchPostfach(...args),
+        fetchBelege: (...args: Parameters<typeof fake.fetchBelege>) => fake.fetchBelege(...args),
+      };
+    };
+    async function zertifikat() {
+      const dbModul = await import("../../db/index.ts");
+      const cryptoModul = await import("../../crypto.ts");
+      await leeren(sql)`truncate vat_return_filings, vat_return_submissions, elster_certificates cascade`;
+      await dbModul.db.insert(dbModul.schema.elsterCertificates).values({ filename: "test.pfx", ciphertext: cryptoModul.encrypt(Buffer.from("pfx")) });
+    }
+
+    it("Vorprüfung nennt Währung und Monat; Entwurf und Prüfung gehen, Senden nicht, bis der Kurs da ist", async () => {
+      await reset("SKR03", "ist");
+      await zertifikat();
+      const id = await beleg(eingabe("drittland"));
+      await documents.bookDocument(actor, id);
+
+      const figures = await preflightModul.computeVatFigures(november);
+      const hinweise = (await preflightModul.preflight(november, figures)).map((i) => i.text).join(" ");
+      expect(hinweise).toMatch(/1 Beleg wartet auf den Umrechnungskurs \(USD 11\/2026\)/);
+      expect(hinweise).toMatch(/Einstellungen › Fremdwährung/);
+
+      const draft = await vatReturns.saveDraft(actor, november, { kz81: 0, kz86: 0, kz66: 0 });
+      const probe = await vatReturns.submitReturn(actor, draft.id, new EricGeprueftClient(), { kind: "test", pin: "1234" });
+      expect(probe.ok).toBe(true);
+      await expect(vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(
+        /wartet auf den Umrechnungskurs/,
+      );
+      expect((await sql`select status from vat_returns where id = ${draft.id}`)[0]!.status).toBe("draft");
+
+      await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+      await documents.applyPublishedRates(actor);
+      const sent = await vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" });
+      expect(sent.ok).toBe(true);
+    });
+
+    it("Endbuchung nach dem Senden: die abgegebene Meldung bleibt, Haben ändert sie nicht still; die Korrektur bleibt eine berichtigte Anmeldung", async () => {
+      await reset("SKR03", "ist");
+      await zertifikat();
+      const draft = await vatReturns.saveDraft(actor, november, { kz81: 0, kz86: 0, kz66: 0 });
+      await vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" });
+      const abgegeben = () => sql`select kz81, kz83, kz84, kz85, kz66, status from vat_returns where id = ${draft.id}`;
+      const vorher = await abgegeben();
+
+      // Gleiche Regeln wie für jeden Beleg im gemeldeten Monat: Haben bucht, die Meldung ändert sich nicht still
+      const id = await beleg(eingabe("drittland"));
+      await documents.bookDocument(actor, id);
+      expect((await stand(id)).status).toBe("wartend");
+      await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+      await documents.applyPublishedRates(actor);
+      expect((await stand(id)).status).toBe("gebucht");
+
+      expect(await abgegeben()).toEqual(vorher);
+      // Das Journal kennt den Beleg jetzt; die Zahlen für eine berichtigte Anmeldung kommen wie sonst daraus
+      expect(await preflightModul.computeVatFigures(november)).toMatchObject({ kz84: 80_000, kz85: 15_200 });
+    });
   });
 
   it("gestatteter Tageskurs: der Beleg wartet nicht auf den Monatskurs, Buchen verlangt den eigenen Kurs", async () => {
@@ -240,12 +312,5 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     await documents.applyPublishedRates(actor);
     expect(await stand(id)).toMatchObject({ status: "neu", lockedAt: null, wartendVon: null });
     expect(await buchungen(id)).toBe(0);
-  });
-
-  it("Kurs eines vergangenen Monats fehlt: kein Warten, Buchen lehnt ab", async () => {
-    await reset("SKR03", "ist");
-    const id = await beleg(eingabe("drittland", "2026-10-15"));
-    await expect(documents.bookDocument(actor, id)).rejects.toThrow(/Umrechnungskurs für USD 10\/2026 fehlt/);
-    expect((await stand(id)).status).toBe("neu");
   });
 });

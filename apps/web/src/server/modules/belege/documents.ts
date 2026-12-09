@@ -729,7 +729,7 @@ export async function bookDocumentIn(tx: Tx, id: string, optionen: BelegBuchenOp
   const tag = await belegBuchungstagIn(tx, doc, company);
   // Kurs des Monats noch nicht veröffentlicht: Alles andere muss passen, dann wartet der Beleg und applyPublishedRates
   // bucht ihn mit dem Kurs, sobald er da ist. Jede Änderung am Beleg nimmt das zurück (updateDocumentIn)
-  const kursMonat = kursAusstehend(doc, today(), company.tageskurs);
+  const kursMonat = kursAusstehend(doc, company.tageskurs);
   await pruefeBuchungsreife(tx, doc, amounts, positionen, company, wirksameBetraege, tag, kursMonat !== null);
   if (kursMonat) {
     // Wer freigibt, gibt auch die spätere Buchung frei: Der Akteur der Transaktion bleibt am Beleg (siehe wartendBuchen)

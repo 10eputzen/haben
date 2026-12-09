@@ -8,6 +8,7 @@ import { computeVatFigures } from "./vat-figures.ts";
 import { loadFrequencies, periodProblem } from "./zeitraum.ts";
 import { kz39For } from "./dauerfrist.ts";
 import { uebernommenBegruendung, uebernommeneJahre } from "./uebernommen.ts";
+import { wartendeBelegeText } from "./wartende-belege.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 
@@ -253,6 +254,11 @@ export function submitReturn(actor: string, returnId: string, client: ElsterClie
       // Berechnete Entwürfe vor dem Senden auf den aktuellen Stand der Buchungen bringen
       if (vatReturn.source === "berechnet") {
         vatReturn = await saveDraft(actor, { year: vatReturn.year, month: vatReturn.month }, { mode: "berechnet" });
+      }
+      // Ein Entwurf und die Prüfung bleiben möglich; gesendet wird nicht mit ungeklärten Belegen (siehe wartende-belege.ts)
+      if (options.kind === "send") {
+        const wartend = await wartendeBelegeText({ year: vatReturn.year, month: vatReturn.month });
+        if (wartend) throw new VatError(wartend);
       }
       const company = await loadCompany();
       const issues = companyIssues(company);

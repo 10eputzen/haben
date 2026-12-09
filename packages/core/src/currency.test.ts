@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertForeignAmounts, foreignToEuro, formatExchangeRate, parseBmfRates, parseExchangeRate } from "./currency.ts";
+import { convertForeignAmounts, foreignToEuro, formatExchangeRate, kursUeberfaellig, parseBmfRates, parseExchangeRate } from "./currency.ts";
 
 describe("parseExchangeRate", () => {
   it.each([
@@ -162,5 +162,16 @@ describe("parseBmfRates", () => {
 
   it("Eigenschaften von Object.prototype gelten nicht als Monat", () => {
     expect(parseBmfRates("Land;Währung;constructor\nUSA;USD;1,0812", 2026)).toEqual([]);
+  });
+});
+
+describe("kursUeberfaellig", () => {
+  it("warnt erst nach der Schwelle im Folgemonat, auch über den Jahreswechsel", () => {
+    expect(kursUeberfaellig("2026-11", "2026-11-30")).toBe(false);
+    expect(kursUeberfaellig("2026-11", "2026-12-07")).toBe(false);
+    expect(kursUeberfaellig("2026-11", "2026-12-08")).toBe(true);
+    expect(kursUeberfaellig("2026-10", "2026-12-01")).toBe(true);
+    expect(kursUeberfaellig("2026-12", "2027-01-07")).toBe(false);
+    expect(kursUeberfaellig("2026-12", "2027-01-08")).toBe(true);
   });
 });

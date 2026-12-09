@@ -1,3 +1,4 @@
+import { addDays } from "./holidays.ts";
 import { taxOf, type BasisPoints, type Cents } from "./money.ts";
 
 /** ISO-4217-Code, z. B. USD */
@@ -63,6 +64,22 @@ export function convertForeignAmounts(rows: ForeignAmount[], rate: string, rever
 /** Monat (JJJJ-MM) eines Datums JJJJ-MM-TT */
 export function rateMonth(date: string): string {
   return date.slice(0, 7);
+}
+
+/**
+ * Ab wie vielen Tagen nach Monatsende Haben einen fehlenden USt-Umrechnungskurs als überfällig meldet. Produktentscheidung,
+ * keine gesetzliche Frist: Das BMF gibt die Kurse am ersten Arbeitstag des Folgemonats bekannt (spätestens am 4.), eine
+ * Woche Luft vermeidet falschen Alarm. Die Schwelle ändert nur, wie auffällig die Oberfläche warnt; gebucht wird danach
+ * nicht anders, ein Beleg wartet auch bei überfälligem Kurs.
+ */
+export const KURS_UEBERFAELLIG_NACH_TAGEN = 7;
+
+/** Ist der Kurs des Monats (JJJJ-MM) mehr als KURS_UEBERFAELLIG_NACH_TAGEN Tage nach Monatsende noch nicht da? Nur mit fehlendem Kurs aufrufen. */
+export function kursUeberfaellig(month: string, todayDate: string): boolean {
+  const year = Number(month.slice(0, 4));
+  const m = Number(month.slice(5, 7));
+  const folgemonat = m === 12 ? `${year + 1}-01` : `${year}-${String(m + 1).padStart(2, "0")}`;
+  return todayDate > addDays(`${folgemonat}-01`, KURS_UEBERFAELLIG_NACH_TAGEN - 1);
 }
 
 /** "2026-09" → "09/2026" für Anzeige und Hinweise */

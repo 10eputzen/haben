@@ -1,4 +1,4 @@
-import { formatRateMonth, kursdatumBeleg, parseExchangeRate, previousMonthKey, rateMonth } from "@haben/core";
+import { formatRateMonth, kursdatumBeleg, kursUeberfaellig, parseExchangeRate, rateMonth } from "@haben/core";
 import { and, eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -58,27 +58,14 @@ function kursStand(doc: KursStand): { month: string; passt: boolean; alterMonat:
 }
 
 /**
- * Bis zum wievielten Tag des Folgemonats der Kurs des Vormonats als noch nicht veröffentlicht gilt: Das BMF gibt ihn am
- * ersten Arbeitstag bekannt (spätestens der 4.), dazu ein paar Tage Luft. Danach heißt ein fehlender Kurs: Er fehlt.
+ * Monat (JJJJ-MM), dessen USt-Umrechnungskurs der Beleg braucht, solange er fehlt: Gebucht wartet der Beleg darauf (Status
+ * „wartend“), gleich wie lange der Monat zurückliegt. Haben setzt keinen Ersatzkurs. null in Euro, mit passendem Kurs und bei
+ * gestattetem Tageskurs: Dort gilt der Monatskurs nicht, der Beleg braucht seinen eigenen Kurs (§ 16 Abs. 6 Satz 3 UStG).
  */
-const KURS_FRIST_TAGE = 7;
-
-/** Kann der USt-Umrechnungskurs des Monats noch nicht veröffentlicht sein: laufender oder späterer Monat, in den ersten Tagen danach der Vormonat */
-function kursNochNichtDa(month: string, todayDate: string): boolean {
-  if (month >= rateMonth(todayDate)) return true;
-  return month === previousMonthKey(todayDate) && Number(todayDate.slice(8, 10)) <= KURS_FRIST_TAGE;
-}
-
-/**
- * Monat (JJJJ-MM), dessen USt-Umrechnungskurs der Beleg braucht und den das BMF noch nicht veröffentlicht haben kann
- * (siehe kursNochNichtDa). Gebucht wartet der Beleg darauf (Status „wartend“). null in Euro, mit passendem Kurs, für
- * einen Monat, dessen Kurs fehlt, und bei gestattetem Tageskurs: Dort gilt der Monatskurs nicht, der Beleg braucht seinen
- * eigenen Kurs (§ 16 Abs. 6 Satz 3 UStG).
- */
-export function kursAusstehend(doc: KursStand, todayDate: string, tageskurs: boolean): string | null {
+export function kursAusstehend(doc: KursStand, tageskurs: boolean): string | null {
   if (doc.currency === "EUR" || tageskurs) return null;
   const stand = kursStand(doc);
-  return stand && !stand.passt && kursNochNichtDa(stand.month, todayDate) ? stand.month : null;
+  return stand && !stand.passt ? stand.month : null;
 }
 
 /** Hinweis vor dem Buchen zum Kurs eines Belegs in Fremdwährung; null = in Ordnung */
@@ -87,11 +74,12 @@ export function kursHinweis(doc: Document, todayDate: string, tageskurs = false)
   if (!stand) return doc.exchangeRate ? null : `Umrechnungskurs für ${doc.currency} fehlt`;
   const { month, passt, alterMonat } = stand;
   if (passt) return null;
-  const fehlt = !kursNochNichtDa(month, todayDate)
-    ? `Umrechnungskurs für ${doc.currency} ${formatRateMonth(month)} fehlt`
-    : tageskurs
-      ? `Kurs für ${formatRateMonth(month)} noch nicht veröffentlicht; mit gestattetem Tageskurs trag den Kurs von Hand ein`
-      : `Kurs für ${formatRateMonth(month)} noch nicht veröffentlicht; buchst du jetzt, bucht Haben den Beleg, sobald der Kurs bekannt ist`;
+  const monat = `${doc.currency} ${formatRateMonth(month)}`;
+  const fehlt = tageskurs
+    ? `Kein Kurs für ${monat}; mit gestattetem Tageskurs trag den Kurs des Tages von Hand ein`
+    : kursUeberfaellig(month, todayDate)
+      ? `Kurs für ${monat} fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die Kurse ab oder trag den veröffentlichten BMF-Kurs ein (Einstellungen › Fremdwährung)`
+      : `Kurs für ${monat} noch nicht veröffentlicht; buchst du jetzt, bucht Haben den Beleg, sobald der Kurs bekannt ist`;
   return doc.exchangeRate && alterMonat ? `${fehlt} (Monat der Leistung; der Kurs am Beleg ist der für ${formatRateMonth(alterMonat)})` : fehlt;
 }
 
@@ -174,4 +162,22 @@ async function wartendBuchen(tx: Tx, doc: Document): Promise<void> {
     if (!(error instanceof UserError)) throw error;
     await tx.update(schema.documents).set(zurueck).where(eq(schema.documents.id, doc.id));
   }
+}
+
+/**
+ * Worauf wartende Belege warten: je Währung und Monat die Zahl der Belege, und ob der Kurs überfällig ist
+ * (kursUeberfaellig; nur Anzeige). Ohne Tageskurs; dort wartet kein Beleg.
+ */
+export async function wartendeKurse(todayDate: string): Promise<{ currency: string; month: string; belege: number; ueberfaellig: boolean }[]> {
+  const docs = await db.select().from(schema.documents).where(eq(schema.documents.status, "wartend"));
+  const je = new Map<string, { currency: string; month: string; belege: number; ueberfaellig: boolean }>();
+  for (const doc of docs) {
+    const month = belegKursMonat(doc);
+    if (!month) continue;
+    const key = `${doc.currency}/${month}`;
+    const eintrag = je.get(key) ?? { currency: doc.currency, month, belege: 0, ueberfaellig: kursUeberfaellig(month, todayDate) };
+    eintrag.belege++;
+    je.set(key, eintrag);
+  }
+  return [...je.values()].sort((x, y) => x.month.localeCompare(y.month) || x.currency.localeCompare(y.currency));
 }

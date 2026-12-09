@@ -149,6 +149,19 @@ function BelegHinweise({ data, locked, running }: { data: Detail; locked: boolea
           angelegt; die Datei ist der dort hinterlegte Vertrag.{!locked && " Bitte prüfen und buchen."}
         </p>
       )}
+      {doc.status === "wartend" && data.kursUeberfaellig && data.kursMonat && (
+        <div className="banner banner-warn" role="status">
+          <Icon name="alert" />
+          <span>
+            Der Kurs für {doc.currency} {kursMonatKurz(data.kursMonat)} fehlt noch. Der Beleg wartet darauf, und die Voranmeldung für den Zeitraum lässt sich
+            nicht senden, solange er offen ist. Ruf die Kurse unter{" "}
+            <Link to="/einstellungen" search={{ bereich: "waehrung" }}>
+              Einstellungen › Fremdwährung
+            </Link>{" "}
+            erneut ab oder trag dort den vom BMF veröffentlichten Kurs ein; Haben bucht den Beleg danach.
+          </span>
+        </div>
+      )}
       {doc.status === "wartend" && (
         <div className="banner banner-info" role="status">
           <Icon name="info" />
