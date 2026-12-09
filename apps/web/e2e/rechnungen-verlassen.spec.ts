@@ -272,8 +272,19 @@ test("Rechnungspositionen übernehmen die Vorbelegung und behalten eine Abweichu
   await expect(kost1(1)).toBeHidden();
   await abschnitt.click();
   await expect(page.getByRole("combobox", { name: "KOST1 für neue Positionen", exact: true })).toHaveAttribute("aria-haspopup", "listbox");
+
+  await pickOption(kost1(1), "PROJEKT Standardprojekt");
+  const rechnungsart = page.getByLabel("Rechnungsart", { exact: true });
+  await rechnungsart.selectOption("abschlag");
+  await kost1(1).press("Alt+ArrowDown");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  await expect(kost1(1)).toHaveText("Ohne Kostenstelle");
+  await expect(kost1(1)).toBeFocused();
+  await rechnungsart.selectOption("");
   await pickOption(page.getByLabel("KOST1 für neue Positionen", { exact: true }), "PROJEKT Standardprojekt");
   await pickOption(page.getByLabel("KOST2 für neue Positionen", { exact: true }), "NORD Standort Nord");
+  await page.getByRole("button", { name: "Positionen ohne Zuordnung vorbelegen", exact: true }).click();
 
   await page.getByRole("button", { name: "Position hinzufügen", exact: true }).click();
   await bezeichnungFeld(page, 2).fill("Einrichtung");

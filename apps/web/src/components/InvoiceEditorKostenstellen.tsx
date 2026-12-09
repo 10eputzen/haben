@@ -12,14 +12,14 @@ const felder = [
 ] as const;
 
 export function InvoiceEditorKostenstellen({ editor }: { editor: InvoiceEditorModel }) {
-  const [offen, onOffen] = useState(false);
+  const [abschnitt, setAbschnitt] = useState<"unbenutzt" | "offen" | "geschlossen">("unbenutzt");
   const { quote, kind, variant, advanceType, replaces, lines, kostenstellen, kostenvorgabe, setKostenvorgabe, groupedNumbering } = editor;
   const anzahlung = kind === "rechnung" && variant === "abschlag" && advanceType !== "teilleistung";
   const setzbar = !anzahlung && !replaces;
   const positionMitZuordnung = lines.some((line) => line.kost1Id || line.kost2Id);
   const hatVorgabe = Boolean(kostenvorgabe.defaultKost1Id || kostenvorgabe.defaultKost2Id);
-  const [anfangsZuordnung] = useState(positionMitZuordnung || hatVorgabe);
-  if (quote || (!anfangsZuordnung && !positionMitZuordnung && !hatVorgabe && (!setzbar || !kostenstellen.some((k) => !k.archivedAt)))) return null;
+  // Ein bereits geöffneter Abschnitt bleibt erreichbar, auch wenn gerade die letzte Zuordnung entfällt.
+  if (quote || (abschnitt === "unbenutzt" && !positionMitZuordnung && !hatVorgabe && (!setzbar || !kostenstellen.some((k) => !k.archivedAt)))) return null;
 
   const nummern = positionNumbers(lines, false, groupedNumbering);
   const aktiv = (id: string | null) => (kostenstellen.some((k) => k.id === id && !k.archivedAt) ? id : null);
@@ -44,8 +44,8 @@ export function InvoiceEditorKostenstellen({ editor }: { editor: InvoiceEditorMo
       id="rechnungs-kostenstellen"
       titel="Kostenstellen"
       kurz={vorgaben.defaultKost1Id || vorgaben.defaultKost2Id ? "Vorbelegt" : undefined}
-      offen={offen}
-      onOffen={onOffen}
+      offen={abschnitt === "offen"}
+      onOffen={(offen) => setAbschnitt(offen ? "offen" : "geschlossen")}
     >
       <div className="form-row cols-2">
         {felder.map(({ dimension, vorgabe }) => (
@@ -105,8 +105,23 @@ function Rechnungskostenstelle({
   disabled: boolean;
   onChange: (id: string) => void;
 }) {
-  const [anfangsWert] = useState(value);
+  const [geleert, setGeleert] = useState(false);
   const options = kostenstellenEintraege(kostenstellen, value, dimension);
-  if (options.length === 1 && !anfangsWert) return null;
-  return <Field label={label}>{(control) => <Select {...control} options={options} value={value} disabled={disabled} onChange={onChange} />}</Field>;
+  if (options.length === 1 && !geleert) return null;
+  return (
+    <Field label={label}>
+      {(control) => (
+        <Select
+          {...control}
+          options={options}
+          value={value}
+          disabled={disabled}
+          onChange={(id) => {
+            if (!id) setGeleert(true);
+            onChange(id);
+          }}
+        />
+      )}
+    </Field>
+  );
 }
