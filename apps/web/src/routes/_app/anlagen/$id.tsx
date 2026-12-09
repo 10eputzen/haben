@@ -145,6 +145,7 @@ function AssetPage() {
               openingDate: asset.openingDate ?? "",
               openingBookValue: asset.openingBookValue ?? 0,
               kost1Id: asset.kost1Id,
+              kost2Id: asset.kost2Id,
               disposalDate: asset.disposalDate,
               disposalWithdrawal: asset.disposalWithdrawal,
               privateUse: asset.privateUse,

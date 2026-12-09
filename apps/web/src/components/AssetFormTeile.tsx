@@ -69,6 +69,14 @@ export function AssetBasics({
         {(control) => <input {...control} inputMode="decimal" value={v.cost} onChange={(e) => set({ cost: e.target.value })} disabled={locked} />}
       </Field>
       <KostenstelleWahl kostenstellen={costCenters} value={v.kost1Id ?? ""} disabled={costCenterLocked} onChange={(id) => set({ kost1Id: id || null })} />
+      <KostenstelleWahl
+        kostenstellen={costCenters}
+        dimension="kost2"
+        label="Kostenstelle (KOST2)"
+        value={v.kost2Id ?? ""}
+        disabled={costCenterLocked}
+        onChange={(id) => set({ kost2Id: id || null })}
+      />
     </section>
   );
 }

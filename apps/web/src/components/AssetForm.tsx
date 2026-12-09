@@ -21,6 +21,7 @@ export interface AssetFormValues {
   openingDate: string;
   openingBookValue: number;
   kost1Id: string | null;
+  kost2Id: string | null;
   disposalDate: string | null;
   disposalWithdrawal: AssetWithdrawal | null;
   privateUse: CarPrivateUse | null;
