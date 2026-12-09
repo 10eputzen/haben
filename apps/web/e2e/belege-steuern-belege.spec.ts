@@ -2207,8 +2207,8 @@ test("Leistungszeitraum: zwei Felder am Beleg, gespeichert und wieder angezeigt 
 
   await page.reload();
   await belegdatum.waitFor({ state: "visible", timeout: 30_000 });
-  await expect(page.getByLabel("Leistung von")).toHaveValue(day(-24));
-  await expect(page.getByLabel("Leistung bis")).toHaveValue(day(-9));
+  await expect(page.getByLabel("Leistung von")).toHaveValue(day(-24).split("-").reverse().join("."));
+  await expect(page.getByLabel("Leistung bis")).toHaveValue(day(-9).split("-").reverse().join("."));
 });
 
 /**

@@ -1476,7 +1476,7 @@ test("Bereits bezahlt speichert Zahlungsdienst und Datum und lässt die Rechnung
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await expect(zahlungsart).toHaveValue("bereits_bezahlt");
   await expect(page.getByLabel("Bezahlt über")).toHaveValue("eBay");
-  await expect(page.getByLabel("Bezahlt am")).toHaveValue(paidOn);
+  await expect(page.getByLabel("Bezahlt am")).toHaveValue(paidOn.split("-").reverse().join("."));
   await page.getByRole("button", { name: "Festschreiben", exact: true }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByRole("region", { name: "Angaben" }).getByText("eBay")).toBeVisible();
@@ -1884,7 +1884,7 @@ test("Kopieren: festgeschriebene Rechnung und daraus wieder der Entwurf als neue
   await page.waitForURL((url) => /\/rechnungen\/[0-9a-f-]{36}$/.test(url.pathname) && url.toString() !== originalUrl);
   await expect(bezeichnungFeld(page, 1)).toHaveValue("Monatliche Betreuung Server");
   await expect(page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/)).toHaveValue("80,00");
-  await expect(page.getByLabel("Rechnungsdatum")).not.toHaveValue(day(-4));
+  await expect(page.getByLabel("Rechnungsdatum")).not.toHaveValue(day(-4).split("-").reverse().join("."));
 
   // Aus dem gerade kopierten Entwurf entsteht mit „Kopieren“ wieder ein neuer Entwurf (#1465); Ungespeichertes wird vorher
   // gespeichert, die Kopie und der Entwurf selbst zeigen also die geänderte Position
@@ -2009,8 +2009,8 @@ test("Stornierte Rechnung als Ersatz erneut ausstellen, Leistungszeitraum und Be
   await page.waitForURL((url) => url.pathname !== original && /^\/rechnungen\/[0-9a-f-]{36}$/.test(url.pathname));
   const ersatz = new URL(page.url()).pathname;
   await expect(originalLink).toHaveAttribute("href", original);
-  await expect(page.getByLabel("Leistung von")).toHaveValue(day(-24));
-  await expect(page.getByLabel("Leistung bis")).toHaveValue(day(-23));
+  await expect(page.getByLabel("Leistung von")).toHaveValue(day(-24).split("-").reverse().join("."));
+  await expect(page.getByLabel("Leistung bis")).toHaveValue(day(-23).split("-").reverse().join("."));
   await bezeichnungFeld(page, 1).fill("Beratung zur Website, ergänzte Beschreibung");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByText("Entwurf gespeichert.", { exact: true })).toBeVisible();
