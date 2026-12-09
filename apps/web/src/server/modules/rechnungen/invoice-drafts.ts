@@ -39,6 +39,7 @@ import { lineLayout } from "./draft-line.ts";
 import { deliveryAddressColumn } from "./delivery-address.ts";
 import { referenceColumns } from "./order-references.ts";
 import { assertQuotesLocked, checkQuote, lockQuotes, quotesTouching, syncQuoteBilling } from "./quote-billing.ts";
+import { hatRechnungskostenstellen, pruefeRechnungskostenstellen } from "./rechnungs-kostenstellen.ts";
 import { defaultSkonto } from "./skonto.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
 
@@ -57,6 +58,8 @@ function lineRows(invoiceId: string, lines: LineInput[], lineNets: number[]) {
     taxRate: line.taxRate,
     net: lineNets[index]!,
     deductionOf: line.deductionOf ?? null,
+    kost1Id: line.kost1Id ?? null,
+    kost2Id: line.kost2Id ?? null,
     ...discountColumns(line.discount),
     arbeitskosten: line.arbeitskosten ?? false,
     ...lineLayout(line),
@@ -81,6 +84,8 @@ export const lineInputOf = (line: InvoiceLine): LineInput => ({
   unit: line.unit as UnitLabel,
   unitPrice: line.unitPrice,
   taxRate: line.taxRate as 1900 | 700 | 0,
+  kost1Id: line.kost1Id,
+  kost2Id: line.kost2Id,
   discount: discountFromColumns(line.discountPercent, line.discountAmount),
   arbeitskosten: line.arbeitskosten,
   ...lineLayout(line),
@@ -223,6 +228,7 @@ export async function insertDraft(tx: Tx, draft: DraftInput, extra: DraftExtra =
   const bankverbindungId = extra.correctsId
     ? await kontoDerRechnung(tx, extra.correctsId)
     : await entwurfsBankverbindung(tx, values, input.bankverbindungId, null);
+  await pruefeRechnungskostenstellen(tx, lines, extra.correctsId ?? input.replacesInvoiceId ?? null);
   const [invoice] = await tx
     .insert(schema.invoices)
     .values({ ...values, ...extra, bankverbindungId, replacesInvoiceId: input.replacesInvoiceId ?? null })
@@ -240,14 +246,21 @@ export async function lockDraft(tx: Tx, id: string): Promise<Invoice> {
   return invoice;
 }
 
-export async function updateDraft(actor: string, id: string, proposed: DraftInput) {
+export async function updateDraft(actor: string, id: string, proposed: DraftInput, options: { apiPositionen?: "ersetzen" | "beibehalten" } = {}) {
   return withActor(actor, async (tx) => {
     const quoteIds = await lockQuotes(tx, await quotesTouching(tx, [id, proposed.replacesInvoiceId], [proposed.quoteId]));
     const draft = await lockDraft(tx, id);
+    if (options.apiPositionen === "ersetzen" && (await hatRechnungskostenstellen(tx, id))) {
+      throw new InvoiceError("Die REST-API überträgt keine Kostenstellen. Bearbeite die Positionen dieses Entwurfs in Haben.");
+    }
     const replacesInvoiceId = proposed.replacesInvoiceId === undefined ? draft.replacesInvoiceId : proposed.replacesInvoiceId;
     await assertQuotesLocked(tx, quoteIds, [id, replacesInvoiceId], [proposed.quoteId]);
     const quoteId = await lockDraftReferences(tx, { ...proposed, replacesInvoiceId }, id, draft.kind);
-    const input = { ...proposed, quoteId, replacesInvoiceId };
+    const positionen =
+      options.apiPositionen === "beibehalten"
+        ? await tx.select().from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, id)).orderBy(asc(schema.invoiceLines.position))
+        : undefined;
+    const input = { ...proposed, quoteId, replacesInvoiceId, lines: positionen?.filter((line) => !line.deductionOf).map(lineInputOf) ?? proposed.lines };
     // Nur ein neuer Kunde wird geprüft: ein Kontakt, der inzwischen kein Kunde mehr ist, bleibt an der Rechnung
     if (input.contactId !== draft.contactId) {
       const entriesProblem = await customerChangeProblem(tx, id, input.contactId);
@@ -277,6 +290,7 @@ export async function updateDraft(actor: string, id: string, proposed: DraftInpu
     // Abschlag zu einer Zeile des Zahlungsplans: nur solange es ein Abschlag zu diesem Angebot bleibt
     const keepsPlanRow = values.variant === "abschlag" && values.quoteId === draft.quoteId;
     const bankverbindungId = await entwurfsBankverbindung(tx, values, input.bankverbindungId, draft);
+    await pruefeRechnungskostenstellen(tx, lines, id);
     const [updated] = await tx
       .update(schema.invoices)
       .set({ ...values, bankverbindungId, replacesInvoiceId, ...(keepsPlanRow ? {} : { paymentPlanRow: null }) })

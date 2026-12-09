@@ -3186,6 +3186,13 @@
       "when": 1796824917721,
       "tag": "0454_belege_wartend",
       "breakpoints": true
+    },
+    {
+      "idx": 455,
+      "version": "7",
+      "when": 1796834161991,
+      "tag": "0455_rechnungsposition_kostenstelle",
+      "breakpoints": true
     }
   ]
 }

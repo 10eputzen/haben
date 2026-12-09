@@ -61,6 +61,40 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     return invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
   }
 
+  it("speichert getrennte Kostenstellen an den Rechnungspositionen (#2521)", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT", name: "Projekt" });
+    const standort = await createCostCenter(actor, { dimension: "kost2", code: "NORD", name: "Standort Nord" });
+    const eingabe = input("2026-10-05");
+    const position = eingabe.lines[0]!;
+    const lines = [
+      { ...position, description: "Beratung", unitPrice: 6_000, kost1Id: projekt },
+      { ...position, description: "Einrichtung", unitPrice: 4_000, kost2Id: standort },
+    ];
+    const draft = await invoices.createDraft(actor, { ...eingabe, lines });
+    expect((await invoices.getInvoice(draft.id))?.lines).toMatchObject([
+      { description: "Beratung", kost1Id: projekt, kost2Id: null },
+      { description: "Einrichtung", kost1Id: null, kost2Id: standort },
+    ]);
+  });
+
+  it("prüft die Dimension und schützt archivierte Zuordnungen beim Ändern (#2521)", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "ENTWURF", name: "Projekt" });
+    const eingabe = input("2026-10-05");
+    const mit = { ...eingabe, lines: [{ ...eingabe.lines[0]!, kost1Id: projekt }] };
+    const falsch = { ...eingabe, lines: [{ ...eingabe.lines[0]!, kost2Id: projekt }] };
+    await expect(invoices.createDraft(actor, falsch)).rejects.toThrow("gehört zu KOST1");
+
+    const draft = await invoices.createDraft(actor, mit);
+    await setCostCenterArchived(actor, projekt, true);
+    await expect(invoices.createDraft(actor, mit)).rejects.toThrow("ist archiviert");
+    await invoices.updateDraft(actor, draft.id, { ...mit, note: "Aktualisiert" });
+    await invoices.updateDraft(actor, draft.id, { ...eingabe, note: "REST" }, { apiPositionen: "beibehalten" });
+    await expect(invoices.updateDraft(actor, draft.id, eingabe, { apiPositionen: "ersetzen" })).rejects.toThrow("REST-API");
+    expect((await invoices.getInvoice(draft.id))?.lines).toMatchObject([{ kost1Id: projekt, kost2Id: null }]);
+  });
+
   it("behält den Bezug bei normalen Änderungen und entfernt ihn bei ausdrücklichem Abwählen", async () => {
     const source = await original();
     const draft = await invoices.createDraft(actor, input("2026-12-15", { replacesInvoiceId: source.id }));
