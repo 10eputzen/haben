@@ -85,4 +85,23 @@ describe("Aktionen der Schnellsuche (#1052)", () => {
       search: undefined,
     });
   });
+
+  it("findet „Tastenkürzel anzeigen“ für jede Rolle, auch die Steuerberatung ohne Aktionen (#2453)", () => {
+    const steuerberatung = sichtbareAktionen({ ...inhaber, inhaber: false });
+    for (const eingabe of ["tastenkürzel", "tastenkuerzel", "tast", "kürzel", "tastatur", "shortcut", "hilfe tasten"]) {
+      expect(gefunden(eingabe), eingabe).toEqual(["Tastenkürzel anzeigen"]);
+      expect(gefunden(eingabe, steuerberatung), eingabe).toEqual(["Tastenkürzel anzeigen"]);
+    }
+    expect(buildActionSection(steuerberatung, "tast")?.items[0]).toEqual({
+      id: "befehl-tastenkuerzel",
+      kind: "command",
+      command: "tastenkuerzel",
+      title: "Tastenkürzel anzeigen",
+      meta: "Kürzel dieser Seite und globale",
+      icon: "info",
+    });
+    // Formulare bleiben dem Inhaber vorbehalten; die übrigen Treffer ändern sich nicht
+    expect(gefunden("kontakt anlegen", steuerberatung)).toEqual([]);
+    expect(gefunden("neu")).not.toContain("Tastenkürzel anzeigen");
+  });
 });

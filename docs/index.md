@@ -21,7 +21,7 @@ hide:
 <p class="showcase-claim">Rechnungen, Belege und Steuern auf deinem eigenen Server, von der E-Rechnung bis
 zur Voranmeldung an ELSTER. Ohne Abo, für alle, die lieber arbeiten als buchen.</p>
 
-[Installieren](installation.md){ .md-button .md-button--primary } [Ohne eigenen Server](gehostet.md#haben-gehostet){ .md-button }
+[Installieren](installation.md){ .md-button .md-button--primary } [Ohne eigenen Server](https://haben.cloud/){ .md-button }
 
 <p class="showcase-hinweis" markdown><strong>Beta:</strong> vor jedem Update ein Backup. [Alle Funktionen im Detail](ueberblick.md)</p>
 
@@ -67,8 +67,8 @@ Du prüfst, wählst die Kategorie und buchst.
 [Belege](belege.md)
 </div>
 <div class="showcase-shot" markdown>
-![Gebuchte Mobilfunkrechnung der Funknetz Mobil GmbH: links das Original, rechts Lieferant, Kategorie und Beträge je Steuersatz](screenshot-belege.png#only-light){ .showcase-breit width="1440" height="900" loading="lazy" }
-![Gebuchte Mobilfunkrechnung der Funknetz Mobil GmbH: links das Original, rechts Lieferant, Kategorie und Beträge je Steuersatz](screenshot-belege-dunkel.png#only-dark){ .showcase-breit width="1440" height="900" loading="lazy" }
+![Gebuchte Mobilfunkrechnung der Funknetz Mobil GmbH: links das Original, rechts Belegdaten und Positionen mit Kategorie, Betrag und Satz](screenshot-belege.png#only-light){ .showcase-breit width="1440" height="900" loading="lazy" }
+![Gebuchte Mobilfunkrechnung der Funknetz Mobil GmbH: links das Original, rechts Belegdaten und Positionen mit Kategorie, Betrag und Satz](screenshot-belege-dunkel.png#only-dark){ .showcase-breit width="1440" height="900" loading="lazy" }
 ![Gebuchte Mobilfunkrechnung der Funknetz Mobil GmbH am Handy mit dem Original](screenshot-belege-mobil.png#only-light){ .showcase-schmal width="390" height="844" loading="lazy" }
 ![Gebuchte Mobilfunkrechnung der Funknetz Mobil GmbH am Handy mit dem Original](screenshot-belege-mobil-dunkel.png#only-dark){ .showcase-schmal width="390" height="844" loading="lazy" }
 </div>
@@ -144,7 +144,7 @@ BuchhaltungsButler und Accountable mit um, Rechnungen, Angebote und Kontakte aus
 bleiben im Archiv. Ein Abgleich je Jahr zeigt,
 dass alles da ist, bevor du kündigst.
 
-[Lexware Office](lexoffice.md) · [sevDesk](sevdesk.md) · [FastBill](fastbill.md) · [MOCO](moco.md) · [BuchhaltungsButler](buchhaltungsbutler.md) · [Accountable](accountable.md) · [CSV-Import](csv-import.md)
+[Lexware Office](lexoffice.md) · [sevDesk](sevdesk.md) · [FastBill](fastbill.md) · [MOCO](moco.md) · [BuchhaltungsButler](buchhaltungsbutler.md) · [Accountable](accountable.md) · [Papierkram](papierkram.md) · [CSV-Import](csv-import.md)
 </div>
 <div class="showcase-shot" markdown>
 ![Archiv mit Umzug aus Lexware Office](screenshot-archiv-oben.png#only-light){ .showcase-breit width="1440" height="900" loading="lazy" }
@@ -241,22 +241,27 @@ Voranmeldung, Zusammenfassende Meldung und Jahreserklärungen über ELSTER.
 
 Unter jeder Kennzahl die Belege dahinter, das Journal
 [gegen Belege, Anmeldungen und Kontoauszüge geprüft](buchhaltung.md#abgleich-im-journal), vor dem Umzug
-[deine alten Jahre zum Vergleich](lexoffice.md#schritt-5-abgleich-je-jahr).
+[deine alten Jahre zum Vergleich](umzug.md#schritt-5-abgleich-je-jahr).
 </div>
 <div markdown>
 **🤝 Mit deiner Steuerberatung**
 
 [Eigener Zugang](steuerberatung.md), der nur lesen kann, oder
-[DATEV-Export](auswertungen.md#datev-export-für-die-steuerberatung) in SKR03 oder SKR04.
+[DATEV-Export](exporte.md#datev-export-für-die-steuerberatung) in SKR03 oder SKR04.
 </div>
 </div>
 
 <p class="showcase-nachsatz" markdown>Code, Roadmap und jedes Review sind öffentlich: [Mitmachen](mitwirken.md) kannst du auch ohne zu
 programmieren. Gebaut wird mit Agenten, gemergt von einem Menschen: [Agentic Engineering bei Haben](agentic-engineering.md).</p>
 
+<a id="was-du-brauchst"></a>
+
 <div class="showcase-center" markdown>
 
-## Was du brauchst
+## Selbst betreiben oder betreiben lassen
+
+<p class="showcase-claim">Die Software ist dieselbe. Der Unterschied ist, wer sich um Server,
+Updates und Backups kümmert.</p>
 
 </div>
 
@@ -282,8 +287,8 @@ und die [Installationsanleitung](installation.md).
 <div markdown>
 **☁️ Oder gehostet**
 
-Kein eigener Server: Wir betreiben deine Instanz, mit Updates, Backups und ELSTER.
-[Haben gehostet](gehostet.md#haben-gehostet)
+[Haben Cloud](https://haben.cloud/): deine Instanz auf Servern in Deutschland, mit
+Updates, Backups und Hersteller-ID für ELSTER. [Ohne eigenen Server](gehostet.md)
 </div>
 </div>
 

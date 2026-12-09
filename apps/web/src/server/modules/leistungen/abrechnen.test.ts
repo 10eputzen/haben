@@ -318,6 +318,19 @@ describe.skipIf(!testDatabaseUrl)("Leistungen abrechnen (Postgres, #417)", () =>
     expect(invoice).toMatchObject({ format: "xrechnung-cii", language: "en", skonto: [{ days: 7, percent: 200 }] });
   });
 
+  it("der Entwurf übernimmt die Vorgabe der Lieferanschriften als Kopie, ohne Vorgabe keine (#913)", async () => {
+    const lager = { name: "Nordwerk Lager", adresszusatz: "Tor 3", strasse: "Lagerweg 7", plz: "80331", ort: "München", land: "DE" };
+    await sql`update contacts set lieferanschriften = ${JSON.stringify([{ ...lager, vorgabe: false }])}::jsonb where id = ${kunde}`;
+    await eintrag();
+    const ohne = (await abrechnen_()).invoiceId;
+    expect((await sql`select delivery_address from invoices where id = ${ohne}`)[0]?.delivery_address).toBeNull();
+
+    await sql`update contacts set lieferanschriften = ${JSON.stringify([{ ...lager, vorgabe: true }])}::jsonb where id = ${kunde}`;
+    await eintrag({ workedOn: "2026-03-03" });
+    const mit = (await abrechnen_()).invoiceId;
+    expect((await sql`select delivery_address from invoices where id = ${mit}`)[0]?.delivery_address).toEqual(lager);
+  });
+
   // Der Nachweis hängt erst beim Festschreiben an, die Position nennt ihn schon im Entwurf (§ 31 Abs. 1 UStDV, #2398)
   it.each([
     {

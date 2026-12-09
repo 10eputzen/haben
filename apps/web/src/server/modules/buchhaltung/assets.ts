@@ -17,11 +17,13 @@ import {
 import { asc, eq, inArray } from "drizzle-orm";
 import type { z } from "zod";
 import { kleinunternehmerHistory, lastDayOfMonth, loadCompany, type Company } from "../stammdaten/index.ts";
+import { loadCostCenterCodes, type CostCenterAssignment } from "../kostenstellen/index.ts";
 import { iabHerabsetzungen } from "./iab.ts";
 import { withActor } from "../../db/actor.ts";
 // Für Aufrufer, die das Buchen hier suchen (Tests); gebucht wird in assets-buchen.ts
 export { bookDepreciation } from "./assets-buchen.ts";
 import { elektroIssues, methodValues, switchToLinearProblem } from "./asset-methoden.ts";
+import { assetOpeningIssue } from "./asset-opening.ts";
 import { documentInputVat, sameWithdrawal, withdrawalForYear, withdrawalProblem } from "./asset-entnahme.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 
@@ -31,6 +33,8 @@ export { assetInputSchema, assetUpdateSchema, type AssetInput } from "./asset-sc
 export type Asset = typeof schema.assets.$inferSelect;
 
 export class AssetUserError extends UserError {}
+
+const issuesMessage = (issues: readonly string[]) => `${issues.map((issue) => issue.replace(/\.$/, "")).join(", ")}.`;
 
 function scheduleInput(asset: Asset, herabsetzung = 0): ScheduleAsset {
   return {
@@ -71,7 +75,7 @@ export async function kleinunternehmerInYear(year: number, q: Db | Tx = db): Pro
  * Privatnutzung eines Jahres: Monate, Entnahme und Umsatzsteuer je Monat; in Monaten als Kleinunternehmer ohne
  * Umsatzsteuer (§ 19 UStG). privateUse.vat steht seit dem Anlegen fest, ein späterer Wechsel gilt trotzdem.
  */
-function privateUseForYear(asset: Asset, year: number, kleinunternehmer: KleinunternehmerInMonth = () => false) {
+export function privateUseForYear(asset: Asset, year: number, kleinunternehmer: KleinunternehmerInMonth = () => false) {
   if (!asset.privateUse) return null;
   const months = privateUseMonths(asset, year);
   const regular = privateUseMonth(asset.privateUse);
@@ -102,7 +106,7 @@ export function yearPlan(asset: Asset, year: number, kleinunternehmer: Kleinunte
   return { row, privateUse, withdrawal, hasWork, minderung };
 }
 
-async function bookedYears(ids: string[], q: Db | Tx = db): Promise<Map<string, number[]>> {
+export async function bookedYears(ids: string[], q: Db | Tx = db): Promise<Map<string, number[]>> {
   if (ids.length === 0) return new Map();
   const rows = await q
     .select({
@@ -166,7 +170,7 @@ export async function getAsset(id: string) {
   };
 }
 
-/** Übernimmt eine Anlage mit Restbuchwert zum Stichtag. */
+/** Übernimmt eine Anlage mit Restbuchwert zum Vortag des ersten Tages in Haben. */
 export async function createAsset(actor: string, input: AssetInput): Promise<Asset> {
   return withActor(actor, (tx) => insertAsset(tx, input));
 }
@@ -175,6 +179,7 @@ export async function createAsset(actor: string, input: AssetInput): Promise<Ass
 export async function insertAsset(tx: Tx, input: AssetInput): Promise<Asset> {
   // Anlagekonto und Umsatzsteuer auf die Privatnutzung nach den Firmendaten in derselben Transaktion
   const company = await loadCompany(tx);
+  await loadCostCenterCodes(tx, input);
   const values = {
     ...input,
     ...methodValues(input.method, input),
@@ -184,8 +189,10 @@ export async function insertAsset(tx: Tx, input: AssetInput): Promise<Asset> {
   };
   const withdrawal = withdrawalProblem({ disposalDate: input.disposalDate, disposalWithdrawal: values.disposalWithdrawal }, company.rechtsform);
   if (withdrawal) throw new AssetUserError(withdrawal);
+  const openingIssue = assetOpeningIssue(values.openingDate, values.acquisitionDate);
+  if (openingIssue) throw new AssetUserError(openingIssue);
   const issues = [...assetIssues(scheduleInput({ ...values, openingEntryId: null } as Asset)), ...elektroIssues(values, company.rechtsform)];
-  if (issues.length > 0) throw new AssetUserError(`${issues.join(", ")}.`);
+  if (issues.length > 0) throw new AssetUserError(issuesMessage(issues));
   const [created] = await tx.insert(schema.assets).values(values).returning();
   return created!;
 }
@@ -207,6 +214,7 @@ export async function updateAsset(actor: string, id: string, input: z.infer<type
 
     const next: Asset = {
       ...asset,
+      ...(await updatedCostCenters(tx, asset, input, booked)),
       name: input.name,
       note: input.note ?? asset.note,
     };
@@ -252,9 +260,6 @@ export async function updateAsset(actor: string, id: string, input: z.infer<type
       }
       next.specialDepreciation = amounts;
     }
-    if (next.specialDepreciation.some(({ amount }) => amount > 0) && isKapitalgesellschaft(company.rechtsform)) {
-      throw new AssetUserError("Sonder-AfA ist nur für Einzelunternehmen verfügbar.");
-    }
     const iab = (await iabHerabsetzungen([id], tx)).get(id);
     if (iab !== undefined && iabAbgangZuFrueh(next.acquisitionDate, next.disposalDate)) {
       throw new AssetUserError("Nimm vor einem Abgang innerhalb der Nutzungsfrist zuerst die IAB-Zuordnung zurück.");
@@ -265,10 +270,10 @@ export async function updateAsset(actor: string, id: string, input: z.infer<type
     if (next.specialDepreciation.length > 0) {
       try {
         const taxSchedule = depreciationSchedule({
-          ...scheduleInput(next, isKapitalgesellschaft(company.rechtsform) ? 0 : iab),
+          ...scheduleInput(next, iab),
           specialDepreciation: next.specialDepreciation,
         });
-        if (next.openingDate && (taxSchedule[0]?.opening ?? 0) !== next.openingBookValue) {
+        if (next.openingDate && !isKapitalgesellschaft(company.rechtsform) && (taxSchedule[0]?.opening ?? 0) !== next.openingBookValue) {
           throw new AssetUserError("Der übernommene Buchwert muss zum steuerlichen Plan einschließlich der bisherigen Sonder-AfA passen.");
         }
       } catch (error) {
@@ -281,8 +286,9 @@ export async function updateAsset(actor: string, id: string, input: z.infer<type
       ...scheduleInput(next, isKapitalgesellschaft(company.rechtsform) ? 0 : iab),
       specialDepreciation: isKapitalgesellschaft(company.rechtsform) ? undefined : next.specialDepreciation,
     };
-    const issues = [...assetIssues(bookInput), ...elektroIssues(next, company.rechtsform)];
-    if (issues.length > 0) throw new AssetUserError(`${issues.join(", ")}.`);
+    const openingIssue = assetOpeningIssue(next.openingDate, next.acquisitionDate, !booked);
+    const issues = [...(openingIssue ? [openingIssue] : []), ...assetIssues(bookInput), ...elektroIssues(next, company.rechtsform)];
+    if (issues.length > 0) throw new AssetUserError(issuesMessage(issues));
     const { id: _id, createdAt: _createdAt, ...values } = next;
     const [updated] = await tx
       .update(schema.assets)
@@ -291,6 +297,15 @@ export async function updateAsset(actor: string, id: string, input: z.infer<type
       .returning();
     return updated!;
   });
+}
+
+async function updatedCostCenters(tx: Tx, asset: Asset, input: CostCenterAssignment, booked: boolean): Promise<CostCenterAssignment> {
+  const { kost1Id = asset.kost1Id, kost2Id = asset.kost2Id } = input;
+  if (kost1Id === asset.kost1Id && kost2Id === asset.kost2Id) return {};
+  if (booked) throw new AssetUserError("Für die Anlage ist schon gebucht; die Kostenstelle lässt sich nicht mehr ändern.");
+  const zuordnung = { kost1Id, kost2Id };
+  await loadCostCenterCodes(tx, zuordnung, { previous: asset });
+  return zuordnung;
 }
 
 /**

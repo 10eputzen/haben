@@ -41,10 +41,6 @@
   "apps/web/src/components/lohn/AbrechnungKarte.tsx": {
     "gap: 10": 2
   },
-  "apps/web/src/components/MailCard.tsx": {
-    "gap: 10": 1,
-    "marginTop: 10": 1
-  },
   "apps/web/src/components/McpCard.tsx": {
     "gap: 2": 1
   },
@@ -125,7 +121,6 @@
     "margin-left: -1px": 2,
     "margin-left: -6px": 1,
     "margin-top: 10px": 1,
-    "margin-top: 22px": 1,
     "margin-top: 26px": 1,
     "margin: -10px 0 -6px -6px": 1,
     "margin: 0 0 2px": 1,
@@ -157,7 +152,7 @@
     "padding: 6px 12px 6px 0": 1,
     "padding: 9px 8px": 1,
     "row-gap: 10px": 1,
-    "row-gap: 2px": 6,
+    "row-gap: 2px": 5,
     "row-gap: 6px": 3
   },
   "apps/web/src/styles/archiv.css": {

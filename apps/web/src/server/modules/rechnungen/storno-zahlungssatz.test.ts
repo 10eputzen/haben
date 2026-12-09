@@ -17,7 +17,7 @@ describe.skipIf(!testDatabaseUrl)("Zahlungssatz bei Storno und Korrektur (Postgr
   const actor = "test-user";
 
   beforeAll(async () => {
-    sql = await setupTestDb();
+    sql = await setupTestDb({ echtePdf: true });
     invoices = await import("./index.ts");
     contacts = await import("../stammdaten/contacts.ts");
     bank = await import("../bank/index.ts");

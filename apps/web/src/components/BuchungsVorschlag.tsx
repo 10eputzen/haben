@@ -1,8 +1,8 @@
 import { formatEuro, kategorieFehler, kategorieVorschlag, type Kontenrahmen } from "@haben/core";
-import type { KategorieWahl } from "./KategorieFelder.tsx";
+import type { kategorieAngabe } from "./KategorieFelder.tsx";
 
 interface Props {
-  wahl: KategorieWahl;
+  wahl: ReturnType<typeof kategorieAngabe>;
   amount: number | null;
   kontenrahmen: Kontenrahmen;
   /** Jahr des Buchungstags: Das Konto richtet sich nach dem Buchungsjahr */

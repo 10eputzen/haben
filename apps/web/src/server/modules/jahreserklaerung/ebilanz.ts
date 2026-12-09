@@ -118,16 +118,17 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
   const aendern = (position: string, betrag: Cents) => {
     if (betrag !== 0) werte[position] = (werte[position] ?? 0) + betrag;
   };
-  for (const { asset, differenz } of ueberleitungen) {
+  for (const { asset, differenz, sonderAfa } of ueberleitungen) {
     const position = ebilanzPosition(kontenrahmen, asset.account, 1);
     const aufwand = ebilanzPosition(kontenrahmen, depreciationAccount(asset.kind, asset.method, kontenrahmen), 1);
-    if (!position || !aufwand) throw new EbilanzError("Kontenzuordnung der IAB-Anlage fehlt.");
+    if (!position || !aufwand) throw new EbilanzError("Kontenzuordnung der Anlage im steuerlichen Abschreibungsplan fehlt.");
     aendern(position, differenz.ende);
-    aendern(aufwand, differenz.afa - differenz.zugang);
+    aendern(aufwand, differenz.afa - differenz.zugang - sonderAfa);
+    aendern("is.netIncome.regular.operatingTC.deprAmort.fixAss.specific.impairment", sonderAfa);
     if (differenz.abgang !== 0) {
       const konto = restbuchwertKonto(kontenrahmen, null, 0);
       const restbuchwert = ebilanzPosition(kontenrahmen, konto, 1);
-      if (!restbuchwert) throw new EbilanzError("Kontenzuordnung des IAB-Anlagenabgangs fehlt.");
+      if (!restbuchwert) throw new EbilanzError("Kontenzuordnung des Anlagenabgangs im steuerlichen Abschreibungsplan fehlt.");
       aendern(restbuchwert, differenz.abgang);
     }
     aendern("bs.eqLiab.equity.retainedEarnings", differenz.anfang);
@@ -145,8 +146,10 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
     issues,
     iabStand: JSON.stringify(
       ueberleitungen
-        .filter(({ differenz: d }) => d.anfang || d.zugang || d.afa || d.abgang || d.ende)
-        .map(({ asset, differenz: d }) => [asset.id, d.anfang, d.zugang, d.afa, d.abgang, d.ende])
+        .flatMap(({ asset, differenz: d, sonderAfa }) => {
+          if (!sonderAfa && !d.anfang && !d.zugang && !d.afa && !d.abgang && !d.ende) return [];
+          return [[asset.id, d.anfang, d.zugang, d.afa, d.abgang, d.ende, ...(sonderAfa ? [sonderAfa] : [])]];
+        })
         .sort(([a], [b]) => String(a).localeCompare(String(b))),
     ),
   };
@@ -274,7 +277,7 @@ export function submitEbilanz(actor: string, year: number, client: ElsterClient,
         const zuletzt = (await ebilanzSubmissions(year)).find((h) => h.kind === "send" && h.ok && h.aktuell);
         if (options.berichtigung) {
           if (!zuletzt?.iabStand || zuletzt.iabStand === iabStand)
-            throw new EbilanzSubmitError("Seit der letzten Abgabe ist keine IAB-Änderung der E-Bilanz nachweisbar.");
+            throw new EbilanzSubmitError("Seit der letzten Abgabe ist keine Änderung durch IAB oder Sonder-AfA in der E-Bilanz nachweisbar.");
           correctsId = zuletzt.id;
         } else if (zuletzt) {
           throw new EbilanzSubmitError("Diese E-Bilanz ist schon übermittelt. Eine berichtigte geht über die Steuerberatung oder das ELSTER-Portal.");

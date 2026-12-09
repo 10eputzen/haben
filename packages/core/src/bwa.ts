@@ -1,7 +1,8 @@
+import type { AfaVerteilung } from "./bwa-afa.ts";
 import { kostenartOf, type Kostenart } from "./bwa-kostenart.ts";
 import { imZeitraum, type Zeitraum } from "./bwa-zeitraum.ts";
 import { EUER_LABELS, type EuerLineKey } from "./euer.ts";
-import { euerZuordnung } from "./journal-euer.ts";
+import { euerZuordnung, type EuerKontoBetrag, type EuerKontoZeile } from "./journal-euer.ts";
 import type { BasisPoints, Cents } from "./money.ts";
 import { roundHalfAwayFromZero } from "./money.ts";
 import { PAUSCHALE_KONTEN, PAUSCHALE_LABEL, type PauschaleArt } from "./pauschalen.ts";
@@ -201,6 +202,11 @@ export interface BwaQuelle {
    * ein anderes Jahr zählt (USt-Vorauszahlung bis 10. Januar, euer-jahreswechsel.ts)
    */
   buchungsdatum: string;
+  /**
+   * Die Anlage, wenn der Betrag aus dem Anlagenverzeichnis kommt (#1635); `ausPlan`, wenn ihn die BWA verteilt bzw. aus dem
+   * Plan nimmt und es keine Buchung dazu gibt (bwa-afa.ts); `verteilung` bei der regelmäßigen AfA
+   */
+  anlage?: { id: string; name: string; ausPlan: boolean; verteilung?: AfaVerteilung };
 }
 
 /**
@@ -225,6 +231,8 @@ export interface BwaEuerPosten {
   bewirtungNichtAbziehbar: Cents;
   gewerbesteuerNichtAbziehbar: Cents;
   quelle: BwaQuelle;
+  /** Woher die Beträge in `zeilen` kommen, je Konto der Buchungszeilen (#1635, EuerAusJournal.konten) */
+  konten?: readonly EuerKontoBetrag[];
 }
 
 /** Ein Betrag einer Zeile der Form 43: aus welcher Zeile der EÜR und welcher Buchung */
@@ -236,18 +244,23 @@ export interface Form43Anteil {
   datum: string;
   kontenrahmen: Kontenrahmen;
   quelle: BwaQuelle;
+  /** Die Konten, aus denen der Betrag kommt, soweit bekannt (#1635); der Rest hat kein Konto */
+  konten?: readonly EuerKontoBetrag[];
 }
 
 /** Die Anteile eines Postens an den Zeilen der Form 43 */
 export function form43Anteile(p: BwaEuerPosten): Form43Anteil[] {
   const anteile: Form43Anteil[] = [];
-  const add = (zeile: Form43Zeile, euerZeile: Form43Anteil["euerZeile"], betrag: Cents) => {
-    if (betrag !== 0) anteile.push({ zeile, euerZeile, betrag, datum: p.datum, kontenrahmen: p.kontenrahmen, quelle: p.quelle });
+  // kontenZeile: woher die Konten kommen; beim nicht abziehbaren Teil Bewirtung und Gewerbesteuer getrennt
+  const add = (zeile: Form43Zeile, euerZeile: Form43Anteil["euerZeile"], betrag: Cents, kontenZeile: EuerKontoZeile) => {
+    if (betrag === 0) return;
+    const konten = p.konten?.filter((k) => k.zeile === kontenZeile);
+    anteile.push({ zeile, euerZeile, betrag, datum: p.datum, kontenrahmen: p.kontenrahmen, quelle: p.quelle, ...(konten?.length ? { konten } : {}) });
   };
-  for (const [key, betrag] of Object.entries(p.zeilen) as [EuerLineKey, Cents][]) add(form43Zeile(p.kontenrahmen, key), key, betrag);
+  for (const [key, betrag] of Object.entries(p.zeilen) as [EuerLineKey, Cents][]) add(form43Zeile(p.kontenrahmen, key), key, betrag, key);
   // Nicht abziehbar: bei der Kostenart, zu der die Ausgabe gehört, und gleich hoch in der Überleitung
-  add(form43Zeile(p.kontenrahmen, "ausgabe:bewirtung"), "nichtAbziehbar", p.bewirtungNichtAbziehbar);
-  add("steuernVersicherungenBeitraege", "nichtAbziehbar", p.gewerbesteuerNichtAbziehbar);
+  add(form43Zeile(p.kontenrahmen, "ausgabe:bewirtung"), "nichtAbziehbar", p.bewirtungNichtAbziehbar, "bewirtungNichtAbziehbar");
+  add("steuernVersicherungenBeitraege", "nichtAbziehbar", p.gewerbesteuerNichtAbziehbar, "gewerbesteuerNichtAbziehbar");
   return anteile;
 }
 

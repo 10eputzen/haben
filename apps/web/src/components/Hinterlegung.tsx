@@ -36,7 +36,7 @@ function Angabe({ name, legend, hint }: { name: string; legend: string; hint: st
 
 /**
  * Bilanz zur Hinterlegung beim Unternehmensregister (§ 326 Abs. 2 HGB) auf der Abschluss-Seite. Das Formular lädt das PDF
- * direkt von /api/hinterlegung/<jahr>; gespeichert wird nichts. Frist und Formular stehen offen, was hinterlegt wird und was
+ * direkt von /api/hinterlegung/<jahr>; die zusätzlichen Bilanzangaben werden nicht gespeichert. Frist und Formular stehen offen, was hinterlegt wird und was
  * es kostet, steht zugeklappt (#2115). Nach dem Abschluss hält „Hinterlegung vermerken“ den Tag fest (#2174); danach steht
  * er statt der Frist oben. Die Überschrift trägt eine feste ID: Der Ablauf oben verlinkt sie.
  */
@@ -92,9 +92,25 @@ export function Hinterlegung({ year, today, stand, closed }: { year: number; tod
       >
         <Field
           label="Tag der Feststellung"
-          hint="An dem die Gesellschafter den Abschluss festgestellt haben (§ 46 Nr. 1 GmbHG); er steht unter der Bilanz (§ 328 Abs. 1a HGB)."
+          hint={
+            stand.festgestelltAm
+              ? "Aus dem unterschrieben abgelegten Gesellschafterprotokoll übernommen; der Tag steht unter der Bilanz (§ 328 Abs. 1a HGB)."
+              : "An dem die Gesellschafter den Abschluss festgestellt haben (§ 46 Nr. 1 GmbHG); er steht unter der Bilanz (§ 328 Abs. 1a HGB)."
+          }
         >
-          {(control) => <input {...control} type="date" name="festgestelltAm" required min={`${year + 1}-01-01`} style={{ maxWidth: 260 }} />}
+          {(control) => (
+            <input
+              {...control}
+              key={stand.festgestelltAm ?? "eingabe"}
+              type="date"
+              name="festgestelltAm"
+              required
+              min={`${year + 1}-01-01`}
+              defaultValue={stand.festgestelltAm ?? ""}
+              readOnly={Boolean(stand.festgestelltAm)}
+              style={{ maxWidth: 260 }}
+            />
+          )}
         </Field>
         <Angabe
           name="haftungsverhaeltnisse"

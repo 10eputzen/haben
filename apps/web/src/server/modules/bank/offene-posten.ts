@@ -1,5 +1,5 @@
 import { compactIban, documentOpen, invoiceOpen, paidTaxShares, skontoZahlfristen, type InvoiceTotals, type OpenItem } from "@haben/core";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import {
@@ -42,11 +42,13 @@ async function finalInvoiceRows() {
       externalId: schema.invoices.externalId,
       buyerOrderReference: schema.invoices.buyerOrderReference,
       sellerOrderReference: schema.invoices.sellerOrderReference,
+      paymentReference: schema.invoices.paymentReference,
       seller: schema.invoices.seller,
     })
     .from(schema.invoices)
     .leftJoin(schema.contacts, eq(schema.contacts.id, schema.invoices.contactId))
-    .where(and(eq(schema.invoices.status, "final"), inArray(schema.invoices.kind, ["rechnung", "korrektur"])));
+    .where(and(eq(schema.invoices.status, "final"), inArray(schema.invoices.kind, ["rechnung", "korrektur"])))
+    .orderBy(asc(schema.invoices.number));
   const stornos = await db
     .select({
       id: schema.invoices.id,
@@ -61,7 +63,8 @@ async function finalInvoiceRows() {
     })
     .from(schema.invoices)
     .leftJoin(schema.contacts, eq(schema.contacts.id, schema.invoices.contactId))
-    .where(and(eq(schema.invoices.kind, "storno"), eq(schema.invoices.status, "final")));
+    .where(and(eq(schema.invoices.kind, "storno"), eq(schema.invoices.status, "final")))
+    .orderBy(asc(schema.invoices.number));
   return { invoices, stornos };
 }
 
@@ -222,6 +225,8 @@ export async function openItems(): Promise<OpenItem[]> {
       partyIbans: inv.contactIban ? [inv.contactIban] : [],
       ...(directDebitRefs.has(inv.id) ? { references: directDebitRefs.get(inv.id) } : {}),
       ...orderReferencesOf(inv, externalIds.get(inv.id)),
+      // Verwendungszweck einer Rechnung aus dem Fremdsystem (#2554); ob er eindeutig ist, prüft der Abgleich über alle Posten
+      ...(inv.paymentReference ? { paymentReference: inv.paymentReference } : {}),
       currency: inv.currency,
       ...(skonto.length > 0 ? { skonto } : {}),
       ...(mitZielkonto && inv.seller?.iban ? { zielIban: inv.seller.iban } : {}),

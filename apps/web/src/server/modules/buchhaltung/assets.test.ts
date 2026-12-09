@@ -1,5 +1,5 @@
-import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import postgres from "postgres";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 describe.skipIf(!testDatabaseUrl)("Anlagenverzeichnis (Postgres)", () => {
@@ -126,6 +126,32 @@ describe.skipIf(!testDatabaseUrl)("Anlagenverzeichnis (Postgres)", () => {
     await expect(assets.bookDepreciation(actor, 2026, "2026-12-05")).rejects.toThrow("früherer Jahre");
   });
 
+  it("nimmt als ersten Tag in Haben nur einen Monatsersten oder den Anschaffungstag (#2714)", async () => {
+    await expect(
+      assets.createAsset(actor, { ...takeover, acquisitionDate: "2025-10-01", openingDate: "2025-12-31", openingBookValue: 114_000 }),
+    ).rejects.toThrow("Der 31.12.2025 ist der letzte Tag des Jahres: Nimm den 01.01.2026 als ersten Tag in Haben; der Restbuchwert gilt zum Vortag.");
+    // Beim Wechsel unter dem Jahr ist der Anschaffungstag der erste Tag in Haben
+    const asset = await assets.createAsset(actor, { ...takeover, acquisitionDate: "2026-08-14", openingDate: "2026-08-14", openingBookValue: 1_200_000 });
+    expect(asset.openingDate).toBe("2026-08-14");
+    await expect(assets.updateAsset(actor, asset.id, { name: "Passat", openingDate: "2026-12-31" })).rejects.toThrow("letzte Tag des Jahres");
+  });
+
+  it("gebuchte Anlage mit altem 31.12. bleibt in Bezeichnung und Notiz änderbar", async () => {
+    const asset = await assets.createAsset(actor, takeover);
+    // So hat Haben vor dieser Version gespeichert: der 31.12. als Übernahmestichtag
+    await sql`update assets set opening_date = '2025-12-31' where id = ${asset.id}`;
+    await assets.bookDepreciation(actor, 2025, "2026-01-05");
+    const updated = await assets.updateAsset(actor, asset.id, { name: "Passat Kombi" });
+    expect(updated.name).toBe("Passat Kombi");
+  });
+
+  it("Meldungen mit mehreren Gründen stehen ohne doppelten Punkt nebeneinander", async () => {
+    const asset = await assets.createAsset(actor, { ...takeover, method: "sammelposten", cost: 90_000, usefulLifeMonths: null, openingBookValue: 60_000 });
+    await expect(assets.updateAsset(actor, asset.id, { name: "Passat", cost: 120_000, openingDate: "2026-12-31" })).rejects.toThrow(
+      "Der 31.12.2026 ist der letzte Tag des Jahres: Nimm den 01.01.2027 als ersten Tag in Haben; der Restbuchwert gilt zum Vortag, Sammelposten nur von 250,01 € bis 1.000 € netto.",
+    );
+  });
+
   it("nicht gebuchte Übernahme lässt sich ändern und löschen", async () => {
     const asset = await assets.createAsset(actor, takeover);
     const updated = await assets.updateAsset(actor, asset.id, { name: "Passat", openingBookValue: 2_300_000 });
@@ -133,6 +159,79 @@ describe.skipIf(!testDatabaseUrl)("Anlagenverzeichnis (Postgres)", () => {
     await assets.deleteAsset(actor, asset.id);
     expect(await assets.listAssets(2026)).toEqual([]);
   });
+
+  it("übernimmt beide Dimensionen in die Aufwandzeile der AfA, auch wenn KOST1 inzwischen archiviert ist (#313)", async () => {
+    const { assetInputSchema, assetUpdateSchema } = await import("./asset-schema.ts");
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const fahrzeugA = await createCostCenter(actor, { dimension: "kost1", code: "KFZ_A", name: "Fahrzeug A" });
+    const fahrzeugB = await createCostCenter(actor, { dimension: "kost1", code: "KFZ_B", name: "Fahrzeug B" });
+    const betrieb = await createCostCenter(actor, { dimension: "kost2", code: "AUSSENDIENST", name: "Außendienst" });
+    const asset = await assets.createAsset(actor, assetInputSchema.parse({ ...takeover, kost1Id: fahrzeugA, kost2Id: betrieb }));
+    expect(asset).toMatchObject({ kost1Id: fahrzeugA, kost2Id: betrieb });
+    await assets.updateAsset(actor, asset.id, assetUpdateSchema.parse({ name: asset.name, kost1Id: fahrzeugB }));
+    await setCostCenterArchived(actor, fahrzeugB, true);
+    expect(await assets.updateAsset(actor, asset.id, { name: "Fahrzeug B übernommen", kost1Id: fahrzeugB })).toMatchObject({ kost1Id: fahrzeugB });
+    expect(await assets.bookDepreciation(actor, 2026, "2026-12-05")).toEqual({ booked: 1 });
+    const zeilen = await sql`select e.date::text as date, l.account, l.debit, l.credit, l.kost1, l.kost2
+      from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_id = ${asset.id} order by e.date, l.debit desc, l.credit desc`;
+    expect(zeilen).toEqual([
+      { date: "2026-01-01", account: "0320", debit: 2_400_000, credit: 0, kost1: null, kost2: null },
+      { date: "2026-01-01", account: "9000", debit: 0, credit: 2_400_000, kost1: null, kost2: null },
+      { date: "2026-12-31", account: "4832", debit: 600_000, credit: 0, kost1: "KFZ_B", kost2: "AUSSENDIENST" },
+      { date: "2026-12-31", account: "0320", debit: 0, credit: 600_000, kost1: null, kost2: null },
+    ]);
+    await expect(assets.updateAsset(actor, asset.id, { name: asset.name, kost1Id: fahrzeugA })).rejects.toThrow("Kostenstelle");
+    await expect(sql`update assets set kost1_id = ${fahrzeugA} where id = ${asset.id}`).rejects.toThrow("unveränderlich");
+  });
+
+  it("weist archivierte oder der falschen Dimension zugehörige Kostenstellen bei neuen Anlagen zurück", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const archived = await createCostCenter(actor, { dimension: "kost1", code: "ABGANG", name: "Archiviert" });
+    const dim2 = await createCostCenter(actor, { dimension: "kost2", code: "STANDORT", name: "Standort" });
+    await setCostCenterArchived(actor, archived, true);
+    await expect(assets.createAsset(actor, { ...takeover, kost1Id: archived })).rejects.toThrow("archiviert");
+    await expect(assets.createAsset(actor, { ...takeover, kost1Id: dim2 })).rejects.toThrow("KOST2");
+  });
+
+  it("sperrt die Kostenstellen der AfA vor dem Audit-Eintrag, wenn eine gleichzeitig umbenannt wird", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const kostenstelle = await createCostCenter(actor, { dimension: "kost1", code: "RENNEN", name: "Transport" });
+    await assets.createAsset(actor, { ...takeover, name: "Frühere Anlage", acquisitionDate: "2023-01-10", cost: 2_400_000, openingBookValue: 1_200_000 });
+    const anlage = await assets.createAsset(actor, { ...takeover, kost1Id: kostenstelle });
+    const andere = postgres(testDatabaseUrl!, { max: 1 });
+    let sperreSteht!: () => void;
+    const gesperrt = new Promise<void>((resolve) => {
+      sperreSteht = resolve;
+    });
+    try {
+      const umbenannt = andere.begin(async (tx) => {
+        const [sperrend] = await tx<{ pid: number }[]>`select pg_backend_pid() as pid`;
+        await tx`select id from cost_centers where id = ${kostenstelle} for update`;
+        sperreSteht();
+        await vi.waitFor(
+          async () => {
+            const [lauf] = await sql`select exists (
+              select from pg_stat_activity where ${sperrend!.pid} = any(pg_blocking_pids(pid))
+            ) as wartet`;
+            expect(lauf?.wartet).toBe(true);
+          },
+          { timeout: 5000 },
+        );
+        await tx`select set_config('haben.actor', ${actor}, true)`;
+        await tx`update cost_centers set name = 'Transporter' where id = ${kostenstelle}`;
+      });
+      await gesperrt;
+      const [ergebnis] = await Promise.all([assets.bookDepreciation(actor, 2026, "2026-12-05"), umbenannt]);
+      expect(ergebnis).toEqual({ booked: 2 });
+      expect(
+        await sql`select l.kost1 from journal_lines l join journal_entries e on e.id = l.entry_id
+        where e.source_id = ${anlage.id} and l.account = '4832'`,
+      ).toEqual([{ kost1: "RENNEN" }]);
+    } finally {
+      await andere.end();
+    }
+  }, 30_000);
 
   it("Elektroauto mit 0,25 %: Entnahme in EÜR, Umsatzsteuer vom vollen Listenpreis in der Voranmeldung, Buchung je Monat", async () => {
     const figures = await import("../umsatzsteuer/vat-figures.ts");

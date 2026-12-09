@@ -1,13 +1,14 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
-import { axeVerstoesse, belegLoeschen, durchlaufSeite, gehe } from "./einrichtung.ts";
+import { axeVerstoesse, belegLoeschen, durchlaufSeite, weitereAngabenOeffnen } from "./einrichtung.ts";
 import { waehleKategorie } from "./kategorie.ts";
 import { HANDY } from "./kopfzeile.ts";
-import { abgearbeitet } from "./warten.ts";
+import { abgearbeitet, gehe } from "./warten.ts";
+import { nettoEintragen, positionHinzufuegen, positionsKarte } from "./beleg-positionen.ts";
 
 /**
  * Abschnitt von belege-steuern mit eigenem Server und eigener Datenbank: der Steuersatz am Eingangsbeleg (#696), eine
@@ -33,8 +34,10 @@ test.afterAll(async () => {
   await page.context().close();
 });
 
-/** Das Feld „Satz“ der n-ten Betragszeile (ab 0) */
-const rateField = (n = 0) => page.locator(".amount-row").nth(n).getByRole("combobox", { name: "Satz" });
+/** Das Feld „Satz“ der n-ten Position (ab 0) */
+const rateField = (n = 0) => positionsKarte(page).getByRole("combobox", { name: `Satz Position ${n + 1}`, exact: true });
+/** Zeile der n-ten Position (ab 0) mit Merkmal und Meldung am Satz */
+const positionsZeile = (n = 0) => positionsKarte(page).locator(".position-row[data-position]").nth(n);
 
 /** Text einer Zeile: Satz und Zeile darunter, getrennt durch ein Leerzeichen („7 % Ermäßigt“) */
 const rowText = (row: Element) =>
@@ -83,7 +86,7 @@ test("Steuersatz: Tippen, Pfeile, Esc, Enter und Tab; Verlassen nur mit Eindeuti
   await page.getByLabel("Rechnungsnummer").fill("2026/118");
   await page.getByLabel("Belegdatum").fill(day(-5));
   await waehleKategorie(page.getByLabel("Kategorie"), "wareneinkauf");
-  await page.getByLabel("Netto", { exact: true }).fill("250,00");
+  await nettoEintragen(page, "250,00");
 
   // Offen ohne Eingabe: alle Vorgaben, aktiv der gewählte Satz; der Pfeil steht im Feld
   const field = rateField();
@@ -109,7 +112,7 @@ test("Steuersatz: Tippen, Pfeile, Esc, Enter und Tab; Verlassen nur mit Eindeuti
   await page.getByLabel("Rechnungsnummer").click();
   await expect(field).toHaveValue("19\u00a0%");
   await expect(field).not.toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator(".amount-row").first().locator(".field-error")).toHaveCount(0);
+  await expect(positionsZeile().locator(".field-error")).toHaveCount(0);
 
   // Enter bei geschlossener Liste schickt nicht mit dem Getippten ab, sondern stellt ebenso zurück
   await field.fill("1");
@@ -124,8 +127,8 @@ test("Steuersatz: Tippen, Pfeile, Esc, Enter und Tab; Verlassen nur mit Eindeuti
   await page.getByLabel("Rechnungsnummer").click();
   await expect(field).toHaveValue("26\u00a0%");
   await expect(field).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator(".amount-row").first().locator(".field-error")).toHaveText("Höchstens 25 %.");
-  await expect(page.locator(".amount-row").first().locator(".tag")).toHaveCount(0);
+  await expect(positionsZeile().locator(".field-error")).toHaveText("Höchstens 25 %.");
+  await expect(positionsZeile().locator(".tag")).toHaveCount(0);
   await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
   await expect(field).toBeFocused();
 
@@ -133,7 +136,7 @@ test("Steuersatz: Tippen, Pfeile, Esc, Enter und Tab; Verlassen nur mit Eindeuti
   const desktop = page.viewportSize()!;
   await page.setViewportSize(HANDY);
   await field.click();
-  const search = page.getByRole("dialog", { name: "Satz wählen" }).getByRole("combobox", { name: "Satz suchen" });
+  const search = page.getByRole("dialog", { name: "Satz Position 1 wählen" }).getByRole("combobox", { name: "Satz Position 1 suchen" });
   await expect(search).toBeFocused();
   await expect(search).toHaveAttribute("aria-invalid", "true");
   await expect(search).toHaveAccessibleDescription(/Höchstens 25 %\./);
@@ -154,19 +157,19 @@ test("Steuersatz: Tippen, Pfeile, Esc, Enter und Tab; Verlassen nur mit Eindeuti
   expect(await optionTexts(field)).toEqual(["7,8 % als eigenen Satz verwenden"]);
   await field.press("Enter");
   await expect(field).toHaveValue("7,8 %");
-  await expect(page.locator(".amount-row").first().locator(".tag")).toHaveText("Eigener Satz, § 24 UStG");
-  await expect(page.getByLabel("Vorsteuer", { exact: true })).toHaveValue("19,50");
+  await expect(positionsZeile().locator(".tag")).toHaveText("Eigener Satz, § 24 UStG");
+  await expect(positionsKarte(page).locator(".summen-tabelle")).toContainText("19,50");
 
-  // Tab übernimmt die aktive Zeile und geht weiter: „0“ in einer zweiten Zeile ist 0 %, der Fokus im Netto daneben
-  await page.getByRole("button", { name: "+ Steuersatz" }).click();
+  // Tab übernimmt die aktive Zeile und geht weiter: „0“ in einer zweiten Position ist 0 %, der Fokus danach am Entfernen
+  await positionHinzufuegen(page);
   const second = rateField(1);
-  // Die erste freie Vorgabe: Die erste Zeile trägt jetzt 7,8 %, also 19 %
-  await expect(second).toHaveValue("19\u00a0%");
+  // Die neue Position übernimmt den Satz der vorigen
+  await expect(second).toHaveValue("7,8\u00a0%");
   await second.fill("0");
   await second.press("Tab");
   await expect(second).toHaveValue("0 %");
-  await expect(page.locator(".amount-row").nth(1).getByLabel("Netto", { exact: true })).toBeFocused();
-  await page.getByRole("button", { name: "Zeile 2 entfernen" }).click();
+  await expect(positionsKarte(page).getByRole("button", { name: "Position 2 entfernen" })).toBeFocused();
+  await positionsKarte(page).getByRole("button", { name: "Position 2 entfernen" }).click();
 });
 
 test("Steuersatz: Bestätigung § 24, sonst bucht Haben nicht; gebucht auf „Abziehbare Vorsteuer“ (Kz 66)", async () => {
@@ -183,12 +186,10 @@ test("Steuersatz: Bestätigung § 24, sonst bucht Haben nicht; gebucht auf „Ab
   await expect(page.locator("#beleg-form")).toContainText("Bestätige den Durchschnittssatz nach § 24 UStG");
 
   await confirmation.check();
-  // Auf dem Beleg bleiben, um den Stand zu sehen
-  await page.getByRole("checkbox", { name: "Nach dem Buchen zum nächsten offenen Beleg" }).uncheck();
   await book();
   await expect(page.locator(".page-head")).toContainText("Gebucht");
 
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const lines = await sql`select l.account, l.debit, l.tax_code from journal_lines l join journal_entries e on e.id = l.entry_id
       join documents d on d.id = e.source_id where e.source_type = 'document' and d.invoice_number = '2026/118' and l.tax_code = 'VStAndere'
@@ -204,7 +205,7 @@ test("Steuersatz: Bestätigung § 24, sonst bucht Haben nicht; gebucht auf „Ab
 test("Steuersatz nach dem Tag der Leistung: 16 % im 2. Halbjahr 2020, danach markiert; Vorsteuer wartet auf § 24", async ({ browser }) => {
   await newDocument(browser, "hofladen-2020.jpg");
   await page.getByLabel("Belegdatum").fill("2020-11-10");
-  await page.getByLabel("Netto", { exact: true }).fill("100,00");
+  await nettoEintragen(page, "100,00");
   const field = rateField();
   await field.click();
   // Der bisher gewählte Satz 19 % galt am 10.11.2020 nicht: Er steht als eigener Satz zuletzt
@@ -218,37 +219,35 @@ test("Steuersatz nach dem Tag der Leistung: 16 % im 2. Halbjahr 2020, danach mar
   await field.press("Enter");
   await expect(field).toHaveValue("16\u00a0%");
   // Im Zeitraum eine Vorgabe: kein Merkmal, keine Bestätigung
-  await expect(page.locator(".amount-row").first().locator(".tag")).toHaveCount(0);
+  await expect(positionsZeile().locator(".tag")).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: /Durchschnittssatz/ })).toHaveCount(0);
 
   // Ein anderes Datum ändert den Satz nicht still: er bleibt, ist als eigener Satz markiert, und die Vorsteuer wartet
   await page.getByLabel("Belegdatum").fill("2026-09-15");
   await expect(field).toHaveValue("16\u00a0%");
-  await expect(page.locator(".amount-row").first().locator(".field-hint")).toContainText("Eigener Satz, §\u00a024 UStG Gilt nicht am Tag der Leistung.");
+  await expect(positionsZeile().locator(".field-hint")).toContainText("Eigener Satz, §\u00a024 UStG Gilt nicht am Tag der Leistung.");
   await expect(page.getByRole("checkbox", { name: /Durchschnittssatz/ })).not.toBeChecked();
+  // Die Vorschau der Vorsteuer steht unter „Weitere Angaben“ (#1975)
+  await weitereAngabenOeffnen(page);
   await expect(page.getByRole("status", { name: "Vorsteuervorschau" })).toContainText("Abziehbare Vorsteuer 0,00");
   await expect(page.getByText("Noch nicht abziehbar: 16,00\u00a0€ zu 16\u00a0%, erst mit Bestätigung nach § 24 UStG.")).toBeVisible();
   await belegLoeschen(page);
   await page.waitForURL(/\/belege$/);
 });
 
-test("Steuersatz: 19, 7 und 0 % belegt, dann eine vierte Zeile für den eigenen Satz, danach keine weitere", async ({ browser }) => {
-  await newDocument(browser, "hofladen-vier-saetze.jpg");
+test("Steuersatz: höchstens ein eigener Satz je Beleg, ein zweiter springt zurück (#696)", async ({ browser }) => {
+  await newDocument(browser, "hofladen-zwei-saetze.jpg");
   await page.getByLabel("Belegdatum").fill("2026-11-20");
-  const newRow = page.getByRole("button", { name: "+ Steuersatz" });
-  await newRow.click();
-  await newRow.click();
-  await expect(rateField(1)).toHaveValue("7\u00a0%");
-  await expect(rateField(2)).toHaveValue("0\u00a0%");
-  await expect(newRow).toHaveCount(0);
-  // #696: jede Vorgabe einmal und dazu höchstens ein eigener Satz. Die Zeile beginnt beim Regelsatz, der Fokus steht im Satz
-  await page.getByRole("button", { name: "+ Eigener Satz" }).click();
-  await expect(rateField(3)).toBeFocused();
-  await page.keyboard.type("7,8");
-  await page.keyboard.press("Enter");
-  await expect(rateField(3)).toHaveValue("7,8\u00a0%");
-  await expect(page.locator(".amount-row").nth(3).locator(".tag")).toHaveText("Eigener Satz, §\u00a024 UStG");
-  await expect(page.getByRole("button", { name: /^\+ (Steuersatz|Eigener Satz)$/ })).toHaveCount(0);
+  await rateField(0).fill("7,8");
+  await rateField(0).press("Enter");
+  await expect(rateField(0)).toHaveValue("7,8\u00a0%");
+  await positionHinzufuegen(page);
+  // Eine weitere Position darf denselben eigenen Satz tragen, ein anderer eigener Satz geht nicht
+  await expect(rateField(1)).toHaveValue("7,8\u00a0%");
+  await rateField(1).fill("5,5");
+  await page.getByLabel("Rechnungsnummer").click();
+  await expect(rateField(1)).toHaveValue("7,8\u00a0%");
+  await expect(positionsZeile(1).locator(".tag")).toHaveText("Eigener Satz, §\u00a024 UStG");
   await belegLoeschen(page);
   await page.waitForURL(/\/belege$/);
 });
@@ -266,8 +265,8 @@ for (const mode of ["hell", "dunkel"] as const) {
       if (device === "Handy") {
         // Am Handy ein Blatt von unten mit dem Suchfeld oben; es bringt die Zifferntastatur des Felds mit
         await field.click();
-        const sheet = page.getByRole("dialog", { name: "Satz wählen" });
-        const search = sheet.getByRole("combobox", { name: "Satz suchen" });
+        const sheet = page.getByRole("dialog", { name: "Satz Position 1 wählen" });
+        const search = sheet.getByRole("combobox", { name: "Satz Position 1 suchen" });
         await expect(search).toHaveAttribute("inputmode", "decimal");
         // Drei Sätze: Das Blatt ist so hoch wie sein Inhalt, darüber bleibt die Seite zu sehen
         const opened = (await sheet.boundingBox())!;
@@ -365,10 +364,38 @@ test("Belegkopf: „Nächster“ bleibt oben rechts, auch mit „Vorschau“ im 
   await belegLoeschen(page);
 });
 
+test("Buchen fragt nach: „Buchen und weiter“ als Hauptaktion, „Buchen“ bleibt auf dem Beleg (#1975)", async ({ browser }) => {
+  // Zwei offene Belege, damit es einen nächsten gibt; gebucht wird nicht, die folgenden Tests zählen die Buchungen.
+  // Am Desktop: Der Test davor endet schmal, dort stünde „Buchen“ in der Leiste unten
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await newDocument(browser, "weiter-zweiter.jpg");
+  await newDocument(browser, "weiter-erster.jpg");
+  await page.getByLabel("Lieferant", { exact: true }).fill("Hofladen Kramer");
+  await page.getByLabel("Belegdatum").fill(day(-2));
+  await waehleKategorie(page.getByLabel("Kategorie Position 1"), "buero");
+  await nettoEintragen(page, "10,00");
+  await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Beleg buchen?" });
+  await expect(dialog.getByRole("button")).toHaveText(["Abbrechen", "Buchen", "Buchen und weiter"]);
+  await expect(dialog.getByRole("button", { name: "Buchen und weiter" })).toHaveClass(/btn-primary/);
+  // Das Häkchen unter dem Formular gibt es nicht mehr, ebenso die Zeile mit den Tastenkürzeln
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByLabel("Nach dem Buchen zum nächsten offenen Beleg")).toHaveCount(0);
+  await expect(page.getByText(/^Tastatur:/)).toHaveCount(0);
+  await belegLoeschen(page);
+  await gehe(page, "/belege");
+  const zweiter = await page
+    .getByRole("link", { name: /weiter-zweiter\.jpg/ })
+    .first()
+    .getAttribute("href");
+  await gehe(page, zweiter!);
+  await belegLoeschen(page);
+});
+
 test("Belegdaten: daneben steht, woher und wann ausgelesen wurde (#1975)", async ({ browser }) => {
   await newDocument(browser, "review-ki.jpg");
   const id = page.url().split("/").at(-1)!;
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     // 23:30 UTC ist in Berlin schon der 06.11.
     await sql`update documents set extracted_by = 'ki', extraction = ${sql.json({ extractedAt: "2026-11-05T23:30:00.000Z" })} where id = ${id}`;
@@ -376,7 +403,6 @@ test("Belegdaten: daneben steht, woher und wann ausgelesen wurde (#1975)", async
     await sql.end();
   }
   await gehe(page, `/belege/${id}`);
-  await page.waitForLoadState("networkidle");
   await expect(page.locator("legend").filter({ hasText: "Belegdaten" })).toContainText("mit KI ausgelesen am 06.11.");
   await belegLoeschen(page);
 });

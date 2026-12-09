@@ -24,8 +24,7 @@ const answer = (iban: string | null, fundstelle: string | null) => ({
   hinweis: null,
 });
 
-const einvoice = () =>
-  new TextEncoder().encode(readFileSync(new URL("../../../../../../packages/erechnung/test-fixtures/lesen/cii-prefixes.xml", import.meta.url), "utf8"));
+const einvoice = () => new TextEncoder().encode(readFileSync(new URL("../../../test-fixtures/erechnung/cii-prefixes.xml", import.meta.url), "utf8"));
 
 describe.skipIf(!testDatabaseUrl)("Lieferantenvorschlag und IBAN als Vorschlag (Postgres, #329)", () => {
   let documents: typeof import("./documents.ts");
@@ -100,11 +99,33 @@ describe.skipIf(!testDatabaseUrl)("Lieferantenvorschlag und IBAN als Vorschlag (
 
   it("E-Rechnung als Gutschrift: BT-84 ist das Konto des Käufers, kein IBAN-Vorschlag für den Lieferanten", async () => {
     // EN 16931 BT-84: Konto, auf das gezahlt wird; bei einer Gutschrift (381) zahlt der Verkäufer an den Käufer
-    const xml = readFileSync(new URL("../../../../../../packages/erechnung/test-fixtures/lesen/ubl-creditnote-cbc-default.xml", import.meta.url));
+    const xml = readFileSync(new URL("../../../test-fixtures/erechnung/ubl-creditnote-cbc-default.xml", import.meta.url));
     const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array(xml), filename: "GS-2026-12.xml" });
     const result = await suggestion.supplierSuggestion(id);
     expect(result.contact.name).toBeTruthy();
     expect(result.iban).toBeNull();
+  });
+
+  it("ältere E-Rechnung in documents.extraction mit deutschen Feldnamen liefert weiter den Kontaktvorschlag", async () => {
+    const { id } = await documents.uploadDocument(actor, { bytes: einvoice(), filename: "RE-2026-alt.xml" });
+    const legacy = {
+      isCreditNote: false,
+      iban: "DE02120300000000202051",
+      seller: { name: "Altlieferant GmbH", ustId: " de123456789 ", strasse: "Alte Str. 1", plz: "20457", ort: "Hamburg", land: "de", email: "alt@example.de" },
+    };
+    await sql`update documents set extraction = ${JSON.stringify(legacy)}::jsonb where id = ${id}`;
+    expect(await suggestion.supplierSuggestion(id)).toEqual({
+      contact: {
+        name: "Altlieferant GmbH",
+        ustId: "DE123456789",
+        strasse: "Alte Str. 1",
+        plz: "20457",
+        ort: "Hamburg",
+        land: "DE",
+        email: "alt@example.de",
+      },
+      iban: { iban: "DE02120300000000202051", source: "e-rechnung", fundstelle: null, valid: true },
+    });
   });
 
   it("ein von Hand angelegter Beleg hat keinen Vorschlag", async () => {

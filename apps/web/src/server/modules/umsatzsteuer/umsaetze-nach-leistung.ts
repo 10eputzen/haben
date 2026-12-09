@@ -72,6 +72,7 @@ export async function kennzahlenDerVoranmeldung(
   }
 > {
   const { kennzahlen, ...journal } = await kennzahlenAusDemJournal(period, versteuerung, q);
+  // Kz 81 gehört zur Behandlung „regulaer“ (Zuordnung je Behandlung wie in der Voranmeldung, #2557)
   const entnahme = revenue.filter((r) => r.type === "entnahme" && r.treatment === "regulaer");
   kennzahlen.kz81 += summe(entnahme);
   kennzahlen.tax81 += entnahme.reduce((s, r) => s + r.tax, 0);

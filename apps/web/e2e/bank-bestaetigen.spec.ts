@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
-import { einrichten, gehe } from "./einrichtung.ts";
+import { einrichten } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Vorschläge der Bankliste gemeinsam bestätigen (#1440): Markieren mit Klick und Leertaste, Bestätigen bucht alle
@@ -70,6 +71,18 @@ test("Vorschläge markieren (Klick, Leertaste) und gemeinsam bestätigen", async
   await expect(offenChip(3)).toHaveAttribute("aria-current", "page");
   await expect(page.getByText(/noch offen$/)).toHaveCount(0);
   await expect(page.locator(".tx-row.selected")).toContainText("Etwas anderes");
+  // J und K wechseln den Umsatz und nehmen den Fokus mit; die Übersicht nennt Enter, solange „Zuordnen“ dasteht (#2453)
+  await page.locator(".tx-row.selected").focus();
+  await page.keyboard.press("j");
+  await expect(page.locator(".tx-row.selected")).not.toContainText("Etwas anderes");
+  await expect(page.locator(".tx-row.selected")).toBeFocused();
+  await page.keyboard.press("k");
+  await expect(page.locator(".tx-row.selected")).toContainText("Etwas anderes");
+  await page.keyboard.press("?");
+  const kuerzel = page.getByRole("dialog", { name: "Tastenkürzel" });
+  await expect(kuerzel.getByText("Umsatz zuordnen")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(kuerzel).toBeHidden();
   await page.getByRole("link", { name: "Nächsten offenen" }).click();
   await expect(page.locator(".tx-row.selected")).toContainText("Reparatur vier");
   await expect(page.locator(".tx-row.selected")).toBeFocused();

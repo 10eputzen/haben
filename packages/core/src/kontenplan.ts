@@ -104,6 +104,8 @@ export const ACCOUNTS = {
      * Kontenrahmen 2026, SKR03 2742 „Versicherungsentschädigungen und Schadenersatzleistungen“ (S. 17), kein Automatikkonto
      */
     schadenersatz: "2742",
+    /** DATEV SKR03 2026, Art.-Nr. 11174, S. 27: Sonstige betriebliche Erträge ohne Umsatzsteuer-Automatik. */
+    kartenCashback: "8603",
     /** Ausbuchungen (§ 17 UStG): gewährte und erhaltene Skonti, Forderungsverluste */
     skontiGewaehrt: "8730",
     skontiErhalten: "3730",
@@ -169,6 +171,8 @@ export const ACCOUNTS = {
     zinsertraege: "7100",
     /** Wie SKR03 2742; DATEV-Kontenrahmen 2026, SKR04 4970 „Versicherungsentschädigungen und Schadenersatzleistungen“ (S. 18) */
     schadenersatz: "4970",
+    /** DATEV SKR04 2026, Art.-Nr. 11175, S. 17: Sonstige betriebliche Erträge ohne Umsatzsteuer-Automatik. */
+    kartenCashback: "4830",
     skontiGewaehrt: "4730",
     skontiErhalten: "5730",
     forderungsverluste: "6930",
@@ -299,8 +303,9 @@ export function istPrivatentnahme(kategorie: string): boolean {
 
 /**
  * Kategorien, die ein Beleg tragen darf: Belegkategorie, Aufteilungszeile, KI-Auslesung, Vorgabe des Lieferanten,
- * Vorbelegung des Privatanteils. Die Privatentnahme fehlt: Ein Beleg nur mit Entnahme hat keinen Betriebsanteil und
- * keinen Vorsteuerabzug; sie entsteht erst beim Abspalten eines Privatanteils als eigene Zeile (#1975).
+ * Vorbelegung des Privatanteils. Die Privatentnahme fehlt: Sie ist keine Kategorie für Vorgaben, sondern eine Position,
+ * die der Belegeditor nur im Einzelunternehmen eigens anbietet (`entnahme` im Detail des Belegs) oder die beim Abspalten
+ * eines Privatanteils entsteht (#1975).
  *
  * Der Steckbrief kennt dafür keine Eigenschaft; die eine Ausnahme steht deshalb hier an dieser Stelle statt in jeder
  * Auswahl einzeln.
@@ -324,7 +329,7 @@ export type Aufwandskategorie = {
 }[ExpenseCategory];
 
 /**
- * Anzeige einer Ausgabekategorie mit der Nummer ihres Kontos im Kontenrahmen der Firma („6805 · Telefon“, #1438), nur für die
+ * Anzeige einer Ausgabekategorie mit der Nummer ihres Kontos im Kontenrahmen der Firma („Telefon (6805)“, #1438), nur für die
  * Oberfläche: Buchungstexte, Exporte und gespeicherte Werte bleiben bei der Bezeichnung. Unbekannte Werte (etwa aus einem Import)
  * erscheinen unverändert, das Anlagegut ohne Nummer.
  */
@@ -333,7 +338,8 @@ export function kategorieMitKonto(kontenrahmen: Kontenrahmen, kategorie: string)
   const eintrag = EXPENSE_CATEGORIES[kategorie as ExpenseCategory];
   // Beim Anlagegut steht das Konto erst mit der Art der Anlage fest (Pkw: SKR03 0320, SKR04 0520), nicht mit der Kategorie
   if (kategorie === "anlage") return eintrag.label;
-  return `${eintrag[kontenrahmen]} · ${eintrag.label}`;
+  // Name zuerst, die Nummer in Klammern dahinter: „Telefon (4920)“
+  return `${eintrag.label} (${eintrag[kontenrahmen]})`;
 }
 
 export { ACCOUNT_NAMES } from "./kontennamen.ts";

@@ -1,6 +1,7 @@
 import { useRouter, getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useId, useState, type FormEvent } from "react";
+import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { FilePicker } from "../../components/FilePicker.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
@@ -80,7 +81,7 @@ export function CertificateForm() {
         label="Gültig bis (für die Erinnerung 30 Tage vorher)"
         hint="Nur nötig ohne PIN oder wenn Haben die Datei damit nicht lesen kann; sonst gilt das Datum aus der Datei."
       >
-        {(control) => <input {...control} name="validUntil" type="date" />}
+        {(control) => <DatumFeld {...control} name="validUntil" />}
       </Field>
       <div className="actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -103,7 +104,7 @@ export function EricCard() {
   // Stand während des Downloads; danach gilt wieder der Loader
   const [polled, setPolled] = useState<typeof loaded | null>(null);
   const eric = polled ?? loaded;
-  const [version, setVersion] = useState(eric.version ?? eric.defaultVersion);
+  const [version, setVersion] = useState(eric.vorschlag);
   const [accepted, setAccepted] = useState(false);
   const { form, error, check } = useSubmitCheck({
     version: version.trim() === "" ? `Trag die Version ein, etwa ${eric.defaultVersion}.` : null,
@@ -186,7 +187,7 @@ export function EricCard() {
             label="Version"
             hint={
               <>
-                Die aktuelle Version steht auf der{" "}
+                {eric.version && eric.vorschlag !== eric.version ? `Haben schlägt Version ${eric.vorschlag} vor. ` : ""}Die aktuelle Version steht auf der{" "}
                 <a href={ERIC_INFO_URL} target="_blank" rel="noreferrer">
                   ERiC-Infoseite von ELSTER
                 </a>
@@ -238,7 +239,7 @@ export function EricCard() {
           )}
           <div className="actions">
             <button type="submit" className="btn btn-primary" disabled={busy || running}>
-              {running ? "Läuft …" : eric.source === "download" ? "Neu herunterladen" : "Herunterladen und einrichten"}
+              {running ? "Läuft …" : eric.source === "download" && version.trim() === eric.version ? "Neu herunterladen" : "Herunterladen und einrichten"}
             </button>
           </div>
         </>
@@ -296,7 +297,7 @@ export function DatenschutzBestaetigung({ bestaetigt }: { bestaetigt: string | n
   );
 }
 
-/** ERiC prüft Belegabruf, Berechtigung und Postfach gegen seine Schemas, ohne zu senden */
+/** ERiC prüft die Nachrichten des Postfachs gegen seine Schemas, ohne zu senden */
 export function FormatCheck({ simuliert }: { simuliert: boolean }) {
   const check = useServerFn(checkElsterFormats);
   const { busy, notice, run } = useAction();
@@ -306,8 +307,8 @@ export function FormatCheck({ simuliert }: { simuliert: boolean }) {
   return (
     <div className="stack" style={{ gap: 8, borderTop: "1px solid var(--line)", paddingTop: 12 }} aria-label="Formate prüfen" role="group">
       <p className="small muted" style={{ margin: 0 }}>
-        Belegabruf, Berechtigung und Postfach baut Haben nach freien Vorlagen, nicht nach der amtlichen Jahresdokumentation. Hier prüft ERiC diese Nachrichten
-        gegen seine Schemas; gesendet wird nichts.
+        Die Nachrichten des Postfachs baut Haben nach freien Vorlagen, nicht nach der amtlichen Jahresdokumentation. Hier prüft ERiC sie gegen seine Schemas;
+        gesendet wird nichts.
         {simuliert ? " Ohne ERiC ist die Prüfung nur simuliert." : ""}
       </p>
       <div className="actions">

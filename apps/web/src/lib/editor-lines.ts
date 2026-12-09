@@ -6,6 +6,7 @@ import {
   formatDecimal,
   formatQuantity,
   LINE_DESCRIPTION_MAX,
+  lineAmount,
   LINE_QUANTITY_MAX,
   LINE_UNIT_PRICE_MAX,
   lineDiscountProblem,
@@ -82,6 +83,20 @@ export function linesInLanguage<L extends { itemNumber: string; description: str
   });
 }
 
+/**
+ * Einzelpreis einer gespeicherten Position im Feld. Leer bleibt er nur in der leeren Zeile, mit der ein neuer Entwurf
+ * beginnt; eine Position mit Beschreibung zeigt auch 0,00 (#2430). Sonst gälte sie nach dem Öffnen als unvollständig: In
+ * Rechnung und Angebot fiele sie beim Speichern weg (keepLayout), die wiederkehrende Rechnung ließe sich nicht speichern
+ */
+export const preisEingabe = (line: { description: string; unitPrice: number }) =>
+  line.unitPrice === 0 && line.description.trim() === "" ? "" : formatDecimal(line.unitPrice);
+
+/**
+ * Position zu 0,00 € (#2430): Sie lässt sich festschreiben, ein vergessener Preis soll aber auffallen (Hinweis unter der
+ * Position). Nur vollständige Positionen, sonst steht schon ein Fehler am Feld; Menge × Preis gerundet wie beim Buchen
+ */
+export const nullPosition = (line: { valid: boolean; quantity: number; unitPrice: number }) => line.valid && lineAmount(line.quantity, line.unitPrice) === 0;
+
 export function toLineState(line: EditorLine): LineState {
   return {
     key: nextKey++,
@@ -90,7 +105,7 @@ export function toLineState(line: EditorLine): LineState {
     itemNumber: line.itemNumber ?? "",
     quantity: formatQuantity(line.quantity),
     unit: line.unit,
-    unitPrice: line.unitPrice === 0 ? "" : formatDecimal(line.unitPrice),
+    unitPrice: preisEingabe(line),
     taxRate: line.taxRate,
     discount: discountInput(line.discount),
     kind: line.kind ?? null,

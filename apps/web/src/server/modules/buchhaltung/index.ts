@@ -19,6 +19,7 @@ export {
   withdrawalsForEuer,
 } from "./assets.ts";
 export { depreciationForEuer, iabAnlagenGewinn, iabAnlagenUeberleitungen, pendingDepreciation } from "./assets-auswertung.ts";
+export { anlagenFuerBwa } from "./assets-bwa.ts";
 export { bookDepreciation } from "./assets-buchen.ts";
 export { assetWithdrawalsForMonth } from "./asset-entnahme.ts";
 export { assetImportStichtagProblem, insertImportedAssets, planAssetCandidates, planAssetImport } from "./asset-import.ts";

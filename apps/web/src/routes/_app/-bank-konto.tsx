@@ -3,11 +3,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { AMAZON_MARKETPLACES } from "@haben/core";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import { errorMessage } from "../../lib/format.ts";
 import { PURPOSE_SHORT } from "../../lib/kontozweck.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { importStatements, updateBankAccount } from "../../server/functions/bank.ts";
+import { updateBankAccount } from "../../server/functions/bank.ts";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { Field } from "../../components/Field.tsx";
 import { UploadButton } from "../../components/UploadButton.tsx";
@@ -15,20 +14,28 @@ import { ImportMeldungen, importMessages, type ImportMessage } from "../../compo
 import type { FintsZustand } from "../../components/FintsAbruf.tsx";
 import { DateiAnleitung } from "../../components/DateiAnleitung.tsx";
 import { type DateiWeg, dateiWeg } from "../../lib/psp-wege.ts";
+import { AnfangsbestandFelder, useAnfangsbestand } from "./-bank-anfangsbestand.tsx";
 import { NeuesKontoForm } from "./-bank-konto-neu.tsx";
+import { SachkontoFeld, type SachkontoDaten } from "./-bank-sachkonto.tsx";
+import { useDateiMeldungen } from "./-bank-datei-import.ts";
 import { type BankWeg, KontoVerbinden, type VerbindenDialog } from "./-bank-verbinden.tsx";
 import type { Data } from "./-bank-daten.ts";
 
-/** Name und Zweck eines Kontos im Dialog (#1951), etwa „Geschäftskonto“ und „Steuerkonto“ bei derselben Bank */
+/**
+ * Name und Zweck eines Kontos im Dialog (#1951), etwa „Geschäftskonto“ und „Steuerkonto“ bei derselben Bank, dazu das
+ * Sachkonto bis zur ersten Buchung (#1853) und beim Dienstleister der Anfangsbestand (#2503)
+ */
 export function NameUndZweckDialog({
   account,
   purposes,
   ledger,
+  sachkonten,
   onClose,
 }: {
   account: Data["accounts"][number];
   purposes: Data["purposes"];
   ledger: string | undefined;
+  sachkonten: SachkontoDaten;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -36,8 +43,14 @@ export function NameUndZweckDialog({
   const [name, setName] = useState(account.name);
   const [purpose, setPurpose] = useState(account.purpose);
   const [marketplace, setMarketplace] = useState(account.marketplace ?? "");
+  const [bankLedgerIndex, setBankLedgerIndex] = useState(account.bankLedgerIndex);
+  const dienstleister = account.purpose === "zahlungsdienstleister";
+  const anfangsbestand = useAnfangsbestand(account);
   const { busy, notice, run } = useAction();
-  const { form, error, check } = useSubmitCheck({ name: name.trim() === "" ? "Trag einen Namen ein." : null });
+  const { form, error, check } = useSubmitCheck({
+    name: name.trim() === "" ? "Trag einen Namen ein." : null,
+    ...(dienstleister ? anfangsbestand.fehler : { anfangsbestand: null, stichtag: null }),
+  });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,6 +62,9 @@ export function NameUndZweckDialog({
           name,
           purpose: purpose === "zahlungsdienstleister" ? undefined : purpose,
           marketplace: account.provider === "amazon" ? marketplace : undefined,
+          // Nach der ersten Buchung fest; ein privates Konto hat keins (der Server setzt es dann zurück)
+          bankLedgerIndex: account.geldkontoFest || purpose === "privat" ? undefined : bankLedgerIndex,
+          anfangsbestand: dienstleister ? anfangsbestand.wert : undefined,
         },
       });
       await router.invalidate();
@@ -60,12 +76,13 @@ export function NameUndZweckDialog({
     <FormDialog open title="Name und Zweck" onClose={onClose}>
       <form ref={form} onSubmit={onSubmit} aria-label="Name und Zweck des Kontos" noValidate>
         <p className="small muted" style={{ margin: 0 }}>
-          {PURPOSE_SHORT[account.purpose]} · {account.iban ? account.iban.replace(/(.{4})/g, "$1 ").trim() : `Verrechnungskonto ${ledger ?? ""}`}
+          {PURPOSE_SHORT[account.purpose]} ·{" "}
+          {account.iban ? account.iban.replace(/(.{4})/g, "$1 ").trim() : `${account.ledgerIndex !== null ? "Verrechnungskonto" : "Sachkonto"} ${ledger ?? ""}`}
         </p>
         <Field label="Name des Kontos" error={error("name")}>
           {(control) => <input {...control} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />}
         </Field>
-        {account.purpose !== "zahlungsdienstleister" && (
+        {!dienstleister && (
           <Field label="Zweck">
             {(control) => (
               <select {...control} value={purpose} onChange={(e) => setPurpose(e.target.value as typeof purpose)}>
@@ -77,6 +94,17 @@ export function NameUndZweckDialog({
               </select>
             )}
           </Field>
+        )}
+        {purpose !== "privat" && (
+          <SachkontoFeld
+            daten={sachkonten}
+            kontoId={account.id}
+            wert={bankLedgerIndex}
+            onChange={setBankLedgerIndex}
+            dienstleister={dienstleister}
+            verrechnungskonto={account.ledgerIndex !== null ? ledger : undefined}
+            fest={account.geldkontoFest}
+          />
         )}
         {account.provider === "amazon" && (
           <Field label="Marktplatz">
@@ -104,11 +132,15 @@ export function NameUndZweckDialog({
               : "Jede Amazon-Abrechnung gehört zu ihrem Marktplatz; ein Report für einen anderen Marktplatz wird abgelehnt."}
           </span>
         )}
-        <span className="small muted">
-          Der Name ist nur Anzeige; Umsätze und Import über die IBAN bleiben, wie sie sind. Der Zweck steuert Vorschläge im Bankabgleich (Geldtransit zwischen
-          eigenen Konten, Umsatzsteuer auf dem Steuerkonto, Privat beim Privatkonto), die IBAN für „Bankverbindung ändern“ beim Finanzamt und die Deckung der
-          Zahllast in der Übersicht. Gebucht wird weiter auf das eine Bankkonto.
-        </span>
+        {dienstleister ? (
+          <AnfangsbestandFelder a={anfangsbestand} error={error} />
+        ) : (
+          <span className="small muted">
+            Der Name ist nur Anzeige; Umsätze und Import über die IBAN bleiben, wie sie sind. Der Zweck steuert Vorschläge im Bankabgleich (Geldtransit zwischen
+            eigenen Konten, Umsatzsteuer auf dem Steuerkonto, Privat beim Privatkonto), die IBAN für „Bankverbindung ändern“ beim Finanzamt und die Deckung der
+            Zahllast in der Übersicht.
+          </span>
+        )}
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
@@ -120,24 +152,6 @@ export function NameUndZweckDialog({
         </div>
       </form>
     </FormDialog>
-  );
-}
-
-/** Meldungen zu den hochgeladenen Kontoauszügen, je Datei */
-export function importErgebnisse(results: Awaited<ReturnType<typeof importStatements>>, files: File[]): ImportMessage[] {
-  return results.flatMap((r, i) =>
-    "error" in r && r.error
-      ? [
-          {
-            tone: "danger" as const,
-            text: r.error,
-            datei: r.zuordnen ? { file: files[i]!, aktion: "Spalten zuordnen" as const } : undefined,
-            kontoWaehlen: r.kontoWaehlen ? files[i] : undefined,
-          },
-        ]
-      : "added" in r
-        ? importMessages(r, files[i])
-        : [],
   );
 }
 
@@ -180,7 +194,7 @@ function DateiMitAnleitung({
 }
 
 /** Was Kopf und „Konto hinzufügen“ von der Seite brauchen */
-type KopfDaten = Pick<Data, "sync" | "fints" | "zahlungsdienstleister">;
+type KopfDaten = Pick<Data, "sync" | "fints" | "zahlungsdienstleister" | "kontenrahmen" | "vergebeneSachkonten">;
 
 const DATEIEN = ".csv,.xml,.txt,text/csv,application/xml,text/xml";
 
@@ -192,9 +206,7 @@ const DATEIEN = ".csv,.xml,.txt,text/csv,application/xml,text/xml";
  */
 export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "accountId">, beimSchliessen?: () => void) {
   const router = useRouter();
-  const importFiles = useServerFn(importStatements);
-  const [busy, setBusy] = useState(false);
-  const [messages, setMessages] = useState<ImportMessage[]>([]);
+  const { busy, messages, setMessages, importieren, kontoGewaehlt, trotzAbruf } = useDateiMeldungen();
   /** Konto für die nächste Wahl über das Menü einer Karte */
   const [ziel, setZiel] = useState<string | null>(null);
   const zielEingabe = useRef<HTMLInputElement>(null);
@@ -202,24 +214,6 @@ export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "ac
   const kopf = useRef<HTMLButtonElement>(null);
   /** Konto eines Zahlungsdienstleisters mit bekanntem Format: erst der Dialog mit der Anleitung (#2008) */
   const [mitAnleitung, setMitAnleitung] = useState<{ id: string; name: string; weg: DateiWeg } | null>(null);
-
-  async function importieren(files: File[], accountId: string | null) {
-    if (files.length === 0) return;
-    setBusy(true);
-    setMessages([]);
-    try {
-      const form = new FormData();
-      for (const file of files) form.append("files", file);
-      if (accountId) form.append("accountId", accountId);
-      const results = await importFiles({ data: form });
-      setMessages(importErgebnisse(results, files));
-      await router.invalidate();
-    } catch (error) {
-      setMessages([{ tone: "danger", text: errorMessage(error) }]);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   // Das gewählte Konto steht in der Nachfrage zuerst
   const gewaehlt = data.allAccounts ? null : data.accountId;
@@ -283,9 +277,12 @@ export function useDateiImport(data: Pick<Data, "accounts" | "allAccounts" | "ac
         accounts={data.accounts.filter((a) => a.purpose !== "zahlungsdienstleister")}
         accountId={gewaehlt ?? ""}
         alleKonten={alleKonten}
-        onKontoGewaehlt={(file, accountId) => void importieren([file], accountId)}
+        onKontoGewaehlt={kontoGewaehlt}
+        onTrotzAbruf={trotzAbruf}
+        busy={busy}
         onImported={(result, file) => {
-          setMessages(importMessages(result, file));
+          // Nur die Rückfragen zur Datei ersetzen; andere Dateien aus derselben Auswahl behalten ihre Meldungen.
+          setMessages((bisher) => [...bisher.filter((m) => m.datei?.file !== file && m.abrufAusnahme?.file !== file), ...importMessages(result, file)]);
           void router.invalidate();
         }}
         onClose={() => {
@@ -349,6 +346,7 @@ export function KontoVerbindenKopf({
           onClose={() => setShowAccount(null)}
           onCreated={onCreated}
           onMessage={onMessage}
+          sachkonten={data}
           onZahlungsdienstleister={() => {
             setShowAccount(null);
             setOffen("anbieter");

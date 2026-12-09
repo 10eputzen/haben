@@ -1,5 +1,7 @@
-import { currentFilingPeriod, isKapitalgesellschaft } from "@haben/core";
-import { Link, redirect, createFileRoute } from "@tanstack/react-router";
+import { isEinzelunternehmen } from "@haben/core";
+import { currentFilingPeriod } from "@haben/core";
+import { Link, redirect, createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { BackupCard } from "../../components/BackupCard.tsx";
 import { BankverbindungenCard } from "../../components/BankverbindungenCard.tsx";
 import { BereicheCard } from "../../components/BereicheCard.tsx";
@@ -29,13 +31,16 @@ import { PlanTemplatesCard } from "../../components/PlanTemplatesCard.tsx";
 import { InvoiceAttachments } from "../../components/InvoiceAttachments.tsx";
 import { getQuoteDefaultAttachments } from "../../server/functions/invoice-attachments.ts";
 import { MailCard } from "../../components/MailCard.tsx";
+import { MailTemplatesCard } from "../../components/MailTemplatesCard.tsx";
 import { EigeneSeitenCard } from "../../components/EigeneSeitenCard.tsx";
 import { OwnAccountsCard } from "../../components/OwnAccountsCard.tsx";
+import { CostCentersCard } from "../../components/CostCentersCard.tsx";
 import { McpCard } from "../../components/McpCard.tsx";
 import { ExtractionCard } from "../../components/ExtractionCard.tsx";
 import { ExtractionKeyForm } from "../../components/ExtractionKeyForm.tsx";
 import { ExtractionLimitsCard } from "../../components/ExtractionLimitsCard.tsx";
 import { PasskeysCard } from "../../components/PasskeysCard.tsx";
+import { TageskursCard } from "../../components/TageskursCard.tsx";
 import { TwoFactorCard } from "../../components/TwoFactorCard.tsx";
 import { PasswordCard } from "../../components/PasswordCard.tsx";
 import { SsoZugaengeCard } from "../../components/SsoZugaengeCard.tsx";
@@ -62,6 +67,7 @@ import { getVatPeriod } from "../../server/functions/vat.ts";
 import { CompanyForm } from "../../components/firma/FirmaForm.tsx";
 import { NavMarkCard } from "../../components/NavMarkCard.tsx";
 import { getOwnAccounts } from "../../server/functions/eigene-konten.ts";
+import { getCostCenters } from "../../server/functions/kostenstellen.ts";
 import { SettingsHead, SettingsNav } from "../../components/SettingsNav.tsx";
 import { UnitsCard } from "../../components/UnitsCard.tsx";
 import { getUnits } from "../../server/functions/units.ts";
@@ -115,6 +121,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
       extraction,
       quoteDefaultAttachments,
       ownAccounts,
+      costCenters,
       units,
       bankverbindungen,
     ] = await Promise.all([
@@ -138,6 +145,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
       getExtractionSettings(),
       getQuoteDefaultAttachments(),
       getOwnAccounts(),
+      getCostCenters(),
       getUnits(),
       getBankverbindungen(),
     ]);
@@ -163,6 +171,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
       extraction,
       quoteDefaultAttachments,
       ownAccounts,
+      costCenters,
       units,
       bankverbindungen,
     };
@@ -173,7 +182,33 @@ export const Route = createFileRoute("/_app/einstellungen")({
   component: SettingsPage,
 });
 
+/** Wohin die Zahlungsdienstleister gehören: Sie stehen nicht hier, sondern unter Geld › Verbindungen */
+function ZahlungsdienstleisterHinweis({ anbieter }: { anbieter: string[] }) {
+  return (
+    <section className="card" aria-labelledby="psp-heading">
+      <h2 id="psp-heading">Zahlungsdienstleister und Stores</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        {anbieterAufzaehlung(anbieter)}, Etsy Payments und die Berichte von Google Play und App Store verbindest du unter{" "}
+        <Link to="/bank/verbindungen">Geld › Verbindungen</Link>.
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Der Abschnitt „Fremdwährung“ der Firmendaten (`#company-currency`) ist seit #2459 der Bereich Fremdwährung; ältere Links
+ * und Lesezeichen führen dorthin. Im Browser, weil der Anker nie zum Server gelangt.
+ */
+function useAlterFremdwaehrungsAnker() {
+  const hash = useLocation({ select: (location) => location.hash });
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (hash === "company-currency") void navigate({ to: "/einstellungen", search: { bereich: "waehrung" }, hash: undefined, replace: true });
+  }, [hash, navigate]);
+}
+
 function SettingsPage() {
+  useAlterFremdwaehrungsAnker();
   const { oidc, ausgeblendet } = Route.useRouteContext();
   const {
     company,
@@ -201,6 +236,7 @@ function SettingsPage() {
     extraction,
     quoteDefaultAttachments,
     ownAccounts,
+    costCenters,
     units,
     bankverbindungen,
     footerPreview,
@@ -213,7 +249,7 @@ function SettingsPage() {
   const uebersicht = search.bereich === undefined;
   // Eine GmbH oder UG zahlt keine Einkommensteuer; die persönlichen Angaben braucht ELSTER dort für Nachrichten und Postfach
   const areas = settingsAreas(oidc.only).map((a) =>
-    a.id === "persoenlich" && isKapitalgesellschaft(company.rechtsform) ? { ...a, hint: "Für Nachrichten an das Finanzamt" } : a,
+    a.id === "persoenlich" && !isEinzelunternehmen(company.rechtsform) ? { ...a, hint: "Für Nachrichten an das Finanzamt" } : a,
   );
   const area = areas.find((a) => a.id === bereich)!;
   return (
@@ -247,6 +283,7 @@ function SettingsPage() {
                 quoteRunning={company.quoteCounterRunning}
                 invoicePerCustomer={company.invoiceCounterPerCustomer}
                 quotePerCustomer={company.quoteCounterPerCustomer}
+                deliveryNote={company.deliveryNoteNumberFormat}
                 date={numbering.invoice.date}
               />
               <UnitsCard units={units} />
@@ -261,7 +298,7 @@ function SettingsPage() {
               <LetterheadBackgroundCard design={design} background={background?.sha256 ?? null} hints={layoutHints} />
               <AccentColorCard color={design.accent} fromLayout={design.accentFromLayout} hint={layoutHints.accent} />
               <FooterCard design={design} seller={company} preview={footerPreview} hints={layoutHints} hidden={design.footerHidden && background !== null} />
-              <LayoutsCard design={design} layouts={layouts} fonts={fonts} />
+              <LayoutsCard design={design} layouts={layouts} fonts={fonts} logo={logo?.sha256 ?? null} background={background?.sha256 ?? null} />
             </>
           )}
           {bereich === "elster" && (
@@ -273,19 +310,14 @@ function SettingsPage() {
           {bereich === "email" && (
             <>
               <MailCard data={mail} />
+              <MailTemplatesCard data={mail} />
               <InboxCard data={inbox} />
             </>
           )}
           {bereich === "bank" && (
             <>
               <KontoabrufKarten data={enableBanking} />
-              <section className="card" aria-labelledby="psp-heading">
-                <h2 id="psp-heading">Zahlungsdienstleister und Stores</h2>
-                <p className="small muted" style={{ margin: 0 }}>
-                  {anbieterAufzaehlung(zahlungsdienstleister.anbieter.map((a) => a.name))}, Etsy Payments und die Berichte von Google Play und App Store
-                  verbindest du unter <Link to="/bank/verbindungen">Geld › Verbindungen</Link>.
-                </p>
-              </section>
+              <ZahlungsdienstleisterHinweis anbieter={zahlungsdienstleister.anbieter.map((a) => a.name)} />
             </>
           )}
           {bereich === "zugaenge" && zugaenge.mode === "sso" && <SsoZugaengeCard accounts={zugaenge.ssoAccounts} providerName={oidc.name} />}
@@ -306,9 +338,19 @@ function SettingsPage() {
               {extraction.provider !== null && <ExtractionLimitsCard limits={extraction.limits} />}
             </>
           )}
-          {bereich === "konten" && <OwnAccountsCard overview={ownAccounts} />}
+          {bereich === "konten" && (
+            <>
+              <OwnAccountsCard overview={ownAccounts} />
+              <CostCentersCard costCenters={costCenters} />
+            </>
+          )}
           {bereich === "seiten" && <EigeneSeitenCard pages={customPages} />}
-          {bereich === "waehrung" && <ExchangeRatesCard data={rates} />}
+          {bereich === "waehrung" && (
+            <>
+              <TageskursCard tageskurs={company.tageskurs} />
+              <ExchangeRatesCard data={rates} />
+            </>
+          )}
           {bereich === "export" && (
             <>
               <SettingsImportCard neueInstanz={neueInstanz} />

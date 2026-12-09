@@ -34,7 +34,10 @@ async function ziele(q: Db | Tx, ids: string[]): Promise<Map<string, Ziel>> {
   const w = schema.writeOffs;
   const c = schema.cashEntries;
   for (const block of bloecke(ids)) {
-    for (const r of await q.select({ id: a.id, invoiceId: a.invoiceId, documentId: a.documentId, loanId: a.loanId }).from(a).where(inArray(a.id, block)))
+    for (const r of await q
+      .select({ id: a.id, invoiceId: a.invoiceId, documentId: a.documentId, loanId: a.loanId, kategorie: a.category })
+      .from(a)
+      .where(inArray(a.id, block)))
       result.set(r.id, r);
     for (const r of await q.select({ id: w.id, invoiceId: w.invoiceId, documentId: w.documentId }).from(w).where(inArray(w.id, block))) result.set(r.id, r);
     for (const r of await q.select({ id: c.id, invoiceId: c.invoiceId, documentId: c.documentId }).from(c).where(inArray(c.id, block))) result.set(r.id, r);
@@ -157,6 +160,7 @@ export async function euerAusJournal(year: number, q: Db | Tx = db, ohneManuelle
     anlagenverkaeufe: await anlagenverkaeufe(q, rechnungIds),
     zaehler: { ungeklaerteImporte: 0 },
     ursprung: new Map(),
+    mitKonten: beitraege !== undefined,
   };
   const summe = leereEuerAusJournal();
   const monate = Array.from({ length: 12 }, () => leereEuerAusJournal());

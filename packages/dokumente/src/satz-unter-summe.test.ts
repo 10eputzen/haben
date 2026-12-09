@@ -1,4 +1,4 @@
-import { parseEInvoiceXml } from "@firsttris/erechnung/lesen";
+import { parseEInvoiceXml } from "@speicherstadt/einvoice/read";
 import { describe, expect, it } from "vitest";
 import { pdfData } from "./pdf.ts";
 import { quotePdfData, type QuoteDocument } from "./quote.ts";

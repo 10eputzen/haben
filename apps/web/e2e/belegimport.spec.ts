@@ -3,8 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
-import { currentDay } from "./daten.ts";
-import { einrichten, gehe, kontaktAnlegen, kundeWaehlen } from "./einrichtung.ts";
+import { currentDay, UEBERSICHT_TITEL } from "./daten.ts";
+import { einrichten, kontaktAnlegen, kundeWaehlen } from "./einrichtung.ts";
+import { bezeichnungFeld } from "./positionen.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Kleinunternehmer-Ersteinrichtung ohne reguläre UStVA-Hinweise und der lokale JSON-Eingang (docs/belegimport.md) mit
@@ -109,7 +111,7 @@ test("Kleinunternehmer-Ersteinrichtung: Übersicht ohne reguläre UStVA-Aufforde
           localStorage.setItem("haben-modus", value);
           document.documentElement.dataset.mode = value === "dunkel" ? "dark" : "light";
         }, modus);
-        await expect(page.getByRole("heading", { name: "Übersicht", exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { name: UEBERSICHT_TITEL, level: 1 })).toBeVisible();
         await expect(page.getByRole("link", { name: /^Voranmeldung / })).toHaveCount(0);
         await expect(page.getByText(/^Voranmeldung .* senden$/)).toHaveCount(0);
         await expect(page.getByText(/^USt-Zahllast /)).toHaveCount(0);
@@ -196,8 +198,7 @@ async function checkImportedInvoiceSources() {
   await seedImportedInvoices();
   const viewport = page.viewportSize()!;
   for (const invoice of importedInvoices) {
-    await page.goto(`/rechnungen/${invoice.id}`);
-    await page.waitForLoadState("networkidle");
+    await gehe(page, `/rechnungen/${invoice.id}`);
     if (invoice.label === "sevDesk" && process.env.IMPORT_SCREENSHOTS) {
       const dir = "/tmp/haben-pr-import-source";
       await mkdir(dir, { recursive: true });
@@ -283,8 +284,7 @@ test("Gemeinsame Ansichten sind auf Desktop und Handy in beiden Themes bedienbar
     ["beleg", `/archiv/beleg/${ids.invoice}`],
     ["kasse", "/kasse?jahr=2026"],
   ] as const) {
-    await page.goto(path);
-    await page.waitForLoadState("networkidle");
+    await gehe(page, path);
     for (const theme of ["light", "dark"])
       for (const [device, viewport] of [
         ["desktop", { width: 1440, height: 900 }],
@@ -567,8 +567,8 @@ test("Kleinunternehmer: Gründungsdatum speichern und bei 25.000 Euro warnen", a
   await kontaktAnlegen(page, { name: "Testkunde", street: "Teststraße 1", zip: "93047", city: "Regensburg" });
   await gehe(page, "/rechnungen/neu");
   await kundeWaehlen(page, "Testkunde · Regensburg");
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("2000");
+  await bezeichnungFeld(page, 1).fill("Beratung");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("2000");
   const frage = page.getByRole("dialog", { name: /möglicher Überschreitung der Umsatzgrenze/ });
   for (const aktion of ["Abbrechen", "Trotzdem festschreiben"]) {
     await page.getByRole("button", { name: "Festschreiben", exact: true }).click();

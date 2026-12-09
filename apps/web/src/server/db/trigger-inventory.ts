@@ -7,7 +7,7 @@ import {
   pruefsumme,
   type Sollbestand,
   vergleiche,
-} from "@firsttris/gobd-kern/sperren";
+} from "@speicherstadt/gobd-kern/sperren";
 import { type SQL, sql } from "drizzle-orm";
 import type { Db } from "./index.ts";
 import { sealedTables } from "./sealed-tables.ts";
@@ -16,7 +16,7 @@ import expected from "./trigger-inventory.json";
 type Connection = Pick<Db, "execute">;
 type Reader = { transaction<T>(read: (tx: Connection) => Promise<T>, config?: { isolationLevel: "repeatable read"; accessMode: "read only" }): Promise<T> };
 
-/** Sollbestand von Haben: Trigger, Funktionen `haben_…`, Standardwerte versiegelter Tabellen (@firsttris/gobd-kern/sperren) */
+/** Sollbestand von Haben: Trigger, Funktionen `haben_…`, Standardwerte versiegelter Tabellen (@speicherstadt/gobd-kern/sperren) */
 export type TriggerInventory = Sollbestand;
 
 export interface TriggerProblem {

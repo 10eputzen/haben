@@ -15,6 +15,8 @@ import {
   quoteLineKindProblem,
   section4Note,
   skontoProblem,
+  fixedRate,
+  TAX_TREATMENTS,
   type Discount,
   type InvoiceTotals,
   type PriceMode,
@@ -22,6 +24,7 @@ import {
   type UnitLabel,
   usesCustomerNumber,
 } from "@haben/core";
+import { deliveryErrors } from "./DeliveryAddressFields.tsx";
 import { formatDate } from "../lib/format.ts";
 import { parseLine, positionenFehler } from "../lib/editor-lines.ts";
 import { invoiceTitle } from "../lib/invoice.ts";
@@ -43,9 +46,13 @@ export function editorLines(state: InvoiceEditorState) {
   const customerAbschlaege = abschlaege.filter((a) => a.contactId === contactId);
   const customerQuotes = quotes.filter((q) => q.contactId === contactId);
   const deducted = schluss ? customerAbschlaege.filter((a) => deducts.includes(a.id)) : [];
-  const special = taxTreatment !== "regulaer";
+  const { showsVat, note } = TAX_TREATMENTS[taxTreatment];
+  /** Besondere Behandlung mit Hinweis auf dem Beleg: nur dann zählt der Befreiungsgrund */
+  const special = note !== null;
+  /** Fester Satz der Behandlung; null = Auswahl je Position */
+  const lineRate = fixedRate(taxTreatment);
   /** Bruttopreise nur mit Steuerausweis; ohne sind netto und brutto gleich */
-  const grossPrices = !special && priceMode === "brutto";
+  const grossPrices = showsVat && priceMode === "brutto";
   const currencyCode = currency.trim().toUpperCase();
   const foreign = kind === "rechnung" && currencyCode !== "EUR";
   const amountLabel = grossPrices ? "Brutto" : "Netto";
@@ -67,7 +74,22 @@ export function editorLines(state: InvoiceEditorState) {
     ...keptDeductions.map((line) => ({ ...line, valid: true })),
   ];
   const title = invoiceTitle(kind, variant);
-  return { parsed, schluss, customerAbschlaege, customerQuotes, deducted, special, grossPrices, currencyCode, foreign, amountLabel, deductionPreview, title };
+  return {
+    parsed,
+    schluss,
+    customerAbschlaege,
+    customerQuotes,
+    deducted,
+    special,
+    showsVat,
+    fixedRate: lineRate,
+    grossPrices,
+    currencyCode,
+    foreign,
+    amountLabel,
+    deductionPreview,
+    title,
+  };
 }
 
 /** Zahlungsziel, Fälligkeit, nächste Nummer und was an Datum und Nummer nicht stimmt */
@@ -177,6 +199,7 @@ export function editorPayment(
     discount,
     discountIssue,
     previewGross,
+    previewNet: previewTotals.net,
     kindIssue,
     plan,
     planAmounts,
@@ -192,7 +215,7 @@ export function editorFieldErrors(
   { validUntilOk, termValid }: ReturnType<typeof editorNumber>,
   payment: ReturnType<typeof editorPayment>,
 ): Record<string, string | null> {
-  const { advanceType, contactId, issueDate, kind, lines, paidOn, paidVia, quote, serviceFrom, taxTreatment, variant } = state;
+  const { advanceType, contactId, delivery, issueDate, kind, lines, paidOn, paidVia, quote, serviceFrom, taxTreatment, variant } = state;
   const { alreadyPaid, skontoIssue, discountIssue, kindIssue, planIssue, taxIssues, taxNote } = payment;
   return {
     ...positionenFehler(lines),
@@ -214,5 +237,6 @@ export function editorFieldErrors(
     plan: planIssue ? "Zahlungsplan" : null,
     tax: taxIssues[0] ?? null,
     exemption: taxTreatment === "steuerfrei" && !taxNote.trim() ? "Trag die Befreiungsvorschrift ein, etwa § 4 Nr. 14 UStG." : null,
+    ...deliveryErrors(delivery),
   };
 }

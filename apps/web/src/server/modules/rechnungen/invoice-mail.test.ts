@@ -6,6 +6,7 @@ import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
 type Sent = {
   to: string;
+  cc?: string;
   bcc?: string;
   replyTo?: string;
   subject: string;
@@ -19,6 +20,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
   let mail: typeof import("../mail/mail.ts");
   let invoices: typeof import("./index.ts");
   let contacts: typeof import("../stammdaten/contacts.ts");
+  let contactPersons: typeof import("../stammdaten/contact-persons.ts");
   let dunning: typeof import("./dunning.ts");
   let recurring: typeof import("./recurring.ts");
   let sql: postgres.Sql;
@@ -34,6 +36,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
     mail = await import("../mail/mail.ts");
     invoices = await import("./index.ts");
     contacts = await import("../stammdaten/contacts.ts");
+    contactPersons = await import("../stammdaten/contact-persons.ts");
     dunning = await import("./dunning.ts");
     recurring = await import("./recurring.ts");
     mail.setMailTransportForTests(() => {
@@ -142,6 +145,41 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
     expect(log!.attachments).toEqual(["Rechnung-2026-001.pdf"]);
   });
 
+  it("hält Kontakte aus einem Umzug, die nur email und telefon tragen, versendbar (#912)", async () => {
+    // Vor #912 schrieben die Umzüge aus sevDesk, Lexware Office, FastBill und MOCO nur diese Texte
+    await sql`update contacts set kommunikation = '[]' where id = ${contactId}`;
+    const xr = await finalInvoice("xrechnung-cii");
+    const [row] = await sql`select buyer from invoices where id = ${xr}`;
+    expect(row!.buyer).toMatchObject({ email: "buchhaltung@nordwerk.example", kontaktEmail: "buchhaltung@nordwerk.example" });
+    expect((await invoiceMail.invoiceMailDraft(xr)).to).toBe("buchhaltung@nordwerk.example");
+  });
+
+  it("schickt die Kopie an den Ansprechpartner nur mit Haken (#912)", async () => {
+    const person = await contactPersons.createContactPerson(actor, contactId, {
+      name: "Mara Beispiel",
+      email: "mara@nordwerk.example",
+      telefon: "",
+      funktion: "Einkauf",
+    });
+    const draft = await invoices.createDraft(actor, {
+      contactId,
+      contactPersonId: person,
+      issueDate: "2026-09-01",
+      serviceFrom: null,
+      serviceTo: null,
+      paymentTermDays: 14,
+      format: "zugferd",
+      note: "",
+      lines: [{ description: "Beratung", quantity: 1000, unit: "Psch.", unitPrice: 100_000, taxRate: 1900 }],
+    });
+    const id = (await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand)).id;
+    await mail.saveMailSettings(actor, settings);
+    await invoiceMail.sendInvoiceMail(actor, id, { to: "buchhaltung@nordwerk.example", subject: "x", body: "y" });
+    expect(sent[0]!.cc).toBeUndefined();
+    await invoiceMail.sendInvoiceMail(actor, id, { to: "buchhaltung@nordwerk.example", subject: "x", body: "y", ansprechpartnerCopy: true });
+    expect(sent[1]!.cc).toBe("mara@nordwerk.example");
+  });
+
   it("schlägt alle Adressen des Kontakts vor, auf der Rechnung steht nur die erste", async () => {
     await mail.saveMailSettings(actor, settings);
     await contacts.updateContact(actor, contactId, {
@@ -175,6 +213,22 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
     expect(issue("a@x.de, b@x.de, c@x.de, d@x.de, e@x.de, f@x.de")).toMatch(/Höchstens 5/);
     expect(issue("a@x.de, kein-at")).toMatch(/gültige E-Mail/);
     expect(contacts.contactSchema.parse({ ...base, email: " a@x.de ;b@x.de " }).email).toBe("a@x.de, b@x.de");
+  });
+
+  it("bietet benannte Vorlagen mit eingesetzten Platzhaltern zur Wahl, die Vorgabe zuerst (#2501)", async () => {
+    await mail.saveMailSettings(actor, settings);
+    await mail.saveMailTemplates(actor, {
+      templates: {},
+      namedTemplates: [
+        { id: "w", name: "Wartung", kind: "rechnung", language: "de", subject: "Wartung {nummer}", body: "Die Wartung für {kunde} ist erledigt." },
+        { id: "e", name: "Maintenance", kind: "rechnung", language: "en", subject: "Maintenance", body: "Done" },
+      ],
+    });
+    const draft = await invoiceMail.invoiceMailDraft(invoiceId);
+    expect(draft.templates).toEqual([
+      { id: null, name: "Standard", subject: draft.subject, body: draft.body },
+      { id: "w", name: "Wartung", subject: `Wartung ${draft.subject.match(/\d{4}-\d{3}/)![0]}`, body: "Die Wartung für Nordwerk Software GmbH ist erledigt." },
+    ]);
   });
 
   it("hängt bei XRechnung das XML an, nutzt eigene Vorlagen und lehnt Entwürfe und falsche Adressen ab", async () => {
@@ -304,6 +358,8 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
     // Die deutsche Vorlage gilt nicht für englische Rechnungen; ohne englische Rechnungsvorlage der Standardtext
     expect(invoiceDraft.subject).toBe("Invoice 2026-002 from Testfirma");
     expect(invoiceDraft.body).toContain("please find attached Invoice 2026-002 dated 10 Sept 2026 for €1,000.00, payable by 24 Sept 2026.");
+    // Der Anhang heißt in der Sprache der Rechnung (#2400)
+    expect(invoiceDraft.attachments).toEqual(["Invoice-2026-002.pdf"]);
 
     const storno = await invoices.cancelInvoice(actor, invoice.id, "2026-09-11");
     expect(storno.language).toBe("en");
@@ -311,6 +367,31 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen und Mahnungen per E-Mail (Postgres
     expect(await invoiceMail.invoiceMailDraft(storno.id)).toMatchObject({
       subject: "Cancelled: 2026-003",
       body: "Dear Harbour Labs Ltd, please disregard invoice 2026-003.",
+      attachments: ["Cancellation-invoice-2026-003.pdf"],
+    });
+    // Abschlagsrechnung auf Englisch: Belegart in Betreff und Anhang aus der Variante, nicht „Invoice“ (#2400)
+    const partial = await invoices.finalizeInvoice(
+      actor,
+      (
+        await invoices.createDraft(actor, {
+          contactId: english.id,
+          issueDate: "2026-09-12",
+          serviceFrom: null,
+          serviceTo: null,
+          paymentTermDays: 14,
+          format: "zugferd",
+          note: "",
+          taxTreatment: "drittland",
+          language: "en",
+          variant: "abschlag",
+          lines: [{ description: "1st instalment", quantity: 1000, unit: "Psch.", unitPrice: 30_000, taxRate: 0 }],
+        })
+      ).id,
+      kleinunternehmerStand,
+    );
+    expect(await invoiceMail.invoiceMailDraft(partial.id)).toMatchObject({
+      subject: `Partial invoice ${partial.number} from Testfirma`,
+      attachments: [`Partial-invoice-${partial.number}.pdf`],
     });
     // Deutsche Rechnungen nutzen weiter die eigene Vorlage
     expect((await invoiceMail.invoiceMailDraft(invoiceId)).subject).toBe("Rechnung 2026-001 für Nordwerk Software GmbH");

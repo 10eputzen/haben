@@ -1,4 +1,4 @@
-import { abschnitt, alsMarkdown, kernAbschnitt, tagInDeutschland, verfahrensdoku, type Verfahrensdoku } from "@firsttris/gobd-kern/verfahrensdoku";
+import { abschnitt, alsMarkdown, kernAbschnitt, tagInDeutschland, verfahrensdoku, type Verfahrensdoku } from "@speicherstadt/gobd-kern/verfahrensdoku";
 import { releaseNotesUrl } from "../../../lib/release-notes.ts";
 import { loadProcedureDetails, type ProcedureDetails } from "./angaben.ts";
 import { readInstanzStand, type InstanzStand } from "./stand.ts";
@@ -8,7 +8,7 @@ import { allgemein, anwender, betrieb, ergaenzungen, zeit, zugaenge } from "./te
  * Verfahrensdokumentation aus der eigenen Instanz (#860, GoBD Rz. 151 bis 155), bei jedem Aufruf aus dem aktuellen
  * Stand erzeugt. Gliederung nach Rz. 153: allgemeine Beschreibung, Anwenderdokumentation, technische
  * Systemdokumentation, Betriebsdokumentation. Datenmodell, Lücken, Textbausteine zum Kern und Markdown kommen aus
- * @firsttris/gobd-kern; Stand ist Tag und Haben-Version (Rz. 154).
+ * @speicherstadt/gobd-kern; Stand ist Tag und Haben-Version (Rz. 154).
  */
 
 const VERSIEGELT = [

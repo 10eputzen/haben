@@ -55,6 +55,7 @@ export const ACCOUNT_NAMES: Record<Kontenrahmen, Record<string, string>> = {
     "8338": "Erlöse aus im Drittland steuerbaren Leistungen",
     "8339": "Erlöse aus im anderen EU-Land steuerbaren Leistungen, im Inland nicht steuerbare Umsätze",
     "8400": "Erlöse 19 % USt",
+    "8603": "Sonstige betriebliche Erträge",
     "9000": "Saldenvorträge Sachkonten",
   },
   SKR04: {
@@ -103,6 +104,7 @@ export const ACCOUNT_NAMES: Record<Kontenrahmen, Record<string, string>> = {
     "4339": "Erlöse aus im anderen EU-Land steuerbaren Leistungen, im Inland nicht steuerbare Umsätze",
     "4400": "Erlöse 19 % USt",
     "4730": "Gewährte Skonti",
+    "4830": "Sonstige betriebliche Erträge",
     "4840": "Erträge aus der Währungsumrechnung",
     "4970": "Versicherungsentschädigungen und Schadenersatzleistungen",
     "5730": "Erhaltene Skonti",

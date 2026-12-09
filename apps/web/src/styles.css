@@ -54,6 +54,9 @@
   /* Rahmen von Feldern, Auswahllisten, Chips und Suchfeldern: der Ton, der 3 : 1 auf --surface und --ground knapp
      erreicht (WCAG 1.4.11, theme-kontrast.test.ts); --nav-control-border ebenso auf --nav für die Felder der Navigation */
   --control-border: #87908b;
+  /* Rahmen der Felder auf getönten Flächen (Positionen im Editor, #2343); auf dem Wurzelelement gerechnet, wo auch Theme und
+     Modus ihre Werte setzen, damit --control-border sich nicht selbst einmischt */
+  --control-border-flaeche: color-mix(in srgb, var(--ink) 25%, var(--control-border));
   --nav-control-border: #5e6c66;
   --accent: #1f6f5c;
   --accent-hover: #174f42;
@@ -73,9 +76,14 @@
   --nav-ink-strong: #fff;
   --warn-ink: #8a3f05;
   --warn-soft: #fbebdd;
+  /* Ausgelesen und noch nicht geändert (#1975): Felder „laut Beleg“, getönt und gestrichelt, nie nur über die Farbe */
+  --ausgelesen-soft: #fffbea;
+  --ausgelesen-line: #8f7a2a;
   --warn-dot: #b45309;
   --info-ink: #1d4e89;
   --info-soft: #e6eef8;
+  /* Verbindungslinie des Vorschlags unter einer Position (#1975), wie --line-strong bei „davon privat“ */
+  --info-line: #b9cde3;
   --danger-ink: #9b1c1c;
   --danger-soft: #fbe4e4;
   --sans: "IBM Plex Sans", system-ui, sans-serif;
@@ -92,6 +100,8 @@
   --main-pad-x: 40px;
   /* Feiner Schatten unter Karten und Knöpfen, Fläche beim Überfahren, Dauer der Übergänge */
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
+  /* Schatten an der Kante einer Tabelle, hinter der es seitlich weitergeht (ScrollTable.tsx) */
+  --rand-schatten: rgb(0 0 0 / 0.14);
   --hover: var(--line-soft);
   --fade: 0.15s ease;
 }
@@ -144,15 +154,28 @@ html { scroll-padding-top: calc(var(--below-head) + 16px); scroll-padding-bottom
   --link: var(--accent-ink); --link-hover: var(--ink);
   --accent: #4cc29a; --accent-hover: #6dd0ad; --accent-ink: #7fd3b5; --accent-soft: #193a2f; --accent-tint: #162a23; --accent-fg: #111113;
   --warn-ink: #f0bd8c; --warn-soft: #30241a; --warn-dot: #e08a3c;
-  --info-ink: #a3c4ee; --info-soft: #1a2536;
+  --ausgelesen-soft: #2a2614;
+  --ausgelesen-line: #9c8a45;
+  --info-ink: #a3c4ee; --info-soft: #1a2536; --info-line: #34507a;
   --danger-ink: #f2a8a8; --danger-soft: #371d1e;
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --rand-schatten: rgb(0 0 0 / 0.55);
 }
 [data-theme="ozean"][data-mode="dark"] { --accent: #6aa8f0; --accent-hover: #8cbcf5; --accent-ink: #93bdf0; --accent-soft: #1b2d47; --accent-tint: #172338; }
 [data-theme="pflaume"][data-mode="dark"] { --accent: #c99ad8; --accent-hover: #d8b2e4; --accent-ink: #d7aee5; --accent-soft: #35233d; --accent-tint: #281d2e; }
 [data-theme="graphit"][data-mode="dark"] { --accent: #e4e4e7; --accent-hover: #fafafa; --accent-ink: #e4e4e7; --accent-soft: #2c2c31; --accent-tint: #222226; }
 
 * { box-sizing: border-box; }
+/* Das Design der Leiste der Navigation überall, auch am Fensterrand und in den Einstellungen: Der Daumen in
+   --ink mit 55 % Deckkraft auf durchsichtiger Bahn, mindestens 3 : 1 gegen Grund und Fläche (WCAG 1.4.11,
+   theme-kontrast.test.ts). scrollbar-color vererbt sich und färbt so jede Leiste des Dokuments, scrollbar-width
+   vererbt sich nicht und steht deshalb am Universalselektor — nur rollende Bereiche zeigen eine Leiste, „keine“
+   bleibt in den Regeln der betroffenen Bereiche. Am Fensterrand behält die Leiste ihre klassische Breite, nur
+   die inneren Bereiche sind schmal. Auf --nav färbt die Navigation ihren Daumen eigen um (.nav-body); im
+   Kontrastmodus gilt die Systemleiste */
+:root { scrollbar-color: color-mix(in srgb, var(--ink) 55%, transparent) transparent; }
+* { scrollbar-width: thin; }
+html { scrollbar-width: auto; }
 body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--sans); font-size: 14px; }
 a { color: var(--link); }
 a:hover { color: var(--link-hover); }
@@ -202,7 +225,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 600; }
 /* Alle drei Optionen gleich hoch, auch die mit Hinweis darunter */
 .nav-mark-choice .checkbox-hinted > .checkbox { align-items: center; min-height: 44px; }
 .nav-mark-preview { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-radius: 12px; background: var(--nav); color: #fff; font-weight: 600; font-size: 18px; }
-.nav-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--nav-ink); text-decoration: none; font-size: 14px; overflow-wrap: anywhere; }
+.nav-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--nav-ink); text-decoration: none; font-size: 14px; hyphens: auto; overflow-wrap: anywhere; }
 .nav-link:hover { color: #fff; }
 .nav-link[data-status="active"] { background: var(--nav-active); color: #fff; font-weight: 500; }
 .nav-link[aria-disabled="true"] { opacity: 0.5; cursor: default; }
@@ -268,6 +291,15 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
 /* Tastenkürzel (components/Kuerzel.tsx): ein Kästchen je Taste in der Schriftfarbe der Umgebung */
 .kuerzel { display: inline-flex; gap: 3px; white-space: nowrap; }
 .kuerzel kbd { padding: 0 5px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 4px; font-family: var(--sans); font-size: 12px; line-height: 1.4; color: inherit; }
+/* Übersicht der Tastenkürzel (#2453): Tasten links, Text rechts, in allen Abschnitten gleich weit eingerückt; am Handy untereinander */
+.tastenkuerzel h3 { margin: 0 0 8px; font-size: 16px; }
+.tastenkuerzel dl { display: grid; grid-template-columns: minmax(160px, max-content) 1fr; gap: 8px 16px; margin: 0; }
+.tastenkuerzel dl > div { display: contents; }
+.tastenkuerzel dd { margin: 0; }
+@media (max-width: 640px) {
+  .tastenkuerzel dl { grid-template-columns: 1fr; gap: 4px; }
+  .tastenkuerzel dd { margin-bottom: 8px; }
+}
 /* Suche / Befehlspalette (#617) oben in der Navigation */
 .nav .nav-search-btn { display: flex; flex: none; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; min-height: 36px; margin-bottom: 4px; padding: 0 10px 0 12px; border: 1px solid var(--nav-active); border-radius: 8px; background: color-mix(in srgb, var(--nav-active) 55%, transparent); color: var(--nav-ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 /* Mit :not(:disabled) wie .btn:hover, sonst gewinnt dessen helle Fläche, weil sie später steht */
@@ -322,7 +354,7 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
 .nav-foot-rail { width: 100%; align-items: center; gap: 8px; padding-top: 12px; }
 /* Das Flyout ist die Gruppe der ausgeklappten Leiste in einem schwebenden Menü (wie .split-menu), 4px neben der Leiste: Kopf wie
    .nav-group-label ohne Linie, Ecken 8px, Innenabstand 4px */
-.nav-flyout { position: fixed; z-index: 40; left: 68px; top: 12px; min-width: 224px; max-width: min(296px, calc(100vw - 84px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 4px; border-radius: 8px; background: var(--nav); border: 1px solid var(--nav-active); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--nav-ink); display: flex; flex-direction: column; }
+.nav-flyout { position: fixed; z-index: 40; left: 68px; top: 12px; min-width: 224px; max-width: min(296px, calc(100vw - 84px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 4px; border-radius: 8px; background: var(--nav); border: 1px solid var(--nav-active); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); color: var(--nav-ink); display: flex; flex-direction: column; scrollbar-color: color-mix(in srgb, var(--nav-ink) 55%, transparent) transparent; }
 [data-mode="dark"] .nav-flyout { border-color: var(--line); }
 .nav-flyout[hidden] { display: none; }
 .nav-flyout-title { padding-top: 8px; }
@@ -346,9 +378,9 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
   .nav-body { min-height: 0; overflow: hidden auto; margin: -4px -16px -24px; padding: 4px 16px 24px; }
   [data-nav="collapsed"] .nav-body { align-self: stretch; width: auto; align-items: center; margin: -4px -12px -20px; padding: 4px 12px 20px; }
 }
-/* Schmale Leiste nur beim Rollen; der Daumen hat mindestens 3 : 1 gegen --nav (WCAG 1.4.11). color-scheme hilft
-   Browsern ohne scrollbar-color, im Kontrastmodus gilt die Systemleiste */
-.nav-body, .firma-liste { overscroll-behavior-y: contain; scroll-padding: 8px 0; color-scheme: dark; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--nav-ink) 55%, transparent) transparent; }
+/* Der Daumen hat mindestens 3 : 1 gegen --nav (WCAG 1.4.11); die Breite kommt aus der Regel am Anfang von styles.css.
+   color-scheme hilft Browsern ohne scrollbar-color, im Kontrastmodus gilt die Systemleiste */
+.nav-body, .firma-liste { overscroll-behavior-y: contain; scroll-padding: 8px 0; color-scheme: dark; scrollbar-color: color-mix(in srgb, var(--nav-ink) 55%, transparent) transparent; }
 
 @media (max-width: 860px) {
   .shell { flex-direction: column; }
@@ -428,6 +460,15 @@ button.nav-foot-link { width: 100%; background: none; border: 0; font: inherit; 
   .page-head > .actions, .page-head > .stack > .actions { justify-content: flex-end; }
 }
 .page-head .eyebrow { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+/* Satz unter dem Gruß der Übersicht, am Desktop unter dem Kopf, am Handy darin (DESIGN.md, Seitenkopf). Nur eine
+   Fassung ist sichtbar; display: none nimmt die andere auch Screenreadern. */
+.begruessung { margin: 0; font-size: 14px; color: var(--muted); }
+.begruessung-fluss { margin-top: -12px; }
+.begruessung-kopf { display: none; margin-top: 4px; }
+@media (max-width: 720px) {
+  .begruessung-kopf { display: block; }
+  .begruessung-fluss { display: none; }
+}
 /* Überschrift einer Formularkarte (legend) mit einer Auskunft rechts, etwa „mit KI ausgelesen am 05.11.“; float, damit
    die legend wie ein Block in der Karte steht statt im Rahmen des fieldset */
 .card-legend { float: left; width: 100%; display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; padding: 0; font-size: 16px; font-weight: 600; }
@@ -484,7 +525,7 @@ code { overflow-wrap: anywhere; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-h); padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; box-shadow: var(--shadow-xs); transition: background-color var(--fade), border-color var(--fade), color var(--fade), box-shadow var(--fade); }
 /* Beim Überfahren färbt sich die Fläche, nicht nur der Rahmen */
-.btn:hover:not(:disabled) { color: var(--ink); background: var(--hover); }
+.btn:hover:not(:disabled, [aria-disabled="true"]) { color: var(--ink); background: var(--hover); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--accent-fg); }
 /* Nebenaktionen in Werkzeugleisten (Blättern, Vorschau): ohne Rahmen, Fläche erst beim Überfahren */
@@ -535,7 +576,9 @@ code { overflow-wrap: anywhere; }
    Regel rollte Chrome bei `scrollIntoView` auf einem Eintrag oder einer Aktion das Fenster wegen `scroll-padding` an `html`
    und verschöbe Feld und verankerte Liste unter dem Klick */
 html:has(.combobox-popup:popover-open) { scroll-padding-block: 0; }
-.combobox-popup [role="listbox"] { padding: 4px; overflow-y: auto; overscroll-behavior: contain; }
+/* Schmale Leiste wie in der Navigation, auch wenn das System sie sonst erst beim Rollen zeigt: Der Daumen hat in --ink
+   mit 55 % Deckkraft mindestens 3 : 1 gegen die Liste (WCAG 1.4.11, theme-kontrast.test.ts) */
+.combobox-popup [role="listbox"] { padding: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 55%, transparent) transparent; }
 /* Am Feld (anchor-name setzt lib/use-top-layer.ts): darunter, linksbündig, so breit wie das Feld oder breiter (min-width);
    rechtsbündig (data-align="end"), wenn sie breiter ist und rechts nicht passt. Passt sie unten nicht ganz, steht sie
    darüber; passt sie nirgends ganz, auf der Seite mit mehr Platz bis kurz vor den Fensterrand: --option-list-fill verlangt
@@ -568,6 +611,8 @@ html:has(.combobox-popup:popover-open) { scroll-padding-block: 0; }
    (:focus-visible), nach innen versetzt, damit die Liste ihn nicht abschneidet. Kein Balken an einer Seite. Mit der Maus
    bleibt es bei der Tönung, sonst gäbe es zwei Markierungen; der Ring erreicht 3 : 1 (theme-kontrast.test.ts) */
 .combobox-option.active { background: var(--accent-tint); }
+/* Eigene Konten unter ihrer Kategorie (KategorieMitKonten): eingerückt wie eine Unterzeile */
+.combobox-option.combobox-option-einzug { padding-left: 28px; }
 .option-list-keyboard .combobox-option.active { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* Combobox und Auswahl ohne Tastatur: Ist der aktive Eintrag der gewählte Wert (fett, in der Auswahl mit Haken), ändert
    Enter nichts, und getönt ist nur, was die Maus überfährt; sonst sähen nach dem Öffnen per Klick zwei Zeilen gleich aus.
@@ -685,8 +730,9 @@ html:has(.option-sheet[open]) body { padding-right: var(--page-scrollbar, 0px); 
 .btn-destructive:hover:not(:disabled) { background: color-mix(in srgb, var(--danger-ink) 85%, var(--ink)); border-color: color-mix(in srgb, var(--danger-ink) 85%, var(--ink)); color: var(--surface); }
 /* Klein: in Bannern, Tabellenzeilen und Trefferkarten */
 .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; }
-/* Gesperrt: Die Hover-Regeln oben gelten nur für :not(:disabled); Zeiger-Ereignisse bleiben, damit ein title den Grund nennen kann */
-.btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+/* Gesperrt: Die Hover-Regeln oben gelten nur für :not(:disabled); Zeiger-Ereignisse bleiben, damit ein title den Grund nennen kann.
+   aria-disabled statt disabled, wo der Knopf den Fokus behalten muss (Zoom der Seitenansicht) */
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 
 .field { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--muted); }
 .field input { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); }
@@ -696,6 +742,23 @@ select { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--
    (WebKit, RenderThemeIOS: adjustMenuListButtonStyle, adjustInputElementButtonStyle); den Wert zentriert es (html.css) */
 .field input[type="date"] { appearance: none; }
 .field input[type="date"]::-webkit-date-and-time-value { text-align: start; }
+/* DatumFeld (DatumFeld.tsx): Datum mit × zum Leeren, nur bei optionalen Feldern. Platz rechts wie im Endbereich
+   von Combobox und Auswahl (--field-icons von der Komponente), damit kein Datum darunter läuft; das × steht am
+   rechten Rand, ein Pfeil gibt es hier nicht */
+.datumfeld { position: relative; --field-icon: 28px; --field-end: calc(12px + var(--field-icons, 0) * var(--field-icon)); }
+.datumfeld input { width: 100%; padding-right: var(--field-end); }
+.datumfeld .field-end { right: 4px; }
+/* Das × als runder Knopf: der Kreis ist die Sichtfläche (::before), der Knopf selbst bleibt die Klickfläche */
+.datumfeld .field-icon { position: relative; color: var(--surface); background: transparent; }
+.datumfeld .field-icon::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--muted); transition: background-color var(--fade); }
+.datumfeld .field-icon:hover { color: var(--surface); background: transparent; }
+.datumfeld .field-icon:hover::before { background: var(--ink); }
+.datumfeld .field-icon svg { position: relative; width: 12px; height: 12px; stroke-width: 2.4; }
+@media (pointer: coarse) {
+  .datumfeld { --field-icon: 44px; }
+  .datumfeld .field-end { right: 0; gap: 0; }
+  .datumfeld .field-icon::before { inset: 11px; }
+}
 /* Monatsauswahl (MonthPicker.tsx): einheitlich in allen Browsern */
 .month-picker { position: relative; min-width: 0; }
 .month-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); cursor: pointer; text-align: left; transition: border-color var(--fade), box-shadow var(--fade); }
@@ -723,16 +786,20 @@ select { min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--
 .zeitraum-eigener-aktionen { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
 /* Lange Texte wachsen mit dem Inhalt, wo der Browser das kann */
 textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
-.field input, select, textarea, .combobox input { transition: border-color var(--fade), box-shadow var(--fade); }
+.field input, .zeilen-feld, select, textarea, .combobox input { transition: border-color var(--fade), box-shadow var(--fade); }
 .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Bei Feldern liegt der Fokusring auf dem eigenen Rahmen statt als zweiter Rahmen daneben */
-.field input:focus-visible, select:focus-visible, textarea:focus-visible, .combobox input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.field input:focus-visible, .zeilen-feld:focus-visible, select:focus-visible, textarea:focus-visible, .combobox input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .field-error { color: var(--danger-ink); font-size: 13px; }
 /* Einstellungen: Bereiche links, Inhalt rechts in einer Spalte */
 .settings-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: start; }
 /* Bereiche bleiben mit dem Kopf stehen, nur der Inhalt rechts scrollt; reicht das Fenster nicht, scrollt die Liste selbst;
    4px Innenabstand halten dort den Fokusrahmen der Links sichtbar */
-.settings-nav { position: sticky; top: calc(var(--below-head) + 16px); max-height: calc(100dvh - var(--below-head) - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 4px; margin: -4px; }
+.settings-nav { position: sticky; top: calc(var(--below-head) + 16px); max-height: calc(100dvh - var(--below-head) - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 4px; margin: -4px; }
+/* Je Gruppe eine Liste; „Erweitert“ steht als kleine Überschrift davor, wie die Gruppen der Navigation */
+.settings-nav-gruppe { display: flex; flex-direction: column; gap: 4px; }
+.settings-nav-gruppe h2 { margin: 0; padding: 0 12px; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--muted); }
+.settings-nav-gruppe ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 /* Der aktive Bereich trägt nur eine Fläche in --accent-soft, wie die Navigation nur eine Fläche hat; kein Rand, kein Ring */
 .settings-nav-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; padding: 10px 12px; border-radius: 6px; color: var(--ink); text-decoration: none; font-weight: 500; }
 .settings-nav-label, .settings-nav-hint { grid-column: 1; }
@@ -755,11 +822,12 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
      von iOS und Android: ganze Zeilen mit Untertext und Pfeil. Im Bereich führt „‹ Einstellungen“ im Kopf zurück. */
   .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .settings-layout[data-uebersicht] .settings-content, .settings-layout:not([data-uebersicht]) .settings-nav { display: none; }
-  .settings-nav { position: static; max-height: none; overflow: visible; gap: 0; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .settings-nav { position: static; max-height: none; overflow: visible; gap: 24px; margin: 0; padding: 0; }
+  .settings-nav-gruppe { gap: 8px; }
+  .settings-nav-gruppe h2 { padding: 0 16px; font-size: 13px; line-height: 18px; }
+  .settings-nav-gruppe ul { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .settings-nav-link { min-height: 60px; align-content: center; padding: 10px 12px 10px 16px; border-radius: 0; font-size: 16px; line-height: 20px; }
-  .settings-nav-link:first-child { border-radius: 11px 11px 0 0; }
-  .settings-nav-link:last-child { border-radius: 0 0 11px 11px; }
-  .settings-nav-link + .settings-nav-link { border-top: 1px solid var(--line-soft); }
+  .settings-nav-gruppe li + li { border-top: 1px solid var(--line-soft); }
   .settings-nav-link > svg { display: block; }
   .settings-nav-link:is([aria-current="page"], [data-standard]) { background: none; }
   .settings-nav-link:is([aria-current="page"], [data-standard]) .settings-nav-label { color: inherit; }
@@ -809,7 +877,20 @@ textarea.autogrow { field-sizing: content; min-height: 8lh; max-height: 70vh; }
 .form-row.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .form-row.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .form-row.cols-address { grid-template-columns: 120px minmax(0, 1fr) minmax(0, 15rem); }
+/* Die Lieferanschrift bricht nach der Breite ihres Formulars um, nicht des Fensters: neben dem PDF des Lieferscheins ist
+   sie schmal (#2433). Gilt überall, wo DeliveryAddressFields steht. */
+.delivery-address { container: lieferanschrift / inline-size; }
+@container lieferanschrift (max-width: 520px) {
+  .form-row.cols-address { grid-template-columns: 100px minmax(0, 1fr); }
+  .form-row.cols-address > :last-child { grid-column: 1 / -1; }
+}
 .form-row.cols-place { grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr); }
+/* Karte Lieferanschriften (#913) in der schmalen Seitenspalte: PLZ und Ort in einer Zeile, Land darunter, nach der Breite der Karte */
+.lieferanschriften-card { container: lieferanschriften / inline-size; }
+@container lieferanschriften (max-width: 480px) {
+  .form-row.cols-address { grid-template-columns: 100px minmax(0, 1fr); }
+  .form-row.cols-address > :last-child { grid-column: 1 / -1; }
+}
 /* Unten bündig, etwa für einen Knopf neben Feldern; nicht für Felder mit Hinweis oder Fehler, die schöben ihre Zeile nach oben (DESIGN.md, Felder) */
 .form-row.align-end { align-items: end; }
 /* Fieldset als Abschnitt ohne Browser-Rahmen; die Legende ist seine Überschrift */
@@ -937,22 +1018,22 @@ section.elster-zu { gap: 4px; }
 :is(.invoice-cols, .document-cols, .tx-cols) > :last-child { margin-left: 12px; }
 /* Am Handy bleibt jede Zeile zweizeilig: Wort und Auskunft nebeneinander, eine zu lange Auskunft endet mit „…“ */
 @media (max-width: 760px) {
-  :is(.invoice-cols, .invoice-cols-compact, .document-cols, .tx-cols) > :last-child { margin-left: 0; }
-  :is(.invoice-cols, .invoice-cols-compact, .document-cols):not(.head) { row-gap: 4px; }
-  :is(.invoice-cols, .invoice-cols-compact, .document-cols) > :last-child { justify-self: end; min-width: 0; }
-  :is(.invoice-cols, .invoice-cols-compact, .document-cols):not(.head) > :last-child .status { flex-direction: row; align-items: baseline; gap: 6px; min-height: 0; max-width: 100%; }
-  :is(.invoice-cols, .invoice-cols-compact, .document-cols) > :last-child .status-label, .status-edge .status-label { flex: none; }
-  :is(.invoice-cols, .invoice-cols-compact, .document-cols) > :last-child .status-detail, .status-edge .status-detail { padding-left: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :is(.invoice-cols, .document-cols, .tx-cols) > :last-child { margin-left: 0; }
+  :is(.invoice-cols, .document-cols):not(.head) { row-gap: 4px; }
+  :is(.invoice-cols, .document-cols) > :last-child { justify-self: end; min-width: 0; }
+  :is(.invoice-cols, .document-cols):not(.head) > :last-child .status { flex-direction: row; align-items: baseline; gap: 6px; min-height: 0; max-width: 100%; }
+  :is(.invoice-cols, .document-cols) > :last-child .status-label, .status-edge .status-label { flex: none; }
+  :is(.invoice-cols, .document-cols) > :last-child .status-detail, .status-edge .status-detail { padding-left: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Karten (Status mit edge): das Wort an der rechten Kante, die Auskunft davor, auch wenn der Status in eine eigene Zeile umbricht */
   .status-edge { flex-direction: row-reverse; align-items: baseline; gap: 6px; max-width: 100%; margin-left: auto; }
   /* Rechnungen und Angebote: die Auskunft vorn, das Wort an der rechten Kante unter dem Betrag. Die Fläche des dringenden
      Worts ragt nach rechts in den Rand, damit das Wort mit dem Betrag fluchtet; davor etwas mehr Luft zur Auskunft */
-  :is(.invoice-cols, .invoice-cols-compact):not(.head) > :last-child .status { flex-direction: row-reverse; }
+  .invoice-cols:not(.head) > :last-child .status { flex-direction: row-reverse; }
   /* Das Brief-Symbol „per E-Mail versendet“ steht vor der Auskunft, damit das Wort an der Kante bleibt */
   .invoice-cols:not(.head) > :last-child:has(.mail-mark) { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 6px; }
   .invoice-cols:not(.head) > :last-child .mail-mark { margin-left: 0; }
-  :is(.invoice-cols, .invoice-cols-compact):not(.head) > :last-child .status-urgent { gap: 8px; }
-  :is(.invoice-cols, .invoice-cols-compact):not(.head) > :last-child .status-urgent .status-label { margin-left: 0; margin-right: -8px; }
+  .invoice-cols:not(.head) > :last-child .status-urgent { gap: 8px; }
+  .invoice-cols:not(.head) > :last-child .status-urgent .status-label { margin-left: 0; margin-right: -8px; }
 }
 /* Brief-Symbol neben dem Status in Rechnungs- und Angebotsliste */
 .mail-mark { margin-left: 8px; vertical-align: middle; }
@@ -1053,6 +1134,8 @@ section.elster-zu { gap: 4px; }
 .table { display: flex; flex-direction: column; }
 .table-row { display: grid; gap: 12px; align-items: center; min-height: 52px; padding: 0 12px; border-top: 1px solid var(--line-soft); color: var(--ink); text-decoration: none; }
 a.table-row:hover { background: var(--ground); color: var(--ink); }
+/* Nummern (Zelle mit mono) brechen in ihrer Spalte um, statt in die nächste zu laufen, auch in „Letzte Rechnungen“ (#2465) */
+.table-row > .mono { overflow-wrap: anywhere; }
 .table-row.head { min-height: 32px; border-top: 0; font-size: 13px; color: var(--muted); }
 .table-row.head .num { font-size: 13px; }
 .invoice-cols { grid-template-columns: 110px minmax(0, 1fr) 100px 130px 180px; }
@@ -1061,6 +1144,8 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .service-cols { grid-template-columns: 90px minmax(0, 1fr) 90px 90px 100px 184px; }
 /* Abrechnen (#1933): vorn die Spalte für das Kästchen, wie bei den Überweisungen */
 .service-cols.service-pick { grid-template-columns: 28px 90px minmax(0, 1fr) 90px 90px 100px 184px; }
+/* Abrechnen mehrerer Kunden (#2552): Kästchen, Kunde, Einträge, Stunden, Netto */
+.billing-overview-cols { grid-template-columns: 28px minmax(0, 1fr) 80px 96px 112px; }
 .proof-cols { grid-template-columns: 90px minmax(0, 1fr) 90px; }
 .own-account-cols { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 0.8fr) auto; }
 .own-account-rename input { flex: 1 1 140px; min-width: 0; }
@@ -1068,6 +1153,16 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .table-row .row-title { font-weight: 500; color: var(--accent-ink); }
 /* Rahmen von ScrollBox (components/ScrollTable.tsx); die Tabelle darin scrollt nie selbst, siehe unten bei 720 px */
 .table-scroll { overflow-x: auto; max-width: 100%; }
+/* Rollt eine Tabelle seitlich, liegt an der Kante, hinter der es weitergeht, ein Schatten wie beim Blatt der Vorschau
+   (SheetScroll); --rand-start und --rand-ende setzt ScrollTable.tsx. Ein innerer Schatten bleibt am Rahmen stehen und liegt
+   unter dem Inhalt. Kein Verlauf als Hintergrundbild: Davor kann axe den Kontrast eines Textes nicht bestimmen */
+.table-scroll, .report-table, .buchungszeilen {
+  box-shadow:
+    inset 30px 0 20px -20px color-mix(in srgb, var(--rand-schatten) calc(var(--rand-start, 0) * 100%), transparent),
+    inset -30px 0 20px -20px color-mix(in srgb, var(--rand-schatten) calc(var(--rand-ende, 0) * 100%), transparent);
+}
+/* Die Tabelle in einer ScrollBox rollt mit: Sie erbt die Werte des Rahmens nicht, sonst stünde der Schatten doppelt */
+.table-scroll > * { --rand-start: 0; --rand-ende: 0; }
 .plan-cols { grid-template-columns: 60px repeat(5, minmax(100px, 1fr)) 80px; }
 .dunning-cols { grid-template-columns: 100px minmax(0, 1.4fr) 110px 120px minmax(0, 1.4fr) 170px; }
 /* Am Laptop sagt der Kopf der Spalte „Überfällig“ */
@@ -1131,6 +1226,10 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
   .service-pick > :nth-child(5) { grid-column: 3; }
   .service-pick > :nth-child(6) { grid-column: 4; }
   .service-pick > :nth-child(7) { justify-content: flex-start !important; }
+  .billing-overview-cols { grid-template-columns: 28px repeat(3, minmax(0, 1fr)); row-gap: 4px; }
+  .billing-overview-cols > :nth-child(1) { grid-row: 1 / span 2; align-self: start; padding-top: 4px; }
+  .billing-overview-cols > :nth-child(2) { grid-column: 2 / -1; }
+  .table-row.head.billing-overview-cols { display: none; }
   .own-account-cols { grid-template-columns: 70px minmax(0, 1fr); row-gap: 6px; }
   .own-account-cols > :nth-child(3), .own-account-cols > :nth-child(4) { grid-column: 1 / -1; }
   .own-account-cols > :nth-child(4) { justify-content: flex-start !important; }
@@ -1155,6 +1254,15 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
   .dunning-cols > :nth-child(3) > .muted, .table-row.head.dunning-cols { display: none; }
   .recurring-cols > :nth-child(2), .recurring-cols > :nth-child(3), .recurring-cols > :nth-child(5) { display: none; }
   .asset-cols > :nth-child(n + 2):not(:nth-child(5)) { display: none; }
+}
+
+.recurring-invoice-list { container: recurring-invoice-list / inline-size; }
+.recurring-invoice-cols > :first-child { min-width: 0; overflow-wrap: anywhere; }
+@container recurring-invoice-list (max-width: 700px) {
+  .table-row.recurring-invoice-cols { grid-template-columns: minmax(0, 1fr) 110px; row-gap: 4px; }
+  .recurring-invoice-cols > :nth-child(2), .recurring-invoice-cols > :nth-child(5),
+  .recurring-invoice-cols.head > :nth-child(3) { display: none; }
+  .recurring-invoice-cols:not(.head) > :nth-child(3) { display: block; grid-column: 1; grid-row: 2; }
 }
 
 /* Rechnungseditor */
@@ -1196,27 +1304,12 @@ a.table-row:hover { background: var(--ground); color: var(--ink); }
 .preview-layout-file[data-pinned] { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
 @media (max-width: 1312px) { :where(:root:not([data-nav="collapsed"])) .preview-layout-file[data-pinned] { grid-template-columns: 300px minmax(0, 1fr); } }
 @media (max-width: 1144px) { :where([data-nav="collapsed"]) .preview-layout-file[data-pinned] { grid-template-columns: 300px minmax(0, 1fr); } }
-/* So hoch wie das Fenster unter dem Kopf; das PDF scrollt in seinem Rahmen, das Bild steht ganz darin */
+/* So hoch wie das Fenster unter dem Kopf; die Seiten rollen in der Seitenansicht darin */
 .preview-layout-file > .preview-pane { height: var(--viewer-height); container-type: inline-size; gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .preview-layout-file .preview-pane-head { flex-wrap: nowrap; padding: 4px 4px 4px 12px; border-bottom: 1px solid var(--line-soft); }
-.preview-pane-file > .pdf-vorschau { gap: 0; }
-.preview-pane-file > .pdf-vorschau > .doc-preview { border: 0; border-radius: 0; }
-/* „PDF öffnen“ steht in der Spalte oben als „Neuer Tab“; in der Überblendung und am Handy bleibt der Knopf */
-.preview-pane-file > .pdf-vorschau > .pdf-open { display: none; }
-/* Leiste am Handy (#1975): „Beleg“ öffnet das Blatt, bei einem PDF bis 720 px gleich den eigenen Tab (PdfVorschau zeigt dort keinen Rahmen) */
-.beleg-blatt { display: contents; }
-.beleg-pdf { display: none; }
-@media (max-width: 720px) {
-  .beleg-blatt:has(+ .beleg-pdf) { display: none; }
-  .beleg-pdf { display: inline-flex; }
-}
-.preview-pane-file > .doc-image { border: 0; border-radius: 0; }
 .preview-layout-file .preview-pane-head > .small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview-layout-file .preview-pane-actions { flex-shrink: 0; gap: 4px; }
 .preview-pane-file { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.preview-pane-file > .pdf-vorschau { flex: 1 1 auto; min-height: 0; }
-.preview-pane-file > .pdf-vorschau > .doc-preview, .preview-dialog-body > .pdf-vorschau > .doc-preview { flex: 1 1 0; height: auto; min-height: 0; }
-.preview-pane-file > .doc-image { max-height: 100%; align-self: flex-start; }
 /* Bis 480 px Spalte (1440 px Fenster mit Leiste) nur die Symbole, damit der Dateiname Platz hat; der Text bleibt der Name des Knopfs */
 @container (max-width: 480px) {
   .preview-pane-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1286,20 +1379,63 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 .split-menu [role="menuitem"]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .split-menu a[role="menuitem"] { box-sizing: border-box; text-decoration: none; }
 .split-menu [role="menuitem"] > svg { flex-shrink: 0; color: var(--muted); }
+.split-menu [role="menuitem"].danger { color: var(--danger-ink); }
+.split-menu [role="menuitem"].danger > svg { color: inherit; }
 .split-menu-text { display: flex; flex-direction: column; gap: 2px; }
+.split-menu [role="menuitem"]:disabled { color: var(--muted); cursor: default; }
+.split-menu [role="menuitem"]:disabled:hover { background: none; }
 .split-menu-trenner { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
 /* Position: Art.-Nr. und Bezeichnung, darunter der Text, dann die Zahlen in festen Spalten unter der Kopfzeile.
    Die Spalte der Knöpfe hat eine feste Breite, damit Kopfzeile (ohne Knöpfe) und Positionen dieselben Spalten haben. */
 .line-row { --line-actions-w: calc(2 * var(--control-h) + 8px); display: grid; grid-template-columns: minmax(64px, 0.7fr) minmax(80px, 0.9fr) minmax(0, 1.2fr) minmax(76px, 0.8fr) minmax(0, 1fr) var(--line-actions-w); gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); }
-/* Rechnung und Angebot: Als Artikel speichern, Entfernen und ⋯ (#2084) */
-.line-row.with-discount { --line-actions-w: calc(3 * var(--control-h) + 16px); grid-template-columns: minmax(64px, 0.6fr) minmax(80px, 0.8fr) minmax(0, 1fr) minmax(64px, 0.8fr) minmax(76px, 0.7fr) minmax(0, 1fr) var(--line-actions-w); }
+/* Rechnung und Angebot (#358): vorn Bezeichnung, Beschreibung und die Knöpfe zum Ergänzen (.line-main), dahinter die Zahlen
+   (.line-zahlen) in den Spalten des Kopfs: Menge, Einheit, Einzelpreis, USt, Rabatt, Betrag, dann Als Artikel speichern,
+   Entfernen und ⋯ (#2084). Die Breite der Karte entscheidet, nicht die des Fensters, weil die angeheftete Vorschau sie
+   schmal macht: breit steht beides in einer Reihe, sonst untereinander, schmal die Zahlen beschriftet in zwei Reihen.
+   Die Mindestbreiten der Spalten zeigen „Monat“, „19 %“ und „1.100,00 €“ ganz; unter 740px passten sie mit der Einrückung
+   einer Alternative nicht mehr nebeneinander, darum dort die zwei Reihen. */
+/* Breite der Positionskarte über ResizeObserver (data-breite) statt CSS container-type: inline-size, das in Chromium 159
+   die Elemente innerhalb des Containers vereinzelt unsichtbar machte (#2611) */
+.positionen-beleg-rahmen, .positionen-liste { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.line-row.with-discount { --line-actions-w: calc(3 * var(--control-h) + 16px); grid-template-columns: minmax(0, 1fr); }
+.line-row.with-discount > .line-main { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.line-row.head > .line-main { display: none; }
+.line-zahlen { display: grid; grid-template-columns: minmax(56px, 0.6fr) minmax(96px, 0.8fr) minmax(88px, 1fr) minmax(84px, 0.7fr) minmax(72px, 0.8fr) minmax(90px, 1fr) var(--line-actions-w); gap: 8px; align-items: center; }
+.line-ergaenzen { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+/* Leiser als „Position hinzufügen“: normale Schrift in --muted, erst unter Maus oder Fokus in --ink */
+.line-ergaenzen > .btn { padding-inline: 8px; font-weight: 400; color: var(--muted); }
+.line-ergaenzen > .btn:is(:hover, :focus-visible) { color: var(--ink); }
+@media (pointer: coarse) { .line-ergaenzen > .btn { min-height: 44px; } }
+/* Platzhalter in den Positionen („Position 1“, „0,00“) lesbar wie Text in --muted, nur im Editor des Belegs */
+.positionen-karte-beleg ::placeholder { color: var(--muted); opacity: 1; }
+.positionen-beleg-rahmen[data-breite="breit"] .line-row.with-discount { grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
+.positionen-beleg-rahmen[data-breite="breit"] .line-row.with-discount > :not(.line-main, .line-zahlen) { grid-column: 1 / -1; }
+.positionen-beleg-rahmen[data-breite="breit"] .line-row.head > .line-main { display: block; padding: 0 8px; }
+.positionen-beleg-rahmen[data-breite="breit"] .line-zahlen { grid-template-columns: 64px 96px 124px 84px 88px 110px var(--line-actions-w); }
+/* Schmal zwei Reihen mit Namen: Menge, Einheit, Einzelpreis; darunter USt, Rabatt (oder sein leerer Platz), Betrag und die
+   Knöpfe. Der Betrag steht so immer in der dritten Spalte rechtsbündig unter dem Einzelpreis, mit oder ohne Rabatt */
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-row.with-discount.head { display: none; }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen { grid-template-columns: repeat(3, minmax(0, 1fr)) var(--line-actions-w); row-gap: 12px; align-items: end; }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen .line-cell-label { display: block; }
+/* USt beginnt die zweite Reihe; die vierte Spalte der ersten bleibt frei */
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen > :nth-child(4) { grid-column-start: 1; }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-row .line-zahlen > .line-net { align-items: stretch; padding: 0; text-align: right; }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen .line-net-value { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; column-gap: 8px; min-height: var(--control-h); }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .line-zahlen .line-not-in-total { flex-basis: 100%; text-align: right; }
+/* Am Handy reicht die Breite nicht für die Knöpfe neben dem Betrag: sie bekommen eine eigene Reihe, und die Artikelnummer
+   steht über der Bezeichnung, die so die ganze Breite hat (Reihenfolge wie beim Tabben) */
+.positionen-beleg-rahmen[data-breite="handy"] .line-zahlen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.positionen-beleg-rahmen[data-breite="handy"] .line-zahlen > .line-actions { grid-column: 1 / -1; }
+.positionen-beleg-rahmen[data-breite="handy"] .line-row.with-discount .line-title, .positionen-beleg-rahmen[data-breite="handy"] .line-row.with-discount .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(0, 1fr); }
+.positionen-beleg-rahmen[data-breite="handy"] .line-row.with-discount .line-title > :is(.line-item, .combobox, .line-kind) { grid-column: -2 / -1; }
+.positionen-beleg-rahmen[data-breite="handy"] .line-row.with-discount .line-title > .line-item { justify-self: start; max-width: 9em; }
 /* Artikelnummer (BT-155) als schmales Feld vor der Bezeichnung, wie die Spalte „Art.-Nr.“ im PDF; mit § 35a EStG die Kosten der Position dahinter */
-.line-row > .line-title { --griff-spalte: ; --nummer-spalte: ; grid-column: 1 / -1; display: grid; grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(6.5em, 9em) minmax(0, 1fr); gap: 8px; }
-.line-row > .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(6.5em, 9em) minmax(0, 1fr) minmax(11em, 16em); }
+.line-row .line-title { --griff-spalte: ; --nummer-spalte: ; grid-column: 1 / -1; display: grid; grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(6.5em, 9em) minmax(0, 1fr); gap: 8px; }
+.line-row .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) minmax(6.5em, 9em) minmax(0, 1fr) minmax(11em, 16em); }
 /* Griff zum Verschieben vorn in der Zeile (#358): Ziehen verschiebt, ein Klick öffnet „Nach oben“/„Nach unten“ (useSortableList) */
-.line-row > .line-title.with-griff { --griff-spalte: 40px; }
+.line-row .line-title.with-griff { --griff-spalte: 40px; }
 /* Nummer im Angebot (1, 1a) und gegliedert (2.1a, #2259), wie die Spalte „Pos.“ im PDF (#358) */
-.line-row > .line-title.with-nummer { --nummer-spalte: 3em; }
+.line-row .line-title.with-nummer { --nummer-spalte: 3em; }
 .line-number { align-self: center; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Kopfzeile einer Gruppe (#2259): Griff, Nummer und Überschrift in einer Reihe; die Zwischensumme als letzte Zeile der Gruppe */
 .line-row.line-group-head { display: flex; align-items: center; gap: 8px; }
@@ -1312,8 +1448,8 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 .sortable-block { display: flex; flex-direction: column; gap: inherit; }
 .sortable-block.dragging { position: relative; z-index: 2; background: var(--surface); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
 .sortable-block.dragging .btn.griff { cursor: grabbing; }
-.line-row > .format-field { grid-column: 1 / -1; }
-.line-row .line-detail { min-height: var(--control-h); padding: 9px 8px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; line-height: 1.4; color: var(--ink); background-color: var(--surface); width: 100%; min-width: 0; resize: vertical; }
+.line-row > :is(.format-field, .line-ergaenzen) { grid-column: 1 / -1; }
+.line-row .line-detail, .delivery-lines .line-detail { min-height: var(--control-h); padding: 9px 8px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; line-height: 1.4; color: var(--ink); background-color: var(--surface); width: 100%; min-width: 0; resize: vertical; }
 .line-row input, .line-row select { min-height: var(--control-h); padding: 0 8px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); width: 100%; min-width: 0; }
 /* Zahlen in der Schrift des Formulars, rechtsbündig mit gleich breiten Ziffern */
 .line-row input.num { font-family: var(--sans); font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -1327,32 +1463,63 @@ html:has(.preview-dialog) body { padding-right: var(--page-scrollbar, 0px); }
 /* Angebot (#358): Alternativen eingerückt unter ihrer Hauptposition; was nicht zur Summe zählt, gedämpft und kursiv,
    dazu ein Text, damit es nicht nur an der Farbe hängt (WCAG 1.4.1) */
 .line-row.line-alternative { margin-left: 32px; }
+/* Jede Position als leicht getönte Fläche (#2343), aus Schrift und Karte gemischt: hell etwas dunkler, dunkel etwas heller
+   als die Karte. Auf der Fläche und dem Kopf einer Gruppe mischt sich Schrift in den Rahmen der Felder, damit er 3 : 1 hält
+   (theme-kontrast.test.ts). Überschrift, Zwischensumme und Spaltenkopf stehen ohne Fläche und Linie auf der Karte. */
+.line-row:not(.head, .line-group-head, .line-subtotal-row) { padding: 12px; border-top: 0; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, var(--surface)); --control-border: var(--control-border-flaeche); }
+.line-row:is(.head, .line-group-head, .line-subtotal-row) { padding-inline: 12px; border-top: 0; }
+/* Eine Gruppe steht in einem Rahmen, von der Überschrift bis zur Zwischensumme (#2343, gruppenLagen). Die Blöcke darin
+   rücken über den Abstand der Karte zusammen, damit der Rahmen durchgeht. */
+.line-row.line-group-head, .line-row.line-subtotal-row { padding-block: 0; }
+.sortable-block.gruppe { padding-inline: 12px; border-inline: 1px solid var(--line-strong); }
+.sortable-block.gruppe:not(.gruppe-anfang, .gruppe-ganz) { margin-top: -12px; padding-top: 12px; }
+.sortable-block.gruppe-anfang { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-strong); border-radius: 12px 12px 0 0; padding-bottom: 12px; background: var(--accent-soft); --control-border: var(--control-border-flaeche); }
+.sortable-block.gruppe-ende { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line-strong); border-radius: 0 0 12px 12px; }
+/* Beim Ziehen an der Überschrift ist die ganze Gruppe ein Block: Rahmen rundum, ohne Band, das sonst die ganze Gruppe färbte */
+.sortable-block.gruppe-ganz { margin-block: 12px; padding-block: 12px; border: 1px solid var(--line-strong); border-radius: 12px; }
 .line-row > .line-kind-tag { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
-.line-row:is(.line-optional, .line-alternative) > .line-net { font-style: italic; color: var(--muted); text-align: right; }
+.line-row:is(.line-optional, .line-alternative) .line-net { font-style: italic; color: var(--muted); text-align: right; }
 .line-not-in-total { display: block; white-space: normal; text-align: right; font-size: 12px; font-weight: 400; font-style: normal; }
 .line-add-alternative { align-self: flex-start; margin: 0 0 8px 32px; }
 .split-btn-dashed > .more-actions-menu > .btn { border-style: dashed; background: transparent; box-shadow: none; }
 .line-row > .line-subtotal { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; padding: 8px calc(var(--line-actions-w) + 16px) 0 8px; border-top: 1px dashed var(--line-soft); font-size: 14px; font-weight: 600; }
 .line-subtotal > .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Angebotssumme unter den Positionen (#358): Name links, Betrag rechts, der Hinweis darunter */
+/* Rechts bündig mit den Beträgen der Positionen: Innenabstand der Fläche (12px), Spalte der Knöpfe, Abstand (8px) und
+   Innenabstand des Betrags (9px); schmal ohne den des Betrags, am Handy ohne Knöpfe daneben und mit 8px Fläche */
+.angebotssumme { --line-actions-w: calc(3 * var(--control-h) + 16px); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: baseline; margin-bottom: 16px; padding: 12px calc(var(--line-actions-w) + 28px) 0 20px; border-top: 1px solid var(--line); }
+.positionen-beleg-rahmen:is([data-breite="schmal"], [data-breite="handy"]) .angebotssumme { padding-right: calc(var(--line-actions-w) + 20px); }
+.positionen-beleg-rahmen[data-breite="handy"] .angebotssumme { padding-inline: 8px; }
+.angebotssumme-name { font-weight: 600; }
+.angebotssumme > .num { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.angebotssumme-hinweis { grid-column: 1 / -1; }
 .line-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .line-cell-label { display: none; font-size: 13px; font-weight: 400; color: var(--muted); }
-.line-row > .line-net { align-items: flex-end; padding: 0 9px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.line-row.head { padding: 0 0 6px; border-top: 0; font-size: 13px; color: var(--muted); }
+.line-row .line-net { align-items: flex-end; padding: 0 9px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.line-row.head { padding: 0 0 6px; padding-inline: 12px; border-top: 0; font-size: 13px; color: var(--muted); }
+/* In Rechnung und Angebot bleibt der Spaltenkopf beim Scrollen unter dem Seitenkopf stehen wie .sticky-head (#2644),
+   bis die letzte Position endet, nicht über Gesamtrabatt und Angebotssumme. Ein Feld mit Fokus rückt unter ihn: scroll-margin zusätzlich zu scroll-padding-top an html
+   (WCAG 2.4.11). Schmal und am Handy gibt es keinen Spaltenkopf */
+.positionen-liste > .line-row.head { position: sticky; top: var(--below-head); z-index: 1; background: var(--surface); box-shadow: inset 0 -1px 0 var(--line); }
+.positionen-beleg-rahmen:is([data-breite="breit"], [data-breite="mittel"]) :is(input, select, textarea, button) { scroll-margin-top: 32px; }
 /* Kopfzeile bündig mit dem Text in den Feldern: Rand (1px) und Innenabstand (8px) */
-.line-row.head > div { padding: 0 9px; }
-.line-row.head > .num { text-align: right; font-family: var(--sans); font-size: 13px; }
+.line-row.head > div:not(.line-main, .line-zahlen), .line-row.head .line-zahlen > div { padding: 0 9px; }
+.line-row.head .num { text-align: right; font-family: var(--sans); font-size: 13px; }
 .line-actions { display: flex; gap: 8px; justify-content: flex-end; }
 @media (max-width: 720px) {
   /* Handy: zwei Spalten, jedes Feld mit seinem Namen darüber; der Betrag sieht aus wie die Felder daneben */
-  .line-row, .line-row.with-discount { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 10px; }
-  .line-row.head { display: none; }
-  .line-cell-label { display: block; }
-  .line-row > .line-net { align-items: stretch; padding: 0; }
-  .line-net-value { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-height: var(--control-h); }
+  .line-row:not(.with-discount) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 10px; }
+  .line-row.head:not(.with-discount) { display: none; }
+  .line-row:not(.with-discount) .line-cell-label { display: block; }
+  .line-row:not(.with-discount) > .line-net { align-items: stretch; padding: 0; }
+  .line-row:not(.with-discount) .line-net-value { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-height: var(--control-h); }
   .line-row > .line-actions { align-self: end; }
-  .line-row.with-discount > .line-actions { grid-column: 1 / -1; }
   .line-row > .line-subtotal { padding-right: 0; padding-left: 0; }
   .line-row.line-alternative { margin-left: 16px; }
+  /* Am Handy weniger Innenabstand, damit die Bezeichnung in Fläche und Rahmen lesbar breit bleibt */
+  .line-row:not(.head, .line-group-head, .line-subtotal-row) { padding: 8px; }
+  .sortable-block.gruppe { padding-inline: 8px; }
+  .line-row:is(.head, .line-group-head, .line-subtotal-row) { padding-inline: 8px; }
   .line-row:is(.line-optional, .line-alternative) > .line-net, .line-not-in-total { text-align: left; }
   .line-add-alternative { margin-left: 16px; }
   .line-row > .line-title, .line-row > .line-title.with-kind { grid-template-columns: var(--griff-spalte) var(--nummer-spalte) 6.5em minmax(0, 1fr); }
@@ -1362,7 +1529,7 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 /* Gesperrte Felder sehen gleich aus, gebucht, nur zum Lesen oder kurz beim Speichern (DESIGN.md › Felder). Nach den
    Grundregeln oben, die Schrift und Fläche fest setzen; ohne Deckkraft, damit der Wert lesbar bleibt (theme-kontrast.test.ts).
    Safari malt die Schrift gesperrter Felder mit -webkit-text-fill-color, Chromium dimmt Auswahllisten mit opacity */
-.field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .select-button:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .kz-row input:disabled { color: var(--muted); -webkit-text-fill-color: var(--muted); background-color: var(--ground); border-color: var(--line); opacity: 1; cursor: not-allowed; }
+.field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .select-button:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .zeilen-feld:disabled, .kz-row input:disabled { color: var(--muted); -webkit-text-fill-color: var(--muted); background-color: var(--ground); border-color: var(--line); opacity: 1; cursor: not-allowed; }
 /* -webkit-text-fill-color erbt auch der Platzhalter; er behält seine eigene Farbe, sonst sähe „Vorgabe“ aus wie ein Wert */
 :disabled::placeholder { -webkit-text-fill-color: currentColor; }
 
@@ -1390,21 +1557,34 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 0; }
 .facts dt { color: var(--muted); font-size: 13px; }
 .facts dd { margin: 0; text-align: right; }
-.invoice-cols-compact { grid-template-columns: 72px minmax(0, 1fr) auto auto; padding: 0 4px; }
+/* „Letzte Rechnungen“: Die Zeilen teilen die Spalten der Liste (subgrid). Die Nummer ist so breit wie die längste, höchstens
+   40 %; eine längere bricht um (.table-row > .mono, #2465). Kunde, Betrag und Status stehen bündig untereinander */
+.invoice-table-compact { display: grid; grid-template-columns: fit-content(40%) minmax(5rem, 1fr) auto auto; column-gap: 12px; container-type: inline-size; }
+.invoice-cols-compact { grid-column: 1 / -1; grid-template-columns: subgrid; padding: 0 4px; }
 .invoice-cols-compact > div:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 720px) {
-  /* Zwei Zeilen: Nummer und Kunde links, Betrag und Status rechts */
-  .invoice-cols-compact { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: 8px 4px; }
+/* Schmale Liste unter 420 px (Handy bis 493 px Fenster; neben „Letzte Voranmeldungen“ ab 1101 px, je nach Fenster und
+   Seitenleiste): zwei Zeilen, Nummer und Kunde links, Betrag und Status rechts, jede Zeile mit eigenen Spalten. Umgeschaltet
+   wird nach der Breite der Liste (DESIGN.md), sonst zerfiele die Nummer neben der Karte daneben in einzelne Zeichen (#2465).
+   Der Kunde behält 5rem, die Zelle des Status füllt ihre Spalte, so endet eine lange Auskunft mit „…“. Der Status wie am
+   Handy in den Listen (DESIGN.md › Status): Auskunft vorn, das Wort an der rechten Kante unter dem Betrag; Abstand 8px
+   statt 6px (4px-Raster) */
+@container (max-width: 419px) {
+  .invoice-cols-compact { grid-template-columns: minmax(5rem, 1fr) auto; row-gap: 4px; padding: 8px 4px; }
   .invoice-cols-compact > :nth-child(1) { grid-column: 1; font-size: 12px; }
   .invoice-cols-compact > div:nth-child(2) { grid-column: 1; grid-row: 2; white-space: normal; }
   .invoice-cols-compact > :nth-child(3) { grid-column: 2; grid-row: 1; }
-  .invoice-cols-compact > :nth-child(4) { grid-column: 2; grid-row: 2; justify-self: end; }
+  .invoice-cols-compact > :nth-child(4) { grid-column: 2; grid-row: 2; justify-self: stretch; display: flex; justify-content: flex-end; min-width: 0; }
+  .invoice-cols-compact:not(.head) > :last-child .status { flex-direction: row-reverse; align-items: baseline; gap: 8px; min-height: 0; max-width: 100%; }
+  .invoice-cols-compact > :last-child .status-label { flex: none; }
+  .invoice-cols-compact > :last-child .status-detail { padding-left: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .invoice-cols-compact:not(.head) > :last-child .status-urgent .status-label { margin-left: 0; margin-right: -8px; }
 }
 
 /* Belege */
 .dropzone { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 16px; border: 2px dashed var(--line-strong); border-radius: 12px; color: var(--ink-2); background: var(--ground); }
 .dropzone.dragging { border-color: var(--accent); background: var(--accent-tint); }
 .upload-messages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bank-abruf-ausnahme { flex-direction: column; gap: 8px; }
 /* Vorschau der Spaltenzuordnung (BankCsvZuordnung): Liste statt Tabelle, damit sie am Handy nicht seitlich scrollt */
 .csv-vorschau { list-style: none; margin: 0; padding: 0; }
 .csv-vorschau > li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line-soft); overflow-wrap: anywhere; }
@@ -1449,40 +1629,233 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
 }
 .doc-preview { width: 100%; height: var(--viewer-height); min-height: 520px; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); }
 .doc-image { width: 100%; max-height: var(--viewer-height); object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); }
-/* Oben ausgerichtet wie die Aufteilung: Das Merkmal „Eigener Satz“ unter dem Satz (#696) verschiebt sonst die Felder daneben */
-.amount-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1fr) var(--control-h); gap: 8px; align-items: start; }
-/* Beleg mit Brutto (#917): Satz, Netto, Vorsteuer, Brutto, Entfernen */
-.amount-row.with-gross { grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--control-h); }
 /* Oben ausgerichtet: Ein Fehler unter einem Feld verschiebt sonst die Felder daneben */
 .split-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px var(--control-h); gap: 8px; align-items: start; }
 .split-row > .btn-icon { margin-top: 26px; }
 .split-row select, .split-row input { width: 100%; min-width: 0; }
-.amount-row input, .amount-row select { width: 100%; min-width: 0; }
-/* Aufteilung eines Belegs (#271): Kategorie, Satz, Netto mit Vorsteuer darunter, Entfernen */
-.document-split-row { display: grid; grid-template-columns: minmax(0, 2fr) 104px minmax(0, 1fr) var(--control-h); gap: 8px; align-items: start; }
-.document-split-row input, .document-split-row select { width: 100%; min-width: 0; }
-/* Entfernen auf Höhe des Felds, unter dem Feldnamen, in Beträgen und Aufteilung */
-.amount-row > .btn-icon, .document-split-row > .btn-icon { margin-top: 22px; }
-/* Auf dem Handy haben Felder 16 px Schrift: Beträge brauchen die halbe Breite, in schmaleren Spalten fehlten die Cent */
-@media (max-width: 560px) {
-  .amount-row, .amount-row.with-gross { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .amount-row > .field:first-child { grid-column: 1; grid-row: 1; }
-  .amount-row > .btn-icon { grid-column: 2; grid-row: 1; justify-self: end; }
-  .document-split-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .document-split-row .field:first-child { grid-column: 1 / -1; }
+/* Eingabefeld in einer Zeile ohne `Field` (Positionen und Summen des Belegs): Rahmen, Höhe und Fokus wie ein Feld */
+.zeilen-feld { width: 100%; min-width: 0; min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--control-border); border-radius: 8px; font: inherit; font-size: 14px; color: var(--ink); background-color: var(--surface); }
+/* font: inherit oben setzt die Ziffern von .num zurück */
+.zeilen-feld.num { text-align: right; font-variant-numeric: tabular-nums; }
+.zeilen-feld[aria-invalid="true"] { border-color: var(--danger-ink); }
+/* Positionen eines Belegs (#1975): Griff, Kategorie, Beschreibung, Betrag, Satz, Mülleimer und ⋯; Spaltenkopf und aria-label
+   benennen die Felder. Bereiche je Zelle über ihre Klasse. Breit eine Zeile; neben dem Beleg (schmaler als 640 px) zwei:
+   oben Kategorie und Beschreibung, darunter rechtsbündig Betrag, Satz und Aktionen; ganz schmal (Handy) untereinander */
+/* clear: Die Überschrift der Karte schwebt (`.card-legend`); steht ein Hinweis davor, fiele die Liste sonst neben sie auf Breite 0 */
+.positionen { container-type: inline-size; clear: both; width: 100%; display: flex; flex-direction: column; --position-einzug: 48px; }
+.position-row { --aktionen-w: calc(2 * var(--control-h) + 4px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 104px 92px var(--aktionen-w); grid-template-areas: "kategorie text betrag satz weg"; gap: 8px; align-items: start; padding: 4px 0; }
+.mit-griff > * > .position-row, .mit-griff > .position-row { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) 104px 92px var(--aktionen-w); grid-template-areas: "griff kategorie text betrag satz weg"; }
+/* --name-h: Höhe des Feldnamens über dem Feld (zweizeilig und am Handy); Griff und Aktionen stehen um sie tiefer, mittig zum Feld */
+.position-griff { grid-area: griff; padding-top: var(--name-h, 0px); }
+.position-kategorie { grid-area: kategorie; min-width: 0; }
+.position-text { grid-area: text; }
+.position-kost { grid-area: kost; min-width: 0; }
+/* Felder füllen ihre Zelle über das Strecken des Rasters, nicht über width: 100 %; sonst ragt ein Feld mit Abstand links (schmal) um diesen hinaus */
+/* Feldname je Zelle, sobald die Zeile umbricht (zweizeilig und am Handy): Der Kopf der Spalten stünde dann über anderen Feldern */
+.zellen-name { display: none; }
+.position-betrag { grid-area: betrag; }
+.position-satz { grid-area: satz; gap: 4px; }
+.position-aktionen { grid-area: weg; display: flex; gap: 4px; justify-content: flex-end; padding-top: var(--name-h, 0px); }
+/* Mit Maus: Mülleimer und ⋯ als kleine Symbolknöpfe, mittig zur Feldhöhe; so bleibt Platz für Kategorie und Beschreibung */
+@media (pointer: fine) {
+  .position-row { --aktionen-w: 68px; }
+  .position-aktionen { padding-top: calc(var(--name-h, 0px) + (var(--control-h) - 32px) / 2); }
+  .position-aktionen .btn-icon, .position-aktionen .btn { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
+  .position-griff .btn { width: 32px; min-width: 32px; }
 }
-/* Neben dem Beleg ist das Formular bis 1088 px Arbeitsfläche (536 px je Spalte) zu schmal für drei Betragsfelder: zwei
-   Spalten wie am Handy. Ausgeklappt bis 1400 px Fenster, eingeklappt bis 1232 px; Medienabfragen wie bei .editor-grid */
-@media (min-width: 1201px) and (max-width: 1400px) {
-  :where(:root:not([data-nav="collapsed"])) .amount-row.with-gross { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  :where(:root:not([data-nav="collapsed"])) .amount-row.with-gross > .field:first-child { grid-column: 1; grid-row: 1; }
-  :where(:root:not([data-nav="collapsed"])) .amount-row.with-gross > .btn-icon { grid-column: 2; grid-row: 1; justify-self: end; }
+.positionen:not(.mit-griff) .position-griff { display: none; }
+/* Kostenstelle (#313) als eigene Spalte zwischen Beschreibung und Betrag, nur wenn die Firma welche hat */
+.mit-kost > * > .position-row, .mit-kost > .position-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px 104px 92px var(--aktionen-w); grid-template-areas: "kategorie text kost betrag satz weg"; }
+.mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) 120px 104px 92px var(--aktionen-w); grid-template-areas: "griff kategorie text kost betrag satz weg"; }
+.position-row.head { padding: 0 0 4px; font-size: 13px; color: var(--muted); }
+/* Der Kopf steht über dem Text im Feld, nicht über dessen Rand: „Brutto“ und „Satz“ lesen sich sonst wie ein Wort */
+.position-row.head .position-betrag { padding-right: 12px; }
+.position-row.head .position-satz { padding-left: 12px; }
+/* Linie zwischen Positionen: 12 px unter der vorigen (4 px Rand der Zeile und 8 px), darunter 8 px bis zur nächsten */
+.positionen .sortable-block + .sortable-block { border-top: 1px solid var(--line-soft); margin-top: 8px; padding-top: 4px; }
+/* Der Satz ohne eigenen Feldnamen: Merkmal „Eigener Satz“ bleibt, der Name steht im Spaltenkopf und verborgen im Label */
+.position-satz > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Die Liste der Kategorien braucht mehr Breite als die Spalte, sonst brechen „Software und Lizenzen (4964)“ und Gruppe um */
+.position-kategorie .combobox-popup { min-width: 280px; }
+/* Unterzeile „davon privat“ (#1975): eingerückt unter ihrer Position, Prozentfeld (96 px) rechts in der Spalte der
+   Beschreibung, das Feld der Entnahme in der Spalte des Betrags, „wie oben“ beim Satz. Die Linie vorn verbindet sie mit ihrer
+   Position wie im Entwurf; sie ist keine Markierung für aktiv oder gewählt */
+.position-anteil { min-height: var(--control-h); }
+/* Spezifisch genug für die schmalen Raster, die den Abstand links an den Zellen auf 0 setzen. Stehen Namen über den Feldern
+   (--name-h), stehen „davon privat“ und „wie oben“ mittig zu den Feldern, nicht zu deren Namen */
+.positionen .position-row.position-anteil > .anteil-name { margin-left: 8px; padding-left: 16px; padding-top: var(--name-h, 0px); border-left: 2px solid var(--line-strong); align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+.position-anteil > .position-satz { align-self: stretch; display: flex; align-items: center; padding-top: var(--name-h, 0px); }
+.anteil-name > .small { white-space: nowrap; }
+.anteil-mitte { display: flex; justify-content: flex-end; min-width: 0; }
+.prozent-feld { position: relative; flex: 0 0 96px; }
+.anteil-mitte > .zellen-name { width: 96px; }
+.prozent-feld > input { width: 100%; padding-right: 28px; }
+.prozent-feld > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+/* Vorschlag aus den Firmendaten unter der Position: Satz links, die beiden Knöpfe rechts */
+.position-vorschlag { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 8px calc(var(--position-einzug) + 8px); padding: 4px 0 4px 16px; border-left: 2px solid var(--info-line); }
+.positionen:not(.mit-griff) .position-vorschlag { margin-left: 8px; }
+.position-vorschlag > svg { flex-shrink: 0; color: var(--info-ink); }
+.position-vorschlag-text { flex: 1 1 160px; }
+.position-vorschlag-knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.position-vorschlag-knoepfe > .btn { white-space: nowrap; }
+.positionen .sortable-block > .field { margin: 4px 0 8px var(--position-einzug); max-width: 360px; }
+.position-meldungen, .position-hinweis { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px var(--position-einzug); }
+.positionen:not(.mit-griff) .position-meldungen, .positionen:not(.mit-griff) .position-hinweis, .positionen:not(.mit-griff) .sortable-block > .field { margin-left: 0; }
+/* „Position hinzufügen“ steht in der Liste und fluchtet mit der Spalte Kategorie: mit Griff hinter dessen Spalte, sonst links */
+.positionen-hinzufuegen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.mit-griff > .positionen-hinzufuegen { margin-left: 40px; }
+/* Mit Kostenstelle wird die Zeile früher zweizeilig: Die Kostenstelle steht unten links neben Betrag und Satz */
+@container (max-width: 760px) {
+  .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-columns: var(--griff, 0px) minmax(0, 1fr) minmax(0, 1fr) 104px 96px var(--aktionen-w); grid-template-areas: "griff kategorie kategorie text text text" "griff kost kost betrag satz weg"; column-gap: 0; row-gap: 8px; }
+  .mit-kost .position-row > * + * { margin-left: 8px; }
+  .mit-kost .position-row > .position-kategorie, .mit-kost .position-row > .position-kost { margin-left: 0; }
+  .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { --griff: 48px; }
+  .mit-kost.mit-griff > .positionen-hinzufuegen { margin-left: 48px; }
+  .mit-kost > .position-row.head { display: none; }
+  .mit-kost .zellen-name { display: block; margin-bottom: 4px; font-size: 13px; line-height: 16px; color: var(--muted); }
+  .mit-kost .position-satz > label { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin-bottom: 0; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--muted); }
+  .mit-kost .position-row { --name-h: 20px; }
+  /* „davon privat“ bleibt einzeilig: Prozent rechts in der Spalte der Beschreibung, sein Name darüber, die Entnahme unter dem Betrag */
+  .mit-kost > * > .position-row.position-anteil, .mit-kost.mit-griff > * > .position-row.position-anteil { grid-template-areas: "griff kategorie text betrag satz weg"; }
+  .mit-kost .anteil-mitte { flex-direction: column; align-items: flex-end; }
+  .mit-kost .prozent-feld { flex: none; width: 96px; }
 }
-@media (min-width: 1033px) and (max-width: 1232px) {
-  :where([data-nav="collapsed"]) .amount-row.with-gross { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  :where([data-nav="collapsed"]) .amount-row.with-gross > .field:first-child { grid-column: 1; grid-row: 1; }
-  :where([data-nav="collapsed"]) .amount-row.with-gross > .btn-icon { grid-column: 2; grid-row: 1; justify-self: end; }
+@container (max-width: 640px) {
+  .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row { grid-template-columns: var(--griff, 0px) minmax(0, 1fr) minmax(0, 1fr) 104px 96px var(--aktionen-w); grid-template-areas: "griff kategorie kategorie text text text" "griff . . betrag satz weg"; column-gap: 0; row-gap: 8px; }
+  .position-row > * + * { margin-left: 8px; }
+  .position-row > .position-kategorie, .position-row > .position-betrag { margin-left: 0; }
+  .mit-griff > * > .position-row, .mit-griff > .position-row { --griff: 48px; }
+  .mit-griff > .positionen-hinzufuegen { margin-left: 48px; }
+  .position-row.head { display: none; }
+  .zellen-name { display: block; margin-bottom: 4px; font-size: 13px; line-height: 16px; color: var(--muted); }
+  /* Der Abstand zum Feld kommt aus dem gap von .position-satz; ein eigener Rand setzte den Satz 4 px tiefer als den Betrag */
+  .position-satz > label { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; margin-bottom: 0; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--muted); }
+  /* Name 16 px und 4 px Abstand zum Feld */
+  .position-row { --name-h: 20px; }
+  .position-row.position-anteil, .mit-griff > * > .position-row.position-anteil { grid-template-areas: "griff kategorie text betrag satz weg"; }
+  .anteil-mitte { flex-direction: column; align-items: flex-end; }
+  .prozent-feld { flex: none; width: 96px; }
 }
+/* Handy: je Feld eine Zeile, mit Namen wie zweizeilig; die Aktionen neben der Beschreibung, damit Betrag und Satz
+   die ganze Breite haben (10.000,00 € bleibt mit 16 px Schrift lesbar). Ohne feste Breiten passt die Zeile auch bei 320 px
+   und mit den 44 px der Touch-Knöpfe (WCAG 1.4.10) */
+@container (max-width: 460px) {
+  .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row, .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-columns: var(--griff, 0px) minmax(0, 3fr) minmax(0, 1fr) auto; grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff betrag satz satz"; column-gap: 8px; }
+  .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff kost kost kost" "griff betrag satz satz"; }
+  /* auch mit Kostenstelle: Deren Regel für 760 px ist spezifischer und ließe sonst 48 px stehen */
+  .mit-griff > * > .position-row, .mit-griff > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { --griff: 32px; }
+  .mit-griff > .positionen-hinzufuegen, .mit-kost.mit-griff > .positionen-hinzufuegen { margin-left: 40px; }
+  /* Ohne Griff ist dessen Spalte leer, der Abstand dahinter bliebe: Die Zeile rückt ihn nach links, so fluchten Feld und Knopf */
+  .positionen:not(.mit-griff) .position-row { margin-left: -8px; }
+  .position-row > *, .position-row > * + *, .mit-kost .position-row > * + * { margin-left: 0; }
+  .position-kost.leer { display: none; }
+  /* „davon privat“ in zwei Zeilen: Name und Kreuz, darunter Prozent und Entnahme; „wie oben“ entfällt */
+  .position-row.position-anteil, .mit-griff > * > .position-row.position-anteil, .mit-kost > * > .position-row.position-anteil, .mit-kost.mit-griff > * > .position-row.position-anteil { grid-template-areas: "griff kategorie kategorie weg" "griff text betrag betrag"; }
+  .position-anteil > .position-satz { display: none; }
+  /* Oben stehen nur „davon privat“ und das Kreuz, ohne Feld und Namen darüber */
+  .positionen .position-row.position-anteil { --name-h: 0px; }
+  /* Feldname über Prozent und Entnahme wie an den übrigen Feldern */
+  .anteil-mitte { flex-direction: column; align-items: flex-start; }
+  .prozent-feld { flex: none; width: 96px; }
+  .anteil-betrag { align-self: end; }
+}
+/* Am Handy mit Touch ist der Griff 44 px breit (--control-h); seine Spalte wächst mit, sonst ragt er ins Feld Kategorie */
+@media (pointer: coarse) {
+  @container (max-width: 460px) {
+    .mit-griff > * > .position-row, .mit-griff > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { --griff: 44px; }
+    .mit-griff > .positionen-hinzufuegen, .mit-kost.mit-griff > .positionen-hinzufuegen { margin-left: 52px; }
+  }
+}
+/* Sehr schmal (Handy mit 320 px): Betrag und Satz untereinander, sonst bliebe dem Betrag kaum Platz für 10.000,00 */
+@container (max-width: 300px) {
+  .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff betrag betrag betrag" "griff satz satz satz"; }
+  .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff kost kost kost" "griff betrag betrag betrag" "griff satz satz satz"; }
+}
+/* Belegdaten (#1975): Lieferant und Nummer, Belegdatum und Leistung, Fälligkeit und Bezahlung, darunter die Umsatzsteuer;
+   schmal (Beleg daneben, Handy) untereinander */
+.belegdaten-grid { container-type: inline-size; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.belegdaten-grid > * { grid-column: 1 / -1; min-width: 0; }
+@container (min-width: 520px) {
+  .belegdaten-grid > .bd-lieferant, .belegdaten-grid > .beleg-leistung, .belegdaten-grid > .beleg-bezahlung { grid-column: span 4; }
+  .belegdaten-grid > .bd-nummer, .belegdaten-grid > .bd-datum, .belegdaten-grid > .bd-faellig { grid-column: span 2; }
+  .belegdaten-grid > .bd-datum { grid-column: 1 / span 2; }
+  .belegdaten-grid > .bd-faellig { grid-column: 1 / span 2; }
+}
+/* „Details zur Voranmeldung“ unter der Umsatzsteuer: Abstand zum Feld und 24 px Zielfläche (WCAG 2.5.8) */
+.beleg-umsatzsteuer > details { margin-top: 8px; }
+.beleg-umsatzsteuer > details > summary { display: flex; align-items: center; min-height: 24px; cursor: pointer; }
+fieldset.beleg-leistung { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.beleg-leistung > legend { padding: 0; margin-bottom: 8px; }
+.beleg-leistung-felder { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+.beleg-leistung-bis { font-size: 14px; color: var(--muted); }
+.positionen-basis { display: inline-flex; align-items: center; gap: 8px; }
+@media (pointer: fine) {
+  .positionen-basis .segmented .btn { min-height: 32px; padding-inline: 12px; font-size: 13px; }
+}
+/* Summen wie auf einer Rechnung, rechts; daneben, was auf dem Beleg steht */
+.beleg-summen { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.summen-tabelle { align-self: flex-end; width: min(100%, 420px); border-collapse: collapse; font-size: 14px; }
+.summen-tabelle th, .summen-tabelle td { padding: 4px 0 4px 12px; font-weight: 400; text-align: left; vertical-align: middle; }
+.summen-tabelle thead th { font-size: 12px; color: var(--muted); padding-bottom: 8px; }
+.summen-tabelle th[scope="row"] { padding-left: 0; color: var(--muted); }
+/* Gegen text-align: left der Zellen oben; die Ziffern setzt .num */
+.summen-tabelle .num { text-align: right; white-space: nowrap; }
+.summen-tabelle .summen-feld { width: 112px; }
+.summen-tabelle .summen-feld.ausgelesen { background-color: var(--ausgelesen-soft); border-style: dashed; border-color: var(--ausgelesen-line); }
+.summen-tabelle .summen-feld.ausgelesen[aria-invalid="true"] { border-style: solid; }
+.summen-legende { align-self: flex-end; width: min(100%, 420px); margin: 0; }
+.summen-legende .muster { display: inline-block; width: 16px; height: 12px; margin-right: 8px; vertical-align: -1px; border: 1px dashed var(--ausgelesen-line); border-radius: 3px; background: var(--ausgelesen-soft); }
+.summen-tabelle .summen-gesamt > * { border-top: 1px solid var(--line); padding-top: 12px; font-weight: 600; }
+.summen-gesamt th[scope="row"] { color: var(--ink); }
+.summen-ergebnis { align-self: flex-end; width: min(100%, 420px); }
+.summen-ergebnis > .banner { align-items: center; }
+.summen-ergebnis > .banner > .btn { margin-left: auto; flex: none; }
+.summen-ergebnis > .field-error { margin: 0; }
+.positionen-karte { margin: 0; }
+/* Sätze laut Beleg ohne Position (#1975): der Satz als schmale Auswahl hinter „USt“, rechts neben dem Feld der Mülleimer */
+.summen-satz { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.summen-satz-wahl { width: 96px; }
+.summen-feld-mit-aktion { display: inline-flex; align-items: center; gap: 4px; }
+/* Die übrigen Felder und der Kopf „laut Beleg“ rücken um den Mülleimer (36px) und seinen Abstand ein, damit alle Beträge
+   bündig unter dem Kopf stehen */
+.summen-tabelle:has(.summen-ohne-position) { --summen-einzug: 40px; }
+.summen-tabelle:has(.summen-ohne-position) tr:not(.summen-ohne-position) .summen-feld { margin-right: var(--summen-einzug); }
+.summen-tabelle:has(.summen-ohne-position) thead th:last-child { padding-right: var(--summen-einzug); }
+.summen-tabelle .summen-satz-neu > td { padding-left: 0; }
+/* Auf dem Handy passt die Zeile mit Auswahl und Mülleimer nur knapper in die Breite: ohne das sichtbare Wort „USt“ vor
+   der Auswahl (es bleibt für Screenreader im Zeilenkopf), mit schmaleren Feldern und dem Mülleimer in 32px wie in den
+   Positionen */
+@media (max-width: 640px) {
+  .summen-satz-wort { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .summen-satz-wahl { width: 76px; }
+  .summen-satz-wahl .select-button { padding: 0 28px 0 8px; background-position: right 10px center; }
+  .summen-tabelle:has(.summen-ohne-position) { --summen-einzug: 36px; }
+  .summen-tabelle:has(.summen-ohne-position) :is(th, td) { padding-left: 8px; }
+  .summen-tabelle:has(.summen-ohne-position) th[scope="row"], .summen-tabelle .summen-satz-neu > td { padding-left: 0; }
+  .summen-tabelle:has(.summen-ohne-position) .summen-feld { width: 88px; }
+  .summen-feld-mit-aktion > .btn-icon { width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
+}
+/* 320 px (docs/barrierefreiheit.md): Auswahl, Felder und Abstände noch eine Stufe schmaler */
+@media (max-width: 360px) {
+  .summen-satz-wahl { width: 68px; }
+  .summen-satz-wahl .select-button { padding: 0 24px 0 8px; background-position: right 8px center; }
+  .summen-tabelle:has(.summen-ohne-position) :is(th, td) { padding-left: 4px; }
+  .summen-tabelle:has(.summen-ohne-position) th[scope="row"], .summen-tabelle .summen-satz-neu > td { padding-left: 0; }
+  .summen-tabelle:has(.summen-ohne-position) .summen-feld { width: 76px; padding-inline: 8px; }
+}
+/* „So wird gebucht“ (#1975): ein EinklappAbschnitt wie „Zum Überweisen“; die Tabelle scrollt am Handy (ScrollTable) */
+.so-wird-gebucht-inhalt p { margin: 0; }
+.buchungszeilen-titel { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.buchungszeilen { width: 100%; border-collapse: collapse; font-size: 14px; }
+.buchungszeilen th, .buchungszeilen td { padding: 8px 0 8px 16px; font-weight: 400; text-align: left; vertical-align: baseline; }
+.buchungszeilen :is(th, td):first-child { padding-left: 0; }
+.buchungszeilen thead th { padding-top: 0; font-size: 12px; color: var(--muted); }
+.buchungszeilen tbody > tr > * { border-top: 1px solid var(--line-soft); }
+.buchungszeilen tfoot > tr > * { border-top: 1px solid var(--line); font-weight: 600; }
+.buchungszeilen .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Während neu gerechnet wird, steht das alte Ergebnis blass da */
+.so-wird-gebucht-inhalt .veraltet { opacity: 0.55; transition: opacity var(--fade); }
+.positionen-karte > p { margin: 0; }
 .page-head .actions { align-items: center; }
 /* Kopf der Belegansicht: Titel links, rechts oben das Blättern, darunter die Aktionen. „Nächster“ steht so immer am
    rechten Rand, gleich wie lang der Lieferant heißt und ob die Vorschau angeheftet ist (#1975) */
@@ -1655,11 +2028,91 @@ fieldset.card > legend + * { clear: both; }
 /* Gespeichertes PDF mit „PDF öffnen“ darunter (PdfVorschau, #2113): Der Rahmen lässt dem Knopf Platz im Fenster. Handy-Browser
    zeigen PDFs nicht eingebettet: dort nur der Knopf */
 .pdf-vorschau { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.pdf-vorschau > :is(.pdf-frame, .doc-preview) { height: calc(var(--viewer-height) - var(--control-h) - 8px); }
+.pdf-vorschau > .pdf-frame { height: calc(var(--viewer-height) - var(--control-h) - 8px); }
 .pdf-open { align-self: flex-start; }
 @media (max-width: 720px) {
-  .pdf-frame, .doc-preview:is(iframe, .pdf-vorschau > div) { display: none; }
+  .pdf-frame, iframe.doc-preview { display: none; }
   .pdf-open { justify-content: center; align-self: stretch; }
+}
+
+/* Seitenansicht eines Belegs (Seitenansicht.tsx, #2155): oben die Leiste, darunter rollen die Seiten als weiße Blätter auf
+   dem Grund. Für sich so hoch wie das Fenster; in der Spalte neben dem Formular und in der Überblendung füllt sie die Fläche */
+.seitenansicht { display: flex; flex-direction: column; min-width: 0; height: var(--viewer-height); min-height: 360px; overflow: hidden; container-type: inline-size; border: 1px solid var(--line); border-radius: 8px; background: var(--ground); }
+.preview-pane-file > .seitenansicht, .preview-dialog-body > .seitenansicht { flex: 1 1 auto; height: auto; min-height: 0; border: 0; border-radius: 0; }
+.preview-dialog-body:has(> .seitenansicht) { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.seiten-leiste { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-bottom: 1px solid var(--line-soft); background: var(--surface); }
+.seiten-stand { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.seiten-stand-kurz { display: none; }
+.seiten-werkzeuge { flex-shrink: 0; display: flex; align-items: center; gap: 4px; margin-left: auto; }
+/* Feste Breite: „100 %“ und „75 %“ verschieben die Knöpfe daneben nicht */
+.seiten-zoom { min-width: 56px; padding-inline: 4px; justify-content: center; font-variant-numeric: tabular-nums; }
+/* Bei 100 % gibt es nichts einzupassen; die Zahl bleibt die einzige Anzeige der Stufe und deshalb in voller Farbe */
+.seiten-zoom[aria-disabled="true"] { opacity: 1; cursor: default; }
+/* Bezug für offsetTop der Seiten (aktuelle Seite) und Rahmen des IntersectionObserver */
+.seiten-rollen { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px; }
+.seiten-rollen:focus-visible { outline-offset: -2px; }
+/* Im Dialog oder Blatt reicht die Ansicht das Rollen an ihrem Ende nicht weiter (DESIGN.md, Blätter am Handy) */
+:is(.preview-dialog-body, .dokument-fenster) > .seitenansicht .seiten-rollen { overscroll-behavior: contain; }
+/* Abstand wie zwischen den Blättern der Rechnungsvorschau (.sheet): Enger fiele der Schatten einer Seite auf die davor */
+.seiten-stapel { display: flex; flex-direction: column; gap: 28px; margin-inline: auto; }
+/* Papier bleibt in jedem Theme weiß; hell auch für die Systemfarbe der Markierung */
+.seite { position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: var(--paper-shadow); color-scheme: light; --fund: #1f6f5c; --fund-ink: #17574a; --fund-soft: #e5f1ec; }
+[data-theme="ozean"] .seite { --fund: #1d5fa8; --fund-ink: #174d8a; --fund-soft: #e4eefa; }
+[data-theme="pflaume"] .seite { --fund: #7a3e8f; --fund-ink: #6a347d; --fund-soft: #f3e8f6; }
+[data-theme="graphit"] .seite { --fund: #2f3a45; --fund-ink: #2f3a45; --fund-soft: #e9ecef; }
+/* Das Blatt steht mittig in seiner Fläche und dreht sich darin (transform im Element) */
+.seite-blatt { position: absolute; top: 50%; left: 50%; }
+.seite-blatt > img { display: block; width: 100%; height: 100%; user-select: none; }
+/* Bild, dessen Größe der Browser noch nicht kennt: fließt in voller Breite */
+.seite-fliessend > .seite-blatt { position: static; }
+.seite-fliessend > .seite-blatt > img { height: auto; }
+.seite-hinweis { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 160px; margin: 0; padding: 16px; text-align: center; color: #5b6b63; font-size: 14px; }
+/* Die Wörter liegen unsichtbar über dem Seitenbild (Textebene aus @speicherstadt/pdf); markiert bleibt die Schrift des Bildes
+   lesbar. Ein festes Blau wie in pdf.js (web/text_layer_builder.css), weder --accent noch die Systemfarbe: Der Akzent mancher
+   Farbe ist im dunklen Modus fast weiß wie das Papier, und macOS liefert SelectedItem schon so blass, dass davon nichts bleibt */
+.pdf-text-layer ::selection { color: transparent; background: rgb(0 0 255 / 0.25); }
+.seiten-mehr { margin: 0; text-align: center; }
+/* Fundstellen der Werte im Beleg (#2028): ruhige getönte Umrandung mit runder Nummernpille im Farbton des Themes
+   (--fund auf weißem Papier fest im hellen Ton der Farbe, damit auch im dunklen Modus Kontrast bleibt; am Formular die
+   normalen Theme-Tokens). Aktiv füllt sich die Nummer voll und die übrigen Boxen treten zurück. */
+.fund-ebene { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.fund-box { position: absolute; border-radius: 3px; background: color-mix(in srgb, var(--fund) 8%, transparent); outline: 1px solid color-mix(in srgb, var(--fund) 80%, transparent); transition: opacity var(--fade), background-color var(--fade), outline-color var(--fade); }
+.fund-ebene:has(.fund-box.aktiv) .fund-box:not(.aktiv) { opacity: 0.42; }
+.fund-box.aktiv { z-index: 2; opacity: 1; background: color-mix(in srgb, var(--fund) 16%, transparent); outline: 2px solid var(--fund); outline-offset: 1px; }
+.fund-nr { position: absolute; z-index: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px; border: 1px solid color-mix(in srgb, var(--fund) 45%, transparent); border-radius: 999px; background: var(--fund-soft); color: var(--fund-ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; pointer-events: auto; transition: background-color var(--fade), color var(--fade), border-color var(--fade); }
+.fund-box.aktiv .fund-nr, .fund-nr:hover { background: var(--fund); color: #fff; border-color: var(--fund); }
+.fund-nr:focus-visible { outline: 2px solid var(--fund); outline-offset: 2px; }
+/* Am Feld dieselbe Nummernpille in den Theme-Tokens; nicht gefunden ein Ausrufezeichen in Warnfarbe */
+.fund-marke { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; vertical-align: 1px; transition: background-color var(--fade), color var(--fade), border-color var(--fade), box-shadow var(--fade); }
+.fund-marke.aktiv, .fund-eintrag.aktiv .fund-marke { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.fund-marke.fund-hinweis { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn-dot); }
+.position-text-feld { display: flex; align-items: center; gap: 8px; }
+.position-text-feld > input { flex: 1 1 auto; min-width: 0; }
+/* Die Liste unter dem Beleg nur in der Überblendung (Handy, vergrößert); neben dem Formular stehen die Nummern an den Feldern */
+.fund-liste { display: none; }
+.preview-dialog-body .fund-liste { display: block; margin-top: 16px; }
+.fund-liste h3 { margin: 0 0 8px; font-weight: 600; }
+.fund-liste ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.fund-eintrag { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); text-align: left; font: inherit; transition: background-color var(--fade), border-color var(--fade); }
+button.fund-eintrag { cursor: pointer; }
+@media (hover: hover) { button.fund-eintrag:hover { background: var(--hover); } }
+.fund-eintrag.aktiv { border-color: var(--accent); background: var(--accent-tint); box-shadow: inset 0 0 0 1px var(--accent); }
+.fund-eintrag-text { display: grid; min-width: 0; overflow-wrap: anywhere; }
+@media (forced-colors: active) {
+  .fund-box { outline-color: Highlight; }
+  .fund-ebene:has(.fund-box.aktiv) .fund-box:not(.aktiv) { opacity: 1; }
+  .fund-eintrag.aktiv { border-color: Highlight; }
+  .fund-nr, .fund-marke { forced-color-adjust: none; background: Canvas; color: CanvasText; border-color: Highlight; }
+  .fund-box.aktiv .fund-nr, .fund-marke.aktiv, .fund-eintrag.aktiv .fund-marke { background: Highlight; color: HighlightText; }
+}
+.seiten-ersatz > p { margin: 0; }
+/* Die Spalte ist schon die Karte: Eine Meldung statt der Ansicht steht darin ohne eigenen Rahmen (DESIGN.md, Karten) */
+.preview-pane-file > .card { border: 0; border-radius: 0; box-shadow: none; }
+/* In der schmalen Spalte (300 px neben dem Formular) nur das Symbol und „1 / 2“; der Text bleibt der Name von Link und Stand */
+@container (max-width: 400px) {
+  :is(.seiten-knopftext, .seiten-stand-lang) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .seiten-stand-kurz { display: inline; }
+  .seiten-werkzeuge > a.btn { padding-inline: 8px; }
 }
 
 @media (max-width: 640px) {
@@ -1671,7 +2124,7 @@ fieldset.card > legend + * { clear: both; }
   /* Übrige Tabellen: Text darf umbrechen (Beträge bleiben dank geschütztem Leerzeichen zusammen),
      was dann noch zu breit ist, scrollt in der Karte statt die Seite zu verbreitern. In einer ScrollBox scrollt nur
      deren Rahmen: Er nimmt den Fokus an, nicht die Tabelle darin (WCAG 2.1.1) */
-  .report-table:not(.stack-table, .table-scroll *) { display: block; overflow-x: auto; }
+  .report-table:not(.stack-table, .table-scroll *), .buchungszeilen { display: block; overflow-x: auto; }
 }
 
 /* Tablet mit ausgeklappter Seitenleiste (861–1024 px): die Arbeitsfläche ist schmaler als 760 px;
@@ -1885,6 +2338,12 @@ summary { cursor: pointer; min-height: 24px; }
 .page-head .segmented .btn { min-height: var(--control-h); }
 .segmented .btn[aria-current="page"],
 .segmented .btn[aria-pressed="true"] { position: relative; z-index: 1; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+/* Die anderen Ansichten einer Seite (`.ansichten`, Auswertungen: BWA, Kostenstellen, Liquidität) stehen verbunden wie der
+   Stand-Schalter, aber als eigene Gruppe (DESIGN.md › Seitenkopf). Am Handy löst sich die Gruppe auf, die Knöpfe füllen die Zeile */
+@media (max-width: 720px) {
+  .page-head .actions > .ansichten { display: flex; flex: 1 1 auto; gap: 8px; }
+  .page-head .actions > .ansichten .btn { flex: 1 1 auto; margin-left: 0; border-radius: 8px; justify-content: center; }
+}
 .color-swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .color-swatch { width: 100%; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; cursor: pointer; }
 .color-swatch:focus-visible { outline: 2px solid var(--accent); }
@@ -1906,6 +2365,38 @@ summary { cursor: pointer; min-height: 24px; }
 .layouts-table td { overflow-wrap: anywhere; hyphens: auto; }
 .layouts-table th { text-align: left; font-size: 13px; font-weight: 500; color: var(--muted); }
 .layouts-table th, .layouts-table td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line-soft); }
+
+/* Musteransicht der Layouts (#2057): je Layout eine Kachel mit dem ersten Blatt einer erfundenen Rechnung; gewählt nach „Gewählte Karte“ */
+.layout-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 12px 0 0; }
+.layout-kachel { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.layout-kachel[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.layout-kachel[aria-current="true"] > .layout-kachel-fuss > strong { color: var(--accent-ink); }
+.layout-kachel-bild { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.layout-kachel-seite { position: relative; display: block; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: var(--paper-shadow); }
+.layout-kachel-seite img { position: absolute; left: 0; top: 0; width: 100%; max-width: none; }
+.layout-kachel-wartet { position: relative; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; padding: 12px; color: #5b6b63; text-align: center; cursor: default; }
+.layout-kachel-fuss { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.layout-kachel-fuss > strong { font-size: 14px; }
+/* Der Knopf sitzt unten, auch wenn die Marke „Aktuell“ eine Zeile mehr hat: die Knöpfe einer Reihe stehen auf einer Linie */
+.layout-kachel-fuss > .btn { align-self: stretch; justify-content: center; margin-top: auto; }
+.layout-kachel-aktuell { color: var(--accent-ink); font-weight: 500; }
+.layout-kachel-fehlt { color: var(--warn-ink); }
+.layout-muster-optionen { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 8px; }
+.layout-muster-optionen > h3 { margin: 0; font-size: 16px; }
+.layout-muster-entwurf { margin-top: 16px; flex-wrap: wrap; }
+.layout-muster-entwurf > p { flex: 1 1 auto; }
+.muster-dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); overflow: hidden; overflow-wrap: anywhere; }
+.muster-dialog[open] { display: flex; flex-direction: column; }
+.muster-dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+.muster-dialog > h2 { margin: 0; padding: 24px 24px 8px; font-size: 18px; }
+.muster-dialog > p { margin: 0; padding: 0 24px; }
+.muster-dialog-blatt { flex: 1 1 auto; min-height: 0; margin: 16px 24px; position: relative; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: var(--paper-shadow); }
+.muster-dialog-blatt img { position: absolute; left: 0; top: 0; width: 100%; max-width: none; }
+.muster-dialog > .actions { flex: none; padding: 0 24px 24px; }
+@media (max-width: 640px) {
+  .muster-dialog { width: 100vw; max-width: none; margin: auto 0 0; border-width: 1px 0 0; border-radius: var(--sheet-radius) var(--sheet-radius) 0 0; }
+  .layout-kacheln { grid-template-columns: 1fr; }
+}
 @media (max-width: 720px) {
   .preview-dialog[data-design] { width: 100vw; }
   .preview-dialog-head { flex-wrap: wrap; }
@@ -2025,7 +2516,7 @@ summary { cursor: pointer; min-height: 24px; }
   .tx-row.selected, .card:has(.tx-check) .tx-wrap:has(> .tx-row.selected) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
-/* Karte „Aus dem Postfach“ (Rechnungen): Tabelle mit festen Spalten, am Handy Absender und Eingang unter der Nummer */
+/* Karte „Zu übernehmen“ (Rechnungen): Tabelle mit festen Spalten, am Handy Quelle und Eingang unter der Nummer */
 .postfach-zeile {
   display: grid;
   grid-template-columns: 28px minmax(0, 1.3fr) minmax(0, 1fr) 96px 192px;

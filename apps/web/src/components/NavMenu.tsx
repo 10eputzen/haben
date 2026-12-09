@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { KeyboardEvent, ReactNode } from "react";
 import type { Betreiber } from "../lib/betreiber.ts";
-import { EINKLAPP_KUERZEL } from "../lib/nav-rail.ts";
+import { EINKLAPP_KUERZEL } from "../lib/tastenkuerzel.ts";
 import { ariaKuerzel } from "../lib/tastatur.ts";
 import type { Firma } from "../lib/firmen.ts";
 import { aktiverNavLink, type EigeneSeiteNav as EigeneSeite, type NavGroup, type NavLink } from "../lib/navigation.ts";

@@ -22,7 +22,7 @@ function block(selektor: string): Record<string, string> {
 
 /** Gesperrte Felder sehen überall gleich aus, gebucht wie kurz beim Speichern (DESIGN.md › Felder) */
 const GESPERRTE_FELDER =
-  ".field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .select-button:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .kz-row input:disabled";
+  ".field input:disabled, select:disabled, textarea:disabled, .combobox input:disabled, .month-picker-trigger:disabled, .select-button:disabled, .line-row input:disabled, .line-row .line-detail:disabled, .zeilen-feld:disabled, .kz-row input:disabled";
 
 /** Tokens einer Farbe in einem Modus, in der Reihenfolge der Kaskade, var() aufgelöst */
 function tokens(farbe: (typeof FARBEN)[number], dunkel: boolean): Record<string, string> {
@@ -114,6 +114,19 @@ describe("Farbkontraste der Themes (WCAG 1.4.3)", () => {
         const token = (eigenschaft: string) => t[gesperrt[eigenschaft]?.match(/^var\((--[\w-]+)\)$/)?.[1] ?? ""];
         expect(gesperrt.opacity).toBe("1");
         expect(kontrast(token("color")!, token("background-color")!)).toBeGreaterThanOrEqual(4.5);
+      });
+
+  // Platzhalter in den Positionen des Belegeditors stehen in --muted ohne Deckkraft, also gelten die 4,5 : 1 von --muted auf
+  // der Fläche der Felder; „Beschreibung ergänzen“ und „Rabatt hinzufügen“ stehen in --muted auf der getönten Position (#358)
+  it("Platzhalter in den Positionen in --muted ohne Deckkraft", () => {
+    expect(block(".positionen-karte-beleg ::placeholder")).toEqual({ color: "var(--muted)", opacity: "1" });
+    expect(block(".line-row input, .line-row select")["background-color"]).toBe("var(--surface)");
+  });
+  for (const farbe of FARBEN)
+    for (const dunkel of [false, true])
+      it(`${farbe}${dunkel ? " dunkel" : ""}: --muted auf der Fläche einer Position mindestens 4,5 : 1`, () => {
+        const t = tokens(farbe, dunkel);
+        expect(kontrast(t["--muted"]!, mischen(t["--ink"]!, t["--surface"]!, 0.06))).toBeGreaterThanOrEqual(4.5);
       });
 
   // Wo man mit den Pfeilen steht, zeigt in Auswahllisten der Fokusring wie an jedem Bedienelement (:focus-visible), nach
@@ -213,12 +226,65 @@ describe("Nicht-Text-Kontrast der Themes (WCAG 1.4.11)", () => {
     // Felder der Navigation (Farbe und Modus, Firmensuche) und ihr Fokusring; der Fokusring auch um den gewählten Punkt
     ["--nav-control-border", ["--nav"]],
     ["--brand", ["--nav", "--nav-active"]],
+    // Ausgelesene Werte „laut Beleg“ (#1975): gestrichelter Rahmen auf der Karte und auf der eigenen Tönung
+    ["--ausgelesen-line", ["--surface", "--ausgelesen-soft"]],
   ];
   for (const farbe of FARBEN)
     for (const dunkel of [false, true])
       it(`${farbe}${dunkel ? " dunkel" : ""}: Rahmen der Felder und Fokusringe mindestens 3 : 1`, () => {
         expect(unterGrenze(tokens(farbe, dunkel), BEDIENELEMENTE, 3)).toEqual([]);
       });
+
+  // Das Design der Leiste der Navigation gilt überall (styles.css am Anfang, DESIGN.md › Navigation): Der Daumen in
+  // --ink mit 55 % Deckkraft auf durchsichtiger Bahn, gegen Grund und Fläche mindestens 3 : 1. Am Fensterrand
+  // behält die Leiste ihre klassische Breite, nur die inneren Bereiche sind schmal; auf --nav färbt die
+  // Navigation den Daumen mit --nav-ink um (e2e/navigation-rollen.spec.ts)
+  for (const farbe of FARBEN)
+    for (const dunkel of [false, true])
+      it(`${farbe}${dunkel ? " dunkel" : ""}: Daumen der Leiste auf Grund und Fläche mindestens 3 : 1`, () => {
+        const t = tokens(farbe, dunkel);
+        expect(css).toMatch(/:root \{ scrollbar-color: color-mix\(in srgb, var\(--ink\) 55%, transparent\) transparent; \}/);
+        // Die klassische Breite am Fensterrand, schmal überall sonst
+        expect(css).toMatch(/\* \{ scrollbar-width: thin; \}\nhtml \{ scrollbar-width: auto; \}/);
+        for (const flaeche of FLAECHEN)
+          expect(kontrast(mischen(t["--ink"]!, t[flaeche]!, 0.55), t[flaeche]!), `--ink mit 55 % auf ${flaeche}`).toBeGreaterThanOrEqual(3);
+      });
+
+  // Positionen im Belegeditor liegen auf einer getönten Fläche, der Kopf einer Gruppe auf --accent-soft (#2343, DESIGN.md
+  // › Positionen im Editor). Dort mischt der Editor --ink in den Rahmen der Felder, damit er 3 : 1 hält.
+  const FLAECHE_POSITION = 0.06;
+  const RAHMEN_AUF_FLAECHE = 0.25;
+  for (const farbe of FARBEN)
+    for (const dunkel of [false, true])
+      it(`${farbe}${dunkel ? " dunkel" : ""}: Rahmen der Felder auf Fläche und Kopf einer Position mindestens 3 : 1`, () => {
+        const t = tokens(farbe, dunkel);
+        const rahmen = mischen(t["--ink"]!, t["--control-border"]!, RAHMEN_AUF_FLAECHE);
+        const flaechen = { Position: mischen(t["--ink"]!, t["--surface"]!, FLAECHE_POSITION), "Kopf der Gruppe": t["--accent-soft"]! };
+        const zuWenig = Object.entries(flaechen)
+          .map(([name, flaeche]) => ({ name, wert: Math.round(kontrast(rahmen, flaeche) * 1000) / 1000 }))
+          .filter(({ wert }) => wert < 3);
+        expect(zuWenig).toEqual([]);
+      });
+  // Rollbare Listen (Combobox, Blatt am Handy) und die Navigation zeigen eine schmale Leiste, deren Daumen in der
+  // Schriftfarbe mit 55 % Deckkraft über der Fläche darunter liegt (DESIGN.md › Felder bzw. › Navigation)
+  for (const farbe of FARBEN)
+    for (const dunkel of [false, true])
+      it(`${farbe}${dunkel ? " dunkel" : ""}: Daumen der schmalen Rollleisten mindestens 3 : 1`, () => {
+        const t = tokens(farbe, dunkel);
+        expect(kontrast(mischen(t["--ink"]!, t["--surface"]!, 0.55), t["--surface"]!), "Combobox-Liste auf --surface").toBeGreaterThanOrEqual(3);
+        expect(kontrast(mischen(t["--nav-ink"]!, t["--nav"]!, 0.55), t["--nav"]!), "Navigation auf --nav").toBeGreaterThanOrEqual(3);
+      });
+  it("die Regeln der Rollleisten nehmen die Schriftfarbe mit 55 % Deckkraft", () => {
+    expect(block('.combobox-popup [role="listbox"]')["scrollbar-color"]).toBe("color-mix(in srgb, var(--ink) 55%, transparent) transparent");
+    expect(block(".nav-body, .firma-liste")["scrollbar-color"]).toBe("color-mix(in srgb, var(--nav-ink) 55%, transparent) transparent");
+  });
+
+  it("die Regeln der Positionsfläche mischen mit denselben Anteilen wie der Test", () => {
+    const flaeche = block(".line-row:not(.head, .line-group-head, .line-subtotal-row)");
+    expect(flaeche.background).toBe(`color-mix(in srgb, var(--ink) ${FLAECHE_POSITION * 100}%, var(--surface))`);
+    expect(block(":root")["--control-border-flaeche"]).toBe(`color-mix(in srgb, var(--ink) ${RAHMEN_AUF_FLAECHE * 100}%, var(--control-border))`);
+    for (const regel of [flaeche, block(".sortable-block.gruppe-anfang")]) expect(regel["--control-border"]).toBe("var(--control-border-flaeche)");
+  });
 
   // Die Regeln der Felder nehmen den Token wirklich, nicht --line-strong oder --line
   const RAHMEN: [string, string, string][] = [
@@ -229,8 +295,9 @@ describe("Nicht-Text-Kontrast der Themes (WCAG 1.4.11)", () => {
     [".select-button", "border", "--control-border"],
     [".month-picker-trigger", "border", "--control-border"],
     [".kz-row input", "border", "--control-border"],
+    [".zeilen-feld", "border", "--control-border"],
     [".line-row input, .line-row select", "border", "--control-border"],
-    [".line-row .line-detail", "border", "--control-border"],
+    [".line-row .line-detail, .delivery-lines .line-detail", "border", "--control-border"],
     [".chip", "border", "--control-border"],
     [".search-box", "border", "--control-border"],
     [".nav-theme-button", "border", "--nav-control-border"],

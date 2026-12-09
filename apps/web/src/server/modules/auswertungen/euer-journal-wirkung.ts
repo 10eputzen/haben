@@ -2,6 +2,7 @@ import {
   ACCOUNTS,
   euerAusZeilen,
   isExternalSettlementPayment,
+  kontenAnteilig,
   leereEuerAusJournal,
   zahlungsAnteil,
   type EuerAusJournal,
@@ -28,14 +29,16 @@ export interface Ziel {
   invoiceId: string | null;
   documentId: string | null;
   loanId?: string | null;
+  kategorie?: string | null;
 }
 
 /**
  * Herkunft einer Buchung in der EÜR: Pauschale, Anlage (auch ein Beleg der Kategorie Anlage ohne offenen Posten, etwa privat
  * bezahlt; sein GWG-Konto ist Anlagevermögen, #1397), Zahlung auf ein Darlehen für Anlagevermögen oder sonst
  */
-const herkunftVon = (b: Buchung, ziel: Ziel | undefined, anlageDarlehen: ReadonlySet<string>, anlagen: ReadonlySet<string>): EuerHerkunft =>
-  b.sourceType === "pauschale"
+const herkunftVon = (b: Buchung, ziel: Ziel | undefined, anlageDarlehen: ReadonlySet<string>, anlagen: ReadonlySet<string>): EuerHerkunft => {
+  if (b.sourceType === "allocation" && ziel?.kategorie === "kartenCashback") return "kartenCashback";
+  return b.sourceType === "pauschale"
     ? "pauschale"
     : b.sourceType === "asset"
       ? "asset"
@@ -44,6 +47,7 @@ const herkunftVon = (b: Buchung, ziel: Ziel | undefined, anlageDarlehen: Readonl
         : ziel?.loanId && anlageDarlehen.has(ziel.loanId)
           ? "darlehenAnlagevermoegen"
           : "sonst";
+};
 
 /**
  * Verrechnung zweier Belege (#274): Gutschrift und Rechnung gleichen sich gegenseitig, ohne dass Geld fließt. In der EÜR
@@ -86,6 +90,8 @@ export interface EuerLauf {
   anlagenverkaeufe: Set<string>;
   zaehler: { ungeklaerteImporte: number };
   ursprung: Map<string, Ursprung>;
+  /** Für die BWA (#1635): die Wirkungen mit ihren Konten (EuerAusJournal.konten) */
+  mitKonten?: boolean;
 }
 
 const alsZeilen = (zeilen: Zeile[], anteil: number[]): Zeile[] =>
@@ -98,6 +104,7 @@ export function dazu(nach: EuerAusJournal, von: EuerAusJournal, vorzeichen: 1 | 
   if (von.anlagenverkauf) nach.anlagenverkauf = (nach.anlagenverkauf ?? 0) + vorzeichen * von.anlagenverkauf;
   nach.bewirtungNichtAbziehbar += vorzeichen * von.bewirtungNichtAbziehbar;
   nach.gewerbesteuerNichtAbziehbar += vorzeichen * von.gewerbesteuerNichtAbziehbar;
+  if (nach.konten && von.konten) for (const k of von.konten) nach.konten.push({ ...k, betrag: vorzeichen * k.betrag });
 }
 
 /**
@@ -135,19 +142,48 @@ async function ursprungVon(l: EuerLauf, typ: "invoice" | "document", id: string,
 
 /** Was eine Verrechnung zweier Belege bewirkt: wie eine Zahlung von `-betrag` auf den Beleg, ohne eigene Buchung */
 export async function wirkungVerrechnung(l: EuerLauf, v: Verrechnung, belegKontenrahmen: Kontenrahmen): Promise<EuerAusJournal> {
-  const summe = leereEuerAusJournal();
+  const summe = leereEuerAusJournal(l.mitKonten);
   const u = await ursprungVon(l, "document", v.dokumentId, belegKontenrahmen);
   if (u.gesamt === 0) return summe;
   // betrag trägt das Vorzeichen des offenen Postens wie eine Buchung, ausgeglichen ist das Umgekehrte
-  if (u.beleg && (u.beleg.effects?.has(v.id) || v.betrag !== u.gesamt)) belegTeilzahlung(l.year, u.beleg, -v.betrag, summe, v.id);
-  else
-    euerAusZeilen(u.kontenrahmen, zahlungsAnteil(u.kontenrahmen, u.zeilen, u.gesamt, v.betrag), u.herkunft, summe, l.kuMonate[Number(v.date.slice(5, 7)) - 1]);
+  const kleinunternehmer = l.kuMonate[Number(v.date.slice(5, 7)) - 1];
+  if (u.beleg && (u.beleg.effects?.has(v.id) || v.betrag !== u.gesamt)) nebenbuchZahlung(u, u.beleg, l.year, -v.betrag, summe, v.id, kleinunternehmer);
+  else euerAusZeilen(u.kontenrahmen, zahlungsAnteil(u.kontenrahmen, u.zeilen, u.gesamt, v.betrag), u.herkunft, summe, kleinunternehmer);
   return summe;
+}
+
+/**
+ * Zahlung auf einen Beleg, gerundet über das Nebenbuch (belegTeilzahlung). Für die BWA (#1635) mit den Konten seiner
+ * Buchungszeilen anteilig, sonst fehlten Vorsteuer und Kosten im Kontennachweis ihr Konto.
+ */
+function nebenbuchZahlung(
+  u: Ursprung,
+  beleg: BelegNebenbuch,
+  year: number,
+  paid: number,
+  summe: EuerAusJournal,
+  eventId: string,
+  kleinunternehmer: boolean | undefined,
+): void {
+  if (!summe.konten) {
+    belegTeilzahlung(year, beleg, paid, summe, eventId);
+    return;
+  }
+  const teil = belegTeilzahlung(year, beleg, paid, leereEuerAusJournal(), eventId);
+  const { bewirtungNichtAbziehbar, gewerbesteuerNichtAbziehbar } = teil;
+  teil.konten = kontenAnteilig(
+    u.kontenrahmen,
+    u.zeilen,
+    u.herkunft,
+    { ...teil.zeilen, bewirtungNichtAbziehbar, gewerbesteuerNichtAbziehbar },
+    kleinunternehmer,
+  );
+  dazu(summe, teil);
 }
 
 /** Was eine Buchung in der EÜR bewirkt */
 export async function wirkung(l: EuerLauf, b: Buchung): Promise<EuerAusJournal> {
-  const summe = leereEuerAusJournal();
+  const summe = leereEuerAusJournal(l.mitKonten);
   // Freigabe zum Leistungsdatum (#693): nur eine Umbuchung vom Zwischenkonto auf die Vorsteuer, kein Abfluss
   if (b.sourceType === "freigabe") return summe;
   const kr = b.kontenrahmen;
@@ -181,7 +217,7 @@ export async function wirkung(l: EuerLauf, b: Buchung): Promise<EuerAusJournal> 
           )
         : eigene,
       herkunft,
-      undefined,
+      leereEuerAusJournal(l.mitKonten),
       kleinunternehmer,
     ),
     umkehr ? -1 : 1,
@@ -200,7 +236,7 @@ export async function wirkung(l: EuerLauf, b: Buchung): Promise<EuerAusJournal> 
   const anteil = u.anteile?.get(b.id);
   // Teilzahlung auf einen Beleg mit Privatanteil oder ohne Vorsteuerabzug: gerundet wie computeEuer
   if (!anteil && u.beleg && (u.beleg.effects?.has(b.sourceId) || -ausgeglichen !== u.gesamt)) {
-    belegTeilzahlung(l.year, u.beleg, ausgeglichen, summe, b.sourceId);
+    nebenbuchZahlung(u, u.beleg, l.year, ausgeglichen, summe, b.sourceId, kleinunternehmer);
     return summe;
   }
   // Beleg: jede Zahlung für sich (paidTaxShares)

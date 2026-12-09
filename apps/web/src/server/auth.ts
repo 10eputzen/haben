@@ -4,16 +4,18 @@ import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { twoFactor } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { withBaseline } from "@speicherstadt/auth-baseline";
 import { count } from "drizzle-orm";
 import { INVITATION_HEADER, claimInvitation, linkInvitation, openInvitation } from "./anmeldung.ts";
 import { limitAuthBody } from "./body-limit.ts";
+import { CLIENT_IP_HEADER, mitClientIp } from "./client-ip.ts";
 import { atomicAuthCallback, authDatabase, authDatabaseProxy, passwordChangeTransaction } from "./auth-transaction.ts";
 import { changePasswordRequest } from "./change-password.ts";
 import { PASSWORD_LOGIN_PATH, passkeyMinimumResponse, passwordLoginRequest } from "./passwort-anmeldung.ts";
 import { passwordLinkRequest } from "./passwort-link.ts";
 import { schema } from "./db/index.ts";
 import { env } from "./env.ts";
-import { oidcProvider, withoutProviderTokens } from "./oidc.ts";
+import { oidcProvider } from "./oidc.ts";
 import { checkSetupCode } from "./setup-code.ts";
 import { requireGrantedProof, revokeRejectedIdentity } from "./sso-callback.ts";
 import { modeStartupProblem } from "./sso-mode.ts";
@@ -40,52 +42,54 @@ async function localUserRole(user: { email: string }, invitation: string | null 
 function createAuth() {
   const baseUrl = new URL(env().BETTER_AUTH_URL);
   const sso = ssoOnly();
-  return betterAuth({
-    baseURL: baseUrl.origin,
-    secret: env().BETTER_AUTH_SECRET,
-    database: drizzleAdapter(authDatabaseProxy, { provider: "pg", schema }),
-    // Standardmodus: Passwort für die Ersteinrichtung und als Rückfallebene, Anmeldung per Passkey. SSO-Modus: nichts Lokales.
-    emailAndPassword: { enabled: !sso, minPasswordLength: PASSWORT_MIN, maxPasswordLength: PASSWORT_MAX },
-    disabledPaths: sso ? LOCAL_AUTH_PATHS : [],
-    rateLimit: { enabled: true, window: 60, max: 20 },
-    // Haben läuft hinter Caddy; die Client-Adresse kommt aus X-Forwarded-For.
-    advanced: { ipAddress: { ipAddressHeaders: ["x-forwarded-for"] } },
-    account: {
-      // Keine Verknüpfung und keine Zusammenführung anhand gleicher E-Mail; bestehende Konten übernimmt nur der Betreiber
-      accountLinking: { enabled: false, disableImplicitLinking: true },
-      storeAccountCookie: false,
-      storeStateStrategy: "database",
-    },
-    session: {
-      additionalFields: {
-        oidcIssuer: { type: "string", input: false, required: false },
-        ssoRole: { type: "string", input: false, required: false },
-        ssoCheckedAt: { type: "date", input: false, required: false },
-        ssoExpiresAt: { type: "date", input: false, required: false },
-        loginMethod: { type: "string", input: false, required: false },
-        twoFactorVerified: { type: "boolean", input: false, required: false, defaultValue: false },
+  // Mindestwerte aus bausteine: Rate-Limit 20 je Minute, Codes des zweiten Faktors 5 je Minute, Adresse nur aus
+  // CLIENT_IP_HEADER (handleAuth, client-ip.ts), /update-user und /change-email gesperrt, keine Tokens des Anbieters
+  const optionen = withBaseline(
+    {
+      baseURL: baseUrl.origin,
+      secret: env().BETTER_AUTH_SECRET,
+      database: drizzleAdapter(authDatabaseProxy, { provider: "pg", schema }),
+      // Standardmodus: Passwort für die Ersteinrichtung und als Rückfallebene, Anmeldung per Passkey. SSO-Modus: nichts Lokales.
+      emailAndPassword: { enabled: !sso, minPasswordLength: PASSWORT_MIN, maxPasswordLength: PASSWORT_MAX },
+      disabledPaths: sso ? LOCAL_AUTH_PATHS : [],
+      account: {
+        // Keine Verknüpfung und keine Zusammenführung anhand gleicher E-Mail; bestehende Konten übernimmt nur der Betreiber
+        accountLinking: { enabled: false },
+        storeStateStrategy: "database",
       },
-    },
-    // Nur die erste Zeile der festen Meldung: Argumente und Folgezeilen können SQL-Parameter und Sitzungstokens enthalten
-    logger: { level: "error", log: (_level, message) => console.error(`Better Auth: ${message.split("\n")[0]!.slice(0, 200)}`) },
-    // Better-Call würde ungefangene Adapterfehler trotz deaktiviertem Logger samt SQL-Parametern ausgeben.
-    onAPIError: { throw: true },
-    plugins: [
-      ...oidcProvider(),
-      ...(sso ? [] : [passkey({ rpID: baseUrl.hostname, rpName: "Haben", origin: baseUrl.origin }), twoFactor({ issuer: "Haben" })]),
-      tanstackStartCookies(),
-    ],
-    user: {
-      // Rolle und Sperre setzt nur der Server (Hooks unten, Modul zugang), nie die Anfrage
-      additionalFields: {
-        role: { type: "string", input: false, required: false },
-        lockedAt: { type: "date", input: false, required: false },
-        // Für die Oberfläche in der Sitzung; schalten nur über PASSWORD_LOGIN_PATH (passwort-anmeldung.ts) oder Zugänge
-        passwordLoginDisabledAt: { type: "date", input: false, required: false },
+      session: {
+        additionalFields: {
+          oidcIssuer: { type: "string", input: false, required: false },
+          ssoRole: { type: "string", input: false, required: false },
+          ssoCheckedAt: { type: "date", input: false, required: false },
+          ssoExpiresAt: { type: "date", input: false, required: false },
+          loginMethod: { type: "string", input: false, required: false },
+          twoFactorVerified: { type: "boolean", input: false, required: false, defaultValue: false },
+        },
       },
+      // Nur die erste Zeile der festen Meldung: Argumente und Folgezeilen können SQL-Parameter und Sitzungstokens enthalten
+      logger: { level: "error", log: (_level, message) => console.error(`Better Auth: ${message.split("\n")[0]!.slice(0, 200)}`) },
+      // Better-Call würde ungefangene Adapterfehler trotz deaktiviertem Logger samt SQL-Parametern ausgeben.
+      onAPIError: { throw: true },
+      plugins: [
+        ...oidcProvider(),
+        ...(sso ? [] : [passkey({ rpID: baseUrl.hostname, rpName: "Haben", origin: baseUrl.origin }), twoFactor({ issuer: "Haben" })]),
+        tanstackStartCookies(),
+      ],
+      user: {
+        // Rolle und Sperre setzt nur der Server (Hooks unten, Modul zugang), nie die Anfrage
+        additionalFields: {
+          role: { type: "string", input: false, required: false },
+          lockedAt: { type: "date", input: false, required: false },
+          // Für die Oberfläche in der Sitzung; schalten nur über PASSWORD_LOGIN_PATH (passwort-anmeldung.ts) oder Zugänge
+          passwordLoginDisabledAt: { type: "date", input: false, required: false },
+        },
+      },
+      ...authHooks(sso),
     },
-    ...authHooks(sso),
-  });
+    { clientIpHeader: CLIENT_IP_HEADER },
+  );
+  return betterAuth(optionen);
 }
 
 /** Passwortwechsel nur mit Abmelden der anderen Sitzungen und nur mit einem anderen neuen Passwort */
@@ -143,9 +147,6 @@ function authHooks(sso: boolean): Pick<BetterAuthOptions, "hooks" | "databaseHoo
         await enforceMode(ctx);
         await prepareTwoFactor(ctx);
         if (ctx.path === "/change-password") checkPasswordChange(ctx);
-        // Name und Bild ändert Haben nicht über Better Auth: das schriebe ohne Audit-Akteur und an der Rollenprüfung
-        // vorbei, auch für die Steuerberatung, die nur lesen darf
-        if (ctx.path === "/update-user") throw forbidden("Das Konto lässt sich hier nicht ändern.");
         checkPasskeyName(ctx);
         if (ctx.path === "/sign-up/email") await checkSignUp(ctx);
         return passkeyUserName(ctx);
@@ -156,10 +157,8 @@ function authHooks(sso: boolean): Pick<BetterAuthOptions, "hooks" | "databaseHoo
         create: {
           before: async (account) => {
             if (sso !== (account.providerId === "oidc")) throw forbidden("Diese Zuordnung passt nicht zur Betriebsart.");
-            return { data: withoutProviderTokens(account) };
           },
         },
-        update: { before: async (account) => ({ data: withoutProviderTokens(account) }) },
       },
       user: {
         create: {
@@ -237,7 +236,7 @@ async function handleAuthRequest(request: Request): Promise<Response> {
 /** Keine SQL-Parameter, Codes oder Providerdetails aus unerwarteten Fehlern nach außen oder ins Log geben. */
 export async function handleAuth(original: Request): Promise<Response> {
   try {
-    const request = await limitAuthBody(original);
+    const request = await limitAuthBody(mitClientIp(original));
     if (!request) return new Response("Anfrage zu groß", { status: 413 });
     return await handleAuthRequest(request);
   } catch (error) {

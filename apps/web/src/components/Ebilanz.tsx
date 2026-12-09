@@ -58,7 +58,8 @@ export function Ebilanz({ year, today, ebilanz, setup, closed }: { year: number;
         <p className="small muted" style={{ marginTop: 0, maxWidth: 760 }}>
           Bilanz und GuV als Steuerbilanz in der HGB-Taxonomie {ebilanz.taxonomie} an das Finanzamt (§ 5b EStG), mit Anlagenspiegel, Betriebsvermögensvergleich
           und dem Kontennachweis: jedes Konto mit Saldo auf seiner Position. Die Positionen kommen aus den Konten; was Haben nicht zuordnen kann, steht unten.
-          Eine Überleitung von der Handels- zur Steuerbilanz rechnet Haben nicht: Gesendet wird, was gebucht ist.
+          Eine Überleitung von der Handels- zur Steuerbilanz rechnet Haben nicht: Gesendet wird, was gebucht ist. Nur die Anlagen gehen mit ihren steuerlichen
+          Werten hinein, also mit Investitionsabzugsbetrag und Sonder-AfA nach § 7g EStG aus dem steuerlichen Abschreibungsplan.
         </p>
         {ebilanz.issues.length > 0 && (
           <ul className="stack" style={{ gap: 4 }} aria-label="Offene Punkte der E-Bilanz">

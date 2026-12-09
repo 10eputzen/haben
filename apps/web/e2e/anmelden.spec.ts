@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { ANONYMOUS, USER } from "./daten.ts";
+import { gehe } from "./warten.ts";
 
 /*
  * Passkey-Autofill auf der Anmeldeseite. Es braucht ein Feld mit autocomplete="webauthn", sonst wirft
@@ -34,7 +35,7 @@ test.beforeEach(async ({ page }) => {
       return Promise.reject(new DOMException("Abgebrochen", "NotAllowedError"));
     };
   });
-  await page.goto("/login", { waitUntil: "networkidle" });
+  await gehe(page, "/login");
 });
 
 test("Beim Öffnen steht kein Fehler auf der Seite", async ({ page }) => {
@@ -85,5 +86,5 @@ test("Wählt man im Autofill einen Passkey, den der Server ablehnt, zeigt die Se
   const verify = page.waitForResponse((r) => r.url().endsWith("/passkey/verify-authentication"));
   await page.getByRole("button", { name: "Passwort verwenden" }).click();
   expect((await verify).ok()).toBe(false);
-  await expect(page.getByRole("alert")).toHaveText("Passkey not found");
+  await expect(page.getByRole("alert")).toHaveText("Diesen Passkey kennt Haben nicht. Nimm einen anderen oder melde dich mit Passwort an.");
 });

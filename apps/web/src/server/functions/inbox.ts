@@ -36,12 +36,20 @@ export const fetchInboxNow = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => fetchInbox(context.user.id, (work) => void work.catch(() => {})));
 
-/** Ausgangsrechnungen aus dem Postfach, die auf „Übernehmen“ warten */
+/** Ausgangsrechnungen aus dem Postfach oder der REST-API, die auf „Übernehmen“ warten; bei der API ist sender der Name des Tokens */
 export const getInboxOutgoing = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const rows = await listOutgoing();
-    return rows.map((r) => ({ id: r.id, filename: r.filename, sender: r.sender, subject: r.subject, receivedAt: r.receivedAt, size: r.size }));
+    return rows.map((r) => ({
+      id: r.id,
+      filename: r.filename,
+      herkunft: r.herkunft,
+      sender: r.sender,
+      subject: r.subject,
+      receivedAt: r.receivedAt,
+      size: r.size,
+    }));
   });
 
 /** Das PDF einer wartenden Ausgangsrechnung, base64, für das Formular zum Übernehmen */

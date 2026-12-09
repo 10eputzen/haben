@@ -5,9 +5,10 @@ import { PostfachAusgangTabelle } from "./PostfachAusgangTabelle.tsx";
 import { usePostfachAusgang } from "./use-postfach-ausgang.ts";
 
 /**
- * Ausgangsrechnungen, die der Abruf aus dem Ordner für Ausgangsrechnungen des Postfachs geholt hat (#660). Gebucht ist noch
- * nichts: „Übernehmen“ öffnet dasselbe Formular wie „Ausgangsrechnung hochladen“, mit dem PDF aus dem Postfach. Mit
- * „Alle übernehmen“ (oder der Auswahl) folgen die Formulare nacheinander.
+ * Ausgangsrechnungen, die auf das Übernehmen warten: vom Abruf aus dem Ordner für Ausgangsrechnungen des Postfachs (#660) oder
+ * von einem Fremdsystem über die REST-API eingeliefert (#297). Gebucht ist noch nichts: „Übernehmen“ öffnet dasselbe Formular
+ * wie „Ausgangsrechnung hochladen“, mit dem eingelieferten PDF. Mit „Alle übernehmen“ (oder der Auswahl) folgen die Formulare
+ * nacheinander.
  */
 export function PostfachAusgang() {
   const p = usePostfachAusgang();
@@ -23,7 +24,7 @@ export function PostfachAusgang() {
     <section className="card postfach-ausgang" aria-labelledby="postfach-ausgang-heading" style={{ marginBottom: 16 }}>
       <div className="actions" style={{ alignItems: "center", marginBottom: 8 }}>
         <h2 id="postfach-ausgang-heading" style={{ margin: 0 }}>
-          Aus dem Postfach
+          Zu übernehmen
         </h2>
         <span className="small muted">{p.liste.length} offen</span>
         <span style={{ flex: 1 }} />
@@ -36,7 +37,7 @@ export function PostfachAusgang() {
           {p.gewaehlt.size > 0 ? `${p.gewaehlt.size} übernehmen` : "Alle übernehmen"}
         </button>
       </div>
-      {p.error && <ErrorBanner title="Postfach" detail={p.error} />}
+      {p.error && <ErrorBanner title="Zu übernehmen" detail={p.error} />}
       <PostfachAusgangTabelle
         liste={p.liste}
         gewaehlt={p.gewaehlt}
@@ -59,8 +60,8 @@ export function PostfachAusgang() {
         onClose={() => p.setVerwerfen(null)}
       >
         <p>
-          Die Datei wird nicht übernommen und vom Abruf nicht wieder angeboten. Am Postfach ändert das Verwerfen nichts; eine dort schon gelöschte Mail kommt
-          nicht zurück.
+          Die Datei wird nicht übernommen und nicht wieder angeboten, weder vom Abruf des Postfachs noch über die REST-API. Am Postfach ändert das Verwerfen
+          nichts; eine dort schon gelöschte Mail kommt nicht zurück.
         </p>
       </ConfirmDialog>
     </section>

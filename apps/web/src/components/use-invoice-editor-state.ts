@@ -1,12 +1,13 @@
 import { discountInput, type InvoicePaymentMethod, type OutgoingTaxDetails, type PriceMode, type TaxTreatment } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useAction } from "../lib/use-action.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import type { UmsatzgrenzeBestaetigung } from "../lib/kleinunternehmer.ts";
 import { type LineState, linesInLanguage, toLineState } from "../lib/editor-lines.ts";
 import { useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import type { ArticlePrefill } from "./ArticleForm.tsx";
+import { deliveryValues } from "./DeliveryAddressFields.tsx";
 import { orderReferenceValues } from "./OrderReferenceFields.tsx";
 import { toPlanRows } from "./PaymentPlanFields.tsx";
 import { toSkontoRows } from "./SkontoFields.tsx";
@@ -29,11 +30,17 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
   /** Rechnung oder Angebot, an dem Kunde und Steuer noch frei wählbar sind */
   const editable = kind === "rechnung" || quote;
 
-  const kopf = useKopfFelder(initial);
+  const kopf = useKopfFelder(initial, props.contacts);
   const steuer = useSteuerFelder(initial);
   const zahlung = useZahlungFelder(initial);
   const { setLines } = zahlung;
-  const [dirty, setDirty] = useState(id === null);
+  const [dirty, setDirtyState] = useState(id === null);
+  /** Seit dem Öffnen geändert (#2550): `dirty` ist bei einem neuen Entwurf schon beim Öffnen wahr, damit „Speichern“ aktiv ist */
+  const [geaendert, setGeaendert] = useState(false);
+  const setDirty = useCallback((value: boolean) => {
+    setDirtyState(value);
+    setGeaendert(value);
+  }, []);
   /** Fehler einer Position erst zeigen, wenn sie verlassen oder gespeichert wurde, nicht schon beim Öffnen */
   const [touched, setTouched] = useState<Set<number>>(() => new Set());
   const [attempted, setAttempted] = useState(false);
@@ -91,6 +98,7 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
     quote,
     editable,
     dirty,
+    geaendert,
     setDirty,
     attempted,
     setAttempted,
@@ -188,7 +196,7 @@ function editorProps({
 }
 
 /** Kunde, Daten, Format, Texte und Bezüge; dazu die Dialoge „Neuer Kunde“ und „Neuer Artikel“ */
-function useKopfFelder(initial: InvoiceEditorProps["initial"]) {
+function useKopfFelder(initial: InvoiceEditorProps["initial"], contacts: InvoiceEditorProps["contacts"]) {
   const [contactId, setContactId] = useState(initial.contactId ?? "");
   const [contactPersonId, setContactPersonId] = useState(initial.contactPersonId ?? "");
   /** Zahlungskonto (#1887); leer = Standard aus den Firmendaten */
@@ -205,8 +213,11 @@ function useKopfFelder(initial: InvoiceEditorProps["initial"]) {
   const [format, setFormat] = useState(initial.format);
   const [intro, setIntro] = useState(initial.intro ?? "");
   const [references, setReferences] = useState(() => orderReferenceValues(initial));
+  // Gleicht die Kopie am Beleg einer gespeicherten des Kunden, steht „Gespeicherte“ (#913)
+  const [delivery, setDelivery] = useState(() => deliveryValues(initial.deliveryAddress, contacts.find((c) => c.id === initial.contactId)?.lieferanschriften));
   const [note, setNote] = useState(initial.note);
   const [propertyRetention, setPropertyRetention] = useState(initial.propertyRetention ?? false);
+  const [attachmentsInEInvoice, setAttachmentsInEInvoice] = useState(initial.attachmentsInEInvoice ?? false);
   return {
     contactId,
     setContactId,
@@ -234,10 +245,14 @@ function useKopfFelder(initial: InvoiceEditorProps["initial"]) {
     setIntro,
     references,
     setReferences,
+    delivery,
+    setDelivery,
     note,
     setNote,
     propertyRetention,
     setPropertyRetention,
+    attachmentsInEInvoice,
+    setAttachmentsInEInvoice,
   };
 }
 

@@ -22,10 +22,13 @@ const TREATMENT_GROUPS: { title: string; treatments: [TaxTreatment, string][] }[
   {
     title: "EU",
     treatments: [
-      ["reverse_charge", "Dienstleistung an ein Unternehmen mit USt\u2011IdNr. in einem anderen EU-Land; das Unternehmen führt die Steuer selbst ab."],
+      [
+        "reverse_charge",
+        "Dienstleistung oder Nutzungsrecht an ein Unternehmen mit USt\u2011IdNr. in einem anderen EU-Land; das Unternehmen führt die Steuer selbst ab.",
+      ],
       [
         "eu_sonstige",
-        "Nur wenn kein Reverse Charge gilt: Dienstleistung, die steuerlich in einem anderen EU-Land erbracht wird, etwa an Privatkunden; ohne ausländische Umsatzsteuer auf der Rechnung.",
+        "Nur wenn kein Reverse Charge gilt: Dienstleistung oder Nutzungsrecht mit Leistungsort in einem anderen EU-Land, etwa an Privatkunden; ohne ausländische Umsatzsteuer auf der Rechnung.",
       ],
       ["ig_lieferung", "Ware an ein Unternehmen mit USt\u2011IdNr. in einem anderen EU-Land, steuerfrei mit Nachweis der Lieferung."],
     ],
@@ -33,7 +36,10 @@ const TREATMENT_GROUPS: { title: string; treatments: [TaxTreatment, string][] }[
   {
     title: "Außerhalb der EU",
     treatments: [
-      ["drittland", "Dienstleistung, die steuerlich außerhalb der EU erbracht wird, etwa an ein Unternehmen in der Schweiz; in Deutschland ohne Umsatzsteuer."],
+      [
+        "drittland",
+        "Dienstleistung oder Nutzungsrecht mit Leistungsort außerhalb der EU, etwa an ein Unternehmen in der Schweiz; in Deutschland ohne Umsatzsteuer.",
+      ],
       ["ausfuhr", "Ware, die die EU verlässt, steuerfrei mit Ausfuhrnachweis."],
     ],
   },
@@ -59,7 +65,7 @@ export function treatmentGroups(kleinunternehmer: boolean): SelectGroup[] {
   return TREATMENT_GROUPS.map(({ title, treatments }) => {
     const options = treatments.map(([value, description]) => {
       const reason = exclusionReason(value, kleinunternehmer);
-      return { value, label: TAX_TREATMENTS[value].label, description, ...(reason ? { disabledReason: reason } : {}) };
+      return { value, label: TAX_TREATMENTS[value].label, closedLabel: TAX_TREATMENTS[value].kurz, description, ...(reason ? { disabledReason: reason } : {}) };
     });
     const rank = (value: string) => (kleinunternehmer && value === "kleinunternehmer" ? 0 : 1);
     return { title, options: options.sort((a, b) => Number(Boolean(a.disabledReason)) - Number(Boolean(b.disabledReason)) || rank(a.value) - rank(b.value)) };
@@ -132,7 +138,7 @@ export function OutgoingTaxFields(props: TaxFieldsProps) {
       </Field>
       {treatment === "steuerfrei" && <ExemptionFields {...detailsProps} kleinunternehmer={kleinunternehmer} onReasonChange={onReasonChange} />}
       {foreign && <ForeignTaxFields {...detailsProps} treatment={treatment} kleinunternehmer={kleinunternehmer} />}
-      {treatment !== "regulaer" && (
+      {TAX_TREATMENTS[treatment].note !== null && (
         <Field
           label={treatment === "steuerfrei" ? "Hinweis zur Steuerbefreiung" : "Hinweis zur Umsatzsteuer (optional)"}
           hint={canonicalNote ? "Aus der zugeordneten Vorschrift; steht auf dem Beleg." : undefined}
@@ -192,8 +198,8 @@ function ExemptionFields({
             }}
           >
             <option value="">Nicht zugeordnet (ungeklärt)</option>
-            <option value="14a">§ 4 Nr. 14 Buchst. a UStG – Heilbehandlung</option>
-            <option value="21">§ 4 Nr. 21 UStG – Unterricht und Bildung</option>
+            <option value="14a">Heilbehandlung (§ 4 Nr. 14 Buchst. a UStG)</option>
+            <option value="21">Unterricht und Bildung (§ 4 Nr. 21 UStG)</option>
             {provision && provisionKey !== "14a" && provisionKey !== "21" && (
               <option value={provisionKey} disabled>
                 Bisherige Vorschrift: § 4 Nr. {provision.number}
@@ -370,7 +376,7 @@ export function treatmentHint(treatment: TaxTreatment, kleinunternehmer: boolean
     case "ig_lieferung":
       return "Steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1 Buchst. b, § 6a UStG): nur für Ware an einen Kunden mit USt\u2011IdNr. in einem anderen EU-Land. Den Gelangensnachweis (§ 17a UStDV) zur Rechnung aufbewahren; Haben meldet Kz 41 und die Zusammenfassende Meldung.";
     case "ausfuhr":
-      return "Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1 Buchst. a, § 6 UStG): nur für Ware, die ins Drittland gelangt, mit Ausfuhrnachweis (§§ 8–11 UStDV). Dienstleistungen ins Drittland sind „Nicht-EU-Ausland: Dienstleistung oder Nutzungsrecht“.";
+      return "Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1 Buchst. a, § 6 UStG): nur für Ware, die ins Drittland gelangt, mit Ausfuhrnachweis (§§ 8–11 UStDV). Dienstleistungen ins Drittland sind „Nicht-EU-Ausland: Dienstleistung, ohne deutsche Umsatzsteuer“.";
     case "steuerfrei":
       return `Steuerbefreiung nach § 4 UStG; die Vorschrift gibst du darunter an.${kleinunternehmer ? ` ${KU_HINT}` : ""}`;
     default:

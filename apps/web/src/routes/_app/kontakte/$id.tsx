@@ -6,6 +6,7 @@ import { z } from "zod/mini";
 import { ContactForm } from "../../../components/ContactForm.tsx";
 import { ContactHistory } from "../../../components/ContactHistory.tsx";
 import { ContactPersonsCard } from "../../../components/ContactPersonsCard.tsx";
+import { LieferanschriftenCard } from "../../../components/LieferanschriftenCard.tsx";
 import { MandateCard } from "../../../components/MandateCard.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { NumberingCard } from "../../../components/NumberingCard.tsx";
@@ -63,8 +64,11 @@ function ContactPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const archive = useServerFn(archiveContact);
   const { busy, notice, run } = useAction();
-  // Gerade gespeichert; das Formular entsteht danach mit der neuen Version neu (key) und zeigt die Meldung von hier
+  // Gerade gespeichert; das Formular entsteht danach mit dem neuen Stand neu (key) und zeigt die Meldung von hier
   const [saved, setSaved] = useState(false);
+  // Nur das eigene Speichern baut das Formular neu auf, nicht jede neue Version: Speichert eine Karte daneben (Lieferanschriften,
+  // Archivieren), bleibt Getipptes stehen
+  const [formStand, setFormStand] = useState(0);
   // Nach dem Anlegen (Suchparameter) oder Speichern einmal beim BZSt nachfragen
   const [pruefen, setPruefen] = useState(false);
   const schreiben = useBereichAktiv("rechnungserstellung");
@@ -114,13 +118,14 @@ function ContactPage() {
       <NoticeBanner notice={notice} />
       <div className="grid-main">
         <ContactForm
-          key={contact.version}
+          key={`${contact.id}-${formStand}`}
           contact={contact}
           saved={saved}
           bankverbindungen={bankverbindungen}
           onUpdated={() => {
             setSaved(true);
             setPruefen(true);
+            setFormStand((n) => n + 1);
           }}
         />
         <ContactCards nachSpeichern={pruefen} onNachSpeichernErledigt={() => setPruefen(false)} />
@@ -147,6 +152,7 @@ function ContactCards({ nachSpeichern, onNachSpeichernErledigt }: { nachSpeicher
         />
       )}
       <ContactPersonsCard contactId={contact.id} persons={persons} />
+      {contact.isCustomer && <LieferanschriftenCard contactId={contact.id} lieferanschriften={contact.lieferanschriften} />}
       <MandateCard
         contactId={contact.id}
         contactName={contact.name}

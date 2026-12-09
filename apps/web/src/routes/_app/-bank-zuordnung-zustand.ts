@@ -1,7 +1,8 @@
 import { amountError, formatDecimal, isKapitalgesellschaft, parseEuro, startwertFuerBuchungsart, type ZahlungMitKorrektur } from "@haben/core";
 import { getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
-import { type RefObject, useEffect, useRef, useState } from "react";
-import { isDialogOpen } from "../../components/ConfirmDialog.tsx";
+import { type RefObject, useRef, useState } from "react";
+import { BANK_ZUORDNEN_GRUPPE } from "../../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../../lib/use-tastenkuerzel.ts";
 import { type DarlehenOptionen, type DarlehenWahl, darlehenWahlFuer } from "../../components/DarlehenFelder.tsx";
 import { type KategorieOptionen, type KategorieWahl, kategorieWahlFuer, steuerfreieKategorieFehler } from "../../components/KategorieFelder.tsx";
 import { BEZUGSJAHR_FEHLER, type SteuerOptionen, type SteuerWahl, steuerangabe, steuerWahlFuer } from "../../components/SteuerFelder.tsx";
@@ -69,10 +70,17 @@ function useWahl(detail: Detail, { directKinds, steuerOptionen, darlehenOptionen
   // Startwert würde dort vom Server abgelehnt. Eine gelernte Kategorie steht nicht im Angebot und bleibt stehen (#295)
   const angeboteneArten = directKinds.map((k) => k.value);
   const [directKind, setDirectKind] = useState<DirectChoice>(() => startwertFuerBuchungsart(direct?.kind, angeboteneArten) as DirectChoice);
+  const [partnerNumber, setPartnerNumber] = useState<number>();
   const [steuer, setSteuer] = useState<SteuerWahl>(() => steuerWahlFuer(steuerOptionen, tx.bookingDate));
   const [darlehen, setDarlehen] = useState<DarlehenWahl>(() => darlehenWahlFuer(darlehenOptionen, tx.amount));
   // Aus früheren Direktbuchungen derselben Gegenpartei gelernt (#295), sonst nach Richtung
-  const [kategorie, setKategorie] = useState<KategorieWahl>(() => direct?.kategorie ?? kategorieWahlFuer(kategorieOptionen, tx.amount));
+  // Ein gelernter Vorschlag bringt sein eigenes Aufwandskonto aufgelöst mit (#270); die Wahl führt es als ID
+  const [kategorie, setKategorie] = useState<KategorieWahl>(() => {
+    const gelernt = direct?.kategorie;
+    return gelernt
+      ? { kategorie: gelernt.kategorie, steuersatz: gelernt.steuersatz, ownAccountId: gelernt.ownAccount?.id }
+      : kategorieWahlFuer(kategorieOptionen, tx.amount);
+  });
   const [amount, setAmount] = useState(formatDecimal(Math.abs(best?.amount ?? tx.open)));
   const parsedAmount = parseEuro(amount);
   const signedAmount = parsedAmount === null ? null : Math.sign(tx.amount) * Math.abs(parsedAmount);
@@ -85,6 +93,8 @@ function useWahl(detail: Detail, { directKinds, steuerOptionen, darlehenOptionen
     setCandidate,
     directKind,
     setDirectKind,
+    partnerNumber,
+    setPartnerNumber,
     steuer,
     setSteuer,
     darlehen,
@@ -132,6 +142,7 @@ function zuordnung(
   amount: number,
   { allocateFn }: Aufrufe,
   reassignsId?: string | null,
+  partnerNumber?: number,
 ): (() => Promise<unknown>) | undefined {
   const { mode, directKind, darlehen, kategorie, steuer, best, candidate } = wahl;
   const base = { transactionId: tx.id, amount, reassignsId };
@@ -142,7 +153,8 @@ function zuordnung(
     if (directKind === "kategorie" || directKind === "aufladung") {
       return () => allocateFn({ data: { ...direktKategorie(directKind, tx.id, amount, kategorie), reassignsId } });
     }
-    if (directKind !== "steuer") return () => allocateFn({ data: { ...base, kind: directKind } });
+    if (directKind !== "steuer")
+      return () => allocateFn({ data: { ...base, kind: directKind, partnerNumber: directKind === "privat" ? partnerNumber : undefined } });
     const angabe = steuerangabe(steuer);
     return angabe ? () => allocateFn({ data: { ...base, kind: "steuer", steuer: angabe } }) : undefined;
   }
@@ -151,19 +163,15 @@ function zuordnung(
   return id ? () => allocateFn({ data: { ...base, ...itemTarget(type, id, amount) } }) : undefined;
 }
 
-/** Enter ordnet zu, solange der Fokus nicht in einem Eingabefeld liegt */
-function useEnterOrdnetZu(open: number, primaryButton: RefObject<HTMLButtonElement | null>) {
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== "Enter" || open === 0 || isDialogOpen()) return;
-      const target = event.target as HTMLElement;
-      if (target.closest("input, select, textarea, button, a")) return;
-      event.preventDefault();
-      primaryButton.current?.click();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, primaryButton]);
+/** Enter ordnet zu, solange der Fokus nicht in einem Eingabefeld liegt. Aufgerufen, wo der Knopf steht (`Knoepfe`): ohne ihn kein Kürzel */
+export function useEnterOrdnetZu(primaryButton: RefObject<HTMLButtonElement | null>) {
+  useTastenkuerzel(BANK_ZUORDNEN_GRUPPE, {
+    zuordnen: (event) => {
+      // Auf einem Knopf oder Link löst Enter ihn aus
+      if (!primaryButton.current || (event.target as HTMLElement).closest("button, a")) return false;
+      primaryButton.current.click();
+    },
+  });
 }
 
 /** Zwei Zahlteile brauchen je ihren eigenen Bezug. Weder Betrag noch Auswahl aus dem Hauptknopf übernehmen. */
@@ -262,7 +270,7 @@ export function useZuordnung(detail: Detail, optionen: Optionen, nextOpenId: str
   // Eine GmbH oder UG hat kein Privat; dieselbe Zuordnung geht dort auf das Gesellschafter-Verrechnungskonto
   const gesellschaft = isKapitalgesellschaft(bankRoute.useRouteContext().rechtsform);
   // Monate mit abgegebener Voranmeldung: sie entscheiden über die Vorbelegung des Aufhebungstags (#782)
-  const gemeldeteMonate = bankRoute.useLoaderData().gemeldeteMonate;
+  const { gemeldeteMonate, gbrPartners } = bankRoute.useLoaderData();
   const wahl = useWahl(detail, optionen);
   const [reassignment, setReassignment] = useState<string>();
   const [reversing, setReversing] = useState<AufzuhebendeZuordnung | null>(null);
@@ -274,6 +282,7 @@ export function useZuordnung(detail: Detail, optionen: Optionen, nextOpenId: str
     check,
   } = useSubmitCheck({
     ...fehler(wahl, detail.candidates, tx.bookingDate),
+    partnerNumber: gbrPartners && mode === "direct" && wahl.directKind === "privat" && !wahl.partnerNumber ? "Wähle einen Gesellschafter." : null,
     reassignment: reassignmentError(detail.reassignment, signedAmount, reassignment),
   });
   const reassignsId = signedAmount === null ? undefined : reassignmentId(reassignment, detail.reassignment, signedAmount);
@@ -288,7 +297,6 @@ export function useZuordnung(detail: Detail, optionen: Optionen, nextOpenId: str
     : mode === "best" && best?.skonto && best.item.type === "invoice" && signedAmount === tx.open && !passendeKorrektur(best.item, tx)
       ? best.skonto
       : 0;
-  useEnterOrdnetZu(tx.open, primaryButton);
   const rest = useRestBuchungen(wahl, detail, aufrufe, ausfuehren.run, reassignsId);
   // Zahlung mit der Gebühr ihrer Bewegung: ganze Zahlung auf eine Rechnung oder einen Beleg, die Gebühr gleich mit
   // Beim Treffer mit Korrektur bucht Zuordnen die Aufteilung; eine Gebühr der Bewegung käme dort nicht mit (#1398)
@@ -309,7 +317,7 @@ export function useZuordnung(detail: Detail, optionen: Optionen, nextOpenId: str
     }
     const paar = gebuehrWahl.mitbuchen && rest.target ? gebuehrPaar(rest.target.type, rest.target.id, signedAmount, gebuehrWahl.beleg) : null;
     if (paar) return ausfuehren.runAndAdvance(() => aufrufe.paymentFeeFn({ data: { transactionId: tx.id, ...paar } }), true);
-    const work = zuordnung(wahl, tx, signedAmount, aufrufe, reassignsId);
+    const work = zuordnung(wahl, tx, signedAmount, aufrufe, reassignsId, gbrPartners ? wahl.partnerNumber : undefined);
     if (work) return ausfuehren.runAndAdvance(work, signedAmount === tx.open);
   }
 
@@ -321,6 +329,7 @@ export function useZuordnung(detail: Detail, optionen: Optionen, nextOpenId: str
     ...ausfuehren,
     gesellschaft,
     gemeldeteMonate,
+    gbrPartners,
     wahl,
     reassignment,
     setReassignment,

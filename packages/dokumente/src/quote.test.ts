@@ -131,3 +131,28 @@ describe("Angebot", () => {
     expect(Buffer.from(pdf.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
   });
 });
+
+// #2557: planPdfData nimmt `taxed` jetzt aus `showsVat`
+describe("Zahlungsplan ohne Steuerausweis", () => {
+  it("Kleinunternehmer: Betrag je Rate nur einmal, ohne „netto (… brutto)“", () => {
+    const { seller, buyer, lines, totals } = sampleDocument({
+      lines: [{ description: "Beratung", quantity: 10000, unit: "Std.", unitPrice: 9500, taxRate: 0 }],
+      taxTreatment: "kleinunternehmer",
+    });
+    const paymentPlan = planSchedule([{ label: "Schlussrechnung", share: { kind: "rest" }, due: "Abnahme" }], orderRateAmounts(totals, "netto"), "netto");
+    const quote: QuoteDocument = {
+      number: "AN-2026-007",
+      issueDate: "2026-10-01",
+      validUntil: "2026-10-31",
+      seller,
+      buyer,
+      lines,
+      totals,
+      taxTreatment: "kleinunternehmer",
+      paymentPlan,
+    };
+    const amount = quotePdfData(quote).plan?.rows[0]?.amount;
+    expect(amount).not.toMatch(/netto/);
+    expect(amount).toMatch(/€$/);
+  });
+});

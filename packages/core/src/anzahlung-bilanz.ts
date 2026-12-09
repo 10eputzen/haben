@@ -2,7 +2,7 @@ import { ASSET_ACCOUNTS } from "./afa.ts";
 import type { AdvanceVatEvent } from "./anzahlung-steuer.ts";
 import { totalsFromTaxes } from "./invoice.ts";
 import { ACCOUNTS, invoicePosting, invoiceWriteOffPosting, revenueTaxCode, side, type Kontenrahmen, type PostingLine, type TaxShare } from "./posting.ts";
-import type { TaxTreatment } from "./treatment.ts";
+import { TAX_TREATMENTS, type TaxTreatment } from "./treatment.ts";
 import type { Cents } from "./money.ts";
 import type { Versteuerung } from "./posting.ts";
 
@@ -40,7 +40,7 @@ export function advancePaymentDateProblem(
     invoice.variant === null &&
     invoice.advanceAccounting === null &&
     invoice.currency === "EUR" &&
-    invoice.taxTreatment === "regulaer" &&
+    TAX_TREATMENTS[invoice.taxTreatment].vatPayable &&
     performance &&
     date < performance
   ) {

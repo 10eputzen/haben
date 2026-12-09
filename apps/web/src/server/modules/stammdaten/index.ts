@@ -49,6 +49,7 @@ export {
   setArchiveSearch,
   setLiquiditaetLohn,
   setMindestbestand,
+  setTageskurs,
   versteuerungForYear,
   type Company,
   type CompanyInput,
@@ -76,21 +77,22 @@ export {
   createContact,
   findContactsByUstId,
   getContact,
-  contactsLastUsed,
-  listContactChoices,
+  contactCount,
+  insertContact,
   listContacts,
   setContactArchived,
   updateContact,
   type Contact,
-  type ContactChoice,
   type ContactInput,
   type ContactRole,
   type UstIdMatch,
 } from "./contacts.ts";
+export { contactsLastUsed, listContactChoices, type ContactChoice } from "./contact-choices.ts";
 export { searchContacts, type ContactHit } from "./contact-search.ts";
 export {
   deleteExchangeRate,
   ExchangeRateFetchError,
+  exchangeRateLookup,
   exchangeRateSchema,
   listExchangeRates,
   rateForMonth,
@@ -199,6 +201,12 @@ export {
   type ContactPerson,
   type ContactPersonInput,
 } from "./contact-persons.ts";
+export {
+  deliveryAddressSchema,
+  lieferanschriftenSchema,
+  setLieferanschriften,
+  type Lieferanschrift,
+} from "./lieferanschriften.ts";
 export { saveTaxpayer, taxpayerSchema } from "./taxpayer.ts";
 export {
   createTextBlock,
@@ -223,3 +231,16 @@ export {
   alteStandardEinleitungen,
 } from "./uebernahme.ts";
 export { gestaltungUebernehmen } from "./uebernahme-gestaltung.ts";
+export {
+  gbrPartnerDerBuchung,
+  gbrPartnerForPosting,
+  gbrPartnerWahl,
+  gbrPrivatZeilen,
+  gbrPartnerNumberSchema,
+  gbrPartnerSchema,
+  gbrSharesSchema,
+  gleicheTeileFestschreiben,
+  listGbrPartners,
+  saveGbrPartner,
+  saveGbrShares,
+} from "./gbr.ts";

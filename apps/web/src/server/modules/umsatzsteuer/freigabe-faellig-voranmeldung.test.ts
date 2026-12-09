@@ -118,6 +118,32 @@ describe.skipIf(!testDatabaseUrl)("Fällige Freigaben: Öffnen der Voranmeldung,
     }
   }
 
+  // Im Dezember die Voranmeldung Januar geöffnet: Die Vorsteuer gehört in den Januar, die Umbuchung bucht aber erst der Lauf
+  // am 31.01. Die Kennzahl zeigt bis dahin 0; die Vorprüfung sagt, warum, und nur für den Zeitraum mit dem Tag
+  it("Tag im künftigen Zeitraum: Hinweis in der Vorprüfung, bis der Lauf die Umbuchung bucht", async () => {
+    await firma({ kontenrahmen: "SKR03", versteuerung: "ist" });
+    amTag("2026-12-10");
+    await beleg({ datum: "2026-12-10", von: "2027-01-01", bis: "2027-01-31" });
+    expect(await kz66(2027, 1)).toBe(0);
+
+    const hinweis = await umsatzsteuer.kuenftigeFreigaben("2027-01-01", "2027-02-01", "2026-12-10");
+    expect(hinweis).toEqual([
+      {
+        tone: "info",
+        text: "Ein Beleg wartet auf die Umbuchung vom Zwischenkonto an einem Tag in diesem Zeitraum; Haben bucht sie an diesem Tag, bis dahin fehlt ihre Steuer in den Kennzahlen.",
+        link: "/belege",
+      },
+    ]);
+    // Andere Zeiträume und ein vergangener Zeitraum: kein Hinweis
+    expect(await umsatzsteuer.kuenftigeFreigaben("2026-12-01", "2027-01-01", "2026-12-10")).toEqual([]);
+    expect(await umsatzsteuer.kuenftigeFreigaben("2027-02-01", "2027-03-01", "2026-12-10")).toEqual([]);
+
+    // Nach dem Lauf am Tag ist die Steuer gebucht, der Hinweis entfällt
+    expect(await faellige("2027-01-31")).toBe(1);
+    expect(await kz66(2027, 1)).toBe(1_900);
+    expect(await umsatzsteuer.kuenftigeFreigaben("2027-01-01", "2027-02-01", "2027-01-31")).toEqual([]);
+  });
+
   it("Tag vorbei, Lauf nicht gelaufen: das Öffnen der Voranmeldung bucht die Freigabe auf ihren Tag, einmal", async () => {
     await firma({ kontenrahmen: "SKR04", versteuerung: "ist" });
     amTag("2026-12-10");

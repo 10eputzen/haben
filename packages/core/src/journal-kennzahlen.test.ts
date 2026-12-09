@@ -192,6 +192,18 @@ describe.each(KONTENRAHMEN)("Kennzahlen aus dem Journal (%s)", (kr) => {
     expect(kennzahlen(kr, drittland)).toEqual({ kz84: 10_000, kz85: 1_900, kz67: 1_900 });
   });
 
+  // #1934: Bauleistung eines Unternehmers im Inland (§ 13b Abs. 2 Nr. 4, Abs. 5 Satz 2 UStG) gehört wie die Drittland-Leistung
+  // in Zeile 32 (Kz 84/85) der Anleitung zur UStVA 2026, die Vorsteuer in Zeile 41 (Kz 67)
+  it("§ 13b für eine Bauleistung im Inland ergibt Kz 84/85 und die Vorsteuer Kz 67", () => {
+    const t = { ...totals({ rate: 1900, base: 50_000 }), gross: 50_000 };
+    for (const frame of ["SKR03", "SKR04"] as const) {
+      const bau = documentPosting(t, "fremdleistung", frame, "einzelunternehmen", "bank", true, undefined, 0, "bau");
+      expect(kennzahlen(frame, bau), frame).toEqual({ kz84: 50_000, kz85: 9_500, kz67: 9_500 });
+    }
+    const ohneAbzug = documentPosting(t, "fremdleistung", kr, "einzelunternehmen", "bank", false, undefined, 0, "bau");
+    expect(kennzahlen(kr, ohneAbzug)).toEqual({ kz84: 50_000, kz85: 9_500 });
+  });
+
   // #542 Schritt 4: Das Journal trägt die volle Bemessungsgrundlage auch ohne Vorsteuerabzug und mit Privatanteil,
   // wie computeVatFigures (Kz 46/84/89/93 voll, nur Kz 67/61 betrieblich)
   it("§ 13b ohne Vorsteuerabzug (Kleinunternehmer): Kz 46 ist das Netto, die Steuer zählt nur in Kz 47", () => {

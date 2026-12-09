@@ -47,6 +47,7 @@ import {
   dataForVersion,
   ansprechpartnerSnapshot,
   contactPersonProblem,
+  deliveryAddressSchema,
   getContact,
   layoutRenderer,
   loadCompany,
@@ -57,6 +58,7 @@ import {
 import { deductedRefs } from "./advance-deductions.ts";
 import { buyerFrom, draftSeller, lineLayoutOf } from "./invoice-document.ts";
 import { directDebitFor } from "./lastschrift.ts";
+import { documentDeliveryAddress } from "./delivery-address.ts";
 import { documentReferences, referenceColumns, referenceFieldsSchema } from "./order-references.ts";
 import { quoteCalculation } from "./quotes.ts";
 import { outgoingTaxColumns, outgoingTaxDetailsSchema } from "./tax-details.ts";
@@ -89,6 +91,8 @@ export const documentPreviewSchema = z.object({
   /** Gewähltes Zahlungskonto (#1887); null = Standard aus den Firmendaten */
   bankverbindungId: z.uuid().nullable().default(null),
   ...referenceFieldsSchema,
+  // Unfertige Lieferanschrift beim Tippen: Die Vorschau zeigt sie erst, wenn sie vollständig ist
+  deliveryAddress: deliveryAddressSchema.nullable().catch(null).default(null),
   lines: z
     .array(
       z.object({
@@ -223,6 +227,7 @@ function invoiceDocument(
     ...(input.note ? { note: input.note } : {}),
     ...(input.propertyRetention ? { propertyRetention: true } : {}),
     ...(input.groupedNumbering ? { groupedNumbering: true } : {}),
+    // Die Standardbehandlung fehlt im Dokument (fehlt = regulär, InvoiceDocument.taxTreatment)
     ...(treatment !== "regulaer" ? { taxTreatment: treatment } : {}),
     ...(input.priceMode === "brutto" ? { priceMode: input.priceMode } : {}),
     ...(exemptionReason ? { exemptionReason } : {}),
@@ -230,6 +235,7 @@ function invoiceDocument(
     ...(input.variant ? { variant: input.variant } : {}),
     ...(deducted.length > 0 ? { deducted } : {}),
     ...documentReferences(referenceColumns(input)),
+    ...documentDeliveryAddress(input),
     ...(directDebit ? { directDebit } : {}),
     ...(input.kind === "rechnung" && input.paidPayment ? { paidPayment: input.paidPayment } : {}),
   };
@@ -270,6 +276,8 @@ function quoteDocument(input: Input, seller: Seller, buyer: Buyer, letterhead: L
     ...(input.intro ? { intro: input.intro } : {}),
     ...(input.note ? { note: input.note } : {}),
     ...documentReferences(referenceColumns(input)),
+    ...documentDeliveryAddress(input),
+    // Die Standardbehandlung fehlt im Dokument (fehlt = regulär, InvoiceDocument.taxTreatment)
     ...(input.taxTreatment !== "regulaer" ? { taxTreatment: input.taxTreatment } : {}),
     ...(exemptionReason ? { exemptionReason } : {}),
     ...(input.priceMode === "brutto" ? { priceMode: input.priceMode } : {}),

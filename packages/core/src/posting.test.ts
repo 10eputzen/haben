@@ -138,6 +138,15 @@ describe("documentPosting", () => {
       ["3837", "RC13bDrittland"],
       ["2180", null],
     ]);
+    // Bauleistung im Inland (#1934): eigener Steuerschlüssel, gleiche Konten wie die übrigen Fälle des § 13b
+    expect(
+      documentPosting(totals, "fremdleistung", "SKR03", "einzelunternehmen", "bank", true, undefined, 0, "bau").map((l) => [l.account, l.taxCode]),
+    ).toEqual([
+      ["3100", "RC13bInland"],
+      ["1577", "VSt13b"],
+      ["1787", "RC13bInland"],
+      ["1600", null],
+    ]);
     // Kleinunternehmer: Steuer schulden, nicht abziehen; sie ist Aufwand, als eigene Zeile neben dem Netto (#542)
     expect(documentPosting(totals, "software", "SKR03", "einzelunternehmen", "bank", false, undefined, 0, "eu")).toEqual([
       { account: "4964", debit: 10_000, credit: 0, taxCode: "RC13bEU" },
@@ -333,6 +342,8 @@ describe("Zahlungen", () => {
       expect(directBookingsFor(rechtsform)).not.toContain("spende");
       expect(() => directPosting("spende", -100, "SKR03", rechtsform)).toThrow("gibt es nicht in GmbH und UG");
     }
+    expect(directBookingsFor("gbr")).not.toContain("spende");
+    expect(() => directPosting("spende", -100, "SKR03", "gbr")).toThrow("gibt es nur im Einzelunternehmen");
     expect(() => directPosting("kapest", -100, "SKR03", "einzelunternehmen")).toThrow("gibt es nur in GmbH und UG");
   });
 
@@ -643,9 +654,9 @@ describe("Einfuhrumsatzsteuer (Bescheid des Zolls, Kz 62)", () => {
 });
 
 describe("kategorieMitKonto (#1438)", () => {
-  it("setzt die Nummer des Kontenrahmens vor die Bezeichnung", () => {
-    expect(kategorieMitKonto("SKR04", "telefon")).toBe("6805 · Telefon");
-    expect(kategorieMitKonto("SKR03", "telefon")).toBe("4920 · Telefon");
+  it("setzt die Nummer des Kontenrahmens in Klammern hinter die Bezeichnung", () => {
+    expect(kategorieMitKonto("SKR04", "telefon")).toBe("Telefon (6805)");
+    expect(kategorieMitKonto("SKR03", "telefon")).toBe("Telefon (4920)");
   });
 
   it("zeigt das Anlagegut ohne Nummer, denn gebucht wird auf das Anlagekonto der Art", () => {
@@ -659,7 +670,7 @@ describe("kategorieMitKonto (#1438)", () => {
 
   it("hat für jede Kategorie außer dem Anlagegut in beiden Kontenrahmen eine Nummer", () => {
     for (const kr of ["SKR03", "SKR04"] as const) {
-      for (const key of EXPENSE_CATEGORY_KEYS.filter((k) => k !== "anlage")) expect(kategorieMitKonto(kr, key)).toMatch(/^\d{4} · .+/);
+      for (const key of EXPENSE_CATEGORY_KEYS.filter((k) => k !== "anlage")) expect(kategorieMitKonto(kr, key)).toMatch(/^.+ \(\d{4}\)$/);
     }
   });
 });

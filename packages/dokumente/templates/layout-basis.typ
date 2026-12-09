@@ -6,6 +6,7 @@
 #import "footer-format.typ": footer-wrap, footer-layout-col, umbrechbar
 #import "text-bloecke.typ": textbloecke
 #import "angebot-zeile.typ": angebots-zeile
+#import "barrierefreiheit.typ": logo-bild, titel-h1
 
 #let d = json(bytes(sys.inputs.data))
 #let legal = d.at("legal", default: none)
@@ -152,8 +153,7 @@
   let ecke = if logo-stelle == "links" { left } else if logo-stelle == "mitte" { center } else { right }
   let dx = if logo-stelle == "mitte" { 105mm - (links + (210mm - links - rand) / 2) } else { 0mm }
   place(top + ecke, dx: dx, dy: dy, context {
-    let hoch = image(d.logo, height: look.logoHeight * 1mm)
-    let bild = if measure(hoch).width > look.logoWidth * 1mm { image(d.logo, width: look.logoWidth * 1mm) } else { hoch }
+    let bild = logo-bild(d.logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm)
     if unten == none { bild } else { move(dy: unten - measure(bild).height, bild) }
   })
 }
@@ -313,8 +313,8 @@
 }
 
 #let titel(groesse: 16pt, farbe: ink, schnitt: "semibold", bezug-farbe: muted) = {
-  let t = text(size: groesse, fill: farbe, d.title)
-  if schnitt == "semibold" { semibold(t) } else if schnitt == "medium" { medium(t) } else { t }
+  let t = text(fill: farbe, d.title)
+  titel-h1(groesse: groesse, if schnitt == "semibold" { semibold(t) } else if schnitt == "medium" { medium(t) } else { t })
   if d.reference != none {
     v(-1mm)
     text(fill: bezug-farbe, d.reference)

@@ -2,7 +2,16 @@ import { notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { editorContext } from "../modules/stammdaten/index.ts";
-import { abschlagFromPlan, listQuoteAttachments, mailsForQuote, quoteIdsByText, quotePlanOverview, quotesSentByMail } from "../modules/rechnungen/index.ts";
+import {
+  abschlagFromPlan,
+  listDeliveryNotes,
+  listQuoteAttachments,
+  mailsForQuote,
+  orderConfirmationsForQuote,
+  quoteIdsByText,
+  quotePlanOverview,
+  quotesSentByMail,
+} from "../modules/rechnungen/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import {
   copyQuote,
@@ -54,6 +63,8 @@ export const getQuoteDetail = createServerFn({ method: "GET" })
       issues: draft ? await quoteIssues(data) : [],
       mails: draft ? [] : await mailsForQuote(data),
       plan: draft ? null : await quotePlanOverview(data, today()),
+      orderConfirmations: draft ? [] : await orderConfirmationsForQuote(data),
+      deliveryNotes: draft ? [] : await listDeliveryNotes({ quoteId: data }),
       attachments: (await listQuoteAttachments(data)).map(({ id, filename, size }) => ({ id, filename, size })),
       ...(await editorContext("angebot")),
     };

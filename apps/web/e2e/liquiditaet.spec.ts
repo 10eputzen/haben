@@ -1,13 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { currentDay, SESSION } from "./daten.ts";
+import { currentDay, SESSION, UEBERSICHT_TITEL } from "./daten.ts";
 import { axeVerstoesse } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
+import { gehe } from "./warten.ts";
 
 /*
  * Liquiditätsvorschau (#1381) mit den Daten aus app.spec.ts (offene Rechnungen, Dauerbeleg Miete): über den Link der Auswertungen
  * öffnen, Horizont umschalten, einen Zeitraum aufklappen und von einem Posten zu seiner Quelle springen, Überfälliges mit Status
  * und eigentlichem Termin, überfällige Forderungen ausblenden; Mindestbestand einstellen mit Hinweis, Linie und Aufgabe in der Übersicht;
- * Lohn in der Vorschau einschalten, vom Posten in den Monat der Abrechnung springen.
+ * Lohn in der Vorschau einschalten, vom Posten in den Monat der Abrechnung und von den Beiträgen ins SV-Meldeportal springen.
  */
 
 test.use({ storageState: SESSION });
@@ -80,7 +81,7 @@ test.describe("Mindestbestand", () => {
   test.describe.configure({ mode: "serial" });
   test.afterAll(async ({ browser }) => {
     const page = await browser.newPage({ storageState: SESSION });
-    await page.goto("/auswertungen/liquiditaet", { waitUntil: "networkidle" });
+    await gehe(page, "/auswertungen/liquiditaet");
     const feld = page.getByRole("textbox", { name: "Mindestbestand" });
     if ((await feld.inputValue()) !== "") {
       await feld.fill("");
@@ -132,7 +133,7 @@ test.describe("Mindestbestand", () => {
     await expect(karte.getByText("Mindestbestand entfernt.")).toBeVisible();
     await expect(page.locator(".chart .grenze")).toHaveCount(0);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Übersicht");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(UEBERSICHT_TITEL);
     await expect(page.getByText(/Kontostand unterschreitet Mindestbestand/)).toHaveCount(0);
   });
 
@@ -177,12 +178,12 @@ test.describe("Lohn in der Vorschau", () => {
   };
   test.afterAll(async ({ browser }) => {
     const page = await browser.newPage({ storageState: SESSION });
-    await page.goto("/auswertungen/liquiditaet", { waitUntil: "networkidle" });
+    await gehe(page, "/auswertungen/liquiditaet");
     await automatisch(page);
     await page.close();
   });
 
-  test("Entwurf zählt erst mit „An“, mit Link in den Monat der Abrechnung; zurück auf Automatisch", async ({ page }) => {
+  test("Entwurf zählt erst mit „An“, mit Link in den Monat der Abrechnung und zu den Beiträgen; zurück auf Automatisch", async ({ page }) => {
     // Der laufende Monat in Deutschland wie auf dem Server; die Uhr des Testprozesses steht in der CI auf UTC
     const [year, month] = currentDay().split("-").map(Number) as [number, number];
     const monat = `${new Date(Date.UTC(year, month - 1, 1)).toLocaleString("de-DE", { month: "long", timeZone: "UTC" })} ${year}`;
@@ -209,6 +210,20 @@ test.describe("Lohn in der Vorschau", () => {
     await lohn.click();
     await expect(page).toHaveURL(new RegExp(`/lohn\\?jahr=${year}&monat=${month}$`));
     await expect(page.getByRole("link", { name: "Jonas Aushilfe", exact: true })).toBeVisible();
+
+    // Die Beiträge des nächsten Monats gehen an die Minijob-Zentrale; der Posten führt in den Monat im SV-Meldeportal
+    const [jahr2, monat2] = month === 12 ? [year + 1, 1] : [year, month + 1];
+    const naechster = `${new Date(Date.UTC(jahr2, monat2 - 1, 1)).toLocaleString("de-DE", { month: "long", timeZone: "UTC" })} ${jahr2}`;
+    await page.goto("/auswertungen/liquiditaet?horizont=12m");
+    await page
+      .getByRole("table", { name: "Liquiditätsvorschau 12 Monate" })
+      .getByRole("link", { name: new RegExp(`^${naechster}`) })
+      .click();
+    const beitraegeLink = page.getByRole("link", { name: `Sozialversicherung ${naechster} an Minijob-Zentrale` });
+    // Aus den Stammdaten gerechnet erwartet, im neuen Jahr ohne Jahreswerte fortgeschrieben geschätzt
+    await expect(page.locator(".liq-posten tr").filter({ has: beitraegeLink })).toContainText(/erwartet|geschätzt/);
+    await page.locator(".liq-posten").locator(beitraegeLink).click();
+    await expect(page).toHaveURL(new RegExp(`/sv-meldeportal\\?jahr=${jahr2}&monat=${monat2}$`));
 
     await page.goto("/auswertungen/liquiditaet?horizont=12m");
     await automatisch(page);

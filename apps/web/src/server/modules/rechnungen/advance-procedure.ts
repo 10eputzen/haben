@@ -1,4 +1,4 @@
-import { isKapitalgesellschaft, type Rechtsform } from "@haben/core";
+import { isKapitalgesellschaft, type Rechtsform, TAX_TREATMENTS } from "@haben/core";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
@@ -153,9 +153,10 @@ export async function advanceProcedure(invoice: Invoice, lines: readonly Deducti
   // § 13 Abs. 1 Nr. 1 a Satz 4 UStG gilt auch bei Rechnung und Leistung am selben Tag: Eine später zugeordnete
   // frühere Zahlung bleibt eine Vorauszahlung. Ein dokumentierter Leistungstag oder das Ende eines eindeutigen
   // Leistungszeitraums trägt den neuen Weg; fehlende Leistungsangaben werden nicht aus dem Rechnungsdatum erraten.
-  // Die gespeicherte Steuerbehandlung zählt, nicht die Rechnungsanschrift: Eine Inlandsleistung kann an einen
-  // ausländischen Kunden gehen (§ 3a Abs. 3 UStG, https://www.gesetze-im-internet.de/ustg_1980/__3a.html).
-  if (invoice.variant === null && invoice.currency === "EUR" && invoice.taxTreatment === "regulaer" && (invoice.serviceFrom || invoice.serviceTo)) {
+  // Er gilt, wo das Unternehmen die Steuer in Deutschland schuldet (`vatPayable`). Die gespeicherte Steuerbehandlung zählt,
+  // nicht die Rechnungsanschrift: Eine Inlandsleistung kann an einen ausländischen Kunden gehen (§ 3a Abs. 3 UStG,
+  // https://www.gesetze-im-internet.de/ustg_1980/__3a.html).
+  if (invoice.variant === null && invoice.currency === "EUR" && TAX_TREATMENTS[invoice.taxTreatment].vatPayable && (invoice.serviceFrom || invoice.serviceTo)) {
     return deferredProcedure;
   }
   if (!isKapitalgesellschaft(company.rechtsform)) return previousProcedure;

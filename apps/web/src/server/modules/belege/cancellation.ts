@@ -21,6 +21,7 @@ import {
   positionenAusBeleg,
   schreibePositionen,
   sperreEigeneKonten,
+  sperreKostenstellen,
   type Belegposition,
 } from "./positionen.ts";
 
@@ -88,11 +89,12 @@ async function reverseConfirmedAllocations(tx: Tx, doc: Pick<Document, "id" | "p
  * nimmt ihn am Tag des Stornos zurück. Der Storno liegt dann nie vor der jüngsten aufgehobenen Zahlung: Sonst minderte er
  * die Vorsteuer in einem Zeitraum, in dem sie noch nicht zählte (§ 17 Abs. 1 UStG, Berichtigung im Zeitraum der Änderung).
  */
-async function nieVorDerUmbuchung(tx: Tx, entryId: string, doc: Pick<Document, "id" | "payment">, allocationIds: string[], date: string) {
+async function nieVorDerUmbuchung(q: Db | Tx, entryId: string, doc: Pick<Document, "id" | "payment">, allocationIds: string[] | "alle", date: string) {
   if (doc.payment !== "bank" || allocationIds.length === 0) return date;
-  const zeilen = await tx.select({ account: schema.journalLines.account }).from(schema.journalLines).where(eq(schema.journalLines.entryId, entryId));
+  const zeilen = await q.select({ account: schema.journalLines.account }).from(schema.journalLines).where(eq(schema.journalLines.entryId, entryId));
   if (!zeilen.some((z) => PARKKONTEN.includes(z.account))) return date;
-  const tage = (await documentBankAllocations(doc.id, tx)).filter((a) => allocationIds.includes(a.id)).map((a) => a.date);
+  const zuordnungen = await documentBankAllocations(doc.id, q);
+  const tage = (allocationIds === "alle" ? zuordnungen : zuordnungen.filter((a) => allocationIds.includes(a.id))).map((a) => a.date);
   return tage.reduce((spaetester, tag) => (tag.localeCompare(spaetester) > 0 ? tag : spaetester), date);
 }
 
@@ -122,7 +124,10 @@ export async function cancellationDate(
   return (await periodReported(q, input.entryDate)) ? current : input.entryDate;
 }
 
-/** Das Datum, das ein Storno heute bekäme; für den Hinweis vor dem Stornieren. Null ohne Belegbuchung. */
+/**
+ * Das Datum, das ein Storno heute bekäme; für den Hinweis vor dem Stornieren. Null ohne Belegbuchung. Der Dialog bestätigt
+ * alle Bankzuordnungen des Belegs (reverseConfirmedAllocations), deshalb zählen für nieVorDerUmbuchung alle.
+ */
 export async function plannedCancellationDate(id: string, todayDate: string): Promise<string | null> {
   const [doc] = await db
     .select({ documentDate: schema.documents.documentDate, payment: schema.documents.payment })
@@ -131,7 +136,13 @@ export async function plannedCancellationDate(id: string, todayDate: string): Pr
   if (!doc) return null;
   const entry = await documentEntry(db, id).catch(() => null);
   if (!entry) return null;
-  return cancellationDate(db, { entryDate: entry.date, documentDate: doc.documentDate, payment: doc.payment }, todayDate);
+  return nieVorDerUmbuchung(
+    db,
+    entry.id,
+    { id, payment: doc.payment },
+    "alle",
+    await cancellationDate(db, { entryDate: entry.date, documentDate: doc.documentDate, payment: doc.payment }, todayDate),
+  );
 }
 
 /**
@@ -202,6 +213,9 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
         debit: schema.journalLines.debit,
         credit: schema.journalLines.credit,
         taxCode: schema.journalLines.taxCode,
+        kost1: schema.journalLines.kost1,
+        kost2: schema.journalLines.kost2,
+        euerGruppierung: schema.journalLines.euerGruppierung,
       })
       .from(schema.journalLines)
       .where(eq(schema.journalLines.entryId, original.id))
@@ -209,8 +223,12 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
     // Im heutigen Format, wenn es auf jedem Konto dasselbe ergibt (zeilenWieHeute): Ältere Buchungen tragen den
     // Steuerschlüssel am privaten Teil noch nicht (#551, #1116)
     const gebucht: PostingLine[] = lines.map((l) => ({ ...l, taxCode: l.taxCode as TaxCode | null }));
-    const amounts = await tx.select().from(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id));
-    const zeilen = zeilenWieHeute(gebucht, heutigeBelegZeilen(doc, amounts, positionen, books, await loadOwnAccountNumbers(tx)) ?? []);
+    let zeilen = gebucht;
+    // Kostenstellen sind Abbild beim Buchen. Bei diesen Zeilen gilt die originale Aufteilung auch im Storno.
+    if (!gebucht.some((l) => l.kost1 != null || l.kost2 != null)) {
+      const amounts = await tx.select().from(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id));
+      zeilen = zeilenWieHeute(gebucht, heutigeBelegZeilen(doc, amounts, positionen, books, await loadOwnAccountNumbers(tx)) ?? []);
+    }
     const journalEntryId = await post(tx, books, {
       date,
       description: `Storno: ${original.description}`,
@@ -218,7 +236,7 @@ export async function cancelDocument(actor: string, id: string, input: Cancellat
       sourceId: id,
       reversesId: original.id,
       // Soll und Haben getauscht, Steuerschlüssel wie gebucht
-      lines: zeilen.map((l) => ({ account: l.account, debit: l.credit, credit: l.debit, taxCode: l.taxCode })),
+      lines: zeilen.map((l) => ({ ...l, debit: l.credit, credit: l.debit })),
     });
     // Getrennt gebuchte Zahlung (bar oder privat, #2147) mit zurück; die Gegenzeile im Kassenbuch hängt dann an ihr
     const zahlungStorno = await belegZahlungStornieren(tx, books, id, date);
@@ -273,6 +291,7 @@ export async function reenterDocument(actor: string, id: string): Promise<string
         ? await loadPositionen(id, tx)
         : positionenAusBeleg({ ...d, fremd: d.currency !== "EUR" }, amounts);
       await sperreEigeneKonten(tx, positionen);
+      await sperreKostenstellen(tx, positionen);
       const [created] = await tx
         .insert(schema.documents)
         .values({

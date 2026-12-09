@@ -23,6 +23,8 @@ export interface SessionUser {
   nurPasskey: boolean;
   /** Die Sitzung wurde per Passkey eröffnet; Voraussetzung für „Nur mit Passkey anmelden“ */
   mitPasskey: boolean;
+  /** Feste SSO-Berechtigungsfrist in Millisekunden seit Epoch; im Standardmodus null */
+  ssoExpiresAt: number | null;
 }
 
 /**
@@ -42,12 +44,22 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
     throw error;
   }
   if (!session) return null;
-  const role = effectiveRole(session.session as SessionProof | undefined, session.user as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
+  const proof = session.session as SessionProof;
+  const role = effectiveRole(proof, session.user as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
   if (!role) return null;
   const { id, name, email } = session.user;
   const nurPasskey = !ssoOnly() && (session.user as { passwordLoginDisabledAt?: unknown }).passwordLoginDisabledAt != null;
   const mitPasskey = sitzungMitPasskey(session.session);
-  return { id, name, email, role, signedInAt: new Date(session.session.createdAt), nurPasskey, mitPasskey };
+  return {
+    id,
+    name,
+    email,
+    role,
+    signedInAt: new Date(session.session.createdAt),
+    nurPasskey,
+    mitPasskey,
+    ssoExpiresAt: ssoOnly() && proof.ssoExpiresAt ? new Date(proof.ssoExpiresAt).getTime() : null,
+  };
 }
 
 /**

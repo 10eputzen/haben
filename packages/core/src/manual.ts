@@ -2,6 +2,7 @@ import { ASSET_ACCOUNTS } from "./afa.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
 import type { Cents } from "./money.ts";
 import { gleichgestellteKonten, heutigesKonto } from "./kontenaenderungen.ts";
+import { bankSachkonten, istBankSachkonto } from "./bank-sachkonto.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, paymentProviderAccount, type Kontenrahmen, type PostingLine } from "./posting.ts";
 import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
 import { carriesForward } from "./vortrag.ts";
@@ -79,7 +80,8 @@ export function ledgerManagedAccounts(kontenrahmen: Kontenrahmen): Map<string, s
   const a = ACCOUNTS[kontenrahmen];
   const assets = ASSET_ACCOUNTS[kontenrahmen];
   const entries: [string, string][] = [
-    [a.bank, "Bank"],
+    // Die Bank und die weiteren Bank-Sachkonten (#1853) führen die Umsätze der Bankkonten
+    ...bankSachkonten(kontenrahmen).map((konto): [string, string] => [konto, "Bank"]),
     [a.kasse, "Kassenbuch"],
     ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i): [string, string] => [paymentProviderAccount(kontenrahmen, i), "Bank (Zahlungsdienstleister)"]),
     [a.geldtransit, "Bank (Geldtransit)"],
@@ -164,7 +166,7 @@ function openingAccounts(kontenrahmen: Kontenrahmen): Set<string> {
   const a = ACCOUNTS[kontenrahmen];
   const lohn = LOHN_KONTEN[kontenrahmen];
   return new Set([
-    a.bank,
+    ...bankSachkonten(kontenrahmen),
     ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => paymentProviderAccount(kontenrahmen, i)),
     a.saldenvortrag,
     lohn.verbLohn,
@@ -241,12 +243,13 @@ export function manualPostingFindings(
   const accounts = new Set(lines.map((l) => l.account));
   if (lines.length >= 2 && accounts.size === 1) findings.push({ text: "Soll und Haben auf demselben Konto ändern nichts", folge: true });
   if (
-    rechtsform === "einzelunternehmen" &&
+    // Einzelunternehmen und GbR (#639) ermitteln den Gewinn mit EÜR
+    !isKapitalgesellschaft(rechtsform) &&
     kind === "umbuchung" &&
-    lines.some(({ account }) => account === ACCOUNTS[kontenrahmen].bank || /^900\d$/.test(account))
+    lines.some(({ account }) => istBankSachkonto(kontenrahmen, account) || /^900\d$/.test(account))
   ) {
     findings.push({
-      text: "Im Einzelunternehmen braucht der Bank-Anfangsbestand keine Buchung. Die EÜR erfasst Betriebseinnahmen und Betriebsausgaben. Enthält der letzte Import oder Abruf einen Endsaldo, siehst du ihn unter Bank",
+      text: "Mit EÜR braucht der Bank-Anfangsbestand keine Buchung. Die EÜR erfasst Betriebseinnahmen und Betriebsausgaben. Enthält der letzte Import oder Abruf einen Endsaldo, siehst du ihn unter Bank",
     });
   }
   return findings;

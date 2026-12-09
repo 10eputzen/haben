@@ -54,7 +54,12 @@ function UstZeilen({ ust }: { ust: Data["ust"] }) {
           <Row label="§-13b-Leistungen aus dem EU-Ausland" kz="46/47" extra={formatEuro(f.kz46 ?? 0)} value={formatEuro(f.kz47 ?? 0)} />
         )}
         {((f.kz84 ?? 0) !== 0 || (f.kz85 ?? 0) !== 0) && (
-          <Row label="§-13b-Leistungen aus dem Drittland" kz="84/85" extra={formatEuro(f.kz84 ?? 0)} value={formatEuro(f.kz85 ?? 0)} />
+          <Row
+            label="§-13b-Leistungen aus dem Drittland und Bauleistungen im Inland"
+            kz="84/85"
+            extra={formatEuro(f.kz84 ?? 0)}
+            value={formatEuro(f.kz85 ?? 0)}
+          />
         )}
         {(f.kz60 ?? 0) !== 0 && (
           <Row label="Bauleistungen, für die der Kunde die Steuer schuldet (§ 13b Abs. 5 UStG)" kz="209" extra={formatEuro(f.kz60!)} value="–" />

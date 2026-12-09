@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { previewInput } from "./invoice-editor-preview-input.ts";
+import { deliveryValues } from "./DeliveryAddressFields.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 
 /** Der Teil des Editor-Stands, den previewInput liest; die Vorgaben sind eine Rechnung in Euro ohne Besonderheiten */
@@ -32,6 +33,7 @@ const editor = (over: Record<string, unknown> = {}) =>
     propertyRetention: true,
     quote: false,
     references: { orderReference: "A" },
+    delivery: deliveryValues(null),
     serviceFrom: "",
     serviceTo: "",
     skonto: { stufen: [] },
@@ -72,5 +74,12 @@ describe("previewInput", () => {
     expect(previewInput(editor()).exemptionReason).toBe("");
     expect("paidPayment" in previewInput(editor())).toBe(false);
     expect(previewInput(editor({ paidPayment: { amount: 1 } }))).toMatchObject({ paidPayment: { amount: 1 } });
+  });
+
+  it("nimmt die Lieferanschrift, wenn eine gespeicherte oder eine nur für diesen Beleg gewählt ist (#913)", () => {
+    const lager = { name: "Lager Süd", adresszusatz: "", strasse: "Lagerweg 7", plz: "80331", ort: "München", land: "DE" };
+    expect(previewInput(editor({ delivery: { ...lager, art: "abweichend" } })).deliveryAddress).toEqual(lager);
+    expect(previewInput(editor({ delivery: { ...lager, art: "gespeichert" } })).deliveryAddress).toEqual(lager);
+    expect(previewInput(editor({ delivery: { ...lager, art: "kunde" } })).deliveryAddress).toBeNull();
   });
 });

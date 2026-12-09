@@ -1,4 +1,4 @@
-import { bareinnahmeAnteil, kategorieAnteil, kategorieArt, section4Note } from "@haben/core";
+import { bareinnahmeAnteil, istNichtSteuerbareDirekteinnahme, kategorieAnteil, kategorieArt, section4Note } from "@haben/core";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { RevenueSource } from "./vat-figures.ts";
@@ -26,7 +26,7 @@ export async function direktKategorieQuellen(q: Db | Tx, start: string, end: str
     .where(and(eq(schema.allocations.kind, "kategorie"), gte(direktTag, start), lt(direktTag, end)));
   for (const r of rows) {
     // Nicht steuerbare Einnahme (#1131): kein Umsatz, keine Kennzahl (UStAE 1.3 Abs. 1)
-    if (!r.category || r.taxRate === null || kategorieArt(r.category) !== "einnahme" || r.category === "nichtSteuerbar") continue;
+    if (!r.category || r.taxRate === null || kategorieArt(r.category) !== "einnahme" || istNichtSteuerbareDirekteinnahme(r.category)) continue;
     const { base, tax } = kategorieAnteil({ kategorie: r.category, steuersatz: r.taxRate }, r.amount);
     revenue.push({
       type: "direkt",

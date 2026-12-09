@@ -192,6 +192,12 @@ export function IntegrityCard({ head }: { head: Head }) {
             {report.accountCollisions.map((account) => (
               <li key={`${account.kontenrahmen}:${account.account}`} style={{ overflowWrap: "anywhere" }}>
                 {account.kontenrahmen} · {account.account} · {account.name}
+                {account.hinzurechnung && (
+                  <>
+                    <br />
+                    Elternkategorie {account.hinzurechnung.kategorie}; die Gewerbesteuer rechnet die Nummer hinzu: {account.hinzurechnung.gruppe}
+                  </>
+                )}
               </li>
             ))}
           </ul>

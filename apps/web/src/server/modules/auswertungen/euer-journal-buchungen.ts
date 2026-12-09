@@ -88,13 +88,24 @@ export async function buchungen(q: Db | Tx, where: SQL | undefined): Promise<Buc
       debit: l.debit,
       credit: l.credit,
       taxCode: l.taxCode,
+      euerGruppierung: l.euerGruppierung,
     })
     .from(l)
     .innerJoin(e, eq(e.id, l.entryId))
     .where(where)
     .orderBy(asc(e.date), asc(e.createdAt), asc(e.id));
   const byId = new Map<string, Buchung>();
+  const kontenDerGegenbuchung = new Map<string, string[]>();
+  // Kostenstellen teilen Buchungszeilen für Journal und DATEV. Für die EÜR bleiben diese Centbeträge vor der Rundung
+  // einer Teilzahlung oder der 70-%-Grenze der Bewirtung in derselben ursprünglichen Zeile.
+  const gruppen = new Map<string, Zeile>();
   for (const r of rows) {
+    // Beim Vergleich mit dem ursprünglichen Kontenrahmen zählt jede tatsächlich gebuchte Zeile.
+    if (r.reversesId) {
+      const konten = kontenDerGegenbuchung.get(r.id) ?? [];
+      konten.push(r.account);
+      kontenDerGegenbuchung.set(r.id, konten);
+    }
     let b = byId.get(r.id);
     if (!b) {
       b = {
@@ -108,7 +119,18 @@ export async function buchungen(q: Db | Tx, where: SQL | undefined): Promise<Buc
       };
       byId.set(r.id, b);
     }
-    b.zeilen.push({ account: r.account, debit: r.debit, credit: r.credit, taxCode: r.taxCode });
+    const z = { account: r.account, debit: r.debit, credit: r.credit, taxCode: r.taxCode };
+    if (r.euerGruppierung !== null) {
+      const key = JSON.stringify([r.id, r.euerGruppierung, r.account, r.taxCode]);
+      const erste = gruppen.get(key);
+      if (erste) {
+        erste.debit += r.debit;
+        erste.credit += r.credit;
+        continue;
+      }
+      gruppen.set(key, z);
+    }
+    b.zeilen.push(z);
   }
   // Bis #570 übernahm das Storno einer Bareinnahme bzw. das Aufheben einer Ausbuchung nach einem Wechsel des Kontenrahmens
   // die Kontonummern der aufgehobenen Buchung unverändert; solche Gegenbuchungen gehören zum Kontenrahmen der aufgehobenen.
@@ -130,15 +152,7 @@ export async function buchungen(q: Db | Tx, where: SQL | undefined): Promise<Buc
     const gleich = (x: string[], y: string[]) => x.length === y.length && [...x].sort().join() === [...y].sort().join();
     for (const b of byId.values()) {
       const o = b.reversesId ? original.get(b.reversesId) : undefined;
-      if (
-        o &&
-        o.kontenrahmen !== b.kontenrahmen &&
-        gleich(
-          o.konten,
-          b.zeilen.map((z) => z.account),
-        )
-      )
-        b.kontenrahmen = o.kontenrahmen;
+      if (o && o.kontenrahmen !== b.kontenrahmen && gleich(o.konten, kontenDerGegenbuchung.get(b.id) ?? [])) b.kontenrahmen = o.kontenrahmen;
     }
   }
   // Eigene Sachkonten (#270): Die EÜR rechnet nach Kontonummer, ein eigenes Konto zählt dort wie das seiner Elternkategorie

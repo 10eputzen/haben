@@ -179,6 +179,27 @@ describe.skipIf(!testDatabaseUrl)("Anfangsbestand der Bankkonten aus sevDesk (Po
     }
   });
 
+  it.each([
+    ["SKR03", "1203"],
+    ["SKR04", "1803"],
+  ])("Bankkonto mit eigenem Sachkonto (#1853): in %s auf %s eröffnet; mit Anfangsbestand ist das Sachkonto fest", async (kontenrahmen, sachkonto) => {
+    await sql`update company set kontenrahmen = ${kontenrahmen}, rechtsform = 'gmbh'`;
+    // Mit Anfangsbestand lehnt die Datenbank ein anderes Sachkonto ab (Trigger bank_accounts_geldkonto_fest)
+    await expect(sql`update bank_accounts set bank_ledger_index = 3 where id = ${konto601}`).rejects.toThrow(/Anfangsbestand; das Sachkonto ist fest/);
+    const sachkontoSetzen = (index: number | null) =>
+      sql.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`;
+        await tx`update bank_accounts set bank_ledger_index = ${index} where id = ${konto601}`;
+      });
+    await sachkontoSetzen(3);
+    try {
+      const vorschlag = (await modul.eroeffnungAusSevdesk())!;
+      expect(vorschlag.zeilen.map((z) => z.konto)).toEqual([sachkonto]);
+    } finally {
+      await sachkontoSetzen(null);
+    }
+  });
+
   it("schlägt ein privates Konto nicht für die Eröffnung der GmbH vor", async () => {
     await sql`update company set kontenrahmen = 'SKR03', rechtsform = 'gmbh'`;
     await sql`update bank_accounts set purpose = 'privat' where id = ${konto605}`;
@@ -262,6 +283,28 @@ describe.skipIf(!testDatabaseUrl)("Anfangsbestand der Bankkonten aus sevDesk (Po
     } finally {
       await waehrung("EUR");
     }
+  });
+
+  it("übergeht einen Anfangsbestand von Hand (#2503): keine Entscheidung zu sevDesk, kein anderes Datum", async () => {
+    await sql`update company set kontenrahmen = 'SKR03', rechtsform = 'gmbh'`;
+    const vorher = { bestaende: await modul.anfangsbestaende(), vorschlag: await modul.eroeffnungAusSevdesk() };
+    // Von Hand gibt es ihn nur beim Konto eines Dienstleisters; die Abfragen hier schauen nur auf die Herkunft
+    await sql`insert into bank_opening_balances (bank_account_id, cutoff, amount, kind, source, decided_by)
+      values (${konto601}, ${STICHTAG}, 777, 'set', 'eingabe', 'test-user'), (${konto605}, '2025-03-31', 888, 'set', 'eingabe', 'test-user')`;
+    expect(await modul.anfangsbestaende()).toEqual(vorher.bestaende);
+    expect(await modul.eroeffnungAusSevdesk()).toEqual(vorher.vorschlag);
+  });
+
+  it("ein Anfangsbestand von Hand ist auch ohne Entscheidung zu sevDesk weder Entscheidung noch anderes Datum (#2503)", async () => {
+    await sql`update company set kontenrahmen = 'SKR03', rechtsform = 'gmbh'`;
+    // Ohne Entscheidungen aus sevDesk, sonst kommen die Abfragen nach der Herkunft gar nicht zum Zug
+    await leeren(sql)`truncate bank_opening_balances`;
+    await sql`insert into bank_opening_balances (bank_account_id, cutoff, amount, kind, source, decided_by)
+      values (${konto601}, ${STICHTAG}, 777, 'set', 'eingabe', 'test-user'), (${konto605}, '2025-03-31', 888, 'set', 'eingabe', 'test-user')`;
+    expect((await modul.anfangsbestaende()).map((a) => a.entscheidung)).toEqual([null, null]);
+    const vorschlag = (await modul.eroeffnungAusSevdesk())!;
+    expect(vorschlag.anderesDatum).toEqual([]);
+    expect(vorschlag.offen).toEqual(["Konto 2051", "Konto 3000"]);
   });
 
   it("schlägt nichts vor, wenn zu dem Tag schon eine Eröffnung steht", async () => {

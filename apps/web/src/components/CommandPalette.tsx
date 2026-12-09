@@ -11,11 +11,9 @@ import { Field } from "./Field.tsx";
 import { PaletteListbox } from "./PaletteListbox.tsx";
 import { Icon } from "./Icon.tsx";
 import { Kuerzel } from "./Kuerzel.tsx";
-import type { Taste } from "../lib/tastatur.ts";
-
-/** Öffnet die Befehlspalette von jeder Seite; angezeigt in der Navigation */
-export const PALETTE_KUERZEL: readonly Taste[] = ["mod", "K"];
-export const PALETTE_ALT_KUERZEL: readonly Taste[] = ["/"];
+import { zeigeTastenkuerzel } from "./TastenkuerzelDialog.tsx";
+import { SUCHE_GRUPPE } from "../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../lib/use-tastenkuerzel.ts";
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -25,6 +23,7 @@ export interface CommandPaletteProps {
   onNavigate?: () => void;
   inhaber: boolean;
   gesellschaft: boolean;
+  gbr?: boolean;
   hatMitarbeiter: boolean;
   /** Ausgeblendete Bereiche (#266): ihre Menüpunkte fehlen hier wie in der Navigation */
   ausgeblendet: readonly string[];
@@ -73,40 +72,23 @@ function useRemotePaletteSearch(open: boolean, trimmed: string) {
   return { remote: response?.query === trimmed ? response.result : null, loading, resetRemote };
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  // role="combobox": die Auswahl (Select.tsx) ist ein Knopf, nimmt aber Buchstaben für den Sprung zum Eintrag
-  return (
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT" ||
-    target.getAttribute("role") === "combobox" ||
-    target.isContentEditable
+function useShortcutKey(open: boolean, openerRef: RefObject<HTMLElement | null>, onOpen: () => void, onClose: () => void) {
+  useTastenkuerzel(
+    SUCHE_GRUPPE,
+    {
+      oeffnen: (event) => {
+        // Offen schließt nur Strg+K; `/` tippt im Suchfeld und tut auf einem Treffer nichts
+        if (open) return event.key === "/" ? false : onClose();
+        if (isDialogOpen()) return false;
+        openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        onOpen();
+      },
+    },
+    { capture: true },
   );
 }
 
-function useShortcutKey(open: boolean, openerRef: RefObject<HTMLElement | null>, onOpen: () => void, onClose: () => void) {
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      const isModK = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k";
-      const isSlash = !open && !event.ctrlKey && !event.metaKey && !event.altKey && event.key === "/" && !isEditableTarget(event.target);
-      if (!isModK && !isSlash) return;
-      if (open) {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (isDialogOpen()) return;
-      event.preventDefault();
-      openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      onOpen();
-    }
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, openerRef, onOpen, onClose]);
-}
-
-function navigatePaletteItem(router: ReturnType<typeof useRouter>, item: PaletteItem) {
+function navigatePaletteItem(router: ReturnType<typeof useRouter>, item: Exclude<PaletteItem, { kind: "command" }>) {
   if (item.kind === "page") {
     if (item.page.externalUrl) window.open(item.page.externalUrl, "_blank", "noopener,noreferrer");
     else if (item.page.settingsArea) void router.navigate({ to: "/einstellungen", search: { bereich: item.page.settingsArea } });
@@ -119,6 +101,26 @@ function navigatePaletteItem(router: ReturnType<typeof useRouter>, item: Palette
     return;
   }
   void router.navigate({ to: item.to, params: { id: item.entityId } });
+}
+
+/**
+ * Ein Treffer schließt die Suche und öffnet sein Ziel. Ein Befehl öffnet einen eigenen Dialog (#2453): Der Fokus geht erst an
+ * den Auslöser der Suche zurück, damit er nach der Übersicht dorthin zurückkehrt.
+ */
+function selectPaletteItem(
+  router: ReturnType<typeof useRouter>,
+  item: PaletteItem,
+  closePalette: (restoreFocus: boolean) => void,
+  onNavigate: (() => void) | undefined,
+) {
+  if (item.kind === "command") {
+    closePalette(true);
+    zeigeTastenkuerzel();
+    return;
+  }
+  closePalette(false);
+  onNavigate?.();
+  navigatePaletteItem(router, item);
 }
 
 function PaletteHeader({
@@ -218,17 +220,18 @@ function usePaletteSections(
   {
     inhaber,
     gesellschaft,
+    gbr,
     hatMitarbeiter,
     ausgeblendet,
     eigeneSeiten,
     oidcOnly,
-  }: Pick<CommandPaletteProps, "inhaber" | "gesellschaft" | "hatMitarbeiter" | "ausgeblendet" | "eigeneSeiten" | "oidcOnly">,
+  }: Pick<CommandPaletteProps, "inhaber" | "gesellschaft" | "gbr" | "hatMitarbeiter" | "ausgeblendet" | "eigeneSeiten" | "oidcOnly">,
 ) {
   const { remote, loading, resetRemote } = useRemotePaletteSearch(open, trimmed);
   const recent = useRecentPalette(open && trimmed === "", inhaber);
   const pages = useMemo(
-    () => sichtbareNavSeiten({ inhaber, gesellschaft, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly }),
-    [inhaber, gesellschaft, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly],
+    () => sichtbareNavSeiten({ inhaber, gesellschaft, gbr, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly }),
+    [inhaber, gesellschaft, gbr, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly],
   );
   const aktionen = useMemo(
     () => sichtbareAktionen({ inhaber, gesellschaft, hatMitarbeiter, ausgeblendet }),
@@ -312,11 +315,7 @@ export function CommandPalette({ open, onOpen, onClose, onNavigate, ...navigatio
     if (activeItem && !pointerActive.current) optionRefs.current.get(activeItem.id)?.scrollIntoView({ block: "nearest" });
   }, [activeItem]);
 
-  function selectItem(item: PaletteItem) {
-    closePalette(false);
-    onNavigate?.();
-    navigatePaletteItem(router, item);
-  }
+  const selectItem = (item: PaletteItem) => selectPaletteItem(router, item, closePalette, onNavigate);
 
   const listboxId = `${baseId}-listbox`;
   const titleId = `${baseId}-title`;

@@ -2,40 +2,68 @@ import {
   amountError,
   convertForeignAmounts,
   CURRENCY_CODE,
+  formatDecimal,
+  formatEuro,
   isCustomRate,
   parseEuro,
   parseExchangeRate,
+  PRIVATENTNAHME,
   teilleistungenProblem,
   usesUsefulLife,
-  type ExpenseCategory,
+  type BasisPoints,
+  type Cents,
 } from "@haben/core";
-import { parseSplitRows, type SplitRowState } from "../../../components/DocumentSplits.tsx";
-import { passendesKonto } from "../../../components/EigenesKontoWahl.tsx";
 import { parseVorsteuerAnteil } from "../../../components/VorsteuerAnteil.tsx";
 import { isEuVatId, leistungsendeFehler, teilleistungenWaehlbar } from "../../../components/WeitereAngaben.tsx";
-import { PRIVATANTEIL_FEHLER, parsePrivatanteil } from "../../../lib/anteil.ts";
-import { bruttoLesbar } from "../../../lib/betragszeile.ts";
 import { averageRateConfirmed, taxRateDate, taxRateFieldError } from "../../../lib/tax-rate-field.ts";
 import { parseUsefulLifeMonths } from "../../../lib/format.ts";
-import type { DocumentFields } from "./-beleg-felder.ts";
+import type { DocumentFields, DocumentRows } from "./-beleg-felder.ts";
+import {
+  gefuellt,
+  gesamtLautBeleg,
+  istAnteil,
+  type PositionState,
+  positionenFuerSpeichern,
+  restFehlt,
+  restZumBeleg,
+  saetzeDerPositionen,
+  type SteuerLautBeleg,
+} from "./-beleg-positionen.ts";
+import { anteilFehler, entnahmenJeSatz, positionVon, privatBetragFehler } from "./-beleg-privatanteil.ts";
+import { ohnePosition, ohnePositionFehler, ohnePositionSchluessel } from "./-beleg-satz-vom-beleg.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
-import type { AmountState } from "./-beleg-zeile.ts";
 
 // Aus dem Eingabestand des Belegformulars gerechnet: gelesene Beträge, Summen, Fehler je Feld und was gespeichert wird
 
-/** Gelesene Beträge, Gültigkeit, Brutto und Euro-Umrechnung des Eingabestands */
-export function documentFigures(f: DocumentFields, rows: AmountState[], splitRows: SplitRowState[], data: Detail, locked: boolean) {
+/** Positionen, Summen je Satz, Brutto, Rest zum Beleg und Euro-Umrechnung des Eingabestands */
+export function documentFigures(f: DocumentFields, rowState: DocumentRows, data: Detail, locked: boolean) {
   const { reverseCharge, exchangeRate } = f;
-  const splitting = splitRows.length > 0;
-  const parsed = rows.map((r) => ({
-    taxRate: r.taxRate,
-    net: parseEuro(r.net || "0"),
-    tax: parseEuro(r.tax || "0"),
-    vorsteuerAnteil: parseVorsteuerAnteil(r.vorsteuerAnteil),
+  const { positionen, steuerLautBeleg, vorsteuerAnteile, gesamt: gesamtText } = rowState;
+  // Eine Kategorie für den ganzen Beleg, wenn alle betrieblichen Positionen sie haben (Anlage, Einfuhrumsatzsteuer); eine
+  // Entnahme zählt nicht mit, auch ohne Verweis, wie beim Server (belegKategorie). Eine Position ohne Betrag zählt mit,
+  // sobald sie eine Kategorie hat: Die Angaben zur Anlage stehen schon vor dem Betrag
+  const betrieblich = positionen.filter((p) => !istAnteil(p) && p.category !== PRIVATENTNAHME && (p.category !== "" || gefuellt([p]).length > 0));
+  const kategorien = [...new Set(betrieblich.map((p) => p.category))];
+  const category = kategorien.length === 1 ? kategorien[0]! : "";
+  const steuer = steuerDerSaetze(positionen, steuerLautBeleg, Boolean(reverseCharge));
+  const gerechnet = saetzeDerPositionen(positionen, steuer, f.reverseCharge ? "netto" : rowState.basis);
+  // Festgeschrieben gilt die gebuchte Steuer je Satz, auch eine früher von Hand geänderte bei § 13b; neu gerechnet wird nur
+  // im Entwurf
+  const gebucht = locked ? new Map(data.amounts.map((a) => [a.taxRate, data.document.currency !== "EUR" ? a.originalTax : a.tax])) : null;
+  const saetze =
+    gerechnet?.map((s) => {
+      const tax = gebucht?.get(s.taxRate);
+      return tax === undefined || tax === null ? s : { ...s, tax, berechnet: tax };
+    }) ?? null;
+  const parsed = (saetze ?? []).map((s) => ({
+    taxRate: s.taxRate,
+    net: s.net,
+    tax: reverseCharge ? s.berechnet : s.tax,
+    vorsteuerAnteil: parseVorsteuerAnteil(vorsteuerAnteile[s.taxRate] ?? ""),
   }));
-  // Mit Aufteilung gibt es (noch) keinen Privatanteil, siehe Grenzen in docs/belege.md
-  const privateShareValue = f.category === "anlage" || splitting ? 0 : parsePrivatanteil(f.privateShare);
-  const privateShareValid = privateShareValue !== null;
+  // Entnahmen je Satz für die Vorschau der Vorsteuer; null, solange ein Privatanteil ungültig ist (#1221)
+  const zaehlen = new Set(gefuellt(positionen).map((p) => p.key));
+  const entnahmen = entnahmenJeSatz(positionen, f.reverseCharge ? "netto" : rowState.basis, (p) => zaehlen.has(p.key));
   const vorsteuerBeleg = {
     value: f.vorsteuerAnteil,
     company: data,
@@ -43,29 +71,29 @@ export function documentFigures(f: DocumentFields, rows: AmountState[], splitRow
     storedDeduction: data.document.vorsteuerAbzug,
     prozentAmBeleg: data.privatanteilAmBeleg,
   };
+  // Privatanteil in Prozent am festgeschriebenen Altbestand (vor den Positionen); neue Belege tragen ihn als Entnahme
+  const privateShareAmBeleg = data.privatanteilAmBeleg ? data.document.privateShare : 0;
   const currencyCode = f.currency.trim().toUpperCase();
   const foreign = currencyCode !== "EUR";
   const rate = exchangeRate.trim() ? parseExchangeRate(exchangeRate) : null;
   const currencyValid = CURRENCY_CODE.test(currencyCode) && (!foreign || !exchangeRate.trim() || rate !== null);
-  const parsedSplits = splitting ? parseSplitRows(splitRows, parsed) : [];
+  const steuerLesbar = Object.values(steuer).every((text) => !text.trim() || parseEuro(text) !== null);
   const valid =
-    parsed.every((p) => p.net !== null && p.tax !== null) &&
-    // Ein vertipptes Brutto lässt die vorigen Beträge stehen; bei § 13b gibt es kein Brutto
-    (Boolean(reverseCharge) || rows.every(bruttoLesbar)) &&
-    new Set(rows.map((r) => r.taxRate)).size === rows.length &&
-    privateShareValid &&
-    [f.vorsteuerAnteil, ...rows.map((row) => row.vorsteuerAnteil)].every((text) => text.trim() === "" || parseVorsteuerAnteil(text) !== null) &&
-    currencyValid &&
-    parsedSplits !== null;
-  // Aufteilen geht mit deutscher Umsatzsteuer und mit § 13b (#508), in Euro
-  const splitBlocked = reverseCharge === "ig_erwerb" ? "innergemeinschaftlichem Erwerb" : foreign ? "Fremdwährung" : null;
+    saetze !== null &&
+    steuerLesbar &&
+    gesamtLautBeleg(gesamtText) !== undefined &&
+    [f.vorsteuerAnteil, ...Object.values(nurSaetzeDerPositionen(positionen, vorsteuerAnteile))].every(
+      (text) => text.trim() === "" || parseVorsteuerAnteil(text) !== null,
+    ) &&
+    currencyValid;
   // § 13b: gezahlt wird netto, die Steuer geht ans Finanzamt
-  const gross = valid ? parsed.reduce((s, p) => s + p.net! + (reverseCharge ? 0 : p.tax!), 0) : null;
+  const gross = valid ? parsed.reduce((s, p) => s + p.net + (reverseCharge ? 0 : p.tax), 0) : null;
+  const rest = valid ? restZumBeleg(parsed, gesamtText, Boolean(reverseCharge)) : null;
   // Fremdwährung: dieselbe Umrechnung wie beim Speichern, damit die Vorschau mit dem Gebuchten übereinstimmt
   const euroRows =
     valid && foreign && rate
       ? convertForeignAmounts(
-          parsed.map((p) => ({ taxRate: p.taxRate, originalNet: p.net!, originalTax: p.tax! })),
+          parsed.map((p) => ({ taxRate: p.taxRate, originalNet: p.net, originalTax: p.tax })),
           rate,
           Boolean(reverseCharge),
         )
@@ -74,16 +102,17 @@ export function documentFigures(f: DocumentFields, rows: AmountState[], splitRow
   // Lieferant mit USt-IdNr. aus einem anderen EU-Land und keine Steuer auf dem Beleg: vermutlich § 13b
   const looksLikeReverseCharge = !reverseCharge && isEuVatId(f.supplierUstId) && parsed.every((p) => p.tax === 0) && parsed.some((p) => p.net);
   return {
+    category,
+    saetze,
+    entnahmen,
+    privateShareAmBeleg,
     parsed,
-    privateShareValue,
-    privateShareValid,
     vorsteuerBeleg,
     currencyCode,
     foreign,
     rate,
-    parsedSplits,
-    splitBlocked,
     gross,
+    rest,
     euroRows,
     euroGross,
     looksLikeReverseCharge,
@@ -92,6 +121,27 @@ export function documentFigures(f: DocumentFields, rows: AmountState[], splitRow
 
 export type DocumentFigures = ReturnType<typeof documentFigures>;
 
+/** Nur die Einträge je Satz, den eine Position hat: Fällt ein Satz weg, verschwindet sein Feld und mit ihm sein Fehler */
+function nurSaetzeDerPositionen<T>(positionen: readonly PositionState[], jeSatz: Record<number, T>): Record<number, T> {
+  const saetze = new Set(gefuellt(positionen).map((p) => p.taxRate));
+  return Object.fromEntries(Object.entries(jeSatz).filter(([satz]) => saetze.has(Number(satz))));
+}
+
+/** Sätze laut Beleg ohne Position (-beleg-satz-vom-beleg.ts); bei § 13b und Erwerb gibt es keine Steuer laut Beleg */
+export function saetzeOhnePosition(rowState: Pick<DocumentRows, "positionen" | "zusatzSaetze">, reverseCharge: boolean) {
+  return reverseCharge
+    ? []
+    : ohnePosition(
+        rowState.zusatzSaetze,
+        gefuellt(rowState.positionen).map((p) => p.taxRate),
+      );
+}
+
+/** Steuer laut Beleg, die zählt: je Satz einer Position, bei § 13b und Erwerb keine (Haben rechnet sie) */
+function steuerDerSaetze(positionen: readonly PositionState[], steuerLautBeleg: SteuerLautBeleg, reverseCharge: boolean): SteuerLautBeleg {
+  return reverseCharge ? {} : nurSaetzeDerPositionen(positionen, steuerLautBeleg);
+}
+
 /** Ein eigener Satz (#696), der nach einem Wechsel zu § 13b, Erwerb oder Fremdwährung stehen blieb */
 function customRateError(rate: number, reverseCharge: string | null, foreign: boolean, date: string): string | null {
   if (!isCustomRate(rate, date, Boolean(reverseCharge))) return null;
@@ -99,15 +149,21 @@ function customRateError(rate: number, reverseCharge: string | null, foreign: bo
   return foreign ? "Einen eigenen Satz gibt es nur bei Belegen in Euro." : null;
 }
 
+/** Fehler, die nur das Buchen anhalten; ein Entwurf speichert ohne Kategorie und mit Rest */
+export const NUR_BEIM_BUCHEN = (positionen: readonly { key: number }[], gelesenOhnePosition: readonly BasisPoints[] = []) => [
+  "rest",
+  ...positionen.map((p) => `position-kategorie-${p.key}`),
+  // Ein gelesener Satz ohne Position bleibt mit der Auslesung gespeichert; ein getippter ginge beim Speichern verloren
+  ...gelesenOhnePosition.map(ohnePositionSchluessel),
+];
+
 /** Fehler je Feld; Felder in „Weitere Angaben“ heißen wie am Beleg, damit inWeitereAngaben sie erkennt */
-export function documentFieldErrors(
-  f: DocumentFields,
-  rows: AmountState[],
-  splitRows: SplitRowState[],
-  figures: DocumentFigures,
-): Record<string, string | null> {
-  const { parsed, currencyCode, foreign, rate } = figures;
+export function documentFieldErrors(f: DocumentFields, rowState: DocumentRows, figures: DocumentFigures): Record<string, string | null> {
+  const { currencyCode, foreign, rate, rest } = figures;
+  const { positionen, steuerLautBeleg, vorsteuerAnteile, gesamt } = rowState;
   const BETRAG_FEHLER = amountError("den Betrag", 12_050);
+  const zaehlen = new Set(gefuellt(positionen).map((p) => p.key));
+  const basis = f.reverseCharge ? "netto" : rowState.basis;
   return {
     currency: CURRENCY_CODE.test(currencyCode) ? null : "Trag den Code der Währung mit drei Buchstaben ein, etwa USD.",
     exchangeRate: foreign && f.exchangeRate.trim() && rate === null ? "Trag den Kurs als Zahl ein, etwa 1,0812." : null,
@@ -118,34 +174,55 @@ export function documentFieldErrors(
         ? teilleistungenProblem({ reverseCharge: f.reverseCharge, von: f.serviceFrom, bis: f.serviceTo })
         : null,
     ...Object.fromEntries(
-      rows.flatMap((r, i) => [
-        [
-          `satz-${r.key}`,
-          taxRateFieldError(r.taxRate) ??
-            (rows.findIndex((x) => x.taxRate === r.taxRate) < i
-              ? "Diesen Satz gibt es schon in einer Zeile darüber."
-              : customRateError(r.taxRate, f.reverseCharge, foreign, taxRateDate(f))),
-        ],
-        [`netto-${r.key}`, parsed[i]!.net === null ? BETRAG_FEHLER : null],
-        [`steuer-${r.key}`, parsed[i]!.tax === null ? BETRAG_FEHLER : null],
-        [`brutto-${r.key}`, f.reverseCharge || bruttoLesbar(r) ? null : BETRAG_FEHLER],
-        [
-          `vorsteuer-${r.key}`,
-          r.vorsteuerAnteil.trim() === "" || parsed[i]!.vorsteuerAnteil !== null ? null : "Trag einen Vorsteueranteil von 0 bis 100 % ein.",
-        ],
+      positionen.flatMap((p) => [
+        [`position-betrag-${p.key}`, p.net === null ? BETRAG_FEHLER : null],
+        [`position-satz-${p.key}`, taxRateFieldError(p.taxRate) ?? customRateError(p.taxRate, f.reverseCharge, foreign, taxRateDate(f))],
+        [`position-kategorie-${p.key}`, zaehlen.has(p.key) && p.category === "" ? "Wähle die Kategorie." : null],
+        // Die Unterzeile „davon privat“ einer Position, die zählt (#1975)
+        ...(p.parentKey === null
+          ? []
+          : [
+              [`position-privat-${p.key}`, zaehlen.has(p.parentKey) ? anteilFehler(positionVon(positionen, p), p, basis) : null],
+              [
+                `position-privat-betrag-${p.key}`,
+                zaehlen.has(p.parentKey)
+                  ? privatBetragFehler(positionVon(positionen, p), p, basis)
+                  : // Ein eingegebener Betrag unter einer leeren Position ginge beim Speichern still verloren
+                    p.privatBetrag?.trim()
+                    ? "Trag zuerst den Betrag der Position darüber ein."
+                    : null,
+              ],
+            ]),
       ]),
     ),
     ...Object.fromEntries(
-      splitRows.flatMap((r) => [
-        [`kategorie-${r.key}`, r.category === "" ? "Wähle die Kategorie." : null],
-        // Über 25 % zeigt das Feld selbst rot; hier hält es Speichern und Buchen an
-        [`aufteilung-satz-${r.key}`, taxRateFieldError(r.taxRate)],
-        [`aufteilung-${r.key}`, parseEuro(r.net || "0") === null ? BETRAG_FEHLER : null],
+      Object.entries(steuerDerSaetze(positionen, steuerLautBeleg, Boolean(f.reverseCharge))).map(([satz, text]) => [
+        `steuer-${satz}`,
+        !text.trim() || parseEuro(text) !== null ? null : BETRAG_FEHLER,
       ]),
     ),
-    privatanteil: figures.privateShareValid ? null : PRIVATANTEIL_FEHLER,
+    ...Object.fromEntries(
+      Object.entries(nurSaetzeDerPositionen(positionen, vorsteuerAnteile)).map(([satz, text]) => [
+        `vorsteuer-${satz}`,
+        text.trim() === "" || parseVorsteuerAnteil(text) !== null ? null : "Trag einen Vorsteueranteil von 0 bis 100 % ein.",
+      ]),
+    ),
+    ...Object.fromEntries(
+      saetzeOhnePosition(rowState, Boolean(f.reverseCharge)).map((satz) => [ohnePositionSchluessel(satz), ohnePositionFehler(satz, steuerLautBeleg[satz])]),
+    ),
+    gesamt: gesamtLautBeleg(gesamt) === undefined ? BETRAG_FEHLER : null,
+    rest: restFehler(rest, gesamtLautBeleg(gesamt) ?? 0, figures.foreign ? figures.currencyCode : null),
     vorsteuer: f.vorsteuerAnteil.trim() === "" || parseVorsteuerAnteil(f.vorsteuerAnteil) !== null ? null : "Trag einen Vorsteueranteil von 0 bis 100 % ein.",
   };
+}
+
+/** Vor dem Buchen: Die Positionen ergeben das Gesamt laut Beleg auf den Cent */
+function restFehler(rest: Cents | null, gesamt: Cents, waehrung: string | null): string | null {
+  if (rest === null || rest === 0) return null;
+  const betrag = waehrung ? `${formatDecimal(Math.abs(rest))} ${waehrung}` : formatEuro(Math.abs(rest));
+  return restFehlt(rest, gesamt)
+    ? `${betrag} sind noch nicht verteilt. Trag eine Position dafür ein oder korrigiere das Gesamt laut Beleg.`
+    : `${betrag} zu viel verteilt. Korrigiere die Positionen oder das Gesamt laut Beleg.`;
 }
 
 /**
@@ -160,9 +237,10 @@ export function kursFuerSpeichern(f: Pick<DocumentFields, "exchangeRate" | "exch
 }
 
 /** Was saveDocument als Beleg bekommt */
-export function documentInput(f: DocumentFields, figures: DocumentFigures, splitting: boolean, ownAccounts: Detail["ownAccounts"]) {
-  const { category, exchangeRate, assetMethod } = f;
-  const { parsed, foreign, gross } = figures;
+export function documentInput(f: DocumentFields, rowState: DocumentRows, figures: DocumentFigures) {
+  const { exchangeRate, assetMethod } = f;
+  const { parsed, foreign, gross, category } = figures;
+  const positions = positionenFuerSpeichern(rowState.positionen, f.reverseCharge ? "netto" : rowState.basis);
   return {
     supplierName: f.supplierName,
     supplierUstId: f.supplierUstId,
@@ -172,11 +250,12 @@ export function documentInput(f: DocumentFields, figures: DocumentFigures, split
     dueDate: f.dueDate || null,
     serviceFrom: f.serviceFrom || null,
     serviceTo: f.serviceTo || null,
-    category: splitting ? null : ((category || null) as ExpenseCategory | null),
-    ownAccountId: splitting ? null : passendesKonto(ownAccounts, category, f.ownAccountId) || null,
+    // Kontierung steht in den Positionen (#1975)
+    category: null,
+    ownAccountId: null,
+    privateShare: 0,
     payment: f.payment,
     note: f.note,
-    privateShare: figures.privateShareValue ?? 0,
     vorsteuerAnteil: parseVorsteuerAnteil(f.vorsteuerAnteil),
     // Nur an einer Gutschrift über die Bank sinnvoll; sonst schickt der Editor immer „nein“ (#786)
     erstattetBezahltes: gross !== null && gross < 0 && f.payment === "bank" ? f.erstattetBezahltes : false,
@@ -203,13 +282,21 @@ export function documentInput(f: DocumentFields, figures: DocumentFigures, split
             usefulLifeMonths: usesUsefulLife(assetMethod) ? parseUsefulLifeMonths(f.assetYears) : null,
           }
         : null,
-    splits: figures.parsedSplits ?? [],
-    amounts: parsed
-      .filter((p) => p.net !== 0 || p.tax !== 0)
-      .map((p) =>
-        foreign
-          ? { taxRate: p.taxRate, net: 0, tax: 0, originalNet: p.net!, originalTax: p.tax!, vorsteuerAnteil: p.vorsteuerAnteil }
-          : { taxRate: p.taxRate, net: p.net!, tax: p.tax!, vorsteuerAnteil: p.vorsteuerAnteil },
-      ),
+    positions,
+    statedGross: gesamtLautBeleg(rowState.gesamt) ?? null,
+    // Gelesene Sätze ohne Position, die korrigiert, entfernt oder geleert sind; einer mit Position ist nicht mehr verworfen.
+    // Ein angelegter Satz steht nicht in der Auslesung, dort ändert er nichts
+    lautBelegVerworfen: [
+      ...new Set([
+        ...rowState.verworfeneSaetze,
+        ...saetzeOhnePosition(rowState, Boolean(f.reverseCharge)).filter((satz) => !rowState.steuerLautBeleg[satz]?.trim()),
+      ]),
+    ].filter((satz) => !parsed.some((p) => p.taxRate === satz)),
+    // Je Satz die Steuer wie gerechnet bzw. laut Beleg; bei § 13b rechnet Haben sie aus dem Netto
+    amounts: parsed.map((p) =>
+      foreign
+        ? { taxRate: p.taxRate, net: 0, tax: 0, originalNet: p.net, originalTax: f.reverseCharge ? null : p.tax, vorsteuerAnteil: p.vorsteuerAnteil }
+        : { taxRate: p.taxRate, net: p.net, tax: p.tax, vorsteuerAnteil: p.vorsteuerAnteil },
+    ),
   };
 }

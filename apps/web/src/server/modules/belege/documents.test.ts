@@ -473,7 +473,27 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
     });
     const doc = (await documents.getDocument(id))!;
     // § 13b Abs. 1 UStG gilt nur für sonstige Leistungen (Kz 46/47); Waren gehören in Kz 89/93 (§ 1a UStG)
-    expect(documents.bookingIssues(doc.document, doc.amounts, today(), doc.positionen)).toContain("§ 13b gilt nicht für Wareneinkäufe");
+    expect(documents.bookingIssues(doc.document, doc.amounts, today(), doc.positionen)).toContain("Bei Wareneinkäufen gilt § 13b nicht");
+  });
+
+  it("nennt bei § 13b und Anlagegut zuerst die Sache, dann den Paragrafen (#1253)", async () => {
+    const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([...JPEG, 44]), filename: "anlage-13b.jpg" });
+    await documents.updateDocument(actor, id, {
+      supplierName: "Software Ltd.",
+      supplierUstId: "IE1234567T",
+      invoiceNumber: "IE-2026-1",
+      documentDate: "2026-09-30",
+      dueDate: null,
+      category: "anlage",
+      payment: "bank",
+      note: "",
+      reverseCharge: "eu",
+      currency: "EUR",
+      exchangeRate: null,
+      amounts: [{ taxRate: 1900, net: 10_000, tax: 1_900 }],
+    });
+    const doc = (await documents.getDocument(id))!;
+    expect(documents.bookingIssues(doc.document, doc.amounts, today(), doc.positionen)).toContain("Bei Anlagegütern wird § 13b nicht unterstützt");
   });
 
   it("nennt das Feld eines Hinweises vor dem Buchen, auch wenn der Server das Buchen ablehnt (#1253)", async () => {
@@ -653,15 +673,16 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
         amounts: [{ taxRate: 1900, net: 0, tax: 0, originalNet: 1, originalTax: 0 }],
       }),
     ).rejects.toThrow(/Umrechnungskurs ungültig/);
+    // Winziger Kurs: der umgerechnete Euro-Betrag liegt über 2^53 Cent, also außerhalb der sicheren Zahlen (#2587)
     await expect(
       documents.updateDocument(actor, id, {
         ...base,
         currency: "USD",
         exchangeRate: "0,000001",
-        amounts: [{ taxRate: 1900, net: 0, tax: 0, originalNet: 10_000_000, originalTax: 0 }],
+        amounts: [{ taxRate: 1900, net: 0, tax: 0, originalNet: 10_000_000_000, originalTax: 0 }],
       }),
     ).rejects.toMatchObject({ message: expect.stringMatching(/zu groß/), felder: ["exchangeRate"] });
-    // 50 Mio. Yen passen nicht in int4-Cent, als Originalbetrag aber schon; umgerechnet (1 EUR = 160 JPY) sind es 312.500 €
+    // 50 Mio. Yen als Originalbetrag passen in bigint; umgerechnet (1 EUR = 160 JPY) sind es 312.500 €
     await documents.updateDocument(actor, id, {
       ...base,
       currency: "JPY",

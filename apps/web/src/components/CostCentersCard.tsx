@@ -1,0 +1,150 @@
+import { useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useState, type FormEvent } from "react";
+import { useAction } from "../lib/use-action.ts";
+import { useSubmitCheck } from "../lib/use-submit-check.ts";
+import { archiveCostCenterFn, createCostCenterFn, type getCostCenters, renameCostCenterFn } from "../server/functions/kostenstellen.ts";
+import { Field } from "./Field.tsx";
+import { NoticeBanner } from "./NoticeBanner.tsx";
+
+type CostCenter = Awaited<ReturnType<typeof getCostCenters>>[number];
+type Action = Pick<ReturnType<typeof useAction>, "busy" | "run">;
+const nameError = (name: string) => (!name.trim() ? "Gib einen Namen ein." : null);
+
+export function CostCentersCard({ costCenters }: { costCenters: CostCenter[] }) {
+  const { busy, notice, run } = useAction();
+  const visible = costCenters.filter(({ dimension }) => dimension === "kost1");
+  return (
+    <section className="card stack" aria-labelledby="cost-centers-heading">
+      <h2 id="cost-centers-heading" style={{ margin: 0 }}>
+        Kostenstellen
+      </h2>
+      <p className="muted small" style={{ margin: 0 }}>
+        Ordne Belege, Aufteilungszeilen und Anlagen einer Kostenstelle zu, zum Beispiel einem Fahrzeug. Die Kennung steht im DATEV-Feld KOST1 und bleibt nach
+        dem Anlegen fest.
+      </p>
+      <NoticeBanner notice={notice} />
+      <NewCostCenterForm busy={busy} run={run} />
+      {visible.length === 0 ? (
+        <p className="muted" style={{ margin: 0 }}>
+          Noch keine Kostenstellen.
+        </p>
+      ) : (
+        <div role="group" aria-label="Kostenstellen der Firma">
+          {visible.map((center) => (
+            <CostCenterRow key={center.id} center={center} busy={busy} run={run} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function NewCostCenterForm({ busy, run }: Action) {
+  const create = useServerFn(createCostCenterFn);
+  const router = useRouter();
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const { form, check, error } = useSubmitCheck({
+    code: /^[A-Za-z0-9_][A-Za-z0-9_ ]{0,35}$/.test(code.trim()) ? null : "Gib eine Kennung mit Buchstaben, Ziffern, Unterstrichen oder Leerzeichen ein.",
+    name: nameError(name),
+  });
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!check()) return;
+    void run(async () => {
+      await create({ data: { dimension: "kost1", code, name } });
+      setCode("");
+      setName("");
+      await router.invalidate();
+    }, `Kostenstelle „${code.trim()}“ angelegt.`);
+  }
+
+  return (
+    <form ref={form} onSubmit={submit} className="stack" aria-label="Neue Kostenstelle" noValidate>
+      <div className="form-row cols-2">
+        <Field label="Kennung" hint="Bis zu 36 Zeichen, etwa KFZ_A." error={error("code")}>
+          {(control) => <input {...control} className="mono" value={code} maxLength={36} onChange={(e) => setCode(e.target.value)} required />}
+        </Field>
+        <Field label="Name" error={error("name")}>
+          {(control) => <input {...control} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} required />}
+        </Field>
+      </div>
+      <div className="actions">
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          Kostenstelle anlegen
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function CostCenterRow({ center, busy, run }: { center: CostCenter } & Action) {
+  const router = useRouter();
+  const rename = useServerFn(renameCostCenterFn);
+  const archive = useServerFn(archiveCostCenterFn);
+  const [editing, setEditing] = useState<string | null>(null);
+  const { form, check, error } = useSubmitCheck({ name: nameError(editing ?? "") });
+  const archived = center.archivedAt !== null;
+
+  function saveName(event: FormEvent) {
+    event.preventDefault();
+    if (editing === null || !check()) return;
+    void run(async () => {
+      await rename({ data: { id: center.id, name: editing } });
+      setEditing(null);
+      await router.invalidate();
+    }, "Name geändert.");
+  }
+
+  function switchArchive() {
+    void run(
+      async () => {
+        await archive({ data: { id: center.id, archived: !archived } });
+        await router.invalidate();
+      },
+      archived ? `Kostenstelle „${center.code}“ wieder aktiviert.` : `Kostenstelle „${center.code}“ archiviert.`,
+    );
+  }
+
+  return (
+    <div className="history-row">
+      <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+        <div className="mono small muted">{center.code}</div>
+        <div>{center.name}</div>
+        {archived && <span className="small muted">Archiviert</span>}
+      </div>
+      {editing === null ? (
+        <div className="actions">
+          <button type="button" className="btn btn-sm" aria-label={`Kostenstelle ${center.code} umbenennen`} onClick={() => setEditing(center.name)}>
+            Umbenennen
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-label={`Kostenstelle ${center.code} ${archived ? "wieder aktivieren" : "archivieren"}`}
+            disabled={busy}
+            onClick={switchArchive}
+          >
+            {archived ? "Aktivieren" : "Archivieren"}
+          </button>
+        </div>
+      ) : (
+        <form ref={form} onSubmit={saveName} className="stack" style={{ minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }} noValidate>
+          <Field label={`Name von ${center.code}`} error={error("name")}>
+            {(control) => <input {...control} value={editing} maxLength={80} onChange={(e) => setEditing(e.target.value)} autoFocus required />}
+          </Field>
+          <div className="actions">
+            <button type="button" className="btn btn-sm" onClick={() => setEditing(null)}>
+              Abbrechen
+            </button>
+            <button type="submit" className="btn btn-sm" disabled={busy}>
+              Speichern
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

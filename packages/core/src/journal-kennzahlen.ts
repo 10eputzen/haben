@@ -1,5 +1,5 @@
 import type { Cents } from "./money.ts";
-import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./posting.ts";
+import { ACCOUNTS, REVERSE_CHARGE_IN, type Kontenrahmen, type Versteuerung } from "./posting.ts";
 import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
 
 /*
@@ -81,6 +81,7 @@ const BEMESSUNG: Record<string, Ziel> = {
   frei: { feld: "steuerfrei", seite: "haben" },
   RC13bEU: { feld: "kz46", seite: "soll" },
   RC13bDrittland: { feld: "kz84", seite: "soll" },
+  RC13bInland: { feld: "kz84", seite: "soll" },
   IGE19: { feld: "kz89", seite: "soll" },
   IGE7: { feld: "kz93", seite: "soll" },
   EUSt: { feld: "kz62", seite: "soll" },
@@ -124,7 +125,10 @@ function steuerkonto(
     // Die Umbuchung der geparkten Steuer (#2181) trägt die Bemessungsgrundlage an dieser Zeile; Belegbuchungen tragen sie
     // an der Aufwandszeile, nie hier
     case a.ustRc:
-      return zeile.taxCode === "RC13bDrittland" ? { steuer: "kz85", seite: "haben", bemessung: "kz84" } : { steuer: "kz47", seite: "haben", bemessung: "kz46" };
+      // Kennzahlen des Falls aus REVERSE_CHARGE_IN: 46/47 (EU) oder 84/85 (Drittland, Bauleistung im Inland)
+      return Object.values(REVERSE_CHARGE_IN).find((f) => f.code === zeile.taxCode)?.taxKz === "85"
+        ? { steuer: "kz85", seite: "haben", bemessung: "kz84" }
+        : { steuer: "kz47", seite: "haben", bemessung: "kz46" };
     case a.ustIge[1900]:
       return { steuer: "tax89", seite: "haben" };
     case a.ustIge[700]:

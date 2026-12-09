@@ -1,19 +1,20 @@
 import { AMAZON_MARKETPLACES } from "@haben/core";
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useId, useState } from "react";
-import { type ImportMessage, ImportMeldungen } from "../../components/BankImportMeldungen.tsx";
+import { type AbrufAusnahme, type ImportMessage, ImportMeldungen } from "../../components/BankImportMeldungen.tsx";
 import { DateiAnleitung } from "../../components/DateiAnleitung.tsx";
 import { Field } from "../../components/Field.tsx";
 import { UploadButton } from "../../components/UploadButton.tsx";
 import type { PspDaten } from "../../components/ZahlungsdienstleisterFormular.tsx";
 import { errorMessage } from "../../lib/format.ts";
 import { dateiWeg, istStore, type PspWeg, wegHinweis, wegLabel } from "../../lib/psp-wege.ts";
-import { addProviderAccount, importStatements } from "../../server/functions/bank.ts";
+import { addProviderAccount } from "../../server/functions/bank.ts";
+import { abrufNachtrag, useDateienImportieren } from "./-bank-datei-import.ts";
 import { hatMarktplatzKonto } from "./-bank-daten.ts";
 import { SchrittKarte } from "./-bank-einrichtung.tsx";
-import { importErgebnisse } from "./-bank-konto.tsx";
 import { MarktplatzRueckfrage } from "./-bank-konto-neu.tsx";
+import { SachkontoFeld } from "./-bank-sachkonto.tsx";
 import { type KontoWahl, kontoWaehlen, vorhandeneKonten } from "./-bank-einrichtung-konto.ts";
 
 export type { KontoWahl };
@@ -105,7 +106,7 @@ export function KontoSchritt({
 }: {
   provider: string;
   name: string;
-  daten: Pick<PspDaten, "alleKonten" | "verbindungen" | "abgerufeneKonten">;
+  daten: Pick<PspDaten, "alleKonten" | "verbindungen" | "abgerufeneKonten" | "sachkonten">;
   nummer: number;
   von: number;
   /** Ohne Datei: der Schritt legt das Konto an und führt zu ihm */
@@ -117,7 +118,7 @@ export function KontoSchritt({
   onWeiter: (wahl: KontoWahl) => void;
 }) {
   const vorhanden = vorhandeneKonten(daten, provider);
-  const [werte, setWerte] = useState<KontoWahl>(wahl ?? { name, marketplace: "", kontoId: null });
+  const [werte, setWerte] = useState<KontoWahl>(wahl ?? { name, marketplace: "", kontoId: null, bankLedgerIndex: null });
   const [rueckfrage, setRueckfrage] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -151,7 +152,7 @@ export function KontoSchritt({
           <div className="banner banner-info">
             {istStore(provider)
               ? `Haben holt die Finanzberichte von ${name} über den Zugang unter Geld › Verbindungen und schreibt sie in dieses Konto. Danach geht es dorthin.`
-              : `Für ${name} liest Haben keine Datei und ruft nichts ab. Das Konto bekommt sein Verrechnungskonto; die Umsätze erfasst du per Hand, und Auszahlungen findet der Bankabgleich als Geldtransit.`}
+              : `Für ${name} liest Haben keine Datei und ruft nichts ab. Das Konto bucht auf das gewählte Sachkonto; die Umsätze erfasst du per Hand, und Auszahlungen findet der Bankabgleich als Geldtransit.`}
           </div>
         )}
         {vorhanden.length > 0 && (!nurKonto || istStore(provider)) && (
@@ -190,9 +191,17 @@ export function KontoSchritt({
           </Field>
         )}
         {neu && (
-          <Field label="Name" hint="So heißt das Konto in Haben. Es bekommt ein eigenes Verrechnungskonto (SKR03 1361 …, SKR04 1461 …).">
+          <Field label="Name" hint="So heißt das Konto in Haben.">
             {(control) => <input {...control} value={werte.name} onChange={(e) => setWerte({ ...werte, name: e.target.value })} />}
           </Field>
+        )}
+        {neu && (
+          <SachkontoFeld
+            daten={daten.sachkonten}
+            wert={werte.bankLedgerIndex}
+            onChange={(bankLedgerIndex) => setWerte({ ...werte, bankLedgerIndex })}
+            dienstleister
+          />
         )}
         {fehler && (
           <div className="banner banner-danger" role="alert">
@@ -232,27 +241,14 @@ function useKontoAnlegen(provider: string) {
   return async (wahl: KontoWahl): Promise<string> => {
     if (wahl.kontoId) return wahl.kontoId;
     const { id } = await add({
-      data: { name: wahl.name.trim(), provider: provider as "amazon", marketplace: provider === "amazon" ? wahl.marketplace : undefined },
+      data: {
+        name: wahl.name.trim(),
+        provider: provider as "amazon",
+        marketplace: provider === "amazon" ? wahl.marketplace : undefined,
+        bankLedgerIndex: wahl.bankLedgerIndex,
+      },
     });
     return id;
-  };
-}
-
-/** Importiert Dateien in ein Konto und gibt die Meldungen je Datei zurück */
-export function useDateienImportieren() {
-  const router = useRouter();
-  const importFiles = useServerFn(importStatements);
-  return async (files: File[], accountId: string): Promise<ImportMessage[]> => {
-    const form = new FormData();
-    for (const file of files) form.append("files", file);
-    form.append("accountId", accountId);
-    try {
-      return importErgebnisse(await importFiles({ data: form }), files);
-    } catch (error) {
-      return [{ tone: "danger", text: errorMessage(error) }];
-    } finally {
-      await router.invalidate();
-    }
   };
 }
 
@@ -283,7 +279,7 @@ export function DateiSchritt({
     setFehler(null);
     try {
       const kontoId = await anlegen(wahl);
-      onFertig(kontoId, files.length > 0 ? await importieren(files, kontoId) : []);
+      onFertig(kontoId, files.length > 0 ? (await importieren(files, kontoId)).meldungen : []);
     } catch (error) {
       setFehler(errorMessage(error));
       setBusy(false);
@@ -349,6 +345,15 @@ export function ErgebnisSchritt({
   const weg = dateiWeg(provider)!;
   const importieren = useDateienImportieren();
   const [busy, setBusy] = useState(false);
+  async function trotzAbruf(ausnahme: AbrufAusnahme) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      setMeldungen(abrufNachtrag(meldungen, ausnahme, await importieren([ausnahme.file], ausnahme.accountId, ausnahme)));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <SchrittKarte nummer={nummer} von={von} titel="Ergebnis">
       <p style={{ margin: 0 }}>{wahl.kontoId ? `Konto „${wahl.name}“` : `Konto „${wahl.name}“ angelegt`}.</p>
@@ -357,7 +362,7 @@ export function ErgebnisSchritt({
           Noch keine Datei importiert.
         </p>
       ) : (
-        <ImportMeldungen messages={meldungen} accounts={[]} accountId={kontoId} onImported={() => undefined} />
+        <ImportMeldungen messages={meldungen} accounts={[]} accountId={kontoId} onImported={() => undefined} onTrotzAbruf={trotzAbruf} busy={busy} />
       )}
       <div className="banner banner-info">
         <span>
@@ -373,7 +378,7 @@ export function ErgebnisSchritt({
           inputLabel={`Weitere Dateien für ${wahl.name}`}
           onFiles={async (files) => {
             setBusy(true);
-            setMeldungen(await importieren(files, kontoId));
+            setMeldungen((await importieren(files, kontoId)).meldungen);
             setBusy(false);
           }}
         >

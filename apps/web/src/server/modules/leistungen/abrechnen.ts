@@ -1,10 +1,11 @@
 import { type BillingPreview, billingPreview, type OffeneLeistung, SERVICE_UNIT } from "@haben/core";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { einzigerAnsprechpartner } from "../../../lib/invoice.ts";
+import { einzigerAnsprechpartner, lieferVorgabe } from "../../../lib/invoice.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { assertCustomer, defaultSkonto, type DraftInput, insertDraft, newDraftDefaults } from "../rechnungen/index.ts";
+import { UserError } from "../../errors.ts";
 import { onActiveInvoice, ServiceEntryError } from "./service-entries.ts";
 
 /*
@@ -69,13 +70,15 @@ export async function previewBilling(input: BillingInput): Promise<BillingPrevie
 
 /** Vorgaben des Kunden für den Entwurf und sein einziger aktiver Ansprechpartner */
 async function customerDefaults(tx: Tx, contactId: string) {
-  // Vorgaben des Kunden wie im Rechnungseditor (chooseContact), bei Angebot und API: Format (mit Leitweg-ID XRechnung), Sprache, Skonto
+  // Vorgaben des Kunden wie im Rechnungseditor (chooseContact), bei Angebot und API: Format (mit Leitweg-ID XRechnung), Sprache, Skonto,
+  // die Lieferanschrift aus der Vorgabe (#913)
   const [contact] = await tx
     .select({
       defaultFormat: schema.contacts.defaultFormat,
       leitwegId: schema.contacts.leitwegId,
       language: schema.contacts.language,
       skonto: schema.contacts.skonto,
+      lieferanschriften: schema.contacts.lieferanschriften,
     })
     .from(schema.contacts)
     .where(eq(schema.contacts.id, contactId));
@@ -144,6 +147,7 @@ export async function billServiceEntries(actor: string, input: BillingInput, tod
       language,
       skonto: defaultSkonto({ skonto: defaults.skonto }, contact, defaults.paymentTermDays),
       contactPersonId,
+      deliveryAddress: lieferVorgabe(contact?.lieferanschriften),
       issueDate: today,
       serviceFrom: preview.from,
       serviceTo: preview.to,
@@ -161,6 +165,28 @@ export async function billServiceEntries(actor: string, input: BillingInput, tod
       );
     return { invoiceId: invoice.id, entries: entries.length };
   });
+}
+
+export const billManySchema = z.object({ kunden: z.array(billingSchema).min(1, "Wähle mindestens einen Kunden").max(500) });
+
+export type BillManyResult = { contactId: string; invoiceId: string } | { contactId: string; error: string };
+
+/**
+ * Mehrere Kunden in einem Durchgang (#2552): je Kunde ein Entwurf wie mit billServiceEntries, jeder in eigener Transaktion.
+ * Geht es bei einem Kunden nicht (Satz fehlt, inzwischen abgerechnet, kein Kunde mehr), steht er mit Grund im Ergebnis; die
+ * übrigen Entwürfe entstehen trotzdem. Zwei gleichzeitige Läufe sperrt openEntries gegeneinander.
+ */
+export async function billManyCustomers(actor: string, input: z.input<typeof billManySchema>, today: string): Promise<BillManyResult[]> {
+  const results: BillManyResult[] = [];
+  for (const kunde of billManySchema.parse(input).kunden) {
+    try {
+      results.push({ contactId: kunde.contactId, invoiceId: (await billServiceEntries(actor, kunde, today)).invoiceId });
+    } catch (e) {
+      if (!(e instanceof UserError)) throw e;
+      results.push({ contactId: kunde.contactId, error: e.message });
+    }
+  }
+  return results;
 }
 
 /** Die Einträge, die eine Rechnung enthält (Nachweis für den Kunden und für dich), nach Arbeitstag */

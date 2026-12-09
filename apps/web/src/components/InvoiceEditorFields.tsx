@@ -205,7 +205,7 @@ export function InvoiceTaxFields({ editor, territoryDescription }: { editor: Inv
     setExemptionReason,
     setPriceMode,
     setTaxDetails,
-    special,
+    showsVat,
     taxDetails,
     taxTreatment,
     touch,
@@ -226,7 +226,7 @@ export function InvoiceTaxFields({ editor, territoryDescription }: { editor: Inv
         onDetailsChange={touch(setTaxDetails)}
         onReasonChange={touch(setExemptionReason)}
       />
-      {!special && (
+      {showsVat && (
         <Field
           label="Preise"
           hint={

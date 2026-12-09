@@ -87,6 +87,18 @@ describe.skipIf(!testDatabaseUrl)("IAB im Anlagenverzeichnis (Postgres)", () => 
     ).rejects.toThrow(/Bestandsgrenze/);
   });
 
+  it("weist eine nachträgliche IAB-Herabsetzung mit zu niedrigem Buchwert für die Sonder-AfA zurück", async () => {
+    const { updateAsset } = await import("./assets.ts");
+    const abzug = await iab.iabErfassen("test-user", { jahr: 2024, betrag: 500_000, art: "altbestand" });
+    const [anlage] = await sql<{ id: string }[]>`insert into assets (name, kind, method, account, acquisition_date, cost, useful_life_months)
+      values ('Maschine', 'sonstiges', 'linear', '0490', '2025-01-01', 1000000, 48) returning id`;
+    await updateAsset("test-user", anlage!.id, { name: "Maschine", specialDepreciation: [{ year: 2027, amount: 200_000 }] });
+    await expect(
+      iab.iabZuordnen("test-user", anlage!.id, { iabId: abzug.id, hinzurechnung: 500_000, herabsetzung: 500_000, nutzungBestaetigt: true }),
+    ).rejects.toThrow("Sonder-AfA überschreitet den verfügbaren Buchwert");
+    expect(await iab.iabHerabsetzungen([anlage!.id])).toEqual(new Map());
+  });
+
   it("führt Herabsetzung, reguläre AfA und Sonder-AfA bis ins festgeschriebene Journal", async () => {
     const assets = await import("./assets.ts");
     const abzug = await iab.iabErfassen("test-user", { jahr: 2025, betrag: 2_000_000, art: "altbestand" });

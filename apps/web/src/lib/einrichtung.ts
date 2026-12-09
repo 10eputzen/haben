@@ -9,11 +9,15 @@ import { BEREICHE, type BereichId } from "./bereiche.ts";
 export const SELBSTAENDIG = {
   freiberufler: "Freiberuflich",
   gewerbe: "Mit Gewerbe",
+  ek: RECHTSFORMEN.ek,
+  gbr: RECHTSFORMEN.gbr,
   gmbh: "GmbH",
   ug: "UG (haftungsbeschränkt)",
 } as const;
 
 export type Selbstaendig = keyof typeof SELBSTAENDIG;
+export const rechtsformVon = (art: Selbstaendig): Rechtsform => (art === "freiberufler" || art === "gewerbe" ? "einzelunternehmen" : art);
+
 export type Einkunftsart = "gewerbe" | "selbstaendig";
 export type OffeneFrage = "rechtsform" | "kleinunternehmer";
 
@@ -99,8 +103,8 @@ export function steuerangabenNach(aktuell: Steuerangaben, antworten: Antworten):
   const art = antworten.selbstaendig;
   const kleinunternehmer = antworten.kleinunternehmer ?? aktuell.kleinunternehmer;
   return {
-    rechtsform: art === null ? aktuell.rechtsform : art === "gmbh" || art === "ug" ? art : "einzelunternehmen",
-    einkunftsart: art === "freiberufler" ? "selbstaendig" : art === "gewerbe" ? "gewerbe" : aktuell.einkunftsart,
+    rechtsform: art === null ? aktuell.rechtsform : rechtsformVon(art),
+    einkunftsart: art === "freiberufler" ? "selbstaendig" : art === "gewerbe" || art === "ek" ? "gewerbe" : aktuell.einkunftsart,
     kleinunternehmer,
     versteuerung: kleinunternehmer ? aktuell.versteuerung : (antworten.versteuerung ?? aktuell.versteuerung),
     ohneVorsteuerabzug: antworten.ohneVorsteuerabzug ?? aktuell.ohneVorsteuerabzug,

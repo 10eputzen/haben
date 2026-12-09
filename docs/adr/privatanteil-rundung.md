@@ -9,6 +9,7 @@ description: >-
 
 **Status:** umgesetzt, Entscheidung des Maintainers vom 30.11.2026 nach Vorgabe der Steuerberatung.
 **Bezug:** [Belege aus Positionen](belege-positionen.md), [Position gehört zu einer Position](positionen-parent-id.md), [Belege: Privatanteil](../belege.md#privatanteil), [#1975](https://github.com/Speicherstadt/haben/issues/1975).
+**Fortsetzung:** [Privatanteil mit zwei Nachkommastellen](privatanteil-nachkommastellen.md) (08.12.2026) ändert, welchen Satz ein Feld annimmt, und ersetzt den Punkt zu UStAE 15.17 Abs. 3 Satz 6 unter „Offen“. Die Rundung B2 und die Cent-Regeln hier bleiben.
 
 **Anlass:** In der neuen Belegansicht ergab ein Telefonvertrag mit 34,99 € brutto und 40 % Privatanteil eine Entnahme von 13,99 € statt 14,00 €. Beim Abspalten teilte Haben nur das Netto der Position und verteilte die Steuer des ganzen Satzes nach Netto. Über den Prozentsatz rundete Haben Netto und Steuer je für sich; ihre Summe kann einen Cent neben dem gerundeten Anteil am Brutto liegen. Die Steuerberatung, die der Maintainer gefragt hat, rechnet den Privatanteil vom Brutto der Position und rundet kaufmännisch; der Betrieb behält den Rest.
 
@@ -58,7 +59,7 @@ Der Beleg aus dem Anlass hat 38,57 € netto und 7,33 € Steuer bei 19 %; die P
 **Folgen:**
 
 - Neue Entnahmen über den Prozentsatz (bisheriges Formular, Vorgabe der Firmendaten, KI-Auslesung, Dauerbelege mit Prozentsatz, Neuerfassung eines stornierten Belegs mit Prozentsatz, Kurs eines Belegs in Fremdwährung) haben ein um höchstens einen Cent anderes Netto als bisher. Speichert jemand einen offenen Beleg im bisherigen Formular neu, gilt die neue Rundung; Aufwand und Entnahmekonto können sich um einen Cent verschieben, Vorsteuer und Kz 66 nicht.
-- Beim Abspalten einer Position kann die Vorsteuer des Belegs einen Cent von der bisherigen Verteilung nach Netto abweichen (im Beispiel 5,09 € statt 5,10 €). Wer abspaltet, muss die Steuer der Entnahme mitschicken (`tax` an der Position `privatentnahme`); ohne sie verteilt Haben wie bisher nach Netto. Heute ruft nur ein Test `privatanteilAbspalten` auf; die geplante Belegansicht (#1975) soll es nutzen. Das bisherige Aufteilungsformular schickt bei einem Beleg in Euro die gespeicherte Steuer einer Entnahme mit, solange Kategorie, Satz und Netto der Zeile und die Steuer des Satzes bleiben, damit bloßes Speichern nichts verschiebt.
+- Beim Abspalten einer Position kann die Vorsteuer des Belegs einen Cent von der bisherigen Verteilung nach Netto abweichen (im Beispiel 5,09 € statt 5,10 €). Wer abspaltet, muss die Steuer der Entnahme mitschicken (`tax` an der Position `privatentnahme`); ohne sie verteilt Haben wie bisher nach Netto. Das Belegformular rechnet die Unterzeile „davon privat“ mit `bruttoAnteile` und schickt die Steuer der Entnahme mit (#1975). Das bisherige Aufteilungsformular schickt bei einem Beleg in Euro die gespeicherte Steuer einer Entnahme mit, solange Kategorie, Satz und Netto der Zeile und die Steuer des Satzes bleiben, damit bloßes Speichern nichts verschiebt.
 - Die Steuer der betrieblichen Positionen eines Satzes verteilt `allocateSplitTax` weiter nach Netto (#1976); eine Position behält also nicht zwingend ihre Steuer laut Abspalten minus Entnahme, wenn ein Satz mehrere betriebliche Positionen hat. Maßgeblich ist die Steuer je Satz.
 - Die Migration `0352_belege_positionen.sql` hat offene Belege mit der Rundung A überführt; sie bleibt, wie sie ist.
 
@@ -68,7 +69,7 @@ Der Beleg aus dem Anlass hat 38,57 € netto und 7,33 € Steuer bei 19 %; die P
 - Wie DATEV beim Faktor 2 intern rundet, ist nicht dokumentiert.
 - EuGH C-484/06 (Koninklijke Ahold) ist nur über C-488/07 Rn. 25 und 27 geprüft, nicht im Volltext.
 - Erkannte Belegzeilen in Fremdwährung mit Privatanteil: Kommt der Kurs später, verteilt Haben das Euro-Netto nach dem Netto laut Beleg und die Steuer nach Netto, nicht nach B2. Das war mit A schon so; Netto und Steuer der Entnahme können dann einen Cent von dem abweichen, was derselbe Beleg mit Kurs beim Auslesen ergibt.
-- Ein Privatanteil, den jemand als Betrag statt als Prozentsatz eingibt, hat p = Betrag / Brutto ohne Zwischenrundung. Leitet Haben p später aus einem Aufteilungsschlüssel ab, wäre er nach UStAE 15.17 Abs. 3 Satz 6 auf zwei Nachkommastellen aufzurunden.
+- Ein Privatanteil, den jemand als Betrag statt als Prozentsatz eingibt, hat p = Betrag / Brutto ohne Zwischenrundung. Leitet Haben p später aus einem Aufteilungsschlüssel ab, wäre er nach UStAE 15.17 Abs. 3 Satz 6 auf zwei Nachkommastellen aufzurunden. Seit #2467 lässt sich der Betrag in „davon privat“ eingeben: Seine Steuer ist der kaufmännisch gerundete Anteil Betrag / Brutto an der Steuer der Position; ergibt der Betrag genau einen ganzen Prozentsatz nach B2, gilt dessen Aufteilung.
 
 **Quellen:**
 

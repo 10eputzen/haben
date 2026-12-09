@@ -44,7 +44,7 @@ export function linearSpecialSchedule(
   const memo = asset.memoValue ? MEMO_VALUE : 0;
   const entries = new Map(asset.specialDepreciation!.filter(({ amount }) => amount > 0).map(({ year, amount }) => [year, amount]));
   const rows: ScheduleYear[] = [];
-  let bookValue = 0;
+  let bookValue = asset.opening?.bookValue ?? 0;
   for (const regular of regularSchedule(regularAsset, Math.max(endYear, untilYear ?? endYear))) {
     if (regular.year > endYear) {
       const date = `${regular.year}-01-01`;

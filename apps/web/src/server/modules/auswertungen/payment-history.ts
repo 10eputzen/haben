@@ -16,7 +16,8 @@ type PaymentSource = {
 /**
  * Stornierte sevDesk- und MOCO-Rechnungen und ihre Stornorechnungen, je ID das Datum des Stornos. sevDesk führt beide als „bezahlt“
  * ohne Zahlung; erkennbar ist das Paar nur an invoiceType SR und origin (#472). Nur der volle Betrag, nur ohne Zahlung und
- * nur bei genau einer Stornorechnung zur Rechnung: Sonst erklärt der Storno den Zahlungsstand nicht. Unverbunden, damit Postgres sie je Abfrage einmal berechnet.
+ * nur bei genau einer Stornorechnung zur Rechnung: Sonst erklärt der Storno den Zahlungsstand nicht. Dazu zählen auch SR,
+ * die selbst kein gültiges Paar bilden. Die Ursprünge werden vor dem Join gruppiert, damit kein Scan je Kandidat nötig ist (#2050).
  */
 const unpaid = (alias: string) => `coalesce(${alias}.raw->>'paidAmount', '') ~ '^0*([.,]0*)?$' and coalesce(${alias}.raw->>'payDate', '') = ''`;
 /**
@@ -28,13 +29,18 @@ const stornoUnpaid = (alias: string) => `(${unpaid(alias)} or ${alias}.raw->>'pa
 const STORNO_PAIRS = sql.raw(`(select coalesce(jsonb_object_agg(member.id, member.date), '{}'::jsonb) from (
   select member.id, storno.date
   from lexoffice_vouchers storno
+  join (
+    select raw->'origin'->>'id' as origin_id
+    from lexoffice_vouchers
+    where source = 'sevdesk' and upper(raw->>'invoiceType') = 'SR'
+    group by raw->'origin'->>'id'
+    having count(*) = 1
+  ) eindeutige on eindeutige.origin_id = storno.raw->'origin'->>'id'
   join lexoffice_vouchers original on original.lexoffice_id = 'invoice/' || (storno.raw->'origin'->>'id') and original.source = 'sevdesk'
   cross join lateral (values (storno.id::text), (original.id::text)) as member(id)
   where storno.type = 'creditnote' and storno.source = 'sevdesk' and upper(storno.raw->>'invoiceType') = 'SR'
     and storno.raw->'origin'->>'objectName' = 'Invoice' and storno.gross = -original.gross
     and ${stornoUnpaid("storno")} and ${unpaid("original")}
-    and not exists (select 1 from lexoffice_vouchers other where other.id <> storno.id and other.source = 'sevdesk'
-      and upper(other.raw->>'invoiceType') = 'SR' and other.raw->'origin'->>'id' = storno.raw->'origin'->>'id')
     and not exists (select 1 from legacy_voucher_payments paid where paid.voucher_id in (storno.id, original.id) and paid.amount <> 0)
   union all
   -- MOCO: Storno (reversal) mit reversed_invoice_id; nur ohne Zahlung an beiden, sonst bleiben die Zahlungen als „storniert“ sichtbar

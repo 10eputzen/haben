@@ -1,7 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
-import { verweisIssues } from "@haben/core";
+import { privatanteilInProzent, verweisIssues } from "@haben/core";
 
 /*
  * Belege aus Positionen (#1975, docs/adr/belege-positionen.md): Jeder Beleg speichert seine Kontierung als Positionen,
@@ -83,6 +83,141 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
          where e.source_type = 'document' and e.source_id = ${id} group by l.account order by l.account`
       ).map((r) => [r.account, r.saldo]),
     );
+
+  it("behält beim Buchen und Storno beide Fahrzeugkostenstellen auf demselben Konto (#313)", async () => {
+    await reset("SKR03", "ist");
+    await sql`update company set datev_berater_nr = '29098', datev_mandant_nr = '55003' where id = 1`;
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const erste = await createCostCenter(actor, { dimension: "kost1", code: "KFZ_A", name: "Fahrzeug A" });
+    const zweite = await createCostCenter(actor, { dimension: "kost1", code: "KFZ_B", name: "Fahrzeug B" });
+    const standort = await createCostCenter(actor, { dimension: "kost2", code: "001", name: "Standort" });
+    const id = await beleg({
+      positions: [
+        { category: "kfzBetrieb", taxRate: 1900, net: 6_000, kost1Id: erste, kost2Id: standort },
+        { category: "kfzBetrieb", taxRate: 1900, net: 4_000, kost1Id: zweite },
+      ],
+      amounts: [{ taxRate: 1900, net: 10_000, tax: 1_900 }],
+    });
+    expect((await documents.getDocument(id))!.positionen.map(({ kost1Id, net, tax }) => ({ kost1Id, net, tax }))).toEqual([
+      { kost1Id: erste, net: 6_000, tax: 1_140 },
+      { kost1Id: zweite, net: 4_000, tax: 760 },
+    ]);
+    await documents.bookDocument(actor, id);
+    expect(await salden(id)).toEqual({ 1576: 1_900, 1600: -11_900, 4530: 10_000 });
+    const bank = await import("../bank/index.ts");
+    const kontoauszug = [
+      '"Girokonto";"DE12 1203 0000 1234 5678 90"',
+      '""',
+      '"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"',
+      '"17.09.26";"17.09.26";"Gebucht";"Testfirma";"Muster-Tankstelle";"Teilzahlung";"Ausgang";"";"-59,50";"";"";""',
+    ].join("\n");
+    await bank.importStatement(actor, { filename: "teilzahlung.csv", bytes: new TextEncoder().encode(kontoauszug) }, null);
+    const [umsatz] = await sql<{ id: string }[]>`select id from bank_transactions where purpose = 'Teilzahlung'`;
+    await bank.allocate(actor, { kind: "document", transactionId: umsatz!.id, documentId: id, amount: -5_950 });
+    const { kostenstellenBericht } = await import("../auswertungen/kostenstellen-bericht.ts");
+    const bericht = await kostenstellenBericht({ von: "2026-09-01", bis: "2026-09-30", seite: 1 });
+    expect(bericht.gruppen.map((g) => [g.code, g.betrag])).toEqual([
+      [null, 0],
+      ["KFZ_A", 6_000],
+      ["KFZ_B", 4_000],
+    ]);
+    const [zuordnung] = await sql<{ id: string }[]>`select id from allocations where document_id = ${id}`;
+    await bank.reverseAllocation(actor, zuordnung!.id, "2026-09-18");
+    await setCostCenterArchived(actor, erste, true);
+    const { cancelDocument } = await import("./cancellation.ts");
+    const storno = await cancelDocument(actor, id, {}, "2026-10-05");
+    const zeilen = await sql`select l.kost1, l.debit, l.credit from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_type = 'document' and e.source_id = ${id} and l.account = '4530' order by l.kost1, l.credit`;
+    expect(zeilen).toEqual([
+      { kost1: "KFZ_A", debit: 6_000, credit: 0 },
+      { kost1: "KFZ_A", debit: 0, credit: 6_000 },
+      { kost1: "KFZ_B", debit: 4_000, credit: 0 },
+      { kost1: "KFZ_B", debit: 0, credit: 4_000 },
+    ]);
+    expect(await salden(id)).toEqual({ 1576: 0, 1600: 0, 4530: 0 });
+
+    const { datevExport } = await import("../auswertungen/datev-export.ts");
+    const { parseDatevBuchungsstapel } = await import("@haben/import");
+    const { bookings } = parseDatevBuchungsstapel((await datevExport(2026)).bytes);
+    const kosten = bookings.filter((b) => b.account === "4530" || b.contraAccount === "4530");
+    expect(kosten.map((b) => [b.account, b.date, b.amount, b.costCenter1, b.costCenter2]).sort()).toEqual([
+      ["1600", storno.date, 4_000, "KFZ_B", ""],
+      ["1600", storno.date, 6_000, "KFZ_A", "001"],
+      ["4530", "2026-09-15", 4_000, "KFZ_B", ""],
+      ["4530", "2026-09-15", 6_000, "KFZ_A", "001"],
+    ]);
+    const vorsteuer = bookings.filter((b) => b.account === "1576" || b.contraAccount === "1576");
+    expect(vorsteuer.map((b) => [b.amount, b.costCenter1, b.costCenter2])).toEqual([
+      [1_900, "", ""],
+      [1_900, "", ""],
+    ]);
+  });
+
+  it.each(["kost1", "kost2"] as const)("lässt einen Konflikt in %s als Entwurf offen (#313)", async (dimension) => {
+    await reset("SKR03", "soll");
+    await sql`update company set datev_berater_nr = '29098', datev_mandant_nr = '55003' where id = 1`;
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const a = await createCostCenter(actor, { dimension, code: "MIX_A", name: "Aufwand" });
+    const b = await createCostCenter(actor, { dimension, code: "MIX_B", name: "Minderung" });
+    const feld = `${dimension}Id` as const;
+    const amounts = [
+      { taxRate: 1900, net: 10_000, tax: 1_900 },
+      { taxRate: 700, net: -9_000, tax: -630 },
+    ];
+    const positions = [
+      { category: "kfzBetrieb", taxRate: 1900, net: 10_000, [feld]: a },
+      { category: "buero", taxRate: 700, net: -9_000, [feld]: b },
+    ];
+    const konflikt = await beleg({ amounts, positions });
+    await expect(documents.bookDocument(actor, konflikt)).rejects.toThrow(`Verschiedene ${dimension.toUpperCase()}-Kennungen`);
+    expect(await salden(konflikt)).toEqual({});
+    expect((await documents.getDocument(konflikt))!.positionen.map((line) => line[feld])).toEqual([a, b]);
+    const mitGleicherKostenstelle = await beleg({ amounts, positions: positions.map((line) => ({ ...line, [feld]: a })) });
+    await documents.bookDocument(actor, mitGleicherKostenstelle);
+    expect(await salden(mitGleicherKostenstelle)).toMatchObject({ 4530: 10_000, 4930: -9_000, 1600: -2_270 });
+
+    const { datevExport } = await import("../auswertungen/datev-export.ts");
+    const { parseDatevBuchungsstapel } = await import("@haben/import");
+    const { bookings } = parseDatevBuchungsstapel((await datevExport(2026)).bytes);
+    const kostenstelle = dimension === "kost1" ? { costCenter1: "MIX_A" } : { costCenter2: "MIX_A" };
+    expect(bookings).toContainEqual(expect.objectContaining({ account: "4530", contraAccount: "4930", amount: 9_000, ...kostenstelle }));
+  });
+
+  it("ändert die Rundung des abziehbaren Bewirtungsaufwands durch Kostenstellen nicht (#313)", async () => {
+    await reset("SKR03", "ist");
+    const { euerForYear } = await import("../auswertungen/reports.ts");
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const a = await createCostCenter(actor, { dimension: "kost1", code: "PROJKOST_A", name: "Projekt A" });
+    const b = await createCostCenter(actor, { dimension: "kost1", code: "PROJKOST_B", name: "Projekt B" });
+    const erfassen = async (kost1Ids?: [string, string]) => {
+      const id = await beleg({
+        payment: "privat",
+        positions: [
+          { category: "bewirtung", taxRate: 0, net: 1_002, kost1Id: kost1Ids?.[0] },
+          { category: "bewirtung", taxRate: 0, net: 1_003, kost1Id: kost1Ids?.[1] },
+        ],
+      });
+      await documents.bookDocument(actor, id);
+      return id;
+    };
+    const neutral = await erfassen();
+    const vor = await euerForYear(2026);
+    const aufwand = (euer: typeof vor) => euer.ausgaben.find(({ key }) => key === "ausgabe:bewirtung")?.amount;
+    // § 4 Abs. 5 Satz 1 Nr. 2 EStG: 20,05 € × 70 % = 14,035 €, gerundet 14,04 €.
+    expect(aufwand(vor)).toBe(1_404);
+    expect(vor.bewirtungNichtAbziehbar).toBe(601);
+    const mitKostenstellen = await erfassen([a, b]);
+    const nach = await euerForYear(2026);
+    expect(await salden(mitKostenstellen)).toEqual(await salden(neutral));
+    expect(aufwand(nach)).toBe(2_808);
+    expect(nach.bewirtungNichtAbziehbar).toBe(1_202);
+
+    const { cancelDocument } = await import("./cancellation.ts");
+    await cancelDocument(actor, mitKostenstellen, {}, "2026-10-05");
+    const storniert = await euerForYear(2026);
+    expect(aufwand(storniert)).toBe(1_404);
+    expect(storniert.bewirtungNichtAbziehbar).toBe(601);
+  });
 
   for (const [kontenrahmen, versteuerung] of [
     ["SKR03", "ist"],
@@ -407,7 +542,7 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
       expect(ergebnis.reduce((summe, p) => summe + p.tax, 0)).toBe(2280);
     });
 
-    it("spaltet den Privatanteil je Zeile ab und fasst ihn je Satz zu einer Entnahme zusammen", () => {
+    it("spaltet den Privatanteil je Zeile ab: jede Zeile bekommt ihre eigene Entnahme mit Verweis", () => {
       const ergebnis = positionenModul.positionenAusZeilen(
         [
           { description: "Internet", taxRate: 1900 as const, net: 3360 },
@@ -416,20 +551,91 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
         { ...altbeleg(40), category: "telefon" as const },
         [{ taxRate: 1900 as const, net: 4213, tax: 800 }],
       );
-      const entnahmen = ergebnis.filter((p) => p.category === "privatentnahme");
-      expect(entnahmen).toHaveLength(1);
-      // 40 % von 3.360 = 1.344, 40 % von 853 = 341,20 auf 341 gerundet, zusammen 1.685
-      expect(entnahmen[0]!.net).toBe(1685);
+      // Die Steuer des Satzes verteilt sich nach Netto: 800 × 3.360 / 4.213 = 638,03 → 638; 800 × 853 / 4.213 = 161,97 → 162.
+      // Je Zeile 40 % vom Brutto, die Steuer 40 % von ihrer Steuer, das Netto der Rest:
+      // Internet 3.360 + 638 = 3.998 brutto → 1.599 privat, Steuer 638 × 40 % = 255,20 → 255, Netto 1.344;
+      // Telefon 853 + 162 = 1.015 brutto → 406 privat, Steuer 162 × 40 % = 64,80 → 65, Netto 341.
+      expect(ergebnis.map((p) => [p.category, p.taxRate, p.net, p.tax, p.parentId])).toEqual([
+        ["telefon", 1900, 2016, 383, undefined],
+        ["telefon", 1900, 512, 97, undefined],
+        ["privatentnahme", 1900, 1344, 255, 1],
+        ["privatentnahme", 1900, 341, 65, 2],
+      ]);
       // Die Summe bleibt die des Belegs, Entnahme und Betrieb zusammen
       expect(ergebnis.reduce((summe, p) => summe + p.net, 0)).toBe(4213);
       expect(ergebnis.reduce((summe, p) => summe + p.tax, 0)).toBe(800);
       // Die betrieblichen Zeilen behalten ihre Beschreibung, die Entnahme trägt keine
       expect(ergebnis.filter((p) => p.category !== "privatentnahme").map((p) => p.description)).toEqual(["Internet", "Telefon"]);
-      // Zwei Zeilen teilen sich die Entnahme: sie gehört zu keiner von beiden
-      expect(entnahmen[0]!.parentId).toBeUndefined();
+      expect(verweisIssues(ergebnis)).toEqual([]);
     });
 
-    it("mit einer Zeile im Satz gehört die Entnahme zu ihr, mit mehreren zu keiner (parentId)", () => {
+    it("100 % Vorgabe: jede Zeile wird eine Position Privatentnahme, ohne betriebliche Zeile zu 0,00 €", () => {
+      const ergebnis = positionenModul.positionenAusZeilen(
+        [
+          { description: "Internet", taxRate: 1900 as const, net: 3360 },
+          { description: "Telefon", taxRate: 1900 as const, net: 853 },
+        ],
+        { ...altbeleg(100), category: "telefon" as const, kost1Id: "00000000-0000-4000-8000-000000000001" },
+        [{ taxRate: 1900 as const, net: 4213, tax: 800 }],
+      );
+      expect(ergebnis.map((p) => [p.category, p.description, p.net, p.tax, p.parentId, p.ownAccountId, p.kost1Id])).toEqual([
+        ["privatentnahme", "Internet", 3360, 638, undefined, null, undefined],
+        ["privatentnahme", "Telefon", 853, 162, undefined, null, undefined],
+      ]);
+      expect(verweisIssues(ergebnis)).toEqual([]);
+    });
+
+    it("100 % ohne Zeilen: eine Position Privatentnahme je Satz", () => {
+      const ergebnis = positionenModul.positionenAusBeleg({ ...altbeleg(100), category: "telefon" as const }, [
+        { taxRate: 1900 as const, net: 4213, tax: 800 },
+        { taxRate: 700 as const, net: 1000, tax: 70 },
+      ]);
+      expect(ergebnis.map((p) => [p.category, p.taxRate, p.net, p.tax, p.parentId ?? null])).toEqual([
+        ["privatentnahme", 1900, 4213, 800, null],
+        ["privatentnahme", 700, 1000, 70, null],
+      ]);
+    });
+
+    it("rechnet den Prozentwert aus dem Auslesepfad je Zeile zurück (W1)", () => {
+      // Vorher fasste positionenAusZeilen die Entnahme je Satz zusammen (1.685 €, ohne Verweis); die Rückrechnung verteilte
+      // sie nach Netto (1.685 × 3.360 / 4.213 = 1.344,03 → 1.344 und 1.685 × 853 / 4.213 = 341,97 → 341), was nach B2
+      // 40 % ergibt — oder, wenn der Rest anders fällt, gar keinen Wert. Mit Verweis je Zeile trägt jede Entnahme ihre
+      // eigene Rechnung: 3.360 + 638 = 3.998 brutto zu 40 % = 1.599 − 255 Steuer = 1.344; 853 + 162 = 1.015 zu 40 %
+      // = 406 − 65 = 341. Beide ergeben genau 40 %.
+      const ergebnis = positionenModul.positionenAusZeilen(
+        [
+          { description: "Internet", taxRate: 1900 as const, net: 3360 },
+          { description: "Telefon", taxRate: 1900 as const, net: 853 },
+        ],
+        { ...altbeleg(40), category: "telefon" as const },
+        [{ taxRate: 1900 as const, net: 4213, tax: 800 }],
+      );
+      const betrieb = ergebnis.filter((p) => p.category !== "privatentnahme");
+      const entnahmen = ergebnis.filter((p) => p.category === "privatentnahme");
+      const gesamt = betrieb.map((b, i) => ({
+        description: b.description,
+        net: b.net + entnahmen[i]!.net,
+        tax: b.tax + entnahmen[i]!.tax,
+      }));
+      expect(gesamt.map((z) => [z.description, z.net, z.tax])).toEqual([
+        ["Internet", 3360, 638],
+        ["Telefon", 853, 162],
+      ]);
+      expect(gesamt.map((z, i) => privatanteilInProzent(z, entnahmen[i]!))).toEqual([40, 40]);
+    });
+
+    it("50 erkannte Zeilen mit Privatanteil ergeben 100 Positionen, die sich wieder speichern lassen (Review #2467)", async () => {
+      const { MAX_POSITIONEN, positionInputSchema } = await import("./splits.ts");
+      const zeilen = Array.from({ length: 50 }, (_, i) => ({ description: `Zeile ${i + 1}`, taxRate: 1900 as const, net: 1_000 }));
+      const ergebnis = positionenModul.positionenAusZeilen(zeilen, { ...altbeleg(40), category: "telefon" as const }, [
+        { taxRate: 1900 as const, net: 50_000, tax: 9_500 },
+      ]);
+      expect(ergebnis).toHaveLength(100);
+      const eingabe = ergebnis.map((p) => ({ ...p, parentId: p.parentId ?? null }));
+      expect(positionInputSchema.array().max(MAX_POSITIONEN).safeParse(eingabe).success).toBe(true);
+    });
+
+    it("jede Entnahme gehört zu ihrer Zeile (parentId), auch bei mehreren Zeilen eines Satzes", () => {
       const ergebnis = positionenModul.positionenAusZeilen(
         [
           { description: "Internet", taxRate: 1900 as const, net: 3000 },
@@ -442,17 +648,21 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
           { taxRate: 700 as const, net: 1500, tax: 105 },
         ],
       );
-      expect(ergebnis.map((p) => [p.category, p.taxRate, p.net, p.parentId])).toEqual([
-        ["telefon", 1900, 1800, undefined],
-        ["telefon", 700, 600, undefined],
-        ["telefon", 700, 300, undefined],
-        ["privatentnahme", 1900, 1200, 1],
-        ["privatentnahme", 700, 600, undefined],
+      // 19 %: 3.000 + 570 = 3.570 brutto → 1.428 privat, Steuer 228, Netto 1.200.
+      // 7 %: die Steuer 105 verteilt nach Netto 70 und 35. 1.000 + 70 = 1.070 → 428 privat, Steuer 28, Netto 400;
+      // 500 + 35 = 535 → 214 privat, Steuer 14, Netto 200.
+      expect(ergebnis.map((p) => [p.category, p.taxRate, p.net, p.tax, p.parentId])).toEqual([
+        ["telefon", 1900, 1800, 342, undefined],
+        ["telefon", 700, 600, 42, undefined],
+        ["telefon", 700, 300, 21, undefined],
+        ["privatentnahme", 1900, 1200, 228, 1],
+        ["privatentnahme", 700, 400, 28, 2],
+        ["privatentnahme", 700, 200, 14, 3],
       ]);
       expect(verweisIssues(ergebnis)).toEqual([]);
     });
 
-    it("rechnet den Privatanteil je Satz vom Brutto der Zeilen", () => {
+    it("rechnet den Privatanteil je Zeile vom Brutto", () => {
       // 25 % von 11,92 € brutto = 2,98 € (2,50 € netto, 0,48 € Steuer), nicht 2,51 € + 0,48 €
       const ergebnis = positionenModul.positionenAusZeilen(
         [{ description: "Telefon", taxRate: 1900 as const, net: 1_002 }],
@@ -468,5 +678,23 @@ describe.skipIf(!testDatabaseUrl)("Belege aus Positionen (Postgres, #1975)", () 
     it("ohne Zeilen entstehen keine Positionen", () => {
       expect(positionenModul.positionenAusZeilen([], altbeleg(), saetze)).toEqual([]);
     });
+  });
+
+  // Das Formular mit Positionen (#1975) speichert einen Entwurf auch ohne Kategorie; erst das Buchen verlangt sie
+  it("Position ohne Kategorie: gespeichert als Entwurf, Buchen verlangt die Kategorie", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg({
+      positions: [
+        { category: "telefon", taxRate: 1900, net: 1_000, description: "Tarif" },
+        { category: null, taxRate: 700, net: 500, description: "Noch offen" },
+      ],
+      statedGross: 1_725,
+    });
+    expect(await positionen(id)).toEqual([
+      { category: "telefon", taxRate: 1900, net: 1_000, tax: 190, description: "Tarif", originalNet: null },
+      { category: null, taxRate: 700, net: 500, tax: 35, description: "Noch offen", originalNet: null },
+    ]);
+    expect((await documents.getDocument(id))!.document.statedGross).toBe(1_725);
+    await expect(documents.bookDocument(actor, id)).rejects.toThrow(/Kategorie/);
   });
 });

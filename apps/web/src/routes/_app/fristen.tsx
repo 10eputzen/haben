@@ -31,6 +31,7 @@ const ART_LABEL: Record<Frist["art"], string> = {
   vorauszahlung: "Vorauszahlung",
   einspruch: "Einspruch",
   zertifikat: "Zertifikat",
+  zugang: "Anbieterfreigabe",
   sv: "Sozialversicherung",
 };
 
@@ -44,6 +45,7 @@ const ART_KLARTEXT: Record<Frist["art"], string> = {
   vorauszahlung: "Einkommensteuer im Voraus, wenn das Finanzamt sie festsetzt",
   einspruch: "Einspruch gegen einen Bescheid einlegen",
   zertifikat: "Zertifikat für das Senden an ELSTER erneuern",
+  zugang: "Freigabe zum Abruf beim Zahlungsdienstleister erneuern",
   sv: "Beiträge und Meldungen für Mitarbeiter an die Sozialversicherung",
 };
 

@@ -19,7 +19,6 @@ import {
   type Versteuerung,
   inBasisPoints,
   inCents,
-  inProzent,
   type Cents,
 } from "@haben/core";
 import { and, desc, eq, gte, lt, lte, min, sql } from "drizzle-orm";
@@ -27,6 +26,18 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
+
+/**
+ * Anteil in Prozent mit höchstens zwei Nachkommastellen (#2623): Haben nimmt zwei Stellen an und rundet nicht selbst — die
+ * Zusage aus docs/einrichtung.md gilt auch für die API. 81,639 wird abgelehnt, nicht zu 81,64.
+ */
+const prozentZweiStellen = z
+  .number()
+  .min(0)
+  .max(100)
+  .refine((wert) => Math.abs(wert * 100 - Math.round(wert * 100)) < 1e-9, {
+    message: "Höchstens zwei Nachkommastellen; Haben rundet eine Vorgabe nicht selbst.",
+  });
 
 export const companySchema = z
   .object({
@@ -126,10 +137,10 @@ export const companySchema = z
     /** Anlage EÜR: Gewerbebetrieb oder selbständige (freiberufliche) Arbeit und Art des Betriebs */
     einkunftsart: z.enum(["gewerbe", "selbstaendig"]).nullable().default(null),
     taetigkeit: z.string().trim().max(100).default(""),
+    /** Tageskurs statt der monatlichen USt-Umrechnungskurse, wenn das Finanzamt es gestattet hat; fehlt = unverändert (die Firmendaten schicken ihn nicht, er steht unter Fremdwährung, setTageskurs) */
+    tageskurs: z.boolean().optional(),
     /** Vorgabe für den Privatanteil je Belegkategorie in Prozent */
-    /** Tageskurs statt der monatlichen USt-Umrechnungskurse, wenn das Finanzamt es gestattet hat */
-    tageskurs: z.boolean().default(false),
-    privateShares: z.partialRecord(z.enum(BELEGKATEGORIEN), inProzent(z.number().int().min(0).max(100))).default({}),
+    privateShares: z.partialRecord(z.enum(BELEGKATEGORIEN), prozentZweiStellen).default({}),
     dunning: z
       .object({
         baseRate: inBasisPoints(z.number().int().min(BASE_RATE_LIMITS.min).max(BASE_RATE_LIMITS.max)).nullable(),
@@ -341,6 +352,15 @@ export async function setArchiveSearch(actor: string, enabled: boolean): Promise
 export async function setMindestbestand(actor: string, mindestbestand: Cents | null): Promise<void> {
   await loadCompany();
   await withActor(actor, (tx) => tx.update(schema.company).set({ mindestbestand, updatedAt: new Date() }).where(eq(schema.company.id, 1)));
+}
+
+/**
+ * Tageskurs statt der monatlichen USt-Umrechnungskurse (§ 16 Abs. 6 UStG, nur mit Gestattung des Finanzamts), Einstellungen › Fremdwährung (#2459).
+ * Gesperrt wird er nie: `settings-guard.ts` kennt ihn nicht.
+ */
+export async function setTageskurs(actor: string, tageskurs: boolean): Promise<void> {
+  await loadCompany();
+  await withActor(actor, (tx) => tx.update(schema.company).set({ tageskurs, updatedAt: new Date() }).where(eq(schema.company.id, 1)));
 }
 
 /** Lohn in der Liquiditätsvorschau (#1381): null = automatisch, true bzw. false ausdrücklich */

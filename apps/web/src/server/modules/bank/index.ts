@@ -6,6 +6,7 @@
  */
 export {
   callbackUrl,
+  chooseConnectionAccounts,
   completeConnection,
   deleteEnableBankingSettings,
   enableBankingConfigured,
@@ -20,9 +21,12 @@ export {
   startConnection,
   syncConnection,
 } from "./bank-sync.ts";
+export { kontenwahlLaden } from "./eb-kontenwahl.ts";
 export { fintsVerbinden, fintsVerbindenSchema, listFintsConnections, removeFintsConnection } from "./fints.ts";
 export { fintsAbrufen, runDueFintsSyncs } from "./fints-abruf.ts";
 export { fintsConfigured } from "./fints-produkt.ts";
+export { listVividConnections, removeVividConnection, vividVerbinden, vividVerbindenSchema } from "./vivid.ts";
+export { runDueVividSyncs, vividAbrufen } from "./vivid-abruf.ts";
 export { type FintsSchritt, vorgangFortsetzen as fintsFortsetzen, vorgangVerwerfen as fintsVerwerfen } from "./fints-vorgang.ts";
 export { BankError, KontoWaehlenError } from "./bank-error.ts";
 export {
@@ -36,6 +40,7 @@ export {
   providerAccountSchema,
   updateAccount,
 } from "./accounts.ts";
+export { sachkontoAuswahl } from "./sachkonto.ts";
 export { importStatement, type ImportResult, storeStatement, UnbekannteCsvError } from "./statement-import.ts";
 export {
   abgeschlosseneAmazonReports,
@@ -70,7 +75,15 @@ export {
 export { excludeAccount, excludeBlocker, includeAccount, listExcludedAccounts } from "./konto-ausschliessen.ts";
 export { hebePrivatAuf, markierePrivat } from "./privat.ts";
 export { decideDocumentIban, documentIbanCheck, ibanDecisionSchema, type IbanDecisionInput } from "./iban-entscheidung.ts";
-export { decideDuplicate, duplicateDecisionSchema, type DuplicateDecisionInput } from "./duplicate-review.ts";
+export {
+  decideDuplicate,
+  duplicateDecisionSchema,
+  type DuplicateDecisionInput,
+  manuelleDubletteSchema,
+  manuelleDublettensucheSchema,
+  manuelleDublettenOriginale,
+  markiereManuelleDublette,
+} from "./duplicate-review.ts";
 export {
   createSepaTransfer,
   documentSepaTransfers,
@@ -100,6 +113,7 @@ export {
   cashInputSchema,
   checkCashReversal,
   createCashEntry,
+  kassenbestandProblem,
   lockCash,
   reverseCashEntry,
   reverseDocumentCashEntry,
@@ -121,6 +135,20 @@ export {
   type NeutralizationView,
   type NeutralizeInput,
 } from "./neutralisierung.ts";
+export {
+  FORMAT_VON_HAND,
+  fundstelleSchema,
+  fundstelleSetzen,
+  umsatzEintragen,
+  umsatzEintragenSchema,
+  umsatzStornieren,
+  vonHand,
+  vonHandKonten,
+  zahlungVonHandMoeglich,
+  type UmsatzEintragenInput,
+  type VonHand,
+} from "./von-hand.ts";
+export { vonHandVorlage, type VonHandVorlage, type ZahlungsZiel, zahlungsZielSchema } from "./von-hand-zahlung.ts";
 export { cashIncomeInputSchema, createCashIncome, type CashIncomeInput } from "./cash-income.ts";
 export {
   createDirectDebitFile,

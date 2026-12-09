@@ -26,6 +26,7 @@ export {
   uploadDocument,
 } from "./documents.ts";
 export { belegliste, countDocuments, listDocuments } from "./belegliste.ts";
+export { buchungsvorschau, type Buchungsvorschau, type VorschauZeile } from "./buchungsvorschau.ts";
 export { zeigtZahlungen } from "./zahlungen-karte.ts";
 export { duplicateDocument } from "./duplizieren.ts";
 export { belegeMitGleicherNummer, type GleicheNummer } from "./gleiche-nummer.ts";
@@ -57,7 +58,7 @@ export {
   type DocumentSplit,
 } from "./positionen.ts";
 export { auswertungsKontierung, splitLines } from "./splits.ts";
-export { formularansicht } from "./beleg-eingabe.ts";
+export { lautBelegGelesen } from "./laut-beleg.ts";
 export { belegZeilen } from "./belegbuchung.ts";
 export { supplierDocuments } from "./lieferant-belege.ts";
 export { pdfPageTexts } from "./pdf-seitentext.ts";
@@ -72,7 +73,17 @@ export {
   runDueInboxFetch,
   saveInboxSettings,
 } from "./inbox.ts";
-export { assertOutgoingOpen, discardOutgoing, listOutgoing, markOutgoingAdopted, outgoingFile } from "./inbox-ausgang.ts";
+export {
+  assertOutgoingOpen,
+  discardOutgoing,
+  einliefernAusgang,
+  listOutgoing,
+  markOutgoingAdopted,
+  outgoingBySha256,
+  outgoingEntry,
+  outgoingFile,
+  type OutgoingRow,
+} from "./inbox-ausgang.ts";
 export {
   createDauerbeleg,
   DAUERBELEG_AKTIONEN,
@@ -98,3 +109,5 @@ export {
 } from "./dauerbelege-lauf.ts";
 export { runDueTextebene } from "./textebene.ts";
 export { vorschaubild } from "./vorschaubild.ts";
+export { belegSeitenAngaben, belegSeitenbild, belegSeitentext, type Seitentext, schliesseBelegseiten } from "./belegseiten.ts";
+export { belegFundstellen } from "./fundstellen.ts";

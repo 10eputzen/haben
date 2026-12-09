@@ -22,9 +22,9 @@ export function ForeignCancellationForm({
   file: File;
   proposal: Proposal;
   cancels: NonNullable<Proposal["cancels"]>;
-  /** Eintrag aus dem Postfach, aus dem die Datei kommt */
+  /** Eintrag unter „Zu übernehmen“ (Postfach oder REST-API), aus dem die Datei kommt */
   postfach?: string;
-  /** Statt zum Storno zu springen: etwa zur nächsten wartenden Datei aus dem Postfach */
+  /** Statt zum Storno zu springen: etwa zur nächsten wartenden Datei unter „Zu übernehmen“ */
   onAdopted?: () => void;
   onClose: () => void;
 }) {

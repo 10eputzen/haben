@@ -1,9 +1,9 @@
 import { darlehenText, kategorieAnzeige, steuerzahlungText } from "@haben/core";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import { formatDate } from "../../../lib/format.ts";
 import { db, schema } from "../../db/index.ts";
 import { buchungenZu } from "../buchhaltung/index.ts";
-import { loadCompany } from "../stammdaten/index.ts";
+import { gbrPartnerDerBuchung, loadCompany } from "../stammdaten/index.ts";
 import { ustvaLabels } from "../umsatzsteuer/index.ts";
 
 export async function transactionAllocations(id: string) {
@@ -32,14 +32,26 @@ export async function transactionAllocations(id: string) {
       loanName: schema.loans.name,
       loanPart: schema.allocations.loanPart,
       category: schema.allocations.category,
+      gbrPartner: sql<string | null>`(
+        select p.id || ' ' || p.name
+        from journal_entries e join gbr_partners p on p.id = ${gbrPartnerDerBuchung(sql.raw("e"))}
+        where e.source_type = 'allocation' and e.source_id = ${schema.allocations.id}
+        limit 1
+      )`,
       taxRate: schema.allocations.taxRate,
       taxExemption: schema.allocations.taxExemption,
       serviceDate: schema.allocations.serviceDate,
+      /** Eigenes Aufwandskonto der Zuordnung (#270): Nummer und Name stehen in own_accounts, darum der Join */
+      ownAccountId: schema.allocations.ownAccountId,
+      ownAccountNumber: schema.ownAccounts.account,
+      ownAccountName: schema.ownAccounts.name,
+      ownAccountParent: schema.ownAccounts.parentCategory,
     })
     .from(schema.allocations)
     .leftJoin(schema.invoices, eq(schema.invoices.id, schema.allocations.invoiceId))
     .leftJoin(schema.documents, eq(schema.documents.id, schema.allocations.documentId))
     .leftJoin(schema.loans, eq(schema.loans.id, schema.allocations.loanId))
+    .leftJoin(schema.ownAccounts, eq(schema.ownAccounts.id, schema.allocations.ownAccountId))
     .where(eq(schema.allocations.transactionId, id))
     // Teile einer Aufteilung haben denselben Zeitstempel (eine Transaktion): Erlös vor Gebühr, damit die Reihenfolge feststeht
     .orderBy(asc(schema.allocations.createdAt), desc(schema.allocations.amount), asc(schema.allocations.id));
@@ -62,8 +74,18 @@ export async function transactionAllocations(id: string) {
       darlehenLabel: a.loanName && a.loanPart ? darlehenText(a.loanName, a.loanPart) : null,
       kategorieLabel:
         a.category && a.taxRate !== null
-          ? kategorieAnzeige({ kategorie: a.category, steuersatz: a.taxRate, exemption: taxExemption?.provision }, kontenrahmen) +
-            (serviceDate ? ` · Leistung am ${formatDate(serviceDate)}` : "")
+          ? kategorieAnzeige(
+              {
+                kategorie: a.category,
+                steuersatz: a.taxRate,
+                exemption: taxExemption?.provision,
+                ownAccount:
+                  a.ownAccountId && a.ownAccountNumber !== null
+                    ? { id: a.ownAccountId, account: a.ownAccountNumber, name: a.ownAccountName ?? "", parentCategory: a.ownAccountParent ?? "" }
+                    : null,
+              },
+              kontenrahmen,
+            ) + (serviceDate ? ` · Leistung am ${formatDate(serviceDate)}` : "")
           : null,
     }));
 }

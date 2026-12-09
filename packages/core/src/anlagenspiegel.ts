@@ -15,6 +15,7 @@ export interface AnlagenspiegelZeile {
   abgaenge: Cents;
   afaAnfang: Cents;
   afaJahr: Cents;
+  sonderAfa?: Cents;
   /** Kumulierte AfA der Abgänge */
   afaAbgaenge: Cents;
 }
@@ -52,6 +53,7 @@ export function anlagenspiegelZeile(
     abgaenge: gone ? cost : 0,
     afaAnfang: akAnfang - bookValueStart,
     afaJahr,
+    ...(row?.specialDepreciation ? { sonderAfa: row.specialDepreciation } : {}),
     // Beim Abgang ist alles bis auf den Restbuchwert abgeschrieben; der Restbuchwert geht als Aufwand ab
     afaAbgaenge: gone ? cost - (row?.disposal ?? 0) : 0,
   };

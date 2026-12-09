@@ -1,21 +1,21 @@
 import { CURRENCY_CODE, describeExchangeRate, parseExchangeRate } from "@haben/core";
+import { DatumFeld } from "../../../components/DatumFeld.tsx";
 import { Field } from "../../../components/Field.tsx";
+import { FundMarke } from "../../../components/Fundstellen.tsx";
 import { teilleistungenWaehlbar, WeitereAngaben, weitereAngabenKurz } from "../../../components/WeitereAngaben.tsx";
+import { InputTaxPreview } from "./-beleg-summen.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
-/** „Weitere Angaben“ am Beleg: USt-IdNr., Fälligkeit, Leistungszeitraum, Währung und Kurs, Notiz */
+/** „Weitere Angaben“ am Beleg: USt-IdNr., Teilleistungen, Währung und Kurs, Vorsteueranteil, Notiz */
 export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: Detail }) {
   const { document: doc } = data;
   const {
+    fieldsDisabled,
     supplierUstId,
     setSupplierUstId,
-    dueDate,
-    setDueDate,
     serviceFrom,
-    setServiceFrom,
     serviceTo,
-    setServiceTo,
     reverseCharge,
     teilleistungen13b,
     note,
@@ -37,25 +37,33 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
   const teilleistungen = teilleistungenWaehlbar(reverseCharge, serviceFrom, serviceTo, foreign, f.gross);
   return (
     <WeitereAngaben
-      kurz={weitereAngabenKurz({ currency, ustId: supplierUstId, dueDate, serviceFrom, serviceTo, note, teilleistungen: teilleistungen && teilleistungen13b })}
+      kurz={weitereAngabenKurz({
+        currency,
+        ustId: supplierUstId,
+        note,
+        teilleistungen: teilleistungen && teilleistungen13b,
+      })}
       offen={weitereOffen}
       onOffen={setWeitereOffen}
     >
-      <Field label="USt-IdNr. des Lieferanten">
+      <Field
+        label={
+          <>
+            USt-IdNr. des Lieferanten <FundMarke feld="supplierUstId" />
+          </>
+        }
+      >
         {(control) => (
-          <input {...control} value={supplierUstId} onChange={(e) => touch(setSupplierUstId)(e.target.value)} spellCheck={false} autoCapitalize="off" />
+          <input
+            {...control}
+            data-fund="supplierUstId"
+            value={supplierUstId}
+            onChange={(e) => touch(setSupplierUstId)(e.target.value)}
+            spellCheck={false}
+            autoCapitalize="off"
+          />
         )}
       </Field>
-      <Field label="Fällig am">{(control) => <input {...control} type="date" value={dueDate} onChange={(e) => touch(setDueDate)(e.target.value)} />}</Field>
-      <Field label="Leistung von" describedBy="leistung-hint">
-        {(control) => <input {...control} type="date" value={serviceFrom} onChange={(e) => touch(setServiceFrom)(e.target.value)} />}
-      </Field>
-      <Field label="Leistung bis" describedBy="leistung-hint" error={error("serviceTo")}>
-        {(control) => <input {...control} type="date" value={serviceTo} onChange={(e) => touch(setServiceTo)(e.target.value)} />}
-      </Field>
-      <p className="small" id="leistung-hint" style={{ gridColumn: "1 / -1", margin: 0 }}>
-        Zeitraum, auf den sich die Leistung bezieht, wenn er vom Belegdatum abweicht. Bleibt er leer, gilt das Belegdatum.
-      </p>
       {teilleistungen && <Teilleistungen f={f} />}
       <Field label="Währung" describedBy={foreign ? "currency-hint" : undefined} error={error("currency")}>
         {(control) => (
@@ -91,7 +99,7 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
       )}
       {foreign && data.tageskurs && (
         <Field label="Kursdatum">
-          {(control) => <input {...control} type="date" value={exchangeRateDate} onChange={(e) => touch(setExchangeRateDate)(e.target.value)} />}
+          {(control) => <DatumFeld {...control} value={exchangeRateDate} onChange={touch(setExchangeRateDate)} disabled={fieldsDisabled} />}
         </Field>
       )}
       {foreign && (
@@ -109,6 +117,10 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
           Steuer aus dem umgerechneten Netto berechnet.
         </span>
       )}
+      {/* Anteiliger Vorsteuerabzug (§ 15 Abs. 4 UStG, #433): selten, darum hier; offen, wo er gilt (useSteuerFields) */}
+      <div style={{ gridColumn: "1 / -1" }}>
+        <InputTaxPreview f={f} />
+      </div>
       <Field label="Notiz" style={{ gridColumn: "1 / -1" }}>
         {(control) => <textarea {...control} value={note} onChange={(e) => touch(setNote)(e.target.value)} maxLength={2000} />}
       </Field>
@@ -146,5 +158,44 @@ function Teilleistungen({ f }: { f: DocumentFormState }) {
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * Leistungszeitraum in den Belegdaten (#693, #1975): von und bis nebeneinander. Leer gilt das Belegdatum; ein Ende vor dem
+ * Beginn hält das Speichern an
+ */
+export function Leistung({ f }: { f: DocumentFormState }) {
+  const { fieldsDisabled, serviceFrom, setServiceFrom, serviceTo, setServiceTo, error, touch } = f;
+  const fehler = error("serviceTo");
+  return (
+    <fieldset className="field beleg-leistung" aria-describedby={fehler ? "leistung-hint leistung-fehler" : "leistung-hint"}>
+      <legend className="field-label">
+        Leistung <FundMarke feld="serviceFrom" /> <FundMarke feld="serviceTo" />
+      </legend>
+      <div className="beleg-leistung-felder">
+        <DatumFeld data-fund="serviceFrom" aria-label="Leistung von" value={serviceFrom} onChange={touch(setServiceFrom)} disabled={fieldsDisabled} />
+        <span className="beleg-leistung-bis" aria-hidden="true">
+          bis
+        </span>
+        <DatumFeld
+          data-fund="serviceTo"
+          aria-label="Leistung bis"
+          value={serviceTo}
+          disabled={fieldsDisabled}
+          aria-invalid={fehler ? true : undefined}
+          aria-describedby={fehler ? "leistung-fehler" : undefined}
+          onChange={touch(setServiceTo)}
+        />
+      </div>
+      <span id="leistung-hint" className="field-hint">
+        Leer gilt das Belegdatum.
+      </span>
+      {fehler && (
+        <span id="leistung-fehler" className="field-error">
+          {fehler}
+        </span>
+      )}
+    </fieldset>
   );
 }

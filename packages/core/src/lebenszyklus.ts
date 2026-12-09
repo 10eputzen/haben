@@ -139,6 +139,11 @@ export function quoteInvoiceProblem(q: Pick<QuoteFacts, "status" | "invoiceId" |
   return null;
 }
 
+/** Festgeschriebene, nicht stornierte Abschläge eines Angebots: Gibt es sie, rechnet nur noch die Schlussrechnung ab */
+export function finalAbschlaege<T extends { variant: string | null; status: string; cancelled: boolean }>(billing: T[]): T[] {
+  return billing.filter((b) => b.variant === "abschlag" && b.status === "final" && !b.cancelled);
+}
+
 // Voranmeldungen -----------------------------------------------------------------------------------------------
 
 export type VatReturnStatus = "draft" | "sent";

@@ -11,6 +11,8 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       // Navigation von Wald hell; im Browser setzt syncThemeColor die Farbe der gewählten Navigation
       { name: "theme-color", content: "#16211C" },
+      // Eine Instanz gehört nicht in Suchmaschinen (zusammen mit X-Robots-Tag, security-headers.ts)
+      { name: "robots", content: "noindex" },
       { title: "Haben" },
     ],
     links: [
@@ -28,8 +30,9 @@ export const Route = createRootRoute({
 });
 
 function Document({ children }: { children: ReactNode }) {
-  // Service Worker nur fürs Installieren als App (Kamera, Teilen-Menü)
+  // Service Worker nur fürs Installieren als App (Kamera, Teilen-Menü); data-bereit zeigt den E2E-Tests die Hydrierung
   useEffect(() => {
+    document.documentElement.dataset.bereit = "1";
     if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
   useEffect(syncThemeColor, []);

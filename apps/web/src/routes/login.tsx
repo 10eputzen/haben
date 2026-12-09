@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { TwoFactorChallenge } from "../components/TwoFactorChallenge.tsx";
 import { SsoSignIn } from "../components/SsoSignIn.tsx";
 import { authClient } from "../lib/auth-client.ts";
+import { authFehlertext } from "../lib/auth-fehler.ts";
 import { errorMessage } from "../lib/format.ts";
 import { getAuthState } from "../server/functions/setup.ts";
 import { AuthKarte } from "../components/AuthKarte.tsx";
@@ -17,7 +18,8 @@ export const Route = createFileRoute("/login")({
     const state = await getAuthState();
     // Den Hinweis eines abgewiesenen SSO-Callbacks (?sso=…) mitnehmen
     if (!state.initialized) throw redirect({ href: `/setup${location.searchStr}` });
-    if (state.user) throw redirect({ to: "/" });
+    // Ein abgewiesener Popup-Callback muss seinen Grund auch dann melden, wenn noch eine andere gültige Sitzung besteht.
+    if (state.user && !new URLSearchParams(location.searchStr).has("sso")) throw redirect({ to: "/" });
     // Nach „Nur mit Passkey anmelden“ (#2280) führt NurPasskey hierher; schon beim Server, damit nichts nachrückt
     return { oidc: state.oidc, betreiber: state.betreiber, nurPasskeyHinweis: new URLSearchParams(location.searchStr).get("hinweis") === "nur-passkey" };
   },
@@ -60,8 +62,8 @@ function LoginPage() {
     }
   }, [showPassword]);
 
-  async function onResult(result: { data?: unknown; error?: { message?: string } | null } | undefined) {
-    if (result?.error) setError(result.error.message ?? "Anmeldung fehlgeschlagen.");
+  async function onResult(result: { data?: unknown; error?: { code?: string; message?: string; status?: number } | null } | undefined) {
+    if (result?.error) setError(authFehlertext(result.error, "Anmeldung fehlgeschlagen."));
     else if (result?.data && typeof result.data === "object" && "twoFactorRedirect" in result.data && result.data.twoFactorRedirect) {
       setPassword("");
       setShowPassword(false);

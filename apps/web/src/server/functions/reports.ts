@@ -1,9 +1,9 @@
-import { currentYear } from "@haben/core";
+import { bwaZeitraum, currentYear } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { versteuerungForYear } from "../modules/stammdaten/index.ts";
 import { readMiddleware } from "../middleware.ts";
-import { euerForYear, gesamtumsatzForYear, openPositions, reportYears } from "../modules/auswertungen/index.ts";
+import { euerForYear, gesamtumsatzForYear, kostenstellenBericht, openPositions, reportYears } from "../modules/auswertungen/index.ts";
 import { today } from "../today.ts";
 import { yearSchema } from "./schemas.ts";
 
@@ -26,4 +26,19 @@ export const getReports = createServerFn({ method: "GET" })
       data.year >= 2025 ? gesamtumsatzForYear(data.year) : null,
     ]);
     return { euer, open, years, today: now, stand, stichtag: abschluss ? data.stichtag! : null, versteuerung, gesamtumsatz };
+  });
+
+export const getKostenstellenBericht = createServerFn({ method: "GET" })
+  .middleware([readMiddleware])
+  .validator(
+    z.object({
+      year: yearSchema,
+      monat: z.number().int().min(1).max(12).optional(),
+      kost: z.string().max(36).optional(),
+      seite: z.number().int().min(1).max(100_000).default(1),
+    }),
+  )
+  .handler(({ data }) => {
+    const zeitraum = data.monat ? bwaZeitraum("monat", data.year, data.monat) : bwaZeitraum("jahr", data.year);
+    return kostenstellenBericht({ ...zeitraum, kostenstelle: data.kost, seite: data.seite });
   });

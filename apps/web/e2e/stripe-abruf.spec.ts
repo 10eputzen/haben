@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { expect, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import type postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { databaseUrlFuer, STRIPE_PORT } from "./durchlaeufe.ts";
-import { axeVerstoesse, durchlaufSeite, einrichten, gehe, kontoVerbinden } from "./einrichtung.ts";
+import { axeVerstoesse, durchlaufSeite, einrichten, kontoVerbinden } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Stripe (#1280, #1729) in eigener, leerer Datenbank (Projekt „stripe-abruf“, e2e/durchlaeufe.ts), verbunden über die
@@ -106,7 +108,7 @@ const abrufBereich = () => page.getByRole("region", { name: "Automatischer Abruf
 const zeile = (name = "Shop DE") => page.getByRole("region", { name: "Zahlungsdienstleister", exact: true }).getByRole("row").filter({ hasText: name });
 
 async function mitDatenbank<T>(arbeit: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = postgres(databaseUrlFuer("stripe-abruf"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("stripe-abruf"), { max: 1, onnotice: () => {} });
   try {
     return await arbeit(sql);
   } finally {
@@ -122,20 +124,26 @@ test("„Konto verbinden › Zahlungsdienstleister hinzufügen“: jeder Anbiete
   await gehe(page, "/bank");
   await kontoVerbinden(page, "Zahlungsdienstleister hinzufügen");
   const dialog = page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" });
-  const stripeWahl = dialog.getByRole("radio", { name: "Stripe" });
-  await expect(stripeWahl).toBeChecked();
-  await expect(stripeWahl).toHaveAccessibleDescription("Abruf mit API-Schlüssel oder Saldenverlauf (CSV) als Datei · noch nicht verbunden");
-  await expect(dialog.getByRole("radio")).toHaveCount(10);
-  for (const radio of await dialog.getByRole("radio").all()) await expect(radio).toBeEnabled();
-  await expect(dialog.getByRole("radio", { name: "Etsy Payments" })).toHaveAccessibleDescription(
+  const wahl = dialog.getByRole("combobox", { name: "Anbieter" });
+  // Ein Klick öffnet die Liste; jeder Anbieter steht darin, mit seinem Weg als Beschreibung unter dem Namen
+  await wahl.click();
+  const zeilen = dialog.getByRole("option");
+  await expect(zeilen).toHaveCount(10);
+  for (const zeile of await zeilen.all()) await expect(zeile).toBeEnabled();
+  await expect(dialog.getByRole("option", { name: "Stripe" })).toHaveAccessibleDescription(
+    "Abruf mit API-Schlüssel oder Saldenverlauf (CSV) als Datei · noch nicht verbunden",
+  );
+  await expect(dialog.getByRole("option", { name: "Etsy Payments" })).toHaveAccessibleDescription(
     "Abruf über Etsy unter Verbindungen oder Monatsabrechnung (CSV) als Datei · noch kein Konto",
   );
-  await expect(dialog.getByRole("radio", { name: "Amazon" })).toHaveAccessibleDescription(
+  await expect(dialog.getByRole("option", { name: "Amazon" })).toHaveAccessibleDescription(
     "Settlement Report (Flatfile V2) als Datei oder Abruf über die SP-API · noch kein Konto",
   );
-  await expect(dialog.getByRole("radio", { name: "SumUp" })).toHaveAccessibleDescription("nur Konto, Umsätze per Hand · noch kein Konto");
+  await expect(dialog.getByRole("option", { name: "SumUp" })).toHaveAccessibleDescription("nur Konto, Umsätze per Hand · noch kein Konto");
   expect(await axeVerstoesse(page), "Dialog „Zahlungsdienstleister hinzufügen“").toEqual([]);
-  await dialog.getByRole("button", { name: "Weiter" }).click();
+  // Suchen übernimmt den Treffer und führt direkt zur Einrichtung
+  await wahl.fill("Stripe");
+  await wahl.press("Enter");
 
   await page.waitForURL(/\/bank\/verbinden\/stripe$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stripe verbinden");
@@ -233,11 +241,11 @@ test("Zugang prüfen nennt das Konto bei Stripe und speichert nichts; Name und Z
   });
 
   // „Zum Konto“: die Bankseite mit der Karte des neuen Kontos gewählt; Weg und Stand stehen über der Liste, ohne Karte
-  // der Verbindung dazwischen (#1951)
+  // der Verbindung dazwischen (#1951). Ohne Anfangsbestand sagt die Karte statt Weg und Zeit, seit wann ihr Saldo zählt (#2503)
   await ergebnis.getByRole("link", { name: "Zum Konto" }).click();
   const karte = page.getByRole("navigation", { name: "Konten" }).getByRole("link", { name: /^Shop DE/ });
   await expect(karte).toHaveAttribute("aria-current", "page");
-  await expect(karte).toContainText("Stripe · heute");
+  await expect(karte).toContainText(/Summe seit \d\d\.\d\d\./);
   const liste = page.getByRole("region", { name: "Umsätze" });
   await expect(liste.getByText(/^Stripe · heute/)).toBeVisible();
   await expect(liste.getByRole("button", { name: "Jetzt abrufen" })).toBeEnabled();
@@ -248,10 +256,12 @@ test("Zugang prüfen nennt das Konto bei Stripe und speichert nichts; Name und Z
 test("Ein schon verbundenes Konto erkennt die Prüfung, mit dem Namen der Verbindung", async () => {
   await kontoVerbinden(page, "Zahlungsdienstleister hinzufügen");
   const dialog = page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" });
-  await expect(dialog.getByRole("radio", { name: "Stripe" })).toHaveAccessibleDescription(
+  const wahl = dialog.getByRole("combobox", { name: "Anbieter" });
+  await wahl.fill("Stripe");
+  await expect(dialog.getByRole("option", { name: "Stripe" })).toHaveAccessibleDescription(
     "Abruf mit API-Schlüssel oder Saldenverlauf (CSV) als Datei · verbunden: „Shop DE“",
   );
-  await dialog.getByRole("button", { name: "Weiter" }).click();
+  await wahl.press("Enter");
   // Der erste Schritt fragt nach dem Weg; vorgewählt ist der Abruf über die API (#2008)
   await page.getByRole("form", { name: "Weg" }).getByRole("button", { name: "Weiter" }).click();
   await zugang().getByLabel("API-Schlüssel").fill(SCHLUESSEL);
@@ -360,7 +370,7 @@ test("Verbindung entfernen löscht den Schlüssel, die Umsätze bleiben", async 
   await gehe(page, "/einstellungen?bereich=bank");
   const hinweis = page.getByRole("region", { name: "Zahlungsdienstleister und Stores", exact: true });
   await expect(hinweis).toContainText(
-    "Stripe und PayPal, Etsy Payments und die Berichte von Google Play und App Store verbindest du unter Geld › Verbindungen.",
+    "Stripe, PayPal und eBay, Etsy Payments und die Berichte von Google Play und App Store verbindest du unter Geld › Verbindungen.",
   );
   await expect(hinweis.getByRole("button")).toHaveCount(0);
 });
@@ -373,8 +383,9 @@ test("Amazon mit Datei: Konto mit Marktplatz, Anleitung, Import, Ergebnis und zu
   await gehe(page, "/bank");
   await kontoVerbinden(page, "Zahlungsdienstleister hinzufügen");
   const dialog = page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" });
-  await dialog.getByRole("radio", { name: "Amazon" }).check();
-  await dialog.getByRole("button", { name: "Weiter" }).click();
+  const wahl = dialog.getByRole("combobox", { name: "Anbieter" });
+  await wahl.fill("Amazon");
+  await wahl.press("Enter");
   await page.waitForURL(/\/bank\/verbinden\/amazon$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Amazon verbinden");
   // Amazon fragt nach dem Weg (#1947): „Mit Exportdatei“ ist vorgewählt, darunter Konto, Datei und Ergebnis
@@ -439,8 +450,9 @@ test("SumUp: nur das Konto, mit Hinweis; Google Play legt das Konto an und führ
   await gehe(page, "/bank");
   await kontoVerbinden(page, "Zahlungsdienstleister hinzufügen");
   let dialog = page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" });
-  await dialog.getByRole("radio", { name: "SumUp" }).check();
-  await dialog.getByRole("button", { name: "Weiter" }).click();
+  let wahl = dialog.getByRole("combobox", { name: "Anbieter" });
+  await wahl.fill("SumUp");
+  await wahl.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("SumUp hinzufügen");
   await expect(page.getByRole("list", { name: "Schritte" }).getByRole("listitem")).toHaveText(["1 · Konto"]);
   const konto = page.getByRole("form", { name: "Konto" });
@@ -450,8 +462,9 @@ test("SumUp: nur das Konto, mit Hinweis; Google Play legt das Konto an und führ
 
   await kontoVerbinden(page, "Zahlungsdienstleister hinzufügen");
   dialog = page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" });
-  await dialog.getByRole("radio", { name: "Google Play" }).check();
-  await dialog.getByRole("button", { name: "Weiter" }).click();
+  wahl = dialog.getByRole("combobox", { name: "Anbieter" });
+  await wahl.fill("Google Play");
+  await wahl.press("Enter");
   // Der Store-Abruf schreibt in ein Konto: erst das Konto, dann der Zugang unter Verbindungen
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Google Play verbinden");
   const store = page.getByRole("form", { name: "Konto" });
@@ -468,6 +481,14 @@ test("Konto ohne Abruf anlegen: nur Bankkonten, der Link führt zu den Zahlungsd
   const form = page.getByRole("form", { name: "Konto hinzufügen" });
   await expect(form.getByLabel("Art")).toHaveCount(0);
   await expect(form.getByLabel("IBAN")).toBeVisible();
+  // Eine IBAN mit falscher Prüfziffer meldet der Dialog am Feld — nicht erst der Server hinter dem offenen Dialog,
+  // wo die Meldung niemand sieht (DESIGN.md, Gesperrte Knöpfe: Ein Druck prüft die Angaben)
+  await form.getByLabel("Name", { exact: true }).fill("Probebank");
+  await form.getByLabel("IBAN", { exact: true }).fill("DE00370400440532013000");
+  await expect(form.getByLabel("IBAN", { exact: true })).toHaveValue("DE00 3704 0044 0532 0130 00");
+  await form.getByRole("button", { name: "Konto anlegen" }).click();
+  await expect(form.getByText("Die IBAN stimmt nicht (Prüfziffer oder Länge).")).toBeVisible();
+  await expect(form.getByLabel("IBAN", { exact: true })).toBeFocused();
   await form.getByRole("button", { name: "Zahlungsdienstleister hinzufügen" }).click();
   await expect(page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" })).toBeVisible();
   await expect(form).toHaveCount(0);

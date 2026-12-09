@@ -30,8 +30,7 @@ const outgoing = (date: string, to: string, iban: string, purpose: string, amoun
   "",
 ];
 
-const einvoice = () =>
-  new TextEncoder().encode(readFileSync(new URL("../../../../../../packages/erechnung/test-fixtures/lesen/cii-prefixes.xml", import.meta.url), "utf8"));
+const einvoice = () => new TextEncoder().encode(readFileSync(new URL("../../../test-fixtures/erechnung/cii-prefixes.xml", import.meta.url), "utf8"));
 
 describe.skipIf(!testDatabaseUrl)("Abweichende IBAN der E-Rechnung am Beleg (Postgres, #410)", () => {
   let bank: typeof import("./index.ts");

@@ -21,6 +21,14 @@ export function parseVorsteuerAnteil(value: string): number | null {
   return points !== null && points <= 10_000 ? points : null;
 }
 
+/**
+ * Gilt am Beleg ein Anteil unter 100 % (ohne Vorsteuerabzug laut Firmendaten, am Beleg oder je Satz)? Ein gebuchter Beleg
+ * hält auch volle 100 % fest; die zählen nicht als Abweichung
+ */
+export function vorsteuerAnteilWeichtAb(ohneVorsteuerabzug: boolean, anteile: readonly (number | null)[]): boolean {
+  return ohneVorsteuerabzug || anteile.some((anteil) => anteil !== null && anteil !== 10_000);
+}
+
 export const formatVorsteuerAnteil = (value: number | null | undefined): string =>
   value == null
     ? ""
@@ -80,6 +88,8 @@ interface Props {
   prozentAmBeleg?: boolean;
   /** Privatanteil in ganzen Prozent; null, wenn die Eingabe ungültig ist, dann ohne Vorschau */
   privateShare: Prozent | null;
+  /** Die Zeilen sind schon ohne die Entnahmen gerechnet (Privatanteil als Position, #1975); die Vorschau sagt es dazu */
+  ohneEntnahmen?: boolean;
   asset: boolean;
   importVat?: boolean;
   /**
@@ -115,7 +125,20 @@ function AnteilField({
 }
 
 export function VorsteuerAnteil(props: Props) {
-  const { value, rows, company, booked, privateShare, asset, onChange, onRateChange, importVat = false, prozentAmBeleg = false, pending = [] } = props;
+  const {
+    value,
+    rows,
+    company,
+    booked,
+    privateShare,
+    asset,
+    onChange,
+    onRateChange,
+    importVat = false,
+    prozentAmBeleg = false,
+    pending = [],
+    ohneEntnahmen = false,
+  } = props;
   const blocked = !booked && company.kleinunternehmer;
   const defaultShare = zeilenAnteil(props, "");
   const valid = [value, ...rows.map((row) => row.vorsteuerAnteil)].every((text) => text.trim() === "" || parseVorsteuerAnteil(text) !== null);
@@ -192,7 +215,7 @@ export function VorsteuerAnteil(props: Props) {
             Nicht abziehbare Steuer <span className="amount">{formatEuro(totals.excluded)}</span>
             {" · "}
             {asset ? "Anschaffungskosten" : "Aufwand"} <span className="amount">{formatEuro(totals.cost)}</span>
-            {privat > 0 && " (nach Privatanteil)"}.
+            {(privat > 0 || ohneEntnahmen) && " (nach Privatanteil)"}.
           </>
         ) : importVat && preview ? (
           "Einfuhrumsatzsteuer wird nur als reiner Steuerbetrag zu 0 % mit vollständigem Vorsteuerabzug und ohne Privatanteil unterstützt."

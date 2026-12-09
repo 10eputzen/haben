@@ -88,10 +88,11 @@ jobs:
       # Adressen mit Schrägstrich: haben.app/api/ führt auf api.html, statt 404 (scripts/doku-kurzlinks)
       - run: python scripts/doku-kurzlinks/haben_doku_kurzlinks.py site
       - run: grep -q 'url=../api.html' site/api/index.html
-      # Startseite als https://haben.app/, nicht index.html: Canonical, og:url, Sitemap (scripts/doku-startseite)
+      # Startseite als https://haben.app/, nicht index.html: Canonical, og:url, Sitemap ohne Seiten mit noindex (scripts/doku-startseite)
       - run: python scripts/doku-startseite/haben_doku_startseite.py site "$DOKU_URL"
       - run: grep -qF "<link rel=\"canonical\" href=\"$DOKU_URL\">" site/index.html
       - run: "! grep -qF \"${DOKU_URL}index.html\" site/index.html site/sitemap.xml"
+      - run: "! grep -qE '/(gehostet-agb|gehostet-avv)\\.html<' site/sitemap.xml"
       # Ohne git-Historie fehlt das Datum, ohne dass der Build scheitert; hier fällt es auf
       - run: grep -q 'class="aenderungsdatum"' site/index.html
       # Das Datum gehört nicht in den Suchindex, sonst findet die Suche nach „Update“ jede Seite
@@ -101,11 +102,14 @@ jobs:
       - run: "! grep -rlE '<p>\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\]' site --include='*.html'"
       # Suchmaschinen: jede Seite mit eigener Beschreibung im Front Matter (sonst stünde überall
       # site_description), Open Graph auf jeder Seite, strukturierte Daten auf der Startseite,
-      # noindex nur auf der 404-Seite (overrides/main.html) und robots.txt mit der Sitemap
+      # noindex nur auf der 404-Seite und den Seiten mit weiterleitung: im Front Matter (overrides/main.html) und robots.txt mit der Sitemap
       - run: test -z "$(grep -L '^description:' docs/*.md)"
       - run: test -z "$(grep -L 'property="og:image"' site/*.html)"
       - run: grep -q 'application/ld+json' site/index.html
-      - run: test "$(grep -l 'name="robots" content="noindex"' site/*.html)" = site/404.html
+      - run: test "$(grep -l 'name="robots" content="noindex"' site/*.html | sort | tr '\n' ' ')" = "$( (echo site/404.html; grep -l '^weiterleitung:' docs/*.md | sed 's|^docs/\(.*\)\.md$|site/\1.html|') | sort | tr '\n' ' ')"
+      # Alte Adressen der AGB und der Auftragsverarbeitung führen auf haben.cloud (docs/gehostet-agb.md, gehostet-avv.md)
+      - run: grep -qF 'content="0; url=https://haben.cloud/agb/"' site/gehostet-agb.html
+      - run: grep -qF 'content="0; url=https://haben.cloud/avv/"' site/gehostet-avv.html
       - run: "grep -qxF \"Sitemap: ${DOKU_URL}sitemap.xml\" site/robots.txt"
       # Datenschutz: Schriften kommen von haben.app selbst (privacy-Plugin), nicht von Google Fonts;
       # Impressum und Datenschutzerklärung stehen im Fuß jeder Seite (copyright in mkdocs.yml)

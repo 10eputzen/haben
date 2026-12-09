@@ -1,6 +1,6 @@
 import type { BasisPoints, Cents } from "./money.ts";
-import type { InvoiceTotals, TaxRate } from "./invoice.ts";
-import type { TaxTreatment } from "./treatment.ts";
+import { formatRate, type InvoiceTotals, type TaxRate } from "./invoice.ts";
+import { fixedRate, type TaxTreatment } from "./treatment.ts";
 import { anlagenverkaufKonto } from "./anlagenverkauf.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";
 import { paidTaxShares, type TaxShare } from "./steueranteile.ts";
@@ -14,7 +14,7 @@ export * from "./eroeffnungsbuchung.ts";
 /**
  * Steuerschlüssel einer Buchungszeile, mit Kennzahl der Voranmeldung: USt19 (Kz 81), USt7 (86), frei,
  * RC (21), RC13bBau (60, Bauleistung im Inland als Leistender), Drittland (45), Steuerfrei (48), KU (Kleinunternehmer), VSt19/VSt7 (66), keineVSt,
- * RC13bEU (46/47), RC13bDrittland (84/85), VSt13b (67), IGL (41, innergemeinschaftliche Lieferung),
+ * RC13bEU (46/47), RC13bDrittland (84/85), RC13bInland (84/85, Bauleistung im Inland als Empfänger), VSt13b (67), IGL (41, innergemeinschaftliche Lieferung),
  * Ausfuhr (43), IGE19/IGE7 (89/93, innergemeinschaftlicher Erwerb), VStIGE (61), EUSt (62, Einfuhrumsatzsteuer),
  * VSt16/VSt5 (66, Vorsteuer 1.7.–31.12.2020, § 28 UStG), VStAndere (66, Vorsteuer zu einem eigenen Satz am Eingangsbeleg,
  * #696; je Beleg höchstens ein solcher Satz)
@@ -37,6 +37,7 @@ export type TaxCode =
   | "keineVSt"
   | "RC13bEU"
   | "RC13bDrittland"
+  | "RC13bInland"
   | "VSt13b"
   | "IGL"
   | "Ausfuhr"
@@ -47,23 +48,24 @@ export type TaxCode =
 
 /**
  * Steuerschuld als Leistungsempfänger (§ 13b UStG) für Belege: sonstige Leistungen eines Unternehmers
- * aus dem übrigen EU-Gebiet (Abs. 1, Kz 46/47) oder aus dem Drittland (Abs. 2 Nr. 1, Kz 84/85)
+ * aus dem übrigen EU-Gebiet (Abs. 1, Kz 46/47), aus dem Drittland (Abs. 2 Nr. 1) oder eine Bauleistung im Inland (Abs. 2 Nr. 4, #1934; Kz 84/85)
  */
-export type ReverseChargeIn = "eu" | "drittland";
+export type ReverseChargeIn = "eu" | "drittland" | "bau";
 
-export const REVERSE_CHARGE_IN: Record<ReverseChargeIn, { label: string; code: "RC13bEU" | "RC13bDrittland"; kz: string; taxKz: string }> = {
+export const REVERSE_CHARGE_IN: Record<ReverseChargeIn, { label: string; code: "RC13bEU" | "RC13bDrittland" | "RC13bInland"; kz: string; taxKz: string }> = {
   eu: { label: "Leistung eines Unternehmers aus dem EU-Ausland (§ 13b Abs. 1 UStG)", code: "RC13bEU", kz: "46", taxKz: "47" },
   drittland: { label: "Leistung eines Unternehmers aus dem Drittland (§ 13b Abs. 2 Nr. 1 UStG)", code: "RC13bDrittland", kz: "84", taxKz: "85" },
+  bau: { label: "Bauleistung eines Unternehmers im Inland (§ 13b Abs. 2 Nr. 4 UStG)", code: "RC13bInland", kz: "84", taxKz: "85" },
 };
 
 /**
- * Steuer, die du am Eingangsbeleg selbst schuldest: § 13b (eu, drittland) oder innergemeinschaftlicher Erwerb (§ 1a UStG).
+ * Steuer, die du am Eingangsbeleg selbst schuldest: § 13b (eu, drittland, bau) oder innergemeinschaftlicher Erwerb (§ 1a UStG).
  * Beim Erwerb entsteht die Steuer mit Ausstellung der Rechnung, spätestens mit Ablauf des Folgemonats (§ 13 Abs. 1 Nr. 6
  * UStG), auch bei Ist-Versteuerung; Haben nimmt dafür das Belegdatum.
  */
 export type SelfAssessedTax = ReverseChargeIn | "ig_erwerb";
 
-export const SELF_ASSESSED_TAX_KEYS = ["eu", "drittland", "ig_erwerb"] as const satisfies readonly SelfAssessedTax[];
+export const SELF_ASSESSED_TAX_KEYS = ["eu", "drittland", "bau", "ig_erwerb"] as const satisfies readonly SelfAssessedTax[];
 
 export const IG_ERWERB = {
   label: "Innergemeinschaftlicher Erwerb (§ 1a UStG): Ware von einem Unternehmer aus dem EU-Ausland",
@@ -86,8 +88,9 @@ const TREATMENT_TAX_CODES = {
 } satisfies Record<TaxTreatment, TaxCode | null>;
 
 export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "regulaer"): TaxCode | null {
-  if (treatment !== "regulaer") {
-    if (rate !== 0) throw new RangeError(`${treatment}: Steuersatz muss 0 % sein`);
+  const fixed = fixedRate(treatment); // fester Satz: Schlüssel der Behandlung, sonst der des Satzes
+  if (fixed !== null) {
+    if (rate !== fixed) throw new RangeError(`${treatment}: Steuersatz muss ${formatRate(fixed)} sein`);
     return TREATMENT_TAX_CODES[treatment];
   }
   if (rate === 1900) return "USt19";
@@ -115,6 +118,9 @@ export interface PostingLine {
    * Umsatzsteuerzeile ohne Betrag (#542; DATEV: Steuerschlüssel am Zahlungseingang, Dok. 1080673)
    */
   basis?: Cents | null;
+  kost1?: string | null;
+  kost2?: string | null;
+  euerGruppierung?: number | null;
 }
 
 /** Buchungszeile: positiv auf die gewünschte Seite, negativ (Gutschrift, Storno) auf die andere */
@@ -123,7 +129,7 @@ export function side(account: string, amount: Cents, debitIfPositive: boolean, t
   return { account, debit: debit ? Math.abs(amount) : 0, credit: debit ? 0 : Math.abs(amount), taxCode };
 }
 
-/** Erlöskonto einer Ausgangsrechnung je Satz; bei „Verkauf aus dem Anlagevermögen“ das Verkaufskonto, wo es eins gibt (#2022) */
+/** Erlöskonto je Behandlung (eine neue bekommt ein eigenes, #2557) und Satz; bei „Verkauf aus dem Anlagevermögen“ das Verkaufskonto, wo es eins gibt (#2022) */
 function revenueAccount(kontenrahmen: Kontenrahmen, treatment: TaxTreatment, rate: BasisPoints, assetDisposal: boolean): string {
   const verkauf = assetDisposal ? anlagenverkaufKonto(kontenrahmen, treatment, rate) : null;
   if (verkauf) return verkauf;

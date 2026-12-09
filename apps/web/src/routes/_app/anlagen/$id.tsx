@@ -18,18 +18,22 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { deleteAssetFn, getAssetDetail, updateAssetFn } from "../../../server/functions/assets.ts";
+import { getCostCenters } from "../../../server/functions/kostenstellen.ts";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { ScrollBox } from "../../../components/ScrollTable.tsx";
 import { Status } from "../../../components/Status.tsx";
 
 export const Route = createFileRoute("/_app/anlagen/$id")({
-  loader: ({ params }) => getAssetDetail({ data: params.id }),
+  loader: async ({ params }) => {
+    const [detail, centers] = await Promise.all([getAssetDetail({ data: params.id }), getCostCenters()]);
+    return { ...detail, costCenters: centers };
+  },
   head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.asset.name ?? "Anlage"} · Haben` }] }),
   component: AssetPage,
 });
 
 function AssetPage() {
-  const { asset, schedule, bookedYears, documentInputVat } = Route.useLoaderData();
+  const { asset, schedule, bookedYears, documentInputVat, costCenters } = Route.useLoaderData();
   const { rechtsform } = Route.useRouteContext();
   const router = useRouter();
   const update = useServerFn(updateAssetFn);
@@ -70,7 +74,7 @@ function AssetPage() {
                 Anschaffungsbeleg
               </Link>
             ) : (
-              `übernommen zum ${formatDate(asset.openingDate!)}`
+              `in Haben seit dem ${formatDate(asset.openingDate!)}`
             )}
           </p>
           <ScrollBox label="Jahresbeträge der Anlage">
@@ -111,11 +115,12 @@ function AssetPage() {
                 : "Art, Datum und Kosten kommen aus dem gebuchten Beleg; bis zur ersten AfA lassen sich Abschreibung und Nutzungsdauer ändern."}
             </p>
           )}
-          {!isKapitalgesellschaft(rechtsform) && (asset.method === "linear" || asset.method === "degressiv") && (
+          {(asset.method === "linear" || asset.method === "degressiv") && (
             <SpecialDepreciationForm
               key={`sonder-afa-${asset.updatedAt.toISOString()}`}
               asset={asset}
               lastBooked={lastBooked}
+              nurSteuerlich={isKapitalgesellschaft(rechtsform)}
               busy={busy}
               onSave={(specialDepreciation) =>
                 run(async () => {
@@ -139,6 +144,7 @@ function AssetPage() {
               memoValue: asset.memoValue,
               openingDate: asset.openingDate ?? "",
               openingBookValue: asset.openingBookValue ?? 0,
+              kost1Id: asset.kost1Id,
               disposalDate: asset.disposalDate,
               disposalWithdrawal: asset.disposalWithdrawal,
               privateUse: asset.privateUse,
@@ -153,6 +159,8 @@ function AssetPage() {
             lifeEditable={!booked}
             switchEditable={switchEditable}
             showOpening={!fromDocument}
+            costCenters={costCenters}
+            costCenterLocked={booked}
             submitLabel="Speichern"
             busy={busy}
             onSubmit={(values) =>
@@ -203,11 +211,13 @@ function DeleteAsset({ asset, busy, run }: { asset: { id: string; name: string }
 function SpecialDepreciationForm({
   asset,
   lastBooked,
+  nurSteuerlich,
   busy,
   onSave,
 }: {
   asset: { acquisitionDate: string; specialDepreciation: SpecialDepreciationAmount[] };
   lastBooked: number | null;
+  nurSteuerlich: boolean;
   busy: boolean;
   onSave: (entries: SpecialDepreciationAmount[]) => Promise<boolean>;
 }) {
@@ -242,6 +252,7 @@ function SpecialDepreciationForm({
       }}
     >
       <h3>Sonder-AfA nach § 7g EStG</h3>
+      {nurSteuerlich && <p>Die Sonder-AfA wirkt sich nur steuerlich aus. Der Abschreibungsplan oben zeigt die handelsrechtlichen Werte.</p>}
       {years.map(({ year, locked }) => (
         <Field key={year} label={`${year} (€)`} error={error(String(year))}>
           {(control) => (

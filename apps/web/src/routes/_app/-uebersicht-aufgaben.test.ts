@@ -17,7 +17,7 @@ vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({
     options,
     useLoaderData: () => state.data,
-    useRouteContext: () => ({ einrichtung: null }),
+    useRouteContext: () => ({ einrichtung: null, user: { name: "Max Mustermann", role: "inhaber" } }),
   }),
   // Die Seite nutzt den Router nur zum Neuladen nach dem Abhaken eines Bescheids
   useRouter: () => ({ invalidate: async () => undefined }),
@@ -174,6 +174,15 @@ describe("Übersicht: Reihenfolge der Aufgaben", () => {
     data.exempt = true;
     expect(titel(render())).toEqual([]);
     expect(render()).toContain("Alles erledigt.");
+  });
+
+  it("der Satz unter dem Gruß sagt „Alles erledigt“ nur ohne offene Aufgabe", () => {
+    data.exempt = true;
+    expect(render()).toContain("Alles erledigt. Genieß den Moment!");
+    data.invoices.drafts = 2;
+    const html = render();
+    expect(titel(html)).toEqual(["2 Rechnungsentwürfe"]);
+    expect(html).not.toContain("Genieß den Moment");
   });
 });
 

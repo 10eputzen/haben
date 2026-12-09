@@ -1,4 +1,5 @@
 import { csvDecimal, toCsv, type Cents } from "./money.ts";
+import { istBankSachkonto } from "./bank-sachkonto.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen } from "./posting.ts";
 
 /** Kontenklassen nach der ersten Ziffer der Kontonummer */
@@ -100,7 +101,8 @@ export function kontenkennzahlen(rows: SaldenZeile[]): Kontenkennzahlen {
       a.ustVorauszahlung,
       a.sondervorauszahlung,
     ] as string[];
-    if (r.account === a.bank) result.bank += r.saldo;
+    // Alle Bank-Sachkonten zusammen (#1853)
+    if (istBankSachkonto(r.kontenrahmen, r.account)) result.bank += r.saldo;
     else if (r.account === a.forderungen) result.forderungen += r.saldo;
     else if (r.account === a.verbindlichkeiten) result.verbindlichkeiten -= r.saldo;
     else if (steuer.includes(r.account)) result.umsatzsteuer -= r.saldo;

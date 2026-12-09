@@ -4,6 +4,8 @@
 
 #let d = json(bytes(sys.inputs.data))
 #import "footer-format.typ": footer-wrap, footer-layout-col, umbrechbar
+#import "entwurf.typ": entwurf-vermerk
+#import "barrierefreiheit.typ": logo-bild, titel-h1
 // Pflichtangaben einer GmbH oder UG (§ 35a GmbHG) unter den Spalten des Fußes, mit look.legalPosition „spalte“ als eigene
 // Spalte daneben; ohne sie bleibt der Fuß wie bisher
 #let legal = d.at("legal", default: none)
@@ -68,6 +70,8 @@
   paper: "a4",
   margin: (top: 20mm, bottom: 34mm, left: 25mm, right: 20mm),
   footer-descent: 10.2mm,
+  // Zum Rechnungsentwurf (#2397): Vermerk über jeder Seite wie auf dem Entwurf der Rechnung (entwurf.typ)
+  foreground: entwurf-vermerk(d.at("draft", default: none)),
   footer: context {
     foot-spalten
     let total = counter(page).final().first()
@@ -91,15 +95,12 @@
 // Logo wie im Briefkopf-Profil: Seite und Größe
 #let logo = d.at("logo", default: none)
 #if logo != none {
-  place(top + if look.logoLeft { left } else { right }, context {
-    let hoch = image(logo, height: look.logoHeight * 1mm)
-    if measure(hoch).width > look.logoWidth * 1mm { image(logo, width: look.logoWidth * 1mm) } else { hoch }
-  })
+  place(top + if look.logoLeft { left } else { right }, logo-bild(logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
 }
 
 // Der Titel beginnt unter dem Logo, auch wenn es links steht
 #v(if logo == none { 18mm } else { calc.max(18, look.logoHeight + 6) * 1mm })
-#semibold(text(size: 16pt, d.title))
+#titel-h1(groesse: 16pt, semibold(d.title))
 #v(2mm)
 #grid(
   columns: (auto, 1fr),
@@ -111,9 +112,20 @@
 #v(6mm)
 // Kopf wie in der Rechnung (head in rechnung.typ)
 #let head(body) = medium(text(size: 8pt, fill: accent, body))
-// Text in Projekt und Tätigkeit: Silbentrennung, und ein Wort ohne Trennstelle, das nicht in die Zelle passt, bricht
-// trotzdem um (umbrechbar), statt in die Nachbarspalte zu laufen
-#let zelle(inhalt, rechts) = if rechts { inhalt } else { layout(platz => text(hyphenate: true, umbrechbar(inhalt, platz.width))) }
+// Text in Projekt und Tätigkeit: Silbentrennung, und ein Wort, das auch getrennt nicht in die Zelle passt, bricht
+// trotzdem um (umbrechbar), statt in die Nachbarspalte zu laufen. Nur dieses Wort: Die Umbruchstellen stehen als U+200B
+// in der Textebene, Suchen und Kopieren fänden ein Wort mit ihnen nicht mehr
+#let zelle(inhalt, rechts) = if rechts { inhalt } else {
+  layout(platz => {
+    let umbrechen(wort) = {
+      // measure kappt die Breite bei seiner Vorgabe. Knapp über der Zellbreite messen, damit auch eine
+      // genau passende Zeile vom Überlauf unterscheidbar ist (etwa der Zahlenteil nach „Projekt-“).
+      let zeilen = measure(text(hyphenate: true, wort), width: platz.width + 0.001pt)
+      if zeilen.width <= platz.width { wort } else { umbrechbar(wort, platz.width) }
+    }
+    text(hyphenate: true, inhalt.split(" ").map(umbrechen).join(" "))
+  })
+}
 #table(
   columns: d.columns.map(c => if c.fr == none { auto } else { c.fr * 1fr }),
   align: (x, y) => if d.columns.at(x).right { right + top } else { left + top },

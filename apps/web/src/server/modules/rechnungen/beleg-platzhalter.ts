@@ -1,6 +1,6 @@
 import type { BELEG_PLATZHALTER } from "@haben/core";
 import { gruppierteIban } from "@haben/core";
-import { type InvoiceDocument, type QuoteDocument, texts } from "@haben/dokumente";
+import { type InvoiceDocument, invoiceKindTitle, type NumberedConfirmationDocument, type QuoteDocument, texts } from "@haben/dokumente";
 import type { Company } from "../stammdaten/index.ts";
 
 /*
@@ -18,7 +18,7 @@ export function fillTemplate(template: string, values: Record<string, string>): 
 
 type Werte = Record<keyof typeof BELEG_PLATZHALTER, string>;
 
-function gemeinsameWerte(doc: InvoiceDocument | QuoteDocument, t: ReturnType<typeof texts>) {
+function gemeinsameWerte(doc: InvoiceDocument | NumberedConfirmationDocument, t: ReturnType<typeof texts>) {
   const { serviceFrom: von, serviceTo: bis } = doc;
   const leistungszeitraum = von && bis && von !== bis ? `${t.date(von)} – ${t.date(bis)}` : von || bis ? t.date((von ?? bis)!) : "";
   return {
@@ -38,7 +38,7 @@ export function rechnungsWerte(doc: InvoiceDocument): Werte {
   const t = texts(doc.language, doc.currency);
   return {
     ...gemeinsameWerte(doc, t),
-    art: doc.kind === "rechnung" && doc.variant ? t.variants[doc.variant] : t.titles[doc.kind],
+    art: invoiceKindTitle(t, doc),
     betrag: t.money(doc.totals.gross),
     faellig: t.date(doc.dueDate),
     gueltig: "",
@@ -51,12 +51,18 @@ export function angebotsWerte(doc: QuoteDocument): Werte {
 }
 
 /** Einleitung und Hinweis mit aufgelösten Platzhaltern; alles andere bleibt, wie es ist */
-export function mitPlatzhaltern<D extends InvoiceDocument | QuoteDocument>(doc: D, werte: Werte): D {
+export function mitPlatzhaltern<D extends InvoiceDocument | NumberedConfirmationDocument>(doc: D, werte: Werte): D {
   return {
     ...doc,
     ...(doc.intro ? { intro: fillTemplate(doc.intro, werte) } : {}),
     ...(doc.note ? { note: fillTemplate(doc.note, werte) } : {}),
   };
+}
+
+/** Festgeschriebene Auftragsbestätigung (#1572): Werte der bestätigten Auswahl und ihrer eigenen Nummer */
+export function bestaetigungMitPlatzhaltern(doc: NumberedConfirmationDocument): NumberedConfirmationDocument {
+  const t = texts(doc.language);
+  return mitPlatzhaltern(doc, { ...gemeinsameWerte(doc, t), art: t.confirmation, betrag: t.money(doc.totals.gross), faellig: "", gueltig: "" });
 }
 
 /** Eigene Sätze unter der Summe aus den Firmendaten (#1211); leer = Vorgabe */

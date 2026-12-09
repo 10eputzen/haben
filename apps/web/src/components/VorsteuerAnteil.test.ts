@@ -1,7 +1,7 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { VorsteuerAnteil, parseVorsteuerAnteil, privatanteilHinweis, steuerSpalte } from "./VorsteuerAnteil.tsx";
+import { VorsteuerAnteil, parseVorsteuerAnteil, privatanteilHinweis, steuerSpalte, vorsteuerAnteilWeichtAb } from "./VorsteuerAnteil.tsx";
 
 function render(patch: Partial<ComponentProps<typeof VorsteuerAnteil>> = {}) {
   return renderToStaticMarkup(
@@ -168,5 +168,14 @@ describe("Vorschau mit Privatanteil (#1975)", () => {
     // Mit Prozentsatz gespeichert, dann gebucht: Telefon 7,52 € im Journal; der Prozentsatz der Ansicht kommt aus den Positionen
     const html = render({ value: "100", rows: zeile, privateShare: 25, booked: true, prozentAmBeleg: false });
     expect(html).toMatch(/Aufwand <span class="amount">7,52/);
+  });
+});
+
+describe("Weitere Angaben offen, wenn ein Anteil abweicht (#1975)", () => {
+  it("volle 100 % eines gebuchten Belegs zählen nicht, weniger oder ohne Abzug schon", () => {
+    expect(vorsteuerAnteilWeichtAb(false, [null, null])).toBe(false);
+    expect(vorsteuerAnteilWeichtAb(false, [10_000, 10_000])).toBe(false);
+    expect(vorsteuerAnteilWeichtAb(false, [10_000, 5_000])).toBe(true);
+    expect(vorsteuerAnteilWeichtAb(true, [null])).toBe(true);
   });
 });

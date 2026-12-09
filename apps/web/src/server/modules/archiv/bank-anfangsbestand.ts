@@ -1,5 +1,5 @@
 import { lexToCents, sevNumber } from "@haben/import";
-import { ACCOUNTS, isKapitalgesellschaft, paymentProviderAccount, type Cents } from "@haben/core";
+import { geldkonto, isKapitalgesellschaft, type Cents } from "@haben/core";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { bankDuplicateConfirmedSql, echterImport } from "../../db/bank-open.ts";
@@ -44,6 +44,8 @@ export interface Anfangsbestand {
 }
 
 const l = schema.legacyBankTransactions;
+/** Nur Entscheidungen zum Stand aus sevDesk; einen Anfangsbestand von Hand am Dienstleister (#2503) übergeht der Umzug */
+const ausSevdesk = eq(schema.bankOpeningBalances.source, "sevdesk");
 const b = schema.sevdeskCheckAccountBalances;
 
 /** Stichtag der Übernahme; ein ungültig gewählter fällt wie bei den offenen Posten auf den aus den Daten zurück */
@@ -161,7 +163,7 @@ export async function anfangsbestaende(requested?: string | null): Promise<Anfan
     const [entscheidung] = await db
       .select()
       .from(schema.bankOpeningBalances)
-      .where(and(eq(schema.bankOpeningBalances.bankAccountId, account.id), eq(schema.bankOpeningBalances.cutoff, tag)))
+      .where(and(eq(schema.bankOpeningBalances.bankAccountId, account.id), eq(schema.bankOpeningBalances.cutoff, tag), ausSevdesk))
       .orderBy(desc(schema.bankOpeningBalances.createdAt))
       .limit(1);
     const differenz = haben.stand === null ? null : haben.stand - sevdesk;
@@ -243,8 +245,8 @@ export interface EroeffnungAusSevdesk {
 
 /**
  * Vorschlag für die Eröffnungsbuchung bei GmbH und UG: je Bankkonto der bestätigte oder festgelegte Anfangsbestand
- * gegen 9000 Saldenvorträge, Banken auf das Bankkonto (SKR03 1200, SKR04 1800), Zahlungsdienstleister auf ihr
- * Verrechnungskonto (#472). Nur was eine Person entschieden hat; ohne Entscheidung steht das Konto unter `offen`.
+ * gegen 9000 Saldenvorträge, jedes Konto auf sein Geldkonto: Bank (SKR03 1200, SKR04 1800) oder eigenes Bank-Sachkonto
+ * (#1853), Zahlungsdienstleister auf ihr Verrechnungskonto (#472). Nur was eine Person entschieden hat; ohne Entscheidung steht das Konto unter `offen`.
  * Gebucht wird über das Formular, erst wenn die Person bucht. Einzelunternehmen brauchen für die EÜR keine Eröffnung.
  */
 export async function eroeffnungAusSevdesk(): Promise<EroeffnungAusSevdesk | null> {
@@ -268,17 +270,14 @@ export async function eroeffnungAusSevdesk(): Promise<EroeffnungAusSevdesk | nul
       const [andere] = await db
         .select({ cutoff: schema.bankOpeningBalances.cutoff })
         .from(schema.bankOpeningBalances)
-        .where(eq(schema.bankOpeningBalances.bankAccountId, a.bankAccountId))
+        .where(and(eq(schema.bankOpeningBalances.bankAccountId, a.bankAccountId), ausSevdesk))
         .orderBy(desc(schema.bankOpeningBalances.createdAt))
         .limit(1);
       if (andere) anderesDatum.push({ name: a.name, bestaetigtZum: andere.cutoff });
       else offen.push(a.name);
       continue;
     }
-    const nummer =
-      konto.purpose === "zahlungsdienstleister" && konto.ledgerIndex
-        ? paymentProviderAccount(company.kontenrahmen, konto.ledgerIndex)
-        : ACCOUNTS[company.kontenrahmen].bank;
+    const nummer = geldkonto(company.kontenrahmen, konto);
     const vorher = zeilen.get(nummer);
     zeilen.set(nummer, {
       konto: nummer,

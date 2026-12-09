@@ -135,6 +135,11 @@ describe("Buchungstag eines Belegs: Monat, in dem die Steuer nach § 13b entsteh
     expect(buchungstagBeleg({ belegdatum: "2026-10-25", ...oktober, reverseCharge: "eu" })).toBe("2026-10-25");
   });
 
+  it("Bauleistung im Inland (§ 13b Abs. 2 Nr. 4): wie Drittland, spätestens mit Ablauf des Monats nach der Leistung (#1934)", () => {
+    expect(buchungstagBeleg({ belegdatum: "2026-11-05", ...oktober, reverseCharge: "bau" })).toBe("2026-11-05");
+    expect(buchungstagBeleg({ belegdatum: "2027-01-15", ...oktober, reverseCharge: "bau" })).toBe("2026-11-30");
+  });
+
   it("Drittland (§ 13b Abs. 2): mit der Rechnung, spätestens mit Ablauf des Monats nach der Leistung", () => {
     expect(buchungstagBeleg({ belegdatum: "2026-11-05", ...oktober, reverseCharge: "drittland" })).toBe("2026-11-05");
     expect(buchungstagBeleg({ belegdatum: "2026-11-30", ...oktober, reverseCharge: "drittland" })).toBe("2026-11-30");

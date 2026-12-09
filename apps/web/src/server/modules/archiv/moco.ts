@@ -19,7 +19,7 @@ import { isUniqueViolation, UserError } from "../../errors.ts";
 import { storeLegacyOrder, storeLegacyVoucher } from "./legacy-store.ts";
 import { importMocoCompanies } from "./moco-kunden.ts";
 import { fallbackName, progressMessage } from "./umzug-gemeinsam.ts";
-import { finish, importControllersFor, latestImportFor, refreshImportRuns } from "./umzug-lauf.ts";
+import { finish, importControllersFor, latestImportFor, refreshImportRuns, progressSaver } from "./umzug-lauf.ts";
 
 /*
  * Umzug aus MOCO (docs/moco.md). Gleicher Ablauf und dieselben Archivtabellen wie bei FastBill (Spalte source = "moco"),
@@ -85,6 +85,26 @@ async function mocoCredentials(): Promise<{ domain: string; apiKey: string } | n
   return row ? { domain: row.domain, apiKey: decrypt(row.ciphertext).toString("utf8") } : null;
 }
 
+/** Längste Wartezeit in einer Anfrage (offene Zeiten): Mindestabstand und kurze Wiederholungen ja, langes Bremsen nein */
+const MAX_WAIT_MS = 30_000;
+
+/** Abruf in der Anfrage statt im Hintergrund; nicht während eines laufenden Abrufs, damit beide nicht gegen die Grenze laufen */
+export async function withMocoRequest<T>(what: string, run: (client: MocoClient) => Promise<T>): Promise<T> {
+  const login = await mocoCredentials();
+  if (!login) throw new MocoError("Zuerst im Umzug aus MOCO Subdomain und API-Schlüssel hinterlegen.");
+  if ((await latestMocoImport())?.status === "laeuft") throw new MocoError(`Gerade läuft ein Abruf aus MOCO. Hol die ${what}, wenn er fertig ist.`);
+  const sleep = (ms: number) =>
+    ms > MAX_WAIT_MS
+      ? Promise.reject(new MocoError(`MOCO bremst gerade die Anfragen. Hol die ${what} in ${Math.ceil(ms / 60_000)} Minuten.`))
+      : new Promise<void>((resolve) => setTimeout(resolve, ms));
+  try {
+    return await run(clientFactory({ ...login, sleep }));
+  } catch (error) {
+    if (error instanceof MocoApiError) throw new MocoError(`MOCO: ${error.message}`, { cause: error });
+    throw error;
+  }
+}
+
 // ------------------------------------------------------------ Abruf
 
 /** Startet den Abruf im Hintergrund und gibt die ID des Laufs zurück; den Fortschritt liefert latestMocoImport(). */
@@ -129,15 +149,8 @@ function stopsRun(error: unknown, signal: AbortSignal): boolean {
   return signal.aborted || (error instanceof Error && error.name === "AbortError");
 }
 
-type Save = (force?: boolean) => Promise<void>;
-
 async function runImport(actor: string, importId: string, client: MocoClient, progress: LexofficeImportProgress, signal: AbortSignal) {
-  let lastSave = 0;
-  const save: Save = async (force = false) => {
-    if (!force && Date.now() - lastSave < 1000) return;
-    lastSave = Date.now();
-    await db.update(schema.lexofficeImports).set({ progress, updatedAt: new Date() }).where(eq(schema.lexofficeImports.id, importId));
-  };
+  const save = progressSaver(db, importId, progress);
 
   await importMocoCompanies(actor, client, progress, save);
   signal.throwIfAborted();

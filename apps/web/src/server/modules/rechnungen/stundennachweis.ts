@@ -8,17 +8,17 @@ import { attachStoredToInvoice, listInvoiceAttachments, storeAttachmentFile } fr
 /*
  * Stundennachweis als Anhang (#417, Teil 3): Eine Rechnung mit Leistungseinträgen (aus „Abrechnen“) bekommt beim
  * Festschreiben das PDF der abrechenbaren Einträge als Anhang (invoice_attachments). Damit ist er mit der Rechnung
- * gesperrt und im Jahresarchiv; ob er mitgeht, wählt man beim Versand wie bei jedem Anhang. Die E-Rechnung bleibt, wie
- * sie ist; Anhänge als rechnungsbegründende Unterlagen (BG-24) entscheidet #1279 für alle gemeinsam. Einen Schalter am
+ * gesperrt und im Jahresarchiv; ob er mitgeht, wählt man beim Versand wie bei jedem Anhang. Mit „Anhänge in die
+ * E-Rechnung“ steht er mit den übrigen Anhängen auch im XML (BG-24, e-rechnung-unterlagen.ts, #1279). Einen Schalter am
  * Kontakt gibt es nicht (Tristan in #417, 16.11.2026). Die Einträge liest das Modul selbst wie leistungen-kunde.ts, um
  * die Modulgrenze zu leistungen nicht umzukehren.
  */
 
 /**
  * Abrechenbare Einträge einer Rechnung, nach Arbeitstag. lock beim Festschreiben: Bis dahin ändert niemand einen
- * Eintrag, danach sperrt sie haben_reject_billed_service_entry.
+ * Eintrag, danach sperrt sie haben_reject_billed_service_entry. Auch für den Nachweis zum Entwurf (draft-pdf.ts).
  */
-async function timesheetEntries(q: Db | Tx, invoiceId: string, lock = false): Promise<TimesheetEntry[]> {
+export async function timesheetEntries(q: Db | Tx, invoiceId: string, lock = false): Promise<TimesheetEntry[]> {
   const query = q
     .select({
       workedOn: schema.serviceEntries.workedOn,

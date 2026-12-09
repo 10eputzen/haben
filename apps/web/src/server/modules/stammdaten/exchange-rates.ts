@@ -23,6 +23,13 @@ export async function rateForMonth(currency: string, month: string, q: Db | Tx =
   return row ?? null;
 }
 
+/** Alle gespeicherten Umsatzsteuer-Umrechnungskurse als synchrone Suche je Währung und Monat, wie die Parser sie brauchen */
+export async function exchangeRateLookup(q: Db | Tx = db): Promise<(currency: string, month: string) => string | null> {
+  const rows = await q.select().from(schema.exchangeRates);
+  const rates = new Map(rows.map((r) => [`${r.currency} ${r.month}`, r.rate]));
+  return (currency, month) => rates.get(`${currency} ${month}`) ?? null;
+}
+
 /** Kurs an einem Beleg oder einer Rechnung mit Herkunft */
 export interface RateFields {
   exchangeRate: string | null;
@@ -35,7 +42,7 @@ export const NO_RATE: RateFields = { exchangeRate: null, exchangeRateSource: nul
 /**
  * Kurs für einen Beleg oder eine Rechnung in Fremdwährung (§ 16 Abs. 6 UStG): ohne eigenen Kurs der USt-Umrechnungskurs
  * des Monats von `date` (Leistungsdatum der Rechnung, bei Belegen kursdatumBeleg), sobald er veröffentlicht ist. Ein von Hand eingetragener Kurs bleibt,
- * als Tageskurs (wenn in den Firmendaten gestattet) oder als eigener Kurs. Ein unverändert übernommener USt-Kurs folgt
+ * als Tageskurs (wenn unter Einstellungen › Fremdwährung gestattet) oder als eigener Kurs. Ein unverändert übernommener USt-Kurs folgt
  * dem Datum, wenn es sich ändert. exchangeRate in der Form von parseExchangeRate.
  */
 export async function resolveExchangeRate(

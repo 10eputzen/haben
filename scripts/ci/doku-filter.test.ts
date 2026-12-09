@@ -104,13 +104,12 @@ describe("Filter des Jobs changes in ci.yml", () => {
     expect(filterFuer({ verschieben: [["src/a.ts", "docs/a.md"]] }).code).toBe("true");
   });
 
-  // kosit und zugferd prüfen nur, was packages/dokumente mit packages/erechnung erzeugt; backup und db-upgrade nur Images und Migrationen
+  // kosit und zugferd prüfen nur, was packages/dokumente mit @speicherstadt/einvoice erzeugt (neue Version: bun.lock); backup und db-upgrade nur Images und Migrationen
   it.each([
     ["Code in apps/web", { schreiben: { "src/a.ts": "neu\n" } }, "false", "false"],
     ["Code in packages/import", { schreiben: { "packages/import/src/bank.ts": "neu\n" } }, "false", "false"],
     ["Abhängigkeit nur in apps/web/package.json", { schreiben: { "apps/web/package.json": "neu\n" } }, "false", "false"],
     ["Code in packages/dokumente", { schreiben: { "packages/dokumente/src/cii.ts": "neu\n" } }, "true", "false"],
-    ["Code in packages/erechnung", { schreiben: { "packages/erechnung/src/cii.ts": "neu\n" } }, "true", "false"],
     ["neue Datei in packages/dokumente", { schreiben: { "packages/dokumente/templates/neu.typ": "neu\n" } }, "true", "false"],
     ["Code in packages/core", { schreiben: { "packages/core/src/geld.ts": "neu\n" } }, "true", "false"],
     ["gelöschte Datei in packages/dokumente", { loeschen: ["packages/dokumente/src/cii.ts"] }, "true", "false"],
@@ -138,7 +137,31 @@ describe("Filter des Jobs changes in ci.yml", () => {
     expect(filterFuer(aenderung, { EREIGNIS: "pull_request" }).bild).toBe(bild);
   });
 
-  it("prüft auf main alles, wenn der Stand vor dem Push fehlt, und lässt bild leer", () => {
+  // e2e-sso und e2e-webkit im Pull Request nur bei passenden Änderungen
+  it.each([
+    ["gewöhnlicher Code", { schreiben: { "src/a.ts": "neu\n" } }, "false", "false"],
+    ["Firmenportal", { schreiben: { "apps/firmenportal/src/server.ts": "neu\n" } }, "true", "false"],
+    ["SSO-Route", { schreiben: { "apps/web/src/routes/sso/erneuern.tsx": "neu\n" } }, "true", "false"],
+    ["Auth-API", { schreiben: { "apps/web/src/routes/api/auth/$.ts": "neu\n" } }, "true", "false"],
+    ["SSO-Komponente", { schreiben: { "apps/web/src/components/SsoSignIn.tsx": "neu\n" } }, "true", "false"],
+    ["SSO-Lib", { schreiben: { "apps/web/src/lib/sso-erneuerung.ts": "neu\n" } }, "true", "false"],
+    ["Anmeldung", { schreiben: { "apps/web/src/server/auth-session.ts": "neu\n" } }, "true", "false"],
+    ["SSO-Spec", { schreiben: { "apps/web/e2e/sso-only.spec.ts": "neu\n" } }, "true", "false"],
+    ["OptionSheet", { schreiben: { "apps/web/src/components/OptionSheet.tsx": "neu\n" } }, "false", "true"],
+    ["Combobox", { schreiben: { "apps/web/src/components/Combobox.tsx": "neu\n" } }, "false", "true"],
+    ["sheet-inset", { schreiben: { "apps/web/src/lib/sheet-inset.ts": "neu\n" } }, "false", "true"],
+    ["styles.css", { schreiben: { "apps/web/src/styles.css": "neu\n" } }, "false", "true"],
+    ["auswahl-blatt.spec.ts", { schreiben: { "apps/web/e2e/auswahl-blatt.spec.ts": "neu\n" } }, "false", "true"],
+    ["durchlaeufe.ts", { schreiben: { "apps/web/e2e/durchlaeufe.ts": "neu\n" } }, "true", "true"],
+    ["bun.lock", { schreiben: { "bun.lock": "neu\n" } }, "true", "true"],
+    ["ci.yml", { schreiben: { ".github/workflows/ci.yml": "neu\n" } }, "true", "true"],
+  ] as [string, Aenderung, string, string][])("%s: sso=%s, webkit=%s", (_name, aenderung, sso, webkit) => {
+    const ausgabe = filterFuer(aenderung, { EREIGNIS: "pull_request" });
+    expect(ausgabe.sso).toBe(sso);
+    expect(ausgabe.webkit).toBe(webkit);
+  });
+
+  it("prüft auf main alles, wenn der Stand vor dem Push fehlt, und lässt bild, sso und webkit leer", () => {
     const ausgabe = filterFuer({ schreiben: { "src/a.ts": "neu\n" } }, { EREIGNIS: "push", VORHER: "0000000000000000000000000000000000000000" });
     expect(ausgabe).toEqual({ code: "true", erechnung: "true", deploy: "true" });
   });

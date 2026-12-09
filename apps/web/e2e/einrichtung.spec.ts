@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { USER } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { durchlaufSeite, gehe, SETUP_CODE } from "./einrichtung.ts";
+import { durchlaufSeite, SETUP_CODE } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Eigener Durchlauf zu #266: Fragen zur Einrichtung nach dem ersten Konto, ausgeblendete Bereiche in Navigation und
@@ -73,18 +74,22 @@ test("Ersteinrichtung fragt Rechtsform und Bereiche, „weiß ich nicht“ erinn
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Haben einrichten");
   await expect(page.getByText(/bei „Weiß ich nicht“ bleibt die bisherige Angabe, die Übersicht fragt später nach\.$/)).toBeVisible();
 
+  await expect(page.getByText("Schritt 1 von 2")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dein Unternehmen" })).toBeVisible();
   await antworten(frage("Wie bist du selbständig?"), "Mit Gewerbeanmeldung");
   // Kleinunternehmer bleibt bei „Weiß ich nicht“; Versteuerung und Voranmeldung fragt Haben dann trotzdem
   await expect(frage("Bist du Kleinunternehmer?").getByRole("radio", { name: "Weiß ich nicht" })).toBeChecked();
   await antworten(frage("Wie oft gibst du die Voranmeldung ab?"), "Vierteljährlich");
   await antworten(frage("Arbeitest du mit einer Steuerberatung?"), "Ja");
   await page.getByLabel("Kontenrahmen der Steuerberatung").selectOption("SKR04");
-  await page.getByRole("button", { name: "Weiter" }).click();
-  await expect(page.getByRole("heading", { name: "Start in Haben" })).toBeFocused();
-
+  // Neu oder Umzug steht am Ende von „Dein Unternehmen“; der Hinweis zum Kontostand gilt mit EÜR
   await antworten(frage(/neu an/), /wechsle/);
-  await expect(page.getByRole("link", { name: /Umzug/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Archiv unter „Umzug“/ })).toBeVisible();
+  await expect(page.getByText(/Einen Kontostand zum Start buchst du mit EÜR nicht/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start in Haben" })).toHaveCount(0);
   await page.getByRole("button", { name: "Weiter" }).click();
+  await expect(page.getByText("Schritt 2 von 2")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bereiche" })).toBeFocused();
 
   await antworten(frage("Hast du Angestellte oder Minijobber?"), "Nein");
   await antworten(frage("Nimmst du Bargeld ein?"), "Nein");
@@ -207,7 +212,6 @@ test("Fragen erneut durchgehen: vorausgefüllt, geänderte Rechtsform erst nach 
 
   await antworten(frage("Wie bist du selbständig?"), "GmbH");
   await page.getByRole("button", { name: "Weiter" }).click();
-  await page.getByRole("button", { name: "Weiter" }).click();
   await expect(frage("Nimmst du Bargeld ein?").getByRole("radio", { name: "Ja" })).toBeChecked();
   await page.getByRole("button", { name: "Fertig" }).click();
   const dialog = page.getByRole("dialog", { name: "Angaben zur Firma ändern?" });
@@ -225,7 +229,6 @@ test("„Weiß ich noch nicht“ nach „Ja“ oder „Nein“ speichert und lä
   await gehe(page, "/einstellungen?bereich=bereiche");
   await page.getByRole("link", { name: "Fragen erneut durchgehen" }).click();
   await page.waitForURL("**/einrichtung");
-  await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByRole("button", { name: "Weiter" }).click();
 
   // Vorausgefüllt mit „Ja“; „Weiß ich noch nicht“ danach nimmt die Antwort zurück, statt sie leer mitzuschicken
@@ -273,7 +276,7 @@ test("Leere Belegliste: Satz mit Beispiel, Weg zum Postfach, kein Filter und kei
 
 test("Belegliste: hat der gewählte Chip keine Belege, setzt „Filter zurücksetzen“ ihn zurück, die Sortierung bleibt (#1974)", async () => {
   // Ein ungebuchter Beleg, also keiner unter „Gebucht“; danach ist die Liste wieder leer wie für die Tests danach
-  const sql = postgres(databaseUrlFuer("einrichtung"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("einrichtung"), { max: 1, onnotice: () => {} });
   await sql`insert into documents (sha256, filename, mime_type, size, supplier_name) values ('chip-leer', 'chip-leer.pdf', 'application/pdf', 1, 'Chipwerk Leer')`;
   try {
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -313,8 +316,8 @@ const LEERZUSTAND = [
   { pfad: "/dauerbelege", rolle: "link", name: "Neuer Dauerbeleg" },
   { pfad: "/buchungen", rolle: "link", name: "Buchung erfassen" },
   { pfad: "/anlagen", rolle: "link", name: "Anlage übernehmen" },
-  { pfad: "/artikel", rolle: "button", name: "Neuer Artikel", filter: "Archiviert" },
-  { pfad: "/textbausteine", rolle: "button", name: "Neuer Textbaustein", filter: "Archiviert" },
+  { pfad: "/artikel", rolle: "button", name: "Neuer Artikel", filter: "?archiv=true" },
+  { pfad: "/textbausteine", rolle: "button", name: "Neuer Textbaustein", filter: "?archiv=true" },
   { pfad: "/leistungen", rolle: "button", name: "Neuer Eintrag", filter: "?von=2020-01-01" },
 ] as const;
 

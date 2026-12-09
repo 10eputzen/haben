@@ -111,6 +111,29 @@ describe("buildUstvaXml", () => {
     expect(order).toEqual([9, 46, 47, 67, 83, 84, 85]);
   });
 
+  it("schreibt Kz 46 und 84 mit 0, wenn die Bemessungsgrundlage unter 1 € liegt, Kz 47 bzw. 85 aber Steuer hat (#2456)", () => {
+    const xml = buildUstvaXml({ ...base, figures: { kz81: 0, kz86: 0, kz66: 0, kz46: 0, kz47: 10, kz84: 0, kz85: -19, kz67: 0, kz83: -9 } });
+    expect(tag(xml, "Kz46")).toBe("0");
+    expect(tag(xml, "Kz47")).toBe("0.10");
+    expect(tag(xml, "Kz84")).toBe("0");
+    expect(tag(xml, "Kz85")).toBe("-0.19");
+    const order = [...xml.matchAll(/<Kz(\d+)>/g)].map((m) => Number(m[1]));
+    expect(order).toEqual([9, 46, 47, 83, 84, 85]);
+  });
+
+  it("schreibt Kz 47 und 85 mit 0.00, wenn nur die Bemessungsgrundlage da ist (#2456)", () => {
+    const xml = buildUstvaXml({ ...base, figures: { kz81: 0, kz86: 0, kz66: 0, kz46: 12_300, kz47: 0, kz84: 5_000, kz83: 0 } });
+    expect(tag(xml, "Kz46")).toBe("123");
+    expect(tag(xml, "Kz47")).toBe("0.00");
+    expect(tag(xml, "Kz84")).toBe("50");
+    expect(tag(xml, "Kz85")).toBe("0.00");
+  });
+
+  it("lässt Kz 46 und 84 weg, wenn weder Bemessungsgrundlage noch Steuer da ist", () => {
+    const xml = buildUstvaXml({ ...base, figures: { kz81: 0, kz86: 0, kz66: 0, kz46: 0, kz47: 0, kz84: 0, kz85: 0, kz83: 0 } });
+    expect(xml).not.toMatch(/<Kz(46|47|84|85)>/);
+  });
+
   it("schreibt innergemeinschaftliche Lieferungen (41), Ausfuhr (43), Erwerbe (89/93 in Euro) und Erwerbsvorsteuer (61 in Cent)", () => {
     const xml = buildUstvaXml({
       ...base,

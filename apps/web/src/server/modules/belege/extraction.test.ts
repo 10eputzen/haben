@@ -207,9 +207,8 @@ describe("KI-Auslesung umwandeln", () => {
     expect(felder.reverseCharge).toBeNull();
   });
 
-  it("schlägt § 13b nicht vor, wenn der Rechnungssteller eine deutsche USt-IdNr. hat", () => {
-    // Haben kennt § 13b nur für Leistungen aus dem EU-Ausland (Abs. 1, Kz 46/47) und dem Drittland (Abs. 2 Nr. 1);
-    // ein Hinweis auf einer Rechnung aus Deutschland (etwa Bauleistung, Abs. 2 Nr. 4) gehört in keins von beiden
+  it("schlägt § 13b EU oder Drittland nicht vor, wenn der Rechnungssteller eine deutsche USt-IdNr. hat", () => {
+    // Eine Rechnung aus Deutschland ist weder eine Leistung aus dem EU-Ausland (Abs. 1) noch aus dem Drittland (Abs. 2 Nr. 1)
     const felder = toFields({
       ...base,
       betraege: [{ steuersatz: "0", netto: "1000.00", steuer: "0.00" }],
@@ -217,6 +216,22 @@ describe("KI-Auslesung umwandeln", () => {
       reverseCharge: "eu",
     });
     expect(felder.reverseCharge).toBeNull();
+  });
+
+  // #1934: Die Bauleistung im Inland (§ 13b Abs. 2 Nr. 4 UStG) kommt gerade von einem Rechnungssteller aus Deutschland
+  it("schlägt die Bauleistung im Inland auch bei deutscher USt-IdNr. vor, nicht bei einer ausländischen", () => {
+    const bau: Parameters<typeof toFields>[0] = {
+      ...base,
+      lieferant: "Beispiel Montagebau GmbH",
+      lieferantUstId: "DE123456788",
+      betraege: [{ steuersatz: "0", netto: "500.00", steuer: "0.00" }],
+      brutto: "500.00",
+      kategorie: "fremdleistung",
+      reverseCharge: "bau",
+    };
+    expect(toFields(bau).reverseCharge).toBe("bau");
+    expect(toFields({ ...bau, lieferantUstId: "" }).reverseCharge).toBe("bau");
+    expect(toFields({ ...bau, lieferantUstId: "ATU12345678" }).reverseCharge).toBeNull();
   });
 
   it("gibt Datenbankfehler nicht roh an den Beleg weiter", () => {

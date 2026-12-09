@@ -169,6 +169,13 @@ const line = z.strictObject({
     .describe("Zwischensumme als eigene Zeile nach der Position: Summe der Beträge seit der vorigen, auch ausgeblendeter; fehlt ohne und auf dem Lieferschein"),
 });
 
+/** Abweichende Lieferanschrift (#913); steht außerdem als Zeile in meta, ein Layout braucht sie nur für einen eigenen Block */
+const lieferanschrift = z
+  .strictObject({ label: text("Beschriftung, z. B. „Lieferanschrift“"), lines: z.array(z.string()).describe("Name und Anschrift, je Zeile ein Eintrag") })
+  .nullable()
+  .optional()
+  .describe("Lieferanschrift, wenn sie von der des Empfängers abweicht, sonst null oder fehlt; steht auch als Zeile in meta (Gruppe „referenz“)");
+
 const totalsBlock = z
   .strictObject({
     rows: z.array(row).describe("Zeilen über dem Gesamtbetrag: Rabatt, Summe netto, Umsatzsteuer je Satz"),
@@ -209,6 +216,7 @@ export const belegDatenSchema = z
         ).optional(),
       })
       .describe("Beschriftungen in der Sprache des Belegs"),
+    deliveryAddress: lieferanschrift,
     itemNumbers: flag("Spalte Artikelnummer zeigen"),
     hideVatColumn: flag("Spalte Steuersatz weglassen (ein einziger Satz, abgewählt); fehlt auf dem Lieferschein").optional(),
     lines: z.array(line).describe("Positionen"),

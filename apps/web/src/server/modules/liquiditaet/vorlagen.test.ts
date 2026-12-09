@@ -199,16 +199,21 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Dauerbelege und wiederk
     };
     const abrechnung = await vorlage("Abrechnung", "P1M", "vorher");
     const quartal = await vorlage("Quartal", "P3M", "laufend");
+    const vierMonate = await vorlage("Wartungsvertrag", "P4M", "laufend");
     const woche = await vorlage("Woche", "P2W", "laufend");
+    const bisQuartal = await vorlage("Bis Quartal", "P3M", "bis");
 
     const posten = await wiederkehrend.wiederkehrendPosten(await kontext.ladeKontext("2026-11-20", "13w"));
     // Wie der Lauf (invoiceForDate, invoice-finalize.ts): „vorher“ am 15.12. rechnet den November ab, ausgeführt am 30.11.;
     // vierteljährlich „laufend“ am 15.12. deckt Dezember bis Februar, ausgeführt am 28.02.2027
-    expect(posten.filter((p) => p.quelle.id !== woche).map((p) => [p.quelle.id, p.datum, p.steuer])).toEqual([
+    // „bis“ am 15.12. vierteljährlich deckt Oktober bis Dezember, ausgeführt am 31.12. (#2516)
+    expect(posten.filter((p) => p.quelle.id === bisQuartal).map((p) => [p.datum, p.steuer?.datum])).toEqual([["2026-12-29", "2026-12-31"]]);
+    expect(posten.filter((p) => p.quelle.id !== woche && p.quelle.id !== bisQuartal).map((p) => [p.quelle.id, p.datum, p.steuer])).toEqual([
       [abrechnung, "2026-12-29", { betrag: 19_000, datum: "2026-11-30" }],
       [abrechnung, "2027-01-29", { betrag: 19_000, datum: "2026-12-31" }],
       [abrechnung, "2027-03-01", { betrag: 19_000, datum: "2027-01-31" }],
       [quartal, "2026-12-29", { betrag: 19_000, datum: "2027-02-28" }],
+      [vierMonate, "2026-12-29", { betrag: 19_000, datum: "2027-03-31" }],
     ]);
     // Alle 2 Wochen (#1695): Termine im Abstand von 14 Tagen, „laufend“ deckt die 14 Tage ab dem Rechnungsdatum
     expect(posten.filter((p) => p.quelle.id === woche).map((p) => [p.datum, p.steuer?.datum])).toEqual([

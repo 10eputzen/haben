@@ -39,15 +39,16 @@ export async function supplierSuggestion(documentId: string): Promise<SupplierSu
   if (!doc?.extraction) return { contact: {}, iban: null };
   if (doc.extractedBy === "zugferd" || doc.extractedBy === "xrechnung") {
     const invoice = doc.extraction as unknown as IncomingInvoice;
-    const seller = invoice.seller;
+    // Ältere Belege in documents.extraction wurden vor @speicherstadt/einvoice 0.3 mit deutschen Feldnamen gespeichert
+    const seller = invoice.seller as (IncomingInvoice["seller"] & { ustId?: string; strasse?: string; plz?: string; ort?: string; land?: string }) | undefined;
     return {
       contact: present({
         name: seller?.name,
-        ustId: seller?.ustId?.replace(/\s/g, "").toUpperCase(),
-        strasse: seller?.strasse,
-        plz: seller?.plz,
-        ort: seller?.ort,
-        land: seller?.land?.toUpperCase(),
+        ustId: (seller?.vatId ?? seller?.ustId)?.replace(/\s/g, "").toUpperCase(),
+        strasse: seller?.street ?? seller?.strasse,
+        plz: seller?.postalCode ?? seller?.plz,
+        ort: seller?.city ?? seller?.ort,
+        land: (seller?.country ?? seller?.land)?.toUpperCase(),
         email: seller?.email,
       }),
       // BT-84 ist das Konto, auf das gezahlt wird (EN 16931); bei einer Gutschrift zahlt der Lieferant, das Konto ist das des Käufers

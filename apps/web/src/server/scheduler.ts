@@ -2,7 +2,7 @@ import { formatHundredths } from "@haben/core";
 import { kleinunternehmerStand, runDueFileCheck, runDuePruefwertMail } from "./modules/auswertungen/index.ts";
 import { runDueArchiveDeliveries } from "./modules/ablage/index.ts";
 import { erklaerteAbweichungsZeilen } from "./modules/jahreserklaerung/index.ts";
-import { runDueBankSyncs, runDueFintsSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
+import { runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
 import { withLogComponent } from "./log-kontext.ts";
@@ -10,6 +10,7 @@ import { type Job, recordJobRun } from "./metriken.ts";
 import { applyPublishedRates, runDueDauerbelege, runDueInboxFetch, runDueTextebene } from "./modules/belege/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
+import { runDueAmazonAbruf } from "./modules/amazon/index.ts";
 import { mindestbestandHinweis } from "./modules/liquiditaet/index.ts";
 import { applyPublishedRatesToDrafts, runDueBaseRate, runDueRecurring } from "./modules/rechnungen/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
@@ -111,6 +112,15 @@ const JOBS: ScheduledJob[] = [
     run: async () => {
       const result = await runDueFintsSyncs();
       if (result.synced > 0) console.log(`FinTS-Abruf: ${result.synced} Verbindungen, ${result.added} neue Umsätze`);
+      return warnAll(result.errors);
+    },
+  },
+  {
+    task: "vivid_sync",
+    label: "Vivid-Abruf",
+    run: async () => {
+      const result = await runDueVividSyncs();
+      if (result.synced > 0) console.log(`Vivid-Abruf: ${result.synced} Verbindungen, ${result.added} neue Umsätze`);
       return warnAll(result.errors);
     },
   },
@@ -226,7 +236,7 @@ const JOBS: ScheduledJob[] = [
     },
   },
   {
-    // Zuletzt: Nach einem Umzug mit vielen PDFs liest der erste Lauf bis zu zehn Minuten, die übrigen Jobs warten nicht darauf
+    // Nach einem Umzug mit vielen PDFs liest der erste Lauf bis zu zehn Minuten, die übrigen Jobs warten nicht darauf
     task: "document_texts",
     label: "Textebene der PDFs",
     run: async () => {
@@ -234,6 +244,21 @@ const JOBS: ScheduledJob[] = [
       if (result.ausgelesen > 0) console.log(`Textebene der PDFs: ${result.ausgelesen} PDFs für die Suche ausgelesen`);
       if (result.ohneWerkzeug) console.warn("Textebene der PDFs: pdftotext fehlt (poppler-utils), nichts ausgelesen");
       return !result.ohneWerkzeug;
+    },
+  },
+  {
+    // Zuletzt: Ein Nachholabruf kann bis zu 30 Minuten dauern und soll die übrigen Jobs nicht aufhalten
+    task: "amazon_reports",
+    label: "Amazon-Abrechnungen",
+    run: async () => {
+      const result = await runDueAmazonAbruf();
+      if (result.geprueft) {
+        if (result.uebernommen > 0)
+          console.log(`Amazon-Abrechnungen: ${result.uebernommen} ${result.uebernommen === 1 ? "Abrechnung" : "Abrechnungen"} übernommen`);
+        if (result.nichtGeprueft > 0)
+          console.warn(`Amazon-Abrechnungen: ${result.nichtGeprueft} ${result.nichtGeprueft === 1 ? "Report" : "Reports"} noch nicht geprüft`);
+      }
+      return warnAll(result.fehler);
     },
   },
 ];

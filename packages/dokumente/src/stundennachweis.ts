@@ -1,15 +1,16 @@
 import { formatDuration, minutesToMillis, type Cents, type Millis } from "@haben/core";
+import { fileSafe } from "./dateiname.ts";
 import { texts, type Language } from "./i18n.ts";
-import { footerData, renderStundennachweisPdf, templateLabels } from "./pdf.ts";
+import { asDraft, draftFilename, footerData, renderStundennachweisPdf, templateLabels, type DraftPdf } from "./pdf.ts";
 import type { Buyer, Letterhead, Seller } from "./types.ts";
 
 /*
  * Stundennachweis zu einer Rechnung (#417): die Zeiteinträge, aus denen „Abrechnen“ die Positionen gemacht hat, je
  * Arbeitstag mit Projekt, Tätigkeit und abrechenbarer Dauer, als PDF. Haben hängt ihn beim Festschreiben als Anhang an
- * die Rechnung; die E-Rechnung bleibt unverändert (Anhänge als BG-24 in #1279). Ohne Beträge je Zeile: Die Positionen
- * runden die Menge einmal je Stundensatz (billingPreview in @haben/core), Beträge je Eintrag ergäben in der Summe nicht
- * immer den Rechnungsbetrag. Den Stundensatz zeigt der Nachweis nur, wenn die Einträge verschiedene haben, sonst steht er
- * auf der Rechnung.
+ * die Rechnung; die E-Rechnung bleibt unverändert (Anhänge als BG-24 in #1279). Zum Entwurf gibt es ihn vorher zum
+ * Ansehen, ohne Nummer und mit Entwurfsvermerk (#2397). Ohne Beträge je Zeile: Die Positionen runden die Menge einmal je
+ * Stundensatz (billingPreview in @haben/core), Beträge je Eintrag ergäben in der Summe nicht immer den Rechnungsbetrag.
+ * Den Stundensatz zeigt der Nachweis nur, wenn die Einträge verschiedene haben, sonst steht er auf der Rechnung.
  */
 
 export interface TimesheetEntry {
@@ -40,6 +41,7 @@ const LABELS = {
     title: "Stundennachweis",
     invoice: "Zur Rechnung",
     invoiceOf: (number: string, date: string) => `${number} vom ${date}`,
+    draftOf: (date: string) => `Entwurf vom ${date}`,
     customer: "Kunde",
     date: "Datum",
     project: "Projekt",
@@ -55,6 +57,7 @@ const LABELS = {
     title: "Timesheet",
     invoice: "Relating to invoice",
     invoiceOf: (number: string, date: string) => `${number} of ${date}`,
+    draftOf: (date: string) => `Draft of ${date}`,
     customer: "Customer",
     date: "Date",
     project: "Project",
@@ -89,8 +92,11 @@ function invoicedMillis(entries: readonly TimesheetEntry[]): Millis {
   return [...byRate.values()].reduce((total, minutes) => total + minutesToMillis(minutes), 0);
 }
 
+/** Nummer null: zu einem Entwurf, der noch keine hat (#2397) */
+type TimesheetData = Omit<TimesheetDocument, "number"> & { number: string | null };
+
 /** Druckfertige Texte für templates/stundennachweis.typ */
-export function timesheetPdfData(doc: TimesheetDocument) {
+export function timesheetPdfData(doc: TimesheetData) {
   const language = doc.language ?? "de";
   const t = texts(language, doc.currency);
   const l = LABELS[language];
@@ -123,12 +129,13 @@ export function timesheetPdfData(doc: TimesheetDocument) {
   // Ohne Briefpapier gesetzt: Den Fuß blendet footerData nur mit Briefpapier aus, hier muss er also immer stehen
   const { footer, legal, ...eigeneSpalten } = footerData(doc.seller, t, { ...(doc.options ? { options: doc.options } : {}) });
   return {
-    docTitle: `${l.title} ${doc.number}`,
+    // Ohne Nummer wie beim Rechnungsentwurf „ENTWURF“ statt der Nummer (renderInvoiceDraftPdf)
+    docTitle: `${l.title} ${doc.number ?? t.draft.mark}`,
     author: doc.seller.name,
     lang: language,
     title: l.title,
     meta: [
-      { label: l.invoice, value: l.invoiceOf(doc.number, t.date(doc.issueDate)) },
+      { label: l.invoice, value: doc.number === null ? l.draftOf(t.date(doc.issueDate)) : l.invoiceOf(doc.number, t.date(doc.issueDate)) },
       { label: l.customer, value: doc.buyer.name },
       ...(first && last ? [{ label: t.servicePeriod, value: first === last ? t.date(first) : t.period(first, last) }] : []),
     ],
@@ -143,9 +150,6 @@ export function timesheetPdfData(doc: TimesheetDocument) {
   };
 }
 
-/** Zeichen, die in Dateinamen auf einem der üblichen Systeme nicht gehen, etwa „/“ aus einem Nummernformat */
-const fileSafe = (value: string) => value.replace(/[\\/:*?"<>|\s]+/g, "-");
-
 /** Stundennachweis als PDF/A-3b mit Dateinamen für den Anhang; ohne Einträge keiner */
 export function timesheetPdf(doc: TimesheetDocument): { filename: string; pdf: Uint8Array } | null {
   if (doc.entries.length === 0) return null;
@@ -153,5 +157,20 @@ export function timesheetPdf(doc: TimesheetDocument): { filename: string; pdf: U
   return {
     filename: `${fileSafe(l.title)}-${fileSafe(doc.number)}.pdf`,
     pdf: renderStundennachweisPdf(timesheetPdfData(doc), doc.issueDate, doc),
+  };
+}
+
+/**
+ * Stundennachweis zu einem Rechnungsentwurf zum Ansehen (#2397): Inhalt wie beim Festschreiben, statt der Nummer
+ * „Entwurf vom …“ und „ENTWURF“ über jeder Seite (templates/entwurf.typ), Dateiname wie beim Rechnungsentwurf; ohne
+ * Einträge keiner
+ */
+export function buildTimesheetDraftPdf(doc: Omit<TimesheetDocument, "number">): DraftPdf | null {
+  if (doc.entries.length === 0) return null;
+  const t = texts(doc.language, doc.currency);
+  const l = LABELS[doc.language ?? "de"];
+  return {
+    pdf: renderStundennachweisPdf(asDraft(timesheetPdfData({ ...doc, number: null }), t), doc.issueDate, doc),
+    filename: draftFilename(l.title, doc.issueDate, t),
   };
 }

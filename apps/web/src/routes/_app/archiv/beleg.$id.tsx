@@ -57,7 +57,7 @@ function LegacyVoucherPage() {
               label="Angezeigte Datei"
               options={files.map((f) => ({
                 value: f.id,
-                label: `${f.role === "xml" ? "E-Rechnung (XML)" : f.role === "vorlage" ? `${f.filename} (aus der Vorlage)` : f.filename}${f.reloadedAt && f.role !== "vorlage" ? " (nachgeladen)" : ""}`,
+                label: `${f.role === "xml" ? "E-Rechnung (XML)" : f.role === "vorlage" ? `${f.filename} (aus der Vorlage)` : f.filename}${f.role === "datev-export" ? " (aus DATEV-Export)" : f.reloadedAt && f.role !== "vorlage" ? " (nachgeladen)" : ""}`,
               }))}
               value={selected}
               onChange={setSelected}
@@ -67,6 +67,11 @@ function LegacyVoucherPage() {
           {file?.role === "vorlage" && (
             <p className="small muted" style={{ margin: 0 }}>
               Aus der Vorlage: {source.product} führt die Datei nur an der Vorlage des wiederkehrenden Belegs, nicht am einzelnen Beleg.
+            </p>
+          )}
+          {file?.role === "datev-export" && (
+            <p className="small muted" style={{ margin: 0 }}>
+              Belegbild aus dem DATEV-Export von sevDesk.
             </p>
           )}
           {file?.reloadedAt && (

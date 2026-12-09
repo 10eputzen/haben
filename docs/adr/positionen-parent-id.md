@@ -28,7 +28,7 @@ description: >-
 - **Im Code der Platz, gespeichert die Kennung.** `schreibePositionen` schreibt alle Zeilen neu, ihre Kennungen wechseln dabei. Code und Eingabe nennen deshalb den Platz (ab 1) in der Liste; gespeichert wird die Kennung der neuen Zeile, und beim Lesen wird sie wieder zum Platz.
 - **Ohne Verweis bleiben:**
   - Entnahmen aus der Zeit davor; die Zuordnung müsste geraten werden.
-  - Eine Entnahme, die sich mehrere Zeilen eines Satzes teilen (KI-Auslesung mit mehreren Zeilen je Satz).
+  - Eine Entnahme, die sich mehrere Zeilen eines Satzes teilen (KI-Auslesung mit mehreren Zeilen je Satz). Seit #2467 gibt die Auslesung jeder erkannten Zeile ihre eigene Entnahme mit Verweis; das gilt nur noch für den Altbestand.
   - Entnahmezeilen in Dauerbelegen, deren Vorlage keinen `parentKey` trägt (das Formular setzt keinen). Die Datenmigration der Vorlagen mit Prozentwert setzt ihn, der Lauf macht daraus `parent_id`.
   - Belege, die im bisherigen Aufteilungsformular gespeichert werden: Es kennt den Verweis nicht, die Beträge bleiben.
 - **Nicht nach außen:** REST-API, `belege.csv` und der Feldvertrag der Belegvorlagen geben den Verweis nicht aus.

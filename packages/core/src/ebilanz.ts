@@ -1,4 +1,5 @@
 import { anlagenKonten } from "./ebilanz-anlagen.ts";
+import { bankSachkonten } from "./bank-sachkonto.ts";
 import { postenForSaldo, type Posten } from "./hgb.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
 import type { Cents } from "./money.ts";
@@ -7,6 +8,7 @@ import { ACCOUNTS, EXPENSE_CATEGORIES, type Aufwandskategorie, type Kontenrahmen
 import { STEUER_KONTEN } from "./steuerzahlung.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
 import { hinzurechnungPositionen } from "./ebilanz-hinzurechnung.ts";
+import { hinzurechnungStandardkonto } from "./koerperschaft.ts";
 
 /*
  * Zuordnung der Konten zu den Positionen der E-Bilanz (§ 5b EStG, HGB-Taxonomien 6.9 und 6.10, Kerntaxonomie de-gaap-ci). Die
@@ -261,7 +263,8 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
   const a = ACCOUNTS[kontenrahmen];
   const entries: [string, EbilanzZiel][] = [
     [a.kasse, ["bs.ass.currAss.cashEquiv.cash"]],
-    [a.bank, ["bs.ass.currAss.cashEquiv.bank", "bs.eqLiab.liab.bank.other"]],
+    // Die Bank und die weiteren Bank-Sachkonten (#1853): Guthaben bei Kreditinstituten
+    ...bankSachkonten(kontenrahmen).map((k): [string, EbilanzZiel] => [k, ["bs.ass.currAss.cashEquiv.bank", "bs.eqLiab.liab.bank.other"]]),
     // Guthaben bei Zahlungsdienstleistern und Geld unterwegs
     [a.geldtransit, ["bs.ass.currAss.cashEquiv.other", "bs.eqLiab.liab.other.other"]],
     // Im Haben: Überzahlungen von Kunden; Verbindlichkeiten im Soll: Guthaben bei Lieferanten (DATEV „A oder B“)
@@ -312,6 +315,9 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     // Nicht steuerbare Einnahme (#1131), DATEV „Versicherungsentschädigungen und Schadenersatzleistungen“: Mussfeld der
     // Taxonomie; die Auffangposition nur, wenn die Buchführung den Sachverhalt nicht trennt (BMF 28.09.2011, Rz. 19)
     [a.schadenersatz, [`${IS}.otherOpRevenue.insuranceRefunds`]],
+    // Karten-Cashback (#2374), DATEV „Sonstige betriebliche Erträge“ (SKR03 2026 Art.-Nr. 11174 S. 27 Konto 8603,
+    // SKR04 2026 Art.-Nr. 11175 S. 17 Konto 4830): HGB-Taxonomien 6.9/6.10 „übrige sonstige betriebliche Erträge“ statt Auffangposition
+    [a.kartenCashback, [`${IS}.otherOpRevenue.miscellaneous`]],
     ...(Object.entries(KATEGORIEN) as [keyof typeof KATEGORIEN, string][]).map(([key, position]): [string, EbilanzZiel] => [
       EXPENSE_CATEGORIES[key][kontenrahmen],
       [position],
@@ -354,9 +360,13 @@ export const EBILANZ_AUFFANG: Record<Posten, string | null> = {
   steuern: null,
 };
 
-/** Position der E-Bilanz für ein Konto mit diesem Saldo (Soll − Haben); null: keine */
+/**
+ * Position der E-Bilanz für ein Konto mit diesem Saldo (Soll − Haben); null: keine. Ein Unterkonto der Gewerbesteuer-Hinzurechnung
+ * ohne eigene Zuordnung steht wie sein Standardkonto (4571 wie 4570, #1348): Die Buchführung trennt es schon, eine
+ * Auffangposition wäre falsch (BMF-Schreiben vom 28.09.2011, Rz. 19).
+ */
 export function ebilanzPosition(kontenrahmen: Kontenrahmen, account: string, saldo: Cents): string | null {
-  const ziel = EBILANZ_KONTEN[kontenrahmen][account];
+  const ziel = EBILANZ_KONTEN[kontenrahmen][account] ?? EBILANZ_KONTEN[kontenrahmen][hinzurechnungStandardkonto(kontenrahmen, account) ?? ""];
   if (ziel) return saldo < 0 && ziel[1] ? ziel[1] : ziel[0];
   const posten = postenForSaldo(kontenrahmen, account, saldo);
   return posten ? EBILANZ_AUFFANG[posten] : null;

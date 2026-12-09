@@ -104,6 +104,8 @@ export function draftInputOf(invoice: Invoice, lines: InvoiceLine[]): DraftInput
     note: invoice.note,
     propertyRetention: invoice.propertyRetention,
     groupedNumbering: invoice.groupedNumbering,
+    attachmentsInEInvoice: invoice.attachmentsInEInvoice,
+    deliveryAddress: invoice.deliveryAddress,
     buyerOrderReference: invoice.buyerOrderReference,
     sellerOrderReference: invoice.sellerOrderReference,
     despatchAdviceReference: invoice.despatchAdviceReference,

@@ -2,8 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type Route, test } from "@playwright/test";
-import postgres from "postgres";
-import { serverAufrufe } from "./warten.ts";
+import type postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
+import { gehe, serverAufrufe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 import { USER, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import {
@@ -11,7 +12,7 @@ import {
   axeVerstoesse,
   bestaetigen,
   durchlaufSeite,
-  gehe,
+  editorMenue,
   INVOICES,
   kundeWaehlen,
   neuenKontaktOeffnen,
@@ -28,6 +29,7 @@ import { abzugEinspielen } from "./abzug.ts";
 import { eingabeNachAktion, fokusNachFehlschlag } from "./felder-sperre.ts";
 import { TAX_TREATMENTS } from "@haben/core";
 import { footerAction, pickOption } from "./pick-option.ts";
+import { bezeichnungFeld } from "./positionen.ts";
 
 /**
  * Abschnitt von rechnungen (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -61,12 +63,43 @@ const alsE2e = (sql: postgres.Sql, arbeit: (tx: postgres.TransactionSql) => Prom
     await arbeit(tx);
   });
 
-test("Grundstücksleistung: fester Aufbewahrungshinweis, Entwurf speichern und erneut laden (#718)", async () => {
+test("Kontaktfilter behalten Suche und Sortierung im Link und beim Zurücksetzen (#2710)", async () => {
+  await go("/kontakte?sort=ort&dir=ab");
+  const filter = page.getByRole("search", { name: "Kontakte filtern" });
+  await filter.getByRole("searchbox").fill("Nicht vorhandener Kontakt");
+  await filter.getByRole("link", { name: "Kunden", exact: true }).click();
+  await expect(page).toHaveURL(/rolle=kunde/);
+  await page.reload();
+  await expect(filter.getByRole("searchbox")).toHaveValue("Nicht vorhandener Kontakt");
+  await expect(filter.getByRole("status")).toContainText("0 von");
+  await page.getByRole("link", { name: "Filter zurücksetzen" }).click();
+  await expect(page).toHaveURL(/\/kontakte\?sort=ort&dir=ab$/);
+  await page.goBack();
+  await expect(filter.getByRole("link", { name: "Kunden", exact: true })).toHaveAttribute("aria-current", "page");
+});
+
+test("Am Handy liegen Rollen- und Archivfilter der Kontakte in derselben Zeile", async () => {
+  const groesse = page.viewportSize()!;
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go("/kontakte");
+    const filter = page.getByRole("search", { name: "Kontakte filtern" });
+    const kunden = filter.getByRole("link", { name: "Kunden", exact: true });
+    const archiv = filter.getByRole("link", { name: "Archivierte zeigen" });
+    await expect(kunden).toBeVisible();
+    await expect(archiv).toBeVisible();
+    expect((await archiv.boundingBox())!.y).toBeCloseTo((await kunden.boundingBox())!.y, 0);
+  } finally {
+    await page.setViewportSize(groesse);
+  }
+});
+
+test("Grundstücksleistung: fester Aufbewahrungshinweis, Speichern und erneut laden (#718)", async () => {
   await go("/rechnungen/neu");
   await kundeWaehlen(page);
-  await page.getByLabel("Beschreibung Position 1").fill("Terrassenrenovierung");
+  await bezeichnungFeld(page, 1).fill("Terrassenrenovierung");
   await page.getByLabel("Menge Position 1").fill("1");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("1200");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("1200");
   const haken = page.getByRole("checkbox", { name: "Leistung an einem Grundstück für einen Privatkunden (§ 14 Abs. 4 Nr. 9 UStG)" });
   const vorschau = page.getByLabel("Vorschau der Rechnung");
   await expect(haken).not.toBeChecked();
@@ -75,17 +108,19 @@ test("Grundstücksleistung: fester Aufbewahrungshinweis, Entwurf speichern und e
   await page.keyboard.press("Space");
   await expect(haken).toBeChecked();
   await expect(vorschau).toContainText("zwei Jahre aufzubewahren");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}$/);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(haken).toBeChecked();
   await haken.uncheck();
   await expect(vorschau).not.toContainText("zwei Jahre aufzubewahren");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Entwurf gespeichert." })).toBeVisible();
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(haken).not.toBeChecked();
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
 
@@ -110,8 +145,8 @@ test("§ 35a EStG: Artikel mit Arbeitskosten setzt den Haken, die Vorschau nennt
 
   await go("/rechnungen/neu");
   await kundeWaehlen(page);
-  await page.getByLabel("Beschreibung Position 1").fill("Rauchwarnmelder");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("31,00");
+  await bezeichnungFeld(page, 1).fill("Rauchwarnmelder");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("31,00");
   const haken = page.getByRole("checkbox", { name: "Anteil der Arbeits-, Maschinen- und Fahrtkosten ausweisen (§ 35a EStG)" });
   const kosten = (position: number) => page.getByLabel(`Kosten der Position ${position} für § 35a EStG`);
   const vorschau = page.getByLabel("Vorschau der Rechnung");
@@ -126,9 +161,10 @@ test("§ 35a EStG: Artikel mit Arbeitskosten setzt den Haken, die Vorschau nennt
   await expect(kosten(1)).toHaveValue("nein");
   await expect(kosten(2)).toHaveValue("ja");
   await expect(vorschau).toContainText("Fahrtkosten");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}$/);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(haken).toBeChecked();
   await expect(kosten(2)).toHaveValue("ja");
 
@@ -136,11 +172,12 @@ test("§ 35a EStG: Artikel mit Arbeitskosten setzt den Haken, die Vorschau nennt
   await haken.uncheck();
   await expect(kosten(2)).toHaveCount(0);
   await expect(vorschau).not.toContainText("Fahrtkosten");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Entwurf gespeichert." })).toBeVisible();
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(haken).not.toBeChecked();
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
 });
@@ -148,11 +185,11 @@ test("§ 35a EStG: Artikel mit Arbeitskosten setzt den Haken, die Vorschau nennt
 test("Gliederung: Überschrift, ausgeblendeter Preis und Zwischensumme über das Menü der Position, in Vorschau und nach dem Laden (#2084)", async () => {
   await go("/rechnungen/neu");
   await kundeWaehlen(page);
-  await page.getByLabel("Beschreibung Position 1").fill("Konzept");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("800,00");
+  await bezeichnungFeld(page, 1).fill("Konzept");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("800,00");
   await page.getByRole("button", { name: "Position hinzufügen" }).click();
-  await page.getByLabel("Beschreibung Position 2").fill("Schulung");
-  await page.getByLabel(/Einzelpreis Position 2/).fill("90,00");
+  await bezeichnungFeld(page, 2).fill("Schulung");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 2/).fill("90,00");
   const menue = async (position: number, punkt: string) => {
     await page.getByRole("button", { name: `Mehr zu Position ${position}` }).click();
     await page.getByRole("menuitem", { name: punkt }).click();
@@ -171,9 +208,10 @@ test("Gliederung: Überschrift, ausgeblendeter Preis und Zwischensumme über das
   await expect(vorschau).toContainText("Paket Website");
   await expect(vorschau).toContainText(/Zwischensumme: 800,00\s€/);
 
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(page).toHaveURL(/\/rechnungen\/[0-9a-f-]{36}$/);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(ueberschrift).toHaveValue("Paket Website");
   await expect(zwischensumme).toContainText("800,00");
 
@@ -183,7 +221,7 @@ test("Gliederung: Überschrift, ausgeblendeter Preis und Zwischensumme über das
   await expect(ueberschrift).toHaveCount(0);
   await expect(zwischensumme).toHaveCount(0);
   await expect(vorschau).not.toContainText("Zwischensumme");
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
 });
@@ -592,7 +630,7 @@ test("Kontakt: Meldung des Servers zu Leitweg-ID und Stundensatz klappt Weitere 
 
 test("Kunden im Rechnungsentwurf anlegen, ohne die Eingaben zu verlieren (#330)", async () => {
   await go("/rechnungen/neu");
-  await page.getByLabel("Beschreibung Position 1").fill("Workshop Barrierefreiheit");
+  await bezeichnungFeld(page, 1).fill("Workshop Barrierefreiheit");
   const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await neuenKontaktOeffnen(page);
   await expect(dialog).toBeVisible();
@@ -601,7 +639,7 @@ test("Kunden im Rechnungsentwurf anlegen, ohne die Eingaben zu verlieren (#330)"
   await expect(dialog.getByLabel("Lieferant", { exact: true })).not.toBeChecked();
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Workshop Barrierefreiheit");
+  await expect(bezeichnungFeld(page, 1)).toHaveValue("Workshop Barrierefreiheit");
 
   await neuenKontaktOeffnen(page);
   await dialog.getByLabel("Name oder Firma").fill("Dialogkunde GmbH");
@@ -609,7 +647,7 @@ test("Kunden im Rechnungsentwurf anlegen, ohne die Eingaben zu verlieren (#330)"
   await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).toHaveValue("Dialogkunde GmbH · Bremen");
-  await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Workshop Barrierefreiheit");
+  await expect(bezeichnungFeld(page, 1)).toHaveValue("Workshop Barrierefreiheit");
 
   // Nicht speichern; den Kunden archivieren, damit die folgenden Tests mit den bisherigen Kunden rechnen
   await go("/kontakte");
@@ -622,18 +660,18 @@ test("Rechnungsentwurf: Kunden im Dialog anlegen speichert den Entwurf nicht mit
   // Gespeichert, danach eine Änderung: Ein Absenden des Entwurfs würde wirklich speichern
   await go("/rechnungen/neu");
   await kundeWaehlen(page);
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung");
+  await bezeichnungFeld(page, 1).fill("Beratung");
   await page.getByLabel("Menge Position 1").fill("1");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("500");
-  const speichern = page.getByRole("button", { name: "Entwurf speichern", exact: true });
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("500");
+  const speichern = page.getByRole("button", { name: "Speichern", exact: true });
   await speichern.click();
   await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
   await expect(speichern).toBeDisabled();
   const id = page.url().split("/").pop()!;
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung geändert");
+  await bezeichnungFeld(page, 1).fill("Beratung geändert");
   await expect(speichern).toBeEnabled();
 
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const stand = async () => (await sql`select contact_id, updated_at from invoices where id = ${id}`)[0];
     const vorher = await stand();
@@ -647,7 +685,7 @@ test("Rechnungsentwurf: Kunden im Dialog anlegen speichert den Entwurf nicht mit
     await aufrufe.fertig();
     // Der neue Kunde steht im Feld, die Änderung bleibt ungespeichert
     await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).toHaveValue("Dialogkunde Süd GmbH · Passau");
-    await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Beratung geändert");
+    await expect(bezeichnungFeld(page, 1)).toHaveValue("Beratung geändert");
     await expect(speichern).toBeEnabled();
     expect(await stand()).toEqual(vorher);
   } finally {
@@ -655,7 +693,7 @@ test("Rechnungsentwurf: Kunden im Dialog anlegen speichert den Entwurf nicht mit
   }
 
   // Den Entwurf löschen und den Kunden archivieren, damit die folgenden Tests mit den bisherigen Kunden rechnen
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(/\/rechnungen(?:\?.*)?$/);
   await go("/kontakte");
@@ -703,7 +741,7 @@ test("Kontakt: Schnellanlage und Bearbeiten speichern auch zugeklappte Weitere A
 });
 
 test("Kontakt: Wechsel ohne Neuladen zu einem Kontakt mit gleicher Version zeigt dessen Angaben, offene Formulare der Karten gehen zu (#1834)", async () => {
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   const format = (await sql<{ format: string }[]>`select quote_number_format as format from company where id = 1`)[0]!.format;
   try {
     // Zwei Kunden in Version 1, mit eigenem Angebotskreis, damit auch dessen Karte am Rand steht (#1426)
@@ -751,7 +789,7 @@ test("Kontakt: Wechsel ohne Neuladen zu einem Kontakt mit gleicher Version zeigt
 });
 
 test("Kontakt: Beim Wechsel ohne Neuladen bleiben „Gespeichert.“ und ein Fehler des vorigen Kontakts nicht stehen (#1839)", async () => {
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   const ost = page.getByRole("heading", { level: 1, name: "Meldekunde Ost" });
   const gespeichert = page.getByRole("form", { name: "Kontakt" }).getByRole("status").filter({ hasText: "Gespeichert." });
   const fehler = page.getByRole("alert");
@@ -794,10 +832,10 @@ test("Teilleistung ohne Leistungsdatum: Entwurf speichern nennt das Feld (Review
   await kundeWaehlen(page);
   await page.getByLabel("Rechnungsart", { exact: true }).selectOption("abschlag");
   await page.getByRole("checkbox", { name: "Teilleistung bereits erbracht" }).check();
-  await page.getByLabel("Beschreibung Position 1").fill("1. Abschlag");
+  await bezeichnungFeld(page, 1).fill("1. Abschlag");
   await page.getByLabel("Menge Position 1").fill("1");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("1000");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("1000");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   // Bisher hielt der Browser über required an; mit noValidate nennt useSubmitCheck das Feld
   await expect(page.getByLabel("Leistung von", { exact: true })).toBeFocused();
   await expect(page.getByLabel("Leistung von", { exact: true })).toHaveAccessibleDescription(/Teilleistung/);
@@ -806,9 +844,9 @@ test("Teilleistung ohne Leistungsdatum: Entwurf speichern nennt das Feld (Review
 
 test("Festschreiben ohne Kunden nennt den Kunden am Feld statt der Rückfrage (Review #974)", async () => {
   await go("/rechnungen/neu");
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung");
+  await bezeichnungFeld(page, 1).fill("Beratung");
   await page.getByLabel("Menge Position 1").fill("1");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("100");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100");
   await page.locator(".main > .page-head").getByRole("button", { name: "Festschreiben" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).toBeFocused();
@@ -817,14 +855,14 @@ test("Festschreiben ohne Kunden nennt den Kunden am Feld statt der Rückfrage (R
 
 test("Entwurf speichern nennt bei einem anderen Fehler nicht den fehlenden Kunden, Festschreiben schon", async () => {
   await go("/rechnungen/neu");
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung");
+  await bezeichnungFeld(page, 1).fill("Beratung");
   await page.getByLabel("Menge Position 1").fill("1");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("100");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100");
   const ziel = page.getByLabel("Zahlungsziel in Tagen", { exact: true });
   await ziel.fill("200");
   const kunde = page.getByRole("combobox", { name: "Kunde", exact: true });
   // Ein Entwurf darf ohne Kunden gespeichert werden: der Kunde ist dabei kein Fehler, nur das Zahlungsziel
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(ziel).toBeFocused();
   await expect(ziel).toHaveAccessibleDescription(/ganzen Tagen von 0 bis 120/);
   await expect(kunde).not.toHaveAttribute("aria-invalid", "true");
@@ -837,7 +875,7 @@ test("Entwurf speichern nennt bei einem anderen Fehler nicht den fehlenden Kunde
 
 test("Wiederkehrende Rechnung: Kunde suchen, ohne Kunde nicht speicherbar, neuen Kunden direkt anlegen", async () => {
   await go("/rechnungen/wiederkehrend/neu");
-  await page.getByLabel("Bezeichnung").fill("Wartungsvertrag Test");
+  await page.getByLabel("Bezeichnung", { exact: true }).fill("Wartungsvertrag Test");
   const kunde = page.getByRole("combobox", { name: "Kunde", exact: true });
   // Pflichtfeld: Ohne gewählten Kunden speichert „Vorlage anlegen“ nicht, sondern sagt es am Feld (DESIGN.md, Gesperrte Knöpfe)
   expect(await kunde.evaluate((feld: HTMLInputElement) => feld.validity.valueMissing)).toBe(true);
@@ -864,7 +902,7 @@ test("Wiederkehrende Rechnung: Kunde suchen, ohne Kunde nicht speicherbar, neuen
   await dialog.getByRole("button", { name: "Kunden anlegen" }).click();
   await expect(dialog).toBeHidden();
   await expect(kunde).toHaveValue("Vorlagenkunde GmbH · Bremen");
-  await expect(page.getByLabel("Bezeichnung")).toHaveValue("Wartungsvertrag Test");
+  await expect(page.getByLabel("Bezeichnung", { exact: true })).toHaveValue("Wartungsvertrag Test");
   await expect(page).toHaveURL(/\/wiederkehrend\/neu$/);
 
   // Nicht speichern; den Kunden archivieren, damit die folgenden Tests mit den bisherigen Kunden rechnen
@@ -875,10 +913,10 @@ test("Wiederkehrende Rechnung: Kunde suchen, ohne Kunde nicht speicherbar, neuen
 });
 
 test("Wiederkehrende Rechnung: Wechsel ohne Neuladen zu einer Vorlage mit gleichem Zeitstempel zeigt deren Angaben, die Meldung der vorigen geht (#1839)", async () => {
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   const zeile = (description: string, unitPrice: number) => JSON.stringify([{ description, quantity: 1000, unit: "Monat", unitPrice, taxRate: 1900 }]);
-  const bezeichnung = page.getByLabel("Bezeichnung");
-  const position = page.getByLabel("Beschreibung Position 1");
+  const bezeichnung = page.getByLabel("Bezeichnung", { exact: true });
+  const position = bezeichnungFeld(page, 1);
   const gespeichert = page.getByRole("status").filter({ hasText: "Gespeichert." });
   try {
     // Zwei pausierte Vorlagen in einer Anweisung, also mit demselben updated_at
@@ -977,7 +1015,7 @@ test("REST-API: Token mit Rechten anlegen, Rechnungsentwurf mit Bestellnummer un
   // Der Entwurf steht in Haben wie jeder andere, mit der Position aus der API
   await go(new URL(invoice.url).pathname);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Rechnung");
-  await expect(page.getByLabel("Beschreibung Position 1")).toHaveValue("Keramikbecher handgemacht");
+  await expect(bezeichnungFeld(page, 1)).toHaveValue("Keramikbecher handgemacht");
 
   // Wieder weg, damit die übrigen Seiten und Bilder dieselben Daten zeigen wie ohne diesen Test
   expect((await page.request.delete(`/api/v1/rechnungen/${invoice.id}`, { headers: auth })).status()).toBe(204);
@@ -1005,7 +1043,7 @@ test("REST-API: Token mit Rechten anlegen, Rechnungsentwurf mit Bestellnummer un
   await expect(row).toContainText("Zu prüfen");
   await row.click();
   await page.waitForURL(new URL(document.url).pathname);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
   // Nicht buchen: wieder löschen, damit die übrigen Seiten und Bilder dieselben Daten zeigen wie ohne diesen Test
   await belegLoeschen(page);
   await page.waitForURL(/\/belege$/);
@@ -1109,7 +1147,7 @@ test("Connector per OAuth (#96): registrieren, im Browser zustimmen, lesen und i
     resource: ressource.resource,
   });
   // Zulassen verlangt eine frische Anmeldung: Die Sitzung des Durchlaufs ist älter als fünf Minuten
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   await sql`update session set created_at = now() - interval '10 minutes'`;
   await sql.end();
   await go(`/oauth/autorisieren?${anfrage}`);
@@ -1209,7 +1247,7 @@ test("CSV-Import: Kontakte, Artikel und Anlagen mit Vorschau, Zuordnung und Dubl
   const axePage = await context.newPage();
   await axePage.goto(new URL("/csv-import?art=kontakte", page.url()).toString());
   // Erst nach der Hydration wählen; sonst verwirft React die gewählte Datei
-  await axePage.waitForLoadState("networkidle");
+  await warteAufHydrierung(axePage);
   await axePage.getByLabel("CSV-Datei").setInputFiles([{ name: "kontakte.csv", mimeType: "text/csv", buffer: Buffer.from(kontakte, "latin1") }]);
   await axePage.getByRole("button", { name: "Vorschau" }).click();
   await expect(axePage.getByRole("region", { name: "Vorschau" })).toContainText("mit Fehlern");
@@ -1265,14 +1303,14 @@ test("CSV-Import: Kontakte, Artikel und Anlagen mit Vorschau, Zuordnung und Dubl
   await go("/anlagen");
   await page.getByRole("link", { name: "CSV importieren" }).click();
   await page.waitForURL(/art=anlagen$/);
-  await page.getByLabel("Übernahmestichtag").fill(`${YEAR}-01-01`);
+  await page.getByLabel("Erster Tag in Haben").fill(`${YEAR}-01-01`);
   await page.getByLabel("CSV-Datei").setInputFiles([{ name: "anlagen.csv", mimeType: "text/csv", buffer: Buffer.from(anlagen) }]);
   await page.getByRole("button", { name: "Vorschau" }).click();
   await expect(page.getByRole("region", { name: "Vorschau" })).toContainText("als Beleg mit der Kategorie Anlagegut buchen");
   // Ein anderer Stichtag nach der Vorschau gilt nicht ungesehen: Der Import übernähme sonst andere Werte als gezeigt
-  await page.getByLabel("Übernahmestichtag").fill(`${YEAR - 1}-01-01`);
+  await page.getByLabel("Erster Tag in Haben").fill(`${YEAR - 1}-01-01`);
   await expect(page.getByRole("button", { name: "2 Anlagen übernehmen" })).toHaveCount(0);
-  await page.getByLabel("Übernahmestichtag").fill(`${YEAR}-01-01`);
+  await page.getByLabel("Erster Tag in Haben").fill(`${YEAR}-01-01`);
   await page.getByRole("button", { name: "Vorschau" }).click();
   await page.getByRole("button", { name: "2 Anlagen übernehmen" }).click();
   await expect(page.getByRole("status").filter({ hasText: "übernommen" })).toHaveText("2 Anlagen übernommen, 1 Dublette und 1 fehlerhafte Zeile übersprungen.");
@@ -1332,7 +1370,7 @@ test("CSV-Import: Debitoren und Kreditoren aus DATEV-Stammdaten, Vorschlag nur m
   const axePage = await context.newPage();
   await axePage.goto(new URL("/csv-import?art=kontakte", page.url()).toString());
   // Erst nach der Hydration wählen; sonst verwirft React die gewählte Datei
-  await axePage.waitForLoadState("networkidle");
+  await warteAufHydrierung(axePage);
   await axePage.getByLabel("CSV-Datei").setInputFiles(datei);
   await axePage.getByRole("button", { name: "Vorschau" }).click();
   await expect(axePage.getByRole("checkbox", { name: "Bestätigen" })).toBeVisible();
@@ -1374,7 +1412,7 @@ test("CSV-Import: Bei mehr als 200 Zeilen bleibt jeder Vorschlag aus DATEV-Stamm
     spalten.join(";"),
     ...nummern.map((n) => zeile({ Konto: String(12000 + n), "Name (Adressatentyp Unternehmen)": `Vorschlagskunde ${n}`, Kundennummer: `VS-${n}` })),
   ].join("\r\n");
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const angelegt = await sql<{ id: string }[]>`insert into contacts (name, land, kundennummer, is_customer, is_supplier)
       select 'Vorschlagskunde ' || n, 'DE', 'VS-' || n, true, false from generate_series(1, ${anzahl}) as n returning id`;
@@ -1436,6 +1474,114 @@ test("CSV-Import: Bei gleichem Namen wählt die Vorschau zuordnen, neu anlegen o
   await expect(preview).toContainText("0 neu, 1 Vorschlag zum Bestätigen, 2 Dubletten, 0 mit Fehlern");
   await go("/kontakte");
   await expect(page.getByRole("region", { name: "Kontaktliste" }).getByText("Weinhaus Ahr GmbH")).toHaveCount(2);
+});
+
+test("Lieferanschriften am Kontakt: anlegen mit Vorgabe, im Entwurf wählen, als Kopie gespeichert, am Handy ändern und löschen (#913)", async () => {
+  await go("/kontakte");
+  const kontakt = (await page.getByRole("link", { name: "Rheinpixel GmbH" }).first().getAttribute("href"))!;
+  await go(kontakt);
+  const karte = page.getByRole("region", { name: "Lieferanschriften" });
+  await expect(karte).toContainText("Noch keine Lieferanschrift.");
+
+  // Ungespeicherte Eingaben im Kontaktformular bleiben stehen, wenn die Karte daneben speichert
+  await page.getByRole("button", { name: "Telefonnummer hinzufügen" }).click();
+  const telefon = page.getByLabel("Telefonnummer 1", { exact: true });
+  await telefon.fill("+49 221 987654");
+  // Abbrechen gibt den Fokus an den Knopf zurück, Öffnen setzt ihn ins erste Feld
+  const hinzufuegen = karte.getByRole("button", { name: "Lieferanschrift hinzufügen" });
+  await hinzufuegen.click();
+  await expect(karte.getByLabel("Empfänger")).toBeFocused();
+  await karte.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(hinzufuegen).toBeFocused();
+  // Ohne Angaben nennt das Formular die fehlenden Felder und setzt den Fokus auf das erste
+  await hinzufuegen.click();
+  await karte.getByRole("button", { name: "Lieferanschrift anlegen" }).click();
+  await expect(karte.getByLabel("Empfänger")).toBeFocused();
+  await expect(karte.getByText("Trag den Ort der Lieferanschrift ein.")).toBeVisible();
+  expect(await axeVerstoesse(page)).toEqual([]);
+  // Die erste ist gleich die Vorgabe
+  await expect(karte.getByLabel("Vorgabe für neue Belege")).toBeChecked();
+  await karte.getByLabel("Empfänger").fill("Rheinpixel GmbH, Lager Deutz");
+  await karte.getByLabel("Adresszusatz (optional)").fill("Tor 3");
+  await karte.getByLabel("Straße und Hausnummer").fill("Deutz-Mülheimer Str. 9");
+  await karte.getByLabel("PLZ").fill("51063");
+  await karte.getByLabel("Ort").fill("Köln");
+  await karte.getByRole("button", { name: "Lieferanschrift anlegen" }).click();
+  await expect(karte.getByText("Lieferanschrift „Rheinpixel GmbH, Lager Deutz“ angelegt.")).toBeVisible();
+  await expect(hinzufuegen).toBeFocused();
+  await expect(telefon).toHaveValue("+49 221 987654");
+  await telefon.fill("");
+  await hinzufuegen.click();
+  await expect(karte.getByLabel("Vorgabe für neue Belege")).not.toBeChecked();
+  await karte.getByLabel("Empfänger").fill("Baustelle Rheinauhafen");
+  await karte.getByLabel("Straße und Hausnummer").fill("Harry-Blum-Platz 2");
+  await karte.getByLabel("PLZ").fill("50678");
+  await karte.getByLabel("Ort").fill("Köln");
+  await karte.getByRole("button", { name: "Lieferanschrift anlegen" }).click();
+  await expect(karte.getByText("Lieferanschrift „Baustelle Rheinauhafen“ angelegt.")).toBeVisible();
+  await expect(karte.getByText("Vorgabe", { exact: true })).toHaveCount(1);
+
+  // Rechnung schreiben: die Vorgabe steht drin, die andere gespeicherte ist wählbar und geht in die Vorschau
+  await page.locator(".main > .page-head").getByRole("link", { name: "Rechnung schreiben" }).click();
+  await page.waitForURL(/\/rechnungen\/neu\?kunde=[0-9a-f-]{36}$/);
+  await expect(page.getByLabel("Gespeicherte Anschrift", { exact: true })).toBeChecked();
+  const auswahl = page.getByRole("combobox", { name: "Gespeicherte Lieferanschrift" });
+  await expect(auswahl).toHaveText(/Rheinpixel GmbH, Lager Deutz/);
+  // Kundenwechsel im Entwurf: ein Kunde ohne Lieferanschriften setzt zurück auf „Wie Rechnungsanschrift“, zurück kommt die Vorgabe
+  await kundeWaehlen(page, "Nordwerk Software GmbH · Hamburg");
+  await expect(page.getByLabel("Wie Rechnungsanschrift", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Gespeicherte Anschrift", { exact: true })).toHaveCount(0);
+  await kundeWaehlen(page, "Rheinpixel GmbH · Köln");
+  await expect(page.getByLabel("Gespeicherte Anschrift", { exact: true })).toBeChecked();
+  await expect(auswahl).toHaveText(/Rheinpixel GmbH, Lager Deutz/);
+  await auswahl.click();
+  await page.getByRole("option", { name: /Baustelle Rheinauhafen/ }).click();
+  await expect(page.getByText("Harry-Blum-Platz 2, 50678 Köln")).toBeVisible();
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await bezeichnungFeld(page, 1).fill("Montage vor Ort");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("500");
+  await expect(page.getByLabel("Vorschau der Rechnung")).toContainText("Harry-Blum-Platz 2");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
+  const entwurf = page.url();
+  await warteAufSeite(page);
+  await expect(auswahl).toHaveText(/Baustelle Rheinauhafen/);
+
+  // Am Handy: die gespeicherte am Kontakt ändern; der Entwurf behält seine Kopie, jetzt als „Nur für diesen Beleg“
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 375, height: 812 });
+  // Am Handy ohne axe-Verstöße, dunkel; neu geladen wie kontrasteInThemes, ohne Übergang der Farben
+  await page.evaluate(() => localStorage.setItem("haben-modus", "dunkel"));
+  await go(kontakt);
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await page.evaluate(() => localStorage.removeItem("haben-modus"));
+  await go(kontakt);
+  const aendern = karte.getByRole("button", { name: "Baustelle Rheinauhafen ändern" });
+  await aendern.click();
+  const strasse = karte.getByLabel("Straße und Hausnummer");
+  await strasse.scrollIntoViewIfNeeded();
+  await expect(strasse).toBeInViewport();
+  await strasse.fill("Harry-Blum-Platz 4");
+  await karte.getByRole("button", { name: "Speichern" }).click();
+  await expect(karte.getByText("Lieferanschrift „Baustelle Rheinauhafen“ gespeichert.")).toBeVisible();
+  await expect(aendern).toBeFocused();
+  await go(entwurf);
+  await expect(page.getByLabel("Nur für diesen Beleg", { exact: true })).toBeChecked();
+  await expect(page.getByLabel("Straße und Hausnummer")).toHaveValue("Harry-Blum-Platz 2");
+  await editorMenue(page, "Entwurf löschen");
+  await bestaetigen(page, "Entwurf löschen");
+  await page.waitForURL(/\/rechnungen$/);
+
+  // Löschen fragt nach; danach steht wieder „Noch keine Lieferanschrift.“
+  await go(kontakt);
+  for (const name of ["Rheinpixel GmbH, Lager Deutz", "Baustelle Rheinauhafen"]) {
+    await karte.getByRole("button", { name: `${name} löschen` }).click();
+    await bestaetigen(page, "Löschen");
+    await expect(karte.getByText(`Lieferanschrift „${name}“ gelöscht.`)).toBeVisible();
+    await expect(hinzufuegen).toBeFocused();
+  }
+  await expect(karte).toContainText("Noch keine Lieferanschrift.");
+  await page.setViewportSize(desktop);
 });
 
 test("Seiten mit den Daten dieses Abschnitts ohne axe-Verstöße", async () => {

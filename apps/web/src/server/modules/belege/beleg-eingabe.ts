@@ -11,7 +11,7 @@ import {
 } from "@haben/core";
 import { UserError } from "../../errors.ts";
 import { einzigePosition, ohnePlatz, positionenAusBeleg, type Belegposition, type NeuePosition } from "./positionen.ts";
-import type { SplitInput } from "./splits.ts";
+import type { PositionInput, SplitInput } from "./splits.ts";
 
 /*
  * Eingabe eines Belegs in Positionen (#1975, docs/adr/belege-positionen.md). Gespeichert werden nur Positionen; drei
@@ -40,11 +40,13 @@ type Satzzeile = {
 export interface Kontierungseingabe {
   category: ExpenseCategory | null;
   ownAccountId: string | null;
+  kost1Id?: string | null;
+  kost2Id?: string | null;
   privateShare: Prozent;
   currency: string;
   amounts: Satzzeile[];
   splits: SplitInput[];
-  positions: SplitInput[];
+  positions: PositionInput[];
 }
 
 const fremd = (eingabe: { currency: string }) => eingabe.currency !== "EUR";
@@ -111,6 +113,8 @@ export function positionenDerEingabe(eingabe: Kontierungseingabe, euro: readonly
       eingabe.positions.map((p, i) => ({
         category: p.category,
         ownAccountId: p.ownAccountId,
+        kost1Id: p.kost1Id,
+        kost2Id: p.kost2Id,
         taxRate: p.taxRate,
         net: netto[i]!,
         // In Fremdwährung steht die Steuer der Entnahme erst mit dem Kurs fest; bis dahin zählt ihr Netto
@@ -141,9 +145,15 @@ export function bisherigeForm(
   positionen: readonly Belegposition[],
   istFremd: boolean,
   vorgabe: (category: string | null) => Prozent | undefined = () => undefined,
-): { category: ExpenseCategory | null; ownAccountId: string | null; privateShare: Prozent } | null {
+): { category: ExpenseCategory | null; ownAccountId: string | null; kost1Id?: string | null; kost2Id?: string | null; privateShare: Prozent } | null {
   const eine = einzigePosition(positionen);
   if (positionen.length > 0 && !eine) return null;
+  if (
+    positionen.some(
+      (p) => p.category !== PRIVATENTNAHME && ((p.kost1Id ?? null) !== (eine?.kost1Id ?? null) || (p.kost2Id ?? null) !== (eine?.kost2Id ?? null)),
+    )
+  )
+    return null;
   if (positionen.some((p) => p.description !== "")) return null;
   // Eine Aufteilung des bisherigen Formulars in Fremdwährung hat kein Netto laut Beleg; daraus ergäbe jede Prozentzahl 0
   if (istFremd && positionen.some((p) => p.originalNet === null)) return null;
@@ -151,7 +161,13 @@ export function bisherigeForm(
   const vorschlag = vorgabe(eine?.category ?? null);
   const privateShare = privatanteilDerPositionen(zeilen, vorschlag === undefined ? [] : [vorschlag]);
   if (privateShare === null) return null;
-  return { category: (eine?.category as ExpenseCategory | null | undefined) ?? null, ownAccountId: eine?.ownAccountId ?? null, privateShare };
+  return {
+    category: (eine?.category as ExpenseCategory | null | undefined) ?? null,
+    ownAccountId: eine?.ownAccountId ?? null,
+    ...(eine?.kost1Id ? { kost1Id: eine.kost1Id } : {}),
+    ...(eine?.kost2Id ? { kost2Id: eine.kost2Id } : {}),
+    privateShare,
+  };
 }
 
 /**
@@ -179,11 +195,12 @@ export function formularansicht<D extends { category: string | null; ownAccountI
   doc: D,
   positionen: readonly Belegposition[],
   vorgabe: (category: string | null) => Prozent | undefined = () => undefined,
-): { document: D; splits: Belegposition[] } {
+): { document: D & { kost1Id: string | null; kost2Id: string | null }; splits: Belegposition[] } {
+  const ohneKost = { ...doc, kost1Id: null, kost2Id: null };
   // Ein offener Entwurf mit Aufteilung und Privatanteil am Beleg (von 0352 nicht berührt) behält seine Aufteilung
-  if (doc.privateShare !== 0 && doc.category === null && doc.ownAccountId === null) return { document: doc, splits: [...positionen] };
-  if (doc.category !== null || doc.ownAccountId !== null || doc.privateShare !== 0) return { document: doc, splits: [] };
+  if (doc.privateShare !== 0 && doc.category === null && doc.ownAccountId === null) return { document: ohneKost, splits: [...positionen] };
+  if (doc.category !== null || doc.ownAccountId !== null || doc.privateShare !== 0) return { document: ohneKost, splits: [] };
   const form = bisherigeForm(positionen, fremd(doc), vorgabe);
-  if (form) return { document: { ...doc, ...form }, splits: [] };
-  return { document: doc, splits: [...positionen] };
+  if (form) return { document: { ...ohneKost, ...form, kost1Id: form.kost1Id ?? null, kost2Id: form.kost2Id ?? null }, splits: [] };
+  return { document: ohneKost, splits: [...positionen] };
 }

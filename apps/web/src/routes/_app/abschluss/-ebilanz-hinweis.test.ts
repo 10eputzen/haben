@@ -15,6 +15,7 @@ vi.mock("../../../server/functions/abschluss.ts", () => ({
   vermerkeAbschlussFn: {},
   nimmAbschlussVermerkZurueckFn: {},
 }));
+vi.mock("../../../server/functions/gesellschafterbeschluss.ts", () => ({ erstelleBeschlussFn: {}, unterschreibeBeschlussFn: {} }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => async () => ({}) }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({ options, useLoaderData: () => state.data }),
@@ -48,6 +49,7 @@ const gmbh = (year: number, rechtsform: "gmbh" | "ug", status: Kapitalgesellscha
   today: `${year + 2}-03-01`,
   rechtsform,
   kapitalgesellschaft: true,
+  beschluss: null,
   kontenrahmen: "SKR03",
   name: "Muster GmbH",
   report: abschluss("SKR03", []),
@@ -57,7 +59,7 @@ const gmbh = (year: number, rechtsform: "gmbh" | "ug", status: Kapitalgesellscha
   vermerke: [],
   restlaufzeiten: null,
   ebilanz: ebilanz(year),
-  hinterlegung: { frist: `${year + 1}-12-31`, fristAbgelaufen: false, maengel: [], vorjahr: false, hinterlegt: null },
+  hinterlegung: { frist: `${year + 1}-12-31`, fristAbgelaufen: false, maengel: [], vorjahr: false, hinterlegt: null, festgestelltAm: null },
   steuern: { angaben: null, gespeichert: false, angehobenVon: null, steuern: null, konten: {} } as unknown as Kapitalgesellschaft["steuern"],
   elster: { mode: "simuliert", certificate: null, herstellerIdConfigured: false },
 });
@@ -90,6 +92,7 @@ describe("Jahresabschluss: Hinweis bei fehlendem ERiC", () => {
       today: "2026-03-01",
       rechtsform: "einzelunternehmen",
       kapitalgesellschaft: false,
+      beschluss: null,
       vermerke: [],
       restlaufzeiten: null,
       ebilanz: null,

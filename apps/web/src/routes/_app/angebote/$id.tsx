@@ -41,6 +41,7 @@ function QuotePage() {
           buyerOrderReference: quote.buyerOrderReference,
           sellerOrderReference: quote.sellerOrderReference,
           despatchAdviceReference: quote.despatchAdviceReference,
+          deliveryAddress: quote.deliveryAddress,
           taxTreatment: quote.taxTreatment,
           taxDetails: quote.taxDetails,
           exemptionReason: quote.exemptionReason,

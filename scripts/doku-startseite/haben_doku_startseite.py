@@ -8,6 +8,9 @@ Das Theme setzt den Canonical-Link außerhalb eines eigenen Blocks, darum hier n
 
 Auch die robots.txt zeigt auf die Adresse: Haben AT baut dieselbe Doku unter einer eigenen Adresse (DOKU_URL).
 
+Seiten mit noindex (404, Weiterleitungen mit weiterleitung: im Front Matter) nimmt Zensical trotzdem in die Sitemap auf;
+noindex_aus_sitemap entfernt sie dort.
+
 Aufruf nach dem Build: python scripts/doku-startseite/haben_doku_startseite.py site https://haben.app/
 """
 
@@ -44,6 +47,25 @@ def robots_umstellen(site: Path, site_url: str) -> int:
     return anzahl
 
 
+def noindex_aus_sitemap(site: Path, site_url: str) -> int:
+    """Entfernt die <url>-Einträge der Seiten mit <meta name="robots" content="noindex"> aus sitemap.xml.
+
+    Gibt die Zahl der entfernten Einträge zurück.
+    """
+    datei = site / "sitemap.xml"
+    text = datei.read_text(encoding="utf-8")
+    anzahl = 0
+    for seite in sorted(site.glob("*.html")):
+        if 'name="robots" content="noindex"' not in seite.read_text(encoding="utf-8"):
+            continue
+        eintrag = rf"[ \t]*<url>\s*<loc>{re.escape(site_url + seite.name)}</loc>.*?</url>\n?"
+        text, n = re.subn(eintrag, "", text, flags=re.S)
+        anzahl += n
+    datei.write_text(text, encoding="utf-8")
+    return anzahl
+
+
 if __name__ == "__main__":
     seite, adresse = Path(sys.argv[1]), sys.argv[2]
     print(f"{startseite_umstellen(seite, adresse)} Adressen der Startseite und {robots_umstellen(seite, adresse)} Sitemap-Zeile in robots.txt auf {adresse}")
+    print(f"{noindex_aus_sitemap(seite, adresse)} Seiten mit noindex aus der Sitemap genommen")

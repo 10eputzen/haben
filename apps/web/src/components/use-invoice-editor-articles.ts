@@ -8,11 +8,11 @@ import type { InvoiceEditorFigures } from "./use-invoice-editor-figures.ts";
 // Positionen und Artikelkatalog: Artikel übernehmen, einfügen, neu anlegen und Positionen als Artikel speichern
 
 export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
-  const { grossPrices, language, reload, run, setConfirming, setConfirmingDelete, setDirty, setLines, setNewArticle, special } = editor;
+  const { grossPrices, language, reload, run, setConfirming, setConfirmingDelete, setDirty, setLines, setNewArticle, showsVat, fixedRate } = editor;
   const storeArticle = useServerFn(saveArticle);
   /** Preis eines Artikels für diese Rechnung: netto oder brutto umgerechnet, wenn der Artikel anders gepflegt ist */
   function articlePrice(article: ArticleOption): string {
-    if (special) return formatDecimal(article.unitPrice);
+    if (!showsVat) return formatDecimal(article.unitPrice);
     return formatDecimal(convertPrice(article.unitPrice, article.taxRate, article.priceIncludesTax ? "brutto" : "netto", grossPrices ? "brutto" : "netto"));
   }
 
@@ -31,7 +31,7 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
               itemNumber: article.number,
               unit: article.unit as UnitLabel,
               unitPrice: articlePrice(article),
-              taxRate: special ? 0 : (article.taxRate as 1900 | 700 | 0),
+              taxRate: fixedRate ?? (article.taxRate as 1900 | 700 | 0),
               arbeitskosten: article.arbeitskosten,
             }
           : line,
@@ -52,7 +52,7 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
         detail: line.detail,
         number: line.itemNumber,
         unit: line.unit,
-        taxRate: special ? 1900 : line.taxRate,
+        taxRate: fixedRate === null ? line.taxRate : 1900,
         priceIncludesTax: grossPrices,
         arbeitskosten: line.arbeitskosten,
         ...(price === null ? {} : { unitPrice: price }),
@@ -85,7 +85,7 @@ export function useInvoiceEditorArticles(editor: InvoiceEditorFigures) {
   /** Position aus dem Katalog; ersetzt eine noch leere einzige Zeile, sonst wird angehängt */
   function insertArticle(article: ArticleOption) {
     const line: LineState = {
-      ...emptyLine(article.unit as UnitLabel, special ? 0 : (article.taxRate as 1900 | 700 | 0)),
+      ...emptyLine(article.unit as UnitLabel, fixedRate ?? (article.taxRate as 1900 | 700 | 0)),
       ...articleTexts(article, language),
       itemNumber: article.number,
       unitPrice: articlePrice(article),

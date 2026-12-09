@@ -123,6 +123,40 @@ export async function freigabenVorDerVoranmeldung(heute: string, lauf = runDueFr
 }
 
 /**
+ * Umbuchungen vom Parkkonto, deren Tag im Zeitraum `[von, bis)` liegt, aber erst nach `heute`: Der Lauf bucht sie an
+ * ihrem Tag (#2201), bis dahin fehlt ihre Steuer in den Kennzahlen eines künftigen Zeitraums, obwohl der Beleg schon
+ * dorthin gehört. Als Hinweis in der Vorprüfung, damit eine Kennzahl ohne sie nicht falsch wirkt.
+ */
+export async function kuenftigeFreigaben(von: string, bis: string, heute: string): Promise<PreflightIssue[]> {
+  if (bis <= heute) return [];
+  const imZeitraum = (tag: string) => tag > heute && tag >= von && tag < bis;
+  const n = await db.transaction(async (tx) => {
+    const gesperrt: Gesperrt = (tag) => jahrGeschlossen(tx, tag);
+    let anzahl = 0;
+    for (const id of await kandidaten(tx, von, null)) {
+      const [doc] = await tx.select().from(schema.documents).where(eq(schema.documents.id, id));
+      if (!doc || !(await fuehrtFreigabe(tx, id))) continue;
+      const wartet =
+        (await parkart(tx, id)) === "13b"
+          ? (await ausstehend13b(tx, doc, null, gesperrt, bezahltAmGetrennt(doc))).some((o) => imZeitraum(o.tag))
+          : await vorsteuerAusstehend(tx, doc, null, gesperrt).then(
+              (offen) => offen !== null && imZeitraum(offen.tag) && offen.anteile.some((a) => a.tax !== 0),
+            );
+      if (wartet) anzahl += 1;
+    }
+    return anzahl;
+  });
+  if (n === 0) return [];
+  return [
+    {
+      tone: "info",
+      text: `${n === 1 ? "Ein Beleg wartet" : `${n} Belege warten`} auf die Umbuchung vom Zwischenkonto an einem Tag in diesem Zeitraum; Haben bucht sie an diesem Tag, bis dahin fehlt ihre Steuer in den Kennzahlen.`,
+      link: "/belege",
+    },
+  ];
+}
+
+/**
  * Belege, deren Vorsteuer noch auf eine Freigabe an einem Tag ab `ab` wartet, als „Lieferant · Nummer“: Vorsteuer aus
  * #693 und der abziehbare Teil der Steuer nach § 13b. Solange es sie gibt, lässt sich Kleinunternehmer nicht einschalten
  * (settings-guard.ts): Die Vorsteuer wird erst mit der Freigabe abziehbar, als Kleinunternehmer entfiele der Abzug.

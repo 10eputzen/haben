@@ -1,5 +1,5 @@
 {
-  "id": "4a4d468c-55f2-4c4e-8397-c544d138e08c",
+  "id": "263a71bb-497d-41b6-8cc4-98b023deb0a0",
   "prevId": "189f3df9-8e9d-421f-833c-af8d774ee82f",
   "version": "7",
   "dialect": "postgresql",
@@ -353,15 +353,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "service_date": {
-          "name": "service_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "tax_exemption": {
-          "name": "tax_exemption",
-          "type": "jsonb",
+        "own_account_id": {
+          "name": "own_account_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -436,22 +430,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "allocations_service_date": {
-          "name": "allocations_service_date",
-          "columns": [
-            {
-              "expression": "service_date",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"allocations\".\"service_date\" is not null and \"allocations\".\"reverses_id\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -583,6 +561,19 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "allocations_own_account_id_own_accounts_id_fk": {
+          "name": "allocations_own_account_id_own_accounts_id_fk",
+          "tableFrom": "allocations",
+          "tableTo": "own_accounts",
+          "columnsFrom": [
+            "own_account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "allocations_direct_debit_item_id_sepa_direct_debit_items_id_fk": {
           "name": "allocations_direct_debit_item_id_sepa_direct_debit_items_id_fk",
           "tableFrom": "allocations",
@@ -645,11 +636,7 @@
         },
         "allocations_kategorie": {
           "name": "allocations_kategorie",
-          "value": "case when \"allocations\".\"kind\"::text in ('kategorie', 'aufladung') then \"allocations\".\"category\" is not null and \"allocations\".\"tax_rate\" is not null else \"allocations\".\"category\" is null and \"allocations\".\"tax_rate\" is null end"
-        },
-        "allocations_tax_exemption": {
-          "name": "allocations_tax_exemption",
-          "value": "case when \"allocations\".\"kind\"::text = 'kategorie' and \"allocations\".\"category\" = 'steuerfrei' then\n        \"allocations\".\"tax_rate\" is not distinct from 0 and \"allocations\".\"service_date\" is not null\n        and jsonb_typeof(\"allocations\".\"tax_exemption\"->'provision'->'number') is not distinct from 'string'\n        and coalesce(jsonb_typeof(\"allocations\".\"tax_exemption\"->'ancillary') in ('boolean', 'null'), false)\n      else \"allocations\".\"service_date\" is null and \"allocations\".\"tax_exemption\" is null end"
+          "value": "(case when \"allocations\".\"kind\"::text in ('kategorie', 'aufladung') then \"allocations\".\"category\" is not null and \"allocations\".\"tax_rate\" is not null else \"allocations\".\"category\" is null and \"allocations\".\"tax_rate\" is null end) and (\"allocations\".\"own_account_id\" is null or \"allocations\".\"kind\"::text = 'kategorie')"
         },
         "allocations_loan": {
           "name": "allocations_loan",

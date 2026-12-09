@@ -3,6 +3,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { footerAction } from "./pick-option.ts";
 import { fristenOeffnen } from "./einrichtung.ts";
 import { ANONYMOUS, chunks, currentYear, fakeEigeneSeite, firstLink, SESSION, USER } from "./daten.ts";
+import { warteAufHydrierung } from "./warten.ts";
 
 /**
  * Barrierefreiheit und Tastaturbedienung, mit den Daten und der Sitzung aus app.spec.ts (Projekt „mit-daten“ in
@@ -28,6 +29,8 @@ const PAGES = [
   "/rechnungen/wiederkehrend/neu",
   "/angebote",
   "/angebote/neu",
+  "/auftragsbestaetigungen",
+  "/auftragsbestaetigungen/neu",
   "/artikel",
   "/leistungen",
   "/kontakte",
@@ -99,7 +102,45 @@ const PAGES = [
   "/steuerberatung",
   // Link für ein neues Passwort, hier ungültig; das Formular prüft passwort.spec.ts (#2300)
   "/passwort-neu/ungueltig",
+  "/sso/erneuern?v=123e4567-e89b-42d3-a456-426614174000",
 ];
+
+/**
+ * Repräsentative Seiten für Pull Requests und schnelle Läufe: zusammen decken sie jede Art von Liste, Formular,
+ * Auswertung, Einstellung, Kontrollkästchen, Auswahlliste und Status ab. Alle Seiten aus PAGES laufen im Nacht- und
+ * Release-Workflow (ci-voll.yml, E2E_VOLL=1); seiten.spec.ts lädt weiterhin jede Seite auf Desktop und Handy.
+ */
+const KERNSEITEN = [
+  "/",
+  "/rechnungen",
+  "/rechnungen/neu",
+  "/kontakte/neu",
+  "/belege",
+  "/dauerbelege/neu",
+  "/pauschalen",
+  "/anlagen/neu",
+  "/bank",
+  "/bank/verbindungen",
+  "/kasse",
+  `/umsatzsteuer/${YEAR}-Q1`,
+  `/jahreserklaerung/${YEAR}`,
+  "/finanzamt",
+  "/fristen",
+  "/auswertungen/bwa?zeitraum=jahr&zeile=erloese",
+  "/auswertungen/liquiditaet?horizont=12m",
+  "/buchungen",
+  "/lohn",
+  `/konten/1200?jahr=${YEAR}`,
+  "/archiv",
+  "/einstellungen",
+  "/einstellungen?bereich=elster",
+  "/einstellungen?bereich=email",
+  "/einstellungen?bereich=export",
+  "/einstellungen?bereich=betrieb",
+  "/steuerberatung",
+];
+
+const A11Y_PAGES = process.env.E2E_VOLL === "1" ? PAGES : KERNSEITEN;
 
 /** Für den dunklen Modus: Seiten, auf denen zusammen jede Art von Link, Knopf, Hinweis und Tabelle vorkommt */
 const THEME_PAGES = [
@@ -124,7 +165,7 @@ const THEME_PAGES = [
 /** Anmelden nur mit der Tastatur: Tab, Enter und Tippen */
 async function signInByKeyboard(p: Page) {
   await p.goto("/login");
-  await p.waitForLoadState("networkidle");
+  await warteAufHydrierung(p);
   await tabTo(p, "Passwort verwenden");
   await p.keyboard.press("Enter");
   // Das E-Mail-Feld hat den Fokus, sobald der Knopf verschwunden ist
@@ -162,7 +203,7 @@ async function firmaAufklappen(page: Page) {
 async function open(p: Page, path: string) {
   const response = await p.goto(path);
   expect(response?.status(), `${path} lädt`).toBeLessThan(400);
-  await p.waitForLoadState("networkidle");
+  await warteAufHydrierung(p);
   await expect(p.getByRole("heading", { level: 1 }).first()).toBeVisible();
 }
 
@@ -204,14 +245,17 @@ test("Anmelden nur mit der Tastatur", async ({ browser }) => {
 /** Seiten je Test: mehrere Seiten in einem Browser-Kontext laden die Skripte nur einmal */
 const GROUP = 6;
 
-for (const group of chunks(PAGES, GROUP)) {
-  test(`Ohne axe-Verstöße (WCAG 2.2 AA): ${group.join(", ")}`, async ({ page }) => {
+// Prüft auf derselben geladenen Seite axe (WCAG 2.2 AA), Felder aus `Field` und Kontrollkästchen-Hinweise in einem Durchgang
+for (const group of chunks(A11Y_PAGES, GROUP)) {
+  test(`Ohne axe-Verstöße (WCAG 2.2 AA), Felder und Kontrollkästchen: ${group.join(", ")}`, async ({ page }) => {
     await withTheme(page, "wald");
     for (const path of group) {
       await open(page, path);
       // axe prüft Zugeklapptes nicht: Zeitraum und Dauerfristverlängerung der Voranmeldung stehen unter „Fristen und Zeitraum ändern“
       if (/^\/umsatzsteuer\/\d{4}-/.test(path)) await fristenOeffnen(page);
       expect.soft(await axe(page), path).toEqual([]);
+      expect.soft(await fieldsOffComponent(page), `${path}: Alle Felder stammen aus der gemeinsamen Komponente`).toEqual([]);
+      expect.soft(await checkboxHintProblems(page), `${path}: Kontrollkästchen-Hinweis`).toEqual([]);
     }
   });
 }
@@ -324,16 +368,6 @@ test("Dauerbeleg ohne axe-Verstöße", async ({ page }) => {
 test.describe("Handy", () => {
   test.use({ viewport: { width: 320, height: 720 } });
 
-  for (const group of chunks(PAGES, GROUP)) {
-    test(`Ohne axe-Verstöße: ${group.join(", ")}`, async ({ page }) => {
-      await withTheme(page, "wald");
-      for (const path of group) {
-        await open(page, path);
-        expect.soft(await axe(page), `Handy ${path}`).toEqual([]);
-      }
-    });
-  }
-
   test("Offenes Menü ohne Verstöße, Escape schließt das Menü", async ({ page }) => {
     await withTheme(page, "wald");
     await open(page, "/");
@@ -348,6 +382,17 @@ test.describe("Handy", () => {
     await page.keyboard.press("Escape");
     await expect(menu).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeFocused();
+  });
+
+  test("BWA: Export im Kopf, CSV und PDF brechen bei 320 px um (#1635)", async ({ page }) => {
+    await withTheme(page, "wald");
+    await open(page, "/auswertungen/bwa?zeitraum=jahr");
+    const kopf = page.locator(".page-head");
+    // Die Knöpfe brechen im Kopf um, statt rechts abgeschnitten zu stehen (DESIGN.md, Seitenkopf)
+    for (const knopf of [kopf.getByRole("link", { name: "CSV" }), kopf.getByRole("link", { name: "PDF" })]) {
+      const box = (await knopf.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+    }
   });
 
   test("Archiv: Der gewählte Reiter steht im Bild, auch per Link geöffnet", async ({ page }) => {
@@ -386,6 +431,20 @@ test.describe("Handy", () => {
 
   test.describe("mit Touch", () => {
     test.use({ hasTouch: true, isMobile: true });
+
+    // Prüft auf derselben geladenen Seite axe bei 320 px (WCAG 1.4.10) und 44px-Touch-Ziele bei 390 px (DESIGN.md, #2111)
+    for (const group of chunks(A11Y_PAGES, GROUP)) {
+      test(`Ohne axe-Verstöße und 44px-Touch-Ziele: ${group.join(", ")}`, async ({ page }) => {
+        await withTheme(page, "wald");
+        for (const path of group) {
+          await page.setViewportSize({ width: 320, height: 720 });
+          await open(page, path);
+          expect.soft(await axe(page), `Handy ${path}`).toEqual([]);
+          await page.setViewportSize({ width: 390, height: 844 });
+          expect.soft(await smallTouchCheckboxes(page), `${path}: Kästchen und Optionsfelder 44px hoch`).toEqual([]);
+        }
+      });
+    }
 
     test("Zeitraumwahl bei 320 px: Monat, Zeitraum und Jahr stehen ganz in der Auswahl, die Pfeile bleiben 44 px breit (#2112)", async ({ page }) => {
       const jahr = currentYear();
@@ -535,7 +594,7 @@ test("Seitenwechsel über einen Link im Inhalt setzt den Fokus auf den Inhalt", 
   await page.getByRole("main").getByRole("link", { name: "Neue Rechnung" }).focus();
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/rechnungen\/neu$/);
-  await expect(page.getByRole("button", { name: "Entwurf speichern" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeVisible();
   await expect(page.getByRole("main")).toBeFocused();
 });
 
@@ -564,8 +623,8 @@ test("Feld aus der gemeinsamen Komponente: Nur der Name klickt, der Hinweis geh�
   await page.getByText("Ort", { exact: true }).click();
   await expect(feld).toBeFocused();
 
-  const email = page.getByRole("textbox", { name: "E-Mail", exact: true });
-  await expect(email).toHaveAccessibleDescription(/Mehrere Adressen/);
+  const adresszusatz = page.getByRole("textbox", { name: "Adresszusatz", exact: true });
+  await expect(adresszusatz).toHaveAccessibleDescription(/Abteilung, c\/o, Gebäude/);
 });
 
 /** Felder, die nicht über `Field` gebaut sind: ein umschließendes `label.field`, oder ein Feldname, dessen `for` ins Leere zeigt */
@@ -582,16 +641,6 @@ function fieldsOffComponent(p: Page) {
       return labels.includes(name as HTMLLabelElement) ? [] : [`Feldname ohne Feld: ${where(name)} (for=${id})`];
     });
     return [...wrapping, ...dangling];
-  });
-}
-
-// Was nur hinter einem Zustand erscheint (Dialoge, aufgeklappte Bereiche, Fehler), sieht dieser Test nicht; dafür gilt das AST-Inventar der Umstellung
-for (const group of chunks(PAGES, GROUP)) {
-  test(`Alle Felder stammen aus der gemeinsamen Komponente: ${group.join(", ")}`, async ({ page }) => {
-    for (const path of group) {
-      await open(page, path);
-      expect.soft(await fieldsOffComponent(page), path).toEqual([]);
-    }
   });
 }
 
@@ -649,13 +698,15 @@ function checkboxHintProblems(p: Page) {
   });
 }
 
-for (const group of chunks(PAGES, GROUP)) {
-  test(`Hinweis eines Kontrollkästchens: außerhalb des Labels, als .field-hint in .checkbox-hinted, verknüpft: ${group.join(", ")}`, async ({ page }) => {
-    for (const path of group) {
-      await open(page, path);
-      expect.soft(await checkboxHintProblems(page), path).toEqual([]);
-    }
-  });
+/** Jedes Kontrollkästchen und Optionsfeld mit Beschriftung ist auf Touchgeräten 44px hoch (DESIGN.md, #2111); `.row-check` hat kein Label */
+function smallTouchCheckboxes(p: Page) {
+  return p.evaluate(() =>
+    [...document.querySelectorAll("label")]
+      .filter((l) => l.querySelector("input[type=checkbox], input[type=radio]") && l.getClientRects().length > 0)
+      .map((l) => ({ hoehe: l.getBoundingClientRect().height, text: (l.textContent ?? "").trim().slice(0, 40) }))
+      .filter(({ hoehe }) => hoehe < 44)
+      .map(({ hoehe, text }) => `„${text}“ ${Math.round(hoehe)}px`),
+  );
 }
 
 test("Kontrollkästchen mit Hinweis: Der Name ist nur die Beschriftung, der Hinweis die Beschreibung, der Text schaltet um", async ({ page }) => {
@@ -663,7 +714,6 @@ test("Kontrollkästchen mit Hinweis: Der Name ist nur die Beschriftung, der Hinw
   await firmaAufklappen(page);
   const faelle = [
     { name: "Kleinunternehmer nach § 19 UStG", hinweis: /^Rechnungen ohne Umsatzsteuer, keine Voranmeldung/ },
-    { name: "Tageskurs statt USt-Umrechnungskurs (vom Finanzamt gestattet)", hinweis: /^Ohne Gestattung rechnet Haben Fremdwährung/ },
     { name: "Basiszinssatz automatisch abrufen", hinweis: /^Haben fragt die Bundesbank nur nach dem 1\. Januar/ },
   ];
   for (const { name, hinweis } of faelle) {
@@ -673,13 +723,10 @@ test("Kontrollkästchen mit Hinweis: Der Name ist nur die Beschriftung, der Hinw
     // Der Name enthält den Hinweis nicht, die Beschreibung nicht den Namen: Nichts wird doppelt vorgelesen
     await expect(kasten, name).not.toHaveAccessibleDescription(new RegExp(name.slice(0, 12)));
   }
-
-  // Der Beschriftungstext schaltet weiter um (Tageskurs ist nie gesperrt); nichts wird gespeichert
-  const tageskurs = page.getByRole("checkbox", { name: faelle[1]!.name, exact: true });
-  const vorher = await tageskurs.isChecked();
-  await page.getByText(faelle[1]!.name, { exact: true }).click();
-  await expect(tageskurs).toBeChecked({ checked: !vorher });
 });
+
+/** Der Schalter steht seit #2459 unter Einstellungen › Fremdwährung; umgeschaltet wird er nur in basiszinssatz.spec.ts, hier wird er gelesen */
+const TAGESKURS = "Tageskurs statt USt-Umrechnungskurs (vom Finanzamt gestattet)";
 
 test.describe("Kontrollkästchen mit Hinweis am Handy", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
@@ -689,39 +736,19 @@ test.describe("Kontrollkästchen mit Hinweis am Handy", () => {
     // Am Handy zeigt /einstellungen nur die Liste der Bereiche
     await open(page, "/einstellungen?bereich=firma");
     await firmaAufklappen(page);
-    for (const name of [
-      "Kleinunternehmer nach § 19 UStG",
-      "Tageskurs statt USt-Umrechnungskurs (vom Finanzamt gestattet)",
-      "Basiszinssatz automatisch abrufen",
-    ]) {
+    for (const name of ["Kleinunternehmer nach § 19 UStG", "Basiszinssatz automatisch abrufen"]) {
       const zeile = page.locator("label.checkbox", { has: page.getByRole("checkbox", { name, exact: true }) });
       const box = await zeile.boundingBox();
       expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44);
     }
+    await open(page, "/einstellungen?bereich=waehrung");
+    const tageskurs = page.locator("label.checkbox", { has: page.getByRole("checkbox", { name: TAGESKURS, exact: true }) });
+    expect((await tageskurs.boundingBox())?.height ?? 0, TAGESKURS).toBeGreaterThanOrEqual(44);
   });
 });
 
 test.describe("Touch-Ziele und Dialoge am Handy", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
-
-  // Jedes Kontrollkästchen und Optionsfeld mit Beschriftung ist ein label.checkbox mit 44px hoher Zeile (DESIGN.md, #2111);
-  // Markierfelder in Listen (.row-check) stehen ohne Label in ihrer Spalte und zählen nicht
-  for (const [i, gruppe] of chunks(PAGES, 12).entries()) {
-    test(`Kästchen und Optionsfelder sind 44px hoch, Teil ${i + 1}`, async ({ page }) => {
-      const zuKlein: string[] = [];
-      for (const path of gruppe) {
-        await open(page, path);
-        const funde = await page.evaluate(() =>
-          [...document.querySelectorAll("label")]
-            .filter((l) => l.querySelector("input[type=checkbox], input[type=radio]") && l.getClientRects().length > 0)
-            .map((l) => ({ hoehe: l.getBoundingClientRect().height, text: (l.textContent ?? "").trim().slice(0, 40) }))
-            .filter(({ hoehe }) => hoehe < 44),
-        );
-        zuKlein.push(...funde.map(({ hoehe, text }) => `${path}: „${text}“ ${Math.round(hoehe)}px`));
-      }
-      expect(zuKlein).toEqual([]);
-    });
-  }
 
   /** Rollt mit dem Mausrad über dem sichtbaren Teil des Elements weit nach unten, mehr als es selbst rollen kann */
   async function rollen(page: Page, ziel: Locator) {
@@ -770,11 +797,9 @@ test.describe("Touch-Ziele und Dialoge am Handy", () => {
 test("Kontrollkästchen mit Hinweis: Der Hinweis fluchtet mit dem Text der Beschriftung", async ({ page }) => {
   await open(page, "/einstellungen");
   await firmaAufklappen(page);
-  for (const name of [
-    "Kleinunternehmer nach § 19 UStG",
-    "Tageskurs statt USt-Umrechnungskurs (vom Finanzamt gestattet)",
-    "Basiszinssatz automatisch abrufen",
-  ]) {
+  for (const name of ["Kleinunternehmer nach § 19 UStG", "Basiszinssatz automatisch abrufen", TAGESKURS]) {
+    // Der Tageskurs steht seit #2459 unter Fremdwährung
+    if (name === TAGESKURS) await open(page, "/einstellungen?bereich=waehrung");
     const block = page.locator(".checkbox-hinted", { has: page.getByRole("checkbox", { name, exact: true }) });
     // Linke Textkante: Beschriftung = Rand des span; Hinweis = Rand der Box plus ihr Innenabstand links
     const versatz = await block.evaluate((el) => {
@@ -789,29 +814,13 @@ test("Kontrollkästchen mit Hinweis: Der Hinweis fluchtet mit dem Text der Besch
 test("Kontrollkästchen mit Hinweis am Desktop: Die Zeile ist nur so hoch wie der Text", async ({ page }) => {
   await open(page, "/einstellungen");
   await firmaAufklappen(page);
-  for (const name of [
-    "Kleinunternehmer nach § 19 UStG",
-    "Tageskurs statt USt-Umrechnungskurs (vom Finanzamt gestattet)",
-    "Basiszinssatz automatisch abrufen",
-  ]) {
+  for (const name of ["Kleinunternehmer nach § 19 UStG", "Basiszinssatz automatisch abrufen", TAGESKURS]) {
+    // Der Tageskurs steht seit #2459 unter Fremdwährung
+    if (name === TAGESKURS) await open(page, "/einstellungen?bereich=waehrung");
     const zeile = page.locator("label.checkbox", { has: page.getByRole("checkbox", { name, exact: true }) });
     // 44px gelten nur auf Touchgeräten (pointer: coarse); am Desktop bliebe sonst eine Leerzeile zwischen Text und Hinweis
     expect((await zeile.boundingBox())?.height ?? 99, name).toBeLessThan(44);
   }
-});
-
-test("Kontrollkästchen mit Hinweis: Ein Klick auf den Hinweis schaltet nicht um", async ({ page }) => {
-  await open(page, "/einstellungen");
-  await firmaAufklappen(page);
-  const name = "Tageskurs statt USt-Umrechnungskurs (vom Finanzamt gestattet)";
-  const kasten = page.getByRole("checkbox", { name, exact: true });
-  const vorher = await kasten.isChecked();
-  const block = page.locator(".checkbox-hinted", { has: kasten });
-  await block.locator(".field-hint").click();
-  await expect(kasten).toBeChecked({ checked: vorher });
-  // Gegenprobe: derselbe Klick auf den Beschriftungstext schaltet um
-  await block.locator("label.checkbox > span").click();
-  await expect(kasten).toBeChecked({ checked: !vorher });
 });
 
 test("Rechnungsart: Der Hinweis erscheint nur bei Abschlags- und Schlussrechnung, nicht bei der normalen Rechnung", async ({ page }) => {
@@ -1023,7 +1032,7 @@ test("Befehlspalette: Strg+K, Tastatursteuerung, Fokus-Rückgabe und axe hell, d
 test("Jahreserklärung am Handy: Titel und Kurztext im Aufklappkopf überlappen nicht", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(`/jahreserklaerung/${YEAR}`);
-  await page.waitForLoadState("networkidle");
+  await warteAufHydrierung(page);
   const fehler = await page.evaluate(() =>
     [...document.querySelectorAll(".est-block > summary")].flatMap((summary) => {
       const kinder = [...summary.children] as HTMLElement[];

@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { ownAccountAssignmentProblem } from "../eigene-konten/index.ts";
+import { listCostCenters, type CostCenterAssignment } from "../kostenstellen/index.ts";
 import { getContact, loadCompany } from "../stammdaten/index.ts";
 import { DocumentError, uploadDocument, type Document, type DocumentAmount, type DocumentInput, type UploadResult } from "./documents.ts";
 import { formularansicht } from "./beleg-eingabe.ts";
@@ -19,7 +20,7 @@ import { loadPositionen, type Belegposition } from "./positionen.ts";
 type Satz = DocumentInput["amounts"][number]["taxRate"];
 
 /**
- * Felder des Duplikats: Lieferant, Positionen (Kategorie, eigenes Konto, Privatanteil), Bezahlung, Steuerbehandlung und
+ * Felder des Duplikats: Lieferant, Positionen (Kategorie, eigenes Konto, Kostenstellen, Privatanteil), Bezahlung, Steuerbehandlung und
  * Beträge je Satz wie am Original, das Belegdatum heute. Lassen sich die Positionen als Kategorie mit Privatanteil
  * darstellen (formularansicht), geht das Duplikat diesen Weg und rundet wie das Original; sonst als Positionen mit der
  * Steuer je Satz des Originals. Leer bleiben Rechnungsnummer, Fälligkeit,
@@ -41,6 +42,8 @@ function duplicateFields(original: Document, amounts: DocumentAmount[], position
   const zeilen = ansicht.splits.map((p) => ({
     category: p.category as ExpenseCategory,
     ownAccountId: p.ownAccountId,
+    kost1Id: p.kost1Id,
+    kost2Id: p.kost2Id,
     taxRate: p.taxRate as Satz,
     net: fremd && !alsAufteilung ? (p.originalNet ?? 0) : p.net,
     description: p.description,
@@ -55,6 +58,8 @@ function duplicateFields(original: Document, amounts: DocumentAmount[], position
     dueDate: null,
     category: alsPositionen ? null : (ansicht.document.category as ExpenseCategory | null),
     ownAccountId: alsPositionen ? null : ansicht.document.ownAccountId,
+    kost1Id: alsPositionen ? null : ansicht.document.kost1Id,
+    kost2Id: alsPositionen ? null : ansicht.document.kost2Id,
     payment: original.payment,
     note: "",
     privateShare: alsPositionen ? 0 : ansicht.document.privateShare,
@@ -86,14 +91,27 @@ export async function duplicateDocument(actor: string, id: string, file: { bytes
     throw new DocumentError("Der Beleg wird gerade ausgelesen. Dupliziere ihn, wenn die Felder da sind.");
   const amounts = await db.select().from(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, id)).orderBy(desc(schema.documentAmounts.taxRate));
   // Was sich heute am Beleg nicht mehr wählen ließe, fällt weg, statt das Duplikat abzulehnen: ein archivierter Kontakt oder
-  // einer, der kein Lieferant mehr ist (wie listContactChoices), und ein archiviertes oder unpassendes eigenes Konto (dann
-  // gilt das Konto der Kategorie)
+  // einer, der kein Lieferant mehr ist (wie listContactChoices), ein archiviertes oder unpassendes eigenes Konto (dann
+  // gilt das Konto der Kategorie) oder eine archivierte Kostenstelle.
   const lieferant = original.supplierContactId ? (await getContact(original.supplierContactId))?.contact : null;
   const kontakt = lieferant?.isSupplier && !lieferant.archivedAt ? lieferant.id : null;
   const konto = async (ownAccountId: string | null, category: string | null) =>
     ownAccountId && !(await ownAccountAssignmentProblem(db, ownAccountId, category)) ? ownAccountId : null;
-  const beleg = { ...original, supplierContactId: kontakt, ownAccountId: await konto(original.ownAccountId, original.category) };
-  const zeilen = await Promise.all((await loadPositionen(id)).map(async (p) => ({ ...p, ownAccountId: await konto(p.ownAccountId, p.category) })));
+  const positionen = await loadPositionen(id);
+  const kostenstellen = positionen.some((p) => p.kost1Id || p.kost2Id) ? await listCostCenters() : [];
+  const aktiveIds = new Set(kostenstellen.filter((k) => k.archivedAt === null).map((k) => k.id));
+  const uebernehmeKostenstellen = ({ kost1Id, kost2Id }: CostCenterAssignment) => ({
+    kost1Id: kost1Id && aktiveIds.has(kost1Id) ? kost1Id : null,
+    kost2Id: kost2Id && aktiveIds.has(kost2Id) ? kost2Id : null,
+  });
+  const beleg = {
+    ...original,
+    supplierContactId: kontakt,
+    ownAccountId: await konto(original.ownAccountId, original.category),
+  };
+  const zeilen = await Promise.all(
+    positionen.map(async (p) => ({ ...p, ...uebernehmeKostenstellen(p), ownAccountId: await konto(p.ownAccountId, p.category) })),
+  );
   const fields = duplicateFields(beleg, amounts, zeilen, abziehbarerAnteil(await loadCompany(), null), today());
   return uploadDocument(actor, file, { fields });
 }

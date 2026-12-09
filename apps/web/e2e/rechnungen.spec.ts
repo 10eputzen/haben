@@ -1,7 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import { CUSTOMERS, durchlaufSeite, einrichten, gehe, INVOICES, kontaktAnlegen, rechnungFestschreiben } from "./einrichtung.ts";
+import { CUSTOMERS, durchlaufSeite, einrichten, INVOICES, kontaktAnlegen, kundeWaehlen, rechnungFestschreiben } from "./einrichtung.ts";
 
 import { abzugSichern } from "./abzug.ts";
+import { bezeichnungFeld } from "./positionen.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Rechnungen, Angebote und Kasse in eigener, leerer Datenbank (Projekt „rechnungen“, e2e/durchlaeufe.ts), parallel zu
@@ -31,10 +33,107 @@ test("Einrichtung mit drei Kunden und einer festgeschriebenen Rechnung", async (
   await rechnungFestschreiben(page, INVOICES[0]!);
 });
 
+test("Der Rücksetzlink der Rechnungssuche leert nur den gewählten Tab", async () => {
+  await _go("/rechnungen?suche=UnbekannterKunde");
+  const suche = page.getByLabel("Rechnungen durchsuchen");
+  const zaehler = page.getByRole("search", { name: "Rechnungen filtern" }).getByRole("status");
+  const reset = page.getByRole("link", { name: "Filter zurücksetzen" });
+  await expect(zaehler).toHaveText("0 von 1 Rechnung");
+
+  const neuerTab = page.context().waitForEvent("page");
+  await reset.click({ modifiers: ["ControlOrMeta"] });
+  const ziel = await neuerTab;
+  await expect(ziel).toHaveURL(/\/rechnungen$/);
+  await expect(ziel.getByLabel("Rechnungen durchsuchen")).toHaveValue("");
+  await ziel.close();
+  await expect(suche).toHaveValue("UnbekannterKunde");
+  await expect(page).toHaveURL(/\?suche=UnbekannterKunde$/);
+
+  await reset.click();
+  await expect(zaehler).toHaveText("1 Rechnung");
+  await expect(suche).toHaveValue("");
+  await expect(page).toHaveURL(/\/rechnungen$/);
+  await page.goBack();
+  await expect(suche).toHaveValue("UnbekannterKunde");
+  await expect(zaehler).toHaveText("0 von 1 Rechnung");
+});
+
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
 });
 
 test("Abzug für die Abschnitte sichern", async () => {
   await abzugSichern("rechnungen", page.context());
+});
+
+test("Freie Intervalle eingeben, in der Vorschau prüfen und nach dem Speichern wieder öffnen", async () => {
+  const search = "Wartungsvertrag E2E";
+  const name = `${search} ${"Nordwerk".repeat(10)}`;
+  await _go("/rechnungen/wiederkehrend/neu");
+  await page.getByLabel("Bezeichnung", { exact: true }).fill(name);
+  await kundeWaehlen(page, INVOICES[0]!.customer);
+  await page.getByLabel("Nächste Rechnung am").fill("2027-05-31");
+  await bezeichnungFeld(page, 1).fill("Wartung {zeitraum}");
+  await page.getByLabel("Einzelpreis Position 1 in Euro").fill("450,00");
+  const interval = page.getByLabel("Intervall", { exact: true });
+  const preview = page.getByRole("region", { name: "Vorschau" });
+  await expect(interval.locator("option")).toHaveCount(10);
+  await interval.selectOption({ label: "Alle X Monate" });
+
+  const months = page.getByRole("spinbutton", { name: "Anzahl Monate" });
+  await expect(months).toHaveAccessibleDescription("Ganze Zahl ab 1.");
+  await months.fill("2.5");
+  await expect(months).toHaveAttribute("aria-invalid", "true");
+  await expect(preview).toBeHidden();
+  await months.clear();
+  await page.getByRole("button", { name: "Vorlage anlegen" }).click();
+  await expect(months).toBeFocused();
+  await expect(months).toHaveAccessibleDescription("Trag eine positive ganze Anzahl ein, die in den Kalender passt.");
+  await months.fill("4");
+  const date = page.getByLabel("Nächste Rechnung am");
+  await date.fill("10000-01-01");
+  await page.getByRole("button", { name: "Vorlage anlegen" }).click();
+  await expect(date).toBeFocused();
+  await expect(date).toHaveAccessibleDescription(/zwischen dem 01.01.0001 und dem 31.12.9999/);
+  await date.fill("2027-05-31");
+  await expect(months).not.toHaveAttribute("aria-invalid", "true");
+  await expect(preview).toContainText("01.05.2027 – 31.08.2027");
+  await page.getByLabel("Leistungszeitraum").selectOption("bis");
+  await expect(preview).toContainText("01.02.2027 – 31.05.2027");
+  await page.getByLabel("Leistungszeitraum").selectOption("vorher");
+  await expect(preview).toContainText("01.01.2027 – 30.04.2027");
+  await page.getByRole("button", { name: "Vorlage anlegen" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+
+  await _go("/rechnungen/wiederkehrend");
+  const row = page.getByRole("link", { name: new RegExp(name) });
+  await expect(row).toContainText("alle 4 Monate");
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 812 });
+  expect(await row.evaluate((el) => el.firstElementChild!.scrollWidth <= el.firstElementChild!.clientWidth)).toBe(true);
+  await expect(row.getByText("alle 4 Monate", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 900, height: 900 });
+  await expect(row.getByText("alle 4 Monate", { exact: true })).toBeVisible();
+  await expect(row.getByText(CUSTOMERS[0]!.name, { exact: true })).toBeHidden();
+  await page.setViewportSize(viewport);
+  await row.click();
+  await expect(months).toHaveValue("4");
+  await expect(preview).toContainText("01.01.2027 – 30.04.2027");
+
+  await interval.selectOption({ label: "Alle X Jahre" });
+  const years = page.getByRole("spinbutton", { name: "Anzahl Jahre" });
+  await years.fill("3");
+  await page.getByLabel("Nächste Rechnung am").fill("2028-02-29");
+  await page.getByLabel("Leistungszeitraum").selectOption("keiner");
+  await expect(preview).toContainText("Am 29.02.2028, netto");
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(years).toHaveValue("3");
+
+  await page.keyboard.press("Control+k");
+  const palette = page.getByRole("dialog", { name: "Befehlspalette" });
+  await palette.getByRole("combobox").fill(search);
+  await expect(palette.getByText(/alle 3 Jahre/)).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });

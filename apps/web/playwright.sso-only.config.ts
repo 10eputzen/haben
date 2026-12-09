@@ -31,16 +31,19 @@ export default defineConfig({
   testDir: "e2e",
   workers: 1,
   // sso-only zuerst, es braucht eine frische Instanz. Playwright ordnet Dateien sonst nach dem Namen, und
-  // „sso-firmenportal“ stünde vor „sso-only“; die Abhängigkeit hält die Reihenfolge unabhängig davon
+  // „sso-firmenportal“ stünde vor „sso-only“; die Abhängigkeiten halten die Reihenfolge unabhängig davon.
+  // Die Formularprojekte setzen die Anbietersteuerung zurück, bevor firmenportal denselben Prozess verwendet.
   projects: [
     { name: "sso-only", testMatch: "sso-only.spec.ts" },
-    { name: "firmenportal", testMatch: ["sso-firmenportal.spec.ts", "sso-firmenportal-abmelden.spec.ts"], dependencies: ["sso-only"] },
+    { name: "sso-formular", testMatch: ["sso-formular.spec.ts", "sso-status.spec.ts"], dependencies: ["sso-only"] },
+    { name: "firmenportal", testMatch: ["sso-firmenportal.spec.ts", "sso-firmenportal-abmelden.spec.ts"], dependencies: ["sso-formular"] },
   ],
   timeout: 60_000,
   use: {
     baseURL,
     locale: "de-DE",
     screenshot: "only-on-failure",
+    ignoreHTTPSErrors: production,
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE, ...(tls ? { args: [`--ignore-certificate-errors-spki-list=${tls.spki}`] } : {}) }
       : tls

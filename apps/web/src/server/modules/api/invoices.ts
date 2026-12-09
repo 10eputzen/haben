@@ -17,7 +17,7 @@ import {
 } from "../rechnungen/index.ts";
 import { getContact, listMandates, loadCompany, type Contact } from "../stammdaten/index.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
-import { draftCreateSchema, draftPatchSchema, invoiceQuerySchema, type invoiceSchema, type invoiceSummarySchema } from "./schemas.ts";
+import { deliveryAddressOf, draftCreateSchema, draftPatchSchema, invoiceQuerySchema, type invoiceSchema, type invoiceSummarySchema } from "./schemas.ts";
 
 /*
  * Rechnungen über die REST-API: alle lesen, Entwürfe anlegen, ändern und löschen. Festschreiben und Versenden nur für
@@ -48,6 +48,9 @@ function summaryOut(row: ListRow, baseUrl: string): Summary {
     open: row.open,
     externalSource: row.externalSource,
     externalId: row.externalId,
+    paymentReference: row.paymentReference,
+    recurringId: row.recurringId,
+    recurringDate: row.recurringDate,
     url: `${baseUrl}/rechnungen/${row.id}`,
   };
 }
@@ -57,6 +60,7 @@ function invoiceOut(row: ListRow, invoice: Invoice, lines: InvoiceLine[], baseUr
     ...summaryOut(row, baseUrl),
     correctsId: invoice.correctsId,
     replacesInvoiceId: invoice.replacesInvoiceId,
+    quoteId: invoice.quoteId,
     serviceFrom: invoice.serviceFrom,
     serviceTo: invoice.serviceTo,
     paymentTermDays: invoice.paymentTermDays,
@@ -69,9 +73,11 @@ function invoiceOut(row: ListRow, invoice: Invoice, lines: InvoiceLine[], baseUr
     intro: invoice.intro,
     note: invoice.note,
     propertyRetention: invoice.propertyRetention,
+    attachmentsInEInvoice: invoice.attachmentsInEInvoice,
     buyerOrderReference: invoice.buyerOrderReference,
     sellerOrderReference: invoice.sellerOrderReference,
     despatchAdviceReference: invoice.despatchAdviceReference,
+    deliveryAddress: deliveryAddressOf(invoice),
     language: invoice.language,
     taxTreatment: invoice.taxTreatment,
     exemptionReason: invoice.exemptionReason,
@@ -170,14 +176,18 @@ function contactDefaults(contact: Contact | undefined): { format?: NonNullable<C
 export async function listInvoicesHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(invoiceQuerySchema, request.query);
   if ("failure" in query) return query.failure;
-  const { status, kind, contactId, externalSource, externalId, limit, offset } = query.data;
+  const { status, kind, externalSource, externalId, limit, offset } = query.data;
+  // Zod nimmt die UUID auch in Großbuchstaben an, Postgres liefert sie klein
+  const contactId = query.data.contactId?.toLowerCase();
+  const recurringId = query.data.recurringId?.toLowerCase();
   const rows = (await listInvoices(request.today)).filter(
     (row) =>
       (!status || row.status === status) &&
       (!kind || row.kind === kind) &&
       (!contactId || row.contactId === contactId) &&
       (!externalSource || row.externalSource === externalSource) &&
-      (!externalId || row.externalId === externalId),
+      (!externalId || row.externalId === externalId) &&
+      (!recurringId || row.recurringId === recurringId),
   );
   return ok({ data: rows.slice(offset, offset + limit).map((row) => summaryOut(row, request.baseUrl)), total: rows.length, limit, offset });
 }

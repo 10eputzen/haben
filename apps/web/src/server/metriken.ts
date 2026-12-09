@@ -14,6 +14,7 @@ export const JOBS = [
   "bank_duplicate_check",
   "bank_sync",
   "fints_sync",
+  "vivid_sync",
   "store_reports",
   "etsy_sync",
   "psp_sync",
@@ -25,6 +26,7 @@ export const JOBS = [
   "vat_id_check",
   "deadline_mails",
   "document_texts",
+  "amazon_reports",
   "file_check",
   "audit_checksum_mail",
 ] as const;
