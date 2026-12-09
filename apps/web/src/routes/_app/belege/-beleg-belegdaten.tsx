@@ -1,6 +1,7 @@
 import { ContactCombobox, savedAsChoice } from "../../../components/ContactCombobox.tsx";
 import { NewContactDialog } from "../../../components/NewContactDialog.tsx";
 import { formatDayMonth } from "../../../lib/format.ts";
+import { DatumFeld } from "../../../components/DatumFeld.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { FundMarke } from "../../../components/Fundstellen.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
@@ -50,9 +51,7 @@ export function Belegdaten({ f, data }: { f: DocumentFormState; data: Detail }) 
           }
           className="bd-datum"
         >
-          {(control) => (
-            <input {...control} data-fund="documentDate" type="date" value={documentDate} onChange={(e) => touch(setDocumentDate)(e.target.value)} />
-          )}
+          {(control) => <DatumFeld {...control} data-fund="documentDate" value={documentDate} onChange={touch(setDocumentDate)} disabled={fieldsDisabled} />}
         </Field>
         <Leistung f={f} />
         <Field
@@ -63,7 +62,7 @@ export function Belegdaten({ f, data }: { f: DocumentFormState; data: Detail }) 
           }
           className="bd-faellig"
         >
-          {(control) => <input {...control} data-fund="dueDate" type="date" value={f.dueDate} onChange={(e) => touch(f.setDueDate)(e.target.value)} />}
+          {(control) => <DatumFeld {...control} data-fund="dueDate" value={f.dueDate} onChange={touch(f.setDueDate)} disabled={fieldsDisabled} />}
         </Field>
         <Bezahlung f={f} data={data} />
         <BelegUmsatzsteuer value={f.reverseCharge} onChange={f.chooseReverseCharge} looksLikeReverseCharge={f.looksLikeReverseCharge} />

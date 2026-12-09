@@ -55,7 +55,7 @@ Proxy neu starten:
 
 Der Dienst `backup` sichert jeden Tag in das Volume `backups` auf demselben Server ([Backup und Wiederherstellen](installation-backup.md#backup-und-wiederherstellen)).
 Gegen den Verlust des Servers trägst du unter **Environment Variables** bei `RESTIC_REPOSITORY` ein zweites System ein,
-für S3 dazu `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY`, siehe
+für S3 dazu `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY` (bei Cloudflare R2 auch `AWS_DEFAULT_REGION`), siehe
 [Repository auf einem zweiten System](installation-backup.md#repository-auf-einem-zweiten-system).
 
 Ein Backup von Hand, etwa vor einem Update: im **Terminal** von Coolify den Container `backup` wählen und `backup.sh`

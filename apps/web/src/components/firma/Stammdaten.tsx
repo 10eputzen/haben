@@ -1,6 +1,7 @@
 import { BUNDESLAENDER } from "@haben/core";
 import type { ChangeEvent } from "react";
 import type { loadCompany } from "../../server/modules/stammdaten/index.ts";
+import { DatumFeld } from "../DatumFeld.tsx";
 import { Field } from "../Field.tsx";
 import { EinklappAbschnitt } from "./EinklappAbschnitt.tsx";
 
@@ -48,7 +49,7 @@ export function Unternehmen({
         {(control) => <input {...control} name="weeeNummer" defaultValue={company.weeeNummer} placeholder="DE 12345678" maxLength={40} />}
       </Field>
       <Field label="Gründungsdatum" hint="Datum, an dem du deine unternehmerische Tätigkeit aufgenommen hast.">
-        {(control) => <input {...control} name="foundedOn" type="date" min="0001-01-01" defaultValue={company.foundedOn ?? ""} />}
+        {(control) => <DatumFeld {...control} name="foundedOn" min="0001-01-01" defaultValue={company.foundedOn ?? ""} />}
       </Field>
     </section>
   );

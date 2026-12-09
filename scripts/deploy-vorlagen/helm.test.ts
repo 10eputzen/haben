@@ -155,6 +155,21 @@ describe.skipIf(helm.status !== 0)("deploy/helm", () => {
     expect(mounts).toEqual(["/belege", "/tmp", "/var/lib/haben-backup"]);
   });
 
+  // Die Region für S3 (bei Cloudflare R2 „auto“) steht unter backup.env und gilt für Backup und Restore (docs/installation-backup.md)
+  test("gibt AWS_DEFAULT_REGION aus backup.env an Backup und Restore weiter, ohne Wert gar nicht", () => {
+    const mit = manifeste({
+      ...basis,
+      restore: { enabled: true },
+      backup: { ...(basis.backup as object), env: { PGHOST: "haben-rw", AWS_DEFAULT_REGION: "auto" } },
+    });
+    const restore = finde(mit, "Deployment", "haben-restore").spec.template.spec;
+    expect(variable(container(finde(mit, "Deployment", "haben").spec.template.spec, "backup"), "AWS_DEFAULT_REGION")?.value).toBe("auto");
+    expect(variable(container(restore, "restore"), "AWS_DEFAULT_REGION")?.value).toBe("auto");
+    const ohne = manifeste({ ...basis, restore: { enabled: true } });
+    expect(variable(container(finde(ohne, "Deployment", "haben").spec.template.spec, "backup"), "AWS_DEFAULT_REGION")).toBeUndefined();
+    expect(variable(container(finde(ohne, "Deployment", "haben-restore").spec.template.spec, "restore"), "AWS_DEFAULT_REGION")).toBeUndefined();
+  });
+
   test("hängt dieselben Verzeichnisse der App ein und härtet sie wie deploy/compose.yml", () => {
     const c = container(appPod(), "app");
     const ziele = (c.volumeMounts ?? []).map((m) => m.mountPath);

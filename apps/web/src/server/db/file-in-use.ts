@@ -29,6 +29,7 @@ export const FILE_REFERENCES: readonly FileReference[] = [
   { table: "quote_attachments", column: "sha256", nameColumn: "filename", label: "Anhang eines Angebots" },
   { table: "quote_default_attachments", column: "sha256", nameColumn: "filename", label: "Standardanhang der Angebote" },
   { table: "vat_return_filings", column: "sha256", nameColumn: "filename", label: "Protokoll einer Voranmeldung" },
+  { table: "zm_filings", column: "sha256", nameColumn: "filename", label: "Protokoll einer Zusammenfassenden Meldung" },
   { table: "sv_portal_filings", column: "protokoll_sha256", nameColumn: "protokoll_dateiname", label: "Protokoll aus dem SV-Meldeportal" },
   { table: "recurring_documents", column: "sha256", nameColumn: "filename", label: "Vertrag eines Dauerbelegs" },
   { table: "sepa_mandate_files", column: "sha256", nameColumn: "filename", label: "Lastschriftmandat" },

@@ -46,7 +46,7 @@ import { fremdReferenzFelder, KEINE_REFERENZEN, referenzenDerDatei, type FremdRe
  */
 
 /** Nur Rechnungen: Gutschriften sind in Haben keine Rechnung, negative Beträge also ausgeschlossen */
-const cents = z.number().int().min(0).max(2_147_483_647);
+const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
 export const foreignInvoiceSchema = z.object({
   /** Nummer aus dem Fremdsystem; sie bleibt unverändert */
@@ -373,7 +373,7 @@ function xmlMismatch(invoice: IncomingInvoice, input: AdoptInput): string | null
   const xmlTaxes = groupByRate(invoice.taxes.map((t) => ({ rate: t.rate, net: t.base, tax: t.tax })));
   if (xmlTaxes.length !== given.length || !xmlTaxes.every(same)) return "Netto oder Steuer je Steuersatz weichen ab";
   const category = invoice.taxes.map((t) => t.category).find((c) => !TREATMENTS_OF_CATEGORY[c]?.includes(input.taxTreatment));
-  if (category !== undefined) return `Steuerkategorie ${category} statt ${TAX_TREATMENTS[input.taxTreatment].label}`;
+  if (category !== undefined) return `Steuerkategorie ${category} statt ${TAX_TREATMENTS[input.taxTreatment].kurz}`;
   return null;
 }
 

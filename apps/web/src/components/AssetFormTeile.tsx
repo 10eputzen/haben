@@ -11,6 +11,7 @@ import {
   type privateUseMonth,
 } from "@haben/core";
 import { AssetMethodOptions, hasMethodHint } from "./AssetMethodOptions.tsx";
+import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { KostenstelleWahl, type KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import type { AssetErrorKey, AssetState } from "./asset-form-lesen.ts";
@@ -76,20 +77,20 @@ export function AssetOpening({ v, set, locked, error }: TeilProps & { locked: bo
   return (
     <>
       <div className="form-row cols-2">
-        <Field label="Übernahmestichtag" describedBy="opening-hint" error={error("openingDate")}>
+        <Field label="Erster Tag in Haben" describedBy="opening-hint" error={error("openingDate")}>
           {(control) => (
             <input {...control} type="date" value={v.openingDate} onChange={(e) => set({ openingDate: e.target.value })} disabled={locked} required />
           )}
         </Field>
-        <Field label="Restbuchwert zum Stichtag (€)" describedBy="opening-hint" error={error("opening")}>
+        <Field label="Restbuchwert zum Vortag (€)" describedBy="opening-hint" error={error("opening")}>
           {(control) => (
             <input {...control} inputMode="decimal" value={v.openingBookValue} onChange={(e) => set({ openingBookValue: e.target.value })} disabled={locked} />
           )}
         </Field>
       </div>
       <p id="opening-hint" className="field-hint">
-        Aus dem Anlagenverzeichnis der bisherigen Buchhaltung, z. B. Buchwert zum 31.12. des Vorjahres und Stichtag 01.01. Haben schreibt ab dem Stichtag über
-        die restliche Nutzungsdauer ab.
+        Aus dem Anlagenverzeichnis der bisherigen Buchhaltung: der erste Tag, an dem Haben die Anlage führt (ein Monatserster oder der Anschaffungstag), und der
+        Buchwert am Tag davor, etwa 01.01. und der Buchwert zum 31.12. des Vorjahres. Haben schreibt ab diesem Monat über die restliche Nutzungsdauer ab.
       </p>
     </>
   );
@@ -108,7 +109,7 @@ export function AssetDisposal({ v, set, error, locked, withdrawalAvailable }: Te
       <fieldset className="stack fieldset-plain" disabled={locked}>
         <div className="form-row cols-2">
           <Field label="Abgang (Verkauf, Entnahme, Verschrottung)" describedBy="disposal-hint">
-            {(control) => <input {...control} type="date" value={v.disposalDate} onChange={(e) => set({ disposalDate: e.target.value })} />}
+            {(control) => <DatumFeld {...control} value={v.disposalDate} onChange={(wert) => set({ disposalDate: wert })} disabled={locked} />}
           </Field>
         </div>
         {kindShown && (

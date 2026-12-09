@@ -8,6 +8,7 @@ import { revokeMandateFn, saveMandate, uploadMandateFile } from "../server/funct
 import type { Mandate } from "../server/modules/stammdaten/index.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
+import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { IbanInput } from "./IbanInput.tsx";
 import { UploadButton } from "./UploadButton.tsx";
@@ -192,7 +193,7 @@ export function MandateCard({ contactId, contactName, contactIban, isCustomer, m
           </label>
           {migrated && (
             <Field label="Letzter Einzug" hint="Ab diesem Tag zählen die 36 Monate bis zum Verfall. Leer, wenn unbekannt; dann zählt die Unterschrift.">
-              {(control) => <input {...control} name="lastCollectionBefore" type="date" max={today} />}
+              {(control) => <DatumFeld {...control} name="lastCollectionBefore" max={today} />}
             </Field>
           )}
           <div className="actions">
