@@ -85,7 +85,7 @@ describe.skipIf(!testDatabaseUrl)("Belege: Kurs nach dem Monat der Leistung (Pos
         // Ohne Kurse wartet der Beleg auf den Oktober, nicht auf den November
         expect((await documents.getDocument(id))!.document).toMatchObject({ exchangeRate: null, net: 0 });
         expect(await hinweise(id)).toEqual([
-          "Kurs für USD 10/2026 fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die Kurse ab oder trag den veröffentlichten BMF-Kurs ein (Einstellungen › Fremdwährung)",
+          "Kurs für USD 10/2026 fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die BMF-Kurse ab oder lade die BMF-Datei hoch (Einstellungen › Fremdwährung)",
         ]);
 
         await stammdaten.storeExchangeRates(actor, [OKTOBER, NOVEMBER], "bmf");
@@ -136,21 +136,24 @@ describe.skipIf(!testDatabaseUrl)("Belege: Kurs nach dem Monat der Leistung (Pos
     await sql`update documents set service_from = '2026-10-07', service_to = '2026-10-19' where id = ${id}`;
     expect((await documents.getDocument(id))!.document).toMatchObject({ exchangeRate: "1.150000", exchangeRateDate: "2026-11-01" });
     expect(await hinweise(id)).toEqual([
-      "Kurs für USD 10/2026 fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die Kurse ab oder trag den veröffentlichten BMF-Kurs ein (Einstellungen › Fremdwährung) (Monat der Leistung; der Kurs am Beleg ist der für 11/2026)",
+      "Kurs für USD 10/2026 fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die BMF-Kurse ab oder lade die BMF-Datei hoch (Einstellungen › Fremdwährung) (Monat der Leistung; der Kurs am Beleg ist der für 11/2026)",
     ]);
     // Der falsche Kurs des Novembers wird nicht benutzt: Der Beleg wartet auf den Oktober
     await documents.bookDocument(actor, id);
     expect((await documents.getDocument(id))!.document).toMatchObject({ status: "wartend", lockedAt: null });
 
-    // Ohne neuen Abruf: Der nächste Lauf nimmt den Oktober, sobald er in der Tabelle steht, auch von Hand eingetragen
+    // Ein manuell eingetragener Kurs rechnet um; erst der BMF-Kurs löst die Buchung aus
     await stammdaten.storeExchangeRates(actor, [OKTOBER], "manuell");
     expect(await documents.applyPublishedRates(actor)).toBe(1);
     expect((await documents.getDocument(id))!.document).toMatchObject({
       exchangeRate: "1.120200",
       exchangeRateDate: "2026-10-01",
       net: NETTO_OKTOBER,
-      status: "gebucht",
+      status: "wartend",
     });
+    await stammdaten.storeExchangeRates(actor, [OKTOBER], "bmf");
+    expect(await documents.applyPublishedRates(actor)).toBe(1);
+    expect((await documents.getDocument(id))!.document.status).toBe("gebucht");
     expect(await documents.applyPublishedRates(actor)).toBe(0);
   });
 

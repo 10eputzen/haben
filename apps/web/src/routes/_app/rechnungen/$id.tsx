@@ -107,8 +107,11 @@ function draftInitial(data: Detail, invoice: Detail["invoice"]): InvoiceEditorPr
     advanceType: invoice.advanceType,
     currency: invoice.currency,
     // Ein übernommener USt-Kurs bleibt im Feld leer: er folgt dem Leistungsmonat
-    exchangeRate: invoice.exchangeRate && invoice.exchangeRateSource !== "ust" ? formatExchangeRate(invoice.exchangeRate) : null,
-    exchangeRateDate: invoice.exchangeRateSource === "ust" ? null : invoice.exchangeRateDate,
+    exchangeRate:
+      invoice.exchangeRate && invoice.exchangeRateSource !== "ust" && invoice.exchangeRateSource !== "ust_vorlaeufig"
+        ? formatExchangeRate(invoice.exchangeRate)
+        : null,
+    exchangeRateDate: invoice.exchangeRateSource === "ust" || invoice.exchangeRateSource === "ust_vorlaeufig" ? null : invoice.exchangeRateDate,
     // Schlussrechnung zu einem Angebot: inzwischen festgeschriebene Abschläge dieses Angebots gleich mit vorschlagen
     deducts: [
       ...new Set([

@@ -55,10 +55,16 @@ export async function resolveExchangeRate(
   const month = input.date ? rateMonth(input.date) : null;
   const published = month ? await rateForMonth(input.currency, month, q) : null;
   const ust: RateFields | null = published
-    ? { exchangeRate: parseExchangeRate(published.rate), exchangeRateSource: "ust", exchangeRateDate: `${month}-01` }
+    ? {
+        exchangeRate: parseExchangeRate(published.rate),
+        exchangeRateSource: published.source === "bmf" ? "ust" : "ust_vorlaeufig",
+        exchangeRateDate: `${month}-01`,
+      }
     : null;
   const unchangedUst =
-    previous?.exchangeRateSource === "ust" && previous.exchangeRate !== null && parseExchangeRate(previous.exchangeRate) === input.exchangeRate;
+    (previous?.exchangeRateSource === "ust" || previous?.exchangeRateSource === "ust_vorlaeufig") &&
+    previous.exchangeRate !== null &&
+    parseExchangeRate(previous.exchangeRate) === input.exchangeRate;
   if (!input.exchangeRate || unchangedUst) return ust ?? NO_RATE;
   if (ust && ust.exchangeRate === input.exchangeRate) return ust;
   return {

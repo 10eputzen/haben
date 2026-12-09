@@ -45,6 +45,12 @@ export function DocumentForm({
       {/* Ergebnis von Speichern, Buchen und Auslesen; die Knöpfe dazu stehen im Kopf, die Meldung rollt in den Blick */}
       <NoticeBanner notice={f.notice} />
       <BelegHinweise data={data} locked={f.locked} running={f.running} />
+      {data.document.wartendFehler && (
+        <div className="banner" role="status">
+          <Icon name="alert" />
+          <span>Die Freigabe ist verfallen. Der Beleg wurde nicht automatisch gebucht: {data.document.wartendFehler} Bitte prüfe und buche ihn erneut.</span>
+        </div>
+      )}
 
       <Belegdaten f={f} data={data} />
 

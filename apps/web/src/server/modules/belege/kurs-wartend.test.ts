@@ -156,6 +156,32 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     expect(response).toMatchObject({ status: 200, body: { total: 1, data: [{ id, status: "wartend", booked: false }] } });
   });
 
+  it("ein vorläufiger Tabellenkurs bucht nicht; erst der BMF-Kurs vollzieht die Freigabe", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg(eingabe("drittland"));
+    await documents.bookDocument(actor, id);
+    await stammdaten.storeExchangeRates(actor, [{ ...NOVEMBER, rate: "1.6" }], "manuell");
+    await documents.applyPublishedRates(actor);
+    expect(await stand(id)).toMatchObject({ status: "wartend", net: 62_500, exchangeRateSource: "ust_vorlaeufig", lockedAt: null });
+    expect(await buchungen(id)).toBe(0);
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    await documents.applyPublishedRates("system:kurse");
+    expect(await stand(id)).toMatchObject({ status: "gebucht", exchangeRate: "1.250000", exchangeRateSource: "ust", net: 80_000 });
+    expect(await buchungen(id)).toBe(1);
+  });
+
+  it("auch bei gleichem Kurswert löst erst die BMF-Herkunft die Buchung aus", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg(eingabe("drittland"));
+    await documents.bookDocument(actor, id);
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "manuell");
+    await documents.applyPublishedRates(actor);
+    expect(await stand(id)).toMatchObject({ status: "wartend", exchangeRateSource: "ust_vorlaeufig" });
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    await documents.applyPublishedRates(actor);
+    expect(await stand(id)).toMatchObject({ status: "gebucht", exchangeRateSource: "ust", net: 80_000 });
+  });
+
   it("SKR04, Soll: eine Änderung nimmt die Freigabe zurück; der Kurs kommt, gebucht wird nicht", async () => {
     await reset("SKR04", "soll");
     const id = await beleg(eingabe(null));
@@ -208,8 +234,19 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
 
     await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
     expect(await documents.applyPublishedRates(actor)).toBe(2);
-    expect(await stand(bar)).toMatchObject({ status: "neu", lockedAt: null, exchangeRate: "1.250000", net: 80_000 });
+    expect(await stand(bar)).toMatchObject({
+      status: "neu",
+      lockedAt: null,
+      exchangeRate: "1.250000",
+      net: 80_000,
+      wartendFehler: expect.stringMatching(/Kasse/i),
+    });
     expect(await buchungen(bar)).toBe(0);
+    const period = { year: 2026, month: 11 };
+    const hinweise = (await preflightModul.preflight(period, await preflightModul.computeVatFigures(period))).map((i) => i.text).join(" ");
+    expect(hinweise).toMatch(/Beleg ist noch nicht gebucht/);
+    expect(hinweise).not.toMatch(/wartet auf den Umrechnungskurs/);
+    expect((await stand(bar)).wartendFehler).toMatch(/Kasse/i);
     expect(await stand(bank)).toMatchObject({ status: "gebucht", exchangeRate: "1.250000", net: 80_000 });
   });
 
@@ -296,6 +333,26 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
       await leeren(sql)`truncate vat_return_filings, vat_return_submissions, elster_certificates cascade`;
       await dbModul.db.insert(dbModul.schema.elsterCertificates).values({ filename: "test.pfx", ciphertext: cryptoModul.encrypt(Buffer.from("pfx")) });
     }
+
+    it("nach abgelehnter Freigabe warnt die Vorprüfung statt wegen eines wartenden Belegs zu sperren", async () => {
+      await reset("SKR03", "ist", "gmbh");
+      await zertifikat();
+      const id = await beleg(eingabe("drittland", "2026-11-05", "kasse"));
+      await documents.bookDocument(actor, id);
+      const draft = await vatReturns.saveDraft(actor, november, { mode: "berechnet" });
+      await stammdaten.storeExchangeRates(actor, [{ ...NOVEMBER, rate: "1.6" }], "manuell");
+      await documents.applyPublishedRates(actor);
+      await expect(vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(
+        /wartet auf den Umrechnungskurs/,
+      );
+      await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+      await documents.applyPublishedRates(actor);
+      expect(await stand(id)).toMatchObject({ status: "neu", wartendFehler: expect.stringMatching(/Kasse/i) });
+      const hinweise = (await preflightModul.preflight(november, await preflightModul.computeVatFigures(november))).map((i) => i.text).join(" ");
+      expect(hinweise).toMatch(/Beleg ist noch nicht gebucht/);
+      expect(hinweise).not.toMatch(/wartet auf den Umrechnungskurs/);
+      expect((await vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" })).ok).toBe(true);
+    });
 
     it("Kursübernahme zwischen Berechnung und Wartendprüfung darf keine unvollständige Meldung senden", async () => {
       await reset("SKR03", "ist");

@@ -346,6 +346,8 @@ Ein gespeicherter berechneter Entwurf friert die Zahlen nicht ein. Ändern sich 
 
 Solange die Anmeldung nicht abgegeben ist, prüft Haben, was im Monat noch fehlt und die Zahlen verfälschen könnte. Jeder Hinweis verlinkt auf die passende Seite. Die Hinweise blockieren nichts, außer wartenden Belegen beim Senden.
 
+Ein noch nicht freigegebener Beleg ohne Kurs löst nur eine Warnung aus, wenn sein Belegdatum im Zeitraum liegt oder fehlt: Er ist wie andere ungebuchte Belege noch zu prüfen. Ein zum Buchen freigegebener, auf den BMF-Kurs wartender Beleg sperrt dagegen die betroffene Meldung, wenn er im Datenstand der Sendevorbereitung wartet. So verhindert Haben, dass die freigegebene Buchung unbemerkt in der Meldung fehlt.
+
 | Hinweis | Gewicht | Prüfung |
 | --- | --- | --- |
 | … Ausgaben im Zeitraum ohne Beleg oder Zuordnung | Warnung | Bankausgänge im Monat, die nicht voll zugeordnet sind. Ohne Beleg wird keine Vorsteuer angesetzt. |

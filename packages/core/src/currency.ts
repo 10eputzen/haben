@@ -237,6 +237,7 @@ export function bmfRatesUrl(year: number): string {
 /** Herkunft des Kurses an Beleg oder Rechnung */
 export const EXCHANGE_RATE_SOURCES = {
   ust: "USt-Umrechnungskurs",
+  ust_vorlaeufig: "vorläufiger Tabellenkurs",
   tageskurs: "Tageskurs",
   manuell: "eigener Kurs",
 } as const;
@@ -250,7 +251,7 @@ export const EXCHANGE_RATE_SOURCE_KEYS = Object.keys(EXCHANGE_RATE_SOURCES) as [
  */
 export function describeExchangeRate(currency: string, rate: string, source: ExchangeRateSource | null, date: string | null): string {
   const base = `1 EUR = ${formatExchangeRate(rate)} ${currency}`;
-  if (source === "ust" && date) return `${base} (${EXCHANGE_RATE_SOURCES.ust} ${formatRateMonth(rateMonth(date))})`;
+  if ((source === "ust" || source === "ust_vorlaeufig") && date) return `${base} (${EXCHANGE_RATE_SOURCES[source]} ${formatRateMonth(rateMonth(date))})`;
   if (source === "tageskurs" && date) return `${base} (${EXCHANGE_RATE_SOURCES.tageskurs} vom ${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)})`;
   if (source) return `${base} (${EXCHANGE_RATE_SOURCES[source]})`;
   return base;

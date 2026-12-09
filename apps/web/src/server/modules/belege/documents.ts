@@ -735,7 +735,7 @@ export async function bookDocumentIn(tx: Tx, id: string, optionen: BelegBuchenOp
     const [{ actor }] = (await tx.execute(sql`select current_setting('haben.actor', true) as actor`)) as unknown as [{ actor: string | null }];
     await tx
       .update(schema.documents)
-      .set({ status: "wartend", gbrPartnerNumber: optionen.gbrPartnerNumber ?? null, wartendVon: actor || null, updatedAt: new Date() })
+      .set({ status: "wartend", gbrPartnerNumber: optionen.gbrPartnerNumber ?? null, wartendVon: actor || null, wartendFehler: null, updatedAt: new Date() })
       .where(eq(schema.documents.id, id));
     return;
   }
@@ -777,7 +777,7 @@ export async function bookDocumentIn(tx: Tx, id: string, optionen: BelegBuchenOp
     await tx.update(schema.documentAmounts).set({ vorsteuerAnteil: a.vorsteuerAnteil }).where(eq(schema.documentAmounts.id, a.id));
   await tx
     .update(schema.documents)
-    .set({ status: "gebucht", gbrPartnerNumber: null, wartendVon: null, vorsteuerAbzug, vorsteuerAnteil, lockedAt: now, updatedAt: now })
+    .set({ status: "gebucht", gbrPartnerNumber: null, wartendVon: null, wartendFehler: null, vorsteuerAbzug, vorsteuerAnteil, lockedAt: now, updatedAt: now })
     .where(eq(schema.documents.id, id));
   if (asset) await anlageAusBeleg(tx, id, asset, positionen, company, buchungstag, totals.net, wirksameBetraege);
 }

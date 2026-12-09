@@ -53,7 +53,8 @@ function kursStand(doc: KursStand): { month: string; passt: boolean; alterMonat:
   const datum = belegKursdatum(doc);
   if (!datum) return null;
   const month = rateMonth(datum);
-  const alterMonat = doc.exchangeRateSource === "ust" && doc.exchangeRateDate !== null ? rateMonth(doc.exchangeRateDate) : null;
+  const alterMonat =
+    (doc.exchangeRateSource === "ust" || doc.exchangeRateSource === "ust_vorlaeufig") && doc.exchangeRateDate !== null ? rateMonth(doc.exchangeRateDate) : null;
   return { month, passt: Boolean(doc.exchangeRate) && (alterMonat === null || alterMonat === month), alterMonat };
 }
 
@@ -78,15 +79,15 @@ export function kursHinweis(doc: Document, todayDate: string, tageskurs = false)
   const fehlt = tageskurs
     ? `Kein Kurs für ${monat}; mit gestattetem Tageskurs trag den Kurs des Tages von Hand ein`
     : kursUeberfaellig(month, todayDate)
-      ? `Kurs für ${monat} fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die Kurse ab oder trag den veröffentlichten BMF-Kurs ein (Einstellungen › Fremdwährung)`
+      ? `Kurs für ${monat} fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die BMF-Kurse ab oder lade die BMF-Datei hoch (Einstellungen › Fremdwährung)`
       : `Kurs für ${monat} fehlt in Haben; buchst du jetzt, versucht Haben die Buchung, sobald der Kurs da ist`;
   return doc.exchangeRate && alterMonat ? `${fehlt} (Monat der Leistung; der Kurs am Beleg ist der für ${formatRateMonth(alterMonat)})` : fehlt;
 }
 
 /**
  * Ungebuchte Belege in Fremdwährung ohne Kurs oder mit übernommenem USt-Kurs: den Kurs ihres Monats aus der Tabelle
- * übernehmen und in Euro umrechnen, wenn er fehlt oder sich unterscheidet. Ein wartender Beleg (gebucht, bevor der Kurs
- * veröffentlicht war) wird danach in derselben Transaktion gebucht, wie er freigegeben wurde. Stündlich und nach jeder
+ * übernehmen und in Euro umrechnen, wenn er fehlt oder sich unterscheidet. Ein wartender Beleg wird nur mit einem
+ * BMF-Kurs in derselben Transaktion gebucht, wie er freigegeben wurde. Stündlich und nach jeder
  * Änderung der Kurse; gibt die Zahl der umgerechneten Belege zurück.
  */
 export async function applyPublishedRates(actor: string): Promise<number> {
@@ -98,7 +99,7 @@ export async function applyPublishedRates(actor: string): Promise<number> {
         sql`${schema.documents.currency} <> 'EUR'`,
         // Ohne Kurs oder mit übernommenem USt-Kurs: Ändert sich der Kurs in der Tabelle (der amtliche ersetzt einen vorab
         // von Hand eingetragenen) oder der Monat, folgen ungebuchte Belege; ein eigener Kurs am Beleg bleibt
-        sql`(${schema.documents.exchangeRate} is null or ${schema.documents.exchangeRateSource} = 'ust')`,
+        sql`(${schema.documents.exchangeRate} is null or ${schema.documents.exchangeRateSource} in ('ust', 'ust_vorlaeufig'))`,
         sql`${schema.documents.lockedAt} is null`,
         sql`${schema.documents.documentDate} is not null`,
       ),
@@ -107,10 +108,20 @@ export async function applyPublishedRates(actor: string): Promise<number> {
   for (const candidate of open) {
     const applied = await withActor(actor, async (tx) => {
       const [doc] = await tx.select().from(schema.documents).where(eq(schema.documents.id, candidate.id)).for("update");
-      if (!doc || doc.lockedAt || doc.currency === "EUR" || (doc.exchangeRate && doc.exchangeRateSource !== "ust")) return false;
+      if (
+        !doc ||
+        doc.lockedAt ||
+        doc.currency === "EUR" ||
+        (doc.exchangeRate && doc.exchangeRateSource !== "ust" && doc.exchangeRateSource !== "ust_vorlaeufig")
+      )
+        return false;
       const rate = await resolveRate(tx, { ...doc, exchangeRate: null, exchangeRateDate: null }, null, false);
       // Gleicher Kurs eines anderen Monats (alter Stand vor #2093): nur der Monat am Beleg ändert sich
-      const gleich = doc.exchangeRate && parseExchangeRate(doc.exchangeRate) === rate.exchangeRate && doc.exchangeRateDate === rate.exchangeRateDate;
+      const gleich =
+        doc.exchangeRate &&
+        parseExchangeRate(doc.exchangeRate) === rate.exchangeRate &&
+        doc.exchangeRateDate === rate.exchangeRateDate &&
+        doc.exchangeRateSource === rate.exchangeRateSource;
       if (!rate.exchangeRate || gleich) return false;
       const rows = await tx.select().from(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, doc.id));
       let amounts;
@@ -122,7 +133,7 @@ export async function applyPublishedRates(actor: string): Promise<number> {
       }
       // Die Positionen folgen dem neuen Euro-Netto je Satz (#1975); ihre Konten vor dem ersten Eintrag ins Audit-Log sperren
       // Ein wartender Beleg wird gleich gebucht: Bar bezahlt die Kasse vor dem ersten Schreiben sperren (siehe lockCash)
-      if (doc.status === "wartend" && doc.payment === "kasse") await lockCash(tx);
+      if (doc.status === "wartend" && rate.exchangeRateSource === "ust" && doc.payment === "kasse") await lockCash(tx);
       const positionen = positionenZumKurs(await loadPositionen(doc.id, tx), amounts);
       await sperreEigeneKonten(tx, positionen);
       await tx.delete(schema.documentAmounts).where(eq(schema.documentAmounts.documentId, doc.id));
@@ -132,7 +143,7 @@ export async function applyPublishedRates(actor: string): Promise<number> {
         .update(schema.documents)
         .set({ ...rate, ...totalsOf(amounts, doc.reverseCharge), updatedAt: new Date() })
         .where(eq(schema.documents.id, doc.id));
-      if (doc.status === "wartend") await wartendBuchen(tx, doc);
+      if (doc.status === "wartend" && rate.exchangeRateSource === "ust") await wartendBuchen(tx, doc);
       return true;
     });
     if (applied) count++;
@@ -144,13 +155,16 @@ export async function applyPublishedRates(actor: string): Promise<number> {
  * Bucht einen wartenden Beleg mit dem eben übernommenen Kurs, mit dem Gesellschafter, den der Nutzer beim Buchen gewählt
  * hat, und unter dem Nutzer, der ihn freigegeben hat: Die Buchung trägt ihn als Akteur statt `system:kurse` (GoBD,
  * Zurechnung an der Buchung). Gilt inzwischen ein gestatteter Tageskurs, oder lehnt das Buchen jetzt ab (etwa ein
- * inzwischen gemeldeter Zeitraum oder eine leere Kasse), geht der Beleg zurück auf „neu“: Der Nutzer sieht den Grund dann
- * „Vor dem Buchen“ und bucht selbst. Der Kurs bleibt übernommen.
+ * inzwischen gemeldeter Zeitraum oder eine leere Kasse), geht der Beleg zurück auf „neu“: Der Nutzer sieht den Grund am
+ * Beleg und bucht selbst. Der Kurs bleibt übernommen.
  */
 async function wartendBuchen(tx: Tx, doc: Document): Promise<void> {
   const zurueck = { status: "neu" as const, gbrPartnerNumber: null, wartendVon: null };
   if ((await loadCompany(tx)).tageskurs) {
-    await tx.update(schema.documents).set(zurueck).where(eq(schema.documents.id, doc.id));
+    await tx
+      .update(schema.documents)
+      .set({ ...zurueck, wartendFehler: "Der gestattete Tageskurs gilt inzwischen. Bitte den Tageskurs prüfen und den Beleg erneut buchen." })
+      .where(eq(schema.documents.id, doc.id));
     return;
   }
   try {
@@ -160,7 +174,10 @@ async function wartendBuchen(tx: Tx, doc: Document): Promise<void> {
     });
   } catch (error) {
     if (!(error instanceof UserError)) throw error;
-    await tx.update(schema.documents).set(zurueck).where(eq(schema.documents.id, doc.id));
+    await tx
+      .update(schema.documents)
+      .set({ ...zurueck, wartendFehler: error.message })
+      .where(eq(schema.documents.id, doc.id));
   }
 }
 

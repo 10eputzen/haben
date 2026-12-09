@@ -198,7 +198,7 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
       amounts: [{ taxRate: 1900 as const, net: 0, tax: 0, originalNet: 10_000, originalTax: 1_900 }],
     };
     await documents.updateDocument(actor, id, input);
-    expect((await documents.getDocument(id))!.document).toMatchObject({ exchangeRate: "1.080000", exchangeRateSource: "ust" });
+    expect((await documents.getDocument(id))!.document).toMatchObject({ exchangeRate: "1.080000", exchangeRateSource: "ust_vorlaeufig" });
     // Ein eigener Kurs am zweiten Beleg bleibt
     const { id: own } = await documents.uploadDocument(actor, { bytes: new Uint8Array([...JPEG, 78]), filename: "gh2.jpg" });
     await documents.updateDocument(actor, own, { ...input, invoiceNumber: "GH-2", exchangeRate: "1,05" });
@@ -372,7 +372,7 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
     expect(extracted.document).toMatchObject({ currency: "USD", exchangeRate: null, net: 0, tax: 0, gross: 0 });
     expect(extracted.amounts.map((a) => [a.net, a.tax, a.originalNet, a.originalTax])).toEqual([[0, 0, 10_000, 1_900]]);
     expect(documents.bookingIssues(extracted.document, extracted.amounts, "2026-10-22", extracted.positionen)).toEqual([
-      "Kurs für USD 09/2026 fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die Kurse ab oder trag den veröffentlichten BMF-Kurs ein (Einstellungen › Fremdwährung)",
+      "Kurs für USD 09/2026 fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die BMF-Kurse ab oder lade die BMF-Datei hoch (Einstellungen › Fremdwährung)",
     ]);
     expect(documents.bookingIssues(extracted.document, extracted.amounts, "2026-09-30", extracted.positionen)[0]).toMatch(
       /^Kurs für USD 09\/2026 fehlt in Haben/,
@@ -735,7 +735,7 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
     expect(after.amounts.map((a) => [a.net, a.originalNet])).toEqual([[0, 10000]]);
     expect(documents.bookingIssueList(after.document, after.amounts, "2026-10-22", after.positionen)).toEqual([
       {
-        text: "Kurs für USD 09/2026 fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die Kurse ab oder trag den veröffentlichten BMF-Kurs ein (Einstellungen › Fremdwährung)",
+        text: "Kurs für USD 09/2026 fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die BMF-Kurse ab oder lade die BMF-Datei hoch (Einstellungen › Fremdwährung)",
         feld: "exchangeRate",
       },
     ]);

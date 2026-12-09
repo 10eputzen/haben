@@ -67,14 +67,18 @@ export async function applyRateToDraft(tx: Tx, invoice: Invoice): Promise<boolea
   // Ohne Kurs oder mit übernommenem USt-Kurs: Ein eigener Kurs bleibt, ein geänderter Tabellenkurs (etwa der amtliche statt
   // eines vorab von Hand eingetragenen) gilt auch für den Entwurf
   if (invoice.status !== "draft" || invoice.currency === "EUR" || invoice.correctsId || invoice.replacesInvoiceId) return false;
-  if (invoice.exchangeRate && invoice.exchangeRateSource !== "ust") return false;
+  if (invoice.exchangeRate && invoice.exchangeRateSource !== "ust" && invoice.exchangeRateSource !== "ust_vorlaeufig") return false;
   const rate = await resolveExchangeRate(
     tx,
     { currency: invoice.currency, date: serviceDate(invoice), exchangeRate: null, exchangeRateDate: null },
     null,
     false,
   );
-  if (!rate.exchangeRate || (invoice.exchangeRate && parseExchangeRate(invoice.exchangeRate) === rate.exchangeRate)) return false;
+  if (
+    !rate.exchangeRate ||
+    (invoice.exchangeRate && parseExchangeRate(invoice.exchangeRate) === rate.exchangeRate && invoice.exchangeRateSource === rate.exchangeRateSource)
+  )
+    return false;
   const rows = await tx.select().from(schema.invoiceTaxes).where(eq(schema.invoiceTaxes.invoiceId, invoice.id));
   const taxes = euroTaxes(
     rows.map((r) => ({ rate: r.rate, base: r.originalBase ?? 0, tax: r.originalTax ?? 0 })),
@@ -100,7 +104,7 @@ export async function applyPublishedRatesToDrafts(actor: string): Promise<number
       and(
         eq(schema.invoices.status, "draft"),
         ne(schema.invoices.currency, "EUR"),
-        sql`(${schema.invoices.exchangeRate} is null or ${schema.invoices.exchangeRateSource} = 'ust')`,
+        sql`(${schema.invoices.exchangeRate} is null or ${schema.invoices.exchangeRateSource} in ('ust', 'ust_vorlaeufig'))`,
       ),
     );
   let count = 0;
