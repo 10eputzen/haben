@@ -1950,11 +1950,12 @@ async function kostenstelleSpalteGeprueft(browser: Browser, url: string) {
               .locator(".position-anteil")
               .first()
               .evaluate((zeile) => {
-                const name = zeile.querySelector(".anteil-name") as HTMLElement;
+                // Die Zeile zeichnet die Linie als linken Rand ihres ::before (#2783)
+                const linie = getComputedStyle(zeile, "::before");
                 const kategorie = zeile.closest(".sortable-block")?.querySelector(".position-row:not(.position-anteil) > .position-kategorie") as HTMLElement;
                 return {
-                  links: Math.round(name.getBoundingClientRect().left - kategorie.getBoundingClientRect().left),
-                  linie: getComputedStyle(name).borderLeftWidth,
+                  links: Math.round(zeile.getBoundingClientRect().left + parseFloat(linie.left) - kategorie.getBoundingClientRect().left),
+                  linie: linie.borderLeftWidth,
                 };
               });
             expect(abstand, `Linie ${name}`).toEqual({ links: 8, linie: "2px" });
@@ -2088,28 +2089,111 @@ test("Review #2463: „Position hinzufügen“ ohne Griff am Handy bündig mit d
 });
 
 /**
- * Wo Text und Linie unter einer Position stehen, waagerecht von der linken Kante der Liste: „davon privat“ (`text`) samt
- * seiner Linie (`linie`), die Meldung darunter (`meldung`) und, wo es sie gibt, der Hinweis der Entnahme einer normalen
- * Position (`normal`)
+ * Wo die Teile von „davon privat“ stehen, von der linken und oberen Kante der Liste: der Text (`text`), die Meldung darunter
+ * (`meldung`), die Felder Prozent und Entnahme, „wie oben“ und der Text im Feld Satz der Position darüber (`satzText`) und, wo
+ * es sie gibt, der Hinweis der Entnahme einer normalen Position (`normal`). Die Linie vorn (`linien`) sind die linken Ränder
+ * von Zeile, Name und Meldungen samt ::before und ::after, wo einer gezeichnet ist, gleich mit welchem Element sie gebaut ist
  */
 async function anteilLage(seite: Page) {
   return seite.locator(".positionen").evaluate((liste) => {
-    const links = liste.getBoundingClientRect().left;
-    const x = (el: Element | null | undefined) => (el ? Math.round((el.getBoundingClientRect().left - links) * 10) / 10 : null);
+    const l = liste.getBoundingClientRect();
+    const rund = (n: number) => Math.round(n * 10) / 10;
+    const box = (el: Element | null | undefined) => {
+      if (!el || !(el as HTMLElement).offsetParent) return null;
+      const b = el.getBoundingClientRect();
+      return { links: rund(b.left - l.left), rechts: rund(b.right - l.left), oben: rund(b.top - l.top), unten: rund(b.bottom - l.top) };
+    };
     const anteil = liste.querySelector(".position-anteil");
-    const meldung = anteil?.nextElementSibling?.classList.contains("position-meldungen") ? anteil.nextElementSibling.firstElementChild : null;
+    const meldungen = anteil?.nextElementSibling?.classList.contains("position-meldungen") ? anteil.nextElementSibling : null;
+    const linien: { x: number; oben: number; unten: number }[] = [];
+    for (const el of [anteil, anteil?.querySelector(".anteil-name"), meldungen]) {
+      if (!el) continue;
+      const b = el.getBoundingClientRect();
+      for (const pseudo of [undefined, "::before", "::after"]) {
+        const stil = getComputedStyle(el, pseudo);
+        if ((pseudo && stil.content === "none") || stil.borderLeftStyle === "none" || !parseFloat(stil.borderLeftWidth)) continue;
+        // Ein ::before/::after steht absolut in seinem Element: Lage aus left, top und bottom
+        linien.push(
+          pseudo
+            ? {
+                x: rund(b.left + parseFloat(stil.left) - l.left),
+                oben: rund(b.top + parseFloat(stil.top) - l.top),
+                unten: rund(b.bottom - parseFloat(stil.bottom) - l.top),
+              }
+            : { x: rund(b.left - l.left), oben: rund(b.top - l.top), unten: rund(b.bottom - l.top) },
+        );
+      }
+    }
+    const zeile = anteil?.getBoundingClientRect();
+    const position = anteil?.previousElementSibling;
+    const wieOben = box(anteil?.querySelector(".position-satz")) ? anteil!.querySelector(".position-satz") : null;
+    const satz = position?.querySelector(".position-satz [role=combobox]");
+    const satzStil = satz ? getComputedStyle(satz) : null;
     return {
-      linie: x(anteil?.querySelector(".anteil-name")),
-      text: x(anteil?.querySelector(".anteil-name > :first-child")),
-      meldung: x(meldung),
-      normal: x(liste.querySelector(".position-hinweis")),
+      breite: rund(l.width),
+      linien,
+      // Oberkante des Inhalts der Zeile, ohne ihren Innenabstand
+      zeileOben: zeile ? rund(zeile.top - l.top + parseFloat(getComputedStyle(anteil!).paddingTop)) : null,
+      text: box(anteil?.querySelector(".anteil-name > :first-child"))?.links ?? null,
+      meldung: box(meldungen?.firstElementChild),
+      prozent: box(anteil?.querySelector(".prozent-feld > input")),
+      privat: box(anteil?.querySelector(".anteil-betrag > input")),
+      // Beginn des Texts „wie oben“: Kante der Zelle und ihr Innenabstand
+      wieOben: wieOben ? box(wieOben)!.links + parseFloat(getComputedStyle(wieOben).paddingLeft) : null,
+      satzText:
+        satz && satzStil ? rund(satz.getBoundingClientRect().left - l.left + parseFloat(satzStil.borderLeftWidth) + parseFloat(satzStil.paddingLeft)) : null,
+      normal: box(liste.querySelector(".position-hinweis"))?.links ?? null,
     };
   });
 }
 
 /**
- * Hinweis und Fehler unter „davon privat“ (#2783) stehen bündig mit dem Text „davon privat“ und rechts von der Linie, mit
- * und ohne Griff, am Desktop und am Handy mit Touch. Erwartet wird die Lage des Texts, nicht ein fester Wert: Sie ändert
+ * Die Unterzeile „davon privat“ und ihre Meldung als ein eingerückter Block (#2783): eine Linie in einer Flucht, ohne Lücke
+ * von der Zeile bis unter die Meldung; Text, Meldung und beide Felder rechts davon; Text und Meldung bündig; zwischen Prozent
+ * und Entnahme in einer Zeile 8 px; „wie oben“ bündig mit dem Text im Feld Satz darüber wie dessen Spaltenkopf; nichts ragt
+ * aus der Liste
+ */
+function anteilBlockGeprueft(lage: Awaited<ReturnType<typeof anteilLage>>, wo: string) {
+  const [erste, ...weitere] = [...lage.linien].sort((a, b) => a.oben - b.oben);
+  expect(erste, `Linie vor „davon privat“, ${wo}`).toBeDefined();
+  const linie = erste!.x;
+  for (const teil of weitere) expect(Math.abs(teil.x - linie), `Linie in einer Flucht, ${wo}: ${teil.x} statt ${linie}`).toBeLessThanOrEqual(0.5);
+  expect(erste!.oben, `Linie beginnt oben an der Zeile, ${wo}`).toBeLessThanOrEqual(lage.zeileOben! + 0.5);
+  let unten = erste!.unten;
+  for (const teil of weitere) {
+    expect(teil.oben, `Linie ohne Lücke, ${wo}: Lücke von ${unten} bis ${teil.oben}`).toBeLessThanOrEqual(unten + 0.5);
+    unten = Math.max(unten, teil.unten);
+  }
+  expect(unten, `Linie läuft bis unter die Meldung, ${wo}: endet bei ${unten}, Meldung bei ${lage.meldung!.unten}`).toBeGreaterThanOrEqual(
+    lage.meldung!.unten - 0.5,
+  );
+  // Der Text „davon privat“ steht rechts seiner Linie (2 px Rand), die Meldung bündig damit
+  expect(lage.text!, `Text rechts der Linie, ${wo}`).toBeGreaterThan(linie + 2);
+  expect(Math.abs(lage.meldung!.links - lage.text!), `Meldung bündig mit „davon privat“, ${wo}: ${lage.meldung!.links} statt ${lage.text}`).toBeLessThanOrEqual(
+    1,
+  );
+  for (const [feld, b] of [
+    ["Prozent", lage.prozent!],
+    ["Entnahme", lage.privat!],
+  ] as const) {
+    expect(b.links, `${feld} rechts der Linie, ${wo}: ${b.links} bei Linie ${linie}`).toBeGreaterThan(linie + 2);
+    expect(b.rechts, `${feld} ragt nicht aus der Liste, ${wo}`).toBeLessThanOrEqual(lage.breite + 0.5);
+  }
+  if (Math.abs(lage.prozent!.oben - lage.privat!.oben) < 1) {
+    expect(lage.privat!.links - lage.prozent!.rechts, `Abstand Prozent zu Entnahme, ${wo}`).toBeGreaterThanOrEqual(8);
+  } else {
+    expect(lage.privat!.oben, `Entnahme unter Prozent, ${wo}`).toBeGreaterThanOrEqual(lage.prozent!.unten + 8);
+  }
+  if (lage.wieOben !== null)
+    expect(
+      Math.abs(lage.wieOben - lage.satzText!),
+      `„wie oben“ bündig mit dem Satz darüber, ${wo}: ${lage.wieOben} statt ${lage.satzText}`,
+    ).toBeLessThanOrEqual(1);
+}
+
+/**
+ * Hinweis und Fehler unter „davon privat“ (#2783) stehen mit der Unterzeile in einem Block (anteilBlockGeprueft), mit und
+ * ohne Griff, am Desktop und am Handy mit Touch. Erwartet wird die Lage von Text und Linie, nicht ein fester Wert: Sie ändert
  * sich mit der Breite der Karte und der Spalte des Griffs. Der Hinweis einer normalen Position bleibt, wo er war.
  */
 async function anteilMeldungenGeprueft(browser: Browser, url: string, mitGriff: boolean, desktop: number[], mitKostenstelle = false) {
@@ -2148,10 +2232,7 @@ async function anteilMeldungenGeprueft(browser: Browser, url: string, mitGriff: 
           ["Hinweis am leeren Feld", feldHinweis],
           ["Fehler", fehler],
         ] as const) {
-          // Der Text „davon privat“ steht rechts seiner Linie (2 px Rand), die Meldung bündig damit
-          expect(lage.text, `${art}: Text rechts der Linie, ${name}`).toBeGreaterThan(lage.linie! + 2);
-          expect(Math.abs(lage.meldung! - lage.text!), `${art} bündig mit „davon privat“, ${name}: ${lage.meldung} statt ${lage.text}`).toBeLessThanOrEqual(1);
-          expect(lage.meldung!, `${art} rechts der Linie, ${name}`).toBeGreaterThan(lage.linie! + 2);
+          anteilBlockGeprueft(lage, `${art}, ${name}`);
           // Der Hinweis einer Position mit Entnahme gehört nicht dazu: mit Griff wie vor der Änderung 48 px von links
           if (mitGriff) expect(lage.normal, `Hinweis der Position, ${name}`).toBe(48);
         }
