@@ -1737,6 +1737,8 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
   .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row { grid-template-columns: var(--griff, 0px) minmax(0, 1fr) minmax(0, 1fr) 104px 96px var(--aktionen-w); grid-template-areas: "griff kategorie kategorie text text text" "griff . . betrag satz weg"; column-gap: 0; row-gap: 8px; }
   .position-row > * + * { margin-left: 8px; }
   .position-row > .position-kategorie, .position-row > .position-betrag { margin-left: 0; }
+  /* Mit Kostenstelle stünde der Betrag ohne seinen Abstand links an ihr: Sie endet 8 px davor */
+  .mit-kost .position-row > .position-kost { margin-right: 8px; }
   .mit-griff > * > .position-row, .mit-griff > .position-row { --griff: 48px; }
   .mit-griff > .positionen-hinzufuegen { margin-left: 48px; }
   .mit-griff :is(.position-anteil, .anteil-meldungen) { --kategorie-x: 48px; }
@@ -1768,6 +1770,7 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
   .positionen:not(.mit-griff) .position-row { margin-left: -8px; }
   .position-row > *, .position-row > * + *, .mit-kost .position-row > * + * { margin-left: 0; }
   .position-kost.leer { display: none; }
+  .mit-kost .position-row > .position-kost { margin-right: 0; }
   /* „davon privat“ in zwei Zeilen: Name und Kreuz, darunter Prozent und Entnahme; „wie oben“ entfällt */
   .position-row.position-anteil, .mit-griff > * > .position-row.position-anteil, .mit-kost > * > .position-row.position-anteil, .mit-kost.mit-griff > * > .position-row.position-anteil { grid-template-areas: "griff kategorie kategorie weg" "griff text betrag betrag"; }
   .position-anteil > .position-satz { display: none; }

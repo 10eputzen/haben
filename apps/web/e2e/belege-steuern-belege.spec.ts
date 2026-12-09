@@ -2143,6 +2143,9 @@ async function anteilLage(seite: Page) {
       satzText:
         satz && satzStil ? rund(satz.getBoundingClientRect().left - l.left + parseFloat(satzStil.borderLeftWidth) + parseFloat(satzStil.paddingLeft)) : null,
       normal: box(liste.querySelector(".position-hinweis"))?.links ?? null,
+      // Kostenstelle und Betrag der Position darüber
+      kost: box(position?.querySelector(".position-kost :is(select, input, button)")),
+      betrag: box(position?.querySelector(".position-betrag input")),
     };
   });
 }
@@ -2233,6 +2236,10 @@ async function anteilMeldungenGeprueft(browser: Browser, url: string, mitGriff: 
           ["Fehler", fehler],
         ] as const) {
           anteilBlockGeprueft(lage, `${art}, ${name}`);
+          // Kostenstelle und Betrag der Position nebeneinander mit 8 px Abstand
+          if (mitKostenstelle && Math.abs(lage.kost!.oben - lage.betrag!.oben) < 1) {
+            expect(lage.betrag!.links - lage.kost!.rechts, `Abstand Kostenstelle zu Betrag, ${name}`).toBeGreaterThanOrEqual(8);
+          }
           // Der Hinweis einer Position mit Entnahme gehört nicht dazu: mit Griff wie vor der Änderung 48 px von links
           if (mitGriff) expect(lage.normal, `Hinweis der Position, ${name}`).toBe(48);
         }
