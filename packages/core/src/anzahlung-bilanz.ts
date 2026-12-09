@@ -86,9 +86,11 @@ export function advanceReportingPosting(shares: readonly TaxShare[], frame: Kont
     }));
 }
 
+type BalanceAccount = Pick<PostingLine, "account" | "kost1" | "kost2"> & { amount: Cents };
+
 /** Datierte Differenz zweier eigener Abgrenzungspläne, ohne Rücklesen des Journals. */
 export function advanceBalanceDifference(before: readonly AdvanceBalanceChange[], after: readonly AdvanceBalanceChange[]): AdvanceBalanceChange[] {
-  const days = new Map<string, Map<string, number>>();
+  const days = new Map<string, Map<string, BalanceAccount>>();
   for (const [changes, sign] of [
     [before, -1],
     [after, 1],
@@ -99,7 +101,11 @@ export function advanceBalanceDifference(before: readonly AdvanceBalanceChange[]
         accounts = new Map();
         days.set(date, accounts);
       }
-      for (const line of lines) accounts.set(line.account, (accounts.get(line.account) ?? 0) + sign * (line.debit - line.credit));
+      for (const { account, debit, credit, kost1, kost2 } of lines) {
+        const key = JSON.stringify([account, kost1 ?? "", kost2 ?? ""]);
+        const amount = (accounts.get(key)?.amount ?? 0) + sign * (debit - credit);
+        accounts.set(key, { account, amount, ...(kost1 ? { kost1 } : {}), ...(kost2 ? { kost2 } : {}) });
+      }
     }
   }
   return [...days]
@@ -108,8 +114,8 @@ export function advanceBalanceDifference(before: readonly AdvanceBalanceChange[]
       date,
       lines: [...accounts]
         .sort(([a], [b]) => a.localeCompare(b))
-        .filter(([, amount]) => amount !== 0)
-        .map(([account, amount]) => side(account, amount, true, null)),
+        .filter(([, { amount }]) => amount !== 0)
+        .map(([, { account, amount, ...kostenstellen }]) => ({ ...side(account, amount, true, null), ...kostenstellen })),
     }))
     .filter((change) => change.lines.length);
 }
