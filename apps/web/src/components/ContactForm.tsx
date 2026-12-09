@@ -104,11 +104,13 @@ export function ContactForm({
   const [felderGeaendert, setFelderGeaendert] = useState(false);
   const [kommunikationGeaendert, setKommunikationGeaendert] = useState(false);
   const [andereGeaendert, setAndereGeaendert] = useState(false);
-  const geaendert = felderGeaendert || kommunikationGeaendert || andereGeaendert;
+  const [ortGeaendert, setOrtGeaendert] = useState(false);
+  const geaendert = felderGeaendert || kommunikationGeaendert || andereGeaendert || ortGeaendert;
   const setGeaendert = (wert: boolean) => {
     setFelderGeaendert(wert);
     setKommunikationGeaendert(wert);
     setAndereGeaendert(wert);
+    setOrtGeaendert(wert);
   };
   const ausgangsstand = useRef<string | null>(null);
   const setSkontoRows = (rows: SkontoRow[]) => {
@@ -127,7 +129,8 @@ export function ContactForm({
   // PLZ und Land hier, weil die Prüfung beim Speichern beide braucht (#914); IBAN und USt-IdNr., weil beide Felder sie
   // formatiert bzw. beim Speichern geprüft zeigen
   const [plz, setPlz] = useState(initial.plz);
-  const ortGeaendert = () => setAndereGeaendert(true);
+  // Der Ort zählt wie die Felder nur, solange er vom Stand beim Öffnen abweicht
+  const onOrt = (ort: string) => setOrtGeaendert(ort !== initial.ort);
   const [land, setLandState] = useState(initial.land);
   const setLand = (code: string) => {
     setLandState(code);
@@ -171,7 +174,7 @@ export function ContactForm({
           was man bis dahin tippt, ginge verloren (#1824) */}
       <fieldset className="fieldset-plain" disabled={busy}>
         <ContactBasics initial={initial} isNew={!contact} nextNumber={nextNumber} kommunikation={kommunikation} onKommunikation={setKommunikation} />
-        <ContactAddressFields initial={initial} plz={plz} onPlz={setPlz} onOrt={ortGeaendert} land={land} onLand={setLand} plzFehler={pruefung.error("plz")} />
+        <ContactAddressFields initial={initial} plz={plz} onPlz={setPlz} onOrt={onOrt} land={land} onLand={setLand} plzFehler={pruefung.error("plz")} />
         <ContactTax ustId={ustId} onUstId={setUstId} iban={iban} onIban={setIban} error={pruefung.error} ibanSuggestion={ibanSuggestion} />
         <ContactInvoices initial={initial} />
         <ContactWeitereAngaben
@@ -213,7 +216,9 @@ export function ContactForm({
 
 /** Alle Feldwerte des Formulars als ein Text, zum Vergleichen mit dem Stand beim Öffnen */
 function formularStand(form: HTMLFormElement): string {
-  return JSON.stringify(Array.from(new FormData(form), ([name, wert]) => [name, typeof wert === "string" ? wert : wert.name]));
+  // Ohne den Ort: Sein verstecktes Feld (OrtCombobox) steht bei onInput noch auf dem vorigen Wert; er zählt über onOrt
+  const felder = Array.from(new FormData(form)).filter(([name]) => name !== "ort");
+  return JSON.stringify(felder.map(([name, wert]) => [name, typeof wert === "string" ? wert : wert.name]));
 }
 
 /** Kontaktwege mit Inhalt als Text, zum Vergleichen mit dem Stand beim Öffnen; leere Zeilen zählen noch nicht als Änderung */

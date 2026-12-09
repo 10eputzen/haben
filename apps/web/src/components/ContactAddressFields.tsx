@@ -11,8 +11,7 @@ import { VatTerritoryHint } from "./VatTerritoryHint.tsx";
  * Anschrift mit unverbindlichem Sondergebiets-Hinweis, auch im Dialog für einen neuen Kontakt. Das Land ist eine Auswahl
  * (#914). PLZ und Land hält das Formular, um die PLZ je Land beim Speichern zu prüfen (useSubmitCheck); `plzFehler` ist
  * der Fehler, den es am Feld zeigt. Den Ort hält dieser Teil, über den Wechsel des Landes hinweg; `onOrt` meldet dem
- * Formular eine Änderung, die es über onInput nicht sieht (ein gewählter Vorschlag, das versteckte Feld `ort` beim
- * Tippen, #2550). `autoComplete="off"`: Der Kontakt ist ein Dritter, der Browser füllte sonst die eigene Anschrift ein
+ * Formular jeden neuen Ort, auch einen gewählten Vorschlag, den es über onInput nicht sieht (#2550). `autoComplete="off"`: Der Kontakt ist ein Dritter, der Browser füllte sonst die eigene Anschrift ein
  * (#2108); die Firmendaten behalten ihre Tokens.
  */
 export function ContactAddressFields({
@@ -27,7 +26,7 @@ export function ContactAddressFields({
   initial: { adresszusatz?: string; strasse: string; ort: string };
   plz: string;
   onPlz: (plz: string) => void;
-  onOrt: () => void;
+  onOrt: (ort: string) => void;
   land: string;
   onLand: (land: string) => void;
   plzFehler: string | undefined;
@@ -36,7 +35,7 @@ export function ContactAddressFields({
   const [ort, setOrt] = useState(initial.ort);
   const ortSetzen = (wert: string) => {
     setOrt(wert);
-    onOrt();
+    onOrt(wert);
   };
   const describedBy = vatTerritory(land, plz) ? hintId : undefined;
   return (
