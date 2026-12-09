@@ -208,11 +208,13 @@ Den Zustand eines Objekts (Rechnung, Angebot, Beleg, Umsatz, Bankverbindung, Fri
 | --- | --- | --- |
 | `neutral` | Wartet, ohne dass etwas fehlt | Offen, Getrennt, Storno, Kein Beleg? |
 | `ok` | Erledigt, gültig, angenommen | Bezahlt, Gebucht, Aktiv, Gesendet, OK |
-| `info` | Läuft oder ist zur Hälfte da | Teilbezahlt, Wird ausgelesen, Vorschlag, Hinweis |
+| `info` | Läuft oder ist zur Hälfte da, auch was ohne dein Zutun gleich weitergeht | Teilbezahlt, Wird ausgelesen, Wartend, Vorschlag, Hinweis |
 | `warn` | Etwas fehlt oder ist abgelaufen | Überfällig, Beleg fehlt, Zu prüfen, Abgelaufen, Prüfen |
 | `danger` | Aufgehoben oder fehlgeschlagen | Storniert, Abgelehnt, Fehler, Fehlgeschlagen |
 
 **Läuft gerade (`pulse`):** Der Punkt pulsiert, solange etwas im Hintergrund passiert, auf das man schaut, etwa „Wird ausgelesen“ an Belegen. So sieht man in einer langen Liste auf einen Blick, wo gerade gearbeitet wird. Was nur wartet („Wartet auf Auslesung“), pulsiert nicht. Mit „Bewegung reduzieren“ steht der Punkt still; das Wort trägt die Bedeutung.
+
+**Hinweis (`hinweis`):** Braucht ein Status eine Erklärung, die nicht in die Auskunft passt, etwa worauf ein Beleg „Wartend“ wartet, steht sie als Hinweis beim Überfahren und mit Tastaturfokus auf der Zeile (`.status-tip`, Fläche `--nav-active` wie `NavTip`), in Listen nach links geöffnet. Kein `title`, aus demselben Grund wie beim Firmennamen in der Navigation; `Esc` blendet den Hinweis aus, bis Zeiger oder Fokus weiterziehen. Screenreader lesen den Hinweis mit; was man zum Handeln braucht, steht trotzdem kurz in der Auskunft („Kurs 12/26“).
 
 **Lange Wörter:** In Tabellenspalten endet ein Wort oder eine Auskunft, die nicht hineinpasst, mit „…“ (`.status-text`), statt in die Nachbarspalte zu ragen.
 

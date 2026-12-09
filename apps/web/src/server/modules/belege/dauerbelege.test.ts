@@ -353,6 +353,45 @@ describe.skipIf(!testDatabaseUrl)("Dauerbelege (Postgres)", () => {
     expect(await sql`select id from journal_entries`).toHaveLength(0);
   });
 
+  it("Buchen und Zuordnen ohne Kurs lehnt mit Kursgrund ab und rollt zurück", async () => {
+    await reset();
+    const vorlage = await dauer.createDauerbeleg(actor, miete({ nextDate: "2026-10-31" }), vertrag());
+    await lauf.runDueDauerbelege("2026-11-05");
+    const [beleg] = await belege(vorlage.id);
+    const id = beleg!.id as string;
+    await documents.updateDocument(actor, id, {
+      supplierName: "Hafen Immobilien GmbH",
+      supplierUstId: "",
+      invoiceNumber: "MV-1",
+      documentDate: "2026-10-31",
+      dueDate: null,
+      category: "sonstiges",
+      payment: "bank",
+      note: "",
+      reverseCharge: null,
+      currency: "USD",
+      exchangeRate: null,
+      amounts: [{ taxRate: 1900, net: 0, tax: 0, originalNet: 100_000, originalTax: 19_000 }],
+    });
+    await bank.importStatement(
+      actor,
+      {
+        bytes: dkbCsv([
+          ["03.11.26", "03.11.26", "Gebucht", "Testfirma", "Hafen Immobilien GmbH", "Miete", "Ausgang", "DE02100100100006820101", "-952,00", "", "", ""],
+        ]),
+        filename: "konto.csv",
+      },
+      null,
+    );
+    const [transaction] = await sql`select id from bank_transactions`;
+    await expect(lauf.bookAndAllocateDauerbeleg(actor, { documentId: id, transactionId: transaction!.id as string })).rejects.toThrow(
+      /Umrechnungskurs des Monats fehlt/,
+    );
+    expect((await sql`select status from documents where id = ${id}`)[0]!.status).toBe("neu");
+    expect(await sql`select id from journal_entries`).toHaveLength(0);
+    expect(await sql`select id from allocations`).toHaveLength(0);
+  });
+
   /*
    * #1595: Wer den Beleg eines Dauerbelegs auf eine selbst geschuldete Steuer umstellt, bucht ihn auf der Belegseite;
    * nur dort fragt die Rückfrage „Beleg buchen?“ bei § 13b EU und Erwerb die USt-IdNr. beim BZSt ab (#1568). Der Abgleich
