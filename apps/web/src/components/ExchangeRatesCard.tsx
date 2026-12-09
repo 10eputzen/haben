@@ -36,8 +36,8 @@ function WartendeKurse({ wartend }: { wartend: Data["wartend"] }) {
       {ueberfaellig.length > 0 && (
         <div className="banner banner-warn" role="status">
           <span>
-            Belege warten auf Kurse, die noch fehlen: {liste(ueberfaellig)}. Ruf die Kurse jetzt ab, lade die CSV-Datei des BMF hoch oder trag den vom BMF
-            veröffentlichten Kurs unten von Hand ein; Haben versucht danach, die Belege zu buchen.
+            Belege warten auf Kurse, die noch fehlen: {liste(ueberfaellig)}. Ruf die Kurse jetzt ab oder lade die CSV-Datei des BMF hoch; Haben versucht danach,
+            die Belege zu buchen. Ein unten von Hand eingetragener Kurs rechnet sie nur um; buchen musst du sie dann selbst.
           </span>
         </div>
       )}

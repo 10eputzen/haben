@@ -163,7 +163,8 @@ function BelegHinweise({ data, locked, running }: { data: Detail; locked: boolea
             <Link to="/einstellungen" search={{ bereich: "waehrung" }}>
               Einstellungen › Fremdwährung
             </Link>{" "}
-            erneut ab oder trag dort den vom BMF veröffentlichten Kurs ein; Haben bucht den Beleg danach.
+            erneut ab oder lade dort die BMF-Datei hoch; Haben bucht den Beleg danach. Ein dort von Hand eingetragener Kurs rechnet ihn nur um; buchen musst du
+            ihn dann selbst.
           </span>
         </div>
       )}
