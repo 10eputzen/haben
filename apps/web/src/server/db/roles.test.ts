@@ -252,12 +252,15 @@ describe.skipIf(!testDatabaseUrl)("Migration und echte App-Anmeldung (Postgres, 
     }
   });
 
-  it.each(["owner", "replication", "temporary", "schema"] as const)("weist eine nachträglich unsichere App-Rolle zurück: %s", async (kind) => {
+  it.each(["owner", "replication", "temporary", "schema", "audit"] as const)("weist eine nachträglich unsichere App-Rolle zurück: %s", async (kind) => {
     await start();
     const [context] = await admin`select current_user as owner, current_database() as database`;
     if (kind === "owner") await admin`grant ${admin(context!.owner)} to ${admin(appRole)} with inherit false`;
     if (kind === "replication") await admin`grant set on parameter session_replication_role to ${admin(appRole)}`;
     if (kind === "temporary") await admin`grant temporary on database ${admin(context!.database)} to ${admin(appRole)}`;
+    // Schon ein Spaltenrecht reicht für einen Eintrag, der als gültiges Glied in die Kette geht. Ein Recht der App-Rolle
+    // selbst entzieht die Migration; eines über PUBLIC oder eine andere Rolle meldet sie.
+    if (kind === "audit") await admin`grant insert (actor, table_name, action) on audit_log to public`;
     const ownSchema = `pga619_${process.pid}`;
     if (kind === "schema") await admin`create schema ${admin(ownSchema)} authorization ${admin(appRole)}`;
     const probe = postgres(appUrl, { max: 1, onnotice: () => {} });
@@ -275,6 +278,7 @@ describe.skipIf(!testDatabaseUrl)("Migration und echte App-Anmeldung (Postgres, 
           }
           if (kind === "temporary") await tx`create temp table audit_log (id integer)`;
           if (kind === "schema") await tx`create table ${tx(ownSchema)}.audit_log (id integer)`;
+          if (kind === "audit") await tx`insert into audit_log (actor, table_name, action) values ('user:erfunden', 'vat_returns', 'DELETE')`;
           throw rollback;
         }),
       ).rejects.toBe(rollback);
@@ -285,6 +289,7 @@ describe.skipIf(!testDatabaseUrl)("Migration und echte App-Anmeldung (Postgres, 
       if (kind === "replication") await admin`revoke set on parameter session_replication_role from ${admin(appRole)}`;
       if (kind === "temporary") await admin`revoke temporary on database ${admin(context!.database)} from ${admin(appRole)}`;
       if (kind === "schema") await admin`drop schema ${admin(ownSchema)} cascade`;
+      if (kind === "audit") await admin`revoke insert (actor, table_name, action) on audit_log from public`;
     }
     await migrate(appUrl, testDatabaseUrl);
   });
