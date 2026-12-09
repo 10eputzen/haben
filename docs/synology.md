@@ -119,7 +119,7 @@ ERiC für ELSTER lädst du unter **Einstellungen › ELSTER › ERiC** per Knopf
 
 Der Container `haben-backup` sichert jeden Tag in das Volume `backups`, also auf dieselbe Synology ([Backup und Wiederherstellen](installation-backup.md#backup-und-wiederherstellen)). Gegen einen Defekt der Synology hilft nur
 ein zweiter Ort: Trag im Projekt (**Projekt › haben › YAML-Konfiguration**) bei `RESTIC_REPOSITORY` ein zweites System
-ein, etwa einen S3-Speicher (dazu `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY`) oder einen restic REST-Server, siehe
+ein, etwa einen S3-Speicher (dazu `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY`, bei Cloudflare R2 auch `AWS_DEFAULT_REGION`) oder einen restic REST-Server, siehe
 [Repository auf einem zweiten System](installation-backup.md#repository-auf-einem-zweiten-system). SFTP braucht einen
 eingehängten SSH-Schlüssel und damit die Kommandozeile.
 

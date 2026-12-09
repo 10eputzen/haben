@@ -80,7 +80,7 @@ Schlüssel heißen wie die Variablen:
 | --- | --- |
 | `app.existingSecret` | `BETTER_AUTH_SECRET`, `HABEN_ENCRYPTION_KEY`, `DATABASE_URL`, `MIGRATION_DATABASE_URL` und weitere geheime Variablen |
 | `postgresql.existingSecret` | `POSTGRES_PASSWORD` (Eigentümer `haben`), `APP_PASSWORD` (`haben_app`); dann auch `app.existingSecret` |
-| `backup.existingSecret` | `RESTIC_PASSWORD`, für S3 `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY`, mit eigener Datenbank `PGPASSWORD` |
+| `backup.existingSecret` | `RESTIC_PASSWORD`, für S3 `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY` (die Region `AWS_DEFAULT_REGION` gehört unter `backup.env`), mit eigener Datenbank `PGPASSWORD` |
 
 Mit der mitgelieferten Datenbank stehen in `app.existingSecret` dieselben Passwörter wie in
 `postgresql.existingSecret`, als Verbindungs-URLs:

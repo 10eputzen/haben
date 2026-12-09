@@ -78,6 +78,7 @@ Ohne `RESTIC_REPOSITORY` liegt das Backup im Volume `backups` bzw. `haben-backup
 | --- | --- | --- |
 | SFTP | `sftp:backup@example.de:/srv/restic/haben` | SSH-Schlüssel einhängen: in `compose.override.yml` bei `backup` und `restore` `~/.ssh:/root/.ssh:ro` unter `volumes` eintragen ([SFTP Schritt für Schritt](#sftp-schritt-für-schritt)) bzw. `Volume=%h/.ssh:/root/.ssh:ro` in `haben-backup.container`. Der Host muss in `known_hosts` stehen |
 | S3 (AWS, Hetzner, Backblaze …) | `s3:https://fsn1.your-objectstorage.com/bucket/haben` | `AWS_ACCESS_KEY_ID` und `AWS_SECRET_ACCESS_KEY` |
+| Cloudflare R2 | `s3:https://<konto-id>.eu.r2.cloudflarestorage.com/<bucket>/haben` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` und `AWS_DEFAULT_REGION=auto`. Den Bucket legst du mit der Jurisdiktion EU an; nur dann gehört der Endpunkt mit `.eu.` dazu und die Daten bleiben in der EU. Ohne die Region signiert restic mit `us-east-1` |
 | restic REST-Server | `rest:https://nutzer:passwort@backup.example.de/haben` | Sonderzeichen im Passwort prozentkodieren, etwa `/` als `%2F`, `#` als `%23`, `$` als `%24` |
 | rclone (WebDAV, OneDrive, SMB und weitere) | `rclone:<abschnitt>:<pfad>` | rclone-Konfiguration als Datei einhängen ([Ziel über rclone](#ziel-über-rclone-für-webdav-onedrive-und-smb)); ohne Datei geht auch `rclone::<typ>,<parameter>:<pfad>`, dann stehen die Zugangsdaten aber im Klartext in der `.env` |
 
@@ -90,6 +91,8 @@ RESTIC_REPOSITORY=s3:https://fsn1.your-objectstorage.com/bucket/haben
 AWS_ACCESS_KEY_ID=…
 AWS_SECRET_ACCESS_KEY=…
 ```
+
+`AWS_DEFAULT_REGION` ist optional.
 
 #### Ziel über rclone für WebDAV, OneDrive und SMB
 

@@ -21,19 +21,25 @@ export const PAUSCHALE_LABEL: Record<PauschaleArt, string> = {
   entfernung: "Wege zwischen Wohnung und Betriebsstätte",
 };
 
+/**
+ * Entfernungspauschale für ein Jahr (§ 9 Abs. 1 Satz 3 Nr. 4 EStG): je Arbeitstag und vollem Kilometer
+ * der einfachen Strecke 0,30 €, ab dem 21. Kilometer 0,35 € (2021) bzw. 0,38 € (2022–2025), ab 2026
+ * 0,38 € ab dem ersten Kilometer. Mit dem eigenen Auto ohne Höchstbetrag.
+ */
+export function entfernungspauschale(year: number, tage: number, km: number): Cents {
+  const voll = Math.floor(km);
+  if (!(tage > 0) || voll <= 0) return 0;
+  const fern = year >= 2022 ? 38 : year === 2021 ? 35 : 30;
+  const nah = year >= 2026 ? 38 : 30;
+  return Math.floor(tage) * (Math.min(voll, 20) * nah + Math.max(0, voll - 20) * fern);
+}
+
 /** Tagespauschale je Tag und Höchstzahl der Tage im Jahr: ab 2023 6 € für bis zu 210 Tage (1.260 €), 2020–2022 5 € für 120 Tage */
 export function homeofficeSatz(year: number): { proTag: Cents; maxTage: number } | null {
   if (year >= 2023) return { proTag: 600, maxTage: 210 };
   if (year >= 2020) return { proTag: 500, maxTage: 120 };
   return null;
 }
-
-export type Fahrzeug = "pkw" | "andere";
-
-/** Kilometersatz für betriebliche Fahrten mit dem Privatfahrzeug: Auto 0,30 €, andere motorisierte Fahrzeuge 0,20 € */
-export const KM_SATZ: Record<Fahrzeug, Cents> = { pkw: 30, andere: 20 };
-
-export const FAHRZEUG_LABEL: Record<Fahrzeug, string> = { pkw: "Auto", andere: "Motorrad, Roller oder Moped" };
 
 /**
  * Kilometer aus einem Eingabefeld: Punkt als Tausenderpunkt, Komma als Dezimaltrenner (wie bei den Fahrten). Für die
@@ -42,12 +48,6 @@ export const FAHRZEUG_LABEL: Record<Fahrzeug, string> = { pkw: "Auto", andere: "
 export function volleKilometer(eingabe: string): number {
   const km = Number(eingabe.replace(/\./g, "").replace(",", "."));
   return Number.isFinite(km) && km > 0 ? Math.floor(km) : 0;
-}
-
-/** Betrag einer Fahrt; km mit einer Nachkommastelle, gerundet auf Cent */
-export function fahrtBetrag(km: number, fahrzeug: Fahrzeug): Cents {
-  if (!(km > 0)) return 0;
-  return Math.round(km * KM_SATZ[fahrzeug]);
 }
 
 /**

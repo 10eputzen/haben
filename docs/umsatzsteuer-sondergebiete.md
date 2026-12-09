@@ -24,7 +24,7 @@ Der Hinweis ist eine Prüfhilfe, denn die PLZ kann fehlen oder falsch sein:
 - Eine Ausfuhr oder Drittlandleistung wählst du bei diesen Anschriften selbst; die übrigen Voraussetzungen und Nachweise bleiben nötig. Neue Shop-Entwürfe schlagen Drittland vor. Prüfe vorher, ob das tatsächliche Lieferziel oder der Leistungsort im Gemeinschaftsgebiet liegt.
 - Voranmeldung und ZM folgen der gewählten Behandlung: Ausfuhren in Kz 43, Drittlandleistungen in Kz 45 ohne ZM, innergemeinschaftliche Lieferungen in Kz 41 und Reverse Charge in Kz 21 mit [ZM](umsatzsteuer.md#zusammenfassende-meldung). Festgeschriebene Belege und gesendete Meldungen behalten ihren Stand.
 
-Trägst du ein erkanntes Sondergebiet ausdrücklich als tatsächlichen Leistungsort ein, weist Haben die Behandlungen **EU, Reverse Charge** und **Leistungsort EU** als widersprüchlich zurück.
+Trägst du ein erkanntes Sondergebiet ausdrücklich als tatsächlichen Leistungsort ein, weist Haben die Behandlungen **EU: Dienstleistung, Kunde schuldet die Steuer (Reverse Charge)** und **EU: Dienstleistung ohne Reverse Charge** als widersprüchlich zurück.
 
 Die Erkennung deckt nicht jede Anschrift ab, etwa Postfächer auf Helgoland mit weiteren PLZ, die italienischen Gewässer des Luganer Sees, Freizonen, Watten sowie Schiffe und Luftfahrzeuge außerhalb eines Zollgebiets (§ 1 Abs. 2 UStG). Prüfe Lieferziel und Leistungsort dann selbst; die Länderprüfung kann eine Drittlandbehandlung weiterhin ablehnen.
 

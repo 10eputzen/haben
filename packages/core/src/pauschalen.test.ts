@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { entfernungspauschale } from "./arbeitnehmer.ts";
 import { fruehereKontoNamen } from "./kontenaenderungen.ts";
 import {
-  fahrtBetrag,
+  entfernungspauschale,
   homeofficeSatz,
   PAUSCHALE_KONTEN,
   PAUSCHALE_LABEL,
@@ -17,13 +16,6 @@ describe("Pauschalen", () => {
     expect(homeofficeSatz(2025)).toEqual({ proTag: 600, maxTage: 210 });
     expect(homeofficeSatz(2022)).toEqual({ proTag: 500, maxTage: 120 });
     expect(homeofficeSatz(2019)).toBeNull();
-  });
-
-  it("Fahrten: 0,30 € je km mit dem Auto, 0,20 € mit anderen Fahrzeugen", () => {
-    expect(fahrtBetrag(124, "pkw")).toBe(3720);
-    expect(fahrtBetrag(12.5, "andere")).toBe(250);
-    expect(fahrtBetrag(0, "pkw")).toBe(0);
-    expect(fahrtBetrag(-3, "pkw")).toBe(0);
   });
 
   it("Verpflegung: 14 €, 28 € voller Tag, Kürzung bei gestellten Mahlzeiten", () => {
@@ -51,6 +43,10 @@ describe("Pauschalen", () => {
     expect(entfernungspauschale(2026, 10, 25)).toBe(9500);
     // nur volle Kilometer
     expect(entfernungspauschale(2026, 1, 12.9)).toBe(456);
+    // 220 Tage, 30 km: 20 × 0,30 € + 10 × 0,38 € = 9,80 € je Tag; ohne Tage nichts
+    expect(entfernungspauschale(2025, 220, 30)).toBe(2_156_00);
+    expect(entfernungspauschale(2020, 220, 30)).toBe(1_980_00);
+    expect(entfernungspauschale(2025, 0, 30)).toBe(0);
   });
 
   // § 9 Abs. 1 Satz 3 Nr. 4 Satz 2 EStG: nur volle Kilometer; „12,5“ darf nie 125 km werden

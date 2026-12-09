@@ -1,8 +1,9 @@
 import { expect, type Page } from "@playwright/test";
-import { gehe, kundeWaehlen, landWaehlen } from "./einrichtung.ts";
+import { kundeWaehlen, landWaehlen } from "./einrichtung.ts";
 import { pickOption } from "./pick-option.ts";
 import { TAX_TREATMENTS } from "@haben/core";
 import { bezeichnungFeld } from "./positionen.ts";
+import { gehe, warteAufHydrierung } from "./warten.ts";
 
 /** Die PLZ erklärt das Sondergebiet; die ausdrücklich gewählte Behandlung bleibt in beiden Editoren erhalten. */
 export async function sondergebietePruefen(page: Page) {
@@ -29,11 +30,11 @@ export async function sondergebietePruefen(page: Page) {
     await kundeWaehlen(page, `${name} · Santa Cruz de Tenerife`);
     await expect(hint).toBeVisible();
     await expect(treatment).toHaveAccessibleDescription(/Kanarische Inseln: umsatzsteuerlich Drittland/);
-    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
+    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
     await bezeichnungFeld(page, 1).fill("Beispielware");
     await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
     await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-    await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
     await page.waitForURL(/\/[0-9a-f-]{36}$/);
     const draftUrl = new URL(page.url()).pathname;
     await gehe(page, contactUrl);
@@ -42,7 +43,7 @@ export async function sondergebietePruefen(page: Page) {
     await page.getByRole("button", { name: "Speichern", exact: true }).click();
     await expect(page.getByText("Gespeichert. Die vorige Fassung bleibt als Version erhalten.")).toBeVisible();
     await gehe(page, draftUrl);
-    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
+    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
     await expect(page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/)).toHaveValue("100,00");
     await expect(hint).toHaveCount(0);
     await gehe(page, contactUrl);
@@ -51,7 +52,7 @@ export async function sondergebietePruefen(page: Page) {
     await expect(page.getByText("Gespeichert. Die vorige Fassung bleibt als Version erhalten.")).toBeVisible();
     await gehe(page, draftUrl);
     await expect(hint).toBeVisible();
-    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.label);
+    await expect(treatment).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
   }
 }
 
@@ -94,12 +95,13 @@ export async function sondergebietsLeistungsortPruefen(page: Page) {
     await bezeichnungFeld(page, 1).fill("Beispielleistung auf Helgoland");
     await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
     await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
-    await page.getByRole("button", { name: series ? "Vorlage anlegen" : "Entwurf speichern", exact: true }).click();
+    await page.getByRole("button", { name: series ? "Vorlage anlegen" : "Speichern", exact: true }).click();
     await page.waitForURL(/\/[0-9a-f-]{36}$/);
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload();
+    await warteAufHydrierung(page);
     await expect(country).toHaveValue("DE");
     await expect(postalCode).toHaveValue("27498");
     await expect(confirmation).toHaveValue("bestaetigt");
-    await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.drittland.label);
+    await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.drittland.kurz);
   }
 }

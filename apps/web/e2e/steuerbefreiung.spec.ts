@@ -1,12 +1,14 @@
 import { formatDecimal, formatEuro, outgoingTaxIssues, parseEuro, TAX_TREATMENTS } from "@haben/core";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import type postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { day, YEAR } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, enterFreeText, gehe, kundeWaehlen, landWaehlen } from "./einrichtung.ts";
+import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, enterFreeText, kundeWaehlen, landWaehlen } from "./einrichtung.ts";
 import { HANDY, sichtbar } from "./kopfzeile.ts";
 import { pickOption, pickOptionByKeyboard } from "./pick-option.ts";
 import { bezeichnungFeld } from "./positionen.ts";
+import { gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
 /** Ein Handy mit Touch und ohne Maus: `hover: none` wie auf echten Geräten */
 const MOBILE_CONTEXT = { viewport: HANDY, isMobile: true, hasTouch: true };
@@ -19,7 +21,7 @@ const MOBILE_CONTEXT = { viewport: HANDY, isMobile: true, hasTouch: true };
  */
 test.describe.configure({ mode: "serial" });
 const databaseUrl = process.env.STEUERBEFREIUNG_DATABASE_URL ?? databaseUrlFuer("steuerbefreiung");
-const sql = postgres(databaseUrl, { max: 1, onnotice: () => {} });
+const sql = testClient(databaseUrl, { max: 1, onnotice: () => {} });
 const editors = [
   { kind: "Rechnung", route: "/rechnungen/neu", table: "invoices" },
   { kind: "Angebot", route: "/angebote/neu", table: "quotes" },
@@ -64,7 +66,7 @@ test.afterAll(async () => {
 
 const saveButton = (editor: Editor, existing = false) =>
   page.getByRole("button", {
-    name: editor.kind === "Serie" ? (existing ? "Speichern" : "Vorlage anlegen") : "Entwurf speichern",
+    name: editor.kind === "Serie" ? (existing ? "Speichern" : "Vorlage anlegen") : "Speichern",
     exact: true,
   });
 
@@ -95,7 +97,7 @@ async function newDraft(editor: Editor) {
   await enterFreeText(bezeichnungFeld(page, 1), `Testleistung ${token}`);
   await page.getByLabel("Menge Position 1", { exact: true }).fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("123,45");
-  await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.kleinunternehmer.label);
+  await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.kleinunternehmer.kurz);
   await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toBeEnabled();
 }
 
@@ -104,7 +106,8 @@ async function saveAndReopen(editor: Editor) {
   await saveButton(editor).click();
   await page.waitForURL(/\/[0-9a-f-]{36}$/);
   const id = new URL(page.url()).pathname.split("/").at(-1)!;
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   return id;
 }
 
@@ -132,7 +135,7 @@ for (const editor of editors) {
       await page.getByLabel("Befreiungsvorschrift", { exact: true }).selectOption(provision);
       await expect(page.getByLabel("Hinweis zur Steuerbefreiung", { exact: true })).toHaveValue(`Steuerfreie Leistung nach ${note}.`);
       await saveAndReopen(editor);
-      await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.steuerfrei.label);
+      await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.steuerfrei.kurz);
       await expect(page.getByLabel("Befreiungsvorschrift", { exact: true })).toHaveValue(provision);
       await expect(page.getByLabel("Hinweis zur Steuerbefreiung", { exact: true })).toHaveAttribute("readonly", "");
       await preview(editor, note);
@@ -167,7 +170,8 @@ test("Auswahl Umsatzsteuer: Gruppen, ein Satz je Behandlung, Ausgeschlossenes ge
   await actor(async (tx) => {
     await tx`update invoices set tax_treatment = 'ig_lieferung', tax_details = null where id = ${id}`;
   });
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   const igLabel = TAX_TREATMENTS.ig_lieferung.label;
   const field = page.getByRole("combobox", { name: "Umsatzsteuer", exact: true });
   const kuLabel = TAX_TREATMENTS.kleinunternehmer.label;
@@ -228,21 +232,22 @@ test("Auswahl Umsatzsteuer: Gruppen, ein Satz je Behandlung, Ausgeschlossenes ge
   // Ein gesperrter Eintrag lässt sich ansehen, aber nicht wählen
   await oldOption.click({ force: true });
   await expect(optionList).toBeVisible();
-  await expect(field).toHaveText(igLabel);
+  await expect(field).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
 
   // Esc schließt ohne Übernahme, der Fokus bleibt am Knopf
   await field.press("End");
   await expect(await active()).toHaveAccessibleName(TAX_TREATMENTS.ausfuhr.label);
   await field.press("Escape");
   await expect(optionList).toHaveCount(0);
-  await expect(field).toHaveText(igLabel);
+  await expect(field).toHaveText(TAX_TREATMENTS.ig_lieferung.kurz);
   await expect(field).toBeFocused();
 
-  // Ein Buchstabe öffnet beim passenden Eintrag, Enter übernimmt
+  // Buchstaben öffnen beim passenden Eintrag, Enter übernimmt
   await field.press("s");
+  await field.press("t");
   await expect(await active()).toHaveAccessibleName(TAX_TREATMENTS.steuerfrei.label);
   await field.press("Enter");
-  await expect(field).toHaveText(TAX_TREATMENTS.steuerfrei.label);
+  await expect(field).toHaveText(TAX_TREATMENTS.steuerfrei.kurz);
   await expect(page.getByLabel("Befreiungsvorschrift", { exact: true })).toBeVisible();
   // Danach ist das Feld gültig; der alte Wert bleibt gesperrt in der Liste
   await expect(field).not.toHaveAttribute("aria-invalid", "true");
@@ -298,7 +303,7 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   await field.press("ArrowDown");
   await field.press("ArrowDown");
   await field.press(" ");
-  await expect(field).toHaveText(TAX_TREATMENTS.steuerfrei.label);
+  await expect(field).toHaveText(TAX_TREATMENTS.steuerfrei.kurz);
   await expect(field).toHaveAttribute("aria-expanded", "false");
 
   await field.press("ArrowUp");
@@ -307,7 +312,7 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   await expectActive("nicht_steuerbar");
   await field.press("ArrowUp");
   await field.press("Alt+ArrowUp");
-  await expect(field).toHaveText(TAX_TREATMENTS.kleinunternehmer.label);
+  await expect(field).toHaveText(TAX_TREATMENTS.kleinunternehmer.kurz);
   await expect(field).toHaveAttribute("aria-expanded", "false");
 
   // Über gesperrte Einträge und die Gruppengrenze hinweg
@@ -317,7 +322,7 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
     await expectActive(treatment);
   }
   await field.press("Tab");
-  await expect(field).toHaveText(TAX_TREATMENTS.reverse_charge.label);
+  await expect(field).toHaveText(TAX_TREATMENTS.reverse_charge.kurz);
   await expect(field).not.toBeFocused();
   // Die Leertaste wählt beim Drücken; auch das Loslassen ist abgefangen, sonst löste ein Browser noch einen Klick aus
   expect(await field.evaluate((el) => el.dispatchEvent(new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true })))).toBe(false);
@@ -548,7 +553,7 @@ test("Auswahl Umsatzsteuer: Am Handy bleibt keine getippte Zeile markiert, nur d
   const mobile = await browser.newContext({ ...MOBILE_CONTEXT, storageState: await page.context().storageState() });
   try {
     const mobilePage = await mobile.newPage();
-    await mobilePage.goto(new URL(editors[0].route, page.url()).href, { waitUntil: "networkidle" });
+    await gehe(mobilePage, new URL(editors[0].route, page.url()).href);
     const field = mobilePage.getByRole("combobox", { name: "Umsatzsteuer", exact: true });
     await field.click();
     const row = mobilePage
@@ -665,7 +670,8 @@ test("Alte Befreiungstexte bleiben in Rechnung, Angebot und Serie ausdrücklich 
         await tx`update ${tx(editor.table)} set tax_treatment = 'steuerfrei', tax_details = null,
           exemption_reason = 'Alter Freitext: § 4 Nr. 14a UStG' where id = ${id}`;
       });
-      await page.reload({ waitUntil: "networkidle" });
+      await page.reload();
+      await warteAufHydrierung(page);
       await expect(page.getByLabel("Befreiungsvorschrift", { exact: true })).toHaveValue("");
       await expect(page.getByLabel("Hinweis zur Steuerbefreiung", { exact: true })).toHaveValue("Alter Freitext: § 4 Nr. 14a UStG");
       await expect(page.getByText("Gesamtumsatz: Vorschrift ungeklärt. Ein bisheriger Befreiungstext wird nicht automatisch zugeordnet.")).toBeVisible();
@@ -690,7 +696,7 @@ test("EU-Ausland verlangt Leistungsort und ausdrückliche Bestätigung ohne ausl
       await taxActionRejected(editor);
       await page.getByLabel("Ausländische Umsatzsteuer", { exact: true }).selectOption("bestaetigt");
       await saveAndReopen(editor);
-      await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.eu_sonstige.label);
+      await expect(page.getByLabel("Umsatzsteuer", { exact: true })).toHaveText(TAX_TREATMENTS.eu_sonstige.kurz);
       await expect(page.getByLabel("Land des tatsächlichen Leistungsorts")).toHaveValue("AT");
       await expect(page.getByLabel("Ausländische Umsatzsteuer", { exact: true })).toHaveValue("bestaetigt");
       await preview(editor, "Im Inland nicht steuerbare sonstige Leistung");
@@ -790,7 +796,7 @@ test("Gesamtumsatz: bekannte Einnahme, eigene Befreiungen und unbekannter histor
     await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible();
     await page.getByRole("region", { name: "Zahlungen" }).getByRole("link", { name: "Barzahlung in der Kasse erfassen" }).click();
     await page.waitForURL(/\/kasse\?rechnung=/);
-    await page.waitForLoadState("networkidle");
+    await warteAufSeite(page);
     const cash = page.getByRole("form", { name: "Kassenbuchung eintragen" });
     await cash.getByLabel("Datum", { exact: true }).fill(day(0));
     await expect(cash.getByLabel("Betrag (€)")).toHaveValue(formatDecimal(amount));

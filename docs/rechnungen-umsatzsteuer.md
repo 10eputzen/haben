@@ -11,20 +11,20 @@ Wie du eine Rechnung schreibst, steht unter [Rechnungen und E-Rechnung](rechnung
 
 ## Umsatzsteuer auf der Rechnung
 
-Das Feld **Umsatzsteuer** im Editor legt fest, wie die Rechnung umsatzsteuerlich behandelt wird. Daraus folgen Erlöskonto, Kennzahl der [Voranmeldung](umsatzsteuer.md), Angaben in der E-Rechnung und der Pflichthinweis. Die Liste ordnet die Behandlungen nach Inland, EU und außerhalb der EU; unter der Auswahl steht die Vorschrift. Was nicht zu deiner Einstellung zur Kleinunternehmerregelung passt, steht ausgegraut am Ende seiner Gruppe, mit einem Satz, was stattdessen gilt.
+Das Feld **Umsatzsteuer** im Editor legt fest, wie die Rechnung umsatzsteuerlich behandelt wird. Daraus folgen Erlöskonto, Kennzahl der [Voranmeldung](umsatzsteuer.md), Angaben in der E-Rechnung und der Pflichthinweis. Die Liste ordnet die Behandlungen nach Inland, EU und außerhalb der EU; der Ort steht in der Gruppe, nicht im Namen. Unter der Auswahl steht die Vorschrift. Das geschlossene Feld, die Angaben der Rechnung und die Übernahme fremder Rechnungen zeigen die kurze Form mit dem Ort vorn (in der Tabelle). Was nicht zu deiner Einstellung zur Kleinunternehmerregelung passt, steht ausgegraut am Ende seiner Gruppe, mit einem Satz, was stattdessen gilt.
 
-| Auswahl | Wann | Hinweis auf der Rechnung (Standard) |
+| Behandlung | Wann | Hinweis auf der Rechnung (Standard) |
 | --- | --- | --- |
-| Regulär (19 %, 7 % oder 0 %) | Normalfall | – |
-| EU, Reverse Charge: Dienstleistung oder Nutzungsrecht | Dienstleistung oder Nutzungsrecht (sonstige Leistung, § 3 Abs. 9 UStG) an ein Unternehmen mit USt-IdNr. in einem anderen EU-Land (§ 3a Abs. 2 UStG) | Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge, Art. 196 MwStSystRL). |
-| Inland, Bauleistung: Kunde schuldet die Steuer | Bauleistung ([§ 13b Abs. 2 Nr. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)) an einen Unternehmer, der selbst nachhaltig Bauleistungen erbringt; Nachweis ist die Bescheinigung USt 1 TG seines Finanzamts (§ 13b Abs. 5 Satz 2 UStG; Hinweis nach § 14a Abs. 5 UStG) | Steuerschuldnerschaft des Leistungsempfängers. |
-| Nicht-EU-Ausland: Dienstleistung oder Nutzungsrecht | Sonstige Leistung (§ 3 Abs. 9 UStG) mit Leistungsort im Drittland (§ 3a UStG), im Inland nicht steuerbar | Im Inland nicht steuerbare Leistung (Leistungsort im Drittland). |
-| Leistungsort EU: Dienstleistung oder Nutzungsrecht | Ohne Reverse Charge: tatsächlicher Leistungsort und ausländische Behandlung sind geprüft; keine ausländische Umsatzsteuer auszuweisen | Im Inland nicht steuerbare sonstige Leistung (Leistungsort im EU-Ausland). |
-| Nicht steuerbar: Schadensersatz/Mahnkosten | Echter Schadensersatz ohne Leistungsaustausch oder belegte, nach den Mahnbedingungen erhobene Kosten des Zahlungsverzugs (Abschn. 1.3 UStAE) | Kein Leistungsaustausch, etwa echter Schadensersatz oder nachgewiesene Mahnkosten (Abschn. 1.3 UStAE). |
-| Warenlieferung in die EU (innergemeinschaftliche Lieferung) | Steuerfrei: Ware, die zu einem Kunden mit USt-IdNr. in einem anderen EU-Land gelangt (§ 4 Nr. 1 Buchst. b, § 6a UStG) | Steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1 Buchst. b, § 6a UStG). |
-| Warenlieferung ins Nicht-EU-Ausland (Ausfuhrlieferung) | Steuerfrei: Ware, die ins Drittland gelangt, etwa in die Schweiz oder die USA (§ 4 Nr. 1 Buchst. a, § 6 UStG) | Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1 Buchst. a, § 6 UStG). |
-| Steuerfreie Leistung, z. B. Heilbehandlung oder Unterricht | Steuerbefreiung nach § 4 UStG, etwa nach Nr. 14 | die Befreiungsvorschrift, die du einträgst |
-| Kleinunternehmer: ohne Umsatzsteuer | Kleinunternehmerregelung (§ 19 UStG); nur wählbar, wenn du in den Einstellungen als Kleinunternehmer eingetragen bist | Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. |
+| Inland: Regulär (19 %, 7 % oder 0 %) | Normalfall | – |
+| EU: Dienstleistung, Kunde schuldet die Steuer (Reverse Charge) | Dienstleistung oder Nutzungsrecht (sonstige Leistung, § 3 Abs. 9 UStG) an ein Unternehmen mit USt-IdNr. in einem anderen EU-Land (§ 3a Abs. 2 UStG) | Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge, Art. 196 MwStSystRL). |
+| Inland: Bauleistung, Kunde schuldet die Steuer (Reverse Charge) | Bauleistung ([§ 13b Abs. 2 Nr. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html)) an einen Unternehmer, der selbst nachhaltig Bauleistungen erbringt; Nachweis ist die Bescheinigung USt 1 TG seines Finanzamts (§ 13b Abs. 5 Satz 2 UStG; Hinweis nach § 14a Abs. 5 UStG) | Steuerschuldnerschaft des Leistungsempfängers. |
+| Nicht-EU-Ausland: Dienstleistung, ohne deutsche Umsatzsteuer | Sonstige Leistung (§ 3 Abs. 9 UStG) mit Leistungsort im Drittland (§ 3a UStG), im Inland nicht steuerbar | Im Inland nicht steuerbare Leistung (Leistungsort im Drittland). |
+| EU: Dienstleistung ohne Reverse Charge | Ohne Reverse Charge: tatsächlicher Leistungsort und ausländische Behandlung sind geprüft; keine ausländische Umsatzsteuer auszuweisen | Im Inland nicht steuerbare sonstige Leistung (Leistungsort im EU-Ausland). |
+| Inland: Schadensersatz oder Mahnkosten, nicht steuerbar | Echter Schadensersatz ohne Leistungsaustausch oder belegte, nach den Mahnbedingungen erhobene Kosten des Zahlungsverzugs (Abschn. 1.3 UStAE) | Kein Leistungsaustausch, etwa echter Schadensersatz oder nachgewiesene Mahnkosten (Abschn. 1.3 UStAE). |
+| EU: Ware, steuerfrei (innergemeinschaftliche Lieferung) | Steuerfrei: Ware, die zu einem Kunden mit USt-IdNr. in einem anderen EU-Land gelangt (§ 4 Nr. 1 Buchst. b, § 6a UStG) | Steuerfreie innergemeinschaftliche Lieferung (§ 4 Nr. 1 Buchst. b, § 6a UStG). |
+| Nicht-EU-Ausland: Ware, steuerfrei (Ausfuhrlieferung) | Steuerfrei: Ware, die ins Drittland gelangt, etwa in die Schweiz oder die USA (§ 4 Nr. 1 Buchst. a, § 6 UStG) | Steuerfreie Ausfuhrlieferung (§ 4 Nr. 1 Buchst. a, § 6 UStG). |
+| Inland: Steuerfreie Leistung, z. B. Heilbehandlung oder Unterricht | Steuerbefreiung nach § 4 UStG, etwa nach Nr. 14 | die Befreiungsvorschrift, die du einträgst |
+| Inland: Kleinunternehmer, ohne Umsatzsteuer | Kleinunternehmerregelung (§ 19 UStG); nur wählbar, wenn du in den Einstellungen als Kleinunternehmer eingetragen bist | Gemäß § 19 UStG wird keine Umsatzsteuer berechnet. |
 
 Außer bei „Regulär“ gilt:
 
@@ -38,12 +38,12 @@ Außer bei „Regulär“ gilt:
 
 | Behandlung | Was du prüfen oder aufbewahren musst | Meldung |
 | --- | --- | --- |
-| EU, Reverse Charge | Deine USt-IdNr. und eine gültige USt-IdNr. des Kunden aus einem anderen EU-Land; Bestätigung beim BZSt (unten) | Kz 21 und [Zusammenfassende Meldung](umsatzsteuer.md#zusammenfassende-meldung) |
-| Inland, Bauleistung | USt-IdNr. des Kunden am Kontakt (die E-Rechnung verlangt sie), Kunde in Deutschland; die Bescheinigung USt 1 TG des Kunden bewahrst du auf, Haben prüft sie nicht. Deine eigene USt-IdNr. braucht es nicht. | [Kz 60](umsatzsteuer.md#umsätze-ohne-steuer-kz-21-41-43-45-und-48) und Zeile 76 (Kz 209) der Jahreserklärung, nicht in der ZM |
+| EU: Dienstleistung, Kunde schuldet die Steuer (Reverse Charge) | Deine USt-IdNr. und eine gültige USt-IdNr. des Kunden aus einem anderen EU-Land; Bestätigung beim BZSt (unten) | Kz 21 und [Zusammenfassende Meldung](umsatzsteuer.md#zusammenfassende-meldung) |
+| Inland: Bauleistung, Kunde schuldet die Steuer (Reverse Charge) | USt-IdNr. des Kunden am Kontakt (die E-Rechnung verlangt sie), Kunde in Deutschland; die Bescheinigung USt 1 TG des Kunden bewahrst du auf, Haben prüft sie nicht. Deine eigene USt-IdNr. braucht es nicht. | [Kz 60](umsatzsteuer.md#umsätze-ohne-steuer-kz-21-41-43-45-und-48) und Zeile 76 (Kz 209) der Jahreserklärung, nicht in der ZM |
 | Innergemeinschaftliche Lieferung | Deine und die USt-IdNr. des Kunden aus einem anderen EU-Land (§ 14a Abs. 3 UStG); Nachweis, dass die Ware ins andere EU-Land gelangt ist (§ 6a Abs. 3 UStG, § 17a UStDV), etwa Gelangensbestätigung oder Versandbeleg, zum Beispiel als [Anhang](rechnungen.md#zusätzliche-anhänge) | Kz 41 im Monat des Rechnungsdatums, auch bei Ist; ZM mit Umsatzart L |
 | Ausfuhrlieferung | Deine USt-IdNr.; Kundenanschrift im umsatzsteuerlichen Drittland; Ausfuhrnachweis (§ 6 Abs. 4 UStG, §§ 8 bis 11 UStDV), meist der Ausgangsvermerk aus ATLAS | Kz 43 im Monat der Leistung, auch bei Ist |
-| Leistungsort EU | Land des tatsächlichen Leistungsorts und dass keine ausländische Umsatzsteuer auszuweisen ist; die Kundenanschrift allein bestimmt den Leistungsort nicht ([§ 3a UStG](https://www.gesetze-im-internet.de/ustg_1980/__3a.html)) | Kz 45 |
-| Schadensersatz/Mahnkosten | Die Zahlung ist keine Gegenleistung; Mahnkosten sind in deinen Bedingungen oder Mahnschreiben belegt ([UStAE 1.3 Abs. 1 und 6](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/Umsatzsteuer-Anwendungserlass-aktuell.pdf?__blob=publicationFile&v=87)). Nicht mit anderen Behandlungen auf einer Rechnung mischen (EN 16931, Regeln BR-O-11 bis BR-O-14: [UBL](https://github.com/ConnectingEurope/eInvoicing-EN16931/blob/validation-1.3.17/ubl/schematron/UBL/EN16931-UBL-model.sch), [CII](https://github.com/ConnectingEurope/eInvoicing-EN16931/blob/validation-1.3.17/cii/schematron/CII/EN16931-CII-model.sch)). | keine; zählt nicht zum Gesamtumsatz nach [§ 19 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html) |
+| EU: Dienstleistung ohne Reverse Charge | Land des tatsächlichen Leistungsorts und dass keine ausländische Umsatzsteuer auszuweisen ist; die Kundenanschrift allein bestimmt den Leistungsort nicht ([§ 3a UStG](https://www.gesetze-im-internet.de/ustg_1980/__3a.html)) | Kz 45 |
+| Inland: Schadensersatz oder Mahnkosten, nicht steuerbar | Die Zahlung ist keine Gegenleistung; Mahnkosten sind in deinen Bedingungen oder Mahnschreiben belegt ([UStAE 1.3 Abs. 1 und 6](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/Umsatzsteuer-Anwendungserlass-aktuell.pdf?__blob=publicationFile&v=87)). Nicht mit anderen Behandlungen auf einer Rechnung mischen (EN 16931, Regeln BR-O-11 bis BR-O-14: [UBL](https://github.com/ConnectingEurope/eInvoicing-EN16931/blob/validation-1.3.17/ubl/schematron/UBL/EN16931-UBL-model.sch), [CII](https://github.com/ConnectingEurope/eInvoicing-EN16931/blob/validation-1.3.17/cii/schematron/CII/EN16931-CII-model.sch)). | keine; zählt nicht zum Gesamtumsatz nach [§ 19 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html) |
 
 - Die USt-IdNr. des Kunden prüft Haben vor dem Festschreiben wie bei der [Vorprüfung der ZM](umsatzsteuer.md#vorprüfung-der-zm), samt Aufbau je Land; nordirische Nummern (XI) gehen nur bei Lieferungen, Monaco zählt zu Frankreich.
 - Für [Sondergebiete](umsatzsteuer-sondergebiete.md) wie die Kanaren oder Helgoland zeigt Haben anhand von Land und PLZ einen Prüfhinweis; die Behandlung wählst du selbst ([§ 1 Abs. 2/2a UStG](https://www.gesetze-im-internet.de/ustg_1980/__1.html), [Art. 6 MwStSystRL](https://www.boe.es/buscar/doc.php?id=DOUE-L-2006-82505)). Liegt der tatsächliche Leistungsort in einem Sondergebiet von DE, ES, IT oder GR, ergänzt du die **PLZ des tatsächlichen Leistungsorts**.
@@ -51,7 +51,7 @@ Außer bei „Regulär“ gilt:
 
 **Bestätigung beim BZSt.** Bei Reverse Charge und innergemeinschaftlicher Lieferung fragt Haben vor dem Festschreiben das BZSt, wenn die letzte Antwort zur USt-IdNr. des Kunden älter als 30 Tage oder nicht gültig ist; ein negatives Ergebnis ist nur ein Hinweis. Bestätige neue Kunden vor der Leistung am [Kontakt](kontakte.md#ust-idnr-beim-bzst-bestätigen): Eine Bestätigung erst nach dem Umsatz genügt nicht für den Vertrauensschutz (UStAE 6a.8 Abs. 6, [§ 18e UStG](https://www.gesetze-im-internet.de/ustg_1980/__18e.html)).
 
-**Kleinunternehmer.** Neue Rechnungen bekommen „Kleinunternehmer: ohne Umsatzsteuer“. Stattdessen gehen die eigene Befreiung nach § 4 Nr. 14 Buchst. a oder Nr. 21 UStG und ein geklärter ausländischer Leistungsort, nicht die innergemeinschaftliche Lieferung ([§ 19 Abs. 1 Satz 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html)) und nicht die Bauleistung (§ 13b erfasst nur steuerpflichtige Umsätze). Ausländische Steuersätze, OSS und das EU-Kleinunternehmerverfahren nach § 19a wickelt Haben nicht ab. Angebote, Serienvorlagen und die API folgen denselben Regeln.
+**Kleinunternehmer.** Neue Rechnungen bekommen „Kleinunternehmer, ohne Umsatzsteuer“. Stattdessen gehen die eigene Befreiung nach § 4 Nr. 14 Buchst. a oder Nr. 21 UStG und ein geklärter ausländischer Leistungsort, nicht die innergemeinschaftliche Lieferung ([§ 19 Abs. 1 Satz 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__19.html)) und nicht die Bauleistung (§ 13b erfasst nur steuerpflichtige Umsätze). Ausländische Steuersätze, OSS und das EU-Kleinunternehmerverfahren nach § 19a wickelt Haben nicht ab. Angebote, Serienvorlagen und die API folgen denselben Regeln.
 
 ### Verkauf aus dem Anlagevermögen
 
@@ -103,15 +103,15 @@ Rechnungen ohne Steuerausweis gehen ohne Steuerzeile auf eigene Erlöskonten:
 
 | Umsatzsteuer | Konto SKR03 | Konto SKR04 | Steuerschlüssel |
 | --- | --- | --- | --- |
-| EU, Reverse Charge: Dienstleistung oder Nutzungsrecht | 8336 | 4336 | `RC` (Kz 21) |
-| Inland, Bauleistung: Kunde schuldet die Steuer | 8337 | 4337 | `RC13bBau` (Kz 60) |
-| Nicht-EU-Ausland: Dienstleistung oder Nutzungsrecht | 8338 | 4338 | `Drittland` (Kz 45) |
-| Leistungsort EU: Dienstleistung oder Nutzungsrecht | 8339 | 4339 | `NichtSteuerbar` (Kz 45) |
-| Warenlieferung in die EU (innergemeinschaftliche Lieferung) | 8125 | 4125 | `IGL` (Kz 41) |
-| Warenlieferung ins Nicht-EU-Ausland (Ausfuhrlieferung) | 8120 | 4120 | `Ausfuhr` (Kz 43) |
-| Steuerfreie Leistung, z. B. Heilbehandlung oder Unterricht | 8100 | 4100 | `Steuerfrei` (Kz 48) |
-| Kleinunternehmer: ohne Umsatzsteuer | 8192 | 4184 | `KU` (Kz 48 nach dem [Leistungstag](umsatzsteuer.md#umsätze-ohne-steuer-kz-21-41-43-45-und-48)) |
-| Nicht steuerbar: Schadensersatz/Mahnkosten | 2742 | 4970 | ohne |
+| EU: Dienstleistung, Kunde schuldet die Steuer (Reverse Charge) | 8336 | 4336 | `RC` (Kz 21) |
+| Inland: Bauleistung, Kunde schuldet die Steuer (Reverse Charge) | 8337 | 4337 | `RC13bBau` (Kz 60) |
+| Nicht-EU-Ausland: Dienstleistung, ohne deutsche Umsatzsteuer | 8338 | 4338 | `Drittland` (Kz 45) |
+| EU: Dienstleistung ohne Reverse Charge | 8339 | 4339 | `NichtSteuerbar` (Kz 45) |
+| EU: Ware, steuerfrei (innergemeinschaftliche Lieferung) | 8125 | 4125 | `IGL` (Kz 41) |
+| Nicht-EU-Ausland: Ware, steuerfrei (Ausfuhrlieferung) | 8120 | 4120 | `Ausfuhr` (Kz 43) |
+| Inland: Steuerfreie Leistung, z. B. Heilbehandlung oder Unterricht | 8100 | 4100 | `Steuerfrei` (Kz 48) |
+| Inland: Kleinunternehmer, ohne Umsatzsteuer | 8192 | 4184 | `KU` (Kz 48 nach dem [Leistungstag](umsatzsteuer.md#umsätze-ohne-steuer-kz-21-41-43-45-und-48)) |
+| Inland: Schadensersatz oder Mahnkosten, nicht steuerbar | 2742 | 4970 | ohne |
 
 Für Buchungsjahre bis 2024 steht statt 8192 bzw. 4184 das Konto 8195 bzw. 4185 ([Neue Ausgabe des Kontenrahmens](buchhaltung.md#neue-ausgabe-des-kontenrahmens)). Schadensersatz und Mahnkosten nach den DATEV-Kontenrahmen 2026 ([SKR03](https://www.datev.de/dnlexom/v2/content/files/st63581358731_de.pdf), S. 17; [SKR04](https://www.datev.de/dnlexom/v2/content/files/st63581360395_de.pdf), S. 18).
 

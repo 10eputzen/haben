@@ -1,4 +1,5 @@
 import { CURRENCY_CODE, describeExchangeRate, parseExchangeRate } from "@haben/core";
+import { DatumFeld } from "../../../components/DatumFeld.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { FundMarke } from "../../../components/Fundstellen.tsx";
 import { teilleistungenWaehlbar, WeitereAngaben, weitereAngabenKurz } from "../../../components/WeitereAngaben.tsx";
@@ -10,6 +11,7 @@ import type { Detail } from "./-beleg-vorschau.tsx";
 export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: Detail }) {
   const { document: doc } = data;
   const {
+    fieldsDisabled,
     supplierUstId,
     setSupplierUstId,
     serviceFrom,
@@ -97,7 +99,7 @@ export function BelegWeitereAngaben({ f, data }: { f: DocumentFormState; data: D
       )}
       {foreign && data.tageskurs && (
         <Field label="Kursdatum">
-          {(control) => <input {...control} type="date" value={exchangeRateDate} onChange={(e) => touch(setExchangeRateDate)(e.target.value)} />}
+          {(control) => <DatumFeld {...control} value={exchangeRateDate} onChange={touch(setExchangeRateDate)} disabled={fieldsDisabled} />}
         </Field>
       )}
       {foreign && (
@@ -164,7 +166,7 @@ function Teilleistungen({ f }: { f: DocumentFormState }) {
  * Beginn hält das Speichern an
  */
 export function Leistung({ f }: { f: DocumentFormState }) {
-  const { serviceFrom, setServiceFrom, serviceTo, setServiceTo, error, touch } = f;
+  const { fieldsDisabled, serviceFrom, setServiceFrom, serviceTo, setServiceTo, error, touch } = f;
   const fehler = error("serviceTo");
   return (
     <fieldset className="field beleg-leistung" aria-describedby={fehler ? "leistung-hint leistung-fehler" : "leistung-hint"}>
@@ -172,18 +174,18 @@ export function Leistung({ f }: { f: DocumentFormState }) {
         Leistung <FundMarke feld="serviceFrom" /> <FundMarke feld="serviceTo" />
       </legend>
       <div className="beleg-leistung-felder">
-        <input type="date" data-fund="serviceFrom" aria-label="Leistung von" value={serviceFrom} onChange={(e) => touch(setServiceFrom)(e.target.value)} />
+        <DatumFeld data-fund="serviceFrom" aria-label="Leistung von" value={serviceFrom} onChange={touch(setServiceFrom)} disabled={fieldsDisabled} />
         <span className="beleg-leistung-bis" aria-hidden="true">
           bis
         </span>
-        <input
-          type="date"
+        <DatumFeld
           data-fund="serviceTo"
           aria-label="Leistung bis"
           value={serviceTo}
+          disabled={fieldsDisabled}
           aria-invalid={fehler ? true : undefined}
           aria-describedby={fehler ? "leistung-fehler" : undefined}
-          onChange={(e) => touch(setServiceTo)(e.target.value)}
+          onChange={touch(setServiceTo)}
         />
       </div>
       <span id="leistung-hint" className="field-hint">

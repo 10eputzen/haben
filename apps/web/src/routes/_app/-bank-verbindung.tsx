@@ -7,6 +7,7 @@ import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { connectBank, disconnectBank, getEnableBanks, syncBankConnection } from "../../server/functions/bank.ts";
 import { today as todayInGermany } from "../../server/today.ts";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import type { Data } from "./-bank-daten.ts";
 import { KontenwahlForm } from "./-bank-kontenwahl.tsx";
@@ -302,7 +303,7 @@ export function ConnectForm({
           </>
         }
       >
-        {(control) => <input {...control} type="date" value={fetchFrom} max={today} onChange={(e) => setFetchFrom(e.target.value)} />}
+        {(control) => <DatumFeld {...control} value={fetchFrom} max={today} onChange={setFetchFrom} />}
       </Field>
       {bank && (
         <p className="small muted" style={{ margin: 0 }}>

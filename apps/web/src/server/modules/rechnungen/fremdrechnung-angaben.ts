@@ -11,7 +11,7 @@ import { fremdReferenzAngaben, referenzenMitAngaben } from "./fremdrechnung-refe
  * E-Rechnung, ohne Angaben.
  */
 
-const cents = z.number().int().min(0).max(2_147_483_647);
+const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
 /** Dieselben Felder wie im Formular zum Übernehmen, alle optional; Befreiungsvorschrift und Leistungsort wählt der Nutzer */
 export const foreignInvoiceAngabenSchema = z.strictObject({
@@ -71,7 +71,7 @@ function abweichungen(xml: ForeignInvoiceProposal, angaben: ForeignInvoiceAngabe
   if (mitZeitraum && zeitraumAngaben && (angaben.serviceFrom !== xml.serviceFrom || angaben.serviceTo !== xml.serviceTo))
     hinweise.push(gilt("Leistungszeitraum", zeitraum(angaben.serviceFrom, angaben.serviceTo), zeitraum(xml.serviceFrom, xml.serviceTo)));
   if (angaben.taxTreatment !== undefined && angaben.taxTreatment !== xml.taxTreatment)
-    hinweise.push(gilt("Steuerbehandlung", `„${TAX_TREATMENTS[angaben.taxTreatment].label}“`, `„${TAX_TREATMENTS[xml.taxTreatment].label}“`));
+    hinweise.push(gilt("Steuerbehandlung", `„${TAX_TREATMENTS[angaben.taxTreatment].kurz}“`, `„${TAX_TREATMENTS[xml.taxTreatment].kurz}“`));
   if (angaben.taxes !== undefined && !gleicheSteuer(angaben.taxes, xml.taxes))
     hinweise.push("Die REST-API nennt andere Beträge je Steuersatz als die E-Rechnung; vorgeschlagen sind die Werte aus der E-Rechnung.");
   if (angaben.contactId !== undefined && xml.contactId !== null && angaben.contactId !== xml.contactId)

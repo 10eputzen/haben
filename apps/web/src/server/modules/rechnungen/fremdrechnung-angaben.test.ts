@@ -65,7 +65,7 @@ describe("Angaben aus der REST-API zum Vorschlag", () => {
     expect(result.warnings).toEqual([
       "Die REST-API nennt Nummer SHOP-1001, die E-Rechnung 2026-034; vorgeschlagen ist der Wert aus der E-Rechnung.",
       "Die REST-API nennt Fälligkeit 09.10.2026, die E-Rechnung 16.10.2026; vorgeschlagen ist der Wert aus der E-Rechnung.",
-      "Die REST-API nennt Steuerbehandlung „Steuerfreie Leistung, z. B. Heilbehandlung oder Unterricht“, die E-Rechnung „Regulär (19 %, 7 % oder 0 %)“; vorgeschlagen ist der Wert aus der E-Rechnung.",
+      "Die REST-API nennt Steuerbehandlung „Inland: Steuerfreie Leistung, z. B. Heilbehandlung oder Unterricht“, die E-Rechnung „Inland: Regulär (19 %, 7 % oder 0 %)“; vorgeschlagen ist der Wert aus der E-Rechnung.",
     ]);
   });
 

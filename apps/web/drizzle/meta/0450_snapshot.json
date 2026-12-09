@@ -1,5 +1,5 @@
 {
-  "id": "3db354e8-c5e5-4f92-b5bd-3cd4219e5b7a",
+  "id": "62cfb49a-e0a9-4cfb-837b-9172b0e16d21",
   "prevId": "c6c45dcc-c1d8-46d6-88bd-07d1e8f89bc8",
   "version": "7",
   "dialect": "postgresql",
@@ -5357,6 +5357,13 @@
           "notNull": true,
           "default": "''"
         },
+        "kommunikation": {
+          "name": "kommunikation",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
         "ust_id": {
           "name": "ust_id",
           "type": "text",
@@ -7698,18 +7705,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "gbr_partner_number": {
-          "name": "gbr_partner_number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "wartend_von": {
-          "name": "wartend_von",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "locked_at": {
           "name": "locked_at",
           "type": "timestamp with time zone",
@@ -7945,19 +7940,6 @@
           "tableTo": "recurring_documents",
           "columnsFrom": [
             "recurring_document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "documents_gbr_partner_number_gbr_partners_id_fk": {
-          "name": "documents_gbr_partner_number_gbr_partners_id_fk",
-          "tableFrom": "documents",
-          "tableTo": "gbr_partners",
-          "columnsFrom": [
-            "gbr_partner_number"
           ],
           "columnsTo": [
             "id"
@@ -16334,6 +16316,12 @@
         },
         "bcc": {
           "name": "bcc",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cc": {
+          "name": "cc",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -25374,8 +25362,7 @@
       "schema": "public",
       "values": [
         "neu",
-        "gebucht",
-        "wartend"
+        "gebucht"
       ]
     },
     "public.extraction_status": {
