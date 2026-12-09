@@ -507,7 +507,7 @@ Filter, Suche, Zeitraum und Sortierung stehen in der Adresse; ein Link zeigt die
 | Kein Beleg? | Laut KI kein Beleg, noch nicht gebucht. Siehe [Anhänge, die kein Beleg sind](#anhänge-die-kein-beleg-sind). |
 | Prüfen | Die Auslesung ist fehlgeschlagen; der Grund steht am Beleg. |
 | Gebucht | Festgeschrieben, bar oder privat bezahlt (mit dem Buchen erledigt). Im Kopf der Belegseite, in der Schnellsuche und am Kontakt heißt jeder gebuchte, nicht stornierte Beleg so. |
-| Wartend | In Fremdwährung gebucht, wartet auf den USt-Umrechnungskurs des Monats. Haben bucht ihn, sobald der Kurs da ist ([Fremdwährung](belege-ausland.md#fremdwährung)). |
+| Wartend | Zum Buchen freigegeben, wartet auf den USt-Umrechnungskurs des Monats. Haben versucht die Buchung, sobald der Kurs da ist ([Fremdwährung](belege-ausland.md#fremdwährung)). |
 | Offen | Gebucht, über das Geschäftskonto zu bezahlen, noch keine Zahlung zugeordnet; dahinter „fällig …“, wenn der Beleg eine Fälligkeit hat. |
 | Teilbezahlt | Gebucht, ein Teil ist im [Bankabgleich](bank.md) zugeordnet oder ausgebucht oder am Beleg [verrechnet](belege-bezahlen.md#verrechnen-ohne-zahlung); dahinter „100,00 € von 238,00 €“. |
 | Bezahlt | Gebucht und ganz bezahlt, auch mit ausgebuchtem Skonto oder verrechnet; dahinter der Tag der letzten Zahlung. Die einzelnen Zahlungen stehen am Beleg unter **Zahlungen** ([Belege bezahlen](belege-bezahlen.md#bezahlung)). |

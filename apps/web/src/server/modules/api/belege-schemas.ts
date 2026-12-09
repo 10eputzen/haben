@@ -57,7 +57,7 @@ const documentSummaryShape = {
   status: z
     .enum(["neu", "gebucht", "wartend"])
     .describe(
-      "neu = „Zu prüfen“ in Haben; gebucht = geprüft, gebucht und unveränderlich; wartend = gebucht, bevor der USt-Umrechnungskurs des Monats veröffentlicht war: Haben bucht ihn, sobald der Kurs da ist, bis dahin noch änderbar",
+      "neu = „Zu prüfen“ in Haben; gebucht = geprüft, gebucht und unveränderlich; wartend = zum Buchen freigegeben, der USt-Umrechnungskurs des Monats fehlt: Haben versucht die Buchung bei Kursübernahme; wird sie abgelehnt, ist der Beleg erneut zu prüfen",
     ),
   booked: z.boolean().describe("Ob der Beleg gebucht ist"),
   extractionStatus: z

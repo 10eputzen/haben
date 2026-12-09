@@ -273,6 +273,14 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
       expect(sent.ok).toBe(true);
     });
 
+    it("nennt beim innergemeinschaftlichen Erwerb den Kursmonat der Steuerentstehung", async () => {
+      await reset("SKR03", "ist");
+      const id = await beleg({ ...eingabe("ig_erwerb", "2026-11-05"), serviceFrom: "2026-10-07", serviceTo: "2026-10-19" });
+      await documents.bookDocument(actor, id);
+      const hinweise = (await preflightModul.preflight(november, await preflightModul.computeVatFigures(november))).map((i) => i.text).join(" ");
+      expect(hinweise).toContain("USD 11/2026");
+    });
+
     it("§ 13b: Leistung im Oktober, Rechnung im Dezember: die Steuer entsteht im November, dort fehlt der wartende Beleg und sperrt das Senden", async () => {
       await reset("SKR03", "ist");
       await zertifikat();
@@ -298,6 +306,10 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
         (await preflightModul.preflight(p, await preflightModul.computeVatFigures(p))).map((i) => i.text).join(" ");
       expect(await hinweise(november)).toMatch(/wartet auf den Umrechnungskurs/);
       expect(await hinweise(dezember)).not.toMatch(/wartet auf den Umrechnungskurs/);
+      const betroffen = await vatReturns.saveDraft(actor, november, { kz81: 0, kz86: 0, kz66: 0 });
+      await expect(vatReturns.submitReturn(actor, betroffen.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(
+        /wartet auf den Umrechnungskurs/,
+      );
       const draft = await vatReturns.saveDraft(actor, dezember, { kz81: 0, kz86: 0, kz66: 0 });
       const sent = await vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" });
       expect(sent.ok).toBe(true);

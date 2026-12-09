@@ -1,4 +1,4 @@
-import { formatRateMonth, periodRange, type VatPeriod } from "@haben/core";
+import { formatRateMonth, kursdatumBeleg, periodRange, rateMonth, type VatPeriod } from "@haben/core";
 import { and, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -41,7 +41,9 @@ export async function wartendeBelegeImZeitraum(period: VatPeriod): Promise<{ cur
   for (const r of rows) {
     const tag = await belegBuchungstagIn(db, r, firma);
     if (tag === null || tag < start || tag >= end) continue;
-    const month = (r.serviceTo ?? r.serviceFrom ?? r.documentDate!).slice(0, 7);
+    const month = rateMonth(
+      kursdatumBeleg({ belegdatum: r.documentDate!, leistungVon: r.serviceFrom, leistungBis: r.serviceTo, reverseCharge: r.reverseCharge }),
+    );
     const key = `${r.currency}/${month}`;
     const e = je.get(key) ?? { currency: r.currency, month, belege: 0 };
     e.belege++;
