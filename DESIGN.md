@@ -292,7 +292,7 @@ Ein Chip ist ein Link mit `aria-current="page"` auf dem gewählten, der gefüllt
 
 Am Handy (bis 640px) nimmt das Suchfeld die erste Zeile ganz ein, der Zeitraum die nächste. Die Chips stehen darunter in einer Zeile, die seitlich rollt und nie umbricht. Auswahl- und Eingabefelder teilen sich die nächste Zeile zu gleichen Teilen, der Zähler steht rechts in einer eigenen Zeile und bricht dort um, wenn er nicht passt.
 
-Jeder Filter steht in der Adresse, damit Neu laden, Zurück und ein geteilter Link dieselbe Liste zeigen. Chips und Auswahl legen einen Schritt im Verlauf an. Getippter Text filtert sofort und kommt nach 300ms Pause ohne neuen Schritt in die Adresse (`useTextInAdresse`). Filter laden keine Daten neu (`loaderDeps` ohne sie), außer der Server filtert, wie bei den Belegen (#2118); deren Suche lädt nur neu, wenn die Liste nicht alle Belege des Filters hat. Beim Blättern im Zeitraum bleiben sie stehen.
+Jeder Filter steht in der Adresse, damit Neu laden, Zurück und ein geteilter Link dieselbe Liste zeigen. Chips und Auswahl legen einen Schritt im Verlauf an. Getippter Text filtert sofort und kommt nach 300ms Pause ohne neuen Schritt in die Adresse (`useTextInAdresse`). Wechselt die Adresse vorher von außen (Chip, Link, „Filter zurücksetzen“, Zurück), verwirft sie den noch wartenden Text; die Eingabe im zweiten Textfeld derselben Liste (Journal, Leistungen) bleibt stehen (`textfilterWechsel`). Filter laden keine Daten neu (`loaderDeps` ohne sie), außer der Server filtert, wie bei den Belegen (#2118); deren Suche lädt nur neu, wenn die Liste nicht alle Belege des Filters hat. Beim Blättern im Zeitraum bleiben sie stehen.
 
 ### Rückfragen
 
