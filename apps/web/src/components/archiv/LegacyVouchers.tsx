@@ -31,7 +31,9 @@ export function LegacyVouchers({ year, years, gesamt, rows, search }: { year: nu
   const treffer = rows[0]?.treffer ?? 0;
   const direction = search.richtung ?? "alle";
 
-  const sumOf = (dir: "einnahme" | "ausgabe", key: "net" | "gross") => rows.filter((r) => r.direction === dir).reduce((s, r) => s + r[key], 0);
+  // Stornierte Belege (voided) bleiben sichtbar, zählen aber nicht in der Summenzeile (#2705)
+  const sumOf = (dir: "einnahme" | "ausgabe", key: "net" | "gross") =>
+    rows.filter((r) => r.direction === dir && r.status !== "voided").reduce((s, r) => s + r[key], 0);
   return (
     <>
       <YearSwitch year={year} years={years} search={search} />
@@ -98,11 +100,18 @@ export function LegacyVouchers({ year, years, gesamt, rows, search }: { year: nu
                   <FileStatusCell status={row.fileStatus} files={row.files} />
                 </div>
                 {/* Eigene Zeile im Raster: in der gekürzten Spalte Kontakt · Art wäre sie am Handy abgeschnitten */}
-                {row.accountingTypeUnclear && (
+                {(row.status === "voided" || row.accountingTypeUnclear) && (
                   <div className="legacy-flag">
-                    <Status tone="warn" emphasis="notice" inline>
-                      Buchungskonto nicht erkannt
-                    </Status>
+                    {row.status === "voided" && (
+                      <Status tone="danger" inline>
+                        Storniert
+                      </Status>
+                    )}
+                    {row.accountingTypeUnclear && (
+                      <Status tone="warn" emphasis="notice" inline>
+                        Buchungskonto nicht erkannt
+                      </Status>
+                    )}
                   </div>
                 )}
               </Link>
