@@ -11,8 +11,9 @@ import {
 } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
-import { type openBooks, post, reverseLinesIn } from "../buchhaltung/index.ts";
+import { datevKostenstellenProblem, type openBooks, post, reverseLinesIn } from "../buchhaltung/index.ts";
 import { advanceInvoicePosting } from "./advance-invoice.ts";
+import { InvoiceError } from "./invoice-error.ts";
 import { normalReplacementId } from "./invoice-replacement.ts";
 import { invoicePostingMode, invoiceVatDate } from "./invoice-tax.ts";
 import type { Invoice } from "./invoices.ts";
@@ -78,7 +79,9 @@ export async function postInvoice(
               : invoicePosting(totals, company.kontenrahmen, versteuerung, invoice.taxTreatment, assetDisposal, positionen, waehrung),
           },
         ];
-  for (const booking of bookings)
+  for (const booking of bookings) {
+    const problem = datevKostenstellenProblem(company, { ...booking, description });
+    if (problem) throw new InvoiceError(problem);
     if (booking.lines.length)
       await post(tx, company, {
         date: booking.date,
@@ -87,6 +90,7 @@ export async function postInvoice(
         sourceId: invoice.id,
         lines: booking.lines,
       });
+  }
 }
 
 /**

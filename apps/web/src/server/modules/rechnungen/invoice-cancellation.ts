@@ -1,7 +1,8 @@
 import { discountFromColumns, negateDiscount } from "@haben/core";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { prepareCostCenterCodes } from "../kostenstellen/index.ts";
 import { lockInvoice } from "./advance-vat.ts";
 import { originalProblem } from "./correction-checks.ts";
 import type { LineInput } from "./draft-schema.ts";
@@ -124,6 +125,20 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
       await lockNumbering(tx, "rechnung", circle, circleContact(jeKunde, contactId));
     }
     await assertNichtAusgebucht(tx, [id, ...corrections.map((c) => c.id)]);
+    // Alle Kostenstellen der Kette vor dem ersten Audit-Eintrag sperren, auch die später stornierten Korrekturen.
+    const correctionLines = corrections.length
+      ? await tx
+          .select()
+          .from(schema.invoiceLines)
+          .where(
+            inArray(
+              schema.invoiceLines.invoiceId,
+              corrections.map((c) => c.id),
+            ),
+          )
+          .orderBy(asc(schema.invoiceLines.position))
+      : [];
+    await prepareCostCenterCodes(tx, [...lines, ...correctionLines]);
     const stornoOf = async (target: Invoice, targetLines: InvoiceLine[]) => {
       const draft = await insertDraft(
         tx,
@@ -154,14 +169,11 @@ export async function cancelInvoice(actor: string, id: string, today: string): P
       return finalizeDraft(tx, draft.id, OHNE_UMSATZSTAND);
     };
     const storno = await stornoOf(invoice, lines);
-    for (const correction of corrections) {
-      const correctionLines = await tx
-        .select()
-        .from(schema.invoiceLines)
-        .where(eq(schema.invoiceLines.invoiceId, correction.id))
-        .orderBy(asc(schema.invoiceLines.position));
-      await stornoOf(correction, correctionLines);
-    }
+    for (const correction of corrections)
+      await stornoOf(
+        correction,
+        correctionLines.filter((line) => line.invoiceId === correction.id),
+      );
     return storno;
   });
 }

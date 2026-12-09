@@ -19,7 +19,7 @@ import { lockDraft } from "./invoice-drafts.ts";
 import { correctionRecalculation, storeCorrectionRecalculation } from "./korrektur-neuberechnung.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { loadReplacement, normalReplacementId, replacementPerformanceDate, replacementProblem } from "./invoice-replacement.ts";
-import { kostenstellenErloesPositionen } from "./rechnungs-kostenstellen.ts";
+import { kostenstellenErloesPositionen, pruefeErsatzKostenstellen } from "./rechnungs-kostenstellen.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
 import { exemptRule, invoiceVatDate } from "./invoice-tax.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
@@ -254,6 +254,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
     erloesPositionen && invoice.currency !== "EUR" && invoice.exchangeRate
       ? { kurs: invoice.exchangeRate, original: (recalculated?.documentTotals ?? (await invoiceDocumentTotals(id, tx))).taxes }
       : undefined;
+  if (replacement) await pruefeErsatzKostenstellen(tx, replacement, erloesPositionen, totals, erloesWaehrung);
   await pruefeUmsatzgrenze(tx, invoice, totals.net, company.foundedOn, umsatzStand, bestaetigt);
   const { doc, rendered, nachweis } = await renderFinal(tx, invoice, lines, recalculated, totals, {
     seller,

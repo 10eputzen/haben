@@ -104,6 +104,89 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     ]);
   });
 
+  it("führt Kostenstellen bei Korrektur, Storno und im DATEV-Stapel fort (#2521)", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT", name: "Projekt" });
+    const standort = await createCostCenter(actor, { dimension: "kost2", code: "NORD", name: "Standort Nord" });
+    const eingabe = input("2026-10-05");
+    const position = eingabe.lines[0]!;
+    const draft = await invoices.createDraft(actor, {
+      ...eingabe,
+      lines: [
+        { ...position, unitPrice: 6_000, kost1Id: projekt, kost2Id: standort },
+        { ...position, unitPrice: 4_000 },
+      ],
+    });
+    const final = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    await setCostCenterArchived(actor, projekt, true);
+    const korrektur = await invoices.createCorrection(actor, final.id, "2026-10-08");
+    expect((await invoices.getInvoice(korrektur.id))?.lines).toMatchObject([
+      { kost1Id: projekt, kost2Id: standort },
+      { kost1Id: null, kost2Id: null },
+    ]);
+    await invoices.updateDraft(actor, korrektur.id, {
+      ...input("2026-10-08"),
+      lines: [{ ...position, unitPrice: -1_000, kost1Id: projekt, kost2Id: standort }],
+    });
+    await invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand);
+    await invoices.cancelInvoice(actor, final.id, "2026-10-12");
+
+    await sql`update company set datev_berater_nr = '29098', datev_mandant_nr = '55003' where id = 1`;
+    const { datevExport } = await import("../auswertungen/datev-export.ts");
+    const { parseDatevBuchungsstapel } = await import("@haben/import");
+    const { bookings } = parseDatevBuchungsstapel((await datevExport(2026)).bytes);
+    expect(
+      bookings
+        .filter((b) => b.costCenter1 || b.costCenter2)
+        .map((b) => [b.date, b.account, b.amount, b.costCenter1, b.costCenter2])
+        .sort(),
+    ).toEqual([
+      ["2026-10-05", "1400", 6_000, "PROJEKT", "NORD"],
+      ["2026-10-08", "8400", 1_000, "PROJEKT", "NORD"],
+      ["2026-10-12", "1400", 1_000, "PROJEKT", "NORD"],
+      ["2026-10-12", "8400", 6_000, "PROJEKT", "NORD"],
+    ]);
+    expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
+  });
+
+  it("lässt eine in DATEV nicht paarbare Rechnung im Entwurf (#2521)", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const erst = await createCostCenter(actor, { dimension: "kost1", code: "LEISTUNG", name: "Leistung" });
+    const zweit = await createCostCenter(actor, { dimension: "kost1", code: "ABZUG", name: "Abzug" });
+    const eingabe = input("2026-10-05");
+    const position = eingabe.lines[0]!;
+    const draft = await invoices.createDraft(actor, {
+      ...eingabe,
+      lines: [
+        { ...position, unitPrice: 10_000, kost1Id: erst },
+        { ...position, unitPrice: -2_000, kost1Id: zweit },
+      ],
+    });
+    await expect(invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand)).rejects.toThrow(/Verschiedene KOST1-Kennungen/);
+    expect((await invoices.getInvoice(draft.id))?.invoice).toMatchObject({ status: "draft", number: null, lockedAt: null });
+    expect(await sql`select id from journal_entries where source_id = ${draft.id}`).toEqual([]);
+  });
+
+  it("bewahrt beim Rechnungsaustausch die gebuchten Zuordnungen (#2521)", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "ERSATZ", name: "Projekt" });
+    const eingabe = input("2026-10-05");
+    const position = eingabe.lines[0]!;
+    const draft = await invoices.createDraft(actor, { ...eingabe, lines: [{ ...position, kost1Id: projekt }] });
+    const original = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    await setCostCenterArchived(actor, projekt, true);
+    await invoices.cancelInvoice(actor, original.id, "2026-10-12");
+    const abweichend = await invoices.createDraft(actor, { ...input("2026-10-13"), replacesInvoiceId: original.id });
+    await expect(invoices.finalizeInvoice(actor, abweichend.id, kleinunternehmerStand)).rejects.toThrow(/Erlöse je Kostenstelle/);
+    const ersatz = await invoices.copyInvoice(actor, original.id, "2026-10-13", { replacement: true });
+    expect((await invoices.getInvoice(ersatz.id))?.lines).toMatchObject([{ kost1Id: projekt }]);
+    await invoices.finalizeInvoice(actor, ersatz.id, kleinunternehmerStand);
+    expect(
+      await sql`select l.credit, l.kost1 from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_id = ${ersatz.id} and l.account = '8400'`,
+    ).toEqual([{ credit: 100_000, kost1: "ERSATZ" }]);
+  });
+
   it("prüft die Dimension und schützt archivierte Zuordnungen beim Ändern (#2521)", async () => {
     const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
     const projekt = await createCostCenter(actor, { dimension: "kost1", code: "ENTWURF", name: "Projekt" });
