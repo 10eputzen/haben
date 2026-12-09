@@ -581,6 +581,23 @@ test("Anlage übernehmen: der erste Tag in Haben ist ein Monatserster, der 31.12
   const plan = page.getByRole("region", { name: "Abschreibungsplan", exact: true });
   await expect(plan.locator(".table-row", { hasText: /^2025/ })).toHaveCount(0);
   await expect(plan.locator(".table-row", { hasText: /^2026/ })).toContainText("240,00");
+
+  const archivieren = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    await archivieren.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e-anlagen-kost', true)`;
+      await tx`update cost_centers set archived_at = now() where dimension = 'kost2' and code = 'ANLAGE'`;
+    });
+  } finally {
+    await archivieren.end();
+  }
+  await gehe(page, new URL(page.url()).pathname);
+  await zweiteKostenstelle.press("Space");
+  await expect(page.getByRole("option", { name: /ANLAGE Werkstatt/ })).toBeDisabled();
+  await zweiteKostenstelle.press("Home");
+  await zweiteKostenstelle.press("Enter");
+  await expect(zweiteKostenstelle).toHaveText("Ohne Kostenstelle");
+  await expect(zweiteKostenstelle).toBeFocused();
 });
 
 test("Beleg als Anlagegut: Wechsel von Fahrzeug zu Sonstige Transportmittel lässt die sechs Jahre für Pkw nicht stehen (#312)", async ({ browser }) => {

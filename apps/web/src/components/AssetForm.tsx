@@ -104,7 +104,16 @@ export function AssetForm({
       {/* Gesperrt, solange gespeichert wird: Danach baut die Seite das Formular mit dem neuen `updatedAt` im `key` neu auf,
           und was man bis dahin tippt, ginge verloren (#1793) */}
       <fieldset className="stack plain-sections fieldset-plain" disabled={busy}>
-        <AssetBasics v={v} set={set} chooseKind={chooseKind} locked={locked} error={error} costCenters={costCenters} costCenterLocked={costCenterLocked} />
+        <AssetBasics
+          v={v}
+          set={set}
+          chooseKind={chooseKind}
+          locked={locked}
+          error={error}
+          costCenters={costCenters}
+          costCenterLocked={costCenterLocked}
+          hadKost2={initial.kost2Id !== null}
+        />
         <AssetDepreciation
           v={v}
           set={set}

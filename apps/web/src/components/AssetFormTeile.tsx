@@ -32,7 +32,8 @@ export function AssetBasics({
   error,
   costCenters,
   costCenterLocked,
-}: TeilProps & { chooseKind: (kind: AssetKind) => void; locked: boolean; costCenters: KostenstellenWahlwert[]; costCenterLocked: boolean }) {
+  hadKost2,
+}: TeilProps & { chooseKind: (kind: AssetKind) => void; locked: boolean; costCenters: KostenstellenWahlwert[]; costCenterLocked: boolean; hadKost2: boolean }) {
   const kost2 = kostenstellenEintraege(costCenters, v.kost2Id ?? "", "kost2");
   return (
     <section className="form-section" aria-labelledby="asset-basics">
@@ -71,7 +72,8 @@ export function AssetBasics({
         {(control) => <input {...control} inputMode="decimal" value={v.cost} onChange={(e) => set({ cost: e.target.value })} disabled={locked} />}
       </Field>
       <KostenstelleWahl kostenstellen={costCenters} value={v.kost1Id ?? ""} disabled={costCenterLocked} onChange={(id) => set({ kost1Id: id || null })} />
-      {kost2.length > 1 && (
+      {/* Auch nach dem Abwählen einer archivierten Zuordnung bleibt der Fokus bis zum Speichern am Feld. */}
+      {(hadKost2 || kost2.length > 1) && (
         <Field label="Kostenstelle (KOST2)">
           {(control) => (
             <Select {...control} options={kost2} value={v.kost2Id ?? ""} disabled={costCenterLocked} onChange={(id) => set({ kost2Id: id || null })} />
