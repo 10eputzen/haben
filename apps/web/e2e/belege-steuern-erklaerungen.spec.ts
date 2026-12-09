@@ -765,7 +765,7 @@ test("Voranmeldung außerhalb von Haben abgegeben: Abgabe vermerken, Zahllast im
   await expect(page.getByRole("region", { name: "Zahlung an das Finanzamt" })).toContainText("Lastschrift 190,00");
 });
 
-test("Voranmeldung außerhalb von Haben abgegeben: Kz 83 laut Protokoll mit Rundungsdifferenz unter 1,00 € (#2646)", async () => {
+test("Voranmeldung außerhalb von Haben abgegeben: Kz 83 laut Protokoll aus der gebuchten Steuer (#2646)", async () => {
   // August vor zwei Jahren: eine Bareinnahme zu 19 % mit 1.000,90 € netto. Haben rechnet die Steuer aus 1.000 € Bemessungsgrundlage
   // (190,00 €), ein Programm wie DATEV meldet die gebuchte Steuer (190,17 €)
   const year = YEAR - 2;
@@ -787,7 +787,7 @@ test("Voranmeldung außerhalb von Haben abgegeben: Kz 83 laut Protokoll mit Rund
 
   const vermerk = page.getByRole("form", { name: "Außerhalb von Haben abgegeben" });
   const kz83 = vermerk.getByLabel("Kz 83 laut Protokoll");
-  await expect(kz83).toHaveAccessibleDescription(/^Laut Voranmeldung 190,00\s€\. Weicht das Protokoll um weniger als 1,00\s€ ab, gilt sein Wert/);
+  await expect(kz83).toHaveAccessibleDescription(/^Laut Voranmeldung 190,00\s€, aus der gebuchten Steuer 190,17\s€ \(so meldet etwa DATEV\)\./);
   await vermerk.getByLabel("Tag der Abgabe").fill(`${year}-09-10`);
   await vermerk.getByLabel("Transferticket").fill("et2646rundung0817");
   await vermerk.locator('input[type="file"]').setInputFiles({
@@ -795,17 +795,17 @@ test("Voranmeldung außerhalb von Haben abgegeben: Kz 83 laut Protokoll mit Rund
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n% Übermittlungsprotokoll August\n%%EOF\n"),
   });
-  // 1,00 € und mehr ist keine Rundung: Haben lehnt ab wie bisher
-  await kz83.fill("191,00");
+  // Weder Haben noch die gebuchte Steuer, auch wenn es nur 0,05 € sind: Haben lehnt ab wie bisher
+  await kz83.fill("190,05");
   await vermerk.getByRole("button", { name: "Abgabe vermerken" }).click();
   await bestaetigen(page, "Abgabe vermerken");
   await expect(vermerk.getByRole("alert")).toContainText("weicht von der Voranmeldung (190,00\u00a0€) ab");
 
-  // 0,17 € darunter: Die Rückfrage nennt die Differenz und welcher Wert gilt
+  // Die gebuchte Steuer: Die Rückfrage nennt die Differenz und welcher Wert gilt
   await kz83.fill("190,17");
   await vermerk.getByRole("button", { name: "Abgabe vermerken" }).click();
   const rueckfrage = page.getByRole("dialog", { name: "Voranmeldung als abgegeben vermerken?" });
-  await expect(rueckfrage).toContainText("Kz 83 laut Protokoll weicht um 0,17\u00a0€ von Haben (190,00\u00a0€) ab.");
+  await expect(rueckfrage).toContainText("Kz 83 laut Protokoll ist die gebuchte Steuer und weicht um 0,17\u00a0€ von Haben (190,00\u00a0€) ab.");
   await expect(rueckfrage).toContainText("190,17");
   await bestaetigen(page, "Abgabe vermerken");
   await expect(page.getByText(`Abgegeben 10.09.${year} (vermerkt)`)).toBeVisible();

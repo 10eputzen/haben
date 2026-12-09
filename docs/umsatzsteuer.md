@@ -373,7 +373,7 @@ Ohne Hersteller-ID gibst du in Mein ELSTER ab, am einfachsten über den [XML-Imp
 
 ### Abgabe außerhalb von Haben vermerken
 
-Hast du die Voranmeldung außerhalb von Haben abgegeben, vermerkst du das unter **Schon anders abgegeben?** mit Tag, Transferticket, Kz 83 laut Protokoll und dem Übermittlungsprotokoll ([Abgabe vermerken](elster-abgabe.md#abgabe-außerhalb-von-haben-vermerken)). Weicht Kz 83 laut Protokoll von der Anmeldung in Haben ab, lehnt Haben den Vermerk ab, bei einer aus den Buchungen berechneten Anmeldung erst ab 1,00 €, darunter gilt die Abweichung als Rundung; verglichen wird nur Kz 83, weil sie über Zahllast und Zahlung entscheidet.
+Hast du die Voranmeldung außerhalb von Haben abgegeben, vermerkst du das unter **Schon anders abgegeben?** mit Tag, Transferticket, Kz 83 laut Protokoll und dem Übermittlungsprotokoll ([Abgabe vermerken](elster-abgabe.md#abgabe-außerhalb-von-haben-vermerken)). Weicht Kz 83 laut Protokoll von der Anmeldung in Haben ab, lehnt Haben den Vermerk ab; bei einer aus den Buchungen berechneten Anmeldung nimmt es auch Kz 83 aus der gebuchten Steuer an (die Differenz ist die Rundung der Bemessungsgrundlagen); verglichen wird nur Kz 83, weil sie über Zahllast und Zahlung entscheidet.
 
 ### Verlauf und Protokoll
 

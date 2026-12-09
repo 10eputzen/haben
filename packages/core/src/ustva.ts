@@ -12,7 +12,7 @@ import { taxOf, type Cents } from "./money.ts";
  * rechnet das Formular wie bei Kz 81 und 86; Kz 61 die Vorsteuer aus dem Erwerb in Cent (Vordruckmuster USt 1 A 2026); Kz 62 die
  * entstandene Einfuhrumsatzsteuer (§ 15 Abs. 1 Satz 1 Nr. 2 UStG) in Cent. Kz 50 nennt zusätzlich, um wie viel Kz 81 und 86
  * gemindert sind, weil Entgelte uneinbringlich wurden (§ 17 Abs. 2 Nr. 1 Satz 1 UStG), in vollen Euro.
- * Kz 83 wird gerechnet, bei einem Vermerk mit Rundung gilt sie laut Protokoll (siehe unten). Alle Werte außer Kz 50 dürfen
+ * Kz 83 wird gerechnet, bei einem Vermerk gilt sie laut Protokoll (siehe unten). Alle Werte außer Kz 50 dürfen
  * negativ sein, etwa wenn Gutschriften im Monat überwiegen.
  */
 /**
@@ -140,18 +140,26 @@ export function computeUstva(input: UstvaValues): UstvaFigures {
  * Kz 83 laut Protokoll. Bemessungsgrundlagen sind „in vollen Euro (ohne Centbeträge) anzugeben“ (Anleitung zur UStVA 2026,
  * „Lieferungen und sonstige Leistungen“, „Allgemein“); an ELSTER gehen zu Kz 81, 86, 89 und 93 nur sie und Kz 83
  * (packages/elster/src/xml.ts). Haben rechnet die Steuer daraus; DATEV meldet, wie an Übermittlungsprotokollen beobachtet,
- * die gebuchte Steuer, also die Summe der je Buchung gerundeten Beträge auf centgenauer Basis. Weicht Kz 83 laut Protokoll
- * bei einer aus den Buchungen berechneten Anmeldung um weniger als RUNDUNG_GRENZE ab, nimmt der Vermerk sie als Rundung der
- * Bemessungsgrundlagen an und speichert sie; die übrigen Kennzahlen bleiben gerechnet.
+ * die gebuchte Steuer, also die Summe der je Buchung gerundeten Beträge auf centgenauer Basis. Bei einer aus den Buchungen
+ * berechneten Anmeldung nimmt der Vermerk deshalb genau einen der beiden Werte an und speichert ihn; die übrigen Kennzahlen
+ * bleiben gerechnet. Jeder andere Wert, auch wenige Cent daneben, ist etwas anderes als gebucht und wird abgelehnt.
  */
 
-/** Größte Rundung, die der Vermerk annimmt, ausschließlich */
-export const RUNDUNG_GRENZE: Cents = 100;
+/** Steuer, Vorsteuer und Abzüge, wie gebucht: die Kennzahlen aus `computeVatFigures` vor dem Abschneiden auf volle Euro */
+export type GebuchteSteuer = UstvaValues & { tax81: Cents; tax86: Cents; tax89?: Cents; tax93?: Cents };
 
-/** Nimmt der Vermerk Kz 83 laut Protokoll an? Genau gleich, bei einer berechneten Anmeldung auch mit Rundung unter 1,00 € */
-export function kz83LautProtokollPasst(anmeldung: { source: "berechnet" | "manuell"; kz83: Cents }, lautProtokoll: Cents): boolean {
-  const abweichung = Math.abs(lautProtokoll - anmeldung.kz83);
-  return abweichung === 0 || (anmeldung.source === "berechnet" && abweichung < RUNDUNG_GRENZE);
+/** Kz 83 aus der gebuchten Steuer statt aus den Bemessungsgrundlagen in vollen Euro, sonst wie `computeUstva` */
+export function kz83WieGebucht(input: GebuchteSteuer): Cents {
+  const steuer = input.tax81 + input.tax86 + (input.tax89 ?? 0) + (input.tax93 ?? 0) + (input.kz47 ?? 0) + (input.kz85 ?? 0);
+  return steuer - input.kz66 - (input.kz67 ?? 0) - (input.kz61 ?? 0) - (input.kz62 ?? 0) - (input.kz39 ?? 0);
+}
+
+/**
+ * Nimmt der Vermerk Kz 83 laut Protokoll an? Genau Kz 83 der Anmeldung; bei einer berechneten auch genau Kz 83 aus der
+ * gebuchten Steuer (`wieGebucht`). Werte von Hand müssen genau treffen.
+ */
+export function kz83LautProtokollPasst(anmeldung: { source: "berechnet" | "manuell"; kz83: Cents }, lautProtokoll: Cents, wieGebucht: Cents): boolean {
+  return lautProtokoll === anmeldung.kz83 || (anmeldung.source === "berechnet" && lautProtokoll === wieGebucht);
 }
 
 /**
