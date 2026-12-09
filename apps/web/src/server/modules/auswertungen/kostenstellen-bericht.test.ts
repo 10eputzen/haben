@@ -30,6 +30,30 @@ describe.skipIf(!testDatabaseUrl)("Gebuchte Kosten je Kostenstelle (Postgres)", 
     });
   }
 
+  it("weist Erlöse und Erlösminderungen je Kostenstelle im Buchungszeitraum aus (#2521)", async () => {
+    const erloes = await buchen("2026-02-02", "Direkter Erlös", [
+      { konto: "1200", saldo: 11_900 },
+      { konto: "8400", saldo: -10_000, kost: "AUFTRAG" },
+      { konto: "1776", saldo: -1_900 },
+    ]);
+    await buchen("2026-02-15", "Gebühr", [
+      { konto: "4970", saldo: 500, kost: "AUFTRAG" },
+      { konto: "1200", saldo: -500 },
+    ]);
+    await buchen("2026-02-20", "Erlösminderung", [
+      { konto: "8400", saldo: 1_000, kost: "AUFTRAG" },
+      { konto: "1776", saldo: 190 },
+      { konto: "1200", saldo: -1_190 },
+    ]);
+    const { gruppen, buchungen } = await bericht({ von: "2026-02-01", bis: "2026-02-28", kostenstelle: "AUFTRAG", seite: 1 });
+    expect(gruppen).toEqual([
+      { code: null, name: "Ohne Kostenstelle", betrag: 0, ertrag: 0 },
+      { code: "AUFTRAG", name: "AUFTRAG", betrag: 500, ertrag: 9_000 },
+    ]);
+    expect(buchungen.map((b) => b.konto)).toEqual(["8400", "4970", "8400"]);
+    expect(buchungen.at(-1)).toMatchObject({ buchungId: erloes, konto: "8400", haben: 10_000 });
+  });
+
   it("trennt Fahrzeugkosten und unzugeordnete Kosten; Teilzahlung zählt nicht doppelt", async () => {
     await sql`insert into cost_centers (dimension, code, name, created_by) values
       ('kost1', 'A', 'Fahrzeug A', 'test'), ('kost1', 'B', 'Fahrzeug B', 'test')`;
@@ -125,8 +149,8 @@ describe.skipIf(!testDatabaseUrl)("Gebuchte Kosten je Kostenstelle (Postgres)", 
       const { gruppen, buchungen } = await bericht({ von: "2026-05-01", bis: "2026-05-31", kostenstelle: "A", seite: 1 });
       // 500 € Hardware-GWG + 600 € AfA GWG + 120 € Kfz-Steuer = 1.220 € (ohne 600 € Anlagenzugang auf 0480/0670)
       expect(gruppen).toEqual([
-        { code: null, name: "Ohne Kostenstelle", betrag: 0 },
-        { code: "A", name: "Fahrzeug A", betrag: 122_000 },
+        { code: null, name: "Ohne Kostenstelle", betrag: 0, ertrag: 0 },
+        { code: "A", name: "Fahrzeug A", betrag: 122_000, ertrag: 0 },
       ]);
       expect(buchungen.map((b) => [b.konto, b.soll - b.haben])).toEqual([
         [kfzSteuer, 12_000],

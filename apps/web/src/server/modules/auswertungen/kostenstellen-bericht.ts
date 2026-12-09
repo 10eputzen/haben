@@ -6,6 +6,7 @@ import { listCostCenters } from "../kostenstellen/index.ts";
 import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 
 const KOSTEN_POSTEN = new Set(["materialaufwand", "personalaufwand", "abschreibungen", "sonstigeAufwendungen"]);
+const ERTRAGS_POSTEN = new Set(["umsatzerloese", "sonstigeErtraege"]);
 const EINTRAEGE_JE_SEITE = 50;
 
 export interface KostenstellenZeitraum {
@@ -28,15 +29,15 @@ function kostenFilter(von: string, bis: string) {
   return and(gte(e.date, von), lt(e.date, addDays(bis, 1)), ne(e.sourceType, "eroeffnung"), ohneAnlageGwg);
 }
 
-function istKostenkonto(kontenrahmen: Kontenrahmen, sachkonto: string): boolean {
-  return (
-    sachkonto === EXPENSE_CATEGORIES.kfzSteuer[kontenrahmen] ||
-    sachkonto === EXPENSE_CATEGORIES.hardware[kontenrahmen] ||
-    KOSTEN_POSTEN.has(postenOf(kontenrahmen, sachkonto) ?? "")
-  );
+function erfolgsart(kontenrahmen: Kontenrahmen, sachkonto: string): "betrag" | "ertrag" | null {
+  const posten = postenOf(kontenrahmen, sachkonto) ?? "";
+  if (sachkonto === EXPENSE_CATEGORIES.kfzSteuer[kontenrahmen] || sachkonto === EXPENSE_CATEGORIES.hardware[kontenrahmen] || KOSTEN_POSTEN.has(posten)) {
+    return "betrag";
+  }
+  return ERTRAGS_POSTEN.has(posten) ? "ertrag" : null;
 }
 
-/** Aufwandsbuchungen je Kostenstelle und Buchungstag, inklusive Korrekturen und nicht zugeordneter Kosten. */
+/** Aufwands- und Ertragsbuchungen je Kostenstelle und Buchungstag, auch Korrekturen und unzugeordnete Buchungen. */
 export async function kostenstellenBericht({ von, bis, kostenstelle, seite }: KostenstellenZeitraum, q: Db | Tx = db) {
   const l = schema.journalLines;
   const e = schema.journalEntries;
@@ -53,13 +54,22 @@ export async function kostenstellenBericht({ von, bis, kostenstelle, seite }: Ko
     loadOwnAccountParents("SKR04", q),
   ]);
   const eigeneKonten = { SKR03: skr03, SKR04: skr04 };
-  const erhebliche = roh.filter(({ kontenrahmen, konto }) => istKostenkonto(kontenrahmen, resolveOwnAccount(kontenrahmen, konto, eigeneKonten[kontenrahmen])));
+  const erhebliche = roh.flatMap((zeile) => {
+    const { kontenrahmen, konto } = zeile;
+    const art = erfolgsart(kontenrahmen, resolveOwnAccount(kontenrahmen, konto, eigeneKonten[kontenrahmen]));
+    return art ? [{ ...zeile, art }] : [];
+  });
   const stamm = new Map(stammdaten.filter((k) => k.dimension === "kost1").map((k) => [k.code, k.name]));
-  const summen = new Map<string | null, number>([[null, 0]]);
-  for (const k of stammdaten) if (k.dimension === "kost1" && !k.archivedAt) summen.set(k.code, 0);
-  for (const { code, betrag } of erhebliche) summen.set(code, (summen.get(code) ?? 0) + betrag);
+  const leer = () => ({ betrag: 0, ertrag: 0 });
+  const summen = new Map<string | null, ReturnType<typeof leer>>([[null, leer()]]);
+  for (const k of stammdaten) if (k.dimension === "kost1" && !k.archivedAt) summen.set(k.code, leer());
+  for (const { code, betrag, art } of erhebliche) {
+    const gruppe = summen.get(code) ?? leer();
+    gruppe[art] += art === "ertrag" ? -betrag : betrag;
+    summen.set(code, gruppe);
+  }
   const gruppen = [...summen]
-    .map(([code, betrag]) => ({ code, name: code === null ? "Ohne Kostenstelle" : (stamm.get(code) ?? code), betrag }))
+    .map(([code, summe]) => ({ code, name: code === null ? "Ohne Kostenstelle" : (stamm.get(code) ?? code), ...summe }))
     .sort((a, b) => (a.code ?? "").localeCompare(b.code ?? "", "de"));
   if (kostenstelle === undefined) return { gruppen, buchungen: [], weitere: false };
 
