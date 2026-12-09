@@ -135,7 +135,7 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     await reset("SKR04", "ist", "gbr");
     const id = await beleg(eingabe("drittland", "2026-11-05", "privat"));
     await documents.bookDocument(actor, id, { gbrPartnerNumber: 2 });
-    expect(await stand(id)).toMatchObject({ status: "wartend", gbrPartnerNumber: 2 });
+    expect(await stand(id)).toMatchObject({ status: "wartend", gbrPartnerNumber: 2, wartendVon: actor });
 
     await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
     expect(await documents.applyPublishedRates(actor)).toBe(1);
@@ -203,7 +203,7 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     } finally {
       ki.an = false;
     }
-    expect(await stand(id)).toMatchObject({ supplierName: "Andere Firma Ltd.", status: "neu", gbrPartnerNumber: null });
+    expect(await stand(id)).toMatchObject({ supplierName: "Andere Firma Ltd.", status: "neu", gbrPartnerNumber: null, wartendVon: null });
 
     await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
     await documents.applyPublishedRates(actor);
@@ -238,7 +238,7 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     await sql`update company set tageskurs = true`;
     await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
     await documents.applyPublishedRates(actor);
-    expect(await stand(id)).toMatchObject({ status: "neu", lockedAt: null });
+    expect(await stand(id)).toMatchObject({ status: "neu", lockedAt: null, wartendVon: null });
     expect(await buchungen(id)).toBe(0);
   });
 
