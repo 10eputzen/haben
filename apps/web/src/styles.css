@@ -2109,7 +2109,7 @@ fieldset.card > legend + * { clear: both; }
 /* Bild, dessen Größe der Browser noch nicht kennt: fließt in voller Breite */
 .seite-fliessend > .seite-blatt { position: static; }
 .seite-fliessend > .seite-blatt > img { height: auto; }
-.seite-hinweis { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 160px; margin: 0; padding: 16px; text-align: center; color: #5b6b63; font-size: 14px; }
+.seite-hinweis { display: flex; flex-direction: column; gap: 8px; align-items: center; justify-content: center; height: 100%; min-height: 160px; margin: 0; padding: 16px; text-align: center; color: #5b6b63; font-size: 14px; }
 /* Die Wörter liegen unsichtbar über dem Seitenbild (Textebene aus @speicherstadt/pdf); markiert bleibt die Schrift des Bildes
    lesbar. Ein festes Blau wie in pdf.js (web/text_layer_builder.css), weder --accent noch die Systemfarbe: Der Akzent mancher
    Farbe ist im dunklen Modus fast weiß wie das Papier, und macOS liefert SelectedItem schon so blass, dass davon nichts bleibt */
