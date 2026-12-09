@@ -1,6 +1,7 @@
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import { istAnlagenabgangKonto, istRechnungsErloesKonto } from "./anlagenverkauf.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
+import { euerKostenanteile, saldierteKostenanteile, type EuerKostenanteil } from "./euer-kostenanteile.ts";
 import type { EuerLineKey } from "./euer.ts";
 import type { JournalZeile } from "./journal-kennzahlen.ts";
 import { heutigesKonto } from "./kontenaenderungen.ts";
@@ -173,6 +174,7 @@ export interface EuerKontoBetrag {
   kontenrahmen: Kontenrahmen;
   konto: string;
   betrag: Cents;
+  kostenanteile?: EuerKostenanteil[];
 }
 
 export function leereEuerAusJournal(mitKonten = false): EuerAusJournal {
@@ -185,18 +187,23 @@ export function leereEuerAusJournal(mitKonten = false): EuerAusJournal {
  */
 export function euerAusZeilen(
   kontenrahmen: Kontenrahmen,
-  zeilen: readonly Pick<JournalZeile, "account" | "debit" | "credit" | "taxCode">[],
+  zeilen: readonly EuerJournalZeile[],
   herkunft: EuerHerkunft = "sonst",
   summe: EuerAusJournal = leereEuerAusJournal(),
   kleinunternehmer = false,
+  saldierteKosten = false,
 ): EuerAusJournal {
-  const konto = (zeile: EuerKontoZeile, account: string, betrag: Cents) => {
-    if (betrag !== 0) summe.konten?.push({ zeile, kontenrahmen, konto: account, betrag });
+  const konto = (zeile: EuerKontoZeile, quelle: EuerJournalZeile, betrag: Cents, faktor?: number) => {
+    if (!summe.konten) return;
+    const saldiert = betrag === 0 && saldierteKosten && faktor !== undefined;
+    if (!betrag && !saldiert) return;
+    const kostenanteile = saldiert ? saldierteKostenanteile(quelle.kostenanteile, faktor) : euerKostenanteile(quelle.kostenanteile, betrag);
+    if (!betrag && !kostenanteile?.some((teil) => teil.betrag)) return;
+    summe.konten.push({ zeile, kontenrahmen, konto: quelle.account, betrag, ...(kostenanteile ? { kostenanteile } : {}) });
   };
-  const add = (key: EuerLineKey, betrag: Cents, account?: string) => {
-    if (betrag === 0) return;
-    summe.zeilen[key] = (summe.zeilen[key] ?? 0) + betrag;
-    if (account !== undefined) konto(key, account, betrag);
+  const add = (key: EuerLineKey, betrag: Cents, quelle?: EuerJournalZeile, faktor?: number) => {
+    if (betrag !== 0) summe.zeilen[key] = (summe.zeilen[key] ?? 0) + betrag;
+    if (quelle) konto(key, quelle, betrag, faktor);
   };
   const a = ACCOUNTS[kontenrahmen];
   // Ausbuchung: computeEuer zählt nur Zahlungen, Skonto und Forderungsausfall wirken nicht
@@ -214,19 +221,20 @@ export function euerAusZeilen(
     const soll = zeile.debit - zeile.credit;
     if (zuordnung === "ustZahlung") {
       // Soll: an das Finanzamt gezahlt; Haben: erstattet
-      if (soll > 0) add("gezahlteUst", soll, zeile.account);
-      else add("erstatteteUst", -soll, zeile.account);
+      if (soll > 0) add("gezahlteUst", soll, zeile);
+      else add("erstatteteUst", -soll, zeile);
     } else if (zuordnung === "nichtAbziehbar") {
       summe.gewerbesteuerNichtAbziehbar += soll;
-      konto("gewerbesteuerNichtAbziehbar", zeile.account, soll);
+      konto("gewerbesteuerNichtAbziehbar", zeile, soll);
     } else if (zuordnung === "ausgabe:bewirtung") {
       // 30 % sind nicht abziehbar (§ 4 Abs. 5 Nr. 2 EStG), gerundet wie computeEuer
       const abziehbar = roundHalfAwayFromZero((soll * 7) / 10);
-      add(zuordnung, abziehbar, zeile.account);
+      add(zuordnung, abziehbar, zeile, 7);
       summe.bewirtungNichtAbziehbar += soll - abziehbar;
-      konto("bewirtungNichtAbziehbar", zeile.account, soll - abziehbar);
+      konto("bewirtungNichtAbziehbar", zeile, soll - abziehbar);
     } else {
-      add(zuordnung, EINNAHMEN.has(zuordnung) ? -soll : soll, zeile.account);
+      const richtung = EINNAHMEN.has(zuordnung) ? -1 : 1;
+      add(zuordnung, richtung * soll, zeile, 10 * richtung);
       if (zuordnung === "anlagenabgang" && herkunft !== "asset" && soll !== 0) summe.anlagenverkauf = (summe.anlagenverkauf ?? 0) - soll;
     }
   }
@@ -246,7 +254,7 @@ function privateSelbstGeschuldeteSteuer(kontenrahmen: Kontenrahmen, zeilen: read
   return privat;
 }
 
-export type EuerJournalZeile = Pick<JournalZeile, "account" | "debit" | "credit" | "taxCode">;
+export type EuerJournalZeile = Pick<JournalZeile, "account" | "debit" | "credit" | "taxCode"> & { kostenanteile?: EuerKostenanteil[] };
 
 const sollSaldo = (z: EuerJournalZeile) => z.debit - z.credit;
 const alsZeile = (z: EuerJournalZeile, saldo: Cents): EuerJournalZeile => ({ ...z, debit: saldo > 0 ? saldo : 0, credit: saldo < 0 ? -saldo : 0 });
@@ -281,7 +289,11 @@ export function kontenAnteilig(
       konten.map((k) => k.betrag),
       betrag,
     );
-    return konten.map((k, i) => ({ ...k, betrag: anteile[i]! }));
+    return konten.map((k, i) => {
+      const betrag = anteile[i]!;
+      const kostenanteile = euerKostenanteile(k.kostenanteile, betrag);
+      return { ...k, betrag, ...(kostenanteile ? { kostenanteile } : {}) };
+    });
   });
 }
 

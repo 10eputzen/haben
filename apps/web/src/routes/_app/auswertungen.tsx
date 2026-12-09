@@ -24,13 +24,17 @@ export const Route = createFileRoute("/_app/auswertungen")({
     kostenstellen: z.optional(z.literal("ja")),
     monat: z.optional(z.int().check(z.minimum(1), z.maximum(12))),
     kost: z.optional(z.string().check(z.maxLength(36))),
+    dimension: z.optional(z.enum(["kost1", "kost2"])),
+    modus: z.optional(z.enum(["buchung", "euer"])),
     seite: z.optional(z.int().check(z.minimum(1), z.maximum(100_000))),
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
     const year = deps.jahr ?? currentYear();
     if (deps.kostenstellen) {
-      const data = await getKostenstellenBericht({ data: { year, monat: deps.monat, kost: deps.kost, seite: deps.seite ?? 1 } });
+      const data = await getKostenstellenBericht({
+        data: { year, monat: deps.monat, kost: deps.kost, seite: deps.seite ?? 1, dimension: deps.dimension, modus: deps.modus },
+      });
       return { kostenstellen: data, bericht: null };
     }
     return { kostenstellen: null, bericht: await getReports({ data: { year, stichtag: deps.stichtag } }) };

@@ -1,7 +1,7 @@
 import { euerErgebnis, type Cents, type EuerLineKey, type EuerResult } from "@haben/core";
 import { depreciationForEuer, listAssets, withdrawalsForEuer } from "../buchhaltung/index.ts";
 import type { Db, Tx } from "../../db/index.ts";
-import { euerAusJournal } from "./euer-journal.ts";
+import { euerAusJournal, type EuerJournal } from "./euer-journal.ts";
 
 /*
  * EÜR aus dem Journal (#542, #1116, docs/adr/journal-als-quelle.md, Entscheidung 3): die Zeilen aus euerAusJournal,
@@ -20,8 +20,12 @@ const AUSGABEN_IM_MONAT = (key: EuerLineKey) =>
   key.startsWith("pauschale:") ||
   ["personal", "kursverluste", "steuerNebenleistungen", "schuldzinsen", "schuldzinsenAnlage"].includes(key);
 
-export async function euerAusDemJournal(year: number, q: Db | Tx, { ohneManuelle = false } = {}): Promise<EuerResult> {
-  const { summe, monate } = await euerAusJournal(year, q, ohneManuelle);
+export async function euerAusDemJournal(
+  year: number,
+  q: Db | Tx,
+  { ohneManuelle = false, journal }: { ohneManuelle?: boolean; journal?: EuerJournal } = {},
+): Promise<EuerResult> {
+  const { summe, monate } = journal ?? (await euerAusJournal(year, q, ohneManuelle));
   // Ohne Zeilen, die sich aufheben (Zahlung und Aufhebung): computeEuer verrechnet sie vorher, die Zeile entsteht dort nicht
   const summen = new Map((Object.entries(summe.zeilen) as [EuerLineKey, Cents][]).filter(([, betrag]) => betrag !== 0));
   // Noch nicht gebucht: AfA und Privatnutzung aus dem Anlagenverzeichnis, die schon gebuchten Anlagen nicht doppelt

@@ -1,7 +1,21 @@
-import { zahlungsStand, type Kontenrahmen } from "@haben/core";
+import { euerKostenanteile, zahlungsStand, type EuerKostenanteil, type Kontenrahmen } from "@haben/core";
 import { offenerPosten, type Buchung, type Verrechnung, type Zeile } from "./euer-journal-buchungen.ts";
 
 export const offenerSaldo = (b: Buchung) => b.zeilen.filter((z) => offenerPosten(b.kontenrahmen, z)).reduce((s, z) => s + z.debit - z.credit, 0);
+
+export type Rechnungskosten = Map<string, (EuerKostenanteil[] | undefined)[]>;
+
+function kostenZusammen(a: EuerKostenanteil[] | undefined, b: EuerKostenanteil[] | undefined, vorzeichen: 1 | -1 = 1) {
+  if (!a && !b) return undefined;
+  const gruppen = new Map<string, EuerKostenanteil>();
+  const add = (teil: EuerKostenanteil, faktor: number) => {
+    const key = JSON.stringify([teil.kost1, teil.kost2]);
+    gruppen.set(key, { ...teil, betrag: (gruppen.get(key)?.betrag ?? 0) + faktor * teil.betrag });
+  };
+  for (const teil of a ?? []) add(teil, 1);
+  for (const teil of b ?? []) add(teil, vorzeichen);
+  return [...gruppen.values()];
+}
 
 /**
  * Zeilen und offener Posten einer Rechnung nach ihren Verrechnungen: Eine Verrechnung nimmt das Entgelt der Gegenrechnung
@@ -11,6 +25,7 @@ export const offenerSaldo = (b: Buchung) => b.zeilen.filter((z) => offenerPosten
 export function restNachVerrechnungen(zeilen: Zeile[], gesamt: number, verrechnungen: readonly Verrechnung[]): { zeilen: Zeile[]; gesamt: number } {
   if (verrechnungen.length === 0 || gesamt === 0) return { zeilen, gesamt };
   const saldo = zeilen.map((z) => z.debit - z.credit);
+  const kosten = zeilen.map((z) => z.kostenanteile);
   const jeZeile = new Map(zeilen.map((z, i) => [`${z.account}|${z.taxCode ?? ""}`, i]));
   // Falls die Gegenrechnung ein anderes Erlöskonto führt: je Steuerschlüssel die Zeile mit dem größten Betrag
   const jeSatz = new Map<string, number>();
@@ -29,13 +44,20 @@ export function restNachVerrechnungen(zeilen: Zeile[], gesamt: number, verrechnu
       const quelle = v.zeilen[i]!;
       const ziel = jeZeile.get(`${quelle.account}|${quelle.taxCode ?? ""}`) ?? jeSatz.get(quelle.taxCode ?? "");
       if (ziel === undefined) return;
+      const korrektur = euerKostenanteile(quelle.kostenanteile, a);
+      if (korrektur) {
+        const bisher = kosten[ziel] ?? [{ kost1: null, kost2: null, betrag: saldo[ziel]! }];
+        kosten[ziel] = kostenZusammen(bisher, korrektur);
+      } else if (kosten[ziel]) {
+        kosten[ziel] = euerKostenanteile(kosten[ziel], saldo[ziel]! + a);
+      }
       saldo[ziel] = saldo[ziel]! + a;
       abgezogen += a;
     });
   }
   if (abgezogen === 0) return { zeilen, gesamt };
   return {
-    zeilen: zeilen.map((z, i) => ({ ...z, debit: Math.max(saldo[i]!, 0), credit: saldo[i]! < 0 ? -saldo[i]! : 0 })),
+    zeilen: zeilen.map((z, i) => ({ ...z, debit: Math.max(saldo[i]!, 0), credit: saldo[i]! < 0 ? -saldo[i]! : 0, kostenanteile: kosten[i] })),
     gesamt: gesamt - abgezogen,
   };
 }
@@ -51,6 +73,7 @@ export function rechnungsAnteile(
   gesamt: number,
   ausgleiche: Buchung[],
   verrechnungen: readonly Verrechnung[] = [],
+  kosten?: Rechnungskosten,
 ): Map<string, number[]> {
   const anteile = new Map<string, number[]>();
   type Ereignis = { position: number; zahlung?: Buchung; verrechnung?: Verrechnung };
@@ -62,6 +85,8 @@ export function rechnungsAnteile(
   let aktiv: Verrechnung[] = [];
   let ausgeglichen = 0;
   let erfasst = zeilen.map(() => 0);
+  const erfassteKosten: (EuerKostenanteil[] | undefined)[] = [];
+  const hatKosten = kosten && (zeilen.some((z) => z.kostenanteile) || verrechnungen.some((v) => v.zeilen.some((z) => z.kostenanteile)));
   for (const e of ereignisse) {
     if (e.verrechnung) {
       const v = e.verrechnung;
@@ -75,6 +100,18 @@ export function rechnungsAnteile(
     const umgekehrt = b.reversesId ? anteile.get(b.reversesId) : undefined;
     const stand = umgekehrt ? null : zahlungsStand(kr, rahmen.zeilen, rahmen.gesamt, ausgeglichen + betrag);
     const anteil = umgekehrt ? umgekehrt.map((v) => -v) : stand!.map((v, i) => v - erfasst[i]!);
+    if (kosten && hatKosten) {
+      const original = b.reversesId ? kosten.get(b.reversesId) : undefined;
+      const dieseZahlung = rahmen.zeilen.map((z, i) =>
+        umgekehrt
+          ? kostenZusammen(undefined, original?.[i], -1)
+          : kostenZusammen(euerKostenanteile(z.kostenanteile, stand![i]!) ?? [{ kost1: null, kost2: null, betrag: stand![i]! }], erfassteKosten[i], -1),
+      );
+      dieseZahlung.forEach((teil, i) => {
+        erfassteKosten[i] = kostenZusammen(erfassteKosten[i], teil);
+      });
+      kosten.set(b.id, dieseZahlung);
+    }
     erfasst = erfasst.map((v, i) => v + anteil[i]!);
     ausgeglichen += betrag;
     anteile.set(b.id, anteil);

@@ -326,9 +326,9 @@ Eigene Kostenstellen stehen im Journal und im DATEV-Buchungsstapel. Die Auswahl 
 Wenn entgegengesetzte Beträge für einen DATEV-Satz unterschiedliche Kostenstellen tragen würden, bleibt der Beleg
 als Entwurf offen. Korrigiere in diesem Fall die Zuordnung vor dem Buchen.
 
-Unter **Auswertungen › Kostenstellen** siehst du gebuchte Aufwendungen je Jahr oder Monat und gelangst von der
-Kostenstelle zur Journalbuchung. Die Ansicht umfasst auch Abschreibungen und weist „Ohne Kostenstelle“ getrennt aus.
-Die Summen folgen dem Buchungsdatum. Die EÜR berechnet ihre Werte weiterhin nach Zu- und Abfluss.
+Unter **Auswertungen › Kostenstellen** siehst du Erträge und Aufwendungen je Jahr oder Monat. Wähle **KOST1** oder **KOST2** und öffne über die Kostenstelle die zugehörigen Buchungen. Nicht zugeordnete Beträge stehen unter **Ohne Kostenstelle**.
+
+Mit **EÜR-Datum** siehst du Einnahmen und Ausgaben nach dem in der EÜR wirksamen Datum. Teilzahlungen übernehmen die anteiligen Kostenstellen der gebuchten Rechnung oder des Belegs. Jahreswerte ohne Zahlungsdatum erscheinen nur im Gesamtjahr. Die Summe aller Kostenstellen einschließlich **Ohne Kostenstelle** entspricht im Gesamtjahr der EÜR. Für GmbH und UG steht die Auswertung nach Buchungsdatum zur Verfügung.
 
 ## Buchungssätze
 

@@ -1,4 +1,4 @@
-import { ACCOUNTS, type EuerAusJournal, type JournalZeile, type Kontenrahmen, resolveOwnAccount } from "@haben/core";
+import { ACCOUNTS, type EuerAusJournal, type EuerJournalZeile, type Kontenrahmen, resolveOwnAccount } from "@haben/core";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { loadOwnAccountParents } from "../eigene-konten/index.ts";
@@ -8,7 +8,7 @@ import { loadOwnAccountParents } from "../eigene-konten/index.ts";
  * bzw. Beleg braucht, kommt für alle Posten des Jahres in wenigen Abfragen statt in einigen je Posten (#542, Schritt 9).
  */
 
-export type Zeile = Pick<JournalZeile, "account" | "debit" | "credit" | "taxCode">;
+export type Zeile = EuerJournalZeile;
 
 export interface Buchung {
   id: string;
@@ -17,6 +17,7 @@ export interface Buchung {
   kontenrahmen: Kontenrahmen;
   sourceType: string;
   sourceId: string;
+  beschreibung?: string;
   zeilen: Zeile[];
   /** Position der Buchung im Audit-Log: daran richtet sich die Reihenfolge von Zahlungen und Verrechnungen (#877) */
   position?: number;
@@ -29,7 +30,7 @@ export interface Buchung {
  * dem Beleg, den sie ausgleicht: die Grundlage der BWA nach Zufluss und Abfluss (#1380)
  */
 export type EuerBeitraege = (
-  buchung: Pick<Buchung, "id" | "date" | "buchungsdatum" | "kontenrahmen" | "sourceType" | "sourceId" | "zeilen"> & {
+  buchung: Pick<Buchung, "id" | "date" | "buchungsdatum" | "kontenrahmen" | "sourceType" | "sourceId" | "zeilen" | "beschreibung"> & {
     invoiceId: string | null;
     documentId: string | null;
   },
@@ -72,8 +73,15 @@ export function bloecke<T>(ids: T[]): T[][] {
   return result;
 }
 
+function zusammenfassen(erste: Zeile, weitere: Zeile) {
+  const teile = (z: Zeile) => z.kostenanteile ?? [{ kost1: null, kost2: null, betrag: z.debit - z.credit }];
+  if (erste.kostenanteile || weitere.kostenanteile) erste.kostenanteile = [...teile(erste), ...teile(weitere)];
+  erste.debit += weitere.debit;
+  erste.credit += weitere.credit;
+}
+
 /** Buchungen mit ihren Zeilen, nach Datum, Anlage und ID */
-export async function buchungen(q: Db | Tx, where: SQL | undefined): Promise<Buchung[]> {
+export async function buchungen(q: Db | Tx, where: SQL | undefined, mitKostenstellen = false): Promise<Buchung[]> {
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const rows = await q
@@ -84,11 +92,14 @@ export async function buchungen(q: Db | Tx, where: SQL | undefined): Promise<Buc
       kontenrahmen: e.kontenrahmen,
       sourceType: e.sourceType,
       sourceId: e.sourceId,
+      beschreibung: e.description,
       account: l.account,
       debit: l.debit,
       credit: l.credit,
       taxCode: l.taxCode,
       euerGruppierung: l.euerGruppierung,
+      kost1: l.kost1,
+      kost2: l.kost2,
     })
     .from(l)
     .innerJoin(e, eq(e.id, l.entryId))
@@ -115,17 +126,20 @@ export async function buchungen(q: Db | Tx, where: SQL | undefined): Promise<Buc
         kontenrahmen: r.kontenrahmen as Kontenrahmen,
         sourceType: r.sourceType,
         sourceId: r.sourceId,
+        ...(mitKostenstellen ? { beschreibung: r.beschreibung } : {}),
         zeilen: [],
       };
       byId.set(r.id, b);
     }
-    const z = { account: r.account, debit: r.debit, credit: r.credit, taxCode: r.taxCode };
+    const z: Zeile = { account: r.account, debit: r.debit, credit: r.credit, taxCode: r.taxCode };
+    if (mitKostenstellen && (r.kost1 !== null || r.kost2 !== null)) {
+      z.kostenanteile = [{ kost1: r.kost1, kost2: r.kost2, betrag: r.debit - r.credit }];
+    }
     if (r.euerGruppierung !== null) {
       const key = JSON.stringify([r.id, r.euerGruppierung, r.account, r.taxCode]);
       const erste = gruppen.get(key);
       if (erste) {
-        erste.debit += r.debit;
-        erste.credit += r.credit;
+        zusammenfassen(erste, z);
         continue;
       }
       gruppen.set(key, z);
@@ -178,11 +192,16 @@ function anhaengen<T>(map: Map<string, T[]>, key: string, b: T) {
  * Buchungen je Rechnung bzw. Beleg (Herkunft `typ`), je ID in der Reihenfolge von `buchungen`. Alle Buchungen einer ID
  * stehen im selben Block, die Reihenfolge ist deshalb dieselbe wie mit einer Abfrage je ID.
  */
-export async function buchungenJe(q: Db | Tx, typ: "invoice" | "document" | "freigabe", ids: string[]): Promise<Map<string, Buchung[]>> {
+export async function buchungenJe(
+  q: Db | Tx,
+  typ: "invoice" | "document" | "freigabe",
+  ids: string[],
+  mitKostenstellen = false,
+): Promise<Map<string, Buchung[]>> {
   const e = schema.journalEntries;
   const result = new Map<string, Buchung[]>();
   for (const block of bloecke([...new Set(ids)]))
-    for (const b of await buchungen(q, and(eq(e.sourceType, typ), inArray(e.sourceId, block)))) anhaengen(result, b.sourceId, b);
+    for (const b of await buchungen(q, and(eq(e.sourceType, typ), inArray(e.sourceId, block)), mitKostenstellen)) anhaengen(result, b.sourceId, b);
   return result;
 }
 
@@ -297,7 +316,7 @@ export interface Verrechnung {
  * rechnet beim Buchen, eine Zahlung vor der Verrechnung verteilt sich deshalb über die volle Rechnung, eine danach nur über
  * den Rest (Befund 3 im Review zu #877).
  */
-export async function verrechnungenJeRechnung(q: Db | Tx, invoiceIds: string[]): Promise<Map<string, Verrechnung[]>> {
+export async function verrechnungenJeRechnung(q: Db | Tx, invoiceIds: string[], mitKostenstellen = false): Promise<Map<string, Verrechnung[]>> {
   const result = new Map<string, Verrechnung[]>();
   if (invoiceIds.length === 0) return result;
   const s = schema.invoiceSettlements;
@@ -329,7 +348,7 @@ export async function verrechnungenJeRechnung(q: Db | Tx, invoiceIds: string[]):
     q,
     gebucht.map((b) => b.id),
   );
-  const gegen = await buchungenJe(q, "invoice", [...new Set(offen.map((z) => z.counterInvoiceId))]);
+  const gegen = await buchungenJe(q, "invoice", [...new Set(offen.map((z) => z.counterInvoiceId))], mitKostenstellen);
   const stelle = (id: string) => {
     const buchung = gebucht.find((b) => b.sourceId === id);
     return buchung ? (position.get(buchung.id) ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;

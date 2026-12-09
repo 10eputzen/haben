@@ -9,11 +9,17 @@ import { naheJahre } from "../../lib/jahre.ts";
 import type { getKostenstellenBericht } from "../../server/functions/reports.ts";
 
 type Bericht = Awaited<ReturnType<typeof getKostenstellenBericht>>;
-type Suche = { kostenstellen: "ja"; jahr: number; monat?: number };
+type Suche = { kostenstellen: "ja"; jahr: number; monat?: number; dimension?: Bericht["dimension"]; modus?: Bericht["modus"] };
 
 export function KostenstellenAnsicht({ data, jahr, monat, kost, seite }: { data: Bericht; jahr: number; monat?: number; kost?: string; seite: number }) {
   const navigate = useNavigate();
-  const suche = { kostenstellen: "ja" as const, jahr, monat };
+  const suche: Suche = {
+    kostenstellen: "ja",
+    jahr,
+    monat,
+    dimension: data.dimension === "kost2" ? "kost2" : undefined,
+    modus: data.modus === "euer" ? "euer" : undefined,
+  };
   const auswahl = data.gruppen.find((g) => (g.code ?? "") === kost);
   return (
     <>
@@ -42,6 +48,32 @@ export function KostenstellenAnsicht({ data, jahr, monat, kost, seite }: { data:
               </select>
             )}
           </Field>
+          <Field label="Kostenrechnungsfeld" hideLabel>
+            {(control) => (
+              <select
+                {...control}
+                value={data.dimension}
+                onChange={(e) => void navigate({ to: "/auswertungen", search: { ...suche, dimension: e.target.value === "kost2" ? "kost2" : undefined } })}
+              >
+                <option value="kost1">KOST1</option>
+                <option value="kost2">KOST2</option>
+              </select>
+            )}
+          </Field>
+          {data.euerMoeglich && (
+            <Field label="Auswertung nach" hideLabel>
+              {(control) => (
+                <select
+                  {...control}
+                  value={data.modus}
+                  onChange={(e) => void navigate({ to: "/auswertungen", search: { ...suche, modus: e.target.value === "euer" ? "euer" : undefined, kost } })}
+                >
+                  <option value="buchung">Buchungsdatum</option>
+                  <option value="euer">EÜR-Datum</option>
+                </select>
+              )}
+            </Field>
+          )}
         </div>
       </header>
       <KostenstellenSummen gruppen={data.gruppen} suche={suche} kost={kost} />
@@ -51,18 +83,24 @@ export function KostenstellenAnsicht({ data, jahr, monat, kost, seite }: { data:
 }
 
 function KostenstellenSummen({ gruppen, suche, kost }: { gruppen: Bericht["gruppen"]; suche: Suche; kost?: string }) {
+  const euer = suche.modus === "euer";
   return (
     <section className="card" aria-labelledby="kostenstellen-summen">
-      <h2 id="kostenstellen-summen">Gebuchte Kosten</h2>
+      <h2 id="kostenstellen-summen">{euer ? "Einnahmen und Ausgaben" : "Erträge und Aufwendungen"}</h2>
       <p className="muted small">
-        Nach Buchungsdatum, einschließlich Abschreibungen und Gegenbuchungen. Zahlungen auf bereits gebuchte Belege bleiben ohne zusätzliche Kosten.
+        {euer
+          ? "Nach dem in der EÜR wirksamen Datum. Jahreswerte ohne Zahlungsdatum erscheinen nur im Gesamtjahr."
+          : "Nach Buchungsdatum, einschließlich Abschreibungen und Gegenbuchungen."}
       </p>
       <ScrollTable className="report-table">
         <thead>
           <tr>
             <th scope="col">Kostenstelle</th>
             <th scope="col" className="amount">
-              Betrag
+              {euer ? "Einnahmen" : "Ertrag"}
+            </th>
+            <th scope="col" className="amount">
+              {euer ? "Ausgaben" : "Aufwand"}
             </th>
           </tr>
         </thead>
@@ -74,6 +112,7 @@ function KostenstellenSummen({ gruppen, suche, kost }: { gruppen: Bericht["grupp
                   {g.code ? `${g.code} · ${g.name}` : g.name}
                 </Link>
               </td>
+              <td className="amount">{formatEuro(g.ertrag)}</td>
               <td className="amount">{formatEuro(g.betrag)}</td>
             </tr>
           ))}
@@ -104,13 +143,21 @@ function KostenstellenBuchungen({ data, name, suche, kost, seite }: { data: Beri
           <tbody>
             {data.buchungen.map((b) => (
               <tr key={b.id}>
-                <td>{formatDate(b.datum)}</td>
+                <td>{b.datum ? formatDate(b.datum) : "—"}</td>
                 <td>
-                  <BuchungLink id={b.buchungId} date={b.datum}>
-                    {b.text || "Buchung öffnen"}
-                  </BuchungLink>
+                  {b.buchungId && b.buchungsdatum ? (
+                    <BuchungLink id={b.buchungId} date={b.buchungsdatum}>
+                      {b.text || "Buchung öffnen"}
+                    </BuchungLink>
+                  ) : b.belegId ? (
+                    <Link to="/belege/$id" params={{ id: b.belegId }}>
+                      {b.text}
+                    </Link>
+                  ) : (
+                    b.text
+                  )}
                 </td>
-                <td>{b.konto}</td>
+                <td>{b.konto ?? "—"}</td>
                 <td className="amount">{formatEuro(b.soll - b.haben)}</td>
               </tr>
             ))}
