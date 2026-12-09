@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import postgres from "postgres";
 import { protokollEintragen } from "../src/server/db/test-protokoll.ts";
-import { day, YEAR } from "./daten.ts";
+import { currentDay, day, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import {
   bestaetigen,
@@ -28,6 +28,7 @@ import { eingabeNachAktion, fokusNachFehlschlag, kurzNacheinanderSpeichern } fro
 import { pickTaxRate } from "./pick-tax-rate.ts";
 import { pruefeDateiZumAbrufstichtag } from "./bank-datei-abruf.ts";
 import { bezahlungFeld, bezahlungWaehlen, kategorieFeld, nettoEintragen, positionsKarte } from "./beleg-positionen.ts";
+import { abgearbeitet } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -202,6 +203,93 @@ test("Fremdwährung: Freigabe wartet auf den Kurs und wird nach Übernahme gebuc
     expect(akteure.map((a) => a.actor)).toEqual([freigabe!.wartend_von]);
   } finally {
     if (kursAufraeumen) await sql`delete from exchange_rates where currency = 'USD' and month = ${`${YEAR}-01`}`;
+    await sql.end();
+  }
+});
+
+test("Fremdwährung: Abruf aktualisiert den Hinweis vor der Erfolgsmeldung (#2653)", async ({ browser }) => {
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const heute = currentDay();
+  const januar = heute.slice(5, 7) === "01";
+  const jahr = Number(heute.slice(0, 4)) - (januar ? 1 : 0);
+  const monat = januar ? "12" : "01";
+  const kursmonat = `${jahr}-${monat}`;
+  let kursAufraeumen = false;
+  try {
+    expect(await sql`select 1 from exchange_rates where currency = 'XTS'`).toHaveLength(0);
+    kursAufraeumen = true;
+    await go("/belege");
+    await page
+      .locator("input[type=file][multiple]")
+      .setInputFiles([{ name: "abruf-wartend.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Abruf Wartend GmbH") }]);
+    await expect(page.getByText("abruf-wartend.jpg: abgelegt.")).toBeVisible();
+    await page
+      .getByRole("link", { name: /abruf-wartend\.jpg/ })
+      .first()
+      .click();
+    await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
+    const id = page.url().split("/").pop()!;
+    await page.getByLabel("Lieferant", { exact: true }).fill("Abruf Wartend GmbH");
+    await page.getByLabel("Rechnungsnummer").fill("ABRUF-2653");
+    await page.getByLabel("Belegdatum").fill(`${kursmonat}-15`);
+    await weitereAngabenOeffnen(page);
+    await page.getByLabel("Währung", { exact: true }).fill("XTS");
+    await nettoEintragen(page, "108,00", 1, "XTS");
+    await waehleKategorie(page.getByLabel("Kategorie"), "telefon");
+    await bezahlungWaehlen(page, "privat");
+    await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
+    await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
+    await bestaetigen(page, "Buchen");
+    await expect(page.getByText(/Haben bucht ihn dann so, wie du ihn freigegeben hast/)).toBeVisible();
+    expect((await sql`select status from documents where id = ${id}`)[0]?.status).toBe("wartend");
+    expect(await sql`select id from journal_entries where source_type = 'document' and source_id = ${id}`).toHaveLength(0);
+
+    await go("/einstellungen?bereich=waehrung");
+    const warnung = page.getByText(`XTS ${monat}/${jahr} (1 Beleg)`, { exact: false });
+    await expect(warnung).toBeVisible();
+
+    // Die Ladeantworten bleiben zurückgehalten, bis der Abruf fertig ist. Der Observer merkt sich auch eine nur kurz
+    // gleichzeitig mit der Erfolgsmeldung sichtbare Warnung; der Test hängt nicht von einem Screenshot-Zeitpunkt ab.
+    await page.evaluate(() => {
+      const state = window as typeof window & { alterHinweisBeiErfolg?: boolean };
+      state.alterHinweisBeiErfolg = false;
+      new MutationObserver(() => {
+        const text = document.body.textContent ?? "";
+        if (text.includes("Abgerufen bis") && /Belege warten auf (Kurse|den Kurs):?[^.]*XTS/.test(text)) state.alterHinweisBeiErfolg = true;
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    let freigeben!: () => void;
+    const sperre = new Promise<void>((resolve) => {
+      freigeben = resolve;
+    });
+    let geladen!: () => void;
+    const ladeanfrage = new Promise<void>((resolve) => {
+      geladen = resolve;
+    });
+    await page.route("**/_serverFn/**", async (route) => {
+      if (route.request().method() === "GET") {
+        geladen();
+        await sperre;
+      }
+      await route.continue();
+    });
+    try {
+      await page.getByRole("button", { name: "Kurse jetzt abrufen" }).click();
+      await ladeanfrage;
+      expect((await sql`select status from documents where id = ${id}`)[0]?.status).toBe("gebucht");
+      // Der Router kann ohne sync die Erfolgsmeldung zeigen, obwohl die Ladeanfragen noch blockiert sind.
+      await abgearbeitet(page);
+      await expect(page.getByText(/Abgerufen bis/)).toBeHidden();
+    } finally {
+      freigeben();
+      await page.unrouteAll({ behavior: "wait" });
+    }
+    await expect(page.getByText(/Abgerufen bis/)).toBeVisible();
+    await expect(warnung).toBeHidden();
+    expect(await page.evaluate(() => (window as typeof window & { alterHinweisBeiErfolg?: boolean }).alterHinweisBeiErfolg)).toBe(false);
+    expect(await sql`select id from journal_entries where source_type = 'document' and source_id = ${id}`).toHaveLength(1);
+  } finally {
+    if (kursAufraeumen) await sql`delete from exchange_rates where currency = 'XTS'`;
     await sql.end();
   }
 });

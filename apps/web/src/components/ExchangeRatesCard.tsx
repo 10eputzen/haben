@@ -204,7 +204,7 @@ export function ExchangeRatesCard({ data }: { data: Data }) {
           onClick={() =>
             void run(async () => {
               const result = await refresh();
-              await router.invalidate();
+              await router.invalidate({ sync: true });
               setNotice({ tone: "ok", text: `Abgerufen bis ${result.latest ? formatRateMonth(result.latest) : "–"}: ${summary(result)}` });
             })
           }
