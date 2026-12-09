@@ -79,7 +79,7 @@ export function kursHinweis(doc: Document, todayDate: string, tageskurs = false)
     ? `Kein Kurs für ${monat}; mit gestattetem Tageskurs trag den Kurs des Tages von Hand ein`
     : kursUeberfaellig(month, todayDate)
       ? `Kurs für ${monat} fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die Kurse ab oder trag den veröffentlichten BMF-Kurs ein (Einstellungen › Fremdwährung)`
-      : `Kurs für ${monat} noch nicht veröffentlicht; buchst du jetzt, bucht Haben den Beleg, sobald der Kurs bekannt ist`;
+      : `Kurs für ${monat} fehlt in Haben; buchst du jetzt, versucht Haben die Buchung, sobald der Kurs da ist`;
   return doc.exchangeRate && alterMonat ? `${fehlt} (Monat der Leistung; der Kurs am Beleg ist der für ${formatRateMonth(alterMonat)})` : fehlt;
 }
 

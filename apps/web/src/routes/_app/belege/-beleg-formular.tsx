@@ -83,8 +83,7 @@ export function DocumentForm({
       >
         {data.kursAusstehend ? (
           <p>
-            Der Umrechnungskurs für {kursMonatKurz(data.kursAusstehend)} ist noch nicht veröffentlicht. Der Beleg wartet und wird gebucht und festgeschrieben,
-            sobald der Kurs bekannt ist.
+            Der Umrechnungskurs für {kursMonatKurz(data.kursAusstehend)} fehlt in Haben. Der Beleg wartet; sobald der Kurs da ist, versucht Haben ihn zu buchen.
           </p>
         ) : (
           <p>Der Beleg wird gebucht und festgeschrieben; danach ist er nicht mehr änderbar.</p>

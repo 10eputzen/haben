@@ -11,6 +11,17 @@ import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
  */
 
 const ki = vi.hoisted(() => ({ an: false }));
+const race = vi.hoisted(() => ({ beforeCheck: null as null | (() => Promise<void>) }));
+vi.mock("../umsatzsteuer/wartende-belege.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../umsatzsteuer/wartende-belege.ts")>();
+  return {
+    ...original,
+    wartendeBelegeText: async (...args: Parameters<typeof original.wartendeBelegeText>) => {
+      if (race.beforeCheck) await race.beforeCheck();
+      return original.wartendeBelegeText(...args);
+    },
+  };
+});
 vi.mock("./extraction.ts", async (importOriginal) => {
   const original = await importOriginal<typeof import("./extraction.ts")>();
   return { ...original, extractionAvailable: () => ki.an, extractDocument: vi.fn() };
@@ -247,6 +258,79 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
       await leeren(sql)`truncate vat_return_filings, vat_return_submissions, elster_certificates cascade`;
       await dbModul.db.insert(dbModul.schema.elsterCertificates).values({ filename: "test.pfx", ciphertext: cryptoModul.encrypt(Buffer.from("pfx")) });
     }
+
+    it("Kursübernahme zwischen Berechnung und Wartendprüfung darf keine unvollständige Meldung senden", async () => {
+      await reset("SKR03", "ist");
+      await zertifikat();
+      const id = await beleg(eingabe("drittland"));
+      await documents.bookDocument(actor, id);
+      expect((await stand(id)).status).toBe("wartend");
+      const draft = await vatReturns.saveDraft(actor, november, { mode: "berechnet" });
+      let gesendetesXml = "";
+      const client = liveClient();
+      const send = client.send;
+      client.send = async (...args) => {
+        gesendetesXml = args[0];
+        return send(...args);
+      };
+      race.beforeCheck = async () => {
+        race.beforeCheck = null;
+        await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+        await documents.applyPublishedRates(actor);
+        expect((await stand(id)).status).toBe("gebucht");
+      };
+      try {
+        await expect(vatReturns.submitReturn(actor, draft.id, client, { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(
+          /wartet auf den Umrechnungskurs/,
+        );
+        expect(gesendetesXml).toBe("");
+        const result = await vatReturns.submitReturn(actor, draft.id, client, { kind: "send", pin: "1234", herstellerId: "12345" });
+        expect(result.ok).toBe(true);
+        expect(gesendetesXml).toContain("<Kz84>800</Kz84>");
+      } finally {
+        race.beforeCheck = null;
+      }
+    });
+
+    it("Kontrolle: Kursübernahme vor der Berechnung meldet 800 Euro", async () => {
+      await reset("SKR03", "ist");
+      await zertifikat();
+      const id = await beleg(eingabe("drittland"));
+      await documents.bookDocument(actor, id);
+      const draft = await vatReturns.saveDraft(actor, november, { mode: "berechnet" });
+      await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+      await documents.applyPublishedRates(actor);
+      expect((await stand(id)).status).toBe("gebucht");
+      let xml = "";
+      const client = liveClient();
+      const send = client.send;
+      client.send = async (...args) => {
+        xml = args[0];
+        return send(...args);
+      };
+      expect((await vatReturns.submitReturn(actor, draft.id, client, { kind: "send", pin: "1234", herstellerId: "12345" })).ok).toBe(true);
+      expect(xml).toContain("<Kz84>800</Kz84>");
+    });
+
+    it("Änderung am Entwurf während des Snapshots verhindert das Senden", async () => {
+      await reset("SKR03", "ist");
+      await zertifikat();
+      const draft = await vatReturns.saveDraft(actor, november, { mode: "manuell", kz81: 100_000, kz86: 0, kz66: 0 });
+      const client = liveClient();
+      const send = vi.spyOn(client, "send");
+      race.beforeCheck = async () => {
+        race.beforeCheck = null;
+        await vatReturns.saveDraft(actor, november, { mode: "manuell", kz81: 200_000, kz86: 0, kz66: 0 });
+      };
+      try {
+        await expect(vatReturns.submitReturn(actor, draft.id, client, { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(
+          /zwischenzeitlich geändert/,
+        );
+        expect(send).not.toHaveBeenCalled();
+      } finally {
+        race.beforeCheck = null;
+      }
+    });
 
     it("Vorprüfung nennt Währung und Monat; Entwurf und Prüfung gehen, Senden nicht, bis der Kurs da ist", async () => {
       await reset("SKR03", "ist");

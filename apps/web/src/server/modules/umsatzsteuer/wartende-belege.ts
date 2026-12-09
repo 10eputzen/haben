@@ -1,14 +1,13 @@
 import { formatRateMonth, kursdatumBeleg, periodRange, rateMonth, type VatPeriod } from "@haben/core";
 import { and, eq, gte, isNotNull, sql } from "drizzle-orm";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { belegBuchungstagIn } from "./buchungstag-beleg.ts";
 
 /*
- * Belege im Status „wartend“ (in Fremdwährung gebucht, der Kurs des BMF fehlt noch) stehen noch nicht im Journal und fehlen
- * deshalb in den Zahlen der Voranmeldung. Ein Entwurf oder die Vorschau bleibt möglich; gesendet wird nicht, solange einer
- * zum Zeitraum gehört: Eine spätere Endbuchung in einen gemeldeten Zeitraum lehnt Haben ab (der Beleg geht zurück auf „neu“),
- * die Meldung bliebe also still unvollständig.
+ * Zum Buchen freigegebene Belege im Status „wartend“ stehen noch nicht im Journal und fehlen deshalb in den Zahlen der
+ * Voranmeldung. Entwurf und Prüfung bleiben möglich; gesendet wird nicht, solange einer zum Buchungszeitraum gehört.
+ * Eine spätere Buchung ändert eine gesendete Anmeldung nicht; sie muss gegebenenfalls berichtigt werden.
  */
 
 /**
@@ -16,12 +15,12 @@ import { belegBuchungstagIn } from "./buchungstag-beleg.ts";
  * nicht buchen lässt, das Belegdatum (belegBuchungstagIn, wie beim Buchen), und er liegt im Zeitraum. Je Währung und
  * Kursmonat gezählt.
  */
-export async function wartendeBelegeImZeitraum(period: VatPeriod): Promise<{ currency: string; month: string; belege: number }[]> {
+export async function wartendeBelegeImZeitraum(period: VatPeriod, q: Db | Tx = db): Promise<{ currency: string; month: string; belege: number }[]> {
   const { start, end } = periodRange(period);
   const d = schema.documents;
-  const firma = await loadCompany();
+  const firma = await loadCompany(q);
   // Der Tag der Buchung liegt nie nach dem Belegdatum: ein Beleg davor kann nicht in den Zeitraum fallen
-  const rows = await db
+  const rows = await q
     .select({
       currency: d.currency,
       documentDate: d.documentDate,
@@ -39,7 +38,7 @@ export async function wartendeBelegeImZeitraum(period: VatPeriod): Promise<{ cur
     .where(and(eq(d.status, "wartend"), isNotNull(d.documentDate), gte(d.documentDate, start)));
   const je = new Map<string, { currency: string; month: string; belege: number }>();
   for (const r of rows) {
-    const tag = await belegBuchungstagIn(db, r, firma);
+    const tag = await belegBuchungstagIn(q, r, firma);
     if (tag === null || tag < start || tag >= end) continue;
     const month = rateMonth(
       kursdatumBeleg({ belegdatum: r.documentDate!, leistungVon: r.serviceFrom, leistungBis: r.serviceTo, reverseCharge: r.reverseCharge }),
@@ -53,8 +52,8 @@ export async function wartendeBelegeImZeitraum(period: VatPeriod): Promise<{ cur
 }
 
 /** Text für Vorprüfung und Sendesperre: Währung, Monat und was zu tun ist; null ohne wartende Belege */
-export async function wartendeBelegeText(period: VatPeriod): Promise<string | null> {
-  const wartend = await wartendeBelegeImZeitraum(period);
+export async function wartendeBelegeText(period: VatPeriod, q: Db | Tx = db): Promise<string | null> {
+  const wartend = await wartendeBelegeImZeitraum(period, q);
   if (wartend.length === 0) return null;
   const n = wartend.reduce((s, w) => s + w.belege, 0);
   const kurse = wartend.map((w) => `${w.currency} ${formatRateMonth(w.month)}`).join(", ");

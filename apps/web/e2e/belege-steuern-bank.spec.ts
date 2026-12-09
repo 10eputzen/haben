@@ -19,6 +19,7 @@ import {
   axeVerstoesse,
   zahlungsdienstleisterKonto,
   belegLoeschen,
+  weitereAngabenOeffnen,
 } from "./einrichtung.ts";
 import { LAPTOP } from "./kopfzeile.ts";
 import { abzugEinspielen } from "./abzug.ts";
@@ -118,6 +119,65 @@ test("Fremdwährung: Kurs von Hand mit der Monatsauswahl, fehlende Angaben stehe
   await expect(zeile).toContainText("von Hand");
   await zeile.getByRole("button", { name: "Löschen" }).click();
   await expect(zeile).toHaveCount(0);
+});
+
+test("Fremdwährung: Freigabe wartet auf den Kurs und wird nach Übernahme gebucht (#2653)", async ({ browser }) => {
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  let kursAufraeumen = false;
+  try {
+    // Der Abzug enthält für diesen Monat und diese Währung keinen Kurs; der Test ruft keinen Dienst des BMF auf.
+    expect(await sql`select 1 from exchange_rates where currency = 'USD' and month = ${`${YEAR}-01`}`).toHaveLength(0);
+    kursAufraeumen = true;
+    await go("/belege");
+    await page
+      .locator("input[type=file][multiple]")
+      .setInputFiles([{ name: "kurs-wartend.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Kurs Wartend GmbH") }]);
+    await expect(page.getByText("kurs-wartend.jpg: abgelegt.")).toBeVisible();
+    await page
+      .getByRole("link", { name: /kurs-wartend\.jpg/ })
+      .first()
+      .click();
+    await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
+    const belegUrl = page.url();
+    const id = belegUrl.split("/").pop()!;
+    await page.getByLabel("Lieferant", { exact: true }).fill("Kurs Wartend GmbH");
+    await page.getByLabel("Rechnungsnummer").fill("KURS-2653");
+    await page.getByLabel("Belegdatum").fill(`${YEAR}-01-15`);
+    await weitereAngabenOeffnen(page);
+    await page.getByLabel("Währung", { exact: true }).fill("USD");
+    await nettoEintragen(page, "108,00", 1, "USD");
+    await waehleKategorie(page.getByLabel("Kategorie"), "telefon");
+    await bezahlungWaehlen(page, "privat");
+    await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
+    await page.waitForLoadState("networkidle");
+    await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Beleg buchen?" })).toContainText("Der Beleg wartet");
+    await bestaetigen(page, "Buchen");
+    await expect(page.getByText(/Haben bucht ihn dann so, wie du ihn freigegeben hast/)).toBeVisible();
+    await go("/belege");
+    await expect(page.getByRole("link", { name: /Kurs Wartend GmbH/ })).toContainText("Wartend");
+    expect(await sql`select id from journal_entries where source_type = 'document' and source_id = ${id}`).toHaveLength(0);
+
+    await go("/einstellungen?bereich=waehrung");
+    await expect(page.getByText(`USD 01/${YEAR} (1 Beleg)`, { exact: false })).toBeVisible();
+    const form = page.getByRole("form", { name: "Kurs von Hand" });
+    await form.getByLabel("Währung", { exact: true }).fill("USD");
+    await form.getByLabel("Monat", { exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Monat wählen" })
+      .getByRole("button", { name: `Januar ${YEAR}` })
+      .click();
+    await form.getByLabel("1 EUR = …", { exact: true }).fill("1,08");
+    await form.getByRole("button", { name: "Kurs speichern" }).click();
+    await expect(page.getByText(/Kurs gespeichert\. 1 Beleg oder Entwurf in Euro umgerechnet\./)).toBeVisible();
+    await go(belegUrl);
+    await expect(page.getByText(/Der Beleg ist festgeschrieben/)).toBeVisible();
+    await expect.poll(async () => (await sql`select status from documents where id = ${id}`)[0]?.status).toBe("gebucht");
+    expect(await sql`select id from journal_entries where source_type = 'document' and source_id = ${id}`).toHaveLength(1);
+  } finally {
+    if (kursAufraeumen) await sql`delete from exchange_rates where currency = 'USD' and month = ${`${YEAR}-01`}`;
+    await sql.end();
+  }
 });
 
 /** Kurse in Monaten weit vor dem Testjahr, damit kein Beleg des Durchlaufs sie nutzt; die Tests räumen sie wieder ab */

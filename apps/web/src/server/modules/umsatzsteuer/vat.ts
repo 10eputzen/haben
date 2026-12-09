@@ -1,7 +1,7 @@
 import { UserError } from "../../errors.ts";
 import { computeUstva, toElsterSteuernummer, toWholeEuros, type Cents, type VatPeriod, vatReturnCorrectionProblem, vatReturnSendProblem } from "@haben/core";
 import { buildUstvaXml, type ElsterClient, type ElsterResult } from "@haben/elster";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { companyIssues, loadCompany } from "../stammdaten/index.ts";
 import { PRODUKT_VERSION, uebermitteln, type ElsterVorgang } from "../elster/index.ts";
 import { computeVatFigures } from "./vat-figures.ts";
@@ -251,15 +251,43 @@ export function submitReturn(actor: string, returnId: string, client: ElsterClie
       // Eine berichtigte Anmeldung gehört zu einer gesendeten und bleibt in deren Zeitraum
       const problem = vatReturn.berichtigt ? null : periodProblem(await loadFrequencies(), vatReturn);
       if (problem) throw new VatError(problem);
-      // Berechnete Entwürfe vor dem Senden auf den aktuellen Stand der Buchungen bringen
-      if (vatReturn.source === "berechnet") {
-        vatReturn = await saveDraft(actor, { year: vatReturn.year, month: vatReturn.month }, { mode: "berechnet" });
-      }
-      // Ein Entwurf und die Prüfung bleiben möglich; gesendet wird nicht mit ungeklärten Belegen (siehe wartende-belege.ts)
-      if (options.kind === "send") {
-        const wartend = await wartendeBelegeText({ year: vatReturn.year, month: vatReturn.month });
-        if (wartend) throw new VatError(wartend);
-      }
+      // Berechnung und Wartendprüfung müssen denselben Stand sehen, auch wenn ein Kurs gleichzeitig übernommen wird.
+      const snapshot = await db.transaction(
+        async (tx) => {
+          const [row] = await tx
+            .select({ draft: schema.vatReturns, version: sql<string>`xmin::text` })
+            .from(schema.vatReturns)
+            .where(eq(schema.vatReturns.id, returnId));
+          if (!row) throw new VatError("Anmeldung nicht gefunden.");
+          const draftProblem = vatReturnSendProblem(row.draft);
+          if (draftProblem) throw new VatError(draftProblem);
+          const period = { year: row.draft.year, month: row.draft.month };
+          const computed = row.draft.source === "berechnet" ? await computedValues(period, tx) : null;
+          if (options.kind === "send") {
+            const wartend = await wartendeBelegeText(period, tx);
+            if (wartend) throw new VatError(wartend);
+          }
+          return { ...row, computed };
+        },
+        { isolationLevel: "repeatable read", accessMode: "read only" },
+      );
+      vatReturn = await withActor(actor, async (writeTx) => {
+        const [row] = await writeTx
+          .select({ draft: schema.vatReturns, version: sql<string>`xmin::text` })
+          .from(schema.vatReturns)
+          .where(eq(schema.vatReturns.id, returnId))
+          .for("update");
+        if (!row || row.version !== snapshot.version) throw new VatError("Der Entwurf wurde zwischenzeitlich geändert. Bitte erneut senden.");
+        const draft = row.draft;
+        const computed = snapshot.computed;
+        if (!computed) return draft;
+        const [updated] = await writeTx
+          .update(schema.vatReturns)
+          .set({ ...computed, computed, source: "berechnet", overrideReason: null, smallBusinessRule: "leistung", updatedAt: new Date() })
+          .where(eq(schema.vatReturns.id, draft.id))
+          .returning();
+        return updated!;
+      });
       const company = await loadCompany();
       const issues = companyIssues(company);
       if (issues.length > 0) throw new VatError(`Firmendaten unvollständig: ${issues.join(", ")}.`);

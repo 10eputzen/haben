@@ -375,7 +375,7 @@ describe.skipIf(!testDatabaseUrl)("Belege (Postgres)", () => {
       "Kurs für USD 09/2026 fehlt weiterhin; buchst du jetzt, wartet der Beleg darauf. Ruf die Kurse ab oder trag den veröffentlichten BMF-Kurs ein (Einstellungen › Fremdwährung)",
     ]);
     expect(documents.bookingIssues(extracted.document, extracted.amounts, "2026-09-30", extracted.positionen)[0]).toMatch(
-      /^Kurs für USD 09\/2026 noch nicht veröffentlicht/,
+      /^Kurs für USD 09\/2026 fehlt in Haben/,
     );
     // Ohne Kurs wartet der Beleg statt gebucht zu werden
     await documents.bookDocument(actor, id);
