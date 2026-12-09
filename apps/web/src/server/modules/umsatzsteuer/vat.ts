@@ -234,6 +234,50 @@ export interface SubmitOptions {
 }
 
 /**
+ * Der Entwurf, wie er gesendet wird: Berechnung und Wartendprüfung sehen denselben Stand, auch wenn ein Kurs gleichzeitig
+ * übernommen wird (lesende Transaktion mit „repeatable read“); ein berechneter Entwurf bekommt danach die Werte dieses Stands.
+ * Hat sich der Entwurf dazwischen geändert, lehnt Haben ab.
+ */
+async function sendestand(actor: string, returnId: string, kind: SubmitOptions["kind"]): Promise<VatReturn> {
+  const snapshot = await db.transaction(
+    async (tx) => {
+      const [row] = await tx
+        .select({ draft: schema.vatReturns, version: sql<string>`xmin::text` })
+        .from(schema.vatReturns)
+        .where(eq(schema.vatReturns.id, returnId));
+      if (!row) throw new VatError("Anmeldung nicht gefunden.");
+      const draftProblem = vatReturnSendProblem(row.draft);
+      if (draftProblem) throw new VatError(draftProblem);
+      const period = { year: row.draft.year, month: row.draft.month };
+      const computed = row.draft.source === "berechnet" ? await computedValues(period, tx) : null;
+      if (kind === "send") {
+        const wartend = await wartendeBelegeText(period, tx);
+        if (wartend) throw new VatError(wartend);
+      }
+      return { ...row, computed };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
+  return withActor(actor, async (writeTx) => {
+    const [row] = await writeTx
+      .select({ draft: schema.vatReturns, version: sql<string>`xmin::text` })
+      .from(schema.vatReturns)
+      .where(eq(schema.vatReturns.id, returnId))
+      .for("update");
+    if (!row || row.version !== snapshot.version) throw new VatError("Der Entwurf wurde zwischenzeitlich geändert. Bitte erneut senden.");
+    const draft = row.draft;
+    const computed = snapshot.computed;
+    if (!computed) return draft;
+    const [updated] = await writeTx
+      .update(schema.vatReturns)
+      .set({ ...computed, computed, source: "berechnet", overrideReason: null, smallBusinessRule: "leistung", updatedAt: new Date() })
+      .where(eq(schema.vatReturns.id, draft.id))
+      .returning();
+    return updated!;
+  });
+}
+
+/**
  * Prüft oder übermittelt den Entwurf über das ELSTER-Gateway. Jeder Versuch landet in vat_return_submissions;
  * eine erfolgreiche Echtübermittlung schreibt die Anmeldung fest.
  */
@@ -251,43 +295,7 @@ export function submitReturn(actor: string, returnId: string, client: ElsterClie
       // Eine berichtigte Anmeldung gehört zu einer gesendeten und bleibt in deren Zeitraum
       const problem = vatReturn.berichtigt ? null : periodProblem(await loadFrequencies(), vatReturn);
       if (problem) throw new VatError(problem);
-      // Berechnung und Wartendprüfung müssen denselben Stand sehen, auch wenn ein Kurs gleichzeitig übernommen wird.
-      const snapshot = await db.transaction(
-        async (tx) => {
-          const [row] = await tx
-            .select({ draft: schema.vatReturns, version: sql<string>`xmin::text` })
-            .from(schema.vatReturns)
-            .where(eq(schema.vatReturns.id, returnId));
-          if (!row) throw new VatError("Anmeldung nicht gefunden.");
-          const draftProblem = vatReturnSendProblem(row.draft);
-          if (draftProblem) throw new VatError(draftProblem);
-          const period = { year: row.draft.year, month: row.draft.month };
-          const computed = row.draft.source === "berechnet" ? await computedValues(period, tx) : null;
-          if (options.kind === "send") {
-            const wartend = await wartendeBelegeText(period, tx);
-            if (wartend) throw new VatError(wartend);
-          }
-          return { ...row, computed };
-        },
-        { isolationLevel: "repeatable read", accessMode: "read only" },
-      );
-      vatReturn = await withActor(actor, async (writeTx) => {
-        const [row] = await writeTx
-          .select({ draft: schema.vatReturns, version: sql<string>`xmin::text` })
-          .from(schema.vatReturns)
-          .where(eq(schema.vatReturns.id, returnId))
-          .for("update");
-        if (!row || row.version !== snapshot.version) throw new VatError("Der Entwurf wurde zwischenzeitlich geändert. Bitte erneut senden.");
-        const draft = row.draft;
-        const computed = snapshot.computed;
-        if (!computed) return draft;
-        const [updated] = await writeTx
-          .update(schema.vatReturns)
-          .set({ ...computed, computed, source: "berechnet", overrideReason: null, smallBusinessRule: "leistung", updatedAt: new Date() })
-          .where(eq(schema.vatReturns.id, draft.id))
-          .returning();
-        return updated!;
-      });
+      vatReturn = await sendestand(actor, returnId, options.kind);
       const company = await loadCompany();
       const issues = companyIssues(company);
       if (issues.length > 0) throw new VatError(`Firmendaten unvollständig: ${issues.join(", ")}.`);
