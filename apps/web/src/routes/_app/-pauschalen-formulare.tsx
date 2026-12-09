@@ -102,12 +102,12 @@ export function FahrtForm({ data, onNotice }: { data: Data; onNotice: (n: Notice
   const [date, setDate] = useState(defaultDate(data));
   const [anlass, setAnlass] = useState("");
   const [km, setKm] = useState("");
-  const fahrzeuge = land().kilometergeld.fahrzeuge;
+  const fahrzeuge = land.kilometergeld.fahrzeuge;
   const [fahrzeug, setFahrzeug] = useState(fahrzeuge[0]?.id ?? "");
   const [hinUndZurueck, setHinUndZurueck] = useState(true);
   const strecke = parseKm(km);
   // Dieselbe Rechnung wie am Server (fahrtKilometergeld), damit der Knopf den gebuchten Betrag nennt
-  const betrag = fahrtKilometergeld(land().kilometergeld, { datum: date, km: strecke, fahrzeug, hinUndZurueck })?.betrag ?? 0;
+  const betrag = fahrtKilometergeld(land.kilometergeld, { datum: date, km: strecke, fahrzeug, hinUndZurueck })?.betrag ?? 0;
   const { form, error, check } = useSubmitCheck({
     date: datumFehler(date, `${data.year}-01-01`, data.today),
     anlass: anlass.trim() === "" ? "Trag Anlass und Ziel ein." : null,
@@ -128,7 +128,7 @@ export function FahrtForm({ data, onNotice }: { data: Data; onNotice: (n: Notice
   return (
     <form ref={form} className="stack" style={{ gap: 12 }} onSubmit={onSubmit} aria-label="Fahrt mit dem Privatfahrzeug" noValidate>
       <p className="small muted" style={{ margin: 0 }}>
-        {land().kilometergeld.hinweis}
+        {land.kilometergeld.hinweis}
       </p>
       <div className="form-grid">
         <Field label="Datum" error={error("date")}>

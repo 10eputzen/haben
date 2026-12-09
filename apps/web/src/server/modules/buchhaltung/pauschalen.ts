@@ -139,7 +139,7 @@ async function prepare(tx: Tx, input: z.output<typeof pauschaleInputSchema>, tod
     case "fahrt": {
       if (input.date > today) throw new PauschaleError("Das Datum liegt in der Zukunft.");
       // Dieselbe Rechnung wie im Formular: Strecke auf eine Nachkommastelle, Satz des Landes für Datum und Fahrzeug
-      const fahrt = fahrtKilometergeld(land().kilometergeld, { datum: input.date, km: input.km, fahrzeug: input.fahrzeug, hinUndZurueck: input.hinUndZurueck });
+      const fahrt = fahrtKilometergeld(land.kilometergeld, { datum: input.date, km: input.km, fahrzeug: input.fahrzeug, hinUndZurueck: input.hinUndZurueck });
       if (!fahrt) throw new PauschaleError("Für dieses Datum und Fahrzeug gibt es keinen Kilometersatz.");
       return {
         art: "fahrt",
@@ -148,7 +148,7 @@ async function prepare(tx: Tx, input: z.output<typeof pauschaleInputSchema>, tod
         // Satz und Rechtsstand bleiben an der Buchung, auch wenn sich der Satz später ändert
         details: { km: fahrt.einfach / 1000, fahrzeug: input.fahrzeug, hinUndZurueck: input.hinUndZurueck, satz: fahrt.satz, stand: fahrt.stand },
         amount: fahrt.betrag,
-        text: `Fahrt ${input.description}: ${formatKm(fahrt.strecke / 1000)} km ${fahrzeugLabel(land().kilometergeld, input.fahrzeug)}`,
+        text: `Fahrt ${input.description}: ${formatKm(fahrt.strecke / 1000)} km ${fahrzeugLabel(land.kilometergeld, input.fahrzeug)}`,
       };
     }
     case "entfernung": {
