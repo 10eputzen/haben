@@ -104,7 +104,7 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     ]);
   });
 
-  it("führt Kostenstellen bei Korrektur, Storno und im DATEV-Stapel fort (#2521)", async () => {
+  it("führt zwei getrennte Kostenstellen bei Teilgutschrift, Storno und im DATEV-Stapel fort (#2521)", async () => {
     const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
     const projekt = await createCostCenter(actor, { dimension: "kost1", code: "PROJEKT", name: "Projekt" });
     const standort = await createCostCenter(actor, { dimension: "kost2", code: "NORD", name: "Standort Nord" });
@@ -113,20 +113,23 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     const draft = await invoices.createDraft(actor, {
       ...eingabe,
       lines: [
-        { ...position, unitPrice: 6_000, kost1Id: projekt, kost2Id: standort },
-        { ...position, unitPrice: 4_000 },
+        { ...position, unitPrice: 6_000, kost1Id: projekt },
+        { ...position, unitPrice: 4_000, kost2Id: standort },
       ],
     });
     const final = await invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
     await setCostCenterArchived(actor, projekt, true);
     const korrektur = await invoices.createCorrection(actor, final.id, "2026-10-08");
     expect((await invoices.getInvoice(korrektur.id))?.lines).toMatchObject([
-      { kost1Id: projekt, kost2Id: standort },
-      { kost1Id: null, kost2Id: null },
+      { kost1Id: projekt, kost2Id: null },
+      { kost1Id: null, kost2Id: standort },
     ]);
     await invoices.updateDraft(actor, korrektur.id, {
       ...input("2026-10-08"),
-      lines: [{ ...position, unitPrice: -1_000, kost1Id: projekt, kost2Id: standort }],
+      lines: [
+        { ...position, unitPrice: -1_000, kost1Id: projekt },
+        { ...position, unitPrice: -500, kost2Id: standort },
+      ],
     });
     await invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand);
     await invoices.cancelInvoice(actor, final.id, "2026-10-12");
@@ -140,12 +143,18 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
         .filter((b) => b.costCenter1 || b.costCenter2)
         .map((b) => [b.date, b.account, b.amount, b.costCenter1, b.costCenter2])
         .sort(),
-    ).toEqual([
-      ["2026-10-05", "1400", 6_000, "PROJEKT", "NORD"],
-      ["2026-10-08", "8400", 1_000, "PROJEKT", "NORD"],
-      ["2026-10-12", "1400", 1_000, "PROJEKT", "NORD"],
-      ["2026-10-12", "8400", 6_000, "PROJEKT", "NORD"],
-    ]);
+    ).toEqual(
+      [
+        ["2026-10-05", "1400", 6_000, "PROJEKT", ""],
+        ["2026-10-05", "1400", 4_000, "", "NORD"],
+        ["2026-10-08", "8400", 1_000, "PROJEKT", ""],
+        ["2026-10-08", "8400", 500, "", "NORD"],
+        ["2026-10-12", "1400", 1_000, "PROJEKT", ""],
+        ["2026-10-12", "1400", 500, "", "NORD"],
+        ["2026-10-12", "8400", 6_000, "PROJEKT", ""],
+        ["2026-10-12", "8400", 4_000, "", "NORD"],
+      ].sort(),
+    );
     expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
   });
 
