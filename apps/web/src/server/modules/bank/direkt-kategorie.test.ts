@@ -93,6 +93,24 @@ describe.skipIf(!testDatabaseUrl)("Direkt buchen mit Kategorie und Steuersatz (P
     expect((await sql`select art, befund, zeile::text from haben_integrity_problems(1000)`).filter((p) => ids.has(p.zeile))).toEqual([]);
   };
 
+  it("rollt eine Aufteilung vollständig zurück, wenn ein Teil die falsche Kostenstellendimension verwendet (#2521)", async () => {
+    await firma("SKR03", "ist");
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "BAUSPLIT", name: "Bauprojekt" });
+    await bank.importStatement(actor, dkbCsv([["15.10.26", "Erika Beispiel", "Nettoauszahlung", "118,00"]]), null);
+    await expect(
+      bank.allocateSplit(actor, {
+        transactionId: await umsatz(118_00),
+        parts: [
+          { kind: "kategorie", amount: 119_00, kategorie: { kategorie: "erloese", steuersatz: 1900 }, kost1Id: projekt },
+          { kind: "gebuehren", amount: -100, kost2Id: projekt },
+        ],
+      }),
+    ).rejects.toThrow("gehört zu KOST1");
+    expect(await sql`select id from allocations`).toEqual([]);
+    expect(await sql`select id from journal_entries where source_type = 'allocation'`).toEqual([]);
+  });
+
   it.each([
     ["SKR03", "ist", "8400"],
     ["SKR04", "soll", "4400"],

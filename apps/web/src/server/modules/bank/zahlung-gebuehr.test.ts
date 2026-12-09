@@ -94,6 +94,9 @@ describe.skipIf(!testDatabaseUrl)("Zahlung und Gebühr eines Zahlungsdienstleist
 
   it("verwendet die Stripe-Vorgabe für Erlös und direkte Gebühr, je Dimension abwählbar (#2521)", async () => {
     const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const { datevExport } = await import("../auswertungen/datev-export.ts");
+    const { parseDatevBuchungsstapel } = await import("@haben/import");
+    await sql`update company set datev_berater_nr = '29098', datev_mandant_nr = '55003' where id = 1`;
     const { stripe, id } = await stripeKonto(["txn_1,2026-10-01 10:00:00,2026-10-08 00:00:00,eur,59.50,1.50,58.00,charge,Verkauf"]);
     const projekt = await createCostCenter(actor, { dimension: "kost1", code: "STRIPESHOP", name: "Stripe-Shop" });
     const bereich = await createCostCenter(actor, { dimension: "kost2", code: "STRIPENORD", name: "Stripe-Nord" });
@@ -112,6 +115,18 @@ describe.skipIf(!testDatabaseUrl)("Zahlung und Gebühr eines Zahlungsdienstleist
       { account: "4970", debit: 150, credit: 0, kost1: null, kost2: "STRIPENORD" },
       { account: "8400", debit: 0, credit: 5_000, kost1: "STRIPESHOP", kost2: null },
     ]);
+    function gebuehrZeilen(bytes: Uint8Array) {
+      return parseDatevBuchungsstapel(bytes).bookings.filter((b) => b.account === "4970" || b.contraAccount === "4970");
+    }
+    const vorher = gebuehrZeilen((await datevExport(2026)).bytes);
+    expect(vorher).toMatchObject([{ amount: 150, costCenter2: "STRIPENORD" }]);
+    const [gebuehr] = await sql<{ id: string }[]>`select id from allocations where kind = 'gebuehren'`;
+    await bank.reverseAllocation(actor, gebuehr!.id, "2026-10-01");
+    const nachher = gebuehrZeilen((await datevExport(2026)).bytes);
+    expect(nachher).toHaveLength(2);
+    expect(nachher).toContainEqual(
+      expect.objectContaining({ account: vorher[0]!.contraAccount, contraAccount: vorher[0]!.account, amount: 150, costCenter2: "STRIPENORD" }),
+    );
   });
 
   it("ordnet die Zahlung der Rechnung zu und bucht die Gebühr, beides in einem Schritt", async () => {
