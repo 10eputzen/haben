@@ -198,7 +198,7 @@ export function AnteilZeile({ f, p, nummer, entfernen }: { f: DocumentFormState;
         </div>
       </div>
       {(fehler || hinweis || feldHinweis) && (
-        <div className="position-meldungen">
+        <div className="position-meldungen anteil-meldungen">
           {fehler ? (
             // Die Meldung beim Verlassen sagt der Screenreader an: Der Schlüssel fügt sie beim Verlassen neu ein, im Feld bleibt sie still
             <span
