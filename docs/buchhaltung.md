@@ -371,14 +371,23 @@ Regulär besteuerte Umsätze zu 0 % (Schlüssel `frei`) meldet Haben nicht; die 
 
 Unter **Buchungen** steht das Journal je Monat, neueste zuerst. Jede Buchung ist eine Zeile:
 
-- Datum und Herkunft („Rechnung“, „Beleg“, „Verrechnung“, „Bank“, „Anlage“, „Pauschale“, „Kasse“, „Ausbuchung“, „Vorsteuerfreigabe“ (Vorsteuer eines Belegs mit Leistungsdatum nach dem Belegdatum, [Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66), und Steuer nach § 13b mit Leistung nach dem Belegmonat, [§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)), „Zahlung zum Beleg“ ([bar oder privat bezahlt, früher gebucht](buchhaltung-buchungssaetze.md#zahlung-zum-beleg)), „Lohn“, „Manuell“, „Import“ (aus dem [Datenimport](belegimport.md)), in GmbH und UG „Eröffnung“ und „Ausschüttung“, oder „Gegenbuchung“). Ein Klick auf die Herkunft öffnet den Vorgang, bei „Bank“ den Umsatz im [Bankabgleich](bank.md). Bei der Steuerberatung stehen „Bank“ und „Anlage“ nur als Text, weil sie diese Seiten nicht öffnen kann.
+- Datum und Herkunft („Rechnung“, „Beleg“, „Verrechnung“, „Bank“, „Anlage“, „Pauschale“, „Kasse“, „Ausbuchung“, „Vorsteuerfreigabe“ (Vorsteuer eines Belegs mit Leistungsdatum nach dem Belegdatum, [Vorsteuer (Kz 66)](umsatzsteuer.md#vorsteuer-kz-66), und Steuer nach § 13b mit Leistung nach dem Belegmonat, [§ 13b als Leistungsempfänger](umsatzsteuer.md#-13b-als-leistungsempfänger)), „Zahlung zum Beleg“ ([bar oder privat bezahlt, früher gebucht](buchhaltung-buchungssaetze.md#zahlung-zum-beleg)), „Lohn“, „Manuell“, „Import“ (aus dem [Datenimport](belegimport.md)), in GmbH und UG „Eröffnung“ und „Ausschüttung“, oder „Gegenbuchung“).
 - Buchungstext.
 - Soll- und Habenkonto, jeweils das größte. Weitere Konten stehen als „+n“ daneben.
 - Betrag und Steuerschlüssel.
 
 Aufgeklappt zeigt jede Buchung alle Zeilen mit Soll, Haben und Steuerschlüssel. Filtern lässt sich nach Text, Herkunft und dem Anfang der Kontonummer.
 
-Der Weg zurück geht auch: Eine festgeschriebene Rechnung nennt unter **Angaben** bei **Im Journal** ihre Buchungen, ein gebuchter Beleg hinter „Im Journal:“ seine Buchung und die der [Vorsteuerfreigabe](umsatzsteuer.md#vorsteuer-kz-66) bzw. der [Zahlung zum Beleg](buchhaltung-buchungssaetze.md#zahlung-zum-beleg), eine Zuordnung im Bankabgleich ihre Buchung unter **Zugeordnet**. Ein Klick auf „Buchung vom …“ öffnet sie im Journal. Gegenbuchungen, etwa nach der Aufhebung einer Zuordnung oder dem Storno eines Belegs, stehen daneben als „Gegenbuchung vom …“. Eine Bankzahlung führt von der Rechnung und vom gebuchten Beleg unter **Zahlungen** auf ihren Umsatz, dort steht ihre Buchung.
+Ein Klick auf die Herkunft öffnet den Vorgang, bei „Bank“ den Umsatz im [Bankabgleich](bank.md), bei „Import“ den Beleg im Archiv, wenn die Buchung auf einen [verweist](belegimport.md#paketformat). Bei der Steuerberatung stehen „Bank“, „Anlage“ und „Import“ nur als Text, weil sie diese Seiten nicht öffnen kann.
+
+Der Weg zurück geht auch; ein Klick auf „Buchung vom …“ öffnet die Buchung im Journal:
+
+- Eine festgeschriebene Rechnung nennt unter **Angaben** bei **Im Journal** ihre Buchungen.
+- Ein gebuchter Beleg nennt hinter „Im Journal:“ seine Buchung und die der [Vorsteuerfreigabe](umsatzsteuer.md#vorsteuer-kz-66) bzw. der [Zahlung zum Beleg](buchhaltung-buchungssaetze.md#zahlung-zum-beleg).
+- Eine Zuordnung im Bankabgleich nennt ihre Buchung unter **Zugeordnet**.
+- Ein übernommener Beleg im Archiv nennt bei **Im Journal** die Buchungen, die mit `beleg` auf ihn [verweisen](belegimport.md#paketformat).
+
+Gegenbuchungen, etwa nach der Aufhebung einer Zuordnung oder dem Storno eines Belegs, stehen daneben als „Gegenbuchung vom …“. Eine Bankzahlung führt von der Rechnung und vom gebuchten Beleg unter **Zahlungen** auf ihren Umsatz, dort steht ihre Buchung.
 
 Gebucht wird über Rechnungen, Belege, Bank, Kasse, Anlagen, Pauschalen, Ausbuchungen und Lohnabrechnungen; mit [manuellen Buchungen](#manuelle-und-freie-buchungen); in einer GmbH oder UG zusätzlich mit der [Eröffnung](gmbh-abschluss.md#saldenvortrag-und-eröffnung-gmbh-und-ug) und [Ausschüttungen](gmbh-abschluss.md#gewinnausschüttung-gmbh-und-ug). Ein Klick auf eine Kontonummer öffnet das Kontenblatt des Monats.
 

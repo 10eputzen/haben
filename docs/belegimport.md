@@ -18,7 +18,7 @@ Was danach in Haben steht:
 ## Übernehmen
 
 1. Eine vollständige Sicherung erstellen und das Paket auf einer getrennten Kopie prüfen.
-2. Prüflauf im Verzeichnis `apps/web`. Er prüft Struktur, Beträge, ausgeglichene Buchungen und die Prüfsummen der Originale, ohne etwas zu ändern:
+2. Prüflauf im Verzeichnis `apps/web`. Er prüft Struktur, Beträge, ausgeglichene Buchungen und die Prüfsummen der Originale, ohne etwas zu ändern; Verweise (`settles`, `settlements`, `beleg`) prüft erst `--anwenden`, weil sie auf frühere Pakete zeigen können:
 
     ```sh
     bun src/server/modules/datenimport/import-cli.ts --paket /migration/bestand.json --originale /migration/originale --akteur migration:quelle
@@ -80,3 +80,5 @@ Weitere Arten sind `kind: "quote"` für Angebote, Auftragsbestätigungen und Lie
 | `intraCommunitySupply` | innergemeinschaftliche Lieferung | Kz 41 |
 | `externalService13b` | Reverse Charge, Leistung ins EU-Ausland | Kz 21 |
 | `constructionService13b` | Bauleistung im Inland, Kunde schuldet die Steuer (§ 13b Abs. 5 UStG) | Kz 60 |
+
+Eine Buchung kann mit `beleg` auf ihren Beleg verweisen, etwa nach Belegfeld 1 eines DATEV-Stapels: `"beleg": "eingang-17"` nennt die `externalId` (nicht die Belegnummer) eines `invoice`-Eintrags derselben Quelle aus demselben oder einem früheren Paket; Belege aus dem Abruf von sevDesk oder Lexoffice erreicht er nicht. Journal, Kontenblatt und Archiv [verlinken](buchhaltung.md#die-seite-buchungen) dann Buchung und Beleg in beide Richtungen. Einen unbekannten Verweis weist `--anwenden` ab und nennt die Buchung. Einer übernommenen Buchung lässt sich kein Verweis nachträglich geben, sie gälte als verändert; Belege deshalb mit oder vor ihren Buchungen übernehmen.
