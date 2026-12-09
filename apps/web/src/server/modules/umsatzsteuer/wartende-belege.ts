@@ -57,5 +57,5 @@ export async function wartendeBelegeText(period: VatPeriod, q: Db | Tx = db): Pr
   if (wartend.length === 0) return null;
   const n = wartend.reduce((s, w) => s + w.belege, 0);
   const kurse = wartend.map((w) => `${w.currency} ${formatRateMonth(w.month)}`).join(", ");
-  return `${n} ${n === 1 ? "Beleg wartet" : "Belege warten"} auf den Umrechnungskurs (${kurse}) und ${n === 1 ? "fehlt" : "fehlen"} in dieser Voranmeldung. Ruf die BMF-Kurse unter Einstellungen › Fremdwährung ab oder lade die BMF-Datei hoch; Haben versucht dann die Buchung.`;
+  return `${n} ${n === 1 ? "Beleg wartet" : "Belege warten"} auf den Umrechnungskurs (${kurse}) und ${n === 1 ? "fehlt" : "fehlen"} in dieser Voranmeldung. Das BMF gibt den Kurs meist in den ersten Tagen des Folgemonats bekannt: Ruf ihn unter Einstellungen › Fremdwährung ab oder lade die BMF-Datei hoch; Haben versucht dann die Buchung. Brauchst du die Voranmeldung vorher, trag am Beleg den Kurs ein und buche ihn selbst.`;
 }

@@ -487,6 +487,25 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
       expect(sent.ok).toBe(true);
     });
 
+    it("Sperrtext nennt den Ausweg: mit eigenem Kurs am Beleg gebucht, lässt sich senden", async () => {
+      await reset("SKR04", "soll");
+      await zertifikat();
+      const id = await beleg(eingabe("drittland"));
+      await documents.bookDocument(actor, id);
+      const draft = await vatReturns.saveDraft(actor, november, { kz81: 0, kz86: 0, kz66: 0 });
+      const sperre = vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" });
+      await expect(sperre).rejects.toThrow(/ersten Tagen des Folgemonats/);
+      await expect(sperre).rejects.toThrow(/trag am Beleg den Kurs ein und buche ihn selbst/);
+
+      // Der genannte Ausweg: Kurs am Beleg eintragen (nimmt die Freigabe zurück), dann selbst buchen
+      await documents.updateDocument(actor, id, { ...eingabe("drittland"), invoiceNumber: (await stand(id)).invoiceNumber!, exchangeRate: "1,25" });
+      expect((await stand(id)).status).toBe("neu");
+      await documents.bookDocument(actor, id);
+      expect(await stand(id)).toMatchObject({ status: "gebucht", exchangeRateSource: "manuell", net: 80_000, tax: 15_200 });
+      const sent = await vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" });
+      expect(sent.ok).toBe(true);
+    });
+
     it("nennt beim innergemeinschaftlichen Erwerb den Kursmonat der Steuerentstehung", async () => {
       await reset("SKR03", "ist");
       const id = await beleg({ ...eingabe("ig_erwerb", "2026-11-05"), serviceFrom: "2026-10-07", serviceTo: "2026-10-19" });
