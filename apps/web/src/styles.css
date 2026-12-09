@@ -1777,7 +1777,8 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
   /* Oben stehen nur „davon privat“ und das Kreuz, ohne Feld und Namen darüber */
   .positionen .position-row.position-anteil { --name-h: 0px; }
   /* Feldname über Prozent und Entnahme wie an den übrigen Feldern */
-  .anteil-mitte { flex-direction: column; align-items: flex-start; }
+  /* auch mit Kostenstelle: Deren Regel für 760 px ist spezifischer und stellte Prozent sonst rechtsbündig */
+  .anteil-mitte, .mit-kost .anteil-mitte { flex-direction: column; align-items: flex-start; }
   /* Prozent und sein Name fluchten mit „davon privat“, rechts der Linie */
   .positionen .position-row.position-anteil > .anteil-mitte { padding: 0 0 0 calc(var(--anteil-einzug) + var(--anteil-linie)); }
   .prozent-feld { flex: none; width: 96px; }

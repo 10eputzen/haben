@@ -2135,6 +2135,7 @@ async function anteilLage(seite: Page) {
       // Oberkante des Inhalts der Zeile, ohne ihren Innenabstand
       zeileOben: zeile ? rund(zeile.top - l.top + parseFloat(getComputedStyle(anteil!).paddingTop)) : null,
       text: box(anteil?.querySelector(".anteil-name > :first-child"))?.links ?? null,
+      textUnten: box(anteil?.querySelector(".anteil-name > :first-child"))?.unten ?? null,
       meldung: box(meldungen?.firstElementChild),
       prozent: box(anteil?.querySelector(".prozent-feld > input")),
       privat: box(anteil?.querySelector(".anteil-betrag > input")),
@@ -2182,6 +2183,13 @@ function anteilBlockGeprueft(lage: Awaited<ReturnType<typeof anteilLage>>, wo: s
     expect(b.links, `${feld} rechts der Linie, ${wo}: ${b.links} bei Linie ${linie}`).toBeGreaterThan(linie + 2);
     expect(b.rechts, `${feld} ragt nicht aus der Liste, ${wo}`).toBeLessThanOrEqual(lage.breite + 0.5);
   }
+  // Steht Prozent unter „davon privat“ (Handy), fluchtet es damit wie die Meldung
+  if (lage.prozent!.oben >= lage.textUnten!) {
+    expect(
+      Math.abs(lage.prozent!.links - lage.text!),
+      `Prozent bündig mit „davon privat“, ${wo}: ${lage.prozent!.links} statt ${lage.text}`,
+    ).toBeLessThanOrEqual(1);
+  }
   if (Math.abs(lage.prozent!.oben - lage.privat!.oben) < 1) {
     expect(lage.privat!.links - lage.prozent!.rechts, `Abstand Prozent zu Entnahme, ${wo}`).toBeGreaterThanOrEqual(8);
   } else {
@@ -2205,8 +2213,6 @@ async function anteilMeldungenGeprueft(browser: Browser, url: string, mitGriff: 
     [false, desktop],
     [true, [375, 320]],
   ] as const) {
-    // Mit Kostenstelle nur die Breiten am Desktop: Die Karte ist dort zweizeilig, ihre Stufe (unter 760 px) steht nur dort
-    if (mitKostenstelle && touch) continue;
     const context = await browser.newContext({ storageState, viewport: { width: widths[0], height: 900 }, hasTouch: touch, isMobile: touch });
     const seite = await context.newPage();
     try {
