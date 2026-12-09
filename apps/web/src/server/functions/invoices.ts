@@ -1,3 +1,4 @@
+import { listCostCenters } from "../modules/kostenstellen/index.ts";
 import { inCents, previousMonthKey } from "@haben/core";
 import { notFound } from "@tanstack/react-router";
 import {
@@ -117,7 +118,7 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
 
 /** Editor-Daten samt offenen Abschlagsrechnungen für die Schlussrechnung */
 async function invoiceEditorContext() {
-  const [context, abschlaege, lastFinalized, quotes] = await Promise.all([
+  const [context, abschlaege, lastFinalized, quotes, kostenstellen] = await Promise.all([
     editorContext("rechnung"),
     openAbschlaege(),
     lastFinalizedByCircle(),
@@ -126,9 +127,11 @@ async function invoiceEditorContext() {
       .from(schema.quotes)
       .where(eq(schema.quotes.status, "final"))
       .orderBy(asc(schema.quotes.issueDate)),
+    listCostCenters(),
   ]);
   return {
     ...context,
+    kostenstellen,
     abschlaege: abschlaege.map(
       ({
         id,

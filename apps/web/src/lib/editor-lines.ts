@@ -19,7 +19,7 @@ import {
 } from "@haben/core";
 import type { DraftInput } from "../server/modules/rechnungen/index.ts";
 
-export interface LineState {
+export interface LineState extends PositionsKostenstellen {
   key: number;
   description: string;
   /** Mehrzeilige Beschreibung unter der Bezeichnung */
@@ -45,6 +45,8 @@ export interface LineState {
 }
 
 /** Position im Entwurf; im Angebot zusätzlich die Art */
+export type PositionsKostenstellen = Pick<DraftInput["lines"][number], "kost1Id" | "kost2Id">;
+
 export type EditorLine = DraftInput["lines"][number] & { kind?: QuoteLineKind | null };
 
 let nextKey = 1;
@@ -107,6 +109,8 @@ export function toLineState(line: EditorLine): LineState {
     unit: line.unit,
     unitPrice: preisEingabe(line),
     taxRate: line.taxRate,
+    ...(line.kost1Id === undefined ? {} : { kost1Id: line.kost1Id }),
+    ...(line.kost2Id === undefined ? {} : { kost2Id: line.kost2Id }),
     discount: discountInput(line.discount),
     kind: line.kind ?? null,
     arbeitskosten: line.arbeitskosten ?? false,
@@ -134,18 +138,19 @@ export const emptyLine = (unit: string, taxRate: 1900 | 700 | 0): LineState => (
   hidePrice: false,
 });
 
-export type ParsedLine = InvoiceLineInput & {
-  detail: string;
-  itemNumber: string;
-  discount: Discount | null;
-  kind: QuoteLineKind | null;
-  arbeitskosten: boolean;
-  heading: string;
-  subtotalAfter: boolean;
-  hidePrice: boolean;
-  valid: boolean;
-  discountError: boolean;
-};
+export type ParsedLine = InvoiceLineInput &
+  PositionsKostenstellen & {
+    detail: string;
+    itemNumber: string;
+    discount: Discount | null;
+    kind: QuoteLineKind | null;
+    arbeitskosten: boolean;
+    heading: string;
+    subtotalAfter: boolean;
+    hidePrice: boolean;
+    valid: boolean;
+    discountError: boolean;
+  };
 
 export function parseLine(line: LineState): ParsedLine {
   const quantity = parseQuantity(line.quantity);
@@ -159,6 +164,8 @@ export function parseLine(line: LineState): ParsedLine {
     unit: line.unit,
     unitPrice: unitPrice ?? 0,
     taxRate: line.taxRate,
+    ...(line.kost1Id === undefined ? {} : { kost1Id: line.kost1Id }),
+    ...(line.kost2Id === undefined ? {} : { kost2Id: line.kost2Id }),
     discount: discount === "ungültig" ? null : discount,
     kind: line.kind,
     arbeitskosten: line.arbeitskosten,

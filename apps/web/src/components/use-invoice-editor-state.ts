@@ -117,6 +117,7 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
     setNeuerEntwurf,
     touch,
     updateLine,
+    setKostenvorgabe: touch(zahlung.setKostenvorgabe),
     arbeitskostenAusweisen,
     setArbeitskostenAusweisen,
     groupedNumbering,
@@ -141,9 +142,11 @@ function editorProps({
   numberPerCustomer = false,
   lastFinalized = {},
   corrects,
+  replaces,
   bundesland,
   kleinunternehmer,
   articles = [],
+  kostenstellen = [],
   textBlocks = [],
   units = [],
   abschlaege = [],
@@ -174,9 +177,11 @@ function editorProps({
     numberPerCustomer,
     lastFinalized,
     corrects,
+    replaces,
     bundesland,
     kleinunternehmer,
     articles,
+    kostenstellen,
     textBlocks,
     units,
     abschlaege,
@@ -301,6 +306,10 @@ function useSteuerFelder(initial: InvoiceEditorProps["initial"]) {
 /** Positionen, Skonto, Zahlungsweg, Rabatt und Zahlungsplan */
 function useZahlungFelder(initial: InvoiceEditorProps["initial"]) {
   const [lines, setLines] = useState<LineState[]>(() => initial.lines.map(toLineState));
+  const [kostenvorgabe, setKostenvorgabe] = useState({
+    defaultKost1Id: initial.defaultKost1Id ?? null,
+    defaultKost2Id: initial.defaultKost2Id ?? null,
+  });
   const [skontoRows, setSkontoRows] = useState(() => toSkontoRows(initial.skonto ?? []));
   const [paymentMethod, setPaymentMethod] = useState<InvoicePaymentMethod>(initial.paymentMethod ?? "ueberweisung");
   const [paidVia, setPaidVia] = useState(initial.paidVia ?? "");
@@ -312,6 +321,8 @@ function useZahlungFelder(initial: InvoiceEditorProps["initial"]) {
   return {
     lines,
     setLines,
+    kostenvorgabe,
+    setKostenvorgabe,
     skontoRows,
     setSkontoRows,
     paymentMethod,

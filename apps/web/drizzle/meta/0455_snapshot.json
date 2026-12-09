@@ -1,5 +1,5 @@
 {
-  "id": "3079fccb-2c1d-47a0-bb2f-81782c11a475",
+  "id": "68825601-bdec-4a0a-ad3b-3b274052b37b",
   "prevId": "04b33e79-67a5-4a19-84cd-37a47002fa77",
   "version": "7",
   "dialect": "postgresql",
@@ -12151,6 +12151,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "default_kost1_id": {
+          "name": "default_kost1_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "default_kost2_id": {
+          "name": "default_kost2_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "number_year": {
           "name": "number_year",
           "type": "smallint",
@@ -12841,6 +12853,32 @@
         }
       },
       "foreignKeys": {
+        "invoices_default_kost1_id_cost_centers_id_fk": {
+          "name": "invoices_default_kost1_id_cost_centers_id_fk",
+          "tableFrom": "invoices",
+          "tableTo": "cost_centers",
+          "columnsFrom": [
+            "default_kost1_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "invoices_default_kost2_id_cost_centers_id_fk": {
+          "name": "invoices_default_kost2_id_cost_centers_id_fk",
+          "tableFrom": "invoices",
+          "tableTo": "cost_centers",
+          "columnsFrom": [
+            "default_kost2_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "invoices_number_contact_id_contacts_id_fk": {
           "name": "invoices_number_contact_id_contacts_id_fk",
           "tableFrom": "invoices",

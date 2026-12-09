@@ -114,15 +114,27 @@ function zugeordneteErloese(positionen: readonly InvoiceRevenuePosition[] | unde
 }
 
 /** Bereits gewählte Kostenstellen bleiben auch nach ihrer Archivierung an der Rechnung oder ihrer Korrektur. */
-export async function pruefeRechnungskostenstellen(tx: Tx, positionen: readonly CostCenterAssignment[], bisherigeRechnung: string | null) {
+export async function pruefeRechnungskostenstellen(
+  tx: Tx,
+  positionen: readonly CostCenterAssignment[],
+  vorgabe: CostCenterAssignment,
+  bisherigeRechnung: string | null,
+) {
   const zugeordnet = positionen.filter(({ kost1Id, kost2Id }) => kost1Id || kost2Id);
-  if (!zugeordnet.length) return;
+  if (!zugeordnet.length && !vorgabe.kost1Id && !vorgabe.kost2Id) return;
   const bisher = bisherigeRechnung
     ? await tx.select({ kost1Id: zeilen.kost1Id, kost2Id: zeilen.kost2Id }).from(zeilen).where(eq(zeilen.invoiceId, bisherigeRechnung))
     : [];
+  const [alteVorgabe] = bisherigeRechnung
+    ? await tx
+        .select({ kost1Id: schema.invoices.defaultKost1Id, kost2Id: schema.invoices.defaultKost2Id })
+        .from(schema.invoices)
+        .where(eq(schema.invoices.id, bisherigeRechnung))
+    : [];
   const alteKost1 = new Set(bisher.map(({ kost1Id }) => kost1Id));
   const alteKost2 = new Set(bisher.map(({ kost2Id }) => kost2Id));
-  const codes = await prepareCostCenterCodes(tx, zugeordnet);
+  const codes = await prepareCostCenterCodes(tx, [...zugeordnet, vorgabe]);
+  codes(vorgabe, { previous: alteVorgabe });
   for (const zeile of zugeordnet) {
     const { kost1Id, kost2Id } = zeile;
     codes(zeile, {

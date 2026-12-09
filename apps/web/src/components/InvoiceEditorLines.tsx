@@ -5,6 +5,7 @@ import { CatalogCombobox } from "./ArticleCombobox.tsx";
 import { ArbeitskostenField } from "./ArbeitskostenField.tsx";
 import { AlternativeHinzufuegen, Angebotssumme, PositionHinzufuegen, positionNumbers } from "./AngebotsPositionen.tsx";
 import { Field } from "./Field.tsx";
+import { InvoiceEditorKostenstellen } from "./InvoiceEditorKostenstellen.tsx";
 import { EditorLineRow, einzelpreisKopf } from "./InvoiceEditorLineRow.tsx";
 import { aloneInBundle, GroupedNumberingField } from "./LineLayout.tsx";
 import { PositionsZeilen } from "./PositionsZeilen.tsx";
@@ -112,6 +113,7 @@ export function InvoiceEditorLines({ editor }: { editor: InvoiceEditorModel }) {
           <PositionHinzufuegen editor={editor} />
           {articles.length > 0 && <CatalogCombobox articles={articles} onPick={insertArticle} />}
         </div>
+        <InvoiceEditorKostenstellen editor={editor} />
         <GroupedNumberingField lines={lines} checked={groupedNumbering} onChange={setGroupedNumbering} />
         <Field
           label="Gesamtrabatt (optional)"

@@ -187,6 +187,60 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     ).toEqual([{ credit: 100_000, kost1: "ERSATZ" }]);
   });
 
+  it("merkt die Vorbelegung des Dokuments und respektiert je Position explizite Abweichungen (#2521)", async () => {
+    const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "VORGABE", name: "Projekt" });
+    const bereich = await createCostCenter(actor, { dimension: "kost2", code: "VORGABE2", name: "Bereich" });
+    const variante = await createCostCenter(actor, { dimension: "kost1", code: "SONDER", name: "Sonderposition" });
+    const eingabe = input("2026-10-05");
+    const position = eingabe.lines[0]!;
+    const mitVorgabe = { ...eingabe, defaultKost1Id: projekt, defaultKost2Id: bereich };
+    const lines = [
+      { ...position, description: "Vorbelegt" },
+      { ...position, description: "Abweichung", kost1Id: variante, kost2Id: null },
+    ];
+    const draft = await invoices.createDraft(actor, { ...mitVorgabe, lines });
+    const stand = await invoices.getInvoice(draft.id);
+    expect(stand?.invoice).toMatchObject({ defaultKost1Id: projekt, defaultKost2Id: bereich });
+    expect(stand?.lines).toMatchObject([
+      { description: "Vorbelegt", kost1Id: projekt, kost2Id: bereich },
+      { description: "Abweichung", kost1Id: variante, kost2Id: null },
+    ]);
+    await invoices.updateDraft(actor, draft.id, { ...eingabe, lines: [...lines, { ...position, description: "Neu nach dem Öffnen" }] });
+    expect((await invoices.getInvoice(draft.id))?.lines.at(-1)).toMatchObject({ kost1Id: projekt, kost2Id: bereich });
+    const ohneZuordnung = await invoices.createDraft(actor, { ...mitVorgabe, lines: [{ ...position, kost1Id: null }] });
+    await setCostCenterArchived(actor, projekt, true);
+    await expect(invoices.updateDraft(actor, ohneZuordnung.id, { ...eingabe, lines: [{ ...position, kost1Id: projekt }] })).rejects.toThrow("ist archiviert");
+    await invoices.updateDraft(actor, ohneZuordnung.id, eingabe);
+    expect((await invoices.getInvoice(ohneZuordnung.id))?.lines).toMatchObject([{ kost1Id: null, kost2Id: bereich }]);
+    await invoices.updateDraft(actor, draft.id, {
+      ...eingabe,
+      lines: [
+        { ...lines[0]!, kost1Id: projekt },
+        { ...position, description: "Neu nach Archivierung" },
+      ],
+    });
+    expect((await invoices.getInvoice(draft.id))?.lines).toMatchObject([
+      { description: "Vorbelegt", kost1Id: projekt, kost2Id: bereich },
+      { description: "Neu nach Archivierung", kost1Id: null, kost2Id: bereich },
+    ]);
+  });
+
+  it("übernimmt die aktive Vorgabe auch in einer Korrektur (#2521)", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "KORREKTUR", name: "Projekt" });
+    const source = await original();
+    const korrektur = await invoices.createCorrection(actor, source.id, "2026-10-08");
+    const eingabe = input("2026-10-08");
+    const position = { ...eingabe.lines[0]!, unitPrice: -1_000 };
+    await invoices.updateDraft(actor, korrektur.id, {
+      ...eingabe,
+      defaultKost1Id: projekt,
+      lines: [position, { ...position, kost1Id: null }],
+    });
+    expect((await invoices.getInvoice(korrektur.id))?.lines).toMatchObject([{ kost1Id: projekt }, { kost1Id: null }]);
+  });
+
   it("prüft die Dimension und schützt archivierte Zuordnungen beim Ändern (#2521)", async () => {
     const { createCostCenter, setCostCenterArchived } = await import("../kostenstellen/index.ts");
     const projekt = await createCostCenter(actor, { dimension: "kost1", code: "ENTWURF", name: "Projekt" });

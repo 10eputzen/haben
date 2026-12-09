@@ -15,6 +15,7 @@ export function KostenstelleWahl({
   value,
   onChange,
   label = "Kostenstelle",
+  dimension = "kost1",
   style,
   disabled,
 }: {
@@ -22,10 +23,11 @@ export function KostenstelleWahl({
   value: string;
   onChange: (id: string) => void;
   label?: string;
+  dimension?: KostenstellenWahlwert["dimension"];
   style?: CSSProperties;
   disabled?: boolean;
 }) {
-  const auswahl = kost1Auswahl(kostenstellen, value);
+  const auswahl = kostenstellenAuswahl(kostenstellen, value, dimension);
   if (auswahl.length === 0) return null;
   return (
     <Field label={label} style={style}>
@@ -44,9 +46,13 @@ export function KostenstelleWahl({
   );
 }
 
-/** Kostenstellen (KOST1) zur Wahl: alle offenen, eine archivierte nur, solange sie gewählt ist */
+/** Kostenstellen eines DATEV-Felds: alle offenen, eine archivierte nur, solange sie gewählt ist */
+function kostenstellenAuswahl(kostenstellen: readonly KostenstellenWahlwert[], value: string, dimension: KostenstellenWahlwert["dimension"]) {
+  return kostenstellen.filter((k) => k.dimension === dimension && (!k.archivedAt || k.id === value));
+}
+
 export const kost1Auswahl = (kostenstellen: readonly KostenstellenWahlwert[], value: string): KostenstellenWahlwert[] =>
-  kostenstellen.filter((k) => k.dimension === "kost1" && (!k.archivedAt || k.id === value));
+  kostenstellenAuswahl(kostenstellen, value, "kost1");
 
 /**
  * Einträge für eine Auswahl (Select) in einer Zeile, „Ohne Kostenstelle“ zuerst, wie in KostenstelleWahl; eine
@@ -54,7 +60,7 @@ export const kost1Auswahl = (kostenstellen: readonly KostenstellenWahlwert[], va
  */
 export const kostenstellenEintraege = (kostenstellen: readonly KostenstellenWahlwert[], value: string): SelectOption[] => [
   { value: "", label: "Ohne Kostenstelle" },
-  ...kost1Auswahl(kostenstellen, value).map((k) => ({
+  ...kostenstellenAuswahl(kostenstellen, value, "kost1").map((k) => ({
     value: k.id,
     label: `${k.code} ${k.name}`,
     ...(k.archivedAt ? { disabledReason: "Archiviert. Wähle eine andere oder aktiviere sie unter Einstellungen › Eigene Konten › Kostenstellen wieder." } : {}),

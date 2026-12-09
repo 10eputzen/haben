@@ -9,10 +9,11 @@ import {
   ueberSchnellsuche,
   weitereAngabenOeffnen,
 } from "./einrichtung.ts";
-import type { Durchlauf } from "./durchlaeufe.ts";
+import { testClient } from "../src/server/test-db-client.ts";
+import { databaseUrlFuer, type Durchlauf } from "./durchlaeufe.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { bezeichnungFeld } from "./positionen.ts";
-import { gehe, warteAufSeite } from "./warten.ts";
+import { gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
 /**
  * Abschnitt von rechnungen mit eigenem Server und eigener Datenbank (e2e/durchlaeufe.ts): Rückfrage „Ohne Speichern
@@ -244,4 +245,51 @@ test("Kontakt im Dialog des Editors: das Formular darin hält die Seite nicht zu
 
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
+});
+
+test("Rechnungspositionen übernehmen die Vorbelegung und behalten eine Abweichung (#2521)", async () => {
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e-rechnung-kost', true)`;
+      await tx`insert into cost_centers (dimension, code, name, created_by)
+        values ('kost1', 'PROJEKT', 'Standardprojekt', 'e2e-rechnung-kost'),
+          ('kost1', 'ABWEICHEND', 'Sonderleistung', 'e2e-rechnung-kost'),
+          ('kost2', 'NORD', 'Standort Nord', 'e2e-rechnung-kost')`;
+    });
+  } finally {
+    await sql.end();
+  }
+  await go("/rechnungen/neu");
+  await kundeWaehlen(page);
+  await bezeichnungFeld(page, 1).fill("Beratung");
+  await page.getByLabel(/Einzelpreis (netto|brutto) Position 1/).fill("60,00");
+
+  const abschnitt = page.getByRole("heading", { name: "Kostenstellen", exact: true });
+  const kost1 = (i: number) => page.getByLabel(`KOST1 Position ${i}`, { exact: true });
+  const kost2 = (i: number) => page.getByLabel(`KOST2 Position ${i}`, { exact: true });
+  await expect(kost1(1)).toBeHidden();
+  await abschnitt.click();
+  const standard = await page.getByLabel("KOST1 für neue Positionen", { exact: true }).selectOption({ label: "PROJEKT Standardprojekt" });
+  const nord = await page.getByLabel("KOST2 für neue Positionen", { exact: true }).selectOption({ label: "NORD Standort Nord" });
+
+  await page.getByRole("button", { name: "Position hinzufügen", exact: true }).click();
+  await bezeichnungFeld(page, 2).fill("Einrichtung");
+  await page.getByLabel(/Einzelpreis (netto|brutto) Position 2/).fill("40,00");
+  await expect(kost1(2)).toHaveValue(standard[0]!);
+  const abweichend = await kost1(2).selectOption({ label: "ABWEICHEND Sonderleistung" });
+  await kost2(2).selectOption({ label: "Ohne Kostenstelle" });
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
+
+  await page.reload();
+  await warteAufHydrierung(page);
+  await abschnitt.click();
+  await expect(kost1(1)).toHaveValue(standard[0]!);
+  await expect(kost2(1)).toHaveValue(nord[0]!);
+  await expect(kost1(2)).toHaveValue(abweichend[0]!);
+  await expect(kost2(2)).toHaveValue("");
+  await page.getByRole("button", { name: "Position hinzufügen", exact: true }).click();
+  await expect(kost1(3)).toHaveValue(standard[0]!);
+  await expect(kost2(3)).toHaveValue(nord[0]!);
 });
