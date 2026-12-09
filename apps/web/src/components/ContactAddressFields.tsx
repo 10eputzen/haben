@@ -102,6 +102,8 @@ function OrtCombobox({ plz, value, onOrt, ...control }: FieldControlProps & { pl
         {...control}
         freeText
         commitOnTab
+        // Die Orte sind nur Vorschläge: kein Pfeil wie bei der Auswahl „Land“, ein getippter Ort gilt ebenso
+        className="combobox-no-arrow"
         value={value}
         onInput={(text) => {
           setAlleOrte(false);

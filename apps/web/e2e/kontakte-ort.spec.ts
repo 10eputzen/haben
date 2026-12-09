@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { einrichten, kontrasteInThemes, landWaehlen, neuenKontaktOeffnen, ohneAxeVerstoesse, trefferliste } from "./einrichtung.ts";
+import { HANDY } from "./kopfzeile.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
 
 /**
@@ -18,7 +19,8 @@ test.use({ storageState: SITZUNG });
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async ({ browser }) => {
-  const context = await browser.newContext();
+  // Eingerichtet wird am Desktop, auch wenn nur die Tests am Handy laufen: Dort zeigen die Einstellungen erst die Bereiche
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
   const page = await context.newPage();
   await einrichten(page);
   mkdirSync("test-results", { recursive: true });
@@ -70,6 +72,9 @@ test("Ort per Tastatur wählen, freier Text bleibt, andere Länder bleiben wie z
   const ort = page.getByRole("combobox", { name: "Ort", exact: true });
   await page.getByLabel("PLZ", { exact: true }).fill("01945");
 
+  // Kein Pfeil wie bei „Land“: Die Orte sind Vorschläge, keine feste Auswahl
+  expect(await ort.evaluate((feld) => getComputedStyle(feld).backgroundImage)).toBe("none");
+
   // Pfeile und Enter: der zweite Ort der Liste
   await ort.click();
   await page.keyboard.press("ArrowDown");
@@ -91,6 +96,36 @@ test("Ort per Tastatur wählen, freier Text bleibt, andere Länder bleiben wie z
   await feld.fill("Zürich");
   await expect(feld).toHaveValue("Zürich");
   expect(fremde).toEqual([]);
+});
+
+test.describe("Handy", () => {
+  test.use({ viewport: HANDY, hasTouch: true, isMobile: true });
+
+  test("Handy: Ein im Blatt getippter Ort, den die Liste nicht kennt, bleibt im Feld", async ({ page }) => {
+    await gehe(page, "/kontakte/neu");
+    await page.getByLabel("PLZ", { exact: true }).fill("01945");
+    const ort = page.getByRole("combobox", { name: "Ort", exact: true });
+    const blatt = page.getByRole("dialog", { name: /^Ort/ });
+    const eingabe = blatt.getByRole("combobox");
+
+    // Das Blatt sagt, dass man einen Ort auch tippen darf, statt nur zum Suchen aufzufordern
+    await ort.tap();
+    await expect(blatt.getByRole("option", { name: "Guteborn" })).toBeVisible();
+    await expect(eingabe).toHaveAttribute("placeholder", "Ort eingeben oder wählen");
+
+    // Enter ohne Treffer schließt das Blatt, der Ort bleibt
+    await eingabe.fill("Klein Neudorf");
+    await eingabe.press("Enter");
+    await expect(blatt).toHaveCount(0);
+    await expect(ort).toHaveValue("Klein Neudorf");
+
+    // Esc bricht ab, freier Text bleibt trotzdem
+    await ort.tap();
+    await eingabe.fill("Groß Neudorf");
+    await eingabe.press("Escape");
+    await expect(blatt).toHaveCount(0);
+    await expect(ort).toHaveValue("Groß Neudorf");
+  });
 });
 
 test("Nach einer geänderten PLZ schlägt das Ortsfeld die neuen Orte vor", async ({ page }) => {
