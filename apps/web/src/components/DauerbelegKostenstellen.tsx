@@ -18,7 +18,7 @@ export function DauerbelegKostenstellen({
   updateKostenstelle: (key: number, feld: "kost1Id" | "kost2Id", id: string | null) => void;
 }) {
   const [offen, onOffen] = useState(false);
-  // Das geleerte Feld bleibt bis zum Zuklappen sichtbar, damit die Auswahl den Fokus zurückgeben kann.
+  // Bis zum Neuaufbau des Formulars bleiben Feld und Abschnitt erhalten, damit beim Leeren und Zuklappen der Fokus bleibt.
   const [geleert, setGeleert] = useState<{ key: number; feld: "kost1Id" | "kost2Id" } | null>(null);
   const zugeordnet = amounts.filter((a) => a.kost1Id || a.kost2Id);
   const erlaubt = (a: Betragszeile) => a.category !== PRIVATENTNAHME && a.category !== "einfuhrumsatzsteuer";
@@ -30,10 +30,7 @@ export function DauerbelegKostenstellen({
       titel="Kostenstellen je Position"
       kurz={zugeordnet.length ? `${zugeordnet.length} zugeordnet` : undefined}
       offen={offen}
-      onOffen={(weiterOffen) => {
-        onOffen(weiterOffen);
-        if (!weiterOffen) setGeleert(null);
-      }}
+      onOffen={onOffen}
       ebene={2}
     >
       {amounts.map((a, index) => {
