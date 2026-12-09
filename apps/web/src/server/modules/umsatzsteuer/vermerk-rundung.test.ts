@@ -207,6 +207,21 @@ describe.skipIf(!testDatabaseUrl)("Abgabe vermerken mit Rundungsdifferenz (Postg
     expect(await vermerk.filingsFor([draft.id])).toEqual([]);
   });
 
+  it.each([
+    // Haben 190,00 €, gebucht 190,17 €: 190,05 € ist keins von beiden, etwa ein Tippfehler beim Abtippen
+    ["SKR03", "soll", "zahllast", 19_005],
+    // Haben −190,00 €, gebucht −189,83 €
+    ["SKR04", "ist", "erstattung", -18_995],
+  ] as const)("%s, %s, %s: Eine Kz 83, die weder Haben noch der gebuchten Steuer entspricht, lehnt der Vermerk ab", async (kontenrahmen, versteuerung, fall, laut) => {
+    await firma(kontenrahmen, versteuerung);
+    await rechnung(100_090, "2026-10-05", versteuerung);
+    if (fall === "erstattung") await beleg("2026-10-10", 200_000, 38_000);
+    const draft = await vat.saveDraft(actor, oktober, { mode: "berechnet" });
+    await expect(vermerk.vermerkeAbgabe(actor, draft.id, abgabe(laut), "2026-11-09")).rejects.toThrow(/weicht von der Voranmeldung/);
+    expect((await sql`select status from vat_returns where id = ${draft.id}`)[0]).toMatchObject({ status: "draft" });
+    expect(await vermerk.filingsFor([draft.id])).toEqual([]);
+  }, 30_000);
+
   it("SKR04, ist: Werte von Hand müssen Kz 83 genau treffen; die Rundung gilt nur für berechnete Anmeldungen", async () => {
     await firma("SKR04", "ist");
     const draft = await vat.saveDraft(actor, oktober, { mode: "manuell", kz81: 100_000, kz86: 0, kz66: 0, reason: "Werte des Steuerbüros" });
