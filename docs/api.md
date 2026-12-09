@@ -486,7 +486,7 @@ curl -s "$HABEN/belege/0c9a…" -H "Authorization: Bearer $TOKEN"
 | `status` | Bedeutung | `booked`, `bookedAt` |
 | --- | --- | --- |
 | `neu` | „Zu prüfen“ | `false`, `null` |
-| `wartend` | gebucht, wartet auf den [Kurs](belege-ausland.md#fremdwährung); ungebucht und änderbar | `false`, `null` |
+| `wartend` | freigegeben, wartet auf den [Kurs](belege-ausland.md#fremdwährung); nicht festgeschrieben, änderbar | `false`, `null` |
 | `gebucht` | festgeschrieben | `true`, Zeitpunkt |
 
 Der Filter `status=gebucht` zeigt wartende Belege nicht, der Filter „Gebucht“ der Oberfläche schon; `status=wartend` fragt sie direkt ab.

@@ -303,6 +303,17 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
       expect(sent.ok).toBe(true);
     });
 
+    it("Gutschrift: bucht Haben zum Belegdatum, sperrt der wartende Beleg den Dezember und nicht den November", async () => {
+      await reset("SKR03", "ist");
+      const input = { ...eingabe("drittland", "2026-12-05"), serviceFrom: "2026-10-01", serviceTo: "2026-10-31" };
+      const id = await beleg({ ...input, amounts: [{ taxRate: 1900 as const, net: 0, tax: 0, originalNet: -100_000, originalTax: 0 }] });
+      await documents.bookDocument(actor, id);
+      expect((await stand(id)).status).toBe("wartend");
+      const wartende = await import("../umsatzsteuer/wartende-belege.ts");
+      const belege = async (month: number) => (await wartende.wartendeBelegeImZeitraum({ year: 2026, month })).reduce((n, w) => n + w.belege, 0);
+      expect([await belege(11), await belege(12)]).toEqual([0, 1]);
+    });
+
     it("Rückfall aufs Belegdatum (Jahr der Steuerentstehung abgeschlossen): nur der Zeitraum des Belegdatums sperrt", async () => {
       await reset("SKR03", "ist");
       await zertifikat();

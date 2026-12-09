@@ -32,7 +32,8 @@ export async function wartendeBelegeImZeitraum(period: VatPeriod): Promise<{ cur
       payment: d.payment,
       supplierContactId: d.supplierContactId,
       // Ohne Kurs steht gross noch auf 0: das Vorzeichen (Gutschrift) kommt aus den Beträgen laut Beleg
-      gross: sql<number>`coalesce((select sum(a.original_net + a.original_tax) from document_amounts a where a.document_id = ${d.id}), 0)::int`,
+      // documents.id ausdrücklich: unqualifiziert bände drizzle "id" an document_amounts. Nur das Vorzeichen, kein Überlauf
+      gross: sql<number>`coalesce((select sign(sum(a.original_net + a.original_tax)) from document_amounts a where a.document_id = "documents"."id"), 0)::int`,
     })
     .from(d)
     .where(and(eq(d.status, "wartend"), isNotNull(d.documentDate), gte(d.documentDate, start)));
