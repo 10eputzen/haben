@@ -245,13 +245,21 @@ export const EXCHANGE_RATE_SOURCES = {
 export type ExchangeRateSource = keyof typeof EXCHANGE_RATE_SOURCES;
 export const EXCHANGE_RATE_SOURCE_KEYS = Object.keys(EXCHANGE_RATE_SOURCES) as [ExchangeRateSource, ...ExchangeRateSource[]];
 
+/** Herkünfte eines Kurses aus der Kurstabelle (BMF oder vorläufig von Hand): Er folgt dem Monat und der Tabelle, ein eigener Kurs bleibt */
+export const TABELLENKURS_QUELLEN = ["ust", "ust_vorlaeufig"] as const satisfies readonly ExchangeRateSource[];
+
+/** Stammt der Kurs aus der Kurstabelle (TABELLENKURS_QUELLEN)? */
+export function istTabellenkurs(source: ExchangeRateSource | null | undefined): source is (typeof TABELLENKURS_QUELLEN)[number] {
+  return source === "ust" || source === "ust_vorlaeufig";
+}
+
 /**
  * Kurs mit Herkunft für die Anzeige, z. B. „1 EUR = 1,0812 USD (USt-Umrechnungskurs 09/2026)“ oder
  * „1 EUR = 1,0790 USD (Tageskurs vom 14.09.2026)“.
  */
 export function describeExchangeRate(currency: string, rate: string, source: ExchangeRateSource | null, date: string | null): string {
   const base = `1 EUR = ${formatExchangeRate(rate)} ${currency}`;
-  if ((source === "ust" || source === "ust_vorlaeufig") && date) return `${base} (${EXCHANGE_RATE_SOURCES[source]} ${formatRateMonth(rateMonth(date))})`;
+  if (istTabellenkurs(source) && date) return `${base} (${EXCHANGE_RATE_SOURCES[source]} ${formatRateMonth(rateMonth(date))})`;
   if (source === "tageskurs" && date) return `${base} (${EXCHANGE_RATE_SOURCES.tageskurs} vom ${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)})`;
   if (source) return `${base} (${EXCHANGE_RATE_SOURCES[source]})`;
   return base;

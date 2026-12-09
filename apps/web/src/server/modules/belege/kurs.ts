@@ -1,5 +1,5 @@
-import { formatRateMonth, kursdatumBeleg, kursUeberfaellig, parseExchangeRate, rateMonth } from "@haben/core";
-import { and, eq, sql } from "drizzle-orm";
+import { formatRateMonth, istTabellenkurs, kursdatumBeleg, kursUeberfaellig, parseExchangeRate, rateMonth, TABELLENKURS_QUELLEN } from "@haben/core";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
@@ -53,8 +53,7 @@ function kursStand(doc: KursStand): { month: string; passt: boolean; alterMonat:
   const datum = belegKursdatum(doc);
   if (!datum) return null;
   const month = rateMonth(datum);
-  const alterMonat =
-    (doc.exchangeRateSource === "ust" || doc.exchangeRateSource === "ust_vorlaeufig") && doc.exchangeRateDate !== null ? rateMonth(doc.exchangeRateDate) : null;
+  const alterMonat = istTabellenkurs(doc.exchangeRateSource) && doc.exchangeRateDate !== null ? rateMonth(doc.exchangeRateDate) : null;
   return { month, passt: Boolean(doc.exchangeRate) && (alterMonat === null || alterMonat === month), alterMonat };
 }
 
@@ -99,7 +98,7 @@ export async function applyPublishedRates(actor: string): Promise<number> {
         sql`${schema.documents.currency} <> 'EUR'`,
         // Ohne Kurs oder mit übernommenem USt-Kurs: Ändert sich der Kurs in der Tabelle (der amtliche ersetzt einen vorab
         // von Hand eingetragenen) oder der Monat, folgen ungebuchte Belege; ein eigener Kurs am Beleg bleibt
-        sql`(${schema.documents.exchangeRate} is null or ${schema.documents.exchangeRateSource} in ('ust', 'ust_vorlaeufig'))`,
+        or(isNull(schema.documents.exchangeRate), inArray(schema.documents.exchangeRateSource, [...TABELLENKURS_QUELLEN])),
         sql`${schema.documents.lockedAt} is null`,
         sql`${schema.documents.documentDate} is not null`,
       ),
@@ -108,13 +107,7 @@ export async function applyPublishedRates(actor: string): Promise<number> {
   for (const candidate of open) {
     const applied = await withActor(actor, async (tx) => {
       const [doc] = await tx.select().from(schema.documents).where(eq(schema.documents.id, candidate.id)).for("update");
-      if (
-        !doc ||
-        doc.lockedAt ||
-        doc.currency === "EUR" ||
-        (doc.exchangeRate && doc.exchangeRateSource !== "ust" && doc.exchangeRateSource !== "ust_vorlaeufig")
-      )
-        return false;
+      if (!doc || doc.lockedAt || doc.currency === "EUR" || (doc.exchangeRate && !istTabellenkurs(doc.exchangeRateSource))) return false;
       const rate = await resolveRate(tx, { ...doc, exchangeRate: null, exchangeRateDate: null }, null, false);
       // Gleicher Kurs eines anderen Monats (alter Stand vor #2093): nur der Monat am Beleg ändert sich
       const gleich =

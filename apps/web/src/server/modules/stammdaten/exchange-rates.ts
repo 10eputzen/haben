@@ -1,4 +1,13 @@
-import { bmfRatesUrl, CURRENCY_CODE, parseBmfRates, parseExchangeRate, rateMonth, type ExchangeRateSource, type PublishedRate } from "@haben/core";
+import {
+  bmfRatesUrl,
+  CURRENCY_CODE,
+  istTabellenkurs,
+  parseBmfRates,
+  parseExchangeRate,
+  rateMonth,
+  type ExchangeRateSource,
+  type PublishedRate,
+} from "@haben/core";
 import { and, desc, eq, max, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -62,9 +71,7 @@ export async function resolveExchangeRate(
       }
     : null;
   const unchangedUst =
-    (previous?.exchangeRateSource === "ust" || previous?.exchangeRateSource === "ust_vorlaeufig") &&
-    previous.exchangeRate !== null &&
-    parseExchangeRate(previous.exchangeRate) === input.exchangeRate;
+    istTabellenkurs(previous?.exchangeRateSource) && previous.exchangeRate !== null && parseExchangeRate(previous.exchangeRate) === input.exchangeRate;
   if (!input.exchangeRate || unchangedUst) return ust ?? NO_RATE;
   if (ust && ust.exchangeRate === input.exchangeRate) return ust;
   return {
