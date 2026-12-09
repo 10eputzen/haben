@@ -290,7 +290,14 @@ export async function wirkung(l: EuerLauf, b: Buchung): Promise<EuerAusJournal> 
     umkehr ? -1 : 1,
   );
   if (importAnteil) {
-    euerAusZeilen(importAnteil.kontenrahmen, alsZeilen(importAnteil.zeilen, importAnteil.anteil, importAnteil.kosten), "sonst", summe, kleinunternehmer);
+    euerAusZeilen(
+      importAnteil.kontenrahmen,
+      alsZeilen(importAnteil.zeilen, importAnteil.anteil, importAnteil.kosten),
+      "sonst",
+      summe,
+      kleinunternehmer,
+      importAnteil.kosten !== undefined,
+    );
     return summe;
   }
   if (!hatOffenenPosten || ausgeglichen === 0) return summe;
@@ -305,7 +312,8 @@ export async function wirkung(l: EuerLauf, b: Buchung): Promise<EuerAusJournal> 
     return summe;
   }
   const anteil = u.anteile?.get(b.id);
-  const zeilen = anteil ? alsZeilen(u.zeilen, anteil, u.kosten?.get(b.id)) : zahlungsAnteil(u.kontenrahmen, u.zeilen, u.gesamt, -ausgeglichen);
-  euerAusZeilen(u.kontenrahmen, zeilen, u.herkunft, summe, kleinunternehmer);
+  const kosten = u.kosten?.get(b.id);
+  const zeilen = anteil ? alsZeilen(u.zeilen, anteil, kosten) : zahlungsAnteil(u.kontenrahmen, u.zeilen, u.gesamt, -ausgeglichen);
+  euerAusZeilen(u.kontenrahmen, zeilen, u.herkunft, summe, kleinunternehmer, kosten !== undefined);
   return summe;
 }

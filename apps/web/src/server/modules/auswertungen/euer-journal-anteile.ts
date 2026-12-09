@@ -1,4 +1,4 @@
-import { euerKostenanteile, zahlungsStand, type EuerKostenanteil, type Kontenrahmen } from "@haben/core";
+import { euerKostenanteile, saldierterKostenstand, zahlungsStand, type EuerKostenanteil, type Kontenrahmen } from "@haben/core";
 import { offenerPosten, type Buchung, type Verrechnung, type Zeile } from "./euer-journal-buchungen.ts";
 
 export const offenerSaldo = (b: Buchung) => b.zeilen.filter((z) => offenerPosten(b.kontenrahmen, z)).reduce((s, z) => s + z.debit - z.credit, 0);
@@ -105,7 +105,12 @@ export function rechnungsAnteile(
       const dieseZahlung = rahmen.zeilen.map((z, i) =>
         umgekehrt
           ? kostenZusammen(undefined, original?.[i], -1)
-          : kostenZusammen(euerKostenanteile(z.kostenanteile, stand![i]!) ?? [{ kost1: null, kost2: null, betrag: stand![i]! }], erfassteKosten[i], -1),
+          : kostenZusammen(
+              euerKostenanteile(z.kostenanteile, stand![i]!) ??
+                saldierterKostenstand(z.kostenanteile, rahmen.gesamt, ausgeglichen + betrag) ?? [{ kost1: null, kost2: null, betrag: stand![i]! }],
+              erfassteKosten[i],
+              -1,
+            ),
       );
       dieseZahlung.forEach((teil, i) => {
         erfassteKosten[i] = kostenZusammen(erfassteKosten[i], teil);

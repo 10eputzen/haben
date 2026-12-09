@@ -1,3 +1,5 @@
+import { roundHalfAwayFromZero } from "./money.ts";
+
 export interface EuerKostenanteil {
   kost1: string | null;
   kost2: string | null;
@@ -18,8 +20,16 @@ function rundeBruch(zaehler: bigint, nenner: bigint): bigint {
 export function euerKostenanteile(teile: readonly EuerKostenanteil[] | undefined, ziel: number): EuerKostenanteil[] | undefined {
   if (!teile?.length) return undefined;
   const gesamt = teile.reduce((summe, teil) => summe + BigInt(teil.betrag), 0n);
-  if (gesamt === 0n) return undefined;
+  return gesamt === 0n ? undefined : kostenstand(teile, gesamt, ziel);
+}
 
+/** Zahlungsstand einer gegenläufigen Kostengruppe, deren eigener Saldo kein Verhältnis vorgibt. */
+export function saldierterKostenstand(teile: readonly EuerKostenanteil[] | undefined, gesamt: number, bezahlt: number) {
+  if (!teile?.length || gesamt === 0 || teile.reduce((summe, teil) => summe + BigInt(teil.betrag), 0n) !== 0n) return undefined;
+  return kostenstand(teile, BigInt(gesamt), bezahlt);
+}
+
+function kostenstand(teile: readonly EuerKostenanteil[], gesamt: bigint, ziel: number): EuerKostenanteil[] {
   const paare = new Map<string, Omit<EuerKostenanteil, "betrag"> & { betrag: bigint }>();
   for (const { kost1, kost2, betrag } of teile) {
     const schluessel = JSON.stringify([kost1, kost2]);
@@ -39,8 +49,6 @@ export function euerKostenanteile(teile: readonly EuerKostenanteil[] | undefined
     return { kost1, kost2, betrag: Number(anteil) };
   });
 }
-import { roundHalfAwayFromZero } from "./money.ts";
-
 /** Die ursprünglichen KOST-Effekte eines vollständig wirksamen, saldierten Journalpostens. */
 export function saldierteKostenanteile(teile: readonly EuerKostenanteil[] | undefined, zehntel: number): EuerKostenanteil[] | undefined {
   if (teile?.reduce((summe, teil) => summe + teil.betrag, 0) !== 0) return undefined;

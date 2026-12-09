@@ -199,7 +199,7 @@ export function euerAusZeilen(
     if (!betrag && !saldiert) return;
     const kostenanteile = saldiert ? saldierteKostenanteile(quelle.kostenanteile, faktor) : euerKostenanteile(quelle.kostenanteile, betrag);
     if (!betrag && !kostenanteile?.some((teil) => teil.betrag)) return;
-    summe.konten.push({ zeile, kontenrahmen, konto: quelle.account, betrag, ...(kostenanteile ? { kostenanteile } : {}) });
+    summe.konten.push({ zeile, kontenrahmen, konto: quelle.account, betrag: betrag || 0, ...(kostenanteile ? { kostenanteile } : {}) });
   };
   const add = (key: EuerLineKey, betrag: Cents, quelle?: EuerJournalZeile, faktor?: number) => {
     if (betrag !== 0) summe.zeilen[key] = (summe.zeilen[key] ?? 0) + betrag;
