@@ -377,7 +377,7 @@ Ohne Hersteller-ID gibst du in Mein ELSTER ab, am einfachsten über den [XML-Imp
 
 ### Abgabe außerhalb von Haben vermerken
 
-Hast du die Voranmeldung außerhalb von Haben abgegeben, vermerkst du das unter **Schon anders abgegeben?** mit Tag, Transferticket, Kz 83 laut Protokoll und dem Übermittlungsprotokoll ([Abgabe vermerken](elster-abgabe.md#abgabe-außerhalb-von-haben-vermerken)). Weicht Kz 83 laut Protokoll von der Anmeldung in Haben ab, lehnt Haben den Vermerk ab; verglichen wird nur Kz 83, weil sie über Zahllast und Zahlung entscheidet.
+Hast du die Voranmeldung außerhalb von Haben abgegeben, vermerkst du das unter **Schon anders abgegeben?** mit Tag, Transferticket, Kz 83 laut Protokoll und dem Übermittlungsprotokoll ([Abgabe vermerken](elster-abgabe.md#abgabe-außerhalb-von-haben-vermerken)). Haben vergleicht nur Kz 83 laut Protokoll mit der Anmeldung, weil sie über Zahllast und Zahlung entscheidet; welche Abweichung es annimmt, steht dort.
 
 ### Verlauf und Protokoll
 
@@ -410,7 +410,7 @@ Bei einer Lastschrift oder Erstattung des Finanzamts schlägt der Bankabgleich d
 
 Eine abgegebene Anmeldung ist gesperrt. Stellst du danach einen Fehler fest, legst du mit **Berichtigte Anmeldung anlegen** einen neuen Entwurf an. Er übernimmt die Werte der zuletzt abgegebenen Anmeldung und trägt Kz 10 = 1. War die ursprüngliche Anmeldung aus den Buchungen berechnet, rechnet Haben die berichtigte vor dem Senden neu; korrigierst du also erst die Buchungen, landen die richtigen Werte darin. Senden oder vermerken geht wie bei der ersten Anmeldung.
 
-In einem Jahr, dessen Abweichungen beim [Update auf das Journal](installation-backup.md#update-auf-das-journal) übernommen wurden, beginnt die Berichtigung mit den gesendeten Werten in den Eingabefeldern, und Haben zeigt je Kennzahl den gesendeten Wert, den aus dem Journal und die Differenz. Stammt die Differenz aus der Übernahme, bleibt der gesendete Wert; war der gesendete Wert falsch, gehört die Korrektur in die Berichtigung ([§ 153 Abs. 1 Satz 1 Nr. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__153.html)).
+In einem Jahr, dessen Abweichungen beim [Update auf das Journal](installation-backup.md#update-auf-das-journal) übernommen wurden, beginnt die Berichtigung mit den gesendeten Werten in den Eingabefeldern, und Haben zeigt je Kennzahl den gesendeten Wert, den aus dem Journal und die Differenz. Eine beim Vermerk angenommene Rundung steht dort als Differenz bei Kz 83; die Berichtigung übernimmt sie nicht, sie rechnet Kz 83 aus ihren Werten. Stammt die Differenz aus der Übernahme, bleibt der gesendete Wert; war der gesendete Wert falsch, gehört die Korrektur in die Berichtigung ([§ 153 Abs. 1 Satz 1 Nr. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__153.html)).
 
 Festgeschrieben wird die Anmeldung, nicht der Monat: Buchungen im Monat sind danach weiter möglich. Ergeben sich daraus andere Kennzahlen als abgegeben, zeigt die Seite des Monats einen Hinweis mit den neuen Werten; prüfe dann, ob du eine berichtigte Anmeldung brauchst.
 

@@ -1,5 +1,14 @@
 import { UserError } from "../../errors.ts";
-import { computeUstva, toElsterSteuernummer, toWholeEuros, type Cents, type VatPeriod, vatReturnCorrectionProblem, vatReturnSendProblem } from "@haben/core";
+import {
+  computeUstva,
+  kz83WieGebucht,
+  toElsterSteuernummer,
+  toWholeEuros,
+  type Cents,
+  type VatPeriod,
+  vatReturnCorrectionProblem,
+  vatReturnSendProblem,
+} from "@haben/core";
 import { buildUstvaXml, type ElsterClient, type ElsterResult } from "@haben/elster";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { companyIssues, loadCompany } from "../stammdaten/index.ts";
@@ -107,10 +116,15 @@ export async function computedValues(period: VatPeriod, q: Db | Tx = db) {
 /**
  * Wie computedValues, dazu Kz 48 ohne die Umsätze als Kleinunternehmer, wie Haben sie vor #1268 gemeldet hat: Damit
  * erkennt der Abgleich gesendeter Voranmeldungen eine ältere Anmeldung (ohne `smallBusinessRule`) als unverändert.
+ * Und Kz 83 aus der gebuchten Steuer, die der Abgabevermerk neben Kz 83 von Haben annimmt (#2646).
  */
 export async function berechnet(period: VatPeriod, q: Db | Tx = db) {
   const [figures, kz39] = await Promise.all([computeVatFigures(period, q), kz39For(period, q)]);
-  return { werte: stored(computeUstva({ ...figures, kz39 })), kz48OhneKleinunternehmer: toWholeEuros(figures.kz48 - figures.kz48Kleinunternehmer) };
+  return {
+    werte: stored(computeUstva({ ...figures, kz39 })),
+    kz48OhneKleinunternehmer: toWholeEuros(figures.kz48 - figures.kz48Kleinunternehmer),
+    kz83WieGebucht: kz83WieGebucht({ ...figures, kz39 }),
+  };
 }
 
 /** Legt den Entwurf des Zeitraums an oder aktualisiert ihn. */
@@ -208,7 +222,8 @@ export async function createCorrection(actor: string, period: VatPeriod): Promis
         kz62: latest.kz62,
         kz50: latest.kz50,
         kz39: latest.kz39,
-        kz83: latest.kz83,
+        // Ohne die beim Vermerk angenommene Rundung (#2646): Ein Entwurf meldet Kz 83 aus seinen Kennzahlen, wie im XML
+        kz83: computeUstva(latest).kz83,
         source: uebernommen ? "manuell" : latest.source,
         overrideReason: uebernommen ? uebernommenBegruendung(period.year) : latest.overrideReason,
         computed: uebernommen ? await computedValues(period, tx) : latest.computed,

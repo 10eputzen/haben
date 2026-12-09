@@ -1,6 +1,7 @@
 import {
   computeUstva,
   dueDate,
+  gemeldeteKennzahlen,
   kontenklasse,
   kontoart,
   lastMonthOfPeriod,
@@ -591,7 +592,8 @@ export const MCP_TOOLS: McpTool[] = [
           : kleinunternehmer
             ? { hinweis: "Kleinunternehmer: eine Voranmeldung ist nur nötig, wenn selbst Steuer geschuldet wird (z. B. § 13b)." }
             : {}),
-        ...ustvaAusfuellliste(computeUstva(values), (draft ?? sent)?.berichtigt ?? false),
+        // Gesendet: Kz 83 wie gemeldet, bei einem Vermerk laut Protokoll (#2646)
+        ...ustvaAusfuellliste(sent ? gemeldeteKennzahlen(sent) : computeUstva(values), (draft ?? sent)?.berichtigt ?? false),
         vorpruefung: issues.map((i) => ({ hinweis: i.text, art: i.tone, link: link(i.link) })),
         regeln: [
           "Felder über die Kennzahl finden, nicht über die Position; bei Unklarheit den Nutzer fragen statt raten.",
