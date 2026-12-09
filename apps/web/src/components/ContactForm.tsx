@@ -100,7 +100,7 @@ export function ContactForm({
   const [ownSkonto, setOwnSkonto] = useState(contact?.skonto != null);
   const [skontoRows, setSkontoRowsState] = useState(() => toSkontoRows(contact?.skonto ?? []));
   // Seit dem Öffnen geändert (#2550): die Felder ohne React-State über onInput am Formular (anders als onChange sieht es jede Eingabe, auch Auswahl und Häkchen),
-  // verglichen mit dem Stand beim Öffnen, damit eine Eingabe, die man wieder auf den Ausgangswert zurücksetzt, nichts ändert; Kontaktwege, Land und Skonto-Zeilen über ihre Setter
+  // verglichen mit dem Stand beim Öffnen, damit eine Eingabe, die man wieder auf den Ausgangswert zurücksetzt, nichts ändert; Kontaktwege, Ort, Land und Skonto-Zeilen über ihre Setter
   const [felderGeaendert, setFelderGeaendert] = useState(false);
   const [kommunikationGeaendert, setKommunikationGeaendert] = useState(false);
   const [andereGeaendert, setAndereGeaendert] = useState(false);
@@ -124,10 +124,10 @@ export function ContactForm({
     setKommunikationState(liste);
     setKommunikationGeaendert(kommunikationStand(liste) !== ausgangsKommunikation);
   };
-  // PLZ und Land hier, weil die Prüfung beim Speichern beide braucht (#914); der Ort, weil er seine Vorschläge zur PLZ bekommt (#2393);
-  // IBAN und USt-IdNr., weil beide Felder sie formatiert bzw. beim Speichern geprüft zeigen
+  // PLZ und Land hier, weil die Prüfung beim Speichern beide braucht (#914); IBAN und USt-IdNr., weil beide Felder sie
+  // formatiert bzw. beim Speichern geprüft zeigen
   const [plz, setPlz] = useState(initial.plz);
-  const [ort, setOrt] = useState(initial.ort);
+  const ortGeaendert = () => setAndereGeaendert(true);
   const [land, setLandState] = useState(initial.land);
   const setLand = (code: string) => {
     setLandState(code);
@@ -171,16 +171,7 @@ export function ContactForm({
           was man bis dahin tippt, ginge verloren (#1824) */}
       <fieldset className="fieldset-plain" disabled={busy}>
         <ContactBasics initial={initial} isNew={!contact} nextNumber={nextNumber} kommunikation={kommunikation} onKommunikation={setKommunikation} />
-        <ContactAddressFields
-          initial={initial}
-          plz={plz}
-          onPlz={setPlz}
-          ort={ort}
-          onOrt={setOrt}
-          land={land}
-          onLand={setLand}
-          plzFehler={pruefung.error("plz")}
-        />
+        <ContactAddressFields initial={initial} plz={plz} onPlz={setPlz} onOrt={ortGeaendert} land={land} onLand={setLand} plzFehler={pruefung.error("plz")} />
         <ContactTax ustId={ustId} onUstId={setUstId} iban={iban} onIban={setIban} error={pruefung.error} ibanSuggestion={ibanSuggestion} />
         <ContactInvoices initial={initial} />
         <ContactWeitereAngaben

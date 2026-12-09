@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { einrichten, kontrasteInThemes, landWaehlen, neuenKontaktOeffnen, ohneAxeVerstoesse, trefferliste } from "./einrichtung.ts";
-import { gehe } from "./warten.ts";
+import { gehe, warteAufSeite } from "./warten.ts";
 
 /**
  * Ort zur deutschen PLZ vorgeschlagen (#2393): Im Kontaktformular nennt das Ortsfeld die Orte zur PLZ, gewählt wird per
@@ -139,6 +139,34 @@ test("Esc im Ortsfeld ohne sichtbare Liste schließt den Dialog des Editors", as
   await expect(trefferliste(page)).toHaveCount(0);
   await ort.press("Escape");
   await expect(dialog).toHaveCount(0);
+});
+
+test("Ein gewählter oder getippter Ort zählt als Änderung beim Verlassen (#2550)", async ({ page }) => {
+  const rueckfrage = page.getByRole("dialog", { name: "Ohne Speichern verlassen?" });
+  const rechnungen = page.getByRole("link", { name: "Rechnungen", exact: true }).first();
+  await gehe(page, "/kontakte/neu");
+  await page.getByLabel("Name oder Firma").fill("Verlassen Ort GmbH");
+  await page.getByLabel("PLZ", { exact: true }).fill("01945");
+  await page.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await expect(page.getByRole("heading", { name: "Versionen" })).toBeVisible();
+  await warteAufSeite(page);
+
+  // Gewählt: kein Tippen im Feld, nur der Vorschlag
+  const ort = page.getByRole("combobox", { name: "Ort", exact: true });
+  await ort.click();
+  await trefferliste(page).getByRole("option", { name: "Grünewald" }).click();
+  await expect(ort).toHaveValue("Grünewald");
+  await rechnungen.click();
+  await expect(rueckfrage).toBeVisible();
+  await rueckfrage.getByRole("button", { name: "Abbrechen" }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(page.getByText("Gespeichert.")).toBeVisible();
+
+  // Getippt
+  await ort.fill("Klein Neudorf");
+  await rechnungen.click();
+  await expect(rueckfrage).toBeVisible();
+  await rueckfrage.getByRole("button", { name: "Abbrechen" }).click();
 });
 
 test("Formular hell und dunkel, auf dem Handy ohne waagrechtes Scrollen", async ({ page }) => {
