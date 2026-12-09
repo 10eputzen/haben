@@ -84,6 +84,7 @@ export function KostenstellenAnsicht({ data, jahr, monat, kost, seite }: { data:
 
 function KostenstellenSummen({ gruppen, suche, kost }: { gruppen: Bericht["gruppen"]; suche: Suche; kost?: string }) {
   const euer = suche.modus === "euer";
+  const summe = gruppen.reduce((stand, { ertrag, betrag }) => ({ ertrag: stand.ertrag + ertrag, betrag: stand.betrag + betrag }), { ertrag: 0, betrag: 0 });
   return (
     <section className="card" aria-labelledby="kostenstellen-summen">
       <h2 id="kostenstellen-summen">{euer ? "Einnahmen und Ausgaben" : "Erträge und Aufwendungen"}</h2>
@@ -92,7 +93,7 @@ function KostenstellenSummen({ gruppen, suche, kost }: { gruppen: Bericht["grupp
           ? "Nach dem in der EÜR wirksamen Datum. Jahreswerte ohne Zahlungsdatum erscheinen nur im Gesamtjahr."
           : "Nach Buchungsdatum, einschließlich Abschreibungen und Gegenbuchungen."}
       </p>
-      <ScrollTable className="report-table">
+      <ScrollTable className="report-table kostenstellen-summen">
         <thead>
           <tr>
             <th scope="col">Kostenstelle</th>
@@ -101,6 +102,9 @@ function KostenstellenSummen({ gruppen, suche, kost }: { gruppen: Bericht["grupp
             </th>
             <th scope="col" className="amount">
               {euer ? "Ausgaben" : "Aufwand"}
+            </th>
+            <th scope="col" className="amount">
+              Ergebnis
             </th>
           </tr>
         </thead>
@@ -114,9 +118,18 @@ function KostenstellenSummen({ gruppen, suche, kost }: { gruppen: Bericht["grupp
               </td>
               <td className="amount">{formatEuro(g.ertrag)}</td>
               <td className="amount">{formatEuro(g.betrag)}</td>
+              <td className="amount">{formatEuro(g.ertrag - g.betrag)}</td>
             </tr>
           ))}
         </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Gesamt</th>
+            <td className="amount">{formatEuro(summe.ertrag)}</td>
+            <td className="amount">{formatEuro(summe.betrag)}</td>
+            <td className="amount">{formatEuro(summe.ertrag - summe.betrag)}</td>
+          </tr>
+        </tfoot>
       </ScrollTable>
     </section>
   );
