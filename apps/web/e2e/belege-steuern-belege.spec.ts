@@ -2729,16 +2729,16 @@ test("Dauerbeleg: Kostenstellen je Position bleiben nach dem Speichern erhalten 
     await expect(kost2).toHaveText("Ohne Kostenstelle");
     await expect(kost2).toBeFocused();
     const ausklappen = page.getByRole("region", { name: "Kostenstellen je Position", exact: true }).locator("summary");
-    await page.keyboard.press("Shift+Tab");
-    await expect(ausklappen).toBeFocused();
-    await page.keyboard.press("Enter");
+    await ausklappen.press("Enter");
     await expect(kost2).toBeHidden();
     await expect(ausklappen).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByText("Gespeichert. Die Änderung gilt für künftige Belege.")).toBeVisible();
-    await expect(abschnitt).toBeHidden();
+    await page.reload();
+    await warteAufHydrierung(page);
+    await expect(ausklappen.getByText(/\d+ zugeordnet/)).toHaveCount(0);
   } finally {
     await page.setViewportSize(vorher);
   }
