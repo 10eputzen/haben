@@ -505,7 +505,14 @@ Das Format wird als Text in `bank_imports.format` gespeichert. Eine Migration br
 
 ## Neuer Zahlungsdienstleister
 
-Ein Zahlungsdienstleister mit API läuft über die gemeinsame Anbindung im Modul `zahlungsdienstleister` ([#1729](https://github.com/Speicherstadt/haben/issues/1729)): Client und Lieferung in `packages/import/src/<anbieter>/`, ein Adapter nach dem Vertrag in `adapter.ts` und sein Eintrag in `anbieter.ts`. Tabelle, Zeitplan und Einstellungen nehmen ihn ohne Migration auf; dazu kommt er in einige feste Listen (`PAYMENT_PROVIDERS`, interne Quellen, Formatnamen). Die Schritte stehen im Skill [`anbindung-hinzufuegen`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/anbindung-hinzufuegen/SKILL.md).
+Ein Zahlungsdienstleister mit API läuft über die gemeinsame Anbindung im Modul `zahlungsdienstleister` ([#1729](https://github.com/Speicherstadt/haben/issues/1729)): Client und Lieferung in `packages/import/src/<anbieter>/`, ein Adapter nach dem Vertrag in `adapter.ts`. Wie Stripe liegt er als Plugin in einem eigenen Ordner `<anbieter>/plugin.ts` mit README und dem Feld `pflege`; `anbieter.ts` findet ihn dort ([Plugins](#plugins)). Tabelle, Zeitplan und Einstellungen nehmen ihn ohne Migration auf; dazu kommt er in einige feste Listen (`PAYMENT_PROVIDERS`, interne Quellen, Formatnamen). Die Schritte stehen im Skill [`anbindung-hinzufuegen`](https://github.com/Speicherstadt/haben/blob/main/.agents/skills/anbindung-hinzufuegen/SKILL.md).
+
+### Plugins
+
+Anbindungen an fremde Programme liegen nach und nach als Plugin je Ordner, mit `plugin.ts` und README ([#2824](https://github.com/Speicherstadt/haben/issues/2824)); bisher Stripe (`modules/zahlungsdienstleister/stripe/`) und der Umzug aus WISO (`packages/import/src/umzug/wiso/`, Vertrag `UmzugsPlugin` in `umzug/vertrag.ts`).
+
+- **Pflege:** Jedes Plugin trägt `pflege: { wer, stand, geprueft }`; `stand` ist `offiziell` (Maintainer-Team) oder `mitwirkende`, `geprueft` der Tag der letzten Prüfung gegen den Anbieter. Die Oberfläche zeigt es, `pluginFehler` (`packages/import/src/plugin-pflege.ts`) lässt die Tests fehlschlagen, wenn es fehlt oder die Kennung nicht der Ordnername ist.
+- **Finden:** `import.meta.glob` sammelt die Ordner ein. Das gibt es nur, wo Vite baut (App, Vitest); Bun allein bricht mit einem `TypeError` ab. Code, den eine Kommandozeile mit Bun lädt (Migration, Umstellung, Belegimport), importiert ein Plugin deshalb direkt, und die Liste entsteht erst in einer Funktion (`umzugsPluginModule`), nicht beim Laden des Moduls.
 
 ## Neue Ausgabenkategorie
 

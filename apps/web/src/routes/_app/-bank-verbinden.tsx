@@ -7,6 +7,7 @@ import { FINTS_ANLEITUNG, type FintsZustand, wartetAuf } from "../../components/
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
 import { searchOptions } from "../../lib/combobox.ts";
+import { pflegeText } from "../../lib/plugin-pflege.ts";
 import { kontenText, verbundenText, zugangArt } from "../../lib/psp-einrichtung.ts";
 import { wegText, wegeVon } from "../../lib/psp-wege.ts";
 import type { Data } from "./-bank-daten.ts";
@@ -89,7 +90,9 @@ export function anbieterWahl(daten: Pick<Data["zahlungsdienstleister"], "anbiete
     const bestehend = adapter
       ? [verbundenText(verbindungen.map((v) => v.name)), ...(konten.length > 0 ? [kontenText(konten)] : [])].join(" · ")
       : kontenText(konten);
-    return { wert: provider, label, hint: `${weg} · ${bestehend}` };
+    // Wer pflegt, nur bei Anbietern, die schon als Plugin im eigenen Ordner liegen (#2824)
+    const pflege = adapter?.pflege ? ` · ${pflegeText(adapter.pflege)}` : "";
+    return { wert: provider, label, hint: `${weg} · ${bestehend}${pflege}` };
   });
 }
 

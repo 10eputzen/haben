@@ -44,5 +44,9 @@ export * from "./etsy-api.ts";
 export * from "./bank-zuordnung/index.ts";
 export * from "./buchhaltungsbutler/index.ts";
 export * from "./wiso/index.ts";
+export * from "./plugin-pflege.ts";
+export * from "./umzug/vertrag.ts";
+// Direkt für Code, den Bun ohne Vite ausführt (Belegimport-CLI); die Liste aller Umzüge entsteht in apps/web aus den Ordnern
+export { default as wisoPlugin, WISO_ORIGINAL_NOTIZ } from "./umzug/wiso/plugin.ts";
 export * from "./papierkram-export/index.ts";
 export * from "./ebay-api/index.ts";

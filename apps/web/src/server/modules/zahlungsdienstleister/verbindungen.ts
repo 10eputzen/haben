@@ -331,6 +331,8 @@ const anbieterFuerOberflaeche = (a: PspAdapter) => ({
   felder: a.felder,
   schritte: a.schritte ?? STANDARD_SCHRITTE,
   oauth: Boolean(a.oauth),
+  /** Wer den Anbieter pflegt (#2824); null, solange er nicht als Plugin im eigenen Ordner liegt */
+  pflege: a.pflege ?? null,
 });
 
 /** Hinweis des Adapters zur gespeicherten config; eine ungültige zeigt keinen */

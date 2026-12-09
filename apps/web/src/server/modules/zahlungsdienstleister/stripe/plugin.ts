@@ -9,17 +9,17 @@ import {
   stripeStatement,
 } from "@haben/import";
 import { z } from "zod";
-import { env } from "../../env.ts";
-import { UserError } from "../../errors.ts";
-import { eventKey } from "../bank/index.ts";
-import type { Lieferung, PspAdapter } from "./adapter.ts";
-import { utcDay } from "./regeln.ts";
+import { env } from "../../../env.ts";
+import { UserError } from "../../../errors.ts";
+import { eventKey } from "../../bank/index.ts";
+import type { Lieferung, PspAdapter } from "../adapter.ts";
+import { utcDay } from "../regeln.ts";
 import {
   STRIPE_MAX_SCHLUESSEL as MAX_SCHLUESSEL,
   STRIPE_MAX_SCHLUESSEL_LAENGE as MAX_SCHLUESSEL_LAENGE,
   stripeMetadatenSchluessel,
   stripeNaechsterStart,
-} from "./stripe-regeln.ts";
+} from "./regeln.ts";
 
 /*
  * Adapter für die Balance Transactions von Stripe (#1280, #1729).
@@ -32,6 +32,8 @@ import {
  * Die Balance Transactions werden zum Kontoauszug (`stripeStatement` in @haben/import, dieselbe Lesart wie beim CSV-Export
  * „Balance history“) und zugleich zur Lieferung des Importvertrags (`stripeBatch`, #306). Haben erkennt jede Bewegung an der
  * ID der Balance Transaction (`txn_…`), die Gebühr daran mit dem Zusatz „#fee“.
+ *
+ * Plugin im eigenen Ordner (#2824): anbieter.ts findet es über import.meta.glob, die README daneben nennt die Voraussetzungen.
  */
 
 export class StripeError extends UserError {}
@@ -97,9 +99,10 @@ async function leserechtHinweise(client: StripeClient): Promise<string[]> {
   }
 }
 
-export const stripeAdapter: PspAdapter<StripeZugang, StripeConfig> = {
+export default {
   provider: "stripe",
   name: "Stripe",
+  pflege: { wer: "@Speicherstadt", stand: "offiziell", geprueft: "2026-12-09" },
   beschreibung:
     "Haben holt die Umsätze des Stripe-Kontos (Zahlungen, Erstattungen, Streitfälle, Gebühren und Auszahlungen). Dafür braucht es dort einen eingeschränkten Schlüssel (rk_live_…) nur mit Lesezugriff auf „Guthaben“ und „Konto“. Der CSV-Export „Balance history“ bleibt der Weg für Zeiträume vor dem ersten Abruf.",
   link: { url: "https://dashboard.stripe.com/apikeys", text: "Stripe-Dashboard" },
@@ -174,7 +177,7 @@ export const stripeAdapter: PspAdapter<StripeZugang, StripeConfig> = {
   },
   naechsterStart: ({ fetchFrom }, now) => stripeNaechsterStart(fetchFrom, now),
   standNachFehler: "bisher",
-};
+} satisfies PspAdapter<StripeZugang, StripeConfig>;
 
 function lieferung(
   transactions: StripeBalanceTransaction[],

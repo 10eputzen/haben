@@ -9,7 +9,7 @@ export { ANBIETER, adapterFuer } from "./anbieter.ts";
 export { abrufen, type AbrufErgebnis, runDuePspSyncs, syncActor, type Zeitplanergebnis } from "./abruf.ts";
 export { PayPalError, setPayPalClientFactory } from "./paypal.ts";
 export { RHYTHMEN, type Rhythmus } from "./regeln.ts";
-export { setStripeClientFactory, StripeError } from "./stripe.ts";
+export { setStripeClientFactory, StripeError } from "./stripe/plugin.ts";
 export {
   alleVerbindungen,
   entferneVerbindung,

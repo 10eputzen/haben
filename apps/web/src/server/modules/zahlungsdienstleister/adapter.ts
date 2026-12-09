@@ -1,3 +1,4 @@
+import type { Pflege } from "@haben/import";
 import type { z } from "zod";
 import type { StoreBatchInput } from "../bank/index.ts";
 
@@ -5,7 +6,7 @@ import type { StoreBatchInput } from "../bank/index.ts";
  * Vertrag zwischen der gemeinsamen Anbindung und einem Zahlungsdienstleister (#1729). Die Anbindung kümmert sich um Tabelle,
  * Zeitplan, Fenster, Konto, Speichern nach dem Importvertrag und Meldungen; ein Adapter nur um das, was beim Anbieter anders ist.
  * Ein neuer Anbieter braucht keine Migration und keine Änderung an Tabelle, Zeitplan oder Oberfläche; welche festen Listen er außer
- * anbieter.ts noch braucht, steht im Skill anbindung-hinzufuegen (references/zahlungsdienstleister-api.md).
+ * seinem Ordner noch braucht, steht im Skill anbindung-hinzufuegen (references/zahlungsdienstleister-api.md).
  */
 
 /** Ein Feld des Zugangs, das der Adapter beschreibt; Einrichtung und Bearbeiten bauen daraus die Felder */
@@ -80,6 +81,11 @@ export interface PspAdapter<Zugang = unknown, Config = unknown> {
   /** Erneuert ablaufende Token und Signaturschlüssel vor dem Abruf. Die Anbindung speichert das Ergebnis verschlüsselt. */
   zugangErneuern?(zugang: Zugang, config: Config, now: Date): Promise<{ zugang: Zugang; gueltigBis: Date }>;
   provider: string;
+  /**
+   * Wer den Anbieter pflegt (#2824). Pflicht für jedes Plugin im eigenen Ordner (`<provider>/plugin.ts`, Test in
+   * anbieter.test.ts); optional nur, bis PayPal und eBay auch in Ordnern liegen.
+   */
+  pflege?: Pflege;
   /** Name für Meldungen und Oberfläche */
   name: string;
   /** Kurzbeschreibung des Zugangs für die Oberfläche; `link` ist die Stelle beim Anbieter, wo der Zugang entsteht */

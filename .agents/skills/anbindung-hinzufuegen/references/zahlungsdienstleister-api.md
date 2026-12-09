@@ -12,9 +12,11 @@ Vorlagen: Stripe (ein Schlüssel, Fenster in UTC, Schlüssel der Metadaten als `
 - `index.ts` exportiert, `packages/import/src/index.ts` exportiert den Ordner.
 - Formate in `StatementFormat` und der Liste daneben (`packages/import/src/types.ts`): `<anbieter>-api`, bei einer Datei auch `<anbieter>-csv`. In `parse.ts` lehnt der Fall `<anbieter>-api` eine Datei ab (wie `stripe-api`).
 
-## 2. Adapter in `apps/web/src/server/modules/zahlungsdienstleister/<anbieter>.ts`
+## 2. Adapter in `apps/web/src/server/modules/zahlungsdienstleister/<anbieter>/plugin.ts`
 
-Der Vertrag steht in `adapter.ts` mit Kommentar je Feld. Worauf es ankommt:
+Der Vertrag steht in `adapter.ts` mit Kommentar je Feld; das Plugin exportiert `default { … } satisfies PspAdapter<Zugang, Config>` und liegt mit einer README (Voraussetzungen, Pflege) in seinem Ordner, Vorbild `stripe/`. Worauf es ankommt:
+
+- `pflege`: `{ wer: "@konto", stand: "offiziell" | "mitwirkende", geprueft: "JJJJ-MM-TT" }`; `anbieter.test.ts` prüft es und dass `provider` der Ordnername ist.
 
 - `provider`: Kleinbuchstaben und Ziffern, gleich dem Schlüssel in `PAYMENT_PROVIDERS` und dem `provider` des Kontos.
 - `felder`: Was der Nutzer einträgt. Geheimes mit `art: "geheim"` (bleibt beim Bearbeiten leer und behält den Wert), Einstellungen mit `config: true` und `standard`. Einrichtung und Bearbeiten bauen die Felder daraus; an der Oberfläche ist nichts zu ändern.
@@ -24,11 +26,11 @@ Der Vertrag steht in `adapter.ts` mit Kommentar je Feld. Worauf es ankommt:
 - `pruefen`: eine billige Anfrage, die das Konto beim Anbieter nennt (`accountId`, Quelle der Quellenbindung) und den Zugang prüft.
 - `oauth`: `adresse` baut die Anbieteradresse mit dem vorgegebenen State; `abschliessen` tauscht den Code gegen den Zugang. Der gemeinsame Ablauf bindet State und Ticket an den Inhaber, hält sie befristet und verschlüsselt in `psp_oauth` und gibt keine Token an den Browser. Vorbild: `ebay.ts` und `oauth.ts`.
 - `zugangErneuern`: erneuert den Zugang vor dem Abruf und gibt ihn mit `gueltigBis` zurück. Die gemeinsame Anbindung speichert ihn unter Zeilensperre verschlüsselt, auch wenn der anschließende Abruf fehlschlägt. `gueltigBis` nennt das Ende der Anbieterfreigabe, nicht die kurze Laufzeit eines Access-Tokens.
-- `fenster`, `naechsterStart`, `standNachFehler`: Überlappung, damit spät gebuchte Bewegungen nicht fehlen; die Regeln ohne Datenbank in `<anbieter>-regeln.ts` mit eigenem Test (`stripe-regeln.ts`).
+- `fenster`, `naechsterStart`, `standNachFehler`: Überlappung, damit spät gebuchte Bewegungen nicht fehlen; die Regeln ohne Datenbank in `<anbieter>/regeln.ts` mit eigenem Test (`stripe/regeln.ts`).
 - `einstellungFehler`: Grenzen des Anbieters, etwa wie weit der Abruf zurückreicht.
 - Client über `set<Anbieter>ClientFactory` austauschbar für Tests, Basis-URL aus `env()` (`<ANBIETER>_API_URL`, nur zum Testen).
 
-Danach in `anbieter.ts` in `ANBIETER` eintragen und `set<Anbieter>ClientFactory` und den Fehler in `index.ts` exportieren.
+`anbieter.ts` findet den Ordner von selbst; `set<Anbieter>ClientFactory` und den Fehler in `index.ts` exportieren.
 
 ## 3. Feste Listen, die ein neuer Anbieter braucht
 

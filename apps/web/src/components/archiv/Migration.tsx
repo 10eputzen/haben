@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { pflegeText } from "../../lib/plugin-pflege.ts";
 import { Icon } from "../Icon.tsx";
 import { Optionsfelder } from "../Optionsfelder.tsx";
 import { Anfangsbestaende } from "./Anfangsbestaende.tsx";
@@ -31,6 +32,9 @@ export function Migration({ data }: { data: MigrationData }) {
   const config = ALL_SOURCES[source];
   // Das Anlagenverzeichnis liefert nur die API von sevDesk
   const assets = source === "sevdesk" && Boolean(data.sevdeskConnection);
+  // Wer den Umzug pflegt, steht nur bei Quellen, die schon als Plugin laufen (#2824)
+  const pflege = data.pflege[source]?.pflege;
+  const pflegeId = useId();
   return (
     <div className="stack">
       {data.externalImports.length > 0 && (
@@ -51,12 +55,20 @@ export function Migration({ data }: { data: MigrationData }) {
         Haben übernimmt alle Jahre aus {config.product}, damit du nach der Kündigung jede Frage des Finanzamts aus Haben beantworten kannst. Kündige erst, wenn
         der Abgleich unten für jedes Jahr aufgeht. Alles, was hier landet, ist danach unveränderlich.
       </div>
-      <Optionsfelder
-        label="Bisherige Buchhaltung"
-        options={(Object.keys(ALL_SOURCES) as Source[]).map((s) => ({ value: s, label: ALL_SOURCES[s].product }))}
-        value={source}
-        onChange={setSource}
-      />
+      <div>
+        <Optionsfelder
+          label="Bisherige Buchhaltung"
+          options={(Object.keys(ALL_SOURCES) as Source[]).map((s) => ({ value: s, label: ALL_SOURCES[s].product }))}
+          value={source}
+          onChange={setSource}
+          describedBy={pflege ? pflegeId : undefined}
+        />
+        {pflege && (
+          <p id={pflegeId} className="field-hint">
+            {pflegeText(pflege)}
+          </p>
+        )}
+      </div>
       <MigrationCards source={source} data={data} />
       <OpenItems
         items={data.openItems}

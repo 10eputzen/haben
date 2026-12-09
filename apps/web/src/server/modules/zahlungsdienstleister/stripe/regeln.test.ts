@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { abrufFaellig, minusDays } from "./regeln.ts";
-import { STRIPE_OVERLAP_DAYS as OVERLAP_DAYS, stripeMetadatenSchluessel, stripeNaechsterStart as naechsterAbrufStart } from "./stripe-regeln.ts";
+import { abrufFaellig, minusDays } from "../regeln.ts";
+import { STRIPE_OVERLAP_DAYS as OVERLAP_DAYS, stripeMetadatenSchluessel, stripeNaechsterStart as naechsterAbrufStart } from "./regeln.ts";
 
 describe("stripeMetadatenSchluessel", () => {
   it("behält die Reihenfolge und lässt leere und doppelte weg", () => {

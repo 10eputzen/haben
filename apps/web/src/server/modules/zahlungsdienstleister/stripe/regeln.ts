@@ -1,6 +1,6 @@
-import { minusDays, utcDay } from "./regeln.ts";
+import { minusDays, utcDay } from "../regeln.ts";
 
-/* Regeln des Stripe-Abrufs ohne Datenbank (stripe.ts wendet sie an). */
+/* Regeln des Stripe-Abrufs ohne Datenbank (plugin.ts wendet sie an). */
 
 /**
  * Überlappung in Tagen: Der nächste Abruf beginnt so viele Tage vor dem Tag des letzten erfolgreichen. Eine Balance Transaction
