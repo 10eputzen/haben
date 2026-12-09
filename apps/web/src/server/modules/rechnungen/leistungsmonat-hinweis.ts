@@ -5,10 +5,8 @@ import { invoiceTaxReader, invoiceVatDate, leistungstag } from "./invoice-tax.ts
 import { leistungsmonatHinweis } from "./leistungsmonat.ts";
 
 /**
- * Hinweis zu einer festgeschriebenen Rechnung, nur wenn der Leistungstag ihre Meldung in einen Zeitraum verschiebt, dessen
- * zuletzt übermittelte Anmeldung vor dem Festschreiben gesendet wurde oder von Hand überschriebene Werte hatte. Ist-Versteuerung
- * (außer EU-Leistungen mit Reverse Charge, § 18b Satz 3 UStG, und steuerfreien Umsätzen in Kz 43 und 48, #1312), Anzahlungen,
- * Stornos und Korrekturen meldet Haben nicht nach dem Leistungstag.
+ * Hinweis, wenn der Meldetag in einen anderen Zeitraum fällt und dessen letzte Voranmeldung bereits vor dem
+ * Festschreiben gesendet wurde oder von Hand überschriebene Werte enthält.
  */
 export async function leistungsmonatHinweisFuer(invoice: typeof schema.invoices.$inferSelect, q: Db | Tx = db): Promise<string | null> {
   if (invoice.status !== "final" || invoice.kind !== "rechnung") return null;

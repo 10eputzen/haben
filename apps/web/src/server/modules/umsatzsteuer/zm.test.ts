@@ -75,14 +75,21 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
   async function rechnung(
     issueDate: string,
     net: number,
-    options: { name?: string; land?: string; ustId?: string; treatment?: "reverse_charge" | "regulaer" | "ig_lieferung" } = {},
+    options: {
+      name?: string;
+      land?: string;
+      ustId?: string;
+      serviceFrom?: string;
+      serviceTo?: string;
+      treatment?: "reverse_charge" | "regulaer" | "ig_lieferung" | "drittland";
+    } = {},
   ) {
     const { name = "Alpenblick GmbH", land = "AT", ustId = "ATU12345678", treatment = "reverse_charge" } = options;
     const draft = await invoices.createDraft(actor, {
       contactId: await kunde(name, land, ustId),
       issueDate,
-      serviceFrom: null,
-      serviceTo: null,
+      serviceFrom: options.serviceFrom ?? null,
+      serviceTo: options.serviceTo ?? null,
       paymentTermDays: 14,
       format: "zugferd",
       note: "",
@@ -128,7 +135,7 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
     ["SKR04", "soll"],
     ["SKR04", "ist"],
   ] as const)(
-    "%s, %s: je USt-IdNr. summiert wie Kz 21, nach Rechnungsdatum auch bei Ist",
+    "%s, %s: summiert EU-Dienstleistungen je USt-IdNr. wie Kz 21",
     async (kontenrahmen, versteuerung) => {
       await setCompany(kontenrahmen, versteuerung);
       kunden.clear();
@@ -156,6 +163,42 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
     },
     60_000,
   );
+
+  it.each(["soll", "ist"] as const)(
+    "%s: Leistungsmonat, Lieferfrist und Rechnungsmonat in Voranmeldung und ZM",
+    async (modus) => {
+      await setCompany(modus === "soll" ? "SKR03" : "SKR04", modus);
+      kunden.clear();
+      // Lieferung im März, Rechnung erst im Oktober. Für April und Q2 gibt es keinen anderen Beleg.
+      const lieferung = await rechnung("2026-10-12", 40_000, { treatment: "ig_lieferung", serviceFrom: "2026-02-25", serviceTo: "2026-03-03" });
+      await rechnung("2026-10-13", 21_000, { serviceFrom: "2026-03-20" });
+      await rechnung("2026-10-14", 45_000, { treatment: "drittland", land: "CH", ustId: "", serviceFrom: "2026-03-20" });
+
+      expect(await figures.computeVatFigures({ year: 2026, month: 3 })).toMatchObject({ kz21: 21_000, kz41: 0, kz45: 0 });
+      expect(await figures.computeVatFigures({ year: 2026, month: 4 })).toMatchObject({ kz21: 0, kz41: 40_000, kz45: 0 });
+      expect(await figures.computeVatFigures({ year: 2026, month: 10 })).toMatchObject({ kz21: 0, kz41: 0, kz45: 45_000 });
+      expect(await sql`select date::text from journal_entries where source_id = ${lieferung.id}`).toEqual([{ date: "2026-04-30" }]);
+      expect((await zm.zmOverview({ year: 2026, month: 41 })).zeilen).toEqual([{ ustId: "ATU12345678", art: "S", betrag: 21_000 }]);
+      expect((await zm.zmOverview({ year: 2026, month: 42 })).zeilen).toEqual([{ ustId: "ATU12345678", art: "L", betrag: 40_000 }]);
+      expect((await zm.zmQuartale()).map((q) => q.month)).toEqual([41, 42]);
+    },
+    60_000,
+  );
+
+  it("vor dem Update festgeschriebene Lieferung mit Leistungsdatum behält ihr Rechnungsquartal", async () => {
+    await setCompany("SKR03", "soll");
+    kunden.clear();
+    const alt = await rechnung("2026-10-12", 40_000, { treatment: "ig_lieferung" });
+    // Altstand nach #694: Leistungstag gespeichert, Journalbuchung im Oktober, kein eingefrorener Meldetag.
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`update invoices set service_from = '2026-03-03', service_date = '2026-03-03', ig_delivery_report_date = null where id = ${alt.id}`;
+    });
+    expect((await figures.computeVatFigures({ year: 2026, month: 4 })).kz41).toBe(0);
+    expect((await figures.computeVatFigures({ year: 2026, month: 10 })).kz41).toBe(40_000);
+    expect((await zm.zmOverview(q4)).zeilen).toEqual([{ ustId: "ATU12345678", art: "L", betrag: 40_000 }]);
+    expect(await zm.zmQuartale()).toEqual([{ ...q4, sent: false }]);
+  });
 
   it("Storno und Gutschrift mindern im Quartal, in dem sie ausgestellt sind; Skonto im Quartal der Ausbuchung", async () => {
     await setCompany("SKR03", "soll");

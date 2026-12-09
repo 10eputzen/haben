@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import type { Company, Contact } from "../stammdaten/index.ts";
 import { InvoiceError } from "./invoice-error.ts";
-import { exemptRule } from "./invoice-tax.ts";
+import { exemptRule, igDeliveryReportDate } from "./invoice-tax.ts";
 import { storeInvoiceTaxes } from "./invoice-taxes.ts";
 import { buyerFrom, sellerFrom } from "./invoice-document.ts";
 import { sha256 } from "./invoice-finalize.ts";
@@ -102,6 +102,7 @@ export async function createTakenOverInvoice(
       seller: sellerFrom(p.company),
       buyer: p.storno ? p.storno.buyer : buyerFrom(p.contact),
       ...(p.serviceDate ? { serviceDate: p.serviceDate } : {}),
+      igDeliveryReportDate: "externalSource" in p.origin ? igDeliveryReportDate({ ...p, kind: kindOf(p) }) : null,
       pdf: Buffer.from(p.pdf),
       pdfSha256: p.pdfSha256,
       xml: p.xml,

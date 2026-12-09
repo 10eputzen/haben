@@ -130,8 +130,8 @@ Die Seite **Umsatzsteuer › Zusammenfassende Meldung** erreichst du über den H
 
 | Umsatz | Quartal |
 | --- | --- |
-| Rechnung mit **EU: Dienstleistung, Kunde schuldet die Steuer (Reverse Charge)**, Umsatzart S (sonstige Leistung) | Wie [Kz 21](#umsätze-ohne-steuer-kz-21-41-43-45-und-48), unabhängig von Ist/Soll |
-| Rechnung mit **EU: Ware, steuerfrei (innergemeinschaftliche Lieferung)**, Umsatzart L (Lieferung) | Rechnungsdatum, auch bei Ist-Versteuerung, wie Kz 41 |
+| Rechnung mit **EU: Dienstleistung, Kunde schuldet die Steuer (Reverse Charge)**, Umsatzart S (sonstige Leistung) | Quartal des Leistungstags wie bei Kz 21 ([§ 18a Abs. 8 Satz 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18a.html)) |
+| Rechnung mit **EU: Ware, steuerfrei (innergemeinschaftliche Lieferung)**, Umsatzart L (Lieferung) | Quartal des [Meldezeitpunkts für Kz 41](#umsätze-ohne-steuer-kz-21-41-43-45-und-48) ([§ 18a Abs. 8 Satz 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18a.html)) |
 | Storno und Rechnungskorrektur (Gutschrift) dazu | ihr eigenes Datum: Sie mindern das Quartal, in dem sie ausgestellt sind (§ 18a Abs. 7 Satz 2 mit § 17 UStG); überwiegen sie, steht die Zeile negativ. Ausgenommen ist das [Papierstorno einer neuen Bilanz-Schlussrechnung](rechnungen.md#abschlags--und-schlussrechnung) |
 | Skonto und Forderungsausfall dazu | Datum der Ausbuchung; für Skonto vor der Schlussleistung gelten die [Ausnahmen bei neuen Bilanz-Anzahlungsketten](#umsätze-ohne-steuer-kz-21-41-43-45-und-48) |
 
@@ -211,12 +211,14 @@ Rechnungen ohne Steuerausweis (siehe [Rechnungen](rechnungen.md#umsatzsteuer-auf
 | Kennzahl | Umsatzsteuer an der Rechnung | Maßgeblich |
 | --- | --- | --- |
 | 21 | EU: Dienstleistung, Kunde schuldet die Steuer (Reverse Charge) | [Leistungstag](#leistungstag-bei-soll-versteuerung), unabhängig von Ist/Soll ([§ 18b Satz 3 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18b.html)) |
-| 41 | EU: Ware, steuerfrei (innergemeinschaftliche Lieferung) | immer das Rechnungsdatum, auch bei Ist (§ 18b Satz 1 Nr. 1 und Satz 2 UStG) |
+| 41 | EU: Ware, steuerfrei (innergemeinschaftliche Lieferung) | Rechnungsdatum, frühestens bei Lieferung und spätestens am letzten Tag des Folgemonats, bei Soll und Ist ([§ 18b Satz 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__18b.html), [ELSTER zu Kz 41](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_ustva_2026#kz41)) |
 | 43 | Nicht-EU-Ausland: Ware, steuerfrei (Ausfuhrlieferung) | [Leistungstag](#leistungstag-bei-soll-versteuerung), unabhängig von Ist/Soll; Anzahlungen nicht, die Schlussrechnung mit der ganzen Leistung. Storno und Korrektur im Monat ihres Datums, auf schon bezahltes Entgelt erst mit der [Rückzahlung](rechnungen-korrigieren.md#bereits-bezahlte-rechnung); Skonto und Forderungsausfall im Monat der Ausbuchung |
-| 45 | Nicht-EU-Ausland: Dienstleistung, ohne deutsche Umsatzsteuer | immer das Rechnungsdatum, auch bei Ist, wie bei DATEV ([DATEV-Dok. 1080673](https://help-center.apps.datev.de/documents/1080673)) |
+| 45 | Übrige im Ausland steuerbare Dienstleistungen (Drittland oder EU ohne Reverse Charge) | Haben verwendet bei Soll und Ist das Rechnungsdatum. Die [ELSTER-Anleitung zu Kz 45](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_ustva_2026#kz45) nennt keinen eigenen Meldezeitpunkt. Für Ist entspricht die Zuordnung der DATEV-Buchungspraxis ([DATEV-Dok. 1080673](https://help-center.apps.datev.de/documents/1080673)) |
 | 60 | Inland: Bauleistung, Kunde schuldet die Steuer (Reverse Charge) | das Rechnungsdatum, spätestens der letzte Tag des Monats nach dem [Leistungstag](#leistungstag-bei-soll-versteuerung), auch bei Ist ([§ 13b Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13b.html), [DATEV-Dok. 1007335](https://help-center.apps.datev.de/documents/1007335)) |
 | 48 | Inland: Steuerfreie Leistung, z. B. Heilbehandlung oder Unterricht (§ 4 UStG, ohne Vorsteuerabzug) | wie Kz 43; Bareinnahme ohne Rechnung: Tag der Zahlung |
 | 48 | Umsatz als Kleinunternehmer (§ 19 Abs. 1 UStG), ab 2025 | wie Kz 43; Bareinnahme und Direktbuchung: Tag der Zahlung |
+
+Für Kz 41 legt Haben den Meldetag beim Festschreiben fest. Beispiel: Lieferung am 28. März, Rechnung am 3. April ergibt den 3. April. Bei einer Rechnung vom 2. Oktober zählt dieselbe Lieferung zum 30. April und damit in beiden Fällen zur ZM für das zweite Quartal. Vor dem Update festgeschriebene Lieferungen bleiben in Voranmeldung und ZM im Zeitraum der Rechnung.
 
 Kz 41 und 43 sind steuerfreie Umsätze **mit** Vorsteuerabzug: Die Vorsteuer aus den Einkäufen dafür bleibt abziehbar.
 
@@ -232,11 +234,11 @@ Kz 21, 41, 43, 45, 48, 50 und 60 stehen in der Tabelle nur, wenn sie nicht null 
 
 ### Leistungstag bei Soll-Versteuerung
 
-Bei Soll-Versteuerung entsteht die Umsatzsteuer mit Ablauf des Voranmeldungszeitraums, in dem die Leistung ausgeführt ist, nicht mit der Rechnung ([§ 13 Abs. 1 Nr. 1 Buchst. a Satz 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13.html)). Haben nimmt dafür den **Leistungstag**: **Leistung bis**, ist nur **Leistung von** angegeben dieser Tag, ohne Angabe das Rechnungsdatum. Beispiel: Beratung im Oktober, Rechnung vom 03.11. mit Leistungszeitraum 01.10. bis 31.10.: Die Steuer gehört in die Voranmeldung für Oktober. Das gilt unabhängig von Ist und Soll auch für Kz 21, 43 und 48 und die ZM.
+Bei Soll-Versteuerung entsteht die Umsatzsteuer mit Ablauf des Voranmeldungszeitraums, in dem die Leistung ausgeführt ist, nicht mit der Rechnung ([§ 13 Abs. 1 Nr. 1 Buchst. a Satz 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13.html)). Haben nimmt dafür den **Leistungstag**: **Leistung bis**, ist nur **Leistung von** angegeben dieser Tag, ohne Angabe das Rechnungsdatum. Beispiel: Beratung im Oktober, Rechnung vom 03.11. mit Leistungszeitraum 01.10. bis 31.10.: Die Steuer gehört in die Voranmeldung für Oktober. Das gilt unabhängig von Ist und Soll auch für Kz 21, 43 und 48 sowie für EU-Dienstleistungen in der ZM.
 
-Nicht nach dem Leistungstag zählen Anzahlungen vor der Leistung (die Steuer entsteht mit der Zahlung, [Abschlags- und Schlussrechnung](rechnungen.md#abschlags--und-schlussrechnung)), Stornos und Korrekturen (im Monat ihres Datums, § 17 UStG) sowie Kz 41 und 45 (Rechnungsdatum).
+Nicht nach dem Leistungstag zählen Anzahlungen vor der Leistung (die Steuer entsteht mit der Zahlung, [Abschlags- und Schlussrechnung](rechnungen.md#abschlags--und-schlussrechnung)), Stornos und Korrekturen (im Monat ihres Datums, § 17 UStG) sowie die [Sonderfälle Kz 41, 45 und 60](#umsätze-ohne-steuer-kz-21-41-43-45-und-48).
 
-Liegt der Leistungstag in einem Zeitraum, dessen Voranmeldung schon abgegeben ist, schreibt Haben die Rechnung trotzdem fest und zeigt an ihr einen Hinweis mit Zeitraum und Betrag. Keine spätere Voranmeldung enthält die Rechnung: Lege für den genannten Zeitraum eine [berichtigte Anmeldung](#berichtigte-anmeldung) an ([§ 153 Abs. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__153.html)).
+Liegt der maßgebliche Meldetag in einem anderen Zeitraum, dessen Voranmeldung schon abgegeben ist, schreibt Haben die Rechnung trotzdem fest und zeigt an ihr einen Hinweis mit Zeitraum und Betrag. Keine spätere Voranmeldung enthält die Rechnung: Lege für den genannten Zeitraum eine [berichtigte Anmeldung](#berichtigte-anmeldung) an ([§ 153 Abs. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__153.html)).
 
 Vereinbarte **Teilleistungen** (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 2 und 3 UStG) schreibst du als eigene Rechnungen, je Teilleistung mit ihrem Leistungszeitraum, oder als Abschlag mit **Teilleistung bereits erbracht**.
 

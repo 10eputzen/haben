@@ -1,4 +1,4 @@
-import { advanceUsesPayments, isKapitalgesellschaft, type Versteuerung } from "@haben/core";
+import { advanceUsesPayments, isKapitalgesellschaft, meldetagIgLieferung, type Versteuerung } from "@haben/core";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { versteuerungForYear } from "../stammdaten/index.ts";
@@ -39,6 +39,11 @@ export const leistungstag = (r: Pick<Invoice, "issueDate"> & Partial<Pick<Invoic
  */
 export const exemptRule = (r: Pick<Invoice, "kind" | "taxTreatment"> & Partial<Pick<Invoice, "lexofficeVoucherId">>) =>
   r.kind === "rechnung" && (r.taxTreatment === "steuerfrei" || r.taxTreatment === "ausfuhr") && !r.lexofficeVoucherId ? ("leistung" as const) : null;
+
+/** Beim Festschreiben gelten Leistungsdatum und Folgemonatsfrist auch für übernommene Fremdrechnungen. */
+export function igDeliveryReportDate(r: Pick<Invoice, "kind" | "taxTreatment" | "issueDate"> & { serviceDate?: string | null }) {
+  return r.kind === "rechnung" && r.taxTreatment === "ig_lieferung" ? meldetagIgLieferung(r.issueDate, r.serviceDate ?? r.issueDate) : null;
+}
 
 /** Nur Schlussrechnungen mit neuen Abschlägen: Bestandsbelege behalten ihren bisherigen Zeitpunkt. */
 async function hasNewAdvance(id: string, q: Db | Tx): Promise<boolean> {
@@ -183,6 +188,7 @@ export function invoiceTaxReader(q: Db | Tx = db) {
   }
   async function date(invoice: Invoice): Promise<string> {
     if (invoice.kind !== "rechnung") return invoice.issueDate;
+    if (invoice.taxTreatment === "ig_lieferung") return invoice.igDeliveryReportDate ?? invoice.issueDate;
     const performed = await performanceDate(invoice);
     // § 18b Satz 3 UStG: ausgeführte EU-Dienstleistung auch bei Ist im Leistungsmonat melden.
     if (performed && invoice.taxTreatment === "reverse_charge") return performed;

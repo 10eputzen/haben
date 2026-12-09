@@ -99,7 +99,7 @@ async function lockedCovering(tx: Tx, voucher: LegacyVoucher, cutoff: TakeoverCu
 }
 
 /**
- * Kz 45 und Kz 60 meldet Haben auch bei Ist mit der Rechnung (NACH_RECHNUNGSDATUM). Ob das Quellprogramm bei Ist ebenso oder
+ * Kz 45 und Kz 60 meldet Haben auch bei Ist mit der Rechnung (AUCH_BEI_IST_NACH_RECHNUNG). Ob das Quellprogramm bei Ist ebenso oder
  * mit der Zahlung gemeldet hat, ist nicht belegt (#1402, #1934); im zweiten Fall stünde ein am Stichtag offener Posten in
  * keiner Voranmeldung.
  */

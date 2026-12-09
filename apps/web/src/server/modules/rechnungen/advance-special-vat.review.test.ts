@@ -170,8 +170,8 @@ describe.skipIf(!testDatabaseUrl)("Review #813: Anzahlungsanteil einer EU-Leistu
     expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
   });
 
-  it("IGL: auch über den Jahreswechsel lädt das Meldejahr den vorherigen Anzahlungsanteil", async () => {
-    await chain("ig_lieferung", false, "2027-01-10", "2026-12-20");
+  it.each(["2027-01-10", "2028-02-10"])("IGL: Januarmeldung nach Dezemberlieferung enthält auch bei Schlussrechnung vom %s die Anzahlung", async (datum) => {
+    await chain("ig_lieferung", false, datum, "2026-12-20");
     const periods = await Promise.all(
       [
         { year: 2026, month: 12 },
