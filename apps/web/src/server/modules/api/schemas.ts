@@ -160,8 +160,8 @@ export const contactQuerySchema = z
 // ── Rechnungen ────────────────────────────────────────────────────────────────
 
 const draftFields = draftSchema.shape;
-// Rabatte bleiben der Oberfläche vorbehalten, wie Abschlags- und Schlussrechnung
-const { discount: _discount, ...lineFields } = draftFields.lines.element.shape;
+// Positionsrabatte und Kostenstellen verwaltet die Oberfläche.
+const lineFields = draftFields.lines.element.omit({ discount: true, kost1Id: true, kost2Id: true }).shape;
 
 export const lineInputSchema = z
   .object({
