@@ -1,6 +1,6 @@
 import { computeUstva } from "@haben/core";
 import type postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
@@ -16,6 +16,22 @@ function dkbCsv(rows: string[][]) {
   const columns = `"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"\n`;
   return new TextEncoder().encode(`${header + columns + rows.map((r) => r.map((c) => `"${c}"`).join(";")).join("\n")}\n`);
 }
+
+/** Läuft einmal direkt nach dem nächsten saveDraft, wie eine Buchung, die zwischen Entwurf und Festschreiben committet */
+const nachEntwurf = vi.hoisted(() => ({ aktion: null as null | (() => Promise<unknown>) }));
+vi.mock("./vat.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./vat.ts")>();
+  return {
+    ...original,
+    saveDraft: async (...args: Parameters<typeof original.saveDraft>) => {
+      const entwurf = await original.saveDraft(...args);
+      const aktion = nachEntwurf.aktion;
+      nachEntwurf.aktion = null;
+      if (aktion) await aktion();
+      return entwurf;
+    },
+  };
+});
 
 const pdf = (text: string) => new TextEncoder().encode(`%PDF-1.4\n% ${text}\n%%EOF\n`);
 
@@ -225,6 +241,25 @@ describe.skipIf(!testDatabaseUrl)("Abgabe vermerken mit Rundungsdifferenz (Postg
     },
     30_000,
   );
+
+  it("SKR03, soll: Bucht jemand zwischen Entwurf und Festschreiben, gilt die gebuchte Steuer nur zu den festgeschriebenen Kennzahlen", async () => {
+    await firma("SKR03", "soll");
+    await rechnung(100_090, "2026-10-05", "soll");
+    const draft = await vat.saveDraft(actor, oktober, { mode: "berechnet" });
+    expect(draft.kz83).toBe(19_000);
+    // Während des Vermerks kommt eine Rechnung über 100,90 € netto dazu: gebucht 190,17 € + 19,17 € = 209,34 €. Die
+    // Anmeldung, die der Vermerk festschreibt, hat aber noch Kz 81 = 1.000 € und Kz 83 = 190,00 €
+    nachEntwurf.aktion = () => rechnung(10_090, "2026-10-06", "soll");
+    const ergebnis = await vermerk.vermerkeAbgabe(actor, draft.id, abgabe(20_934), "2026-11-09").catch((error: unknown) => error);
+    const [row] = await sql`select status, kz81, kz83, computed from vat_returns where id = ${draft.id}`;
+    if (row!.status === "sent") {
+      // Festgeschrieben nur mit den Kennzahlen, zu denen 209,34 € die gebuchte Steuer sind: 1.101 € und 209,19 €
+      expect({ kz81: row!.kz81, gerechnet: (row!.computed as { kz83: number }).kz83 }).toEqual({ kz81: 110_100, gerechnet: 20_919 });
+    } else {
+      expect(ergebnis).toBeInstanceOf(Error);
+      expect(await vermerk.filingsFor([draft.id])).toEqual([]);
+    }
+  }, 30_000);
 
   it("SKR04, ist: Werte von Hand müssen Kz 83 genau treffen; die Rundung gilt nur für berechnete Anmeldungen", async () => {
     await firma("SKR04", "ist");
