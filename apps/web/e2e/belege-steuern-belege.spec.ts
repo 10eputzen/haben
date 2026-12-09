@@ -2133,13 +2133,19 @@ async function anteilMeldungenGeprueft(browser: Browser, url: string, mitGriff: 
         await seite.getByLabel(/^Privatanteil Position 1 (netto|brutto)/).fill("7,77");
         await expect(meldungen.getByText("Gilt als Betrag", { exact: false })).toBeVisible();
         const hinweis = await anteilLage(seite);
-        // Fehler: kein ganzer Prozentsatz beim Speichern
-        await seite.getByLabel("Privatanteil Position 1 in Prozent", { exact: true }).fill("abc");
+        // Hinweis am leeren Prozentfeld (#2623)
+        const prozent = seite.getByLabel("Privatanteil Position 1 in Prozent", { exact: true });
+        await prozent.fill("");
+        await expect(meldungen.getByText("Der private Anteil mit höchstens zwei Nachkommastellen", { exact: false })).toBeVisible();
+        const feldHinweis = await anteilLage(seite);
+        // Fehler: kein Prozentsatz beim Speichern
+        await prozent.fill("abc");
         await seite.getByRole("button", { name: "Speichern" }).click();
-        await expect(meldungen.getByText("ganzen Prozentsatz")).toBeVisible();
+        await expect(meldungen.getByText("Trag den Privatanteil als Wert von 0,01 bis 99,99 ein.")).toBeVisible();
         const fehler = await anteilLage(seite);
         for (const [art, lage] of [
           ["Hinweis", hinweis],
+          ["Hinweis am leeren Feld", feldHinweis],
           ["Fehler", fehler],
         ] as const) {
           // Der Text „davon privat“ steht rechts seiner Linie (2 px Rand), die Meldung bündig damit
@@ -2194,7 +2200,7 @@ test("Privatanteil: Hinweis und Fehler stehen bündig mit „davon privat“, re
   await anteilMeldungenGeprueft(browser, page.url(), true, [1920, 1280, 1024, 440]);
   // Mit Kostenstelle wird die Zeile früher zweizeilig (Container unter 760 px); die Spalte Kategorie bleibt, wo der Griff sie lässt.
   // Der Abzug dieses Abschnitts hat noch keine, der Test zur Kostenstelle legt eine an: dieselbe nur, wenn keine da ist
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await sql.begin(async (tx) => {
       await tx`select set_config('haben.actor', 'e2e-anteil-meldungen', true)`;
