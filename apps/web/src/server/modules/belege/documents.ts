@@ -337,6 +337,7 @@ async function applyFields(
         // Ein wartender Beleg ist wieder zu prüfen: Gebucht wird nur, was der Nutzer freigegeben hat
         status: "neu",
         gbrPartnerNumber: null,
+        wartendVon: null,
         extractionStatus: "fertig",
         extractionQueuePosition: null,
         extractionError: warnings.length > 0 ? warnings.join(" · ") : null,
@@ -652,6 +653,7 @@ async function updateDocumentIn(tx: Tx, id: string, input: DocumentInput): Promi
       // Geändert ist nicht mehr, was zum Buchen freigegeben wurde: Ein wartender Beleg ist wieder zu prüfen
       status: "neu",
       gbrPartnerNumber: null,
+      wartendVon: null,
       // Kontierung und Privatanteil stehen nur in den Positionen (#1975)
       category: null,
       ownAccountId: null,
@@ -727,12 +729,14 @@ export async function bookDocumentIn(tx: Tx, id: string, optionen: BelegBuchenOp
   const tag = await belegBuchungstagIn(tx, doc, company);
   // Kurs des Monats noch nicht veröffentlicht: Alles andere muss passen, dann wartet der Beleg und applyPublishedRates
   // bucht ihn mit dem Kurs, sobald er da ist. Jede Änderung am Beleg nimmt das zurück (updateDocumentIn)
-  const kursMonat = kursAusstehend(doc, today());
+  const kursMonat = kursAusstehend(doc, today(), company.tageskurs);
   await pruefeBuchungsreife(tx, doc, amounts, positionen, company, wirksameBetraege, tag, kursMonat !== null);
   if (kursMonat) {
+    // Wer freigibt, gibt auch die spätere Buchung frei: Der Akteur der Transaktion bleibt am Beleg (siehe wartendBuchen)
+    const [{ actor }] = (await tx.execute(sql`select current_setting('haben.actor', true) as actor`)) as unknown as [{ actor: string | null }];
     await tx
       .update(schema.documents)
-      .set({ status: "wartend", gbrPartnerNumber: optionen.gbrPartnerNumber ?? null, updatedAt: new Date() })
+      .set({ status: "wartend", gbrPartnerNumber: optionen.gbrPartnerNumber ?? null, wartendVon: actor || null, updatedAt: new Date() })
       .where(eq(schema.documents.id, id));
     return;
   }
@@ -774,7 +778,7 @@ export async function bookDocumentIn(tx: Tx, id: string, optionen: BelegBuchenOp
     await tx.update(schema.documentAmounts).set({ vorsteuerAnteil: a.vorsteuerAnteil }).where(eq(schema.documentAmounts.id, a.id));
   await tx
     .update(schema.documents)
-    .set({ status: "gebucht", gbrPartnerNumber: null, vorsteuerAbzug, vorsteuerAnteil, lockedAt: now, updatedAt: now })
+    .set({ status: "gebucht", gbrPartnerNumber: null, wartendVon: null, vorsteuerAbzug, vorsteuerAnteil, lockedAt: now, updatedAt: now })
     .where(eq(schema.documents.id, id));
   if (asset) await anlageAusBeleg(tx, id, asset, positionen, company, buchungstag, totals.net, wirksameBetraege);
 }

@@ -164,9 +164,10 @@ Beispiel: 100,00 USD netto zu 19 % bei 1 EUR = 1,0812 USD ergibt 92,49 € netto
 > [!NOTE]
 > Das BMF veröffentlicht die Kurse eines Monats am ersten Arbeitstag des Folgemonats. Sobald ein Kurs in den gespeicherten Kursen steht, rechnet Haben wartende Belege von selbst um: gleich, wenn du ihn unter **Einstellungen › Fremdwährung** abrufst oder von Hand einträgst, sonst mit dem stündlichen Hintergrundlauf. Einen gebuchten Beleg ändert ein später abgerufener oder geänderter Kurs nicht.
 
-- **Kurs des Monats noch nicht veröffentlicht** (der Monat des Belegs läuft noch oder liegt in der Zukunft): Buchst du den Beleg, prüft Haben alles andere und setzt ihn auf **Wartend** (blauer Punkt, darunter „Kurs 11/26“; beim Überfahren: „Wird gebucht, sobald der Fremdwährungsumrechnungskurs für 11/26 bekannt ist.“). Mit dem Kurs bucht Haben ihn so, wie du ihn freigegeben hast, mit dem Datum, das er auch sonst bekäme.
+- **Kurs des Monats noch nicht veröffentlicht** (der Monat der Leistung läuft noch, liegt in der Zukunft oder ist der Vormonat in den ersten sieben Tagen eines Monats): Buchst du den Beleg, prüft Haben alles andere und setzt ihn auf **Wartend** (blauer Punkt, darunter „Kurs 11/26“; beim Überfahren: „Wird gebucht, sobald der Fremdwährungsumrechnungskurs für 11/26 bekannt ist.“). Mit dem Kurs bucht Haben ihn so, wie du ihn freigegeben hast, mit dem Datum, das er auch sonst bekäme. Die Buchung trägt dich als Akteur, nicht den Hintergrundlauf.
 - **Bis dahin ist er nicht festgeschrieben:** Jede Änderung am Beleg nimmt die Freigabe zurück, auch ein neues Auslesen mit der KI, und er ist wieder „Zu prüfen“. Lehnt das Buchen mit dem Kurs ab, etwa weil sich die Firmendaten geändert haben oder die Kasse leer wäre, bleibt er umgerechnet, aber ungebucht „Zu prüfen“ und nennt den Grund unter „Vor dem Buchen“.
-- **Kurs eines vergangenen Monats fehlt:** Es wartet nichts; trag ihn unter **Einstellungen › Fremdwährung** ein.
+- **Kurs fehlt:** Liegt der Monat weiter zurück, wartet nichts; trag den Kurs unter **Einstellungen › Fremdwährung** ein.
+- **Gestatteter Tageskurs** (§ 16 Abs. 6 Satz 3 UStG): Der Monatskurs des BMF gilt für dich nicht, also wartet kein Beleg. Trag den Kurs des Tages selbst ein; ein wartender Beleg geht zurück auf „Zu prüfen“, sobald du den Tageskurs einschaltest.
 
 ??? info "Beispiel: Kurs und Voranmeldung bei § 13b aus dem Drittland"
 

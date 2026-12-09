@@ -365,7 +365,7 @@ Vorgaben je Kategorie stellst du in den [Einstellungen](einrichtung.md#privatant
 
 ## Buchen
 
-Vor dem Buchen müssen Lieferant, Belegdatum und in jeder Position eine Kategorie gesetzt sein und mindestens ein Betrag eingetragen sein; steht ein Gesamt laut Beleg da, müssen die Positionen es ergeben; bei einer Fremdwährung braucht es den Umrechnungskurs, außer für einen Monat, der noch läuft oder in der Zukunft liegt: Dann wartet der Beleg auf den Kurs ([Fremdwährung](belege-ausland.md#fremdwährung)). Fehlt etwas, steht oberhalb der Knöpfe „Vor dem Buchen: …“.
+Vor dem Buchen müssen Lieferant, Belegdatum und in jeder Position eine Kategorie gesetzt sein und mindestens ein Betrag eingetragen sein; steht ein Gesamt laut Beleg da, müssen die Positionen es ergeben; bei einer Fremdwährung braucht es den Umrechnungskurs, außer das BMF kann den Kurs des Monats noch nicht veröffentlicht haben (ohne gestatteten Tageskurs): Dann wartet der Beleg auf den Kurs ([Fremdwährung](belege-ausland.md#fremdwährung)). Fehlt etwas, steht oberhalb der Knöpfe „Vor dem Buchen: …“.
 
 **Mögliche Dublette:** Gibt es schon einen nicht stornierten Beleg desselben Lieferanten mit derselben Rechnungsnummer (ohne Leerzeichen und Groß- und Kleinschreibung), steht ein Hinweis mit Link zu jedem solchen Beleg, auch im Dialog **Beleg buchen?**.
 

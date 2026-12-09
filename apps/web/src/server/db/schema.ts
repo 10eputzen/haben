@@ -2889,6 +2889,8 @@ export const documents = pgTable(
      * Haben ihn bucht, sobald der Kurs da ist. Sonst leer.
      */
     gbrPartnerNumber: integer("gbr_partner_number").references(() => gbrPartners.id),
+    /** Wartet der Beleg auf den Kurs: der Nutzer, der ihn zum Buchen freigegeben hat; Akteur der späteren Buchung (GoBD). Sonst leer. */
+    wartendVon: text("wartend_von"),
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

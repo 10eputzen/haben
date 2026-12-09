@@ -167,7 +167,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       // Wartend: Monat, auf dessen USt-Umrechnungskurs der Beleg wartet
       kursMonat: result.document.status === "wartend" ? belegKursMonat(result.document) : null,
       // Buchen jetzt hieße warten: Monat des noch nicht veröffentlichten Kurses, für die Rückfrage beim Buchen
-      kursAusstehend: result.document.lockedAt ? null : kursAusstehend(result.document, today()),
+      kursAusstehend: result.document.lockedAt ? null : kursAusstehend(result.document, today(), company.tageskurs),
       // Andere Belege desselben Lieferanten mit derselben Rechnungsnummer: Hinweis auf eine mögliche Dublette (#1314)
       gleicheNummer: await belegeMitGleicherNummer(result.document),
       // Bisherige Kategorie und Bezahlung des Lieferanten als Hinweis am Feld, nur solange der Beleg offen ist (#295)

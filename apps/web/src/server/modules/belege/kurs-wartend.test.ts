@@ -89,7 +89,11 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     expect((await offen.offeneVorgaenge("2026-11-01", "2026-12-01")).belege).toBe(1);
 
     await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
-    expect(await documents.applyPublishedRates(actor)).toBe(1);
+    // Der Hintergrundlauf bringt den Kurs, die Buchung trägt den Nutzer, der freigegeben hat (GoBD)
+    expect(await documents.applyPublishedRates("system:kurse")).toBe(1);
+    const akteure =
+      await sql`select distinct actor from audit_log where table_name = 'journal_entries' and row_id in (select id::text from journal_entries where source_id = ${id})`;
+    expect(akteure.map((r) => r.actor)).toEqual([actor]);
     const gebucht = await stand(id);
     expect(gebucht).toMatchObject({ status: "gebucht", exchangeRate: "1.250000", net: 80_000, tax: 15_200, gross: 80_000 });
     expect(gebucht.lockedAt).not.toBeNull();
@@ -204,6 +208,37 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
     await documents.applyPublishedRates(actor);
     expect(await stand(id)).toMatchObject({ status: "neu", lockedAt: null, net: 400_000 });
+    expect(await buchungen(id)).toBe(0);
+  });
+
+  it("auch in den ersten Tagen des Folgemonats wartet der Beleg, danach lehnt Buchen ab", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg(eingabe("drittland", "2026-10-15"));
+    vi.setSystemTime(new Date("2026-11-07T10:00:00Z"));
+    await documents.bookDocument(actor, id);
+    expect((await stand(id)).status).toBe("wartend");
+
+    const spaet = await beleg(eingabe("drittland", "2026-10-15"));
+    vi.setSystemTime(new Date("2026-11-08T10:00:00Z"));
+    await expect(documents.bookDocument(actor, spaet)).rejects.toThrow(/Umrechnungskurs für USD 10\/2026 fehlt/);
+  });
+
+  it("gestatteter Tageskurs: der Beleg wartet nicht auf den Monatskurs, Buchen verlangt den eigenen Kurs", async () => {
+    await reset("SKR03", "ist");
+    await sql`update company set tageskurs = true`;
+    const id = await beleg(eingabe("drittland"));
+    await expect(documents.bookDocument(actor, id)).rejects.toThrow(/Tageskurs/);
+    expect((await stand(id)).status).toBe("neu");
+  });
+
+  it("wird der Tageskurs gestattet, während der Beleg wartet, geht er zurück auf neu", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg(eingabe("drittland"));
+    await documents.bookDocument(actor, id);
+    await sql`update company set tageskurs = true`;
+    await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+    await documents.applyPublishedRates(actor);
+    expect(await stand(id)).toMatchObject({ status: "neu", lockedAt: null });
     expect(await buchungen(id)).toBe(0);
   });
 

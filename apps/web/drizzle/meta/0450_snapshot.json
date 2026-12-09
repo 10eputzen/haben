@@ -7704,6 +7704,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "wartend_von": {
+          "name": "wartend_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "locked_at": {
           "name": "locked_at",
           "type": "timestamp with time zone",
