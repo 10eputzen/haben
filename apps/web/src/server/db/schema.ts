@@ -4826,7 +4826,7 @@ export const bankOpeningBalances = pgTable(
     kind: text("kind", { enum: ["confirmed", "set"] }).notNull(),
     /** Stand aus der bisherigen Buchhaltung, als die Person entschied */
     suggested: bigint("suggested", { mode: "number" }).$type<Cents>(),
-    /** Herkunft: das Fremdsystem des Umzugs oder „eingabe“ von Hand am Konto eines Zahlungsdienstleisters (#2503) */
+    /** Herkunft: das Fremdsystem des Umzugs oder „eingabe“ von Hand am Konto eines Zahlungsdienstleisters (#2503) oder Bankkonto ohne Salden im Auszug (#2735) */
     source: text("source", { enum: [...LEGACY_SOURCES, "eingabe"] }).notNull(),
     note: text("note"),
     /** Wer entschieden hat (Benutzer-ID wie im Audit-Log) */
