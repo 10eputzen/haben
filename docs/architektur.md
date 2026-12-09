@@ -273,7 +273,7 @@ Haben hat keine Job-Queue. Ein Nitro-Plugin (`server/plugins/scheduler.ts`) star
 | Wiederkehrende Rechnungen (`rechnungen/recurring.ts`) | stündlich | `system:wiederkehrend` |
 | Dauerbelege als Beleg „Zu prüfen“ (`belege/dauerbelege-lauf.ts`), gebucht wird nichts | stündlich | `system:dauerbelege` |
 | Kontoabruf über Enable Banking und FinTS (`bank/bank-sync.ts`, `fints-abruf.ts`); verlangt FinTS eine TAN, wartet die Verbindung | je Verbindung höchstens alle 20 Stunden, auch nach einem Fehler (PSD2 erlaubt nur wenige Zugriffe ohne den Nutzer) | `system:bankabruf` |
-| Umrechnungskurse des BMF, Umrechnung offener Belege und Entwürfe | stündlich | `system:kurse` |
+| Umrechnungskurse des BMF, Umrechnung offener Belege und Entwürfe, danach Buchen der wartenden Belege | stündlich | `system:kurse` |
 | Bestätigung der USt-IdNrn. beim BZSt (`runDueUstIdPruefung`) | höchstens einmal am Tag | `system:ustid` |
 | Umbuchungen geparkter Steuer auf ihren Tag (`umsatzsteuer/freigabe-faellig.ts`) | stündlich | `system:freigaben` |
 | Basiszinssatz der Bundesbank (`rechnungen/base-rate-job.ts`), nur mit „Basiszinssatz automatisch abrufen“ | höchstens einmal am Tag, bis das neue Halbjahr bestätigt ist | `system:basiszins` |

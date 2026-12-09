@@ -348,13 +348,16 @@ Ein gespeicherter berechneter Entwurf friert die Zahlen nicht ein. Ändern sich 
 
 ## Vorprüfung
 
-Solange die Anmeldung nicht abgegeben ist, prüft Haben, was im Monat noch fehlt und die Zahlen verfälschen könnte. Jeder Hinweis verlinkt auf die passende Seite. Die Hinweise blockieren nichts.
+Solange die Anmeldung nicht abgegeben ist, prüft Haben, was im Monat noch fehlt und die Zahlen verfälschen könnte. Jeder Hinweis verlinkt auf die passende Seite. Die Hinweise blockieren nichts, außer wartenden Belegen beim Senden.
+
+Ein noch nicht freigegebener Beleg ohne Kurs löst nur eine Warnung aus, wenn sein Belegdatum im Zeitraum liegt oder fehlt: Er ist wie andere ungebuchte Belege noch zu prüfen. Ein zum Buchen freigegebener, auf den BMF-Kurs wartender Beleg sperrt dagegen die betroffene Meldung, wenn er im Datenstand der Sendevorbereitung wartet. So verhindert Haben, dass die freigegebene Buchung unbemerkt in der Meldung fehlt.
 
 | Hinweis | Gewicht | Prüfung |
 | --- | --- | --- |
 | … Ausgaben im Zeitraum ohne Beleg oder Zuordnung | Warnung | Bankausgänge im Monat, die nicht voll zugeordnet sind. Ohne Beleg wird keine Vorsteuer angesetzt. |
 | … Zahlungseingänge im Zeitraum noch nicht zugeordnet | Warnung bei Ist, Hinweis bei Soll | Bankeingänge im Monat ohne volle Zuordnung. Bei Ist fehlt sonst Umsatzsteuer. |
 | … Belege sind noch nicht gebucht | Warnung | Ungebuchte Belege mit Belegdatum im Monat oder ganz ohne Belegdatum. |
+| … Belege warten auf den Umrechnungskurs | Warnung, sperrt **Senden** | Wartende Belege, die Haben im Zeitraum buchen würde, fehlen in den Zahlen; was du tun kannst, steht unter [Fremdwährung](belege-ausland.md#fremdwährung). |
 | … Rechnungsentwürfe mit Datum im Zeitraum | Hinweis | Nicht festgeschriebene Rechnungen mit Rechnungsdatum im Monat. |
 | Regulär besteuerte Umsätze zu 0 % | Warnung | Haben meldet sie nicht. Ist es Reverse Charge, eine Leistung ins Drittland oder steuerfrei, stellst du das an der Rechnung ein. |
 | Im Journal passt etwas nicht | Warnung | Eine Buchung, deren Steuer nicht zur Bemessungsgrundlage passt, oder die gesendete ZM des Quartals passt nicht zu Kz 21 bzw. 41 ([Abgleich im Journal](buchhaltung.md#abgleich-im-journal)). |

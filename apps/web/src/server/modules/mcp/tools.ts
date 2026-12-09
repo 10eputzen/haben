@@ -431,7 +431,7 @@ export const MCP_TOOLS: McpTool[] = [
         limit,
         offset,
         belege: rows.map((d) => ({
-          status: d.status === "neu" ? "zu prüfen" : d.cancelledOn ? "storniert" : "gebucht",
+          status: d.status === "neu" ? "zu prüfen" : d.status === "wartend" ? "wartet auf Kurs" : d.cancelledOn ? "storniert" : "gebucht",
           storniertAm: d.cancelledOn,
           lieferant: d.supplierName,
           rechnungsnummer: d.invoiceNumber,
