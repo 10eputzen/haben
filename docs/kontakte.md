@@ -33,7 +33,9 @@ Kontakte erreichst du in der Navigation unter **Verkauf › Kontakte**. Es gibt 
 
 Je Art sind höchstens fünf Einträge möglich, bei E-Mails also insgesamt fünf Adressen.
 
-**Ort zur PLZ vorgeschlagen.** Nach einer vollständigen deutschen PLZ listet das Ortsfeld die Orte dazu auf; gewählt wird per Maus oder Tastatur. Der Vorschlag liest nur eine Liste, die mit Haben kommt, und fragt nichts nach außen; ein getippter Ort bleibt stehen, auch wenn die Liste ihn nicht kennt. Die Liste ist nicht vollständig: Quelle ist der Postal-Codes-Export von [GeoNames](https://download.geonames.org/export/zip/) unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Eine neue Fassung erzeugt `bun scripts/plz-orte/erzeugen.ts` mit Netz.
+**Ort zur PLZ vorgeschlagen.** Nach einer vollständigen deutschen PLZ listet das Ortsfeld die Orte dazu auf; gewählt wird per Maus oder Tastatur. Der Vorschlag liest nur eine Liste, die mit Haben kommt, und fragt nichts nach außen; ein getippter Ort bleibt stehen, auch wenn die Liste ihn nicht kennt. Die Liste ist nicht vollständig.
+
+Sie beruht auf dem Postal-Codes-Export von [GeoNames](https://www.geonames.org/) ([DE.zip](https://download.geonames.org/export/zip/)) unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Haben hat ihn bearbeitet: Firmen und Behörden mit eigener PLZ sind herausgefiltert, die Schreibweise ist vereinheitlicht. Mit jedem Release erzeugt `bun scripts/plz-orte/erzeugen.ts` die Liste neu und hält Datenstand und SHA-256 der Quelle in `scripts/plz-orte/quelle.json` fest.
 
 **Weitere Angaben.** Das Seltene steht im Formular eingeklappt unter **Weitere Angaben**: DATEV-Debitor und -Kreditor, Stundensatz, Leitweg-ID, Unsere Lieferantennummer bei diesem Kunden, Standardformat, Skonto und, mit weiteren Zahlungskonten, das bevorzugte Zahlungskonto. Die Überschrift nennt, was dort gesetzt ist. Verlässt du das Formular mit ungespeicherten Änderungen, [fragt Haben nach](rechnungen.md#ungespeicherte-änderungen).
 
