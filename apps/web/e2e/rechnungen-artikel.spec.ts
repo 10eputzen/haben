@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { HANDY } from "./kopfzeile.ts";
@@ -1198,7 +1198,7 @@ test("Artikel in der Position suchen: übernimmt Preis, Einheit und USt, bleibt 
 
 /** Testkunden direkt in die Datenbank; danach archiviert, damit die folgenden Tests mit den bisherigen Kunden rechnen */
 async function mitKunden<T>(kunden: { name: string; ort: string }[], lauf: () => Promise<T>): Promise<T> {
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const angelegt = await sql<{ id: string }[]>`insert into contacts ${sql(kunden, "name", "ort")} returning id`;
     try {

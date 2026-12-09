@@ -1,6 +1,6 @@
 import { waehleKategorie } from "./kategorie.ts";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { currentDay } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { bestaetigen, belegLoeschen, weitereAngabenOeffnen } from "./einrichtung.ts";
@@ -14,7 +14,7 @@ const summen = (page: Page) => positionsKarte(page).locator(".summen-tabelle");
 export function vorsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
   test("Vorsteueranteile je Beleg und Satz speichern, vorrechnen und beim Buchen festhalten (#433)", async ({ browser }) => {
     const page = getPage();
-    const sql = postgres(databaseUrlFuer(durchlauf), { max: 1 });
+    const sql = testClient(databaseUrlFuer(durchlauf), { max: 1 });
     const [company] = await sql`select ohne_vorsteuerabzug from company`;
     try {
       const route = await belegAnlegen(page, browser);
@@ -146,7 +146,7 @@ function einfuhrumsatzsteuerPruefen(getPage: () => Page, durchlauf: Durchlauf) {
       await belegLoeschen(page);
       // Weitere offene Belege führen zum nächsten Beleg, sonst zur Liste; die eigene Fixture muss in beiden Fällen weg sein.
       await page.waitForURL((url) => url.pathname !== route && /^\/belege(?:\/[0-9a-f-]{36})?$/.test(url.pathname));
-      const sql = postgres(databaseUrlFuer(durchlauf), { max: 1 });
+      const sql = testClient(databaseUrlFuer(durchlauf), { max: 1 });
       try {
         const id = route.split("/").at(-1)!;
         await expect.poll(async () => (await sql`select id from documents where id=${id}`).length).toBe(0);

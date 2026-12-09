@@ -1,5 +1,5 @@
 import { expect, type Locator, test, type Page } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { currentDay, day, USER } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import {
@@ -30,7 +30,7 @@ const KUNDE_AUSWAHL = "Hanse Logistik GmbH · Hamburg";
 
 let page: Page;
 let pageErrors: string[] = [];
-const sql = postgres(databaseUrlFuer("rueckfragen"), { max: 1, onnotice: () => {} });
+const sql = testClient(databaseUrlFuer("rueckfragen"), { max: 1, onnotice: () => {} });
 
 test.beforeAll(async ({ browser }) => {
   ({ page, pageErrors } = await durchlaufSeite(browser));

@@ -4,7 +4,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { zipSync } from "fflate";
 import { readFileSync } from "node:fs";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { currentDay, currentYear, day, EIGENE_SEITE, fakeEigeneSeite, SESSION, YEAR } from "./daten.ts";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import sollbestand from "../src/server/db/trigger-inventory.json" with { type: "json" };
@@ -994,7 +994,7 @@ test("Umzug ohne Public API: Skript abrufen, Sicherung hochladen und übernehmen
 });
 
 test("Auftragsarchiv: suchen, Original-PDF nachreichen und unverändert herunterladen", async ({ browser }) => {
-  const sql = postgres(databaseUrlFuer(), { max: 1 });
+  const sql = testClient(databaseUrlFuer(), { max: 1 });
   const id = "723bf34b-f8ab-48f0-b391-656af4b72a96";
   try {
     await sql.begin(async (tx) => {
@@ -1299,7 +1299,7 @@ test("Umsatzsteuer an das Finanzamt ohne Beleg, für den Drilldown der BWA (#163
       .join(";") +
     "\n";
   await bank.importStatement("e2e-ablauf", { bytes: new TextEncoder().encode(csv), filename: "finanzamt.csv" }, null);
-  const sql = postgres(databaseUrlFuer(), { max: 1 });
+  const sql = testClient(databaseUrlFuer(), { max: 1 });
   const [umsatz] = await sql<{ id: string }[]>`select id from bank_transactions where purpose = 'USt-Vorauszahlung'`;
   await sql.end();
   await bank.allocate("e2e-ablauf", { kind: "ustVorauszahlung", transactionId: umsatz!.id, amount: -234_00 });
@@ -1319,7 +1319,7 @@ test("Kette prüfen zeigt die Prüfsumme der Sperren, gleich der in den Versions
 });
 
 test("Kette prüfen unterscheidet Betreiberhinweise von abgeschalteten und fehlenden Sperren", async () => {
-  const sql = postgres(databaseUrlFuer(), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer(), { max: 1, onnotice: () => {} });
   const [original] = await sql`select pg_get_triggerdef(oid) as definition from pg_trigger
     where tgrelid = 'public.contacts'::regclass and tgname = 'contacts_no_delete'`;
   try {
@@ -1356,7 +1356,7 @@ test("Kette prüfen unterscheidet Betreiberhinweise von abgeschalteten und fehle
 // #472: Gutschrift auf ein Buchungskonto aus sevDesk folgt dem Kontostamm; ohne erkannte Kontoart markiert Haben sie. Die Daten
 // stehen in 2019 und werden danach wieder entfernt, damit spätere Tests und Bilder das Archiv wie vorher sehen.
 test("sevDesk-Gutschrift auf Buchungskonto: Ausgabe-Gutschrift, Hinweis „Buchungskonto nicht erkannt“ und Kontoart von Hand", async ({ browser }) => {
-  const sql = postgres(databaseUrlFuer(), { max: 1 });
+  const sql = testClient(databaseUrlFuer(), { max: 1 });
   const note = (id: string, accountingTypeId: string) => ({
     id,
     bookingCategory: "ACCOUNTING_TYPE",
@@ -1474,7 +1474,7 @@ test("sevDesk-Gutschrift auf Buchungskonto: Ausgabe-Gutschrift, Hinweis „Buchu
 // Archiv › Dateien: Das Raster richtet sich nach der Tabelle wie bei den Belegen; neben der Seitenleiste hatte „Datei“ nur
 // wenige Pixel. Die Datei wird danach an den Triggern vorbei entfernt wie die Daten der sevDesk-Tests.
 test("Archiv › Dateien: Spalte „Datei“ neben der Seitenleiste breit genug", async () => {
-  const sql = postgres(databaseUrlFuer(), { max: 1 });
+  const sql = testClient(databaseUrlFuer(), { max: 1 });
   const sha256 = "e2".repeat(32);
   try {
     await sql.begin(async (tx) => {
@@ -1510,7 +1510,7 @@ test("Archiv › Dateien: Spalte „Datei“ neben der Seitenleiste breit genug"
 // #888: Widerspricht ein später abgerufener Kontostamm der Entscheidung von Hand, klärt nur noch die Art des Kontostamms;
 // die Rückfrage nennt nur Kennzahlen, die für die Gutschrift stimmen (hier 7 %: Kz 86, nicht Kz 81). Daten in 2018, danach entfernt.
 test("sevDesk-Gutschrift auf Buchungskonto: Widerspruch zum Kontostamm bietet nur dessen Art an, Rückfrage bei 7 %", async () => {
-  const sql = postgres(databaseUrlFuer(), { max: 1 });
+  const sql = testClient(databaseUrlFuer(), { max: 1 });
   let runId = "";
   try {
     await sql.begin(async (tx) => {

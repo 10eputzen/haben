@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { textPdf } from "../src/server/modules/belege/test-text-pdf.ts";
 import { currentDay, day, firstLink, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
@@ -1652,7 +1652,7 @@ async function meldungBeimWechsel(bereich: "rechnungen" | "angebote") {
   const treffer = (kunde: string) => new RegExp(`${art}\\s*${name(kunde)}`);
   const speichern = page.getByRole("button", { name: "Speichern", exact: true });
   const gespeichert = page.getByRole("status").filter({ hasText: "Entwurf gespeichert." });
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await sql.begin(async (tx) => {
       await tx`select set_config('haben.actor', 'e2e', true)`;
@@ -2044,7 +2044,7 @@ test("PDF-Vorschau: ohne PDF-Anzeige im Browser eine Karte statt des leeren Rahm
     .locator("input[type=file][multiple]")
     .setInputFiles([{ name: "vorschau-beleg.pdf", mimeType: "application/pdf", buffer: Buffer.from(textPdf(["Vorschau"])) }]);
   await expect(page.getByText("vorschau-beleg.pdf: abgelegt.")).toBeVisible();
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   const seiten: [string, string][] = [];
   try {
     const [rechnung] = await sql`select id from invoices where status = 'final' and kind = 'rechnung' order by number limit 1`;

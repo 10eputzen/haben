@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { einrichten } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
@@ -12,7 +12,7 @@ test("Beschlussvorlage, unterschriebenes PDF und frühere Fassungen bleiben beim
   await firma.getByLabel("Rechtsform").selectOption("gmbh");
   await firma.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
-  const sql = postgres(databaseUrlFuer("gesellschafterbeschluss"), { max: 1 });
+  const sql = testClient(databaseUrlFuer("gesellschafterbeschluss"), { max: 1 });
   try {
     await sql.begin(async (tx) => {
       await tx`select set_config('haben.actor', 'e2e-beschluss', true)`;

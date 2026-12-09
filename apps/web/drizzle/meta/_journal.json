@@ -3172,6 +3172,13 @@
       "when": 1796764166347,
       "tag": "0452_einkommensteuer_angaben_bereinigen",
       "breakpoints": true
+    },
+    {
+      "idx": 453,
+      "version": "7",
+      "when": 1796795904257,
+      "tag": "0453_cent_bigint",
+      "breakpoints": true
     }
   ]
 }

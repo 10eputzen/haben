@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { einrichten, fristenOeffnen } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
@@ -27,7 +27,7 @@ test.beforeAll(async ({ browser }) => {
     HABEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
     DOCUMENTS_DIR: `${process.env.E2E_DOCUMENTS_DIR ?? "test-results/e2e-belege"}-dauerfrist-euer`,
   });
-  sql = postgres(url, { max: 1, onnotice: () => {} });
+  sql = testClient(url, { max: 1, onnotice: () => {} });
   dauerfrist = await import("../src/server/modules/umsatzsteuer/index.ts");
   const bank = await import("../src/server/modules/bank/index.ts");
   await sql`insert into vat_frequencies (year, from_month, frequency) values (2026, 1, 'monatlich')`;

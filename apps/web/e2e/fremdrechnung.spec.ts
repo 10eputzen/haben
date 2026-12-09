@@ -3,7 +3,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { buildEInvoice } from "@haben/dokumente";
-import postgres from "postgres";
+import type postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { sampleDocument } from "../../../packages/dokumente/src/samples.ts";
 import { day } from "./daten.ts";
 import { axeVerstoesse, CUSTOMERS, durchlaufSeite, einrichten, INVOICES, kontaktAnlegen, kundeWaehlen, rechnungFestschreiben } from "./einrichtung.ts";
@@ -67,7 +68,7 @@ test("PDF ohne E-Rechnung: Angaben von Hand eintragen, übernehmen, die Rechnung
   await page.getByRole("button", { name: "Übernehmen" }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Rechnung FS-1001" })).toBeVisible();
-  const sql = postgres(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
   try {
     const [zeile] = await sql`select buyer_order_reference, payment_reference from invoices where number = 'FS-1001'`;
     expect(zeile).toEqual({ buyer_order_reference: "PO-77812", payment_reference: "Kd 4711 Best FS-1001" });
@@ -283,7 +284,7 @@ async function imPostfachAblegen(sql: postgres.Sql, nummer: string, vorhanden?: 
 }
 
 test("Zu übernehmen: eine wartende Ausgangsrechnung verwerfen, eine übernehmen, die dritte bleibt", async () => {
-  const sql = postgres(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
   try {
     for (const nummer of ["PG-1", "PG-2", "PG-3"]) await imPostfachAblegen(sql, nummer);
     await gehe(page, "/rechnungen");
@@ -341,7 +342,7 @@ test("Zu übernehmen: ein Storno übernehmen erledigt den Eintrag", async () => 
   await page.getByRole("button", { name: "Übernehmen", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
 
-  const sql = postgres(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
   try {
     await imPostfachAblegen(sql, "SHOP-S2", Buffer.from((await buildEInvoice(storno)).pdf));
     await gehe(page, "/rechnungen");
@@ -378,7 +379,7 @@ async function ausfuellen(seite: Page, nummer: string): Promise<void> {
 const absenden = (seite: Page) => seite.getByRole("button", { name: "Übernehmen", exact: true }).click();
 
 const mitDatenbank = async (run: (sql: postgres.Sql) => Promise<void>) => {
-  const sql = postgres(databaseUrlFuer("fremdrechnung"), { max: 2, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("fremdrechnung"), { max: 2, onnotice: () => {} });
   try {
     await run(sql);
   } finally {

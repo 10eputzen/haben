@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { spawn } from "node:child_process";
 import { serverEnvironment } from "./server-env.ts";
 import { abgearbeitet, gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
@@ -54,7 +54,7 @@ async function noAxeViolations(page: Page) {
 }
 
 test("SSO-Modus: Einrichtung, automatische Anlage, Zugänge, Gruppenentzug und erneute Prüfung", async ({ page, browser }) => {
-  const sql = postgres(process.env.E2E_DATABASE_URL!);
+  const sql = testClient(process.env.E2E_DATABASE_URL!);
   const kanzlei = await browser.newContext();
   const guest = await kanzlei.newPage();
   test.setTimeout(300_000);

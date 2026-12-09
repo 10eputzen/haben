@@ -99,6 +99,16 @@ describe.skipIf(!testDatabaseUrl)("Voranmeldung aus Buchungen (Postgres)", () =>
     return id;
   }
 
+  // #2587: 25.000.000,00 € in einer Rechnung; die Summen über Cent bleiben dabei bigint
+  it("meldet eine Rechnung über 25 Mio. € in voller Höhe", async () => {
+    await sql`update company set versteuerung = 'soll' where id = 1`;
+    await invoice([{ net: 2_500_000_000, rate: 1900 }]);
+
+    const september = await figures.computeVatFigures({ year: 2026, month: 9 });
+    expect(september.kz81).toBe(2_500_000_000);
+    expect(september.tax81).toBe(475_000_000);
+  }, 30_000);
+
   it("Soll: Umsatzsteuer im Leistungszeitraum, nicht im Zeitraum des Rechnungsdatums (#694)", async () => {
     await sql`update company set versteuerung = 'soll' where id = 1`;
     // Leistung im Mai (Q2), Rechnung im Juli (Q3): gemeldet wird Q2

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { zipSync } from "fflate";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { bestaetigen, durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { gehe, warteAufHydrierung } from "./warten.ts";
@@ -134,7 +134,7 @@ test("BuchhaltungsButler: Testlauf, Import und PDF im Archiv", async ({ browser 
 
   // Eine zweite Datei am selben Beleg: Die angezeigte wählt man mit Optionsfeldern, nicht mit Chips (#2112). Die XML liegt
   // nicht im Speicher, es geht nur um die Wahl
-  const sql = postgres(databaseUrlFuer("bb-import"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("bb-import"), { max: 1, onnotice: () => {} });
   try {
     await sql.begin(async (tx) => {
       await tx`select set_config('haben.actor', 'e2e', true)`;

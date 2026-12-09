@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { firstLink, SESSION } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
@@ -26,7 +26,7 @@ let kontoId = "";
 const ARTIKEL = "Statusartikel Listenknopf";
 
 test.beforeAll(async () => {
-  const sql = postgres(databaseUrlFuer(), { max: 1 });
+  const sql = testClient(databaseUrlFuer(), { max: 1 });
   await sql.begin(async (tx) => {
     await tx`select set_config('haben.actor', 'e2e', true)`;
     await tx`delete from bank_connections where aspsp_name = ${BANK}`;

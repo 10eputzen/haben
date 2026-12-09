@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { expect, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import type postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { databaseUrlFuer, PAYPAL_PORT } from "./durchlaeufe.ts";
 import { durchlaufSeite, einrichten, kontoVerbinden } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
@@ -101,7 +102,7 @@ const verbindung = () => page.getByRole("region", { name: "Zahlungsdienstleister
 const abrufBereich = () => page.getByRole("region", { name: "Automatischer Abruf" });
 
 async function mitDatenbank<T>(arbeit: (sql: postgres.Sql) => Promise<T>): Promise<T> {
-  const sql = postgres(databaseUrlFuer("paypal-abruf"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("paypal-abruf"), { max: 1, onnotice: () => {} });
   try {
     return await arbeit(sql);
   } finally {

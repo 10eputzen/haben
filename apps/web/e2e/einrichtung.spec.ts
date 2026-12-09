@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { USER } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { durchlaufSeite, SETUP_CODE } from "./einrichtung.ts";
@@ -276,7 +276,7 @@ test("Leere Belegliste: Satz mit Beispiel, Weg zum Postfach, kein Filter und kei
 
 test("Belegliste: hat der gewählte Chip keine Belege, setzt „Filter zurücksetzen“ ihn zurück, die Sortierung bleibt (#1974)", async () => {
   // Ein ungebuchter Beleg, also keiner unter „Gebucht“; danach ist die Liste wieder leer wie für die Tests danach
-  const sql = postgres(databaseUrlFuer("einrichtung"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("einrichtung"), { max: 1, onnotice: () => {} });
   await sql`insert into documents (sha256, filename, mime_type, size, supplier_name) values ('chip-leer', 'chip-leer.pdf', 'application/pdf', 1, 'Chipwerk Leer')`;
   try {
     await page.setViewportSize({ width: 1440, height: 1000 });

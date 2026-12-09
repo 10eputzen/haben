@@ -2,7 +2,7 @@ import { kategorieName, waehleKategorie } from "./kategorie.ts";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { protokollEintragen } from "../src/server/db/test-protokoll.ts";
 import { day, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
@@ -53,7 +53,7 @@ test.afterAll(async () => {
 const go = (path: string) => gehe(page, path);
 
 test("IAB erfassen, einer Anlage zuordnen und wieder freigeben (#1913)", async () => {
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await sql`insert into assets (name, kind, method, account, acquisition_date, cost, useful_life_months)
       values ('IAB-Testmaschine', 'sonstiges', 'linear', '0490', ${`${YEAR}-01-01`}, 3000000, 120)`;
@@ -83,7 +83,7 @@ test("IAB erfassen, einer Anlage zuordnen und wieder freigeben (#1913)", async (
   await expect(iab.getByText("Offen: 20.000,00 €")).toBeVisible();
   await iab.getByRole("button", { name: "Rest zurücknehmen" }).click();
   await expect(iab.getByText(`Korrektur für ${YEAR - 1}: 20.000,00 €`)).toBeVisible();
-  const aufraeumen = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const aufraeumen = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await aufraeumen`delete from assets where name = 'IAB-Testmaschine'`;
   } finally {
@@ -124,7 +124,7 @@ test("Fremdwährung: Kurs von Hand mit der Monatsauswahl, fehlende Angaben stehe
 const KURS_JAHR = YEAR - 3;
 
 async function kurseAnlegen(): Promise<void> {
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await sql`insert into exchange_rates (currency, month, rate, source) values
       ('CHF', ${`${KURS_JAHR}-01`}, '0.94', 'bmf'), ('USD', ${`${KURS_JAHR}-01`}, '1.08', 'bmf'),
@@ -137,7 +137,7 @@ async function kurseAnlegen(): Promise<void> {
 }
 
 async function kurseEntfernen(): Promise<void> {
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await sql`delete from exchange_rates where month like ${`${KURS_JAHR}-%`}`;
   } finally {
@@ -1096,7 +1096,7 @@ test("Gelernte Erlöse als Kleinunternehmer, § 19 inzwischen aufgegeben: das Fo
 
   // Stand im Änderungsprotokoll: im Vormonat Kleinunternehmer, heute nicht mehr (Ausschalten geht jederzeit).
   // Zwei Zahlungen von damals als Erlöse ohne Steuer zugeordnet.
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await protokollEintragen(
       sql,
@@ -1452,7 +1452,7 @@ test("Wiederzuordnung: je Teil die aufgehobene Zuordnung wählen (#1454)", async
   await go("/bank");
   await page.getByLabel("Kontoauszugsdateien").setInputFiles({ name: "wiederzuordnung.csv", mimeType: "text/csv", buffer: Buffer.from(`\ufeff${csv}`) });
   await expect(page.getByText(/wiederzuordnung\.csv: 1 neue Umsätze/)).toBeVisible();
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const umsaetze = await sql<{ id: string; bank_account_id: string }[]>`
       select id, bank_account_id from bank_transactions where purpose = ${zweck}`;
@@ -1521,7 +1521,7 @@ test("Direkt buchen: Mahngebühren an Lieferanten (gezahlt) sind Aufwand ohne Vo
   await go("/bank");
   await page.getByLabel("Kontoauszugsdateien").setInputFiles({ name: "mahngebuehr-lieferant.csv", mimeType: "text/csv", buffer: Buffer.from(`\ufeff${csv}`) });
   await expect(page.getByText(/mahngebuehr-lieferant\.csv: 1 neue Umsätze/)).toBeVisible();
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const [umsatz] = await sql<{ id: string; bank_account_id: string }[]>`select id, bank_account_id from bank_transactions where purpose = ${zweck}`;
     await go(`/bank?${new URLSearchParams({ filter: "alle", konto: umsatz!.bank_account_id, umsatz: umsatz!.id, suche: zweck })}`);
@@ -1542,7 +1542,7 @@ test("Direkt buchen: Mahngebühren an Lieferanten (gezahlt) sind Aufwand ohne Vo
 });
 
 test("Direkt buchen auf ein eigenes Aufwandskonto: die Auswahl nennt Nummer und Name, gebucht wird darauf (#270)", async () => {
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const [{ kontenrahmen }] = await sql<{ kontenrahmen: string }[]>`select kontenrahmen from company`;
     // 4950 ist im SKR03 das Systemkonto für Rechts- und Beratungskosten; 4985 ist frei
@@ -1595,7 +1595,7 @@ test("Direkt buchen auf ein eigenes Aufwandskonto: die Auswahl nennt Nummer und 
 });
 
 test("Eigenes Sachkonto je Bankkonto: anlegen auf 1201 bzw. 1801, die Zahlung steht im Kontenblatt, danach ist es fest (#1853)", async () => {
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   const [{ kontenrahmen }] = await sql<{ kontenrahmen: string }[]>`select kontenrahmen from company`.finally(() => sql.end());
   const sachkonto = kontenrahmen === "SKR03" ? "1201" : "1801";
   await go("/bank");

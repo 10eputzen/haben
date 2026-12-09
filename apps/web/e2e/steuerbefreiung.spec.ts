@@ -1,6 +1,7 @@
 import { formatDecimal, formatEuro, outgoingTaxIssues, parseEuro, TAX_TREATMENTS } from "@haben/core";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import type postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { day, YEAR } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, enterFreeText, kundeWaehlen, landWaehlen } from "./einrichtung.ts";
@@ -20,7 +21,7 @@ const MOBILE_CONTEXT = { viewport: HANDY, isMobile: true, hasTouch: true };
  */
 test.describe.configure({ mode: "serial" });
 const databaseUrl = process.env.STEUERBEFREIUNG_DATABASE_URL ?? databaseUrlFuer("steuerbefreiung");
-const sql = postgres(databaseUrl, { max: 1, onnotice: () => {} });
+const sql = testClient(databaseUrl, { max: 1, onnotice: () => {} });
 const editors = [
   { kind: "Rechnung", route: "/rechnungen/neu", table: "invoices" },
   { kind: "Angebot", route: "/angebote/neu", table: "quotes" },

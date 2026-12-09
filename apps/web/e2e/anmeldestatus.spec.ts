@@ -1,5 +1,6 @@
 import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import type postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { ANONYMOUS, day, SESSION, USER, YEAR } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { abgearbeitet, gehe, warteAufSeite } from "./warten.ts";
@@ -111,7 +112,7 @@ test("Nach dem Abmelden führt auch eine Navigation, die nur die Suche ändert, 
 
 test("Am Server beendete Sitzung: Server Functions lehnen mit 401 ab, der nächste Seitenwechsel führt zur Anmeldung", async ({ browser }) => {
   const { context, page } = await eigeneSitzung(browser);
-  const sql = postgres(databaseUrlFuer(), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer(), { max: 1, onnotice: () => {} });
   try {
     await gehe(page, "/belege");
     await abgearbeitet(page);
@@ -134,7 +135,7 @@ test("Am Server beendete Sitzung: Server Functions lehnen mit 401 ab, der nächs
 
 test("Am Server beendete Sitzung: Wechselt das Journal nur den Monat, führt die Ablehnung des Loaders zur Anmeldung", async ({ browser }) => {
   const { context, page } = await eigeneSitzung(browser);
-  const sql = postgres(databaseUrlFuer(), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer(), { max: 1, onnotice: () => {} });
   try {
     await gehe(page, JOURNAL);
     await abgearbeitet(page);
@@ -151,7 +152,7 @@ test("Am Server beendete Sitzung: Wechselt das Journal nur den Monat, führt die
 
 test("Lehnt ein Loader ab, obwohl der Anmeldestatus noch einen Nutzer meldet, prüft die Seite einmal neu und zeigt dann den Fehler", async ({ browser }) => {
   const { context, page } = await eigeneSitzung(browser);
-  const sql = postgres(databaseUrlFuer(), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer(), { max: 1, onnotice: () => {} });
   try {
     // Die Antwort von getAuthState mit Nutzer merken (Seitenwechsel im Browser) und nach dem Beenden der Sitzung weiter
     // ausliefern: So meldet der Anmeldestatus einen Nutzer, während die Loader mit 401 ablehnen

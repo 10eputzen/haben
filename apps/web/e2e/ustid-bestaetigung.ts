@@ -1,6 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { expect, test, type Page } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { day, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer, EVATR_PORT } from "./durchlaeufe.ts";
@@ -122,7 +122,7 @@ export function ustIdBestaetigungPruefen(getPage: () => Page, durchlauf: Durchla
   test("Kontakt: Wechsel zu einem anderen Kontakt und Verlassen der Seite lösen nichts aus (#1385)", async () => {
     const page = getPage();
     const dienst = await evatrAttrappe();
-    const sql = postgres(databaseUrlFuer(durchlauf), { max: 1 });
+    const sql = testClient(databaseUrlFuer(durchlauf), { max: 1 });
     const namen = ["Talblick GmbH", "Inland Werkstatt GmbH", "Seeblick GmbH"];
     try {
       // Nie bestätigt, wie aus einem Import: ohne Kontaktseite angelegt
@@ -180,7 +180,7 @@ export function ustIdBestaetigungPruefen(getPage: () => Page, durchlauf: Durchla
   test("Festschreiben: Hinweis bei ungültiger USt-IdNr., keiner nach gültiger Antwort, und frisch keine Abfrage (#1385)", async () => {
     const page = getPage();
     const dienst = await evatrAttrappe();
-    const sql = postgres(databaseUrlFuer(durchlauf), { max: 1 });
+    const sql = testClient(databaseUrlFuer(durchlauf), { max: 1 });
     try {
       await sql.begin(async (tx) => {
         await tx`select set_config('haben.actor', 'e2e', true)`;
@@ -250,7 +250,7 @@ export function ustIdBestaetigungPruefen(getPage: () => Page, durchlauf: Durchla
   test("Beleg: USt-IdNr. des Lieferanten vor dem Buchen bestätigen, bei § 1a und § 13b EU, nicht aus dem Drittland (#1490)", async ({ browser }) => {
     const page = getPage();
     const dienst = await evatrAttrappe();
-    const sql = postgres(databaseUrlFuer(durchlauf), { max: 1 });
+    const sql = testClient(databaseUrlFuer(durchlauf), { max: 1 });
     try {
       await sql.begin(async (tx) => {
         await tx`select set_config('haben.actor', 'e2e', true)`;

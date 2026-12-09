@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import type postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { BASE, expectClosed, ISSUER, providerLogin, startSso } from "./sso-helfer.ts";
 import { abgearbeitet, gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
@@ -46,7 +47,7 @@ let email: string;
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(120_000);
-  sql = postgres(process.env.E2E_DATABASE_URL!, { max: 1, onnotice: () => {} });
+  sql = testClient(process.env.E2E_DATABASE_URL!, { max: 1, onnotice: () => {} });
   email = `sso-formular-${++identities}@example.de`;
   const reset = await page.request.post(`${ISSUER}/__test/reset`);
   expect(reset.ok()).toBe(true);
