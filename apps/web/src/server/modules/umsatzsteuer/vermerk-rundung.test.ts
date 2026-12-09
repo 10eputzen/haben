@@ -215,6 +215,17 @@ describe.skipIf(!testDatabaseUrl)("Abgabe vermerken mit Rundungsdifferenz (Postg
     expect(await vermerk.vermerkeAbgabe(actor, draft.id, abgabe(19_000), "2026-11-09")).toMatchObject({ status: "sent", kz83: 19_000 });
   });
 
+  it("SKR04, soll: Bei Werten von Hand ist die Überschreibung keine Rundung; der Abgleich vergleicht die beim Speichern gerechneten Werte", async () => {
+    await firma("SKR04", "soll");
+    // Aus den Buchungen 1.000 € und 190,00 €, von Hand 1.500 € und 285,00 €
+    await rechnung(100_090, "2026-10-05", "soll");
+    const draft = await vat.saveDraft(actor, oktober, { mode: "manuell", kz81: 150_000, kz86: 0, kz66: 0, reason: "Werte des Steuerbüros" });
+    expect(draft).toMatchObject({ kz83: 28_500, computed: expect.objectContaining({ kz83: 19_000 }) });
+    await vermerk.vermerkeAbgabe(actor, draft.id, abgabe(28_500), "2026-11-09");
+    // Seit dem Vermerk keine Buchung: nichts weicht ab, die 95,00 € der Überschreibung zählen nicht als Rundung
+    expect(await gesendet.gesendeteAbweichungen([2026])).toEqual([]);
+  }, 30_000);
+
   it("SKR03, soll: Die Berichtigung beginnt mit Kz 83 aus ihren Kennzahlen, ihr Posten ist die Differenz zum Protokoll", async () => {
     await firma("SKR03", "soll");
     await rechnung(100_090, "2026-10-05", "soll");
