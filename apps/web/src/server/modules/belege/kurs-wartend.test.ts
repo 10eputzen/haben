@@ -288,7 +288,22 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
       );
     });
 
-    it("fällt die Buchung auf das Belegdatum zurück (Jahr der Steuerentstehung abgeschlossen), sperrt der wartende Beleg auch dessen Zeitraum", async () => {
+    it("§ 13b mit später Rechnung: Sperre nur im November, wo die Steuer entsteht, nicht im Dezember des Belegdatums", async () => {
+      await reset("SKR03", "ist");
+      await zertifikat();
+      const id = await beleg({ ...eingabe("drittland", "2026-12-05"), serviceFrom: "2026-10-01", serviceTo: "2026-10-31" });
+      await documents.bookDocument(actor, id);
+      const dezember = { year: 2026, month: 12 };
+      const hinweise = async (p: { year: number; month: number }) =>
+        (await preflightModul.preflight(p, await preflightModul.computeVatFigures(p))).map((i) => i.text).join(" ");
+      expect(await hinweise(november)).toMatch(/wartet auf den Umrechnungskurs/);
+      expect(await hinweise(dezember)).not.toMatch(/wartet auf den Umrechnungskurs/);
+      const draft = await vatReturns.saveDraft(actor, dezember, { kz81: 0, kz86: 0, kz66: 0 });
+      const sent = await vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" });
+      expect(sent.ok).toBe(true);
+    });
+
+    it("Rückfall aufs Belegdatum (Jahr der Steuerentstehung abgeschlossen): nur der Zeitraum des Belegdatums sperrt", async () => {
       await reset("SKR03", "ist");
       await zertifikat();
       await sql`insert into year_closings (year) values (2025) on conflict do nothing`;
@@ -296,11 +311,12 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
         const id = await beleg({ ...eingabe("drittland", "2026-01-10"), serviceFrom: "2025-11-01", serviceTo: "2025-11-30" });
         await documents.bookDocument(actor, id);
         expect((await stand(id)).status).toBe("wartend");
-        const januar = { year: 2026, month: 1 };
-        const draft = await vatReturns.saveDraft(actor, januar, { kz81: 0, kz86: 0, kz66: 0 });
+        const draft = await vatReturns.saveDraft(actor, { year: 2026, month: 1 }, { kz81: 0, kz86: 0, kz66: 0 });
         await expect(vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(
           /wartet auf den Umrechnungskurs \(USD 11\/2025\)/,
         );
+        const wartende = await import("../umsatzsteuer/wartende-belege.ts");
+        expect(await wartende.wartendeBelegeImZeitraum({ year: 2025, month: 12 })).toEqual([]);
       } finally {
         await leeren(sql)`truncate year_closings cascade`;
       }

@@ -1,6 +1,8 @@
-import { buchungstagBeleg, formatRateMonth, periodRange, type VatPeriod } from "@haben/core";
-import { and, eq, gte, isNotNull } from "drizzle-orm";
+import { formatRateMonth, periodRange, type VatPeriod } from "@haben/core";
+import { and, eq, gte, isNotNull, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { loadCompany } from "../stammdaten/index.ts";
+import { belegBuchungstagIn } from "./buchungstag-beleg.ts";
 
 /*
  * Belege im Status „wartend“ (in Fremdwährung gebucht, der Kurs des BMF fehlt noch) stehen noch nicht im Journal und fehlen
@@ -10,13 +12,15 @@ import { db, schema } from "../../db/index.ts";
  */
 
 /**
- * Wartende Belege, deren Steuer im Zeitraum entsteht: der Tag der Steuerentstehung (buchungstagBeleg, wie beim Buchen) liegt im
- * Zeitraum, bei § 13b und Erwerb also auch vor dem Belegdatum. Je Währung und Kursmonat gezählt.
+ * Wartende Belege, die Haben in diesem Zeitraum bucht: Der Tag der Buchung ist der der Steuerentstehung oder, wenn sich dort
+ * nicht buchen lässt, das Belegdatum (belegBuchungstagIn, wie beim Buchen), und er liegt im Zeitraum. Je Währung und
+ * Kursmonat gezählt.
  */
 export async function wartendeBelegeImZeitraum(period: VatPeriod): Promise<{ currency: string; month: string; belege: number }[]> {
   const { start, end } = periodRange(period);
   const d = schema.documents;
-  // Der Tag der Steuerentstehung liegt nie nach dem Belegdatum: ein Beleg davor kann nicht in den Zeitraum fallen
+  const firma = await loadCompany();
+  // Der Tag der Buchung liegt nie nach dem Belegdatum: ein Beleg davor kann nicht in den Zeitraum fallen
   const rows = await db
     .select({
       currency: d.currency,
@@ -25,22 +29,17 @@ export async function wartendeBelegeImZeitraum(period: VatPeriod): Promise<{ cur
       serviceTo: d.serviceTo,
       reverseCharge: d.reverseCharge,
       teilleistungen13b: d.teilleistungen13b,
+      payment: d.payment,
+      supplierContactId: d.supplierContactId,
+      // Ohne Kurs steht gross noch auf 0: das Vorzeichen (Gutschrift) kommt aus den Beträgen laut Beleg
+      gross: sql<number>`coalesce((select sum(a.original_net + a.original_tax) from document_amounts a where a.document_id = ${d.id}), 0)::int`,
     })
     .from(d)
     .where(and(eq(d.status, "wartend"), isNotNull(d.documentDate), gte(d.documentDate, start)));
   const je = new Map<string, { currency: string; month: string; belege: number }>();
   for (const r of rows) {
-    const tag = buchungstagBeleg({
-      belegdatum: r.documentDate!,
-      leistungVon: r.serviceFrom,
-      leistungBis: r.serviceTo,
-      reverseCharge: r.reverseCharge,
-      teilleistungen13b: r.teilleistungen13b,
-    });
-    // Lässt sich am Tag der Steuerentstehung nicht buchen (abgeschlossenes Jahr, Gutschrift, DATEV-Konten), bucht Haben zum
-    // Belegdatum (belegBuchungstagIn): Der Beleg zählt dann für beide Zeiträume, lieber zu viel gesperrt als still vergessen
-    const imZeitraum = (t: string) => t >= start && t < end;
-    if (!imZeitraum(tag) && !imZeitraum(r.documentDate!)) continue;
+    const tag = await belegBuchungstagIn(db, r, firma);
+    if (tag === null || tag < start || tag >= end) continue;
     const month = (r.serviceTo ?? r.serviceFrom ?? r.documentDate!).slice(0, 7);
     const key = `${r.currency}/${month}`;
     const e = je.get(key) ?? { currency: r.currency, month, belege: 0 };
