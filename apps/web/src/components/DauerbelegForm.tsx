@@ -1,6 +1,18 @@
-import { amountError, dauerbelegSummen, KLEINBETRAG_GRENZE, KLEINBETRAG_HINWEIS, parseEuro, type Cents, type Recurrence, type Rechtsform } from "@haben/core";
+import {
+  amountError,
+  dauerbelegSummen,
+  KLEINBETRAG_GRENZE,
+  KLEINBETRAG_HINWEIS,
+  parseEuro,
+  type Cents,
+  type DauerbelegBetrag,
+  type Recurrence,
+  type Rechtsform,
+} from "@haben/core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { savedAsChoice, type ContactChoice } from "./ContactCombobox.tsx";
+import { DauerbelegKostenstellen } from "./DauerbelegKostenstellen.tsx";
+import type { KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
 import { NewContactDialog } from "./NewContactDialog.tsx";
 import {
   aendereBetragszeile,
@@ -34,7 +46,7 @@ export interface DauerbelegValues {
   category: string;
   payment: "bank" | "privat" | "kasse";
   /** Positionen der Vorlage (#1975): Kategorie, Beschreibung, Schlüssel und an einer Entnahme der Verweis auf ihre Zeile */
-  amounts: { taxRate: Rate; net: number; tax: number; category?: string | null; description?: string; key?: string; parentKey?: string | null }[];
+  amounts: (Omit<DauerbelegBetrag, "taxRate" | "category"> & { taxRate: Rate; category?: string | null })[];
   taxShown: boolean;
   /** Kleinbetragsrechnung: Endbetrag mit Steuersatz bis 250 € je Termin (§ 33 UStDV, #1101) */
   kleinbetrag: boolean;
@@ -55,6 +67,7 @@ export function DauerbelegForm({
   initial,
   suppliers,
   categories,
+  kostenstellen,
   kleinunternehmer,
   rechtsform,
   isNew,
@@ -67,6 +80,7 @@ export function DauerbelegForm({
   initial: DauerbelegValues;
   suppliers: ContactChoice[];
   categories: { value: string; label: string }[];
+  kostenstellen: readonly KostenstellenWahlwert[];
   kleinunternehmer: boolean;
   rechtsform: Rechtsform;
   isNew: boolean;
@@ -92,6 +106,7 @@ export function DauerbelegForm({
   const klein = nachweis === "kleinbetrag" ? kleinbetraegeAus(amounts) : [];
   const parsed = amounts.map((a, i) => betragAus(a, nachweis, klein[i]));
   const sums = dauerbelegSummen(parsed);
+  const vorlagenPositionen = vorlagenBetraege(parsed, amounts, { gewaehlt: v.category, geladen: initial.category });
   const { form, error, check } = useSubmitCheck(dauerbelegErrors(v, amounts, nachweis, parsed, sums.gross, isNew && !hasFile));
   // Nach einem Fehler beim Speichern steht der Fokus wieder im gesperrten Feld
   useFokusNachSperre(busy);
@@ -110,7 +125,7 @@ export function DauerbelegForm({
       reference: v.reference.trim(),
       // Jede Zeile trägt ihre Kategorie und ist damit eine Position (#1975). Wechselt die Kategorie, ziehen die Zeilen mit,
       // die bisher nur die Kategorie der Vorlage trugen; eine eigene Position (etwa die Entnahme) bleibt.
-      amounts: vorlagenBetraege(parsed, amounts, { gewaehlt: v.category, geladen: initial.category }),
+      amounts: vorlagenPositionen,
       taxShown: nachweis === "ausweis",
       kleinbetrag: nachweis === "kleinbetrag",
       endDate: v.endDate || null,
@@ -156,6 +171,11 @@ export function DauerbelegForm({
             updateAmount={updateAmount}
             removeAmount={(key) => setAmounts((prev) => prev.filter((x) => x.key !== key))}
             addRate={addRate}
+          />
+          <DauerbelegKostenstellen
+            kostenstellen={kostenstellen}
+            amounts={amounts.map((a, i) => ({ ...a, category: vorlagenPositionen[i]?.category }))}
+            updateKostenstelle={(key, feld, id) => setAmounts((prev) => prev.map((a) => (a.key === key ? { ...a, [feld]: id } : a)))}
           />
         </fieldset>
         <div className="actions form-footer">

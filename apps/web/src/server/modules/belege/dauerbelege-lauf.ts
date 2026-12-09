@@ -13,7 +13,7 @@ import { reportInternalError, userMessage } from "../../errors.ts";
 import { allocateIn } from "../bank/index.ts";
 import { DauerbelegError, type Dauerbeleg } from "./dauerbelege.ts";
 import { bookDocumentIn } from "./documents.ts";
-import { schreibePositionen } from "./positionen.ts";
+import { schreibePositionen, sperreKostenstellen } from "./positionen.ts";
 
 /** Wer die Belege eines Laufs im Audit-Log angelegt hat */
 export const DAUERBELEG_ACTOR = "system:dauerbelege";
@@ -52,6 +52,8 @@ function noteFor(vorlage: Dauerbeleg, termin: string): string {
 /** Legt den Beleg zum Termin an; false, wenn es für die Periode schon einen gibt */
 async function insertBeleg(tx: Tx, vorlage: Dauerbeleg, termin: string): Promise<boolean> {
   const totals = dauerbelegSummen(vorlage.amounts);
+  const positionen = dauerbelegPositionen(vorlage);
+  await sperreKostenstellen(tx, positionen);
   const [created] = await tx
     .insert(schema.documents)
     .values({
@@ -80,7 +82,6 @@ async function insertBeleg(tx: Tx, vorlage: Dauerbeleg, termin: string): Promise
   }
   if (jeSatz.size > 0) await tx.insert(schema.documentAmounts).values([...jeSatz.values()].map((a) => ({ documentId: created.id, ...a })));
   // Die Vorlage trägt ihre Positionen selbst, auch den Privatanteil als Entnahme (#1975)
-  const positionen = dauerbelegPositionen(vorlage);
   await schreibePositionen(
     tx,
     created.id,

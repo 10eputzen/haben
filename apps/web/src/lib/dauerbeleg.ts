@@ -23,21 +23,23 @@ export type VorlagenBetrag = DauerbelegValues["amounts"][number];
  */
 export function vorlagenBetraege<Kategorie extends string>(
   betraege: readonly { taxRate: VorlagenBetrag["taxRate"]; net: number; tax: number }[],
-  zeilen: readonly { category?: Kategorie | null; description?: string; zeilenKey?: string; parentKey?: string | null }[],
+  zeilen: readonly (Pick<VorlagenBetrag, "description" | "parentKey" | "kost1Id" | "kost2Id"> & { category?: Kategorie | null; zeilenKey?: string })[],
   vorlage: {
     /** Im Formular gewählte Kategorie der Vorlage */
     gewaehlt: Kategorie;
     /** Kategorie, mit der die Vorlage geladen wurde: nur zum Vergleich mit der Kategorie je Zeile */
     geladen: string;
   },
-): { taxRate: VorlagenBetrag["taxRate"]; net: number; tax: number; category: Kategorie; description: string; key?: string; parentKey?: string }[] {
+): (VorlagenBetrag & { category: Kategorie; description: string })[] {
   const gespeichert = betraege.map((betrag, i) => {
-    const { category, description, zeilenKey } = zeilen[i] ?? {};
+    const { category, description, kost1Id, kost2Id, zeilenKey } = zeilen[i] ?? {};
     const eigene = category ?? null;
     return {
       ...betrag,
       category: eigene === null || eigene === vorlage.geladen ? vorlage.gewaehlt : eigene,
       description: description ?? "",
+      ...(kost1Id == null ? {} : { kost1Id }),
+      ...(kost2Id == null ? {} : { kost2Id }),
       ...(zeilenKey ? { key: zeilenKey } : {}),
     };
   });

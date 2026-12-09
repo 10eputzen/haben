@@ -1,10 +1,10 @@
-import { formatDecimal, parseEuro, taxIncluded, taxOf, type BasisPoints, type Cents } from "@haben/core";
+import { formatDecimal, parseEuro, taxIncluded, taxOf, type BasisPoints, type Cents, type DauerbelegBetrag } from "@haben/core";
 
 /** 19, 7 oder 0 %, am Eingangsbeleg auch ein eigener Satz (#696) */
 export type BetragsSatz = BasisPoints;
 
 /** Eine Zeile unter „Beträge je Steuersatz“ am Beleg; die Beträge als Text, wie eingetippt */
-export interface Betragszeile {
+export interface Betragszeile extends Pick<DauerbelegBetrag, "kost1Id" | "kost2Id"> {
   key: number;
   taxRate: BetragsSatz;
   net: string;
@@ -113,7 +113,7 @@ export function betragszeileGespeichert(key: number, taxRate: BetragsSatz, net: 
  */
 export function betragszeileAusVorlage(
   key: number,
-  a: { taxRate: BetragsSatz; net: Cents; tax: Cents; category?: string | null; description?: string; key?: string; parentKey?: string | null },
+  a: Omit<DauerbelegBetrag, "category"> & { category?: string | null },
   steuerAusgewiesen: boolean,
   /** Eine Zeile ohne Betrag mit 0,00 zeigen statt leer, etwa die betriebliche Zeile neben einer Entnahme bei 100 % privat */
   nullZeigen = false,
@@ -127,6 +127,8 @@ export function betragszeileAusVorlage(
     ...zeile,
     ...(a.category === undefined ? {} : { category: a.category }),
     ...(a.description === undefined ? {} : { description: a.description }),
+    ...(a.kost1Id == null ? {} : { kost1Id: a.kost1Id }),
+    ...(a.kost2Id == null ? {} : { kost2Id: a.kost2Id }),
     ...(a.key === undefined ? {} : { zeilenKey: a.key }),
     ...(a.parentKey === undefined || a.parentKey === null ? {} : { parentKey: a.parentKey }),
     gespeichert: { taxRate: a.taxRate, gross: zeile.gross, net: a.net, tax: a.tax },

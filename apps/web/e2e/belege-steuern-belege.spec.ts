@@ -2653,3 +2653,49 @@ test("Seiten mit den Daten dieses Abschnitts ohne axe-Verstöße", async () => {
 test("Keine Fehler im Browser", async () => {
   expect(pageErrors).toEqual([]);
 });
+
+test("Dauerbeleg: Kostenstellen je Position bleiben nach dem Speichern erhalten (#2521)", async () => {
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e-dauerbeleg', true)`;
+      await tx`insert into cost_centers (dimension, code, name, created_by)
+        values ('kost1', 'MIETE', 'Büromiete', 'e2e-dauerbeleg'), ('kost2', 'NORD', 'Standort Nord', 'e2e-dauerbeleg')`;
+    });
+  } finally {
+    await sql.end();
+  }
+  await go("/dauerbelege/neu");
+  await page.getByLabel("Bezeichnung").fill("Miete mit Kostenstellen");
+  await page.getByLabel("Lieferant", { exact: true }).fill("Hafen Immobilien GmbH");
+  await waehleKategorie(page.getByLabel("Kategorie"), "miete");
+  await page.getByLabel("Erster Beleg am").fill(day(30));
+  await page
+    .locator("input[type=file]")
+    .setInputFiles([{ name: "mietvertrag.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% Mietvertrag\n%%EOF\n") }]);
+  await page.getByLabel("Netto 1", { exact: true }).fill("119,00");
+
+  const abschnitt = page.getByText("Kostenstellen je Position", { exact: true });
+  await waehleKategorie(page.getByLabel("Kategorie"), "einfuhrumsatzsteuer");
+  await expect(abschnitt).toBeHidden();
+  await waehleKategorie(page.getByLabel("Kategorie"), "miete");
+  const kost1 = page.getByLabel("KOST1 Position 1", { exact: true });
+  const kost2 = page.getByLabel("KOST2 Position 1", { exact: true });
+  await expect(kost1).toBeHidden();
+  await abschnitt.click();
+  await page.getByLabel(/^Weist die Umsatzsteuer gesondert aus/).check();
+  const brutto = page.getByLabel("Brutto 1", { exact: true });
+  await brutto.fill("119,005");
+  const miete = await kost1.selectOption({ label: "MIETE Büromiete" });
+  const nord = await kost2.selectOption({ label: "NORD Standort Nord" });
+  await expect(brutto).toHaveValue("119,005");
+  await brutto.fill("119,00");
+  await page.getByRole("button", { name: "Dauerbeleg anlegen" }).click();
+  await page.waitForURL(/\/dauerbelege\/[0-9a-f-]{36}$/);
+
+  await page.reload();
+  await warteAufHydrierung(page);
+  await abschnitt.click();
+  await expect(kost1).toHaveValue(miete[0]!);
+  await expect(kost2).toHaveValue(nord[0]!);
+});

@@ -29,6 +29,7 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { removeFile, sha256Of, sniff, storeFile } from "../../storage.ts";
 import { contactRoleProblem } from "../stammdaten/index.ts";
+import { pruefeBelegKostenstellen } from "./beleg-kostenstellen.ts";
 import { documentFileProblem } from "./documents.ts";
 
 export type Dauerbeleg = typeof schema.recurringDocuments.$inferSelect;
@@ -64,6 +65,8 @@ export const dauerbelegInputSchema = z.object({
         tax: cents,
         category: z.enum(POSITION_KATEGORIEN).nullable().optional(),
         description: z.string().trim().max(200).default(""),
+        kost1Id: z.uuid().nullable().optional(),
+        kost2Id: z.uuid().nullable().optional(),
         /** Stabiler Schlüssel der Zeile; fehlt er (neue Zeile), vergibt ihn das Speichern */
         key: z.uuid().optional(),
         /** Nur an einer Entnahme: Schlüssel der Zeile, zu der sie gehört (geprüft in dauerbelegProbleme) */
@@ -104,6 +107,10 @@ function values(raw: DauerbelegInput) {
     anchorDay: Number(input.nextDate.slice(8, 10)),
     updatedAt: new Date(),
   };
+}
+
+function kostenpositionen(vorlage: ReturnType<typeof values>) {
+  return vorlage.amounts.map((position) => ({ ...position, category: position.category ?? vorlage.category }));
 }
 
 /** Nur eine neue Zuordnung wird geprüft: ein Kontakt, der inzwischen kein Lieferant mehr ist, bleibt an der Vorlage */
@@ -177,6 +184,7 @@ export async function createDauerbeleg(actor: string, input: DauerbelegInput, fi
   const row = values(input);
   return withActor(actor, async (tx) => {
     await checkSupplier(tx, row.supplierContactId);
+    await pruefeBelegKostenstellen(tx, kostenpositionen(row), []);
     const contract = await storeContract(tx, file);
     const [created] = await tx
       .insert(schema.recurringDocuments)
@@ -214,6 +222,7 @@ export async function updateDauerbeleg(actor: string, id: string, input: Dauerbe
     const previous = await lockVorlage(tx, id);
     if (previous.status === "beendet") throw new DauerbelegError("Ein beendeter Dauerbeleg lässt sich nicht mehr ändern. Lege bei Bedarf einen neuen an.");
     await checkSupplier(tx, row.supplierContactId, previous.supplierContactId);
+    await pruefeBelegKostenstellen(tx, kostenpositionen(row), previous.amounts);
     await checkUnitChange(tx, id, previous.recurrence, row.recurrence);
     const contract = file ? await storeContract(tx, file) : {};
     // Unveränderter Termin: Ankertag behalten, sonst würde aus dem Monatsletzten nach einer Änderung am 28.02. der 28.

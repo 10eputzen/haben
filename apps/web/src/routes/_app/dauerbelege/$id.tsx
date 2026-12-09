@@ -26,7 +26,7 @@ const STATUS_TEXT = {
 type Vorlage = Awaited<ReturnType<typeof getDauerbelegDetail>>["vorlage"];
 
 function DauerbelegDetailPage() {
-  const { vorlage, belege, termine, sevdesk, suppliers, categories, kleinunternehmer } = Route.useLoaderData();
+  const { vorlage, belege, termine, sevdesk, suppliers, categories, kostenstellen, kleinunternehmer } = Route.useLoaderData();
   const { rechtsform } = Route.useRouteContext();
   const router = useRouter();
   const save = useServerFn(saveDauerbeleg);
@@ -79,6 +79,7 @@ function DauerbelegDetailPage() {
             initial={initial}
             suppliers={suppliers}
             categories={categories}
+            kostenstellen={kostenstellen}
             kleinunternehmer={kleinunternehmer}
             rechtsform={rechtsform}
             isNew={false}

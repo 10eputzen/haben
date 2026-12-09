@@ -20,7 +20,7 @@ function nextMonthStart(today: string): string {
 }
 
 function NewDauerbelegPage() {
-  const { suppliers, categories, kleinunternehmer, today } = Route.useLoaderData();
+  const { suppliers, categories, kostenstellen, kleinunternehmer, today } = Route.useLoaderData();
   const { rechtsform } = Route.useRouteContext();
   const navigate = useNavigate();
   const save = useServerFn(saveDauerbeleg);
@@ -56,6 +56,7 @@ function NewDauerbelegPage() {
         }}
         suppliers={suppliers}
         categories={categories}
+        kostenstellen={kostenstellen}
         kleinunternehmer={kleinunternehmer}
         rechtsform={rechtsform}
         isNew
