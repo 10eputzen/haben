@@ -1,4 +1,4 @@
-import { amountError, formatDecimal, parseEuro, type DirectBooking } from "@haben/core";
+import { amountError, direktMitKostenstelle, formatDecimal, parseEuro, type DirectBooking } from "@haben/core";
 import { useState } from "react";
 import { BEZUGSJAHR_FEHLER, SteuerFelder, steuerangabe, steuerWahlFuer, type SteuerOptionen, type SteuerWahl } from "../../components/SteuerFelder.tsx";
 import { DarlehenFelder, darlehenWahlFuer, type DarlehenOptionen, type DarlehenWahl } from "../../components/DarlehenFelder.tsx";
@@ -9,6 +9,7 @@ import { GbrPartnerSelect } from "../../components/GbrPartnerSelect.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { DARLEHEN_OPTION, type Data, type Detail, KATEGORIE_OPTION, STEUER_OPTION, itemLabel, itemTarget } from "./-bank-daten.ts";
 import { ReassignmentField, reassignmentError, reassignmentId } from "./-bank-wiederzuordnung.tsx";
+import { BankKostenstellenWahl, type BankKostenwahl } from "./-bank-kostenstellen.tsx";
 
 export type SplitTarget = Detail["splitCandidates"][number];
 
@@ -24,7 +25,7 @@ type SplitTargetPart =
   | { kind: "kategorie"; amount: number; kategorie: KategorieWahl }
   | { kind: DirectBooking; amount: number };
 
-export type SplitPart = SplitTargetPart & { reassignsId?: string | null; partnerNumber?: number };
+export type SplitPart = SplitTargetPart & BankKostenwahl & { reassignsId?: string | null; partnerNumber?: number };
 
 export interface SplitRow {
   key: number;
@@ -39,6 +40,7 @@ export interface SplitRow {
   darlehen: DarlehenWahl;
   /** Nur bei "kategorie": Kategorie und Steuersatz */
   kategorie: KategorieWahl;
+  kostenwahl?: BankKostenwahl;
 }
 
 export let nextSplitKey = 1;
@@ -117,8 +119,13 @@ function toPart(row: SplitRow, amount: number): SplitPart {
   const angabe = steuerangabe(row.steuer);
   if (row.target === "steuer" && angabe) return { kind: "steuer", amount, steuer: angabe };
   if (row.target === "darlehen") return { kind: "darlehen", amount, darlehen: row.darlehen };
-  if (row.target === "kategorie") return { kind: "kategorie", amount, kategorie: row.kategorie };
-  return { kind: row.target as DirectBooking, amount, partnerNumber: row.target === "privat" ? row.partnerNumber : undefined };
+  if (row.target === "kategorie") return { kind: "kategorie", amount, kategorie: row.kategorie, ...row.kostenwahl };
+  return {
+    kind: row.target as DirectBooking,
+    amount,
+    partnerNumber: row.target === "privat" ? row.partnerNumber : undefined,
+    ...(direktMitKostenstelle(row.target) ? row.kostenwahl : undefined),
+  };
 }
 
 function SplitTargetField({
@@ -186,7 +193,14 @@ function ZielFelder({
 }: {
   row: SplitRow;
   amount: number | null;
-  optionen: { steuer: SteuerOptionen; darlehen: DarlehenOptionen; kategorie: KategorieOptionen; gbrPartners?: Data["gbrPartners"] };
+  optionen: {
+    steuer: SteuerOptionen;
+    darlehen: DarlehenOptionen;
+    kategorie: KategorieOptionen;
+    gbrPartners?: Data["gbrPartners"];
+    kostenstellen: Data["kostenstellen"];
+    kostenVorgabe: BankKostenwahl;
+  };
   jahrFehler: string | undefined;
   partnerFehler: string | undefined;
   update: (patch: Partial<SplitRow>) => void;
@@ -214,13 +228,24 @@ function ZielFelder({
         <DarlehenFelder options={optionen.darlehen} value={row.darlehen} onChange={(darlehen) => update({ darlehen })} />
       </div>
     );
+  const kostenfelder = direktMitKostenstelle(row.target) && (
+    <BankKostenstellenWahl
+      kostenstellen={optionen.kostenstellen}
+      vorgabe={optionen.kostenVorgabe}
+      wert={row.kostenwahl ?? {}}
+      onChange={(kostenwahl) => update({ kostenwahl })}
+    />
+  );
   if (row.target === "kategorie")
     return (
-      <div style={{ gridColumn: "1 / -1" }}>
-        <KategorieFelder options={optionen.kategorie} value={row.kategorie} amount={amount} onChange={(kategorie) => update({ kategorie })} />
-      </div>
+      <>
+        <div style={{ gridColumn: "1 / -1" }}>
+          <KategorieFelder options={optionen.kategorie} value={row.kategorie} amount={amount} onChange={(kategorie) => update({ kategorie })} />
+        </div>
+        {kostenfelder}
+      </>
     );
-  return null;
+  return kostenfelder;
 }
 
 /** Splitbuchung: den offenen Teil eines Umsatzes auf mehrere Ziele verteilen, Vorzeichen wie auf dem Konto */
@@ -236,6 +261,8 @@ export function SplitForm({
   steuerOptionen,
   darlehenOptionen,
   kategorieOptionen,
+  kostenstellen,
+  kostenVorgabe,
   busy,
   onCancel,
   onSubmit,
@@ -252,6 +279,8 @@ export function SplitForm({
   steuerOptionen: SteuerOptionen;
   darlehenOptionen: DarlehenOptionen;
   kategorieOptionen: KategorieOptionen;
+  kostenstellen: Data["kostenstellen"];
+  kostenVorgabe: BankKostenwahl;
   busy: boolean;
   onCancel: () => void;
   onSubmit: (parts: SplitPart[]) => void;
@@ -340,7 +369,7 @@ export function SplitForm({
           <ZielFelder
             row={row}
             amount={parsed[index] ?? null}
-            optionen={{ steuer: steuerOptionen, darlehen: darlehenOptionen, kategorie: kategorieOptionen, gbrPartners }}
+            optionen={{ steuer: steuerOptionen, darlehen: darlehenOptionen, kategorie: kategorieOptionen, gbrPartners, kostenstellen, kostenVorgabe }}
             jahrFehler={error(`jahr-${row.key}`)}
             partnerFehler={error(`partner-${row.key}`)}
             update={(patch) => update(row.key, patch)}

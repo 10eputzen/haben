@@ -16,6 +16,7 @@ import { useFintsZustand } from "../../components/FintsAbruf.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import type { Kontokarte } from "../../lib/kontenkarten.ts";
 import { KontoVerbindenKopf, NameUndZweckDialog, useDateiImport } from "./-bank-konto.tsx";
+import { aktiveKontovorgabe } from "./-bank-kostenstellen.tsx";
 import { UMSATZ_SUCHE_MAX, UmsatzFilter } from "./-bank-filter.tsx";
 import { textInAdresse } from "../../components/ListenFilter.tsx";
 import { isoDatum } from "../../lib/listen-zeitraum.ts";
@@ -319,6 +320,11 @@ function UmsatzListe({
           steuerOptionen={{ steuerarten: data.steuerarten, steuerPosten: data.steuerPosten }}
           darlehenOptionen={{ loans: data.loans, loanParts: data.loanParts }}
           kategorieOptionen={{ kategorien: data.kategorien, kleinunternehmer: data.kleinunternehmer, ownAccounts: data.ownAccounts }}
+          kostenstellen={data.kostenstellen}
+          kostenVorgabe={aktiveKontovorgabe(
+            data.kostenstellen,
+            data.accounts.find((a) => a.id === data.detail?.transaction.bankAccountId),
+          )}
           nextOpenId={nextOpenAfter(sichtbar, data.detail.transaction.id)}
           gebuehr={zeilen.find((z) => z.umsatz.id === selectedId)?.gebuehr ?? null}
         />

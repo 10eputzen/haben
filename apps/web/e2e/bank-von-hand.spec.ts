@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { einrichten } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
+import { testClient } from "../src/server/test-db-client.ts";
 
 /**
  * Umsätze von Hand (#1867): Auf einem Bankkonto ohne Abruf einen Umsatz eintragen, die Fundstelle nachtragen und ihn
@@ -181,7 +182,56 @@ test("Umsatz von Hand eintragen, Fundstelle nachtragen und stornieren", async ({
 
   await test.step("Anfangsbestand (#2735): ohne Salden im Auszug rechnet Haben den Saldo aus ihm und den Umsätzen", () =>
     anfangsbestandEintragen(page, kontoId));
+  await test.step("Kostenstellen des Kontos im Bankabgleich je Teil ändern (#2521)", () => kostenstellenBuchen(page, kontoId));
 });
+
+async function kostenstellenBuchen(page: Page, kontoId: string) {
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e-bank-kost', true)`;
+      await tx`insert into cost_centers (dimension, code, name, created_by)
+        values ('kost1', 'PROJEKT', 'Projekt Nord', 'e2e-bank-kost'), ('kost2', 'NORD', 'Standort Nord', 'e2e-bank-kost')`;
+    });
+    await gehe(page, `/bank?konto=${kontoId}&filter=alle`);
+    await page.getByRole("button", { name: "Aktionen für Girokonto" }).click();
+    await page.getByRole("menuitem", { name: "Name und Zweck …" }).click();
+    const dialog = page.getByRole("dialog", { name: "Name und Zweck" });
+    const projekt = await dialog.getByLabel("KOST1 für Direktbuchungen").selectOption({ label: "PROJEKT Projekt Nord" });
+    const ort = await dialog.getByLabel("KOST2 für Direktbuchungen").selectOption({ label: "NORD Standort Nord" });
+    await dialog.getByRole("button", { name: "Speichern" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page
+      .getByRole("link", { name: /Erika Beispiel/ })
+      .first()
+      .click();
+    const panel = page.getByRole("complementary", { name: "Zuordnung" });
+    const direkt = panel.getByRole("button", { name: "Direkt buchen", exact: true });
+    if (await direkt.isVisible()) await direkt.click();
+    await panel.getByLabel("Buchen als").selectOption("kategorie");
+    await expect(panel.getByLabel("KOST1", { exact: true })).toHaveValue(projekt[0]!);
+    await expect(panel.getByLabel("KOST2", { exact: true })).toHaveValue(ort[0]!);
+    await panel.getByRole("button", { name: "Aufteilen", exact: true }).click();
+    const teile = panel.locator(".split-row");
+    for (const [index, betrag] of ["119,00", "119,00"].entries()) {
+      const teil = teile.nth(index);
+      await teil.getByLabel(`Teil ${index + 1}`, { exact: true }).selectOption("kategorie");
+      await teil.getByLabel("Betrag", { exact: true }).fill(betrag);
+      await expect(teil.getByLabel("KOST1", { exact: true })).toHaveValue(projekt[0]!);
+    }
+    await teile.nth(1).getByLabel("KOST2", { exact: true }).selectOption("");
+    await panel.getByRole("button", { name: "Aufteilen und buchen" }).click();
+    await expect(panel.getByRole("button", { name: "Aufteilen und buchen" })).toBeHidden();
+    const zuordnungen = await sql`select kost1, kost2 from journal_lines where kost1 = 'PROJEKT' order by kost2 nulls last`;
+    expect(zuordnungen).toEqual([
+      { kost1: "PROJEKT", kost2: "NORD" },
+      { kost1: "PROJEKT", kost2: null },
+    ]);
+  } finally {
+    await sql.end();
+  }
+}
 
 /**
  * Gegenrechnung: Import +238,00, von Hand −49,90 und das Storno +49,90, die Zahlung der Rechnung +238,00 und des Belegs

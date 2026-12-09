@@ -1,5 +1,5 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { formatDecimal } from "@haben/core";
+import { direktMitKostenstelle, formatDecimal } from "@haben/core";
 import { useCallback } from "react";
 import { BankDuplicateNotice } from "../../components/BankDuplicateNotice.tsx";
 import { GebuehrWahl, zuordnenText } from "../../components/BankGebuehr.tsx";
@@ -27,6 +27,7 @@ import { istStorno, VonHandAngaben } from "./-bank-von-hand.tsx";
 import { buchungstag, ReassignmentField } from "./-bank-wiederzuordnung.tsx";
 import { BesterTreffer, DirektVorschlagKarte, UmsatzKopf, ZuordnungenListe } from "./-bank-zuordnung-teile.tsx";
 import { type Gebuehr, type Optionen, useEnterOrdnetZu, useZuordnung, type Zuordnung } from "./-bank-zuordnung-zustand.ts";
+import { BankKostenstellenWahl } from "./-bank-kostenstellen.tsx";
 
 const bankRoute = getRouteApi("/_app/bank");
 
@@ -200,6 +201,9 @@ function Auswahl({ z }: { z: Zuordnung }) {
           amount={wahl.signedAmount}
           onChange={wahl.setKategorie}
         />
+      )}
+      {mode === "direct" && direktMitKostenstelle(directKind) && (
+        <BankKostenstellenWahl kostenstellen={optionen.kostenstellen} vorgabe={optionen.kostenVorgabe} wert={wahl.kostenwahl} onChange={wahl.setKostenwahl} />
       )}
       {mode === "direct" && directKind === "kategorie" && (
         <BuchungsVorschlag

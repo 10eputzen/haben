@@ -1,4 +1,12 @@
-import { amountError, formatDecimal, isKapitalgesellschaft, parseEuro, startwertFuerBuchungsart, type ZahlungMitKorrektur } from "@haben/core";
+import {
+  amountError,
+  direktMitKostenstelle,
+  formatDecimal,
+  isKapitalgesellschaft,
+  parseEuro,
+  startwertFuerBuchungsart,
+  type ZahlungMitKorrektur,
+} from "@haben/core";
 import { getRouteApi, useNavigate, useRouter } from "@tanstack/react-router";
 import { type RefObject, useRef, useState } from "react";
 import { BANK_ZUORDNEN_GRUPPE } from "../../lib/tastenkuerzel.ts";
@@ -23,6 +31,7 @@ import {
 } from "./-bank-daten.ts";
 import { useZuordnungsAufrufe } from "./-bank-zuordnung-aufrufe.ts";
 import { reassignmentError, reassignmentId } from "./-bank-wiederzuordnung.tsx";
+import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
 
 /*
  * Zustand und Abläufe der Zuordnung eines Bankumsatzes (AllocationPanel in -bank-zuordnung.tsx): was gewählt ist, was
@@ -36,6 +45,8 @@ export type Optionen = {
   steuerOptionen: SteuerOptionen;
   darlehenOptionen: DarlehenOptionen;
   kategorieOptionen: KategorieOptionen;
+  kostenstellen: Data["kostenstellen"];
+  kostenVorgabe: BankKostenwahl;
 };
 
 type Modus = "best" | "other" | "direct" | "split";
@@ -82,6 +93,7 @@ function useWahl(detail: Detail, { directKinds, steuerOptionen, darlehenOptionen
       : kategorieWahlFuer(kategorieOptionen, tx.amount);
   });
   const [amount, setAmount] = useState(formatDecimal(Math.abs(best?.amount ?? tx.open)));
+  const [kostenwahl, setKostenwahl] = useState<BankKostenwahl>({});
   const parsedAmount = parseEuro(amount);
   const signedAmount = parsedAmount === null ? null : Math.sign(tx.amount) * Math.abs(parsedAmount);
   const selectedCandidate = candidates.find((c) => `${c.type}:${c.id}` === candidate);
@@ -106,6 +118,8 @@ function useWahl(detail: Detail, { directKinds, steuerOptionen, darlehenOptionen
     parsedAmount,
     signedAmount,
     selectedCandidate,
+    kostenwahl,
+    setKostenwahl,
   };
 }
 
@@ -139,14 +153,15 @@ function zuordnung(
   const { mode, directKind, darlehen, kategorie, steuer, best, candidate } = wahl;
   const base = { transactionId: tx.id, amount, reassignsId };
   if (mode === "direct") {
+    const kostenstellen = direktMitKostenstelle(directKind) ? wahl.kostenwahl : undefined;
     if (directKind === "darlehen") {
       return darlehen.loanId ? () => allocateFn({ data: { ...base, kind: "darlehen", darlehen } }) : undefined;
     }
     if (directKind === "kategorie" || directKind === "aufladung") {
-      return () => allocateFn({ data: { ...direktKategorie(directKind, tx.id, amount, kategorie), reassignsId } });
+      return () => allocateFn({ data: { ...direktKategorie(directKind, tx.id, amount, kategorie), reassignsId, ...kostenstellen } });
     }
     if (directKind !== "steuer")
-      return () => allocateFn({ data: { ...base, kind: directKind, partnerNumber: directKind === "privat" ? partnerNumber : undefined } });
+      return () => allocateFn({ data: { ...base, kind: directKind, partnerNumber: directKind === "privat" ? partnerNumber : undefined, ...kostenstellen } });
     const angabe = steuerangabe(steuer);
     return angabe ? () => allocateFn({ data: { ...base, kind: "steuer", steuer: angabe } }) : undefined;
   }
