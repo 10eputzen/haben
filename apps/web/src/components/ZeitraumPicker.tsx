@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { istZeitraum, jahrZeitraum, type ListenZeitraum, monatZeitraum, quartalZeitraum, zeitraumText } from "../lib/listen-zeitraum.ts";
 import { Field } from "./Field.tsx";
 import { Icon } from "./Icon.tsx";
+import { DatumFeld } from "./DatumFeld.tsx";
 
 /**
  * Zeitraum als Filter über einer Liste (#2330, DESIGN.md › Filter über Listen): Auslöser wie `MonthPicker`, darin das Jahr
@@ -139,9 +140,9 @@ function EigenerZeitraum({ zeitraum, waehle }: { zeitraum: ListenZeitraum; waehl
         waehle({ von, bis });
       }}
     >
-      <Field label="Von">{(control) => <input {...control} type="date" name="von" defaultValue={zeitraum.von ?? ""} />}</Field>
+      <Field label="Von">{(control) => <DatumFeld {...control} name="von" defaultValue={zeitraum.von ?? ""} />}</Field>
       <Field label="Bis" error={fehler} announceError>
-        {(control) => <input {...control} type="date" name="bis" defaultValue={zeitraum.bis ?? ""} />}
+        {(control) => <DatumFeld {...control} name="bis" defaultValue={zeitraum.bis ?? ""} />}
       </Field>
       <div className="zeitraum-eigener-aktionen">
         {(zeitraum.von || zeitraum.bis) && (

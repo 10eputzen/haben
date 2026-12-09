@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { formatDate } from "../lib/format.ts";
 import type { MandateOption } from "../server/modules/stammdaten/index.ts";
 import { Field } from "./Field.tsx";
+import { DatumFeld } from "./DatumFeld.tsx";
 
 export function PaymentTermField({
   value,
@@ -84,7 +85,7 @@ export function PaymentMethodFields({
             {(control) => <input {...control} value={paidVia} maxLength={120} onChange={(e) => onPaidVia(e.target.value)} disabled={disabled} required />}
           </Field>
           <Field label="Bezahlt am" error={paidOnError}>
-            {(control) => <input {...control} type="date" value={paidOn} onChange={(e) => onPaidOn(e.target.value)} disabled={disabled} required />}
+            {(control) => <DatumFeld {...control} value={paidOn} onChange={(wert) => onPaidOn(wert)} disabled={disabled} required />}
           </Field>
         </>
       )}

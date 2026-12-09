@@ -10,6 +10,7 @@ import { createPauschaleFn, type getPauschalen } from "../../server/functions/pa
 import { EntfernungForm } from "../../components/EntfernungForm.tsx";
 import { Field } from "../../components/Field.tsx";
 import { MonthPicker } from "../../components/MonthPicker.tsx";
+import { DatumFeld } from "../../components/DatumFeld.tsx";
 
 export type Data = Awaited<ReturnType<typeof getPauschalen>>;
 
@@ -132,9 +133,7 @@ export function FahrtForm({ data, onNotice }: { data: Data; onNotice: (n: Notice
       </p>
       <div className="form-grid">
         <Field label="Datum" error={error("date")}>
-          {(control) => (
-            <input {...control} type="date" value={date} onChange={(e) => setDate(e.target.value)} min={`${data.year}-01-01`} max={data.today} required />
-          )}
+          {(control) => <DatumFeld {...control} value={date} onChange={(wert) => setDate(wert)} min={`${data.year}-01-01`} max={data.today} required />}
         </Field>
         <Field label="Anlass und Ziel" error={error("anlass")}>
           {(control) => (
@@ -226,9 +225,7 @@ export function VerpflegungForm({ data, onNotice }: { data: Data; onNotice: (n: 
       </p>
       <div className="form-grid">
         <Field label="Datum" error={error("date")}>
-          {(control) => (
-            <input {...control} type="date" value={date} onChange={(e) => setDate(e.target.value)} min={`${data.year}-01-01`} max={data.today} required />
-          )}
+          {(control) => <DatumFeld {...control} value={date} onChange={(wert) => setDate(wert)} min={`${data.year}-01-01`} max={data.today} required />}
         </Field>
         <Field label="Anlass und Ort" error={error("anlass")}>
           {(control) => (

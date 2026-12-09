@@ -3,20 +3,44 @@ import { SESSION } from "./daten.ts";
 import { gehe } from "./warten.ts";
 
 /**
- * Datumsfelder sind so hoch wie die Felder daneben. Mit der Standarddarstellung zeichnet iOS Safari sie als Menüknopf und
- * überschreibt dabei min-height und box-sizing (WebKit, RenderThemeIOS). Das lässt sich in Chromium nicht nachstellen,
- * deshalb prüft der Test die Ursache: appearance: none. Mit der Sitzung aus app.spec.ts (Projekt „mit-daten“).
+ * Datumsfelder sind `DatumFeld`, kein `<input type="date">`: Das hielt in Chrome unter Android rechts Platz für einen Pfeil
+ * frei, den `appearance: none` ausblendete, und schnitt im schmalen Feld das Datum ab. Mit der Sitzung aus app.spec.ts
+ * (Projekt „mit-daten“).
  */
 
 test.use({ storageState: SESSION });
 
-test("Feld vom Typ date nutzt nicht die Standarddarstellung des Browsers und ist so hoch wie sein Nachbar", async ({ page }) => {
+test("Datumsfeld ist so hoch wie sein Nachbar und zeigt das Datum deutsch", async ({ page }) => {
   await gehe(page, "/rechnungen/neu");
   const nachbar = await page.getByLabel("Zahlungsziel in Tagen").boundingBox();
-  // In einem Schritt, sonst kann React das Feld zwischen Umstellen und Lesen neu zeichnen
-  const feld = await page.getByLabel("Rechnungsdatum").evaluate((el: HTMLInputElement) => {
-    el.type = "date";
-    return { appearance: getComputedStyle(el).appearance, hoehe: el.getBoundingClientRect().height };
+  const feld = page.getByLabel("Rechnungsdatum");
+  await feld.fill("3.11.2026");
+  await feld.blur();
+  await expect(feld).toHaveValue("03.11.2026");
+  expect((await feld.boundingBox())?.height).toBe(nachbar?.height);
+});
+
+test("bei 320px steht das ganze Datum im Zeitraum, der Kalender wählt per Tastatur", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 812 });
+  await gehe(page, "/belege?von=2026-11-03&bis=2026-12-24");
+  await page.getByRole("button", { name: /bis/ }).click();
+  const von = page.getByLabel("Von", { exact: true });
+  await expect(von).toHaveValue("03.11.2026");
+  // Der Text endet vor dem Knopf: nichts rollt im Feld, nichts liegt darunter
+  const passt = await von.evaluate((el: HTMLInputElement) => {
+    const knopf = el.parentElement?.querySelector("button")?.getBoundingClientRect();
+    const stil = getComputedStyle(el);
+    const textEnde = el.getBoundingClientRect().right - Number.parseFloat(stil.paddingRight);
+    return el.scrollWidth <= el.clientWidth && knopf !== undefined && textEnde <= knopf.left;
   });
-  expect(feld).toEqual({ appearance: "none", hoehe: nachbar?.height });
+  expect(passt).toBe(true);
+
+  await page.getByRole("button", { name: "Kalender öffnen" }).first().click();
+  const blatt = page.getByRole("dialog", { name: "Von wählen" });
+  await expect(blatt.getByRole("button", { name: "Dienstag, 3. November 2026" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(blatt).toBeHidden();
+  await expect(von).toHaveValue("04.11.2026");
+  await expect(von).toBeFocused();
 });

@@ -345,11 +345,9 @@ function BasicsSection({ value, onChange }: { value: Basics; onChange: (value: B
           {(control) => <input {...control} value={value.number} onChange={(e) => set({ number: e.target.value })} required />}
         </Field>
         <Field label="Rechnungsdatum">
-          {(control) => <input {...control} type="date" value={value.issueDate} onChange={(e) => set({ issueDate: e.target.value })} required />}
+          {(control) => <DatumFeld {...control} value={value.issueDate} onChange={(wert) => set({ issueDate: wert })} required />}
         </Field>
-        <Field label="Fällig am">
-          {(control) => <input {...control} type="date" value={value.dueDate} onChange={(e) => set({ dueDate: e.target.value })} required />}
-        </Field>
+        <Field label="Fällig am">{(control) => <DatumFeld {...control} value={value.dueDate} onChange={(wert) => set({ dueDate: wert })} required />}</Field>
         <Field
           label="Leistung von"
           hint="Nur wenn die Leistung in einem anderen Monat liegt als das Rechnungsdatum: Bei Soll-Versteuerung zählt der Monat der Leistung"
