@@ -2087,6 +2087,30 @@ test("Review #2463: „Position hinzufügen“ ohne Griff am Handy bündig mit d
   expect(versaetze).toEqual(["390 px: 0", "320 px: 0"]);
 });
 
+test("Kostenstellen: gleiche Kennung in KOST1 und KOST2 getrennt verwalten (#2521)", async () => {
+  await go("/einstellungen?bereich=konten");
+  const karte = page.getByRole("region", { name: "Kostenstellen", exact: true });
+  const neu = karte.getByRole("form", { name: "Neue Kostenstelle" });
+  const dimension = neu.getByRole("combobox", { name: "DATEV-Feld" });
+  await expect(dimension).toHaveText("KOST1");
+
+  for (const [feld, name] of [
+    ["KOST1", "Projekt Nord"],
+    ["KOST2", "Standort Nord"],
+  ] as const) {
+    if (feld === "KOST2") await pickOption(dimension, feld);
+    await neu.getByLabel("Kennung").fill("K2521");
+    await neu.getByLabel("Name", { exact: true }).fill(name);
+    await neu.getByRole("button", { name: "Kostenstelle anlegen" }).click();
+    await expect(karte.getByText(`${feld} · K2521`, { exact: true })).toBeVisible();
+  }
+  await karte.getByRole("button", { name: "Kostenstelle KOST2 K2521 archivieren" }).click();
+  await expect(karte.getByRole("button", { name: "Kostenstelle KOST2 K2521 wieder aktivieren" })).toBeVisible();
+  await page.reload();
+  await expect(karte.getByRole("button", { name: "Kostenstelle KOST2 K2521 wieder aktivieren" })).toBeVisible();
+  await expect(karte.getByRole("button", { name: "Kostenstelle KOST1 K2521 archivieren" })).toBeVisible();
+});
+
 test("Eigene Konten: anlegen, je Position wählen, buchen, archivieren (#270)", async ({ browser }) => {
   await go("/einstellungen?bereich=konten");
   const karte = page.getByRole("region", { name: "Eigene Konten", exact: true });
