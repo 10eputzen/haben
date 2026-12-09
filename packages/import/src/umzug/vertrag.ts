@@ -1,7 +1,6 @@
 import type { Cents } from "@haben/core";
 import type { Kontenrahmen } from "../datev.ts";
 import type { LegacyVoucher } from "../lexoffice/map.ts";
-import type { Pflege } from "../plugin-pflege.ts";
 
 /*
  * Vertrag zwischen dem Umzug in Haben und einem Programm, aus dem jemand umzieht (#2824), nach dem Muster von `PspAdapter`.
@@ -56,7 +55,6 @@ export interface UmzugsPlugin<Vorschau = unknown> {
   id: string;
   /** Name für Meldungen und Oberfläche */
   name: string;
-  pflege: Pflege;
   /** Was der Nutzer mitbringt, für die Oberfläche */
   braucht: { art: "datei"; beschreibung: string };
   /** Liest die Quelle und setzt sie um; wirft `UmzugsLesefehler`, wenn die Quelle nicht passt */

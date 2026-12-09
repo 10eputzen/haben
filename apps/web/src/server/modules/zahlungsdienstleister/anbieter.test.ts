@@ -1,6 +1,9 @@
 import { PAYMENT_PROVIDERS } from "@haben/core";
 import { INTERNAL_PROVIDERS, pluginFehler } from "@haben/import";
 import { FORMAT_NAMEN } from "@haben/import/format-namen";
+import { existsSync } from "node:fs";
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 // anbieter.ts lädt über die Adapter die Umgebung der App; ohne Datenbank reichen Platzhalter
@@ -15,12 +18,13 @@ beforeAll(async () => {
   anbieter = await import("./anbieter.ts");
 });
 
+const readmeNeben = (pfad: string) => existsSync(fileURLToPath(new URL(`${dirname(pfad)}/README.md`, import.meta.url)));
 const pluginsVon = () => Object.values(anbieter.PLUGIN_MODULE).map((m) => m.default.provider);
 
 describe("Zahlungsdienste als Plugin im eigenen Ordner (#2824)", () => {
-  it("findet Stripe ohne Eintrag in einer Liste und prüft Pflege und Kennung jedes Plugins", () => {
+  it("findet Stripe ohne Eintrag in einer Liste und prüft Kennung und README jedes Plugins", () => {
     expect(pluginsVon()).toEqual(["stripe"]);
-    expect(pluginFehler(anbieter.PLUGIN_MODULE, (p) => p.provider)).toEqual([]);
+    expect(pluginFehler(anbieter.PLUGIN_MODULE, (p) => p.provider, readmeNeben)).toEqual([]);
   });
 
   it("Reihenfolge der Anbieter wie vor den Ordnern", () => {

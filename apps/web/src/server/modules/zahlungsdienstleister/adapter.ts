@@ -1,4 +1,3 @@
-import type { Pflege } from "@haben/import";
 import type { z } from "zod";
 import type { StoreBatchInput } from "../bank/index.ts";
 
@@ -81,11 +80,6 @@ export interface PspAdapter<Zugang = unknown, Config = unknown> {
   /** Erneuert ablaufende Token und Signaturschlüssel vor dem Abruf. Die Anbindung speichert das Ergebnis verschlüsselt. */
   zugangErneuern?(zugang: Zugang, config: Config, now: Date): Promise<{ zugang: Zugang; gueltigBis: Date }>;
   provider: string;
-  /**
-   * Wer den Anbieter pflegt (#2824). Pflicht für jedes Plugin im eigenen Ordner (`<provider>/plugin.ts`, Test in
-   * anbieter.test.ts); optional nur, bis PayPal und eBay auch in Ordnern liegen.
-   */
-  pflege?: Pflege;
   /** Name für Meldungen und Oberfläche */
   name: string;
   /** Kurzbeschreibung des Zugangs für die Oberfläche; `link` ist die Stelle beim Anbieter, wo der Zugang entsteht */

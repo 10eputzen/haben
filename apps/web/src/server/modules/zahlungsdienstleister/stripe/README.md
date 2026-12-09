@@ -12,14 +12,14 @@ Holt die Balance Transactions eines Stripe-Kontos über die API: Zahlungen, Erst
 
 | Datei | Inhalt |
 | --- | --- |
-| `plugin.ts` | Adapter nach `PspAdapter` (`../adapter.ts`), mit `pflege` |
+| `plugin.ts` | Adapter nach `PspAdapter` (`../adapter.ts`) |
 | `regeln.ts` | Fenster und nächster Start ohne Datenbank, Test in `regeln.test.ts` |
 
 Client, Auszug und Lieferung liegen ohne Datenbank in `packages/import/src/stripe/`, die Tests mit Postgres noch als `stripe*.test.ts` im Modul.
 
 ## Pflege
 
-Wer das Plugin pflegt, sein Stand und der Tag der letzten Prüfung stehen in `plugin.ts` im Feld `pflege`; der Dialog „Zahlungsdienstleister hinzufügen“ zeigt sie.
+Gepflegt vom Maintainer-Team. Zuletzt geprüft am 9. Dezember 2026.
 
 | Geprüft | Womit |
 | --- | --- |

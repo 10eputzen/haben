@@ -102,7 +102,6 @@ async function leserechtHinweise(client: StripeClient): Promise<string[]> {
 export default {
   provider: "stripe",
   name: "Stripe",
-  pflege: { wer: "@Speicherstadt", stand: "offiziell", geprueft: "2026-12-09" },
   beschreibung:
     "Haben holt die Umsätze des Stripe-Kontos (Zahlungen, Erstattungen, Streitfälle, Gebühren und Auszahlungen). Dafür braucht es dort einen eingeschränkten Schlüssel (rk_live_…) nur mit Lesezugriff auf „Guthaben“ und „Konto“. Der CSV-Export „Balance history“ bleibt der Weg für Zeiträume vor dem ersten Abruf.",
   link: { url: "https://dashboard.stripe.com/apikeys", text: "Stripe-Dashboard" },

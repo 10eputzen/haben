@@ -26,7 +26,6 @@ export const WISO_ORIGINAL_NOTIZ = "WISO-Originalexport (Buchungen CSV)";
 export default {
   id: "wiso",
   name: "WISO",
-  pflege: { wer: "@Speicherstadt", stand: "offiziell", geprueft: "2026-12-09" },
   braucht: { art: "datei", beschreibung: "CSV-Export der Buchungen (Daten Export › Buchungen als CSV-Datei)" },
   lies({ bytes }, { kontenrahmen }) {
     let vorschau: WisoPreview;

@@ -10,7 +10,7 @@ Liest den CSV-Export der Buchungen aus WISO EÜR & Kasse oder WISO Steuer (Modul
 
 ## Pflege
 
-Wer das Plugin pflegt, sein Stand und der Tag der letzten Prüfung stehen in `plugin.ts` im Feld `pflege`; die Oberfläche zeigt sie unter **Archiv › Umzug**.
+Gepflegt vom Maintainer-Team. Zuletzt geprüft am 9. Dezember 2026.
 
 | Geprüft | Womit |
 | --- | --- |

@@ -73,17 +73,6 @@ describe("„Zahlungsdienstleister hinzufügen“ (#1951, #2008)", () => {
     expect(zu("sumup")?.hint).toBe("nur Konto, Umsätze per Hand · noch kein Konto");
   });
 
-  it("ein Anbieter als Plugin nennt, wer ihn pflegt, seinen Stand und den Tag der Prüfung (#2824)", () => {
-    const [plugin] = anbieterWahl({
-      anbieter: [{ ...stripe, pflege: { wer: "@name", stand: "mitwirkende", geprueft: "2026-12-09" } }],
-      verbindungen: [],
-      alleKonten: [],
-    } as unknown as Parameters<typeof anbieterWahl>[0]);
-    expect(plugin?.hint).toBe(
-      "Abruf mit API-Schlüssel oder Saldenverlauf (CSV) als Datei · noch nicht verbunden · Gepflegt von @name (Mitwirkende), zuletzt geprüft am 09.12.2026",
-    );
-  });
-
   it("die Suche findet den Weg und bestehende Konten im Hinweis, nicht nur den Namen", () => {
     expect(searchOptions(wahl, "Saldenverlauf", anbieterSuchfelder).hits.map((w) => w.wert)).toEqual(["stripe"]);
     expect(searchOptions(wahl, "Settlement Report", anbieterSuchfelder).hits.map((w) => w.wert)).toEqual(["amazon"]);

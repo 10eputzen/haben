@@ -57,7 +57,7 @@ import { latestMocoImport, mocoConnectionStatus } from "../modules/archiv/index.
 import { bbSummary, latestBuchhaltungsbutlerImport, MAX_BB_EXPORT_SIZE, previewBbExport, startBuchhaltungsbutlerImport } from "../modules/archiv/index.ts";
 import { latestSevdeskExportImport, openingBalanceOverview } from "../modules/archiv/index.ts";
 import { latestWisoImport, MAX_WISO_CSV_SIZE, previewWisoCsv, startWisoImport, wisoSummary } from "../modules/archiv/index.ts";
-import { latestPapierkramExportImport, umzugsPflege } from "../modules/archiv/index.ts";
+import { latestPapierkramExportImport } from "../modules/archiv/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { UserError } from "../errors.ts";
 import { detailId, yearSchema } from "./schemas.ts";
@@ -133,8 +133,6 @@ export const getMigration = createServerFn({ method: "GET" })
       wisoImport,
       accountableImport,
       papierkramExportImport,
-      /** Wer die Umzüge aus Plugins pflegt, nach Quelle (#2824) */
-      pflege: umzugsPflege(),
       openItems,
       cutoff,
       cutoffError,

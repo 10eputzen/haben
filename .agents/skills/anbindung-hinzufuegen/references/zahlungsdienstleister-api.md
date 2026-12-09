@@ -16,7 +16,7 @@ Vorlagen: Stripe (ein Schlüssel, Fenster in UTC, Schlüssel der Metadaten als `
 
 Der Vertrag steht in `adapter.ts` mit Kommentar je Feld; das Plugin exportiert `default { … } satisfies PspAdapter<Zugang, Config>` und liegt mit einer README (Voraussetzungen, Pflege) in seinem Ordner, Vorbild `stripe/`. Worauf es ankommt:
 
-- `pflege`: `{ wer: "@konto", stand: "offiziell" | "mitwirkende", geprueft: "JJJJ-MM-TT" }`; `anbieter.test.ts` prüft es und dass `provider` der Ordnername ist.
+- Die README nennt Voraussetzungen, wer pflegt, wann zuletzt geprüft und womit; `anbieter.test.ts` prüft, dass sie da ist und `provider` der Ordnername ist.
 
 - `provider`: Kleinbuchstaben und Ziffern, gleich dem Schlüssel in `PAYMENT_PROVIDERS` und dem `provider` des Kontos.
 - `felder`: Was der Nutzer einträgt. Geheimes mit `art: "geheim"` (bleibt beim Bearbeiten leer und behält den Wert), Einstellungen mit `config: true` und `standard`. Einrichtung und Bearbeiten bauen die Felder daraus; an der Oberfläche ist nichts zu ändern.
