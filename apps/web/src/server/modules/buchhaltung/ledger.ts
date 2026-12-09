@@ -277,20 +277,15 @@ export async function uebernahmen(year: number, kontenrahmen: Kontenrahmen): Pro
   return rows.map((r) => ({ account: r.account, saldo: Number(r.saldo) })).filter((r) => r.saldo !== 0);
 }
 
+type Herkunft = ReturnType<Awaited<ReturnType<typeof herkunftVerweise>>>;
+
 export interface Kontenblatt {
   account: string;
   name: string;
   kontenrahmen: Kontenrahmen | null;
   eroeffnung: Cents;
-  zeilen: (KontenblattZeile & {
-    entryId: string;
-    sourceType: string;
-    sourceId: string;
-    reversal: boolean;
-    invoiceId: string | null;
-    documentId: string | null;
-    transactionId: string | null;
-  })[];
+  /** Mit den Vorgängen hinter der Herkunft wie im Journal (herkunftVerweise) */
+  zeilen: (KontenblattZeile & Herkunft & { entryId: string; sourceType: string; sourceId: string; reversal: boolean })[];
   soll: Cents;
   haben: Cents;
   saldo: Cents;

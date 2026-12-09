@@ -11,7 +11,7 @@ Unter **Bank** holst du die Umsätze automatisch über Enable Banking oder FinTS
 
 ## Konten und Verbindungen
 
-Oben stehen alle Konten als Karten mit Name, Saldo, offenen Umsätzen und woher der letzte Stand kommt („FinTS · heute 06:00“). Ein Zahlungsdienstleister ohne [Anfangsbestand](bank-zahlungsdienstleister.md) zeigt „Summe seit …“. Stimmt etwas nicht, steht auf der Karte ein Status und über der Liste ein Hinweis mit dem Knopf, der ihn löst:
+Oben stehen alle Konten als Karten mit Name, Saldo, offenen Umsätzen und woher der letzte Stand kommt („FinTS · heute 06:00“). Ein Zahlungsdienstleister ohne [Anfangsbestand](bank-zahlungsdienstleister.md) zeigt „Summe seit …“, ein Bankkonto ohne Salden im Auszug erst mit [Anfangsbestand](bank-von-hand.md#anfangsbestand) einen Saldo. Stimmt etwas nicht, steht auf der Karte ein Status und über der Liste ein Hinweis mit dem Knopf, der ihn löst:
 
 | Status | Wann |
 | --- | --- |
@@ -142,7 +142,7 @@ Bank und Format erkennt Haben am Inhalt, nicht am Dateinamen. Beim Lesen gilt au
 
 ### Name und Zweck
 
-**⋯ › Name und Zweck …** auf der Karte oder an der Zeile unter **Verbindungen** ändert Name, Zweck und bis zur ersten Buchung das [Sachkonto](#sachkonto), beim Zahlungsdienstleister auch den [Anfangsbestand](bank-zahlungsdienstleister.md). Der Name ist nur Anzeige: Spätere Importe findet Haben weiter über die IBAN.
+**⋯ › Name und Zweck …** auf der Karte oder an der Zeile unter **Verbindungen** ändert Name, Zweck und bis zur ersten Buchung das [Sachkonto](#sachkonto), beim Zahlungsdienstleister auch den [Anfangsbestand](bank-zahlungsdienstleister.md), bei einem Bankkonto ohne Salden im Auszug [seinen](bank-von-hand.md#anfangsbestand). Der Name ist nur Anzeige: Spätere Importe findet Haben weiter über die IBAN.
 
 Der Zweck sagt Haben, wofür ein Konto dient, etwa ein Steuerkonto, auf das du die Umsatzsteuer zurücklegst:
 
@@ -162,7 +162,7 @@ Welche IBAN auf Rechnungen steht, bestimmen die Firmendaten oder ein [weiteres Z
 Ohne eigene Wahl bucht Haben alle Bankkonten außer den privaten auf die Bank (SKR03 1200, SKR04 1800).
 
 - **Eigenes Sachkonto:** Führst du je Bankkonto ein eigenes, etwa wie deine Steuerberatung, wählst du im Feld **Sachkonto** beim Anlegen (**Konto ohne Abruf anlegen**) oder unter **Name und Zweck** eins der weiteren Bankkonten: SKR03 1201 bis 1288, SKR04 1801 bis 1888 (DATEV-Kontenrahmen [SKR03](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11174%20SKR03%20BilrUg.pdf#page=6) und [SKR04](https://www.datev.de/content/dam/markenassets/themen-und-produktgruppen/zielgruppen/mandant/unternehmer/branche/bau/11175%20SKR04%20BilrUg.pdf#page=6): Bank, weitere Bankkonten; 1289 bzw. 1889 hält DATEV für eine eigene Funktion frei). Jedes gehört zu höchstens einem Konto; die Auswahl bietet nur freie an.
-- **Ändern** lässt sich das Sachkonto nur, solange kein Umsatz des Kontos zugeordnet ist und es keinen Anfangsbestand hat, weder aus einem [Umzug](sevdesk.md#anfangsbestand-der-bankkonten) noch beim Zahlungsdienstleister von Hand. Danach ist das Feld gesperrt; Haben bucht nichts um. Ein gebuchtes Konto mit eigenem Sachkonto lässt sich auch nicht mehr auf den Zweck „Privatkonto“ stellen.
+- **Ändern** lässt sich das Sachkonto nur, solange kein Umsatz des Kontos zugeordnet ist und es keinen Anfangsbestand hat, weder aus einem [Umzug](sevdesk.md#anfangsbestand-der-bankkonten) noch [von Hand](bank-von-hand.md#anfangsbestand). Danach ist das Feld gesperrt; Haben bucht nichts um. Ein gebuchtes Konto mit eigenem Sachkonto lässt sich auch nicht mehr auf den Zweck „Privatkonto“ stellen.
 - **Privates Konto:** Es hat kein Sachkonto.
 
 ### Privates Konto: Geschäftsvorfälle gegen Entnahme und Einlage

@@ -1,4 +1,4 @@
-import { describeExchangeRate, discountFromColumns, formatExchangeRate, type UnitLabel } from "@haben/core";
+import { describeExchangeRate, discountFromColumns, formatExchangeRate, istTabellenkurs, type UnitLabel } from "@haben/core";
 import { createFileRoute } from "@tanstack/react-router";
 import { InvoiceAttachments } from "../../../components/InvoiceAttachments.tsx";
 import { InvoiceEditor } from "../../../components/InvoiceEditor.tsx";
@@ -107,8 +107,8 @@ function draftInitial(data: Detail, invoice: Detail["invoice"]): InvoiceEditorPr
     advanceType: invoice.advanceType,
     currency: invoice.currency,
     // Ein übernommener USt-Kurs bleibt im Feld leer: er folgt dem Leistungsmonat
-    exchangeRate: invoice.exchangeRate && invoice.exchangeRateSource !== "ust" ? formatExchangeRate(invoice.exchangeRate) : null,
-    exchangeRateDate: invoice.exchangeRateSource === "ust" ? null : invoice.exchangeRateDate,
+    exchangeRate: invoice.exchangeRate && !istTabellenkurs(invoice.exchangeRateSource) ? formatExchangeRate(invoice.exchangeRate) : null,
+    exchangeRateDate: istTabellenkurs(invoice.exchangeRateSource) ? null : invoice.exchangeRateDate,
     // Schlussrechnung zu einem Angebot: inzwischen festgeschriebene Abschläge dieses Angebots gleich mit vorschlagen
     deducts: [
       ...new Set([

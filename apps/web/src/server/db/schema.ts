@@ -2676,7 +2676,11 @@ export const recurringDocuments = pgTable(
   ],
 );
 
-export const documentStatusEnum = pgEnum("document_status", ["neu", "gebucht"]);
+/**
+ * wartend: in Fremdwährung gebucht, bevor der USt-Umrechnungskurs des Monats veröffentlicht ist; Haben bucht den Beleg,
+ * sobald der Kurs da ist (applyPublishedRates). Bis dahin ungesperrt wie „neu“
+ */
+export const documentStatusEnum = pgEnum("document_status", ["neu", "gebucht", "wartend"]);
 /** wartet: in der Warteschlange der KI-Auslesung (#1735) */
 export const extractionStatusEnum = pgEnum("extraction_status", ["keine", "laeuft", "fertig", "fehler", "wartet"]);
 
@@ -2811,6 +2815,15 @@ export const documents = pgTable(
      */
     recurringDocumentId: uuid("recurring_document_id").references(() => recurringDocuments.id),
     recurringPeriod: date("recurring_period", { mode: "string" }),
+    /**
+     * Wartet der Beleg auf den Kurs (Status „wartend“): der beim Buchen gewählte Gesellschafter der GbR (#2540), mit dem
+     * Haben ihn bucht, sobald der Kurs da ist. Sonst leer.
+     */
+    gbrPartnerNumber: integer("gbr_partner_number").references(() => gbrPartners.id),
+    /** Wartet der Beleg auf den Kurs: der Nutzer, der ihn zum Buchen freigegeben hat; Akteur der späteren Buchung (GoBD). Sonst leer. */
+    wartendVon: text("wartend_von"),
+    /** Grund, weshalb eine freigegebene automatische Buchung abgelehnt wurde. */
+    wartendFehler: text("wartend_fehler"),
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -4839,7 +4852,7 @@ export const bankOpeningBalances = pgTable(
     kind: text("kind", { enum: ["confirmed", "set"] }).notNull(),
     /** Stand aus der bisherigen Buchhaltung, als die Person entschied */
     suggested: bigint("suggested", { mode: "number" }).$type<Cents>(),
-    /** Herkunft: das Fremdsystem des Umzugs oder „eingabe“ von Hand am Konto eines Zahlungsdienstleisters (#2503) */
+    /** Herkunft: das Fremdsystem des Umzugs oder „eingabe“ von Hand am Konto eines Zahlungsdienstleisters (#2503) oder Bankkonto ohne Salden im Auszug (#2735) */
     source: text("source", { enum: [...LEGACY_SOURCES, "eingabe"] }).notNull(),
     note: text("note"),
     /** Wer entschieden hat (Benutzer-ID wie im Audit-Log) */
