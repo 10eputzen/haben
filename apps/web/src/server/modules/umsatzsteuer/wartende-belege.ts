@@ -37,7 +37,10 @@ export async function wartendeBelegeImZeitraum(period: VatPeriod): Promise<{ cur
       reverseCharge: r.reverseCharge,
       teilleistungen13b: r.teilleistungen13b,
     });
-    if (tag < start || tag >= end) continue;
+    // Lässt sich am Tag der Steuerentstehung nicht buchen (abgeschlossenes Jahr, Gutschrift, DATEV-Konten), bucht Haben zum
+    // Belegdatum (belegBuchungstagIn): Der Beleg zählt dann für beide Zeiträume, lieber zu viel gesperrt als still vergessen
+    const imZeitraum = (t: string) => t >= start && t < end;
+    if (!imZeitraum(tag) && !imZeitraum(r.documentDate!)) continue;
     const month = (r.serviceTo ?? r.serviceFrom ?? r.documentDate!).slice(0, 7);
     const key = `${r.currency}/${month}`;
     const e = je.get(key) ?? { currency: r.currency, month, belege: 0 };

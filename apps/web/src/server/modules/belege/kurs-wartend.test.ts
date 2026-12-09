@@ -286,11 +286,24 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
       await expect(vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(
         /wartet auf den Umrechnungskurs/,
       );
-      // Der Dezember ist nicht betroffen
-      const dezember = { year: 2026, month: 12 };
-      expect((await preflightModul.preflight(dezember, await preflightModul.computeVatFigures(dezember))).map((i) => i.text).join(" ")).not.toMatch(
-        /wartet auf den Umrechnungskurs/,
-      );
+    });
+
+    it("fällt die Buchung auf das Belegdatum zurück (Jahr der Steuerentstehung abgeschlossen), sperrt der wartende Beleg auch dessen Zeitraum", async () => {
+      await reset("SKR03", "ist");
+      await zertifikat();
+      await sql`insert into year_closings (year) values (2025) on conflict do nothing`;
+      try {
+        const id = await beleg({ ...eingabe("drittland", "2026-01-10"), serviceFrom: "2025-11-01", serviceTo: "2025-11-30" });
+        await documents.bookDocument(actor, id);
+        expect((await stand(id)).status).toBe("wartend");
+        const januar = { year: 2026, month: 1 };
+        const draft = await vatReturns.saveDraft(actor, januar, { kz81: 0, kz86: 0, kz66: 0 });
+        await expect(vatReturns.submitReturn(actor, draft.id, liveClient(), { kind: "send", pin: "1234", herstellerId: "12345" })).rejects.toThrow(
+          /wartet auf den Umrechnungskurs \(USD 11\/2025\)/,
+        );
+      } finally {
+        await leeren(sql)`truncate year_closings cascade`;
+      }
     });
 
     it("Endbuchung nach dem Senden: die abgegebene Meldung bleibt, Haben ändert sie nicht still; die Korrektur bleibt eine berichtigte Anmeldung", async () => {
