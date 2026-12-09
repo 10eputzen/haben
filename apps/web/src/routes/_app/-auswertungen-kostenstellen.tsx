@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Field } from "../../components/Field.tsx";
 import { BuchungLink } from "../../components/Ledger.tsx";
 import { ScrollTable } from "../../components/ScrollTable.tsx";
+import { Select } from "../../components/Select.tsx";
 import { JahrAuswahl } from "../../components/Zeitraumwahl.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { naheJahre } from "../../lib/jahre.ts";
@@ -50,27 +51,29 @@ export function KostenstellenAnsicht({ data, jahr, monat, kost, seite }: { data:
           </Field>
           <Field label="Kostenrechnungsfeld" hideLabel>
             {(control) => (
-              <select
+              <Select
                 {...control}
                 value={data.dimension}
-                onChange={(e) => void navigate({ to: "/auswertungen", search: { ...suche, dimension: e.target.value === "kost2" ? "kost2" : undefined } })}
-              >
-                <option value="kost1">KOST1</option>
-                <option value="kost2">KOST2</option>
-              </select>
+                onChange={(dimension) => void navigate({ to: "/auswertungen", search: { ...suche, dimension: dimension === "kost2" ? "kost2" : undefined } })}
+                options={[
+                  { value: "kost1", label: "KOST1" },
+                  { value: "kost2", label: "KOST2" },
+                ]}
+              />
             )}
           </Field>
           {data.euerMoeglich && (
             <Field label="Auswertung nach" hideLabel>
               {(control) => (
-                <select
+                <Select
                   {...control}
                   value={data.modus}
-                  onChange={(e) => void navigate({ to: "/auswertungen", search: { ...suche, modus: e.target.value === "euer" ? "euer" : undefined, kost } })}
-                >
-                  <option value="buchung">Buchungsdatum</option>
-                  <option value="euer">EÜR-Datum</option>
-                </select>
+                  onChange={(modus) => void navigate({ to: "/auswertungen", search: { ...suche, modus: modus === "euer" ? "euer" : undefined, kost } })}
+                  options={[
+                    { value: "buchung", label: "Buchungsdatum" },
+                    { value: "euer", label: "EÜR-Datum" },
+                  ]}
+                />
               )}
             </Field>
           )}

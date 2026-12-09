@@ -43,7 +43,10 @@ function beitragJeKostenstelle(quelle: Quelle, beitrag: EuerAusJournal, dimensio
   }
 }
 
-/** Der Jahresabgleich ergänzt nur EÜR-Beträge ohne den einzelnen Zahlungsbezug. */
+/**
+ * Das wirksame Datum kommt aus derselben EÜR wie die Beträge (§ 11 EStG, https://www.gesetze-im-internet.de/estg/__11.html).
+ * Der Jahresabgleich ergänzt nur EÜR-Beträge ohne den einzelnen Zahlungsbezug.
+ */
 export async function kostenstellenEuer(von: string, bis: string, dimension: "kost1" | "kost2", q: Db | Tx) {
   const jahr = Number(von.slice(0, 4));
   const zeilen: KostenstellenEuerZeile[] = [];
