@@ -161,7 +161,7 @@ export function AnteilZeile({ f, p, nummer, entfernen }: { f: DocumentFormState;
         </div>
       </div>
       {(fehler || hinweis) && (
-        <div className="position-meldungen">
+        <div className="position-meldungen anteil-meldungen">
           {fehler ? (
             <span id={`${id}-fehler`} className="field-error">
               {fehler}
