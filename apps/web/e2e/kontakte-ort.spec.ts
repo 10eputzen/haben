@@ -169,6 +169,40 @@ test("Ein gewählter oder getippter Ort zählt als Änderung beim Verlassen (#25
   await rueckfrage.getByRole("button", { name: "Abbrechen" }).click();
 });
 
+test("Ein Ort, der wieder auf dem gespeicherten steht, fragt beim Verlassen nicht nach (#2550)", async ({ page }) => {
+  // Wie bei den übrigen Feldern: Eine Eingabe, die man auf den Ausgangswert zurücksetzt, ist keine Änderung
+  const rueckfrage = page.getByRole("dialog", { name: "Ohne Speichern verlassen?" });
+  await gehe(page, "/kontakte/neu");
+  await page.getByLabel("Name oder Firma").fill("Zurück Ort GmbH");
+  await page.getByLabel("PLZ", { exact: true }).fill("01945");
+  const ort = page.getByRole("combobox", { name: "Ort", exact: true });
+  await ort.fill("Guteborn");
+  await page.getByRole("button", { name: "Kontakt anlegen" }).click();
+  await expect(page.getByRole("heading", { name: "Versionen" })).toBeVisible();
+  await warteAufSeite(page);
+  const adresse = page.url();
+
+  // Vertippt und gleich zurückgenommen
+  await ort.click();
+  await ort.press("End");
+  await ort.press("x");
+  await ort.press("Backspace");
+  await expect(ort).toHaveValue("Guteborn");
+  await page.getByRole("link", { name: "Rechnungen", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/rechnungen$/);
+  await expect(rueckfrage).toHaveCount(0);
+
+  // Denselben Ort noch einmal aus der Liste gewählt
+  await gehe(page, adresse);
+  await warteAufSeite(page);
+  await ort.click();
+  await trefferliste(page).getByRole("option", { name: "Guteborn" }).click();
+  await expect(ort).toHaveValue("Guteborn");
+  await page.getByRole("link", { name: "Rechnungen", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/rechnungen$/);
+  await expect(rueckfrage).toHaveCount(0);
+});
+
 test("Formular hell und dunkel, auf dem Handy ohne waagrechtes Scrollen", async ({ page }) => {
   await gehe(page, "/kontakte/neu");
   await ohneAxeVerstoesse(page, ["/kontakte/neu"]);
