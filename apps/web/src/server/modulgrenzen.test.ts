@@ -163,7 +163,8 @@ describe("Struktur der Module", () => {
         .split("\n")
         .filter((line) => line.trim() && !line.trim().startsWith("//") && !line.trim().startsWith("*") && !line.trim().startsWith("/*"));
       const text = lines.join("\n");
-      for (const [, from] of text.matchAll(/from "([^"]+)"/g)) expect(from, `${name}: ${from}`).toMatch(/^\.\/[^/]+\.ts$/);
+      // Eine Datei des Moduls oder das Plugin eines Anbieters in seinem Ordner (`./<anbieter>/plugin.ts`, #2824)
+      for (const [, from] of text.matchAll(/from "([^"]+)"/g)) expect(from, `${name}: ${from}`).toMatch(/^\.\/([^/]+|[^/]+\/plugin)\.ts$/);
       // Nur export { … } from "./…", auch über mehrere Zeilen
       expect(text.replace(/export \{[^}]*\} from "\.\/[^"]+";/g, "").trim(), name).toBe("");
     }

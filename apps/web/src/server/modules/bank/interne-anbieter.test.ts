@@ -40,10 +40,12 @@ describe("Interne Anbieter (#306)", () => {
     // Die gemeinsame Anbindung bindet mit dem Anbieter der Verbindung, nicht mit einem festen Text
     const ordner = join(modules, "zahlungsdienstleister");
     expect(readFileSync(join(ordner, "abruf.ts"), "utf8")).toMatch(/binding:\s*\{\s*provider:\s*row\.provider/);
-    // Jeder Adapter (`PspAdapter<…> = { provider: "…"`) gehört in die Liste
-    const anbieter = readdirSync(ordner)
+    // Jeder Adapter (`PspAdapter<…> = { provider: "…"`, als Plugin `export default { provider: "…"` in `<anbieter>/plugin.ts`, #2824) gehört in die Liste
+    const anbieter = readdirSync(ordner, { recursive: true, encoding: "utf8" })
       .filter((datei) => datei.endsWith(".ts") && !datei.endsWith(".test.ts"))
-      .flatMap((datei) => [...readFileSync(join(ordner, datei), "utf8").matchAll(/PspAdapter<[^=]*= \{\s*provider:\s*"([^"]+)"/g)].map((m) => m[1]!));
+      .flatMap((datei) =>
+        [...readFileSync(join(ordner, datei), "utf8").matchAll(/(?:PspAdapter<[^=]*= |export default )\{\s*provider:\s*"([^"]+)"/g)].map((m) => m[1]!),
+      );
     expect(anbieter).toEqual(expect.arrayContaining(["paypal", "stripe"]));
     expect(anbieter.filter((p) => !(INTERNAL_PROVIDERS as readonly string[]).includes(p))).toEqual([]);
   });
