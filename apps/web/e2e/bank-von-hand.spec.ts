@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { einrichten } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
+import { pickOption } from "./pick-option.ts";
 import { testClient } from "../src/server/test-db-client.ts";
 
 /**
@@ -199,8 +200,9 @@ async function kostenstellenBuchen(page: Page, kontoId: string) {
     await page.getByRole("button", { name: "Aktionen für Girokonto" }).click();
     await page.getByRole("menuitem", { name: "Name und Zweck …" }).click();
     const dialog = page.getByRole("dialog", { name: "Name und Zweck" });
-    const projekt = await dialog.getByLabel("KOST1 für Direktbuchungen").selectOption({ label: "PROJEKT Projekt Nord" });
-    const ort = await dialog.getByLabel("KOST2 für Direktbuchungen").selectOption({ label: "NORD Standort Nord" });
+    await expect(dialog.getByRole("combobox", { name: "KOST1 für Direktbuchungen" })).toHaveAttribute("aria-haspopup", "listbox");
+    await pickOption(dialog.getByLabel("KOST1 für Direktbuchungen", { exact: true }), "PROJEKT Projekt Nord");
+    await pickOption(dialog.getByLabel("KOST2 für Direktbuchungen", { exact: true }), "NORD Standort Nord");
     await dialog.getByRole("button", { name: "Speichern" }).click();
     await expect(dialog).toBeHidden();
 
@@ -212,17 +214,17 @@ async function kostenstellenBuchen(page: Page, kontoId: string) {
     const direkt = panel.getByRole("button", { name: "Direkt buchen", exact: true });
     if (await direkt.isVisible()) await direkt.click();
     await panel.getByLabel("Buchen als").selectOption("kategorie");
-    await expect(panel.getByLabel("KOST1", { exact: true })).toHaveValue(projekt[0]!);
-    await expect(panel.getByLabel("KOST2", { exact: true })).toHaveValue(ort[0]!);
+    await expect(panel.getByLabel("KOST1", { exact: true })).toHaveText("PROJEKT Projekt Nord");
+    await expect(panel.getByLabel("KOST2", { exact: true })).toHaveText("NORD Standort Nord");
     await panel.getByRole("button", { name: "Aufteilen", exact: true }).click();
     const teile = panel.locator(".split-row");
     for (const [index, betrag] of ["119,00", "119,00"].entries()) {
       const teil = teile.nth(index);
       await teil.getByLabel(`Teil ${index + 1}`, { exact: true }).selectOption("kategorie");
       await teil.getByLabel("Betrag", { exact: true }).fill(betrag);
-      await expect(teil.getByLabel("KOST1", { exact: true })).toHaveValue(projekt[0]!);
+      await expect(teil.getByLabel("KOST1", { exact: true })).toHaveText("PROJEKT Projekt Nord");
     }
-    await teile.nth(1).getByLabel("KOST2", { exact: true }).selectOption("");
+    await pickOption(teile.nth(1).getByLabel("KOST2", { exact: true }), "Ohne Kostenstelle");
     await sql.begin(async (tx) => {
       await tx`select set_config('haben.actor', 'e2e-bank-kost-zweiter-tab', true)`;
       await tx`update bank_accounts set default_kost1_id = (select id from cost_centers where code = 'NEU') where id = ${kontoId}`;
@@ -234,6 +236,21 @@ async function kostenstellenBuchen(page: Page, kontoId: string) {
       { kost1: "PROJEKT", kost2: "NORD" },
       { kost1: "PROJEKT", kost2: null },
     ]);
+
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e-bank-kost', true)`;
+      await tx`update cost_centers set archived_at = now() where dimension = 'kost2' and code = 'NORD'`;
+    });
+    await gehe(page, `/bank?konto=${kontoId}&filter=alle`);
+    await page.getByRole("button", { name: "Aktionen für Girokonto" }).click();
+    await page.getByRole("menuitem", { name: "Name und Zweck …" }).click();
+    const archiviert = dialog.getByRole("combobox", { name: "KOST2 für Direktbuchungen", exact: true });
+    await expect(archiviert).toHaveText("NORD Standort Nord (archiviert)");
+    await pickOption(archiviert, "Ohne Kostenstelle");
+    await expect(archiviert).toBeFocused();
+    await dialog.getByRole("button", { name: "Speichern" }).click();
+    await expect(dialog).toBeHidden();
+    expect(await sql`select default_kost2_id from bank_accounts where id = ${kontoId}`).toEqual([{ default_kost2_id: null }]);
   } finally {
     await sql.end();
   }

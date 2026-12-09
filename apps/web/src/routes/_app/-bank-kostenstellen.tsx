@@ -1,4 +1,7 @@
-import { KostenstelleWahl, type KostenstellenWahlwert } from "../../components/KostenstelleWahl.tsx";
+import { useState } from "react";
+import { Field } from "../../components/Field.tsx";
+import { kostenstellenEintraege, type KostenstellenWahlwert } from "../../components/KostenstelleWahl.tsx";
+import { Select } from "../../components/Select.tsx";
 
 export type BankKostenwahl = { kost1Id?: string | null; kost2Id?: string | null };
 
@@ -30,24 +33,23 @@ export function BankKostenstellenWahl({
   onChange: (wahl: BankKostenwahl) => void;
   label?: string;
 }) {
-  const { kost1Id, kost2Id } = sichtbareKostenwahl(wert, vorgabe);
-  if (!kostenstellen.some((k) => !k.archivedAt || k.id === kost1Id || k.id === kost2Id)) return null;
+  const wahl = sichtbareKostenwahl(wert, vorgabe);
+  // Beim Abwählen einer archivierten Kostenstelle bleibt das aktive Feld bis zum Schließen des Formulars stehen.
+  const [anfang] = useState(wahl);
+  const felder = (["kost1", "kost2"] as const).flatMap((dimension) => {
+    const feld = `${dimension}Id` as const;
+    const value = wahl[feld] ?? "";
+    const options = kostenstellenEintraege(kostenstellen, value, dimension);
+    return options.length > 1 || anfang[feld] !== null ? [{ dimension, feld, value, options }] : [];
+  });
+  if (felder.length === 0) return null;
   return (
     <div className="form-row cols-2" style={{ gridColumn: "1 / -1" }}>
-      <KostenstelleWahl
-        kostenstellen={kostenstellen}
-        dimension="kost1"
-        label={`KOST1${label}`}
-        value={kost1Id ?? ""}
-        onChange={(id) => onChange({ ...wert, kost1Id: id || null })}
-      />
-      <KostenstelleWahl
-        kostenstellen={kostenstellen}
-        dimension="kost2"
-        label={`KOST2${label}`}
-        value={kost2Id ?? ""}
-        onChange={(id) => onChange({ ...wert, kost2Id: id || null })}
-      />
+      {felder.map(({ dimension, feld, value, options }) => (
+        <Field key={dimension} label={`${dimension.toUpperCase()}${label}`}>
+          {(control) => <Select {...control} options={options} value={value} onChange={(id) => onChange({ ...wert, [feld]: id || null })} />}
+        </Field>
+      ))}
     </div>
   );
 }
