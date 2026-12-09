@@ -270,6 +270,20 @@ describe.skipIf(!testDatabaseUrl)("Rechnungsaustausch: Bezug und Festschreibung 
     expect(cleared.replacesInvoiceId).toBeNull();
   });
 
+  it("behält die unter Sperre gelesenen Kostenvorgaben bei einem REST-PATCH (#2521)", async () => {
+    const { createCostCenter } = await import("../kostenstellen/index.ts");
+    const projekt = await createCostCenter(actor, { dimension: "kost1", code: "PATCH_KOST1", name: "Projekt" });
+    const region = await createCostCenter(actor, { dimension: "kost2", code: "PATCH_KOST2", name: "Region" });
+    const eingabe = input("2026-10-05");
+    const alterStand = { ...eingabe, defaultKost1Id: null, defaultKost2Id: region };
+    const draft = await invoices.createDraft(actor, alterStand);
+    await invoices.updateDraft(actor, draft.id, { ...eingabe, defaultKost1Id: projekt, defaultKost2Id: null });
+
+    await invoices.updateDraft(actor, draft.id, { ...alterStand, note: "Aktualisierte Notiz" }, { apiPositionen: "beibehalten" });
+    const saved = await invoices.getInvoice(draft.id);
+    expect(saved?.invoice).toMatchObject({ note: "Aktualisierte Notiz", defaultKost1Id: projekt, defaultKost2Id: null });
+  });
+
   it("lehnt den Ersatz ohne Storno, vor dem Stornodatum oder mit anderen Beträgen ab", async () => {
     const source = await original();
     const draft = await invoices.createDraft(actor, input("2026-12-05", { replacesInvoiceId: source.id }));

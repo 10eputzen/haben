@@ -278,6 +278,7 @@ export async function updateDraft(actor: string, id: string, proposed: DraftInpu
   return withActor(actor, async (tx) => {
     const quoteIds = await lockQuotes(tx, await quotesTouching(tx, [id, proposed.replacesInvoiceId], [proposed.quoteId]));
     const draft = await lockDraft(tx, id);
+    const apiAenderung = options.apiPositionen !== undefined;
     if (options.apiPositionen === "ersetzen" && (draft.defaultKost1Id || draft.defaultKost2Id || (await hatRechnungskostenstellen(tx, id)))) {
       throw new InvoiceError("Die REST-API überträgt keine Kostenstellen. Bearbeite die Positionen dieses Entwurfs in Haben.");
     }
@@ -292,8 +293,9 @@ export async function updateDraft(actor: string, id: string, proposed: DraftInpu
       ...proposed,
       quoteId,
       replacesInvoiceId,
-      defaultKost1Id: proposed.defaultKost1Id === undefined ? draft.defaultKost1Id : proposed.defaultKost1Id,
-      defaultKost2Id: proposed.defaultKost2Id === undefined ? draft.defaultKost2Id : proposed.defaultKost2Id,
+      // REST kann keine Kostenvorgaben setzen. Dort zählt der unter Sperre gelesene Entwurf.
+      defaultKost1Id: apiAenderung || proposed.defaultKost1Id === undefined ? draft.defaultKost1Id : proposed.defaultKost1Id,
+      defaultKost2Id: apiAenderung || proposed.defaultKost2Id === undefined ? draft.defaultKost2Id : proposed.defaultKost2Id,
       lines: positionen?.filter((line) => !line.deductionOf).map(lineInputOf) ?? proposed.lines,
     };
     // Nur ein neuer Kunde wird geprüft: ein Kontakt, der inzwischen kein Kunde mehr ist, bleibt an der Rechnung
