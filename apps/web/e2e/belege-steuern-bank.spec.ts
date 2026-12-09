@@ -157,6 +157,14 @@ test("Fremdwährung: Freigabe wartet auf den Kurs und wird nach Übernahme gebuc
     await go("/belege");
     await expect(page.getByRole("link", { name: /Kurs Wartend GmbH/ })).toContainText("Wartend");
     expect(await sql`select id from journal_entries where source_type = 'document' and source_id = ${id}`).toHaveLength(0);
+    const [freigabe] = await sql`select wartend_von from documents where id = ${id}`;
+    expect(freigabe!.wartend_von).toBeTruthy();
+
+    // Die Vorprüfung nennt die Sendesperre nur im betroffenen Zeitraum; es wird nichts an ELSTER gesendet.
+    await go(`/umsatzsteuer/${YEAR}-01`);
+    await expect(page.getByText(/1 Beleg wartet auf den Umrechnungskurs/)).toContainText("Gesendet wird erst danach");
+    await go(`/umsatzsteuer/${YEAR}-02`);
+    await expect(page.getByText(/1 Beleg wartet auf den Umrechnungskurs/)).toHaveCount(0);
 
     await go("/einstellungen?bereich=waehrung");
     await expect(page.getByText(`USD 01/${YEAR} (1 Beleg)`, { exact: false })).toBeVisible();
@@ -170,12 +178,86 @@ test("Fremdwährung: Freigabe wartet auf den Kurs und wird nach Übernahme gebuc
     await form.getByLabel("1 EUR = …", { exact: true }).fill("1,08");
     await form.getByRole("button", { name: "Kurs speichern" }).click();
     await expect(page.getByText(/Kurs gespeichert\. 1 Beleg oder Entwurf in Euro umgerechnet\./)).toBeVisible();
+    const [vorlaeufig] = await sql`select status, exchange_rate_source, locked_at from documents where id = ${id}`;
+    expect(vorlaeufig).toMatchObject({ status: "wartend", exchange_rate_source: "ust_vorlaeufig", locked_at: null });
+    expect(await sql`select id from journal_entries where source_type = 'document' and source_id = ${id}`).toHaveLength(0);
+
+    // Die hochgeladene BMF-Datei nimmt denselben Serverweg wie ein amtlicher Abruf, ohne externes Netz.
+    await page.getByLabel("Jahr der Datei").fill(String(YEAR));
+    await page.getByLabel("Datei", { exact: true }).setInputFiles({
+      name: "bmf.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Land;ISO-Code;Januar\nUSA;USD;1,08\n"),
+    });
+    await expect(page.getByText(/1 Kurs gelesen:/)).toBeVisible();
     await go(belegUrl);
     await expect(page.getByText(/Der Beleg ist festgeschrieben/)).toBeVisible();
     await expect.poll(async () => (await sql`select status from documents where id = ${id}`)[0]?.status).toBe("gebucht");
+    const [gebucht] = await sql`select exchange_rate, exchange_rate_source, net, tax, gross, locked_at from documents where id = ${id}`;
+    expect(gebucht).toMatchObject({ exchange_rate: "1.080000", exchange_rate_source: "ust", net: 10_000, tax: 1_900, gross: 11_900 });
+    expect(gebucht!.locked_at).not.toBeNull();
     expect(await sql`select id from journal_entries where source_type = 'document' and source_id = ${id}`).toHaveLength(1);
+    const akteure = await sql`select distinct actor from audit_log where table_name = 'journal_entries'
+      and row_id in (select id::text from journal_entries where source_type = 'document' and source_id = ${id})`;
+    expect(akteure.map((a) => a.actor)).toEqual([freigabe!.wartend_von]);
   } finally {
     if (kursAufraeumen) await sql`delete from exchange_rates where currency = 'USD' and month = ${`${YEAR}-01`}`;
+    await sql.end();
+  }
+});
+
+test("Fremdwährung: fachlich abgelehnte Endbuchung bleibt nach Reload am Beleg sichtbar (#2653)", async ({ browser }) => {
+  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  let kursAufraeumen = false;
+  try {
+    expect(await sql`select 1 from exchange_rates where currency = 'CHF' and month = ${`${YEAR}-02`}`).toHaveLength(0);
+    kursAufraeumen = true;
+    await go("/belege");
+    await page.locator("input[type=file][multiple]").setInputFiles({
+      name: "kurs-fehler.jpg",
+      mimeType: "image/jpeg",
+      buffer: await receiptJpeg(browser, "Kurs Fehler GmbH"),
+    });
+    await expect(page.getByText("kurs-fehler.jpg: abgelegt.")).toBeVisible();
+    await page
+      .getByRole("link", { name: /kurs-fehler\.jpg/ })
+      .first()
+      .click();
+    await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
+    const belegUrl = page.url();
+    const id = belegUrl.split("/").pop()!;
+    await page.getByLabel("Lieferant", { exact: true }).fill("Kurs Fehler GmbH");
+    await page.getByLabel("Rechnungsnummer").fill("KURS-FEHLER-2653");
+    await page.getByLabel("Belegdatum").fill(`${YEAR}-02-15`);
+    await weitereAngabenOeffnen(page);
+    await page.getByLabel("Währung", { exact: true }).fill("CHF");
+    await nettoEintragen(page, "1000000,00", 1, "CHF");
+    await waehleKategorie(page.getByLabel("Kategorie"), "telefon");
+    await bezahlungWaehlen(page, "kasse");
+    await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
+    await page.waitForLoadState("networkidle");
+    await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
+    await bestaetigen(page, "Buchen");
+    await expect.poll(async () => (await sql`select status from documents where id = ${id}`)[0]?.status).toBe("wartend");
+
+    // Erst mit Kurs kann Haben erkennen, dass die Kasse für die Barzahlung nicht ausreicht.
+    await go("/einstellungen?bereich=waehrung");
+    await page.getByLabel("Jahr der Datei").fill(String(YEAR));
+    await page.getByLabel("Datei", { exact: true }).setInputFiles({
+      name: "bmf-fehler.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Land;ISO-Code;Februar\nSchweiz;CHF;0,95\n"),
+    });
+    await expect(page.getByText(/1 Kurs gelesen:/)).toBeVisible();
+    const [stand] = await sql`select status, locked_at, wartend_fehler from documents where id = ${id}`;
+    expect(stand).toMatchObject({ status: "neu", locked_at: null, wartend_fehler: expect.stringMatching(/Kassenbestand.*negativ/) });
+    expect(await sql`select id from journal_entries where source_type = 'document' and source_id = ${id}`).toHaveLength(0);
+    await go(belegUrl);
+    await expect(page.getByText(/Die Freigabe ist verfallen/)).toContainText(stand!.wartend_fehler);
+    await page.reload();
+    await expect(page.getByText(/Die Freigabe ist verfallen/)).toContainText(stand!.wartend_fehler);
+  } finally {
+    if (kursAufraeumen) await sql`delete from exchange_rates where currency = 'CHF' and month = ${`${YEAR}-02`}`;
     await sql.end();
   }
 });
