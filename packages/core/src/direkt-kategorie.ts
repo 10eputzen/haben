@@ -160,6 +160,8 @@ export function kategoriePosting(
   const fehler = kategorieFehler(angabe, angabe.kategorie === "erloese" && angabe.steuersatz === 0);
   if (fehler) throw new RangeError(fehler);
   const lines: PostingLine[] = [side(accounts.bank, amount, true, null)];
+  // KOST1 und KOST2 gehören auf die Erfolgszeile. Der DATEV-Buchungsstapel führt sie getrennt in Feld 37 und 38.
+  // https://developer.datev.de/de/file-formats/details/datev-format/format-description/booking-batch
   const erfolg = (...args: Parameters<typeof side>) => ({ ...side(...args), ...kostenstellen });
   if (!istEinnahme(angabe.kategorie)) {
     // Das eigene Aufwandskonto ersetzt nur die Kontonummer; Betrag und fehlende Vorsteuer bleiben wie bei der Kategorie
