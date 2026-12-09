@@ -3186,6 +3186,13 @@
       "when": 1796824917721,
       "tag": "0454_belege_wartend",
       "breakpoints": true
+    },
+    {
+      "idx": 455,
+      "version": "7",
+      "when": 1796837217839,
+      "tag": "0455_bankkonto_kostenstellen",
+      "breakpoints": true
     }
   ]
 }

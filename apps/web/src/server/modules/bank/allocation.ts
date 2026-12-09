@@ -24,9 +24,10 @@ import {
   inCents,
 } from "@haben/core";
 import { z } from "zod";
+import { asc, inArray } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
-import type { Tx } from "../../db/index.ts";
+import { schema, type Tx } from "../../db/index.ts";
 import { offeneLohnverbindlichkeit } from "../lohn/index.ts";
 import { loadCostCenterCodes } from "../kostenstellen/index.ts";
 import { freigabeNachziehen } from "../umsatzsteuer/index.ts";
@@ -165,6 +166,17 @@ export const PRIVAT_NICHT_BUCHBAR =
 const AUFLADUNG_NICHT_BUCHBAR =
   "In GmbH und UG ist eine Aufladung kein Aufwand, sondern eine Forderung an den Anbieter; die Zuordnungsart ist dort nicht möglich.";
 
+async function buchungsKostenstellen(tx: Tx, bank: LockedTransaction, { kind, kost1Id, kost2Id }: Part & z.infer<typeof allocationOptionsSchema>) {
+  if (!direktMitKostenstelle(kind)) {
+    if (kost1Id || kost2Id) throw new BankError("Kostenstellen sind hier nur für direkt gebuchte Einnahmen und Ausgaben möglich.");
+    return undefined;
+  }
+  const auswahl = await loadCostCenterCodes(tx, { kost1Id, kost2Id });
+  const kost1 = kost1Id === undefined ? bank.standardKost1 : auswahl.kost1;
+  const kost2 = kost2Id === undefined ? bank.standardKost2 : auswahl.kost2;
+  return kost1 || kost2 ? { kost1, kost2 } : undefined;
+}
+
 /**
  * Bucht einen Teil eines Umsatzes auf Rechnung, Beleg oder eine Buchung ohne Beleg. Der Betrag trägt das Vorzeichen,
  * mit dem er das Konto bewegt; geprüft wird hier nur gegen das Ziel (offener Betrag der Rechnung bzw. des Belegs).
@@ -184,11 +196,7 @@ export async function bookPart(
   const gbrPartnerNumber = await gbrPartnerForPosting(tx, company.rechtsform === "gbr" && part.kind === "privat", part.partnerNumber);
   const source = await reassignmentSource(tx, bank.id, part.amount, part.reassignsId);
   const date = source?.date ?? bank.bookingDate;
-  const { kost1Id, kost2Id } = part;
-  if ((kost1Id || kost2Id) && !direktMitKostenstelle(part.kind)) {
-    throw new BankError("Kostenstellen sind hier nur für direkt gebuchte Einnahmen und Ausgaben möglich.");
-  }
-  const kostenstellen = kost1Id || kost2Id ? await loadCostCenterCodes(tx, { kost1Id, kost2Id }) : undefined;
+  const kostenstellen = await buchungsKostenstellen(tx, bank, part);
   let lines: PostingLine[];
   let description: string;
   let target: Zuordnungsziel = {};
@@ -297,6 +305,10 @@ export async function allocateSplitIn(tx: Tx, input: SplitInput): Promise<void> 
     throw new BankError(`Die Teile ergeben ${sum / 100} €, offen sind ${bank.open / 100} €. Sie müssen genau den offenen Betrag ergeben.`);
   }
   const splitId = randomUUID();
+  // Vor dem ersten Journaleintrag sperren, auch wenn erst ein späterer Teil explizite Kostenstellen trägt.
+  const ids = input.parts.flatMap(({ kost1Id, kost2Id }) => [kost1Id, kost2Id]).filter((id): id is string => id != null);
+  const t = schema.costCenters;
+  if (ids.length) await tx.select({ id: t.id }).from(t).where(inArray(t.id, ids)).orderBy(asc(t.id)).for("share");
   for (const part of input.parts) await bookPart(tx, company, bank, part, splitId);
 }
 
