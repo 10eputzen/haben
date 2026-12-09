@@ -28,17 +28,25 @@ async function readText(file: File): Promise<string> {
 
 /** Worauf Belege warten: Währung, Monat und Zahl; überfällige (siehe kursUeberfaellig) als Warnung mit den Wegen zum Kurs */
 function WartendeKurse({ wartend }: { wartend: Data["wartend"] }) {
-  if (wartend.length === 0) return null;
-  const ueberfaellig = wartend.some((w) => w.ueberfaellig);
-  const liste = wartend.map((w) => `${w.currency} ${formatRateMonth(w.month)} (${plural(w.belege, "Beleg", "Belege")})`).join(", ");
+  const liste = (kurse: Data["wartend"]) => kurse.map((w) => `${w.currency} ${formatRateMonth(w.month)} (${plural(w.belege, "Beleg", "Belege")})`).join(", ");
+  const ueberfaellig = wartend.filter((w) => w.ueberfaellig);
+  const erwartet = wartend.filter((w) => !w.ueberfaellig);
   return (
-    <div className={ueberfaellig ? "banner banner-warn" : "banner banner-info"} role="status">
-      <span>
-        {ueberfaellig
-          ? `Belege warten auf Kurse, die noch fehlen: ${liste}. Ruf die Kurse jetzt ab, lade die CSV-Datei des BMF hoch oder trag den vom BMF veröffentlichten Kurs unten von Hand ein; Haben bucht die Belege danach.`
-          : `Belege warten auf den Kurs: ${liste}. Haben bucht sie, sobald das BMF den Kurs veröffentlicht hat.`}
-      </span>
-    </div>
+    <>
+      {ueberfaellig.length > 0 && (
+        <div className="banner banner-warn" role="status">
+          <span>
+            Belege warten auf Kurse, die noch fehlen: {liste(ueberfaellig)}. Ruf die Kurse jetzt ab, lade die CSV-Datei des BMF hoch oder trag den vom BMF
+            veröffentlichten Kurs unten von Hand ein; Haben bucht die Belege danach.
+          </span>
+        </div>
+      )}
+      {erwartet.length > 0 && (
+        <div className="banner banner-info" role="status">
+          <span>Belege warten auf den Kurs: {liste(erwartet)}. Haben bucht sie, sobald das BMF den Kurs veröffentlicht hat.</span>
+        </div>
+      )}
+    </>
   );
 }
 
