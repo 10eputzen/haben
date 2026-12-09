@@ -150,7 +150,7 @@ Der Vermerk lässt sich nur ergänzen, nicht ändern oder löschen. Er steht im 
 Grenzen:
 
 - Je Voranmeldung bzw. Erklärung und Jahr gibt es einen Vermerk; zu einer schon über ERiC gesendeten lässt er sich nicht anlegen.
-- Jahreserklärungen vermerkst du erst nach Ablauf des Jahres und solange es nicht abgeschlossen ist; Körperschaft- und Gewerbesteuererklärung erst, wenn das Jahr [abgeschlossen](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug) ist. Die E-Bilanz vermerkst du auf der Seite [Jahresabschluss](gmbh-abschluss.md#e-bilanz-außerhalb-von-haben-übermittelt).
+- Jahreserklärungen vermerkst du nach Ablauf des Jahres. Die Anlage EÜR vermerkst du vor dem Jahresabschluss, die Umsatzsteuererklärung auch danach. Die Körperschaft- und Gewerbesteuererklärung vermerkst du erst, wenn das Jahr [abgeschlossen](gmbh-abschluss.md#jahresabschluss-gmbh-und-ug) ist. Die E-Bilanz vermerkst du auf der Seite [Jahresabschluss](gmbh-abschluss.md#e-bilanz-außerhalb-von-haben-übermittelt).
 
 ## Offen
 
