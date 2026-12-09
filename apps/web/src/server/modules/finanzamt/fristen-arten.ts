@@ -3,7 +3,6 @@ import {
   abgabefrist,
   dauerfristActive,
   dueDate,
-  frequencyAt,
   isKapitalgesellschaft,
   kapestFrist,
   lstaFrist,
@@ -12,6 +11,7 @@ import {
   parsePeriodKey,
   periodKey,
   periodLabel,
+  sondervorauszahlungTermin,
   zaehlendeZeitraeume,
   vorauszahlungstermine,
   zmFrist,
@@ -83,11 +83,13 @@ export function ustvaFristen(c: Kontext, sentReturns: { year: number; month: num
 /** Sondervorauszahlungen bei Dauerfristverlängerung */
 export function sondervorauszahlungFristen(c: Kontext, frequencies: Frequencies, dauerfrist: Dauerfrist): Frist[] {
   const fristen: Frist[] = [];
-  // Sondervorauszahlung: Bei monatlicher Abgabe mit Dauerfristverlängerung jedes Jahr neu, bis zum gesetzlichen Termin der
-  // ersten Voranmeldung, also dem 10. Februar (§ 48 Abs. 2 UStDV). Erledigt, sobald sie für das Jahr eingetragen ist.
+  // Sondervorauszahlung: Bei monatlicher Abgabe mit Dauerfristverlängerung jedes Jahr neu, zum Termin aus
+  // `sondervorauszahlungTermin` (§ 48 UStDV, #2648), im Gründungsjahr wie im Bereich Dauerfristverlängerung ab dem
+  // Gründungsdatum. Erledigt, sobald sie für das Jahr eingetragen ist.
   for (let year = Number(c.start.slice(0, 4)) + 1; year <= Number(c.bis.slice(0, 4)); year++) {
-    if (frequencyAt(frequencies, { year, month: 1 }) !== "monatlich" || !dauerfristActive(dauerfrist, year)) continue;
-    const datum = dueDate({ year, month: 1 }, c.bundesland);
+    const termin = sondervorauszahlungTermin(frequencies, year, c.bundesland, c.company.foundedOn);
+    if (!termin || !dauerfristActive(dauerfrist, year)) continue;
+    const datum = termin.datum;
     const erledigt = dauerfrist.some((d) => d.year === year && d.active && d.sondervorauszahlung !== null);
     if (!c.relevant(datum, !erledigt)) continue;
     fristen.push({
@@ -95,9 +97,9 @@ export function sondervorauszahlungFristen(c: Kontext, frequencies: Frequencies,
       art: "ustva",
       datum,
       titel: `Sondervorauszahlung ${year} (Dauerfristverlängerung)`,
-      detail: "Anmeldung und Zahlung, ein Elftel der Vorauszahlungen des Vorjahres",
+      detail: `Anmeldung und Zahlung zum Termin der Voranmeldung ${periodLabel(termin.zeitraum)}, ein Elftel der Vorauszahlungen des Vorjahres`,
       status: erledigt ? "erledigt" : "offen",
-      link: `/umsatzsteuer/${year}-01`,
+      link: `/umsatzsteuer/${periodKey(termin.zeitraum)}`,
     });
   }
   return fristen;

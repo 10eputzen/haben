@@ -166,3 +166,32 @@ test("Fristen und Zeitraum stehen offen, wenn der Wechsel auf einen Zeitraum fü
     await sql`delete from vat_frequencies where year = 2026 and from_month = 10`;
   }
 });
+
+test("vierteljährlich, ab April monatlich: Sondervorauszahlung eintragen, Kz 39 im Dezember; ein Quartalsjahr ohne Feld (#2648)", async () => {
+  // Erfundenes Jahr vor 2026: 2024 nur Quartale, 2025 ab April monatlich; die übrigen Tests nehmen 2026
+  await sql`insert into vat_frequencies (year, from_month, frequency) values (2024, 1, 'vierteljaehrlich'), (2025, 4, 'monatlich')`;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/umsatzsteuer/2025-12");
+    await fristenOeffnen(page);
+    const card = page.getByRole("region", { name: "Dauerfristverlängerung 2025", exact: true });
+    // Termin der Voranmeldung für April ohne die Verlängerung: der 10.05.2025 ist ein Samstag (§ 48 Abs. 1 Satz 1 UStDV)
+    await expect(card).toContainText("bis zum 12.05.2025, dem Termin der Voranmeldung für April 2025 ohne die Verlängerung");
+    await card.getByRole("textbox", { name: "Sondervorauszahlung (Kz 38, volle Euro)" }).fill("1.100");
+    await card.getByRole("checkbox", { name: "Dauerfristverlängerung besteht für 2025" }).check();
+    await card.getByRole("button", { name: "Stand speichern", exact: true }).click();
+    await expect(card.getByRole("status")).toContainText("Dauerfristverlängerung für 2025 eingetragen.");
+    expect((await dauerfrist.loadDauerfrist()).find((s) => s.year === 2025)).toEqual({ year: 2025, active: true, sondervorauszahlung: 110_000 });
+    await page.reload();
+    await expect(page.locator("#kz-39")).toHaveText(/1\.100,00/);
+
+    await page.goto("/umsatzsteuer/2024-Q4");
+    await fristenOeffnen(page);
+    const quartale = page.getByRole("region", { name: "Dauerfristverlängerung 2024", exact: true });
+    await expect(quartale).toContainText("Bei vierteljährlicher Abgabe beantragst du die Verlängerung einmal, ohne Sondervorauszahlung");
+    await expect(quartale.getByRole("textbox", { name: "Sondervorauszahlung (Kz 38, volle Euro)" })).toHaveCount(0);
+  } finally {
+    await sql`delete from vat_extensions where year in (2024, 2025)`;
+    await sql`delete from vat_frequencies where year in (2024, 2025)`;
+  }
+});

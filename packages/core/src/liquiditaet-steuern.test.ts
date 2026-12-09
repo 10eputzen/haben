@@ -153,6 +153,7 @@ describe("Sondervorauszahlung", () => {
     gezahlt: new Set<number>(),
     bundesland: "BW" as const,
     bankdatenAb: "2026-06-01" as string | null,
+    foundedOn: null as string | null,
   };
 
   it("am 10. Februar, geschätzt aus dem Vorjahr, solange für das Jahr keine angemeldet ist", () => {
@@ -174,6 +175,20 @@ describe("Sondervorauszahlung", () => {
     expect(sondervorauszahlungsPosten({ ...basis, dauerfrist: angemeldet, gezahlt: new Set([2027]) })).toEqual([]);
     expect(sondervorauszahlungsPosten({ ...basis, dauerfrist: DAUERFRIST, frequencies: QUARTAL })).toEqual([]);
     expect(sondervorauszahlungsPosten({ ...basis, dauerfrist: [...DAUERFRIST, { year: 2027, active: false, sondervorauszahlung: null }] })).toEqual([]);
+  });
+
+  it("Gründung im November: zum Termin der Voranmeldung für November, nicht zum 10. Februar davor (#2648)", () => {
+    expect(sondervorauszahlungsPosten({ ...basis, dauerfrist: DAUERFRIST, foundedOn: "2026-11-02" })).toMatchObject([
+      { datum: "2026-12-10", betrag: 110_000, sicherheit: "fest", text: "Sondervorauszahlung 2026" },
+      { datum: "2027-02-10", betrag: 110_000, sicherheit: "geschaetzt", text: "Sondervorauszahlung 2027" },
+    ]);
+  });
+
+  it("vierteljährlich, ab April monatlich: am Termin der Voranmeldung für April (#2648)", () => {
+    const abApril: VatFrequencySetting[] = [...QUARTAL, { year: 2027, fromMonth: 4, frequency: "monatlich" }];
+    expect(sondervorauszahlungsPosten({ ...basis, bis: "2027-06-30", dauerfrist: DAUERFRIST, frequencies: abApril })).toMatchObject([
+      { datum: "2027-05-10", betrag: 110_000, sicherheit: "geschaetzt", text: "Sondervorauszahlung 2027" },
+    ]);
   });
 
   describe("überfällig", () => {
