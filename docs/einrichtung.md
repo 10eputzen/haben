@@ -396,7 +396,7 @@ Rechnest du Belege oder Rechnungen in US-Dollar, Pfund oder einer anderen Währu
 
 Unter **Einstellungen › Fremdwährung** siehst du die gespeicherten Kurse nach Monat (Standard: neuester Monat mit BMF-Kursen, mit Filter nach Währung) oder als Verlauf für eine einzelne Währung (sowie gesammelt für selbst eingetragene Kurse) und kannst
 
-- die Kurse sofort abrufen (**Kurse jetzt abrufen**),
+- die Kurse sofort abrufen (**Kurse jetzt abrufen**), dazu die früherer Jahre, auf deren Kurs ein Beleg wartet,
 - die CSV-Datei des BMF selbst hochladen, wenn der Server das Internet nicht erreicht,
 - einen Kurs von Hand eintragen, etwa vorläufig für einen Monat, den das BMF noch nicht veröffentlicht hat. Veröffentlicht das BMF den Monat, ersetzt der amtliche Kurs deinen.
 
