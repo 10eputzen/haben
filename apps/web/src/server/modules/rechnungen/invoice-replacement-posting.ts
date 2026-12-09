@@ -69,7 +69,7 @@ export async function postInvoice(
   const assetDisposal = await alsAnlagenverkauf(tx, invoice, corrects);
   const bookings =
     invoice.advanceAccounting === "deferred"
-      ? await advanceInvoicePosting(invoice, totals, company.kontenrahmen, tx, assetDisposal)
+      ? await advanceInvoicePosting(invoice, totals, company.kontenrahmen, tx, assetDisposal, positionen, waehrung)
       : [
           {
             date: await invoiceVatDate(invoice, tx),

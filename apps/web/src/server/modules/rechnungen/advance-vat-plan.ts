@@ -14,6 +14,7 @@ import {
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { invoiceTotalsById } from "./invoice-taxes.ts";
+import { nettoErloesPositionen, rechnungskostenstellenAusBestand, schlussKostenstellen } from "./rechnungs-kostenstellen.ts";
 import { invoiceTaxReader } from "./invoice-tax.ts";
 import { UserError } from "../../errors.ts";
 
@@ -74,7 +75,11 @@ export async function paymentEvents(invoices: Invoice[], q: Db | Tx): Promise<Ad
  * Storno und Korrektur der Kette. Gekennzeichnete halten bereits vereinnahmte Steuer bis zur Rückzahlung; ein Storno
  * einer Korrektur ohne Kennzeichen nimmt nur deren Anspruch zurück, nicht die Minderung anderer Korrekturen.
  */
-export function correctionEvents(original: Invoice, invoices: Invoice[], totals: Map<string, { taxes: TaxShare[] }>): AdvanceVatEvent[] {
+export function correctionEvents(
+  original: Invoice,
+  invoices: Invoice[],
+  totals: Map<string, { taxes: TaxShare[] }>,
+): (AdvanceVatEvent & { invoiceId: string })[] {
   const byId = new Map(invoices.map((i) => [i.id, i]));
   return invoices
     .filter((invoice) => invoice.kind !== "rechnung" && !ausAltprogramm(invoice))
@@ -83,6 +88,7 @@ export function correctionEvents(original: Invoice, invoices: Invoice[], totals:
       const target = invoice.correctsId === original.id ? undefined : byId.get(invoice.correctsId!);
       const claimOf = legacy(invoice) ? invoice.id : target && legacy(target) ? target.id : null;
       return {
+        invoiceId: invoice.id,
         date: invoice.issueDate,
         correction: taxes,
         ...(invoice.reductionRule === "rueckgewaehr" && claimOf === null ? { untilRefund: true } : {}),
@@ -92,7 +98,7 @@ export function correctionEvents(original: Invoice, invoices: Invoice[], totals:
 }
 
 /** Beim neuen Bilanzverfahren bleibt eine tatsächlich erbrachte Leistung auch nach bloßem Rechnungsaustausch bestehen. */
-async function performanceEvents(original: Invoice, q: Db | Tx, taxes: ReturnType<typeof invoiceTaxReader>) {
+async function performanceEvents(original: Invoice, q: Db | Tx, taxes: ReturnType<typeof invoiceTaxReader>, bilanz: boolean) {
   const finals = await q
     .selectDistinct({ invoice: schema.invoices })
     .from(schema.invoiceLines)
@@ -109,7 +115,11 @@ async function performanceEvents(original: Invoice, q: Db | Tx, taxes: ReturnTyp
       // benötigen die Nettoabgrenzung. Alte Erlöse und Siegel bleiben erhalten. Entscheidung in #750:
       // https://github.com/Speicherstadt/haben/issues/750#issuecomment-6837873675
       // Steuerzeitpunkt: https://www.gesetze-im-internet.de/ustg_1980/__13.html
-      if (original.advanceAccounting === "deferred") balanceEvents.push({ date, performance: 1 });
+      if (original.advanceAccounting === "deferred") {
+        const daten = bilanz ? await rechnungskostenstellenAusBestand(q, invoice, (await invoiceTotalsById([invoice.id], q)).get(invoice.id)!) : undefined;
+        const erloesPositionen = daten ? (await schlussKostenstellen(q, daten.positionen, daten.summen)).get(original.id) : undefined;
+        balanceEvents.push({ date, performance: 1, erloesPositionen });
+      }
       if (!advanceUsesPayments(original.taxTreatment) || (await taxes.companyMode(invoice)) === "soll") {
         events.push({ date: advanceUsesPayments(original.taxTreatment) ? date : await taxes.date(invoice), performance: 1 });
       }
@@ -185,6 +195,11 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
         : [];
     return { original, kind: "refund", invoiceIds: new Set(), changes: held, postingChanges: held, balanceChanges: [] };
   }
+  const [company] = await q
+    .select({ kontenrahmen: schema.company.kontenrahmen, rechtsform: schema.company.rechtsform })
+    .from(schema.company)
+    .where(eq(schema.company.id, 1));
+  const bilanz = original.advanceAccounting === "deferred" && isKapitalgesellschaft(company!.rechtsform);
   const normal = original.variant === null && original.advanceAccounting === "deferred";
   const originalAndReplacements = new Set(invoices.filter((invoice) => invoice.kind === "rechnung").map((invoice) => invoice.id));
   const cancellation = normal
@@ -205,12 +220,12 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
             : [],
         balance: performed,
       }
-    : await performanceEvents(original, q, taxes);
-  events.push(...correctionEvents(original, corrections, totals));
-  const [company] = await q
-    .select({ kontenrahmen: schema.company.kontenrahmen, rechtsform: schema.company.rechtsform })
-    .from(schema.company)
-    .where(eq(schema.company.id, 1));
+    : await performanceEvents(original, q, taxes, bilanz);
+  for (const { invoiceId, ...event } of correctionEvents(original, corrections, totals)) {
+    const erloesPositionen =
+      bilanz && normal ? await nettoErloesPositionen(q, corrections.find((invoice) => invoice.id === invoiceId)!, totals.get(invoiceId)!) : undefined;
+    events.push({ ...event, erloesPositionen });
+  }
   // Sonderumsätze verwenden denselben Plan, aber keine Zahlungsereignisse (§ 18b UStG).
   const special = original.advanceAccounting === "deferred" && ["reverse_charge", "ig_lieferung", "drittland"].includes(original.taxTreatment);
   const changes = advanceUsesPayments(original.taxTreatment)
@@ -227,16 +242,16 @@ export async function loadAdvanceVatPlan(reference: Pick<Invoice, "id">, q: Db |
     invoiceIds: new Set(invoices.map((i) => i.id)),
     changes,
     postingChanges: special ? advanceVatDifference(normalWriteOffs, changes) : changes,
-    balanceChanges:
-      original.advanceAccounting === "deferred" && isKapitalgesellschaft(company!.rechtsform)
-        ? advanceBalancePlan(
-            total,
-            [...events, ...performance.balance],
-            company!.kontenrahmen,
-            original.taxTreatment,
-            original.taxDetails?.assetDisposal ?? false,
-          )
-        : [],
+    balanceChanges: bilanz
+      ? advanceBalancePlan(
+          total,
+          [...events, ...performance.balance],
+          company!.kontenrahmen,
+          original.taxTreatment,
+          original.taxDetails?.assetDisposal ?? false,
+          normal ? await nettoErloesPositionen(q, original, totals.get(original.id)!) : undefined,
+        )
+      : [],
   };
 }
 

@@ -1,4 +1,5 @@
 import { ASSET_ACCOUNTS } from "./afa.ts";
+import type { InvoiceRevenuePosition } from "./invoice-revenue.ts";
 import type { AdvanceVatEvent } from "./anzahlung-steuer.ts";
 import { totalsFromTaxes } from "./invoice.ts";
 import { ACCOUNTS, invoicePosting, invoiceWriteOffPosting, revenueTaxCode, side, type Kontenrahmen, type PostingLine, type TaxShare } from "./posting.ts";
@@ -61,6 +62,7 @@ export function advancePaymentDateProblem(
 export interface AdvanceBalanceEvent extends AdvanceVatEvent {
   /** Bei writtenOff erforderlich: Das normale Ausbuchungskonto wird bis zur Leistung neutralisiert. */
   kind?: "skonto" | "forderungsausfall";
+  erloesPositionen?: readonly InvoiceRevenuePosition[];
 }
 
 export interface AdvanceBalanceChange {
@@ -120,6 +122,13 @@ export function advanceBalanceDifference(before: readonly AdvanceBalanceChange[]
     .filter((change) => change.lines.length);
 }
 
+function addShares(summen: Map<number, TaxShare>, shares: readonly TaxShare[]) {
+  for (const { rate, base, tax } of shares) {
+    const bisher = summen.get(rate);
+    summen.set(rate, { rate, base: (bisher?.base ?? 0) + base, tax: (bisher?.tax ?? 0) + tax });
+  }
+}
+
 /**
  * § 252 Abs. 1 Nr. 4 HGB: vor Leistung tatsächliche Nettozuflüsse als erhaltene Anzahlungen, danach der volle Erlös.
  * https://www.gesetze-im-internet.de/hgb/__252.html
@@ -134,6 +143,7 @@ export function advanceBalancePlan(
   kontenrahmen: Kontenrahmen,
   treatment: TaxTreatment = "regulaer",
   assetDisposal = false,
+  erloesPositionen?: readonly InvoiceRevenuePosition[],
 ): AdvanceBalanceChange[] {
   const accounts = ACCOUNTS[kontenrahmen];
   const revenueAccounts = new Set<string>([
@@ -145,7 +155,10 @@ export function advanceBalancePlan(
   const byDate = new Map<string, AdvanceBalanceEvent[]>();
   for (const event of events) byDate.set(event.date, [...(byDate.get(event.date) ?? []), event]);
   const paid: TaxShare[] = [];
-  const amount = [...total];
+  const amount = new Map<number, TaxShare>();
+  addShares(amount, total);
+  let erloesBasis = erloesPositionen ?? total.map(({ rate, base }) => ({ taxRate: rate, net: base }));
+  const korrekturPositionen: InvoiceRevenuePosition[] = [];
   const writtenOff: { kind: "skonto" | "forderungsausfall"; shares: TaxShare[] }[] = [];
   let performed = false;
   let previous: PostingLine[] = [];
@@ -153,7 +166,9 @@ export function advanceBalancePlan(
   for (const [date, day] of [...byDate].sort(([a], [b]) => a.localeCompare(b))) {
     for (const event of day) {
       paid.push(...(event.paid ?? []));
-      amount.push(...(event.correction ?? []));
+      if (event.correction) addShares(amount, event.correction);
+      if (event.performance === 1 && event.erloesPositionen) erloesBasis = event.erloesPositionen;
+      if (event.correction) korrekturPositionen.push(...(event.erloesPositionen ?? event.correction.map(({ rate, base }) => ({ taxRate: rate, net: base }))));
       performed ||= event.performance === 1;
       if (event.writtenOff?.length) {
         if (event.kind !== "skonto" && event.kind !== "forderungsausfall")
@@ -161,9 +176,18 @@ export function advanceBalancePlan(
         writtenOff.push({ kind: event.kind, shares: event.writtenOff });
       }
     }
-    const target = invoicePosting(totalsFromTaxes(performed ? amount : paid), kontenrahmen, "ist", treatment, assetDisposal).map((line) =>
-      side(!performed && revenueAccounts.has(line.account) ? accounts.erhalteneAnzahlungen : line.account, line.debit - line.credit, true, null),
-    );
+    const target = invoicePosting(
+      totalsFromTaxes(performed ? [...amount.values()] : paid),
+      kontenrahmen,
+      "ist",
+      treatment,
+      assetDisposal,
+      performed ? [...erloesBasis, ...korrekturPositionen] : undefined,
+    ).map((line) => ({
+      ...side(!performed && revenueAccounts.has(line.account) ? accounts.erhalteneAnzahlungen : line.account, line.debit - line.credit, true, null),
+      ...(line.kost1 ? { kost1: line.kost1 } : {}),
+      ...(line.kost2 ? { kost2: line.kost2 } : {}),
+    }));
     if (!performed) {
       for (const { kind, shares } of writtenOff) {
         const totals = totalsFromTaxes(shares);

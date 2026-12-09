@@ -19,7 +19,7 @@ import { lockDraft } from "./invoice-drafts.ts";
 import { correctionRecalculation, storeCorrectionRecalculation } from "./korrektur-neuberechnung.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { loadReplacement, normalReplacementId, replacementPerformanceDate, replacementProblem } from "./invoice-replacement.ts";
-import { kostenstellenErloesPositionen, pruefeErsatzKostenstellen } from "./rechnungs-kostenstellen.ts";
+import { kostenstellenFuerBuchung } from "./rechnungs-kostenstellen.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
 import { exemptRule, invoiceVatDate } from "./invoice-tax.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
@@ -249,12 +249,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const counter = await peekNumber(tx, "rechnung", circle, numberContactId);
   const number = await documentNumber(tx, "rechnung", company.invoiceNumberFormat, invoice.issueDate, counter, buyer.kundennummer);
   const totals = recalculated?.totals ?? (await invoiceTotalsById([id], tx)).get(id)!;
-  const erloesPositionen = await kostenstellenErloesPositionen(tx, lines, recalculated?.lineNets);
-  const erloesWaehrung =
-    erloesPositionen && invoice.currency !== "EUR" && invoice.exchangeRate
-      ? { kurs: invoice.exchangeRate, original: (recalculated?.documentTotals ?? (await invoiceDocumentTotals(id, tx))).taxes }
-      : undefined;
-  if (replacement) await pruefeErsatzKostenstellen(tx, replacement, erloesPositionen, totals, erloesWaehrung);
+  const { positionen, waehrung } = await kostenstellenFuerBuchung(tx, invoice, lines, totals, replacement, recalculated);
   await pruefeUmsatzgrenze(tx, invoice, totals.net, company.foundedOn, umsatzStand, bestaetigt);
   const { doc, rendered, nachweis } = await renderFinal(tx, invoice, lines, recalculated, totals, {
     seller,
@@ -303,7 +298,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
       .returning(),
   );
 
-  await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${buyer.name}`, erloesPositionen, erloesWaehrung);
+  await postInvoice(tx, invoice, totals, company, corrects, `${invoiceTitle(invoice)} ${number} · ${buyer.name}`, positionen, waehrung);
   // Festgeschrieben bzw. storniert: welche Rechnung das Angebot abrechnet, kann sich damit ändern
   await syncQuoteBilling(tx, quoteIds);
 

@@ -8,7 +8,13 @@ import { paidTaxShares, type TaxShare } from "./steueranteile.ts";
 import { CUSTOM_RATE_MAX, CUSTOM_RATE_MIN } from "./tax-rate.ts";
 
 export * from "./kontenplan.ts";
-export { invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition, type KostenstellenBetrag } from "./invoice-revenue.ts";
+export {
+  invoiceRevenueShares,
+  schlussErloesPositionen,
+  type Erloeswaehrung,
+  type InvoiceRevenuePosition,
+  type KostenstellenBetrag,
+} from "./invoice-revenue.ts";
 export * from "./steueranteile.ts";
 export * from "./direktbuchung.ts";
 export * from "./eroeffnungsbuchung.ts";

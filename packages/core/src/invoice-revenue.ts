@@ -98,6 +98,49 @@ export function invoiceRevenueShares(
   return new Map(steuern.map(({ rate, base }) => [rate, erloeseInEuro(jeSatz.get(rate) ?? [], waehrung.kurs, base)]));
 }
 
+/** Teilt den Erlös der Schlussleistung centgenau auf die Abzüge und den direkt gebuchten Rest auf. */
+export function schlussErloesPositionen(
+  positionen: readonly InvoiceRevenuePosition[],
+  rest: readonly TaxBreakdown[],
+  abzuege: ReadonlyMap<string, readonly TaxBreakdown[]>,
+): Map<string | null, InvoiceRevenuePosition[]> {
+  const zuweisung = positionen.filter((zeile) => !zeile.deductionOf);
+  const saetze = new Map<BasisPoints, Cents>(zuweisung.map(({ taxRate }) => [taxRate, 0]));
+  for (const { rate, base } of [...rest, ...[...abzuege.values()].flat()]) saetze.set(rate, (saetze.get(rate) ?? 0) + base);
+  const gesamt = [...saetze].map(([rate, base]) => ({ rate, base, tax: 0 }));
+  const uebrig = invoiceRevenueShares(zuweisung, gesamt);
+  const erloese = new Map<string | null, InvoiceRevenuePosition[]>();
+  for (const [id, betraege] of abzuege) {
+    const anteile = betraege.flatMap(({ rate, base }) => {
+      const zeilen = uebrig.get(rate) ?? [];
+      const verteilung = verteileErloesabzug(
+        base,
+        zeilen.map((z) => z.betrag),
+      );
+      const verteilt = zeilen.flatMap((zeile, i) => {
+        const { betrag: _, ...kostenstellen } = zeile;
+        const net = verteilung[i]!;
+        zeile.betrag -= net;
+        return net === 0 ? [] : [{ taxRate: rate, net, ...kostenstellen }];
+      });
+      // Ein Satz ohne Leistungsanteil bleibt sowohl am Abzug als auch im Schlussrest ohne Kostenstelle.
+      const nichtZuordenbar = base - verteilung.reduce((summe, betrag) => summe + betrag, 0);
+      if (nichtZuordenbar !== 0) {
+        zeilen.push({ betrag: -nichtZuordenbar });
+        uebrig.set(rate, zeilen);
+        verteilt.push({ taxRate: rate, net: nichtZuordenbar });
+      }
+      return verteilt;
+    });
+    erloese.set(id, anteile);
+  }
+  erloese.set(
+    null,
+    [...uebrig].flatMap(([taxRate, teile]) => teile.map(({ betrag, ...kostenstellen }) => ({ taxRate, net: betrag, ...kostenstellen }))),
+  );
+  return erloese;
+}
+
 /** Kumuliert je Satz umrechnen und einen Korrektur-Rundungsrest auflösen. */
 function erloeseInEuro(teile: readonly KostenstellenBetrag[], kurs: string, euroBasis: Cents): KostenstellenBetrag[] {
   let laufend = 0;

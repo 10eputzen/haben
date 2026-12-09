@@ -1,17 +1,18 @@
-import { invoiceRevenueShares, type Erloeswaehrung, type InvoiceRevenuePosition, type InvoiceTotals } from "@haben/core";
+import { invoiceRevenueShares, schlussErloesPositionen, type Erloeswaehrung, type InvoiceRevenuePosition, type InvoiceTotals } from "@haben/core";
 import { and, asc, eq, isNotNull, or } from "drizzle-orm";
-import { schema, type Tx } from "../../db/index.ts";
+import { schema, type Db, type Tx } from "../../db/index.ts";
 import { prepareCostCenterCodes, type CostCenterAssignment } from "../kostenstellen/index.ts";
 
 import { InvoiceError } from "./invoice-error.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
+import type { CorrectionRecalculation } from "./korrektur-neuberechnung.ts";
 import type { Invoice, InvoiceLine } from "./invoices.ts";
 
 const zeilen = schema.invoiceLines;
 
 /** Die Kennung und Dimension sind unveränderlich. Archivierte Zuordnungen bleiben buchbar. */
 export async function kostenstellenErloesPositionen(
-  tx: Tx,
+  tx: Db | Tx,
   positionen: readonly InvoiceLine[],
   neueNettos?: readonly number[],
 ): Promise<InvoiceRevenuePosition[] | undefined> {
@@ -23,6 +24,55 @@ export async function kostenstellenErloesPositionen(
     deductionOf: line.deductionOf,
     ...codes(line, { allowArchived: true }),
   }));
+}
+
+export async function kostenstellenFuerBuchung(
+  tx: Tx,
+  invoice: Invoice,
+  lines: readonly InvoiceLine[],
+  totals: InvoiceTotals,
+  replacement: Invoice | null | undefined,
+  recalculated: CorrectionRecalculation | null,
+) {
+  const positionen = await kostenstellenErloesPositionen(tx, lines, recalculated?.lineNets);
+  const waehrung =
+    positionen && invoice.currency !== "EUR" && invoice.exchangeRate
+      ? { kurs: invoice.exchangeRate, original: (recalculated?.documentTotals ?? (await invoiceDocumentTotals(invoice.id, tx))).taxes }
+      : undefined;
+  let ersetzt = replacement;
+  if (!ersetzt && invoice.variant === "schluss" && invoice.replacesInvoiceId) {
+    [ersetzt] = await tx.select().from(schema.invoices).where(eq(schema.invoices.id, invoice.replacesInvoiceId));
+  }
+  if (ersetzt) await pruefeErsatzKostenstellen(tx, ersetzt, positionen, totals, waehrung);
+  if (positionen && invoice.kind === "rechnung" && invoice.variant === "schluss") {
+    return { positionen: (await schlussKostenstellen(tx, positionen, totals)).get(null), waehrung: undefined };
+  }
+  return { positionen, waehrung };
+}
+
+export async function schlussKostenstellen(q: Db | Tx, positionen: readonly InvoiceRevenuePosition[], summen: InvoiceTotals) {
+  const ids = [...new Set(positionen.flatMap((zeile) => (zeile.deductionOf ? [zeile.deductionOf] : [])))];
+  const abgeschlagen = await invoiceTotalsById(ids, q);
+  const abzuege = new Map(ids.map((id) => [id, abgeschlagen.get(id)!.taxes] as const));
+  return schlussErloesPositionen(positionen, summen.taxes, abzuege);
+}
+
+export async function rechnungskostenstellenAusBestand(q: Db | Tx, rechnung: Invoice, summen: InvoiceTotals) {
+  const positionen = await q.select().from(zeilen).where(eq(zeilen.invoiceId, rechnung.id)).orderBy(asc(zeilen.position));
+  const zugeordnet = await kostenstellenErloesPositionen(q, positionen);
+  if (!zugeordnet) return;
+  const waehrung =
+    rechnung.currency !== "EUR" && rechnung.exchangeRate
+      ? { kurs: rechnung.exchangeRate, original: (await invoiceDocumentTotals(rechnung.id, q)).taxes }
+      : undefined;
+  return { positionen: zugeordnet, summen, waehrung };
+}
+
+export async function nettoErloesPositionen(q: Db | Tx, rechnung: Invoice, summen: InvoiceTotals): Promise<InvoiceRevenuePosition[] | undefined> {
+  const daten = await rechnungskostenstellenAusBestand(q, rechnung, summen);
+  if (!daten) return;
+  const erloese = invoiceRevenueShares(daten.positionen, summen.taxes, daten.waehrung);
+  return [...erloese].flatMap(([taxRate, teile]) => teile.map(({ betrag, ...kostenstellen }) => ({ taxRate, net: betrag, ...kostenstellen })));
 }
 
 export async function hatRechnungskostenstellen(tx: Tx, rechnungId: string): Promise<boolean> {
