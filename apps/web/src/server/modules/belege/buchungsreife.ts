@@ -17,6 +17,7 @@ import {
   usesUsefulLife,
   ustIdAufbauProblem,
   ustIdProblem,
+  vorsteuerabzugProblem,
   type AssetKind,
   type AssetMethod,
   type BasisPoints,
@@ -193,6 +194,9 @@ export function bookingIssueList(
   if (!doc.supplierName) add("Lieferant fehlt");
   if (!doc.documentDate) add("Belegdatum fehlt");
   add(...kontierungIssues(doc, amounts, positionen, rechtsform));
+  // Nicht abziehbare Geschenke (#2474): ohne Vorsteuer zu ihrem Satz, nicht mit § 13b oder Erwerb
+  const ohneAbzug = vorsteuerabzugProblem(positionen, doc.reverseCharge);
+  if (ohneAbzug) add(ohneAbzug);
   const foreign = doc.currency !== "EUR";
   const kurs = foreign ? kursHinweis(doc, todayDate, tageskurs) : null;
   if (kurs) issues.push({ text: kurs, feld: "exchangeRate" });

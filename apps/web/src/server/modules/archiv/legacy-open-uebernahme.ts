@@ -25,8 +25,9 @@ type LegacyVoucher = typeof schema.lexofficeVouchers.$inferSelect;
 /** Kategorie aus Lexoffice grob auf die Ausgabenkategorie von Haben abbilden; sie zählt nur für die EÜR-Aufteilung */
 const CATEGORY_HINTS: [RegExp, ExpenseCategory][] = [
   [/bewirtung/i, "bewirtung"],
-  // Nur abziehbare Geschenke; „Geschenke über 50 €“ bzw. „nicht abzugsfähig“ fallen nicht darunter
+  // Nur abziehbare Geschenke; „Geschenke über 50 €“ bzw. „nicht abzugsfähig“ sind nicht abziehbar (#2474)
   [/^(?!.*(über|nicht abz)).*geschenk/i, "geschenke"],
+  [/geschenk/i, "geschenkeNichtAbziehbar"],
   [/software|lizenz/i, "software"],
   [/hosting|server|cloud|edv|it-/i, "edv"],
   [/hardware|gwg|geringwertig/i, "hardware"],

@@ -1,3 +1,4 @@
+import { KEIN_VORSTEUERABZUG, PRIVATENTNAHME, type ExpenseCategory } from "./kontenplan.ts";
 import { roundHalfAwayFromZero, type BasisPoints, type Cents } from "./money.ts";
 
 /** Voller Vorsteuerabzug in Basispunkten */
@@ -44,4 +45,29 @@ export function uebernommeneAnteile(
     beleg: anteil === vorgabe ? null : anteil,
     saetze: saetze.map((satz) => (satz === null || satz === anteil ? null : satz)),
   };
+}
+
+type Kontierung = { category: string | null; taxRate: BasisPoints };
+
+const ohneAbzug = (p: Kontierung) => p.category !== null && KEIN_VORSTEUERABZUG.has(p.category as ExpenseCategory);
+
+/**
+ * Steuersätze, deren Vorsteuer eine Kategorie ohne Abzug trägt (KEIN_VORSTEUERABZUG, § 15 Abs. 1a UStG): Beim Buchen
+ * wird ihr Abzugsanteil 0, auch gegen Firmendaten und Angabe am Beleg.
+ */
+export function saetzeOhneVorsteuerabzug(positionen: readonly Kontierung[]): ReadonlySet<BasisPoints> {
+  return new Set(positionen.filter(ohneAbzug).map((p) => p.taxRate));
+}
+
+/**
+ * Warum der Beleg so nicht buchbar ist; null = buchbar. Der Abzugsanteil gilt je Steuersatz: Neben einer Position ohne
+ * Abzug darf derselbe Satz nur Entnahmen tragen, sonst verlöre die andere Position ihre Vorsteuer. Selbst geschuldete
+ * Steuer (§ 13b, Erwerb) zählte die EÜR als gezahlte Umsatzsteuer statt als nicht abziehbar (journal-euer.ts).
+ */
+export function vorsteuerabzugProblem(positionen: readonly Kontierung[], reverseCharge: string | null): string | null {
+  const saetze = saetzeOhneVorsteuerabzug(positionen);
+  if (saetze.size === 0) return null;
+  if (reverseCharge) return "Nicht abziehbare Geschenke bucht Haben nicht mit § 13b oder innergemeinschaftlichem Erwerb.";
+  const gemischt = positionen.some((p) => saetze.has(p.taxRate) && !ohneAbzug(p) && p.category !== PRIVATENTNAHME);
+  return gemischt ? "Nicht abziehbare Geschenke haben keine Vorsteuer: Eine andere Position mit demselben Steuersatz braucht einen eigenen Beleg." : null;
 }
