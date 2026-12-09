@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { positionNumbers } from "./AngebotsPositionen.tsx";
 import { EinklappAbschnitt } from "./firma/EinklappAbschnitt.tsx";
-import { KostenstelleWahl } from "./KostenstelleWahl.tsx";
+import { Field } from "./Field.tsx";
+import { kostenstellenEintraege, type KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
+import { Select } from "./Select.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 
 const felder = [
@@ -16,7 +18,8 @@ export function InvoiceEditorKostenstellen({ editor }: { editor: InvoiceEditorMo
   const setzbar = !anzahlung && !replaces;
   const positionMitZuordnung = lines.some((line) => line.kost1Id || line.kost2Id);
   const hatVorgabe = Boolean(kostenvorgabe.defaultKost1Id || kostenvorgabe.defaultKost2Id);
-  if (quote || (!positionMitZuordnung && !hatVorgabe && (!setzbar || !kostenstellen.some((k) => !k.archivedAt)))) return null;
+  const [anfangsZuordnung] = useState(positionMitZuordnung || hatVorgabe);
+  if (quote || (!anfangsZuordnung && !positionMitZuordnung && !hatVorgabe && (!setzbar || !kostenstellen.some((k) => !k.archivedAt)))) return null;
 
   const nummern = positionNumbers(lines, false, groupedNumbering);
   const aktiv = (id: string | null) => (kostenstellen.some((k) => k.id === id && !k.archivedAt) ? id : null);
@@ -46,7 +49,7 @@ export function InvoiceEditorKostenstellen({ editor }: { editor: InvoiceEditorMo
     >
       <div className="form-row cols-2">
         {felder.map(({ dimension, vorgabe }) => (
-          <KostenstelleWahl
+          <Rechnungskostenstelle
             key={dimension}
             kostenstellen={setzbar ? kostenstellen : kostenstellen.filter((k) => k.id === kostenvorgabe[vorgabe])}
             dimension={dimension}
@@ -70,7 +73,7 @@ export function InvoiceEditorKostenstellen({ editor }: { editor: InvoiceEditorMo
           {felder.map(({ dimension, position, vorgabe }) => {
             const id = line[position] === undefined ? vorgaben[vorgabe] : line[position];
             return (
-              <KostenstelleWahl
+              <Rechnungskostenstelle
                 key={dimension}
                 kostenstellen={setzbar ? kostenstellen : kostenstellen.filter((k) => k.id === id)}
                 dimension={dimension}
@@ -85,4 +88,25 @@ export function InvoiceEditorKostenstellen({ editor }: { editor: InvoiceEditorMo
       ))}
     </EinklappAbschnitt>
   );
+}
+
+function Rechnungskostenstelle({
+  kostenstellen,
+  dimension,
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  kostenstellen: readonly KostenstellenWahlwert[];
+  dimension: KostenstellenWahlwert["dimension"];
+  label: string;
+  value: string;
+  disabled: boolean;
+  onChange: (id: string) => void;
+}) {
+  const [anfangsWert] = useState(value);
+  const options = kostenstellenEintraege(kostenstellen, value, dimension);
+  if (options.length === 1 && !anfangsWert) return null;
+  return <Field label={label}>{(control) => <Select {...control} options={options} value={value} disabled={disabled} onChange={onChange} />}</Field>;
 }

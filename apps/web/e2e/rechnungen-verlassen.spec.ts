@@ -13,6 +13,7 @@ import { testClient } from "../src/server/test-db-client.ts";
 import { databaseUrlFuer, type Durchlauf } from "./durchlaeufe.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { bezeichnungFeld } from "./positionen.ts";
+import { pickOption } from "./pick-option.ts";
 import { gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
 /**
@@ -270,26 +271,27 @@ test("Rechnungspositionen übernehmen die Vorbelegung und behalten eine Abweichu
   const kost2 = (i: number) => page.getByLabel(`KOST2 Position ${i}`, { exact: true });
   await expect(kost1(1)).toBeHidden();
   await abschnitt.click();
-  const standard = await page.getByLabel("KOST1 für neue Positionen", { exact: true }).selectOption({ label: "PROJEKT Standardprojekt" });
-  const nord = await page.getByLabel("KOST2 für neue Positionen", { exact: true }).selectOption({ label: "NORD Standort Nord" });
+  await expect(page.getByRole("combobox", { name: "KOST1 für neue Positionen", exact: true })).toHaveAttribute("aria-haspopup", "listbox");
+  await pickOption(page.getByLabel("KOST1 für neue Positionen", { exact: true }), "PROJEKT Standardprojekt");
+  await pickOption(page.getByLabel("KOST2 für neue Positionen", { exact: true }), "NORD Standort Nord");
 
   await page.getByRole("button", { name: "Position hinzufügen", exact: true }).click();
   await bezeichnungFeld(page, 2).fill("Einrichtung");
   await page.getByLabel(/Einzelpreis (netto|brutto) Position 2/).fill("40,00");
-  await expect(kost1(2)).toHaveValue(standard[0]!);
-  const abweichend = await kost1(2).selectOption({ label: "ABWEICHEND Sonderleistung" });
-  await kost2(2).selectOption({ label: "Ohne Kostenstelle" });
+  await expect(kost1(2)).toHaveText("PROJEKT Standardprojekt");
+  await pickOption(kost1(2), "ABWEICHEND Sonderleistung");
+  await pickOption(kost2(2), "Ohne Kostenstelle");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/\/rechnungen\/[0-9a-f-]{36}$/);
 
   await page.reload();
   await warteAufHydrierung(page);
   await abschnitt.click();
-  await expect(kost1(1)).toHaveValue(standard[0]!);
-  await expect(kost2(1)).toHaveValue(nord[0]!);
-  await expect(kost1(2)).toHaveValue(abweichend[0]!);
-  await expect(kost2(2)).toHaveValue("");
+  await expect(kost1(1)).toHaveText("PROJEKT Standardprojekt");
+  await expect(kost2(1)).toHaveText("NORD Standort Nord");
+  await expect(kost1(2)).toHaveText("ABWEICHEND Sonderleistung");
+  await expect(kost2(2)).toHaveText("Ohne Kostenstelle");
   await page.getByRole("button", { name: "Position hinzufügen", exact: true }).click();
-  await expect(kost1(3)).toHaveValue(standard[0]!);
-  await expect(kost2(3)).toHaveValue(nord[0]!);
+  await expect(kost1(3)).toHaveText("PROJEKT Standardprojekt");
+  await expect(kost2(3)).toHaveText("NORD Standort Nord");
 });
