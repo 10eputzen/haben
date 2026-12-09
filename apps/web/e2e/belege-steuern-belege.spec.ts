@@ -2655,7 +2655,8 @@ test("Keine Fehler im Browser", async () => {
 });
 
 test("Dauerbeleg: Kostenstellen je Position bleiben nach dem Speichern erhalten (#2521)", async () => {
-  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const datenbank = databaseUrlFuer(DURCHLAUF);
+  const sql = testClient(datenbank, { max: 1 });
   try {
     await sql.begin(async (tx) => {
       await tx`select set_config('haben.actor', 'e2e-dauerbeleg', true)`;
@@ -2679,15 +2680,18 @@ test("Dauerbeleg: Kostenstellen je Position bleiben nach dem Speichern erhalten 
   await waehleKategorie(page.getByLabel("Kategorie"), "einfuhrumsatzsteuer");
   await expect(abschnitt).toBeHidden();
   await waehleKategorie(page.getByLabel("Kategorie"), "miete");
-  const kost1 = page.getByLabel("KOST1 Position 1", { exact: true });
-  const kost2 = page.getByLabel("KOST2 Position 1", { exact: true });
+  const kost1 = page.getByRole("combobox", { name: "KOST1 Position 1", exact: true });
+  const kost2 = page.getByRole("combobox", { name: "KOST2 Position 1", exact: true });
   await expect(kost1).toBeHidden();
   await abschnitt.click();
+  await expect(kost1).toHaveAttribute("aria-haspopup", "listbox");
+  await expect(kost1).toHaveText("Ohne Kostenstelle");
+  await expect(kost2).toHaveText("Ohne Kostenstelle");
   await page.getByLabel(/^Weist die Umsatzsteuer gesondert aus/).check();
   const brutto = page.getByLabel("Brutto 1", { exact: true });
   await brutto.fill("119,005");
-  const miete = await kost1.selectOption({ label: "MIETE Büromiete" });
-  const nord = await kost2.selectOption({ label: "NORD Standort Nord" });
+  await pickOption(kost1, "MIETE Büromiete");
+  await pickOption(kost2, "NORD Standort Nord");
   await expect(brutto).toHaveValue("119,005");
   await brutto.fill("119,00");
   await page.getByRole("button", { name: "Dauerbeleg anlegen" }).click();
@@ -2696,6 +2700,38 @@ test("Dauerbeleg: Kostenstellen je Position bleiben nach dem Speichern erhalten 
   await page.reload();
   await warteAufHydrierung(page);
   await abschnitt.click();
-  await expect(kost1).toHaveValue(miete[0]!);
-  await expect(kost2).toHaveValue(nord[0]!);
+  await expect(kost1).toHaveText("MIETE Büromiete");
+  await expect(kost2).toHaveText("NORD Standort Nord");
+
+  const archiv = testClient(datenbank, { max: 1 });
+  try {
+    await archiv.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e-dauerbeleg', true)`;
+      await tx`update cost_centers set archived_at = now() where code in ('MIETE', 'NORD')`;
+    });
+  } finally {
+    await archiv.end();
+  }
+  const vorher = page.viewportSize()!;
+  try {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.reload();
+    await warteAufHydrierung(page);
+    await abschnitt.click();
+    await expect(kost1).toHaveText("MIETE Büromiete (archiviert)");
+    await expect(kost2).toHaveText("NORD Standort Nord (archiviert)");
+    await pickOption(kost1, "Ohne Kostenstelle");
+    await expect(kost2).toHaveAttribute("aria-haspopup", "dialog");
+    await kost2.click();
+    const nord = (await optionList(kost2)).getByRole("option", { name: "NORD Standort Nord", exact: true });
+    await expect(nord).toHaveAttribute("aria-disabled", "true");
+    await (await optionList(kost2)).getByRole("option", { name: "Ohne Kostenstelle", exact: true }).click();
+    await expect(kost2).toHaveText("Ohne Kostenstelle");
+    await expect(kost2).toBeFocused();
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(page.getByText("Gespeichert. Die Änderung gilt für künftige Belege.")).toBeVisible();
+    await expect(abschnitt).toBeHidden();
+  } finally {
+    await page.setViewportSize(vorher);
+  }
 });

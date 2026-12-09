@@ -58,11 +58,20 @@ export const kost1Auswahl = (kostenstellen: readonly KostenstellenWahlwert[], va
  * Einträge für eine Auswahl (Select) in einer Zeile, „Ohne Kostenstelle“ zuerst, wie in KostenstelleWahl; eine
  * archivierte ist gesperrt und sagt, was stattdessen geht
  */
-export const kostenstellenEintraege = (kostenstellen: readonly KostenstellenWahlwert[], value: string): SelectOption[] => [
+export const kostenstellenEintraege = (
+  kostenstellen: readonly KostenstellenWahlwert[],
+  value: string,
+  dimension: KostenstellenWahlwert["dimension"] = "kost1",
+): SelectOption[] => [
   { value: "", label: "Ohne Kostenstelle" },
-  ...kostenstellenAuswahl(kostenstellen, value, "kost1").map((k) => ({
+  ...kostenstellenAuswahl(kostenstellen, value, dimension).map((k) => ({
     value: k.id,
     label: `${k.code} ${k.name}`,
-    ...(k.archivedAt ? { disabledReason: "Archiviert. Wähle eine andere oder aktiviere sie unter Einstellungen › Eigene Konten › Kostenstellen wieder." } : {}),
+    ...(k.archivedAt
+      ? {
+          closedLabel: `${k.code} ${k.name} (archiviert)`,
+          disabledReason: "Archiviert. Wähle eine andere oder aktiviere sie unter Einstellungen › Eigene Konten › Kostenstellen wieder.",
+        }
+      : {}),
   })),
 ];
