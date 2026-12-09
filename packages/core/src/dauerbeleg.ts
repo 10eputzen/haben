@@ -84,6 +84,8 @@ export function dauerbelegPositionen(vorlage: { category: string; amounts: reado
       taxRate: a.taxRate,
       net: a.net,
       tax: a.tax,
+      // Die Felder 37 und 38 des DATEV-Buchungsstapels führen KOST1 und KOST2 getrennt.
+      // https://developer.datev.de/de/file-formats/details/datev-format/format-description/booking-batch
       ...(a.kost1Id == null ? {} : { kost1Id: a.kost1Id }),
       ...(a.kost2Id == null ? {} : { kost2Id: a.kost2Id }),
       ...(parentId === undefined ? {} : { parentId }),
