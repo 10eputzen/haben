@@ -95,6 +95,14 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
   const stand = async (id: string) => (await documents.getDocument(id))!.document;
   const buchungen = async (id: string) => (await sql`select count(*)::int as n from journal_entries where source_id = ${id}`)[0]!.n;
 
+  it("fehlender Kurs hebt die Prüfung des fehlenden Lieferanten nicht auf", async () => {
+    await reset("SKR03", "soll");
+    const id = await beleg({ ...eingabe(null), supplierName: "" });
+    await expect(documents.bookDocument(actor, id)).rejects.toThrow(/Lieferant fehlt/);
+    expect((await stand(id)).status).toBe("neu");
+    expect(await buchungen(id)).toBe(0);
+  });
+
   it("SKR03, Ist: § 13b Drittland wartet beim Buchen und wird mit dem veröffentlichten Kurs gebucht", async () => {
     await reset("SKR03", "ist");
     const id = await beleg(eingabe("drittland"));
@@ -116,6 +124,36 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
     expect(await buchungen(id)).toBe(1);
     const november = await vat.computeVatFigures({ year: 2026, month: 11 });
     expect({ kz84: november.kz84, kz85: november.kz85 }).toEqual({ kz84: 80_000, kz85: 15_200 });
+  });
+
+  it("MCP bezeichnet einen wartenden Beleg nicht als gebucht", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg(eingabe("drittland"));
+    await documents.bookDocument(actor, id);
+    const mcp = await import("../mcp/tools.ts");
+    const tool = mcp.MCP_TOOLS.find((t) => t.name === "belege")!;
+    const result = (await tool.run({ status: "alle", limit: 20, offset: 0 }, mcp.todayContext())) as { belege: { status: string }[] };
+    expect(result.belege).toHaveLength(1);
+    expect(result.belege[0]!.status).toBe("wartet auf Kurs");
+  });
+
+  it("REST-Filter wartend liefert nur freigegebene Belege und booked false", async () => {
+    await reset("SKR03", "ist");
+    const id = await beleg(eingabe("drittland"));
+    await documents.bookDocument(actor, id);
+    await beleg(eingabe(null));
+    const api = await import("../api/documents.ts");
+    const response = await api.listDocumentsHandler({
+      actor,
+      params: {},
+      query: { status: "wartend" },
+      body: null,
+      tokenName: "test",
+      baseUrl: "https://example.test",
+      today: "2026-11-20",
+      finalizeSource: null,
+    });
+    expect(response).toMatchObject({ status: 200, body: { total: 1, data: [{ id, status: "wartend", booked: false }] } });
   });
 
   it("SKR04, Soll: eine Änderung nimmt die Freigabe zurück; der Kurs kommt, gebucht wird nicht", async () => {
@@ -287,6 +325,42 @@ describe.skipIf(!testDatabaseUrl)("Belege: wartend auf den Umrechnungskurs (Post
         const result = await vatReturns.submitReturn(actor, draft.id, client, { kind: "send", pin: "1234", herstellerId: "12345" });
         expect(result.ok).toBe(true);
         expect(gesendetesXml).toContain("<Kz84>800</Kz84>");
+      } finally {
+        race.beforeCheck = null;
+      }
+    });
+
+    it("ein erst nach dem Snapshot wartender Beleg ändert die vorbereitete Meldung nicht", async () => {
+      await reset("SKR03", "ist");
+      await zertifikat();
+      const id = await beleg(eingabe("drittland"));
+      const draft = await vatReturns.saveDraft(actor, november, { mode: "berechnet" });
+      let xml = "";
+      const client = liveClient();
+      const send = client.send;
+      client.send = async (...args) => {
+        xml = args[0];
+        return send(...args);
+      };
+      race.beforeCheck = async () => {
+        race.beforeCheck = null;
+        await documents.bookDocument(actor, id);
+        expect((await stand(id)).status).toBe("wartend");
+      };
+      try {
+        expect((await vatReturns.submitReturn(actor, draft.id, client, { kind: "send", pin: "1234", herstellerId: "12345" })).ok).toBe(true);
+        expect(xml).not.toContain("<Kz84>800</Kz84>");
+        expect((await stand(id)).status).toBe("wartend");
+        await stammdaten.storeExchangeRates(actor, [NOVEMBER], "bmf");
+        await documents.applyPublishedRates(actor);
+        expect((await stand(id)).status).toBe("gebucht");
+        const [submission] = await sql`select request_xml from vat_return_submissions where vat_return_id = ${draft.id} and kind = 'send'`;
+        expect(submission?.request_xml).toBe(xml);
+        expect((await vat.computeVatFigures(november)).kz84).toBe(80_000);
+        const correction = await vatReturns.createCorrection(actor, november);
+        expect((await vatReturns.submitReturn(actor, correction.id, client, { kind: "send", pin: "1234", herstellerId: "12345" })).ok).toBe(true);
+        expect(xml).toContain("<Kz10>1</Kz10>");
+        expect(xml).toContain("<Kz84>800</Kz84>");
       } finally {
         race.beforeCheck = null;
       }
