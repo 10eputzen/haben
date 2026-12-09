@@ -7,9 +7,10 @@ import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { Field } from "../../components/Field.tsx";
 import { GbrPartnerSelect } from "../../components/GbrPartnerSelect.tsx";
 import { Icon } from "../../components/Icon.tsx";
-import { DARLEHEN_OPTION, type Data, type Detail, KATEGORIE_OPTION, STEUER_OPTION, itemLabel, itemTarget } from "./-bank-daten.ts";
+import { type Data, type Detail, itemTarget, signed } from "./-bank-daten.ts";
+import { SplitTargetField } from "./-bank-zuordnung-wahl.tsx";
 import { ReassignmentField, reassignmentError, reassignmentId } from "./-bank-wiederzuordnung.tsx";
-import { BankKostenstellenWahl, type BankKostenwahl } from "./-bank-kostenstellen.tsx";
+import { BankKostenstellenWahl, sichtbareKostenwahl, type BankKostenwahl } from "./-bank-kostenstellen.tsx";
 
 export type SplitTarget = Detail["splitCandidates"][number];
 
@@ -44,8 +45,6 @@ export interface SplitRow {
 }
 
 export let nextSplitKey = 1;
-
-export const signed = (cents: number) => `${cents < 0 ? "-" : ""}${formatDecimal(Math.abs(cents))}`;
 
 /** Gegenposten einer Aufteilung mit seinem offenen Betrag, etwa eine Korrektur der Rechnung (#1398) */
 type Gegenposten = Pick<SplitTarget, "type" | "id" | "open">;
@@ -113,70 +112,20 @@ export function teilFehler(
   ) as Record<string, string | null>;
 }
 
-function toPart(row: SplitRow, amount: number): SplitPart {
+function toPart(row: SplitRow, amount: number, vorgabe: BankKostenwahl): SplitPart {
   const [type, id] = row.target.split(":");
   if (id) return itemTarget(type, id, amount);
   const angabe = steuerangabe(row.steuer);
   if (row.target === "steuer" && angabe) return { kind: "steuer", amount, steuer: angabe };
   if (row.target === "darlehen") return { kind: "darlehen", amount, darlehen: row.darlehen };
-  if (row.target === "kategorie") return { kind: "kategorie", amount, kategorie: row.kategorie, ...row.kostenwahl };
+  const kostenwahl = direktMitKostenstelle(row.target) ? sichtbareKostenwahl(row.kostenwahl ?? {}, vorgabe) : undefined;
+  if (row.target === "kategorie") return { kind: "kategorie", amount, kategorie: row.kategorie, ...kostenwahl };
   return {
     kind: row.target as DirectBooking,
     amount,
     partnerNumber: row.target === "privat" ? row.partnerNumber : undefined,
-    ...(direktMitKostenstelle(row.target) ? row.kostenwahl : undefined),
+    ...kostenwahl,
   };
-}
-
-function SplitTargetField({
-  index,
-  target,
-  candidates,
-  directKinds,
-  error,
-  onChange,
-}: {
-  index: number;
-  target: string;
-  candidates: SplitTarget[];
-  directKinds: Data["directKinds"];
-  error: string | undefined;
-  onChange: (value: string, item?: SplitTarget) => void;
-}) {
-  return (
-    <Field label={`Teil ${index + 1}`} error={error}>
-      {(control) => (
-        <select
-          {...control}
-          value={target}
-          onChange={(event) => {
-            const value = event.target.value;
-            onChange(
-              value,
-              candidates.find((candidate) => `${candidate.type}:${candidate.id}` === value),
-            );
-          }}
-        >
-          <option value="">Bitte wählen</option>
-          <optgroup label="Rechnungen, Belege und Voranmeldungen">
-            {candidates.map((candidate) => (
-              <option key={`${candidate.type}:${candidate.id}`} value={`${candidate.type}:${candidate.id}`}>
-                {itemLabel(candidate)} · {candidate.partyName} · offen {signed(candidate.open)} €
-              </option>
-            ))}
-          </optgroup>
-          {/* Die Aufladung bleibt eine Einzelbuchung und ist kein Teil einer Aufteilung (#1356). */}
-          <optgroup label="Direkt buchen">
-            {[...directKinds, KATEGORIE_OPTION, STEUER_OPTION, DARLEHEN_OPTION].map((kind) => (
-              <option key={kind.value} value={kind.value}>
-                {kind.label}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-      )}
-    </Field>
-  );
 }
 
 /**
@@ -313,7 +262,7 @@ export function SplitForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (!check()) return;
-        onSubmit(rows.map((r, i) => ({ ...toPart(r, parsed[i]!), reassignsId: reassignmentId(r.reassignment, sources, parsed[i]!) })));
+        onSubmit(rows.map((r, i) => ({ ...toPart(r, parsed[i]!, kostenVorgabe), reassignsId: reassignmentId(r.reassignment, sources, parsed[i]!) })));
       }}
     >
       <div className="section-label">Aufteilen</div>

@@ -2,7 +2,7 @@ import { formatEuro } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { Field } from "../../components/Field.tsx";
 import { AUFLADUNG_OPTION } from "../../components/KategorieFelder.tsx";
-import { DARLEHEN_OPTION, DIRECT_HINT, type Data, type Detail, type DirectChoice, KATEGORIE_OPTION, STEUER_OPTION, itemLabel } from "./-bank-daten.ts";
+import { DARLEHEN_OPTION, DIRECT_HINT, type Data, type Detail, type DirectChoice, KATEGORIE_OPTION, STEUER_OPTION, itemLabel, signed } from "./-bank-daten.ts";
 
 type Candidate = Detail["candidates"][number];
 
@@ -84,6 +84,57 @@ export function BuchungsartWahl({
               {k.label}
             </option>
           ))}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+export function SplitTargetField({
+  index,
+  target,
+  candidates,
+  directKinds,
+  error,
+  onChange,
+}: {
+  index: number;
+  target: string;
+  candidates: Detail["splitCandidates"][number][];
+  directKinds: Data["directKinds"];
+  error: string | undefined;
+  onChange: (value: string, item?: Detail["splitCandidates"][number]) => void;
+}) {
+  return (
+    <Field label={`Teil ${index + 1}`} error={error}>
+      {(control) => (
+        <select
+          {...control}
+          value={target}
+          onChange={(event) => {
+            const value = event.target.value;
+            onChange(
+              value,
+              candidates.find((candidate) => `${candidate.type}:${candidate.id}` === value),
+            );
+          }}
+        >
+          <option value="">Bitte wählen</option>
+          <optgroup label="Rechnungen, Belege und Voranmeldungen">
+            {candidates.map((candidate) => (
+              <option key={`${candidate.type}:${candidate.id}`} value={`${candidate.type}:${candidate.id}`}>
+                {itemLabel(candidate)} · {candidate.partyName} · offen {signed(candidate.open)} €
+              </option>
+            ))}
+          </optgroup>
+          {/* Die Aufladung bleibt eine Einzelbuchung und ist kein Teil einer Aufteilung (#1356). */}
+          <optgroup label="Direkt buchen">
+            {[...directKinds, KATEGORIE_OPTION, STEUER_OPTION, DARLEHEN_OPTION].map((kind) => (
+              <option key={kind.value} value={kind.value}>
+                {kind.label}
+              </option>
+            ))}
+          </optgroup>
         </select>
       )}
     </Field>

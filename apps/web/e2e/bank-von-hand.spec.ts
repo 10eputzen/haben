@@ -191,7 +191,9 @@ async function kostenstellenBuchen(page: Page, kontoId: string) {
     await sql.begin(async (tx) => {
       await tx`select set_config('haben.actor', 'e2e-bank-kost', true)`;
       await tx`insert into cost_centers (dimension, code, name, created_by)
-        values ('kost1', 'PROJEKT', 'Projekt Nord', 'e2e-bank-kost'), ('kost2', 'NORD', 'Standort Nord', 'e2e-bank-kost')`;
+        values ('kost1', 'PROJEKT', 'Projekt Nord', 'e2e-bank-kost'),
+          ('kost2', 'NORD', 'Standort Nord', 'e2e-bank-kost'),
+          ('kost1', 'NEU', 'Neue Kontovorgabe', 'e2e-bank-kost')`;
     });
     await gehe(page, `/bank?konto=${kontoId}&filter=alle`);
     await page.getByRole("button", { name: "Aktionen für Girokonto" }).click();
@@ -221,6 +223,10 @@ async function kostenstellenBuchen(page: Page, kontoId: string) {
       await expect(teil.getByLabel("KOST1", { exact: true })).toHaveValue(projekt[0]!);
     }
     await teile.nth(1).getByLabel("KOST2", { exact: true }).selectOption("");
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e-bank-kost-zweiter-tab', true)`;
+      await tx`update bank_accounts set default_kost1_id = (select id from cost_centers where code = 'NEU') where id = ${kontoId}`;
+    });
     await panel.getByRole("button", { name: "Aufteilen und buchen" }).click();
     await expect(panel.getByRole("button", { name: "Aufteilen und buchen" })).toBeHidden();
     const zuordnungen = await sql`select kost1, kost2 from journal_lines where kost1 = 'PROJEKT' order by kost2 nulls last`;

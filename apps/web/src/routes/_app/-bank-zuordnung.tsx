@@ -27,12 +27,19 @@ import { istStorno, VonHandAngaben } from "./-bank-von-hand.tsx";
 import { buchungstag, ReassignmentField } from "./-bank-wiederzuordnung.tsx";
 import { BesterTreffer, DirektVorschlagKarte, UmsatzKopf, ZuordnungenListe } from "./-bank-zuordnung-teile.tsx";
 import { type Gebuehr, type Optionen, useEnterOrdnetZu, useZuordnung, type Zuordnung } from "./-bank-zuordnung-zustand.ts";
-import { BankKostenstellenWahl } from "./-bank-kostenstellen.tsx";
+import { aktiveKontovorgabe, BankKostenstellenWahl } from "./-bank-kostenstellen.tsx";
 
 const bankRoute = getRouteApi("/_app/bank");
 
-export function AllocationPanel({ detail, nextOpenId, gebuehr, ...optionen }: Optionen & { detail: Detail; nextOpenId: string | undefined; gebuehr: Gebuehr }) {
-  const z = useZuordnung(detail, optionen, nextOpenId, gebuehr);
+export function AllocationPanel({
+  detail,
+  nextOpenId,
+  gebuehr,
+  ...optionen
+}: Omit<Optionen, "kostenstellen" | "kostenVorgabe"> & { detail: Detail; nextOpenId: string | undefined; gebuehr: Gebuehr }) {
+  const { accounts, kostenstellen } = bankRoute.useLoaderData();
+  const konto = accounts.find((a) => a.id === detail.transaction.bankAccountId);
+  const z = useZuordnung(detail, { ...optionen, kostenstellen, kostenVorgabe: aktiveKontovorgabe(kostenstellen, konto) }, nextOpenId, gebuehr);
   const { tx, busy, notice, run, aufrufe } = z;
   const duplicateNotice = (
     <BankDuplicateNotice tx={tx} reviews={detail.duplicateReviews} busy={busy} onDecision={(data) => void run(() => aufrufe.decideDuplicateFn({ data }))} />

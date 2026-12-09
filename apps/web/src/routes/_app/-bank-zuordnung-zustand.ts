@@ -31,7 +31,7 @@ import {
 } from "./-bank-daten.ts";
 import { useZuordnungsAufrufe } from "./-bank-zuordnung-aufrufe.ts";
 import { reassignmentError, reassignmentId } from "./-bank-wiederzuordnung.tsx";
-import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
+import { sichtbareKostenwahl, type BankKostenwahl } from "./-bank-kostenstellen.tsx";
 
 /*
  * Zustand und Abläufe der Zuordnung eines Bankumsatzes (AllocationPanel in -bank-zuordnung.tsx): was gewählt ist, was
@@ -71,7 +71,7 @@ function useAusfuehren(nextOpenId: string | undefined) {
 }
 
 /** Was gewählt ist: Art der Zuordnung, Rechnung oder Beleg, Buchungsart mit ihren Angaben und Betrag */
-function useWahl(detail: Detail, { directKinds, steuerOptionen, darlehenOptionen, kategorieOptionen }: Optionen) {
+function useWahl(detail: Detail, { directKinds, steuerOptionen, darlehenOptionen, kategorieOptionen, kostenVorgabe }: Optionen) {
   const { transaction: tx, suggestions, candidates, direct } = detail;
   const best = suggestions[0];
   // Ein Treffer mit Rechnung geht vor; sonst der Vorschlag aus dem Zweck der Konten (Geldtransit, Umsatzsteuer, Privat)
@@ -120,6 +120,7 @@ function useWahl(detail: Detail, { directKinds, steuerOptionen, darlehenOptionen
     selectedCandidate,
     kostenwahl,
     setKostenwahl,
+    kostenZumBuchen: sichtbareKostenwahl(kostenwahl, kostenVorgabe),
   };
 }
 
@@ -153,7 +154,7 @@ function zuordnung(
   const { mode, directKind, darlehen, kategorie, steuer, best, candidate } = wahl;
   const base = { transactionId: tx.id, amount, reassignsId };
   if (mode === "direct") {
-    const kostenstellen = direktMitKostenstelle(directKind) ? wahl.kostenwahl : undefined;
+    const kostenstellen = direktMitKostenstelle(directKind) ? wahl.kostenZumBuchen : undefined;
     if (directKind === "darlehen") {
       return darlehen.loanId ? () => allocateFn({ data: { ...base, kind: "darlehen", darlehen } }) : undefined;
     }

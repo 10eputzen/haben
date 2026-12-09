@@ -1,4 +1,4 @@
-import { AUFLADUNG, type DirectBooking, type OffeneKorrektur, zahlungMitKorrektur, type ZahlungMitKorrektur } from "@haben/core";
+import { AUFLADUNG, formatDecimal, type DirectBooking, type OffeneKorrektur, zahlungMitKorrektur, type ZahlungMitKorrektur } from "@haben/core";
 import { aufladungWahl, type KategorieWahl } from "../../components/KategorieFelder.tsx";
 import { grenzeText, zaehlerText } from "../../components/ListenFilter.tsx";
 import { type ListenZeitraum, zeitraumGesetzt } from "../../lib/listen-zeitraum.ts";
@@ -11,6 +11,8 @@ export type Data = Awaited<ReturnType<typeof getBankOverview>>;
 export type Detail = NonNullable<Data["detail"]>;
 
 export type Allocation = Detail["allocations"][number];
+
+export const signed = (cents: number) => `${cents < 0 ? "-" : ""}${formatDecimal(Math.abs(cents))}`;
 
 export const KIND_LABEL = {
   invoice: "Rechnung",
