@@ -29,6 +29,7 @@ describe.skipIf(!testDatabaseUrl)("Nicht abziehbare Geschenke (Postgres, #2474)"
   let annual: typeof import("../jahreserklaerung/annual.ts");
   let bank: typeof import("../bank/index.ts");
   let duplizieren: typeof import("./duplizieren.ts");
+  let cancellation: typeof import("./cancellation.ts");
   let sql: postgres.Sql;
   const actor = "test-user";
   let fileSeq = 0;
@@ -42,6 +43,7 @@ describe.skipIf(!testDatabaseUrl)("Nicht abziehbare Geschenke (Postgres, #2474)"
     annual = await import("../jahreserklaerung/annual.ts");
     bank = await import("../bank/index.ts");
     duplizieren = await import("./duplizieren.ts");
+    cancellation = await import("./cancellation.ts");
   }, 30_000);
 
   afterAll(async () => {
@@ -215,5 +217,38 @@ describe.skipIf(!testDatabaseUrl)("Nicht abziehbare Geschenke (Postgres, #2474)"
     });
     const kopiert = await sql`select vorsteuer_anteil from document_amounts where document_id = ${kopie.id}`;
     expect({ gebucht: gebucht.map((r) => r.vorsteuer_anteil), kopiert: kopiert.map((r) => r.vorsteuer_anteil) }).toEqual({ gebucht: [0], kopiert: [null] });
+  });
+
+  it("Neu erfassen nach Storno: die als Werbung korrigierte Neuerfassung zieht die Vorsteuer (Review #2837)", async () => {
+    await reset("SKR03", "soll");
+    const id = await draft();
+    await documents.bookDocument(actor, id);
+    await cancellation.cancelDocument(actor, id, { reason: "War Werbung, kein Geschenk" }, "2026-09-16");
+    const neu = await cancellation.reenterDocument(actor, id);
+    // Die Belegseite speichert die Anteile je Satz, wie sie geladen sind (-beleg-felder.ts), mit der korrigierten Kategorie
+    const geladen = (await documents.getDocument(neu))!;
+    await documents.updateDocument(actor, neu, {
+      ...(geladen.document as object),
+      supplierName: "Feinkost Müller",
+      supplierUstId: "",
+      invoiceNumber: "FK-neu",
+      documentDate: "2026-09-15",
+      dueDate: null,
+      category: "werbung",
+      payment: "bank",
+      note: "",
+      privateShare: 0,
+      reverseCharge: null,
+      currency: "EUR",
+      exchangeRate: null,
+      amounts: geladen.amounts.map((a) => ({ taxRate: a.taxRate, net: a.net, tax: a.tax, vorsteuerAnteil: a.vorsteuerAnteil })),
+    } as Parameters<typeof documents.updateDocument>[2]);
+    await documents.bookDocument(actor, neu);
+    const soll = await sql`select l.account, l.debit from journal_lines l join journal_entries e on e.id = l.entry_id
+      where e.source_type = 'document' and e.source_id = ${neu} and l.debit > 0 order by l.account`;
+    expect(soll.map((l) => [l.account, l.debit])).toEqual([
+      ["1576", 1_900],
+      ["4600", 10_000],
+    ]);
   });
 });

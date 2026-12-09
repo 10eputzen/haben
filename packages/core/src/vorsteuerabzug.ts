@@ -56,7 +56,8 @@ const ohneAbzug = (p: Kontierung) => p.category !== null && KEIN_VORSTEUERABZUG.
  * wird ihr Abzugsanteil 0, auch gegen Firmendaten und Angabe am Beleg.
  */
 export function saetzeOhneVorsteuerabzug(positionen: readonly Kontierung[]): ReadonlySet<BasisPoints> {
-  return new Set(positionen.filter(ohneAbzug).map((p) => p.taxRate));
+  // Zu 0 % gibt es keine Vorsteuer, die eine andere Position verlieren könnte
+  return new Set(positionen.filter((p) => ohneAbzug(p) && p.taxRate !== 0).map((p) => p.taxRate));
 }
 
 /**
@@ -65,9 +66,8 @@ export function saetzeOhneVorsteuerabzug(positionen: readonly Kontierung[]): Rea
  * Steuer (§ 13b, Erwerb) zählte die EÜR als gezahlte Umsatzsteuer statt als nicht abziehbar (journal-euer.ts).
  */
 export function vorsteuerabzugProblem(positionen: readonly Kontierung[], reverseCharge: string | null): string | null {
+  if (reverseCharge && positionen.some(ohneAbzug)) return "Nicht abziehbare Geschenke bucht Haben nicht mit § 13b oder innergemeinschaftlichem Erwerb.";
   const saetze = saetzeOhneVorsteuerabzug(positionen);
-  if (saetze.size === 0) return null;
-  if (reverseCharge) return "Nicht abziehbare Geschenke bucht Haben nicht mit § 13b oder innergemeinschaftlichem Erwerb.";
   const gemischt = positionen.some((p) => saetze.has(p.taxRate) && !ohneAbzug(p) && p.category !== PRIVATENTNAHME);
   return gemischt ? "Nicht abziehbare Geschenke haben keine Vorsteuer: Eine andere Position mit demselben Steuersatz braucht einen eigenen Beleg." : null;
 }

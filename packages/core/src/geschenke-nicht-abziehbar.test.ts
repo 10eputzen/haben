@@ -33,6 +33,17 @@ describe("Kategorie ohne Vorsteuerabzug", () => {
     ];
     expect([...saetzeOhneVorsteuerabzug(positionen)]).toEqual([1900]);
     expect(saetzeOhneVorsteuerabzug([{ category: "geschenke", taxRate: 1900 }]).size).toBe(0);
+    // Zu 0 % gibt es keine Vorsteuer, die eine andere Position verlieren könnte (Review #2837)
+    expect(saetzeOhneVorsteuerabzug([{ category: KATEGORIE, taxRate: 0 }]).size).toBe(0);
+    expect(
+      vorsteuerabzugProblem(
+        [
+          { category: KATEGORIE, taxRate: 0 },
+          { category: "porto", taxRate: 0 },
+        ],
+        null,
+      ),
+    ).toBeNull();
   });
 
   it("lässt neben einem Geschenk denselben Satz nur für Entnahmen zu, andere Sätze frei", () => {
