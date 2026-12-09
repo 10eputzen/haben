@@ -322,6 +322,7 @@ Wähle die Kostenstelle am Eingangsbeleg in der Spalte **Kostenstelle** jeder Po
 Sachkonto auf verschiedene Fahrzeuge entfallen. Haben verteilt die ausgewiesene Vorsteuer anteilig auf die Zeilen.
 Bei einer Rechnung über 119 € mit 19 % Vorsteuer ergeben 60 € und 40 € netto zwei Bruttoteile von 71,40 € und 47,60 €.
 Eine Teilzahlung mindert den offenen Posten um den gezahlten Betrag. Eine Gegenbuchung übernimmt die Kennungen ihrer ursprünglichen Buchung.
+
 Eigene Kostenstellen stehen im Journal und im DATEV-Buchungsstapel. An [Anlagen](anlagen.md#so-gehst-du-vor) sind KOST1 und KOST2 wählbar.
 Wenn entgegengesetzte Beträge für einen DATEV-Satz unterschiedliche Kostenstellen tragen würden, bleibt der Beleg
 als Entwurf offen. Korrigiere in diesem Fall die Zuordnung vor dem Buchen.

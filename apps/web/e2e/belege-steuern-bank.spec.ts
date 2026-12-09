@@ -547,6 +547,16 @@ test("Anlage übernehmen: degressive AfA mit Höchstsatz, Restbuchwert geprüft,
 });
 
 test("Anlage übernehmen: der erste Tag in Haben ist ein Monatserster, der 31.12. fragt nach dem 01.01. (#2714)", async () => {
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  try {
+    await sql.begin(async (tx) => {
+      await tx`select set_config('haben.actor', 'e2e-anlagen-kost', true)`;
+      await tx`insert into cost_centers (dimension, code, name, created_by)
+        values ('kost2', 'ANLAGE', 'Werkstatt', 'e2e-anlagen-kost')`;
+    });
+  } finally {
+    await sql.end();
+  }
   await go("/anlagen/neu");
   const form = page.getByRole("region", { name: "Angaben" });
   await form.getByLabel("Bezeichnung").fill("Drehbank Stichtag");
@@ -562,8 +572,12 @@ test("Anlage übernehmen: der erste Tag in Haben ist ein Monatserster, der 31.12
   await expect(tag).toBeFocused();
   await expect(tag).toHaveAccessibleDescription(/Der 31\.12\.2025 ist der letzte Tag des Jahres: Nimm den 01\.01\.2026/);
   await tag.fill("2026-01-01");
+  const zweiteKostenstelle = form.getByRole("combobox", { name: "Kostenstelle (KOST2)", exact: true });
+  await zweiteKostenstelle.click();
+  await page.getByRole("option", { name: "ANLAGE Werkstatt", exact: true }).click();
   await form.getByRole("button", { name: "Anlage übernehmen" }).click();
   await page.waitForURL(/\/anlagen\/[0-9a-f-]{36}$/);
+  await expect(zweiteKostenstelle).toHaveText("ANLAGE Werkstatt");
   const plan = page.getByRole("region", { name: "Abschreibungsplan", exact: true });
   await expect(plan.locator(".table-row", { hasText: /^2025/ })).toHaveCount(0);
   await expect(plan.locator(".table-row", { hasText: /^2026/ })).toContainText("240,00");

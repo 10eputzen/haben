@@ -13,7 +13,8 @@ import {
 import { AssetMethodOptions, hasMethodHint } from "./AssetMethodOptions.tsx";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
-import { KostenstelleWahl, type KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
+import { KostenstelleWahl, kostenstellenEintraege, type KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
+import { Select } from "./Select.tsx";
 import type { AssetErrorKey, AssetState } from "./asset-form-lesen.ts";
 
 /* Abschnitte des Formulars für eine Anlage (AssetForm.tsx) */
@@ -32,6 +33,7 @@ export function AssetBasics({
   costCenters,
   costCenterLocked,
 }: TeilProps & { chooseKind: (kind: AssetKind) => void; locked: boolean; costCenters: KostenstellenWahlwert[]; costCenterLocked: boolean }) {
+  const kost2 = kostenstellenEintraege(costCenters, v.kost2Id ?? "", "kost2");
   return (
     <section className="form-section" aria-labelledby="asset-basics">
       <h3 id="asset-basics">Anlage</h3>
@@ -69,14 +71,13 @@ export function AssetBasics({
         {(control) => <input {...control} inputMode="decimal" value={v.cost} onChange={(e) => set({ cost: e.target.value })} disabled={locked} />}
       </Field>
       <KostenstelleWahl kostenstellen={costCenters} value={v.kost1Id ?? ""} disabled={costCenterLocked} onChange={(id) => set({ kost1Id: id || null })} />
-      <KostenstelleWahl
-        kostenstellen={costCenters}
-        dimension="kost2"
-        label="Kostenstelle (KOST2)"
-        value={v.kost2Id ?? ""}
-        disabled={costCenterLocked}
-        onChange={(id) => set({ kost2Id: id || null })}
-      />
+      {kost2.length > 1 && (
+        <Field label="Kostenstelle (KOST2)">
+          {(control) => (
+            <Select {...control} options={kost2} value={v.kost2Id ?? ""} disabled={costCenterLocked} onChange={(id) => set({ kost2Id: id || null })} />
+          )}
+        </Field>
+      )}
     </section>
   );
 }
