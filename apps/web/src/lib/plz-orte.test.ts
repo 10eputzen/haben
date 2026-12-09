@@ -19,6 +19,21 @@ describe("Orte zur deutschen PLZ", () => {
   });
 
   it.each([
+    ["09669", "Frankenberg/Sachsen"],
+    ["09350", "Lichtenstein/Sachsen"],
+    ["09376", "Oelsnitz/Erzgebirge"],
+    ["09380", "Thalheim/Erzgebirge"],
+    ["02730", "Ebersbach/Sachsen"],
+    ["04931", "Mühlberg (Elbe)"],
+  ])("kennt %s %s, obwohl GeoNames dort keine Genauigkeit führt (#2393)", async (plz, ort) => {
+    expect(await orteZuPlz(plz)).toEqual([ort]);
+  });
+
+  it("schlägt für die PLZ einer Firma keine Firma vor", async () => {
+    expect(await orteZuPlz("04350")).toEqual([]);
+  });
+
+  it.each([
     ["", "leer"],
     ["930", "unvollständig"],
     ["9304A", "kein Ziffernfeld"],
