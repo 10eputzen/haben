@@ -12,6 +12,7 @@ import {
   type LohnZahlung,
   lohnZahlungKonto,
   directPosting,
+  direktMitKostenstelle,
   privatKontoPosting,
   exchangeDifferenceBankPosting,
   directBookingText,
@@ -27,6 +28,7 @@ import { withActor } from "../../db/actor.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
 import type { Tx } from "../../db/index.ts";
 import { offeneLohnverbindlichkeit } from "../lohn/index.ts";
+import { loadCostCenterCodes } from "../kostenstellen/index.ts";
 import { freigabeNachziehen } from "../umsatzsteuer/index.ts";
 import { assertUstvaOffen } from "../umsatzsteuer/index.ts";
 import { steuerangabeSchema, steuerbuchung } from "./steuerzahlung.ts";
@@ -99,7 +101,12 @@ async function assertLohnOffen(tx: Tx, kind: LohnZahlung, amount: Cents, kontenr
   );
 }
 
-const reassignmentSchema = z.object({ reassignsId: z.uuid().nullish(), partnerNumber: gbrPartnerNumberSchema.optional() });
+const allocationOptionsSchema = z.object({
+  reassignsId: z.uuid().nullish(),
+  partnerNumber: gbrPartnerNumberSchema.optional(),
+  kost1Id: z.uuid().nullish(),
+  kost2Id: z.uuid().nullish(),
+});
 
 const allocationTargetSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("invoice"), transactionId: z.uuid(), invoiceId: z.uuid(), amount: inCents(z.number().int()) }),
@@ -121,7 +128,7 @@ const allocationTargetSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal(AUFLADUNG_KIND), transactionId: z.uuid(), amount: inCents(z.number().int()), kategorie: kategorieAngabeSchema }),
 ]);
 
-export const allocationSchema = allocationTargetSchema.and(reassignmentSchema);
+export const allocationSchema = allocationTargetSchema.and(allocationOptionsSchema);
 export type AllocationInput = z.infer<typeof allocationSchema>;
 
 /** Ein Teil einer Aufteilung: Ziel und Betrag, Vorzeichen wie auf dem Konto (Gebühr in einer Auszahlung also negativ) */
@@ -135,7 +142,7 @@ const splitPartSchema = z
     z.object({ kind: z.literal("darlehen"), amount: inCents(z.number().int()), darlehen: loanPartSchema }),
     z.object({ kind: z.literal("kategorie"), amount: inCents(z.number().int()), kategorie: kategorieAngabeSchema }),
   ])
-  .and(reassignmentSchema);
+  .and(allocationOptionsSchema);
 
 export const splitSchema = z.object({ transactionId: z.uuid(), parts: z.array(splitPartSchema).min(2).max(20) });
 
@@ -166,7 +173,7 @@ export async function bookPart(
   tx: Tx,
   company: Awaited<ReturnType<typeof openBooks>>,
   bank: LockedTransaction,
-  part: Part & z.infer<typeof reassignmentSchema>,
+  part: Part & z.infer<typeof allocationOptionsSchema>,
   splitId: string | null,
 ) {
   // Gebühren, Zinserträge, Privat und Geldtransit ergeben auf einem privaten Konto keinen Geschäftsvorfall (#873)
@@ -177,6 +184,11 @@ export async function bookPart(
   const gbrPartnerNumber = await gbrPartnerForPosting(tx, company.rechtsform === "gbr" && part.kind === "privat", part.partnerNumber);
   const source = await reassignmentSource(tx, bank.id, part.amount, part.reassignsId);
   const date = source?.date ?? bank.bookingDate;
+  const { kost1Id, kost2Id } = part;
+  if ((kost1Id || kost2Id) && !direktMitKostenstelle(part.kind)) {
+    throw new BankError("Kostenstellen sind hier nur für direkt gebuchte Einnahmen und Ausgaben möglich.");
+  }
+  const kostenstellen = kost1Id || kost2Id ? await loadCostCenterCodes(tx, { kost1Id, kost2Id }) : undefined;
   let lines: PostingLine[];
   let description: string;
   let target: Zuordnungsziel = {};
@@ -198,7 +210,7 @@ export async function bookPart(
   } else if (part.kind === "steuer") {
     ({ lines, description, target } = await steuerbuchung(tx, company, bank, part.steuer, part.amount));
   } else if (part.kind === "kategorie") {
-    ({ lines, description, target } = await kategoriebuchung(tx, company.kontenrahmen, bank, part.kategorie, part.amount));
+    ({ lines, description, target } = await kategoriebuchung(tx, company.kontenrahmen, bank, part.kategorie, part.amount, kostenstellen));
   } else if (part.kind === "aufladung") {
     ({ lines, description, target } = aufladungBuchung(bank, part.kategorie, part.amount, company.kontenrahmen));
   } else if (part.kind === "kursdifferenz") {
@@ -207,6 +219,10 @@ export async function bookPart(
   } else {
     if (isLohnZahlung(part.kind)) await assertLohnOffen(tx, part.kind, part.amount, company.kontenrahmen);
     lines = directPosting(part.kind as DirectBooking, part.amount, company.kontenrahmen, company.rechtsform);
+    if (kostenstellen) {
+      const bankkonto = ACCOUNTS[company.kontenrahmen].bank;
+      lines = lines.map((line) => (line.account === bankkonto ? line : { ...line, ...kostenstellen }));
+    }
     description = directBookingText(part.kind as DirectBooking, company.rechtsform, bank.counterpartyName);
   }
   // Privates Konto (#873): Die Richtung des Zahlungskontos gilt für jede Buchungsart — ein Eingang ist eine
