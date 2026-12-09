@@ -299,7 +299,7 @@ Die Konten der Kategorien reichen nicht immer: Wer Software, Fahrzeuge oder Proj
 
 | Angabe | Bedeutung |
 | --- | --- |
-| Elternkategorie | Eine Ausgabekategorie. Das eigene Konto zählt für Umsatzsteuer, EÜR und Bilanz wie sie. Nicht zur Wahl stehen Anlagen, Hardware, Einfuhrumsatzsteuer, Wareneinkauf, Fremdleistung, Kontoführung und Kfz-Steuer. |
+| Elternkategorie | Eine Ausgabekategorie. Das eigene Konto zählt für Umsatzsteuer, EÜR und Bilanz wie sie. Nicht zur Wahl stehen Anlagen, Hardware, Einfuhrumsatzsteuer, Wareneinkauf, Fremdleistung, Kontoführung, Kfz-Steuer und nicht abziehbare Geschenke. |
 | Kontonummer | Genau vier Ziffern in der Aufwandsklasse des Kontenrahmens (SKR03 4000 bis 4999, SKR04 6000 bis 6999), **im selben Bereich wie das Konto der Elternkategorie**: Die Steuerberatung bekommt im DATEV-Export die eigene Nummer und legt sie nach dem Kontenrahmen aus; läge sie in einem anderen Bereich, zählte das Konto dort als andere Art Aufwand. Ein Konto mit der Elternkategorie Software im Bereich Personalaufwand lehnt Haben ab. |
 | Name | Bis 80 Zeichen; er lässt sich später ändern. |
 
