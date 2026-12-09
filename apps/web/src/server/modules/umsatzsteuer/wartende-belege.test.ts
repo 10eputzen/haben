@@ -5,8 +5,13 @@ import { faelle13b } from "../auswertungen/test-13b-vorher.ts";
 
 describe.skipIf(!testDatabaseUrl)("Wartende Belege mit § 13b-Teilleistungen", () => {
   let sql: postgres.Sql;
+  let documents: typeof import("../belege/index.ts");
+  let wartende: typeof import("./wartende-belege.ts");
+  // Module einmal vorab laden: im Test kostete das Laden unter Last mehr als dessen 5 Sekunden
   beforeAll(async () => {
     sql = await setupTestDb();
+    documents = await import("../belege/index.ts");
+    wartende = await import("./wartende-belege.ts");
   }, 60_000);
   afterAll(async () => {
     vi.useRealTimers();
@@ -16,8 +21,6 @@ describe.skipIf(!testDatabaseUrl)("Wartende Belege mit § 13b-Teilleistungen", (
   it("Fremdwährung ohne Kurs kann nicht in den Wartestatus freigegeben werden", async () => {
     await faelle13b(sql, "wartende-13b").firma();
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-04-20T12:00:00Z") });
-    const documents = await import("../belege/index.ts");
-    const wartende = await import("./wartende-belege.ts");
     const { id } = await documents.uploadDocument("wartende-13b", {
       bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]),
       filename: "teilleistungen.jpg",
