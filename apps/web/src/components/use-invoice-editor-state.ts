@@ -49,11 +49,8 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
   const markTouched = (key: number) => setTouched((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
   const ownAction = useAction();
   const { busy, notice, setNotice, run: runAction } = sharedAction ?? ownAction;
-  // „Leistung von“ ist Pflicht (wie in editorFieldErrors): Dann steht „Weitere Angaben“ offen
-  const leistungPflicht = kind === "rechnung" && steuer.variant === "abschlag" && steuer.advanceType === "teilleistung";
-  const { abschnitt, aufklappen, mitFeldfehlern } = useEditorAbschnitte({ initial, leistungPflicht, busy });
-  /** Eine Aktion; meldet der Server einen Fehler an einem Feld in einem zugeklappten Abschnitt, klappt dieser auf */
-  const run = (work: () => Promise<unknown>, success?: string) => runAction(() => mitFeldfehlern(work), success);
+  /** Eingeklappte Abschnitte (#2457), dazu `run`, das bei einem Feldfehler vom Server den Abschnitt des Felds aufklappt */
+  const abschnitte = useEditorAbschnitte({ initial, kind, steuer, busy, runAction });
   // Die Felder sind gesperrt, solange `busy` gilt (InvoiceEditor); nach einem Fehler steht der Fokus wieder im Feld
   useFokusNachSperre(busy);
   const [confirming, setConfirming] = useState(false);
@@ -113,7 +110,6 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
     busy,
     notice,
     setNotice,
-    run,
     confirming,
     setConfirming,
     umsatzwarnung,
@@ -127,8 +123,7 @@ export function useInvoiceEditorState(props: InvoiceEditorProps) {
     setArbeitskostenAusweisen,
     groupedNumbering,
     setGroupedNumbering,
-    abschnitt,
-    aufklappen,
+    ...abschnitte,
   };
 }
 
