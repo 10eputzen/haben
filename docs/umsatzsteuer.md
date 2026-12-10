@@ -135,6 +135,8 @@ Die Seite **Umsatzsteuer › Zusammenfassende Meldung** erreichst du über den H
 | Storno und Rechnungskorrektur (Gutschrift) dazu | ihr eigenes Datum: Sie mindern das Quartal, in dem sie ausgestellt sind (§ 18a Abs. 7 Satz 2 mit § 17 UStG); überwiegen sie, steht die Zeile negativ. Bei einer vorab ausgestellten EU-Warenrechnung mindert eine Korrektur vor der Lieferung den Umsatz im Lieferquartal. Bei vollständigem Storno gleichen sich beide Beträge dort aus. Eine weitere Ausnahme ist das [Papierstorno einer neuen Bilanz-Schlussrechnung](rechnungen.md#abschlags--und-schlussrechnung) |
 | Skonto und Forderungsausfall dazu | Quartal der Ausbuchung. Bei einer vorab ausgestellten EU-Warenrechnung wirkt eine Minderung frühestens im Lieferquartal. Für Skonto vor der Schlussleistung gelten die [Ausnahmen bei neuen Bilanz-Anzahlungsketten](#umsätze-ohne-steuer-kz-21-41-43-45-und-48) |
 
+Bei EU-Warenrechnungen, die vor dem Update ohne Meldetag festgeschrieben wurden, mindern Storno und Rechnungskorrektur weiterhin das Quartal ihrer Ausstellung, Skonto und Forderungsausfall das Quartal der Ausbuchung.
+
 Haben fasst alles je USt-IdNr. des Kunden und Umsatzart zusammen und meldet volle Euro. Unter **Rechnungen dazu** steht jede Rechnung mit ihrem Betrag. Aus Lexoffice übernommene Rechnungen zählen nicht mit, ihre Meldung lief dort.
 
 ### Vorprüfung der ZM
