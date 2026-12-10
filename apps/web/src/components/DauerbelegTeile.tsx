@@ -3,7 +3,6 @@ import {
   ownerLabels,
   RECURRENCE_KEYS,
   RECURRING_PLACEHOLDERS,
-  dauerbelegVorschau,
   RECURRENCES,
   type Recurrence,
   recurrenceParts,
@@ -123,15 +122,7 @@ export function DauerbelegAllgemein({
           )}
         </Field>
       </div>
-      <Field
-        label="Vertrags- oder Kundennummer (optional)"
-        hint={
-          <>
-            Steht als Rechnungsnummer an jedem Beleg und hilft im Bankabgleich. {PLATZHALTER_HINWEIS}
-            <NaechsterBeleg text={v.reference} termin={v.nextDate} />
-          </>
-        }
-      >
+      <Field label="Vertrags- oder Kundennummer (optional)" hint={`Steht als Rechnungsnummer an jedem Beleg und hilft im Bankabgleich. ${PLATZHALTER_HINWEIS}`}>
         {(control) => <input {...control} value={v.reference} onChange={(e) => set({ reference: e.target.value })} maxLength={100} />}
       </Field>
     </section>
@@ -249,18 +240,6 @@ export function DauerbelegDokument(props: {
 }
 
 /** Wie bei wiederkehrenden Rechnungen (#2855); Haben ersetzt sie beim Anlegen jedes Belegs mit dessen Termin */
-/** Zeigt, was mit den Platzhaltern am nächsten Beleg steht; ohne Platzhalter nichts */
-function NaechsterBeleg({ text, termin }: { text: string; termin: string }) {
-  const vorschau = dauerbelegVorschau(text, termin);
-  if (vorschau === null) return null;
-  return (
-    <>
-      <br />
-      Am nächsten Beleg: <strong>{vorschau}</strong>
-    </>
-  );
-}
-
 const PLATZHALTER_HINWEIS = `Platzhalter: ${Object.keys(RECURRING_PLACEHOLDERS).join(", ")}, bezogen auf den Termin des Belegs.`;
 
 export function DauerbelegBetraege(props: {
@@ -345,15 +324,7 @@ export function DauerbelegBetraege(props: {
         Je Termin: {formatEuro(sums.net)} netto{nachweis !== "keine" ? ` + ${formatEuro(sums.tax)} Umsatzsteuer` : ""} ={" "}
         <strong>{formatEuro(sums.gross)}</strong>
       </p>
-      <Field
-        label="Notiz an jedem Beleg (optional)"
-        hint={
-          <>
-            Platzhalter wie bei der Vertragsnummer.
-            <NaechsterBeleg text={v.note} termin={v.nextDate} />
-          </>
-        }
-      >
+      <Field label="Notiz an jedem Beleg (optional)" hint="Platzhalter wie bei der Vertragsnummer.">
         {(control) => <textarea {...control} value={v.note} onChange={(e) => set({ note: e.target.value })} maxLength={2000} rows={2} />}
       </Field>
     </section>

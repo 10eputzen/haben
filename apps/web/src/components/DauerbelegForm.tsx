@@ -1,6 +1,7 @@
 import { amountError, dauerbelegSummen, KLEINBETRAG_GRENZE, KLEINBETRAG_HINWEIS, parseEuro, type Cents, type Recurrence, type Rechtsform } from "@haben/core";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { savedAsChoice, type ContactChoice } from "./ContactCombobox.tsx";
+import { DauerbelegVorschau } from "./DauerbelegVorschau.tsx";
 import { NewContactDialog } from "./NewContactDialog.tsx";
 import {
   aendereBetragszeile,
@@ -157,6 +158,7 @@ export function DauerbelegForm({
             removeAmount={(key) => setAmounts((prev) => prev.filter((x) => x.key !== key))}
             addRate={addRate}
           />
+          <DauerbelegVorschau v={v} gross={sums.gross} />
         </fieldset>
         <div className="actions form-footer">
           <button type="submit" className="btn btn-primary" disabled={busy}>

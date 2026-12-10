@@ -119,13 +119,6 @@ export function dauerbelegText(text: string, termin: string): string {
   return fillPlaceholders(text, { from: termin, to: termin });
 }
 
-/** Vorschau im Formular: der Text am nächsten Beleg, nur wenn ein Platzhalter darin etwas ersetzt und der Termin ein Datum ist */
-export function dauerbelegVorschau(text: string, termin: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(termin)) return null;
-  const gefuellt = dauerbelegText(text, termin);
-  return gefuellt === text ? null : gefuellt;
-}
-
 /** Alle fälligen Termine bis einschließlich heute, höchstens bis zum Enddatum; verpasste werden nachgeholt */
 export function faelligeTermine(vorlage: DauerbelegTermine, heute: string): string[] {
   return recurrenceDueDates(vorlage.nextDate, vorlage.recurrence, vorlage.anchorDay, heute, vorlage.endDate);

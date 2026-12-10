@@ -6,7 +6,6 @@ import {
   dauerbelegProbleme,
   dauerbelegSummen,
   dauerbelegText,
-  dauerbelegVorschau,
   faelligeTermine,
   folgeTermin,
   KLEINBETRAG_AUFTEILUNG,
@@ -149,13 +148,6 @@ describe("Dauerbelege: Platzhalter (#2855)", () => {
     expect(dauerbelegText("Prämie {quartal} {jahr}", "2026-12-10")).toBe("Prämie Q4 2026");
     expect(dauerbelegText("Miete {monat} {jahr}", "2026-03-31")).toBe("Miete März 2026");
     expect(dauerbelegText("{zeitraum}", "2027-01-15")).toBe("Januar 2027");
-  });
-
-  it("Vorschau im Formular nur, wenn ein Platzhalter etwas ersetzt und der Termin ein Datum ist", () => {
-    expect(dauerbelegVorschau("ESt-VZ {quartal} {jahr}", "2027-03-10")).toBe("ESt-VZ Q1 2027");
-    expect(dauerbelegVorschau("MV-2026-17", "2027-03-10")).toBeNull();
-    expect(dauerbelegVorschau("{unbekannt}", "2027-03-10")).toBeNull();
-    expect(dauerbelegVorschau("ESt-VZ {quartal}", "")).toBeNull();
   });
 
   it("ein Text ohne Platzhalter bleibt, wie er ist", () => {
