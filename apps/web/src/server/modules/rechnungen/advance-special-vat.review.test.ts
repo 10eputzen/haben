@@ -24,7 +24,9 @@ describe.skipIf(!testDatabaseUrl)("Review #813: Anzahlungsanteil einer EU-Leistu
     await sql?.end();
   });
   beforeEach(async () => {
-    await leeren(sql)`truncate seals, audit_log, company, invoices, invoice_number_counters, contacts, journal_entries, bank_accounts, cash_entries cascade`;
+    await leeren(
+      sql,
+    )`truncate vat_returns, seals, audit_log, company, invoices, invoice_number_counters, contacts, journal_entries, bank_accounts, cash_entries cascade`;
     await sql`insert into company (id,name,rechtsform,strasse,plz,ort,email,telefon,steuernummer,bundesland,iban,ust_id,
       kontenrahmen,versteuerung) values (1,'Test GmbH','gmbh','Musterstraße 1','93047','Regensburg',
       'rechnung@example.com','0941 1','198/113/10010','BY','DE89370400440532013000','DE123456789','SKR03','soll')`;
@@ -52,6 +54,7 @@ describe.skipIf(!testDatabaseUrl)("Review #813: Anzahlungsanteil einer EU-Leistu
     date = "2027-01-20",
     performed = "2027-01-20",
     total = 100_000,
+    erwartetAm: string | null = null,
   ) {
     if (treatment === "drittland") await sql`update contacts set land='US', ust_id='' where id=${contactId}`;
     const request = await invoices.finalizeInvoice(
@@ -60,7 +63,7 @@ describe.skipIf(!testDatabaseUrl)("Review #813: Anzahlungsanteil einer EU-Leistu
         await invoices.createDraft(actor, {
           contactId,
           issueDate: "2026-12-01",
-          serviceFrom: null,
+          serviceFrom: erwartetAm,
           serviceTo: null,
           paymentTermDays: 14,
           format: "zugferd",
@@ -180,6 +183,27 @@ describe.skipIf(!testDatabaseUrl)("Review #813: Anzahlungsanteil einer EU-Leistu
     );
     expect(periods.map((period) => ({ journal: period.kz41 }))).toEqual([{ journal: 0 }, { journal: 100_000 }]);
     expect((await vat.zmOverview({ year: 2027, month: 41 })).zeilen).toEqual([{ ustId: "ATU12345678", art: "L", betrag: 100_000 }]);
+  });
+
+  it.each([
+    [100_000, false, "1.000,00"],
+    [30_000, false, "300,00"],
+    [100_000, true, "994,00"],
+  ] as const)("Berichtigungshinweis zur verspäteten IGL über %i Cent mit Skonto %s nennt %s Euro", async (total, skonto, euro) => {
+    const januar = await vat.saveDraft(actor, { year: 2027, month: 1 }, { mode: "berechnet" });
+    await sql`update vat_returns set status = 'sent', sent_at = now() - interval '1 day' where id = ${januar.id}`;
+    const { final } = await chain("ig_lieferung", skonto, "2027-03-10", "2026-12-20", total);
+    const hinweis = await invoices.leistungsmonatHinweisFuer(final);
+    expect(hinweis).toContain("Voranmeldung 01/2027");
+    expect(hinweis).toContain(`netto ${euro}`);
+  });
+
+  it("eine bloße Anforderung für die erwartete IGL löst keinen Berichtigungshinweis aus", async () => {
+    const januar = await vat.saveDraft(actor, { year: 2027, month: 1 }, { mode: "berechnet" });
+    await sql`update vat_returns set status = 'sent', sent_at = now() - interval '1 day' where id = ${januar.id}`;
+    const { request } = await chain("ig_lieferung", false, "2027-04-10", "2027-03-20", 100_000, "2027-01-20");
+    expect(await invoices.leistungsmonatHinweisFuer(request)).toBeNull();
+    expect((await vat.computeVatFigures({ year: 2027, month: 1 })).kz41).toBe(0);
   });
 
   it("R2: IGL mit Null-Schlussrest realisiert im Januar und meldet die ganze Anzahlung erst im Rechnungsmonat", async () => {
