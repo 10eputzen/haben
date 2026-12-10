@@ -10,6 +10,7 @@ import { pruefeUmsatzgrenze, type UmsatzStand, UmsatzgrenzeError } from "./umsat
 
 const tx = {} as Tx;
 const rechnung = { kind: "rechnung" as const, issueDate: today(), taxTreatment: "kleinunternehmer" as const };
+const ku = { foundedOn: null, kleinunternehmer: true };
 const stand: UmsatzStand = async () => ({
   aktuell: { netto: 2_400_000 },
   vorjahr: { netto: 0 },
@@ -19,15 +20,22 @@ const stand: UmsatzStand = async () => ({
 
 describe("Kleinunternehmergrenze beim Festschreiben", () => {
   it("fragt mit dem übergebenen Umsatz zurück", async () => {
-    await expect(pruefeUmsatzgrenze(tx, rechnung, 50_000, null, stand)).resolves.toBeUndefined();
-    await expect(pruefeUmsatzgrenze(tx, rechnung, 200_000, null, stand)).rejects.toThrow(UmsatzgrenzeError);
+    await expect(pruefeUmsatzgrenze(tx, rechnung, 50_000, ku, stand)).resolves.toBeUndefined();
+    await expect(pruefeUmsatzgrenze(tx, rechnung, 200_000, ku, stand)).rejects.toThrow(UmsatzgrenzeError);
     const bestaetigt = { umsatz: 2_400_000, rechnung: 200_000, grenze: 2_500_000, vorjahresumsatz: undefined };
-    await expect(pruefeUmsatzgrenze(tx, rechnung, 200_000, null, stand, bestaetigt)).resolves.toBeUndefined();
+    await expect(pruefeUmsatzgrenze(tx, rechnung, 200_000, ku, stand, bestaetigt)).resolves.toBeUndefined();
   });
 
   it("fragt den Umsatz nicht ab, wo es keine Rückfrage gibt", async () => {
     const nieGefragt = vi.fn(stand);
-    await expect(pruefeUmsatzgrenze(tx, { ...rechnung, taxTreatment: "regulaer" }, 200_000, null, nieGefragt)).resolves.toBeUndefined();
+    await expect(pruefeUmsatzgrenze(tx, { ...rechnung, taxTreatment: "regulaer" }, 200_000, ku, nieGefragt)).resolves.toBeUndefined();
+    expect(nieGefragt).not.toHaveBeenCalled();
+  });
+
+  // #2014: Heute regelbesteuert, rechnet eine Rechnung nach § 19 eine Leistung von vor dem Wechsel ab
+  it("fragt nicht, wenn die Firma heute regelbesteuert ist", async () => {
+    const nieGefragt = vi.fn(stand);
+    await expect(pruefeUmsatzgrenze(tx, rechnung, 200_000, { ...ku, kleinunternehmer: false }, nieGefragt)).resolves.toBeUndefined();
     expect(nieGefragt).not.toHaveBeenCalled();
   });
 
@@ -36,6 +44,6 @@ describe("Kleinunternehmergrenze beim Festschreiben", () => {
   it("rechnet in jeder Kopie des Moduls gleich", async () => {
     vi.resetModules();
     const kopie = await import("./umsatzgrenze.ts");
-    await expect(kopie.pruefeUmsatzgrenze(tx, rechnung, 200_000, null, stand)).rejects.toThrow(kopie.UmsatzgrenzeError);
+    await expect(kopie.pruefeUmsatzgrenze(tx, rechnung, 200_000, ku, stand)).rejects.toThrow(kopie.UmsatzgrenzeError);
   });
 });

@@ -3,6 +3,8 @@ import {
   abweichendeZeitraeume,
   letztesEinschalten,
   kleinunternehmerAm,
+  kleinunternehmerBeiLeistung,
+  kleinunternehmerNachWechsel,
   kleinunternehmerImMonat,
   kleinunternehmerVerlauf,
   type KleinunternehmerStand,
@@ -160,5 +162,34 @@ describe("Regelbesteuerung ab nach dem Speichern (#2772)", () => {
     expect(regelbesteuerungAbNach(regel, { kleinunternehmer: false })).toBe("2026-01-01");
     expect(regelbesteuerungAbNach(regel, { kleinunternehmer: false, regelbesteuerungAb: null })).toBe("2026-01-01");
     expect(regelbesteuerungAbNach(regel, { kleinunternehmer: false, regelbesteuerungAb: "2025-12-01" })).toBe("2025-12-01");
+  });
+});
+
+// #2014: maßgeblich ist der Tag, an dem die Leistung ausgeführt wurde (Abschn. 19.7 Abs. 1 Satz 1 UStAE)
+describe("Kleinunternehmer am Leistungstag einer Rechnung (#2014)", () => {
+  // Bis 31.12.2026 Kleinunternehmer, am 05.01.2027 umgestellt mit „Regelbesteuerung ab 01.01.2027“
+  const stand: KleinunternehmerStand = {
+    aenderungen: [
+      { date: "2026-03-01", value: true },
+      { date: "2027-01-01", value: false, ab: true },
+    ],
+    aktuell: false,
+  };
+
+  it("nimmt das Ende des Leistungszeitraums, sonst den Anfang, sonst das Rechnungsdatum", () => {
+    expect(kleinunternehmerBeiLeistung(stand, { belegdatum: "2027-01-08", leistungVon: "2026-12-01", leistungBis: "2026-12-31" })).toBe(true);
+    expect(kleinunternehmerBeiLeistung(stand, { belegdatum: "2027-01-08", leistungVon: "2026-12-15", leistungBis: null })).toBe(true);
+    expect(kleinunternehmerBeiLeistung(stand, { belegdatum: "2027-01-08" })).toBe(false);
+  });
+
+  it("ein Zeitraum über den Wechsel hinweg zählt nach seinem Ende", () => {
+    expect(kleinunternehmerBeiLeistung(stand, { belegdatum: "2027-01-20", leistungVon: "2026-12-15", leistungBis: "2027-01-15" })).toBe(false);
+  });
+
+  it("fragt in den Formularen nur, wenn die Firma heute regelbesteuert ist und ein Datum feststeht", () => {
+    expect(kleinunternehmerNachWechsel(stand, { belegdatum: "2027-01-08", leistungVon: "2026-12-15" })).toBe(true);
+    expect(kleinunternehmerNachWechsel(stand, { belegdatum: "2027-01-08" })).toBe(false);
+    expect(kleinunternehmerNachWechsel(stand, { belegdatum: "" })).toBeUndefined();
+    expect(kleinunternehmerNachWechsel({ ...stand, aktuell: true }, { belegdatum: "2027-01-08", leistungVon: "2026-12-15" })).toBeUndefined();
   });
 });

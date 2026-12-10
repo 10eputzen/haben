@@ -4,6 +4,7 @@ import type {
   PlanTemplate,
   FinalizedCircleRef,
   Bundesland,
+  KleinunternehmerStand,
   PriceMode,
   SkontoStufe,
   TaxTreatment,
@@ -112,6 +113,8 @@ export type InvoiceEditorProps = {
   /** Für die Fälligkeit: Feiertage im Bundesland */
   bundesland: Bundesland | null;
   kleinunternehmer: boolean;
+  /** Verlauf der Kleinunternehmerregelung, damit eine Rechnung nach dem Wechsel § 19 für frühere Leistungen wählt (#2014) */
+  kleinunternehmerStand?: KleinunternehmerStand;
   /** Artikelkatalog zum Einfügen von Positionen */
   articles?: ArticleOption[];
   /** Kopf- und Fußtexte zum Einfügen */

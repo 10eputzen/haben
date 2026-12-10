@@ -8,6 +8,7 @@ import {
   documentNumberLengthProblem,
   invoiceDueDate,
   issueDateBeforeLastFinalized,
+  kleinunternehmerNachWechsel,
   orderRateAmounts,
   outgoingTaxIssues,
   parseDiscount,
@@ -156,12 +157,16 @@ export function editorPayment(
     editable,
     exemptionReason,
     kind,
+    issueDate,
     kleinunternehmer,
+    kleinunternehmerStand,
     paidOn,
     paidVia,
     paymentMethod,
     planRows,
     quote,
+    serviceFrom,
+    serviceTo,
     skontoRows,
     taxDetails,
     taxTreatment,
@@ -188,7 +193,12 @@ export function editorPayment(
   const planPreview = plan.valid && plan.rows.length > 0 ? planSchedule(plan.rows, planAmounts, grossPrices ? "brutto" : "netto") : [];
   const planIssue = !plan.valid || (plan.rows.length > 0 && planPreview.some((r) => r.rates.some((x) => x.amount < 0)));
   const taxNote = taxTreatment === "steuerfrei" ? (section4Note(taxDetails?.exemption) ?? exemptionReason) : exemptionReason;
-  const taxIssues = editable ? outgoingTaxIssues(taxTreatment, taxDetails, kleinunternehmer) : [];
+  // Nur Rechnungen: Für eine Leistung aus der Kleinunternehmerzeit bleibt § 19 nach dem Wechsel offen (#2014)
+  const kleinunternehmerAmLeistungstag =
+    kind === "rechnung" && kleinunternehmerStand
+      ? kleinunternehmerNachWechsel(kleinunternehmerStand, { belegdatum: issueDate, leistungVon: serviceFrom || null, leistungBis: serviceTo || null })
+      : undefined;
+  const taxIssues = editable ? outgoingTaxIssues(taxTreatment, taxDetails, kleinunternehmer, kleinunternehmerAmLeistungstag) : [];
   return {
     lastschrift,
     alreadyPaid,
@@ -205,6 +215,7 @@ export function editorPayment(
     planAmounts,
     planIssue,
     taxNote,
+    kleinunternehmerAmLeistungstag,
     taxIssues,
   };
 }

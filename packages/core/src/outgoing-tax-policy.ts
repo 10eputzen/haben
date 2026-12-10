@@ -9,8 +9,20 @@ import { vatTerritory } from "./vat-territories.ts";
  * https://www.gesetze-im-internet.de/ustg_1980/__3a.html
  * Das Umsatzsteuergebiet schließt Monaco ein (§ 1 Abs. 2a UStG), auch beim ausdrücklich erfassten Leistungsort:
  * https://www.gesetze-im-internet.de/ustg_1980/__1.html
+ *
+ * `kleinunternehmer` ist der Stand heute. `kleinunternehmerAmLeistungstag` geben nur Rechnungen an, die eine Leistung
+ * abrechnen (#2014): Umsätze, die vor dem Übergang zur Regelbesteuerung ausgeführt wurden, fallen weiter unter § 19 Abs. 1
+ * UStG, auch wenn die Rechnung danach kommt (Abschn. 19.7 Abs. 1 Satz 1 UStAE, BMF-Schreiben vom 18.03.2025). Dann bleibt
+ * auch die Regelbesteuerung wählbar: Wird die Grenze im laufenden Jahr überschritten, gilt sie schon für den Umsatz, der
+ * sie überschreitet (Satz 2 und 3); das prüft Haben nicht.
+ * https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/2025-03-18-sonderregelung-kleinunternehmer.pdf
  */
-export function outgoingTaxIssues(treatment: TaxTreatment, details: OutgoingTaxDetails | null | undefined, kleinunternehmer: boolean): string[] {
+export function outgoingTaxIssues(
+  treatment: TaxTreatment,
+  details: OutgoingTaxDetails | null | undefined,
+  kleinunternehmer: boolean,
+  kleinunternehmerAmLeistungstag?: boolean,
+): string[] {
   if (treatment === "nicht_steuerbar") {
     return details?.assetDisposal
       ? [
@@ -51,8 +63,12 @@ export function outgoingTaxIssues(treatment: TaxTreatment, details: OutgoingTaxD
     }
   } else if (treatment === "drittland" && territory && !foreignConfirmed) {
     issues.push("Für den tatsächlichen Leistungsort im Sondergebiet bitte die Behandlung ohne auszuweisende ausländische Umsatzsteuer bestätigen");
-  } else if (treatment === "kleinunternehmer") {
-    issues.push("Die Kleinunternehmerregelung ist in den Einstellungen nicht eingeschaltet; bitte eine andere Behandlung wählen");
+  } else if (treatment === "kleinunternehmer" && !kleinunternehmerAmLeistungstag) {
+    issues.push(
+      kleinunternehmerAmLeistungstag === undefined
+        ? "Die Kleinunternehmerregelung ist in den Einstellungen nicht eingeschaltet; bitte eine andere Behandlung wählen"
+        : "Die Kleinunternehmerregelung ist nicht eingeschaltet und galt auch am Leistungstag nicht; bitte eine andere Behandlung wählen",
+    );
   }
   return issues;
 }

@@ -87,6 +87,8 @@ export const DURCHLAEUFE = {
   "rechnungen-verlassen": 65,
   // Ort zur deutschen PLZ vorschlagen (#2393): das Kontaktformular, ohne Aufruf nach außen
   "kontakte-ort": 66,
+  // Rechnung nach § 19 UStG nach dem Wechsel zur Regelbesteuerung (#2014): Kleinunternehmer ausschalten geht nur in einer eigenen Firma
+  "kleinunternehmer-wechsel": 67,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -141,6 +143,7 @@ export const TEILE = {
     "ebay-abruf",
     "eb-kontenwahl",
     "kontakte-ort",
+    "kleinunternehmer-wechsel",
   ],
   "mit-daten": ["abzug", "mit-daten"],
   "mit-daten-2": ["abzug", "mit-daten-2"],

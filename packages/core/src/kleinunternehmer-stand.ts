@@ -1,3 +1,5 @@
+import { leistungsdatum, type Leistungsangabe } from "./leistungsdatum.ts";
+
 /*
  * Kleinunternehmer (§ 19 UStG) an einem Tag, aus den Änderungen im Protokoll der Firmendaten. Als Daten, damit Server
  * und Formulare denselben Stand lesen: Der Server prüft eine Bareinnahme gegen den Stand am Ende ihres Monats
@@ -67,6 +69,23 @@ export function kleinunternehmerVerlauf(stand: KleinunternehmerStand): Kleinunte
 /** Status am Ende des Tages */
 export function kleinunternehmerAm(stand: KleinunternehmerStand, date: string): boolean {
   return standIn(kleinunternehmerVerlauf(stand), date).value;
+}
+
+/**
+ * Status am Tag, an dem die Leistung einer Rechnung ausgeführt wurde (`leistungsdatum`): Danach richtet sich, ob sie nach
+ * dem Wechsel zur Regelbesteuerung noch unter § 19 UStG fällt (#2014, Abschn. 19.7 Abs. 1 Satz 1 UStAE).
+ */
+export function kleinunternehmerBeiLeistung(stand: KleinunternehmerStand, leistung: Leistungsangabe): boolean {
+  return kleinunternehmerAm(stand, leistungsdatum(leistung));
+}
+
+/**
+ * Für die Formulare: Ist die Firma heute regelbesteuert, ob sie am Leistungstag Kleinunternehmer war; ist sie es heute
+ * noch oder fehlt jedes Datum, undefined. Das Ergebnis geht als `kleinunternehmerAmLeistungstag` an outgoingTaxIssues (#2014).
+ */
+export function kleinunternehmerNachWechsel(stand: KleinunternehmerStand, leistung: Leistungsangabe): boolean | undefined {
+  if (stand.aktuell || !leistungsdatum(leistung)) return undefined;
+  return kleinunternehmerBeiLeistung(stand, leistung);
 }
 
 /** Status am Ende des Monats, in dem `date` liegt, wie die Voranmeldung ihn liest */
