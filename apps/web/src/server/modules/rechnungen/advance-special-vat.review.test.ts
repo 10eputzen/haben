@@ -198,6 +198,33 @@ describe.skipIf(!testDatabaseUrl)("Review #813: Anzahlungsanteil einer EU-Leistu
     expect(hinweis).toContain(`netto ${euro}`);
   });
 
+  it("Einzelunternehmen: Der erwartete Liefertermin verschiebt keine Anzahlungsanforderung aus ihrem bisherigen Meldezeitraum", async () => {
+    await sql`update company set rechtsform='einzelunternehmen', versteuerung='ist'`;
+    const request = await invoices.finalizeInvoice(
+      actor,
+      (
+        await invoices.createDraft(actor, {
+          contactId,
+          issueDate: "2026-12-01",
+          serviceFrom: "2027-01-20",
+          serviceTo: null,
+          paymentTermDays: 14,
+          format: "zugferd",
+          note: "",
+          variant: "abschlag",
+          advanceType: "anzahlung",
+          taxTreatment: "ig_lieferung",
+          lines: [{ description: "Anzahlung für Ware", quantity: 1000, unit: "Psch.", unitPrice: 30_000, taxRate: 0 }],
+        })
+      ).id,
+      kleinunternehmerStand,
+    );
+    await bank.createCashInvoiceEntry(actor, { invoiceId: request.id, date: "2026-12-12", amount: 30_000 }, "2026-12-12");
+    // Im bisherigen EÜR-Verfahren zählt die Anforderung im Dezember. Sie belegt keine Lieferung im Januar.
+    expect((await vat.computeVatFigures({ year: 2026, month: 12 })).kz41).toBe(30_000);
+    expect((await vat.computeVatFigures({ year: 2027, month: 1 })).kz41).toBe(0);
+  });
+
   it("eine bloße Anforderung für die erwartete IGL löst keinen Berichtigungshinweis aus", async () => {
     const januar = await vat.saveDraft(actor, { year: 2027, month: 1 }, { mode: "berechnet" });
     await sql`update vat_returns set status = 'sent', sent_at = now() - interval '1 day' where id = ${januar.id}`;

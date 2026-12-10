@@ -185,6 +185,38 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
     60_000,
   );
 
+  it("Storno vor der vereinbarten Lieferung meldet in keinem Quartal eine Lieferung", async () => {
+    await setCompany("SKR03", "soll");
+    kunden.clear();
+    const beleg = await rechnung("2026-02-13", 40_000, { treatment: "ig_lieferung", serviceFrom: "2026-04-20" });
+    await invoices.cancelInvoice(actor, beleg.id, "2026-03-05");
+    expect((await figures.computeVatFigures({ year: 2026, month: 41 })).kz41).toBe(0);
+    expect((await zm.zmOverview({ year: 2026, month: 41 })).zeilen).toEqual([]);
+    expect((await figures.computeVatFigures({ year: 2026, month: 42 })).kz41).toBe(0);
+    expect((await zm.zmOverview({ year: 2026, month: 42 })).zeilen).toEqual([]);
+  });
+
+  it.each([
+    ["2026-03-05", "SKR03", "soll", 40_000, 0],
+    ["2026-07-05", "SKR04", "ist", 39_200, 800],
+  ] as const)("Skonto auf eine Vorausrechnung und seine Aufhebung am %s (%s/%s)", async (aufhebung, rahmen, modus, q2, q3) => {
+    await setCompany(rahmen, modus);
+    kunden.clear();
+    const beleg = await rechnung("2026-02-13", 40_000, { treatment: "ig_lieferung", serviceFrom: "2026-04-20" });
+    await bank.createCashInvoiceEntry(actor, { invoiceId: beleg.id, date: "2026-02-20", amount: 39_200, skonto: true }, "2026-02-20");
+    expect((await figures.computeVatFigures({ year: 2026, month: 41 })).kz41).toBe(0);
+    expect((await zm.zmOverview({ year: 2026, month: 41 })).zeilen).toEqual([]);
+    expect((await figures.computeVatFigures({ year: 2026, month: 42 })).kz41).toBe(39_200);
+    expect((await zm.zmOverview({ year: 2026, month: 42 })).zeilen).toEqual([{ ustId: "ATU12345678", art: "L", betrag: 39_200 }]);
+    const [bar] = await sql`select id from cash_entries where invoice_id = ${beleg.id}`;
+    await bank.reverseCashEntry(actor, bar!.id, aufhebung);
+    expect((await figures.computeVatFigures({ year: 2026, month: 41 })).kz41).toBe(0);
+    expect((await figures.computeVatFigures({ year: 2026, month: 42 })).kz41).toBe(q2);
+    expect((await zm.zmOverview({ year: 2026, month: 42 })).zeilen).toEqual([{ ustId: "ATU12345678", art: "L", betrag: q2 }]);
+    expect((await figures.computeVatFigures({ year: 2026, month: 43 })).kz41).toBe(q3);
+    expect(await sql`select * from haben_integrity_problems(100)`).toEqual([]);
+  });
+
   it("vor dem Update festgeschriebene Lieferung mit Leistungsdatum behält ihr Rechnungsquartal", async () => {
     await setCompany("SKR03", "soll");
     kunden.clear();
