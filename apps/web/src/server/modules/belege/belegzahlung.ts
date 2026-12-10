@@ -18,31 +18,21 @@ export function zahlungGetrennt(doc: Pick<Document, "payment" | "documentDate">,
   return doc.payment !== "bank" && buchungstag !== doc.documentDate;
 }
 
-/**
- * Mit DATEV-Personenkonten (ab dem Jahr des Belegdatums) stünden Beleg und Zahlung auf Verbindlichkeiten; ohne Lieferanten
- * aus den Kontakten lehnt der Export solche Buchungen ab (docs/auswertungen.md, „Fehlt der Kontakt, kein Stapel“). Dann
- * bleibt es bei der einen Buchung zum Belegdatum wie vor #2147.
- */
-export function ohneKreditor(
-  doc: Pick<Document, "payment" | "supplierContactId" | "documentDate">,
-  company: { datevPersonenkontenAb: number | null },
-): boolean {
-  const ab = company.datevPersonenkontenAb;
-  return doc.payment !== "bank" && !doc.supplierContactId && ab !== null && Number(doc.documentDate!.slice(0, 4)) >= ab;
-}
-
 /** Bucht die Zahlung zum Belegdatum; gibt die Buchung zurück, an der die Zeile im Kassenbuch hängt */
 export async function belegZahlungBuchen(
   tx: Tx,
   books: Books,
   doc: Pick<Document, "id" | "documentDate" | "invoiceNumber" | "filename" | "supplierName"> & { payment: "privat" | "kasse" },
   betrag: number,
+  /** GbR: Gesellschafter der Privateinlage (#2540) */
+  gbrPartnerNumber: number | null = null,
 ): Promise<string> {
   return post(tx, books, {
     date: doc.documentDate!,
     description: `${doc.payment === "kasse" ? "Bar bezahlt" : "Privat bezahlt"}: Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
     sourceType: "belegzahlung",
     sourceId: doc.id,
+    gbrPartnerNumber,
     lines: belegZahlungPosting(betrag, doc.payment, books.kontenrahmen, books.rechtsform),
   });
 }

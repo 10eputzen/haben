@@ -2,7 +2,8 @@ import { type ComponentProps, type KeyboardEvent, type RefObject, useCallback, u
 import { type TextEdit, type TextStyle, toggleTextStyle } from "@haben/core";
 import { caretPosition } from "../lib/textarea-caret.ts";
 import { ariaKuerzel, kuerzelSprache, kuerzelText, type Taste, useApple } from "../lib/tastatur.ts";
-import { FETT_KUERZEL, KURSIV_KUERZEL, UNTERSTRICHEN_KUERZEL } from "../lib/tastenkuerzel.ts";
+import { FETT_KUERZEL, KURSIV_KUERZEL, TEXTFELD_GRUPPE, UNTERSTRICHEN_KUERZEL } from "../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../lib/use-tastenkuerzel.ts";
 
 const BUTTONS: { style: TextStyle; label: string; glyph: React.ReactNode; keys: readonly Taste[] }[] = [
   { style: "bold", label: "Fett", glyph: <strong>F</strong>, keys: FETT_KUERZEL },
@@ -134,6 +135,9 @@ export function FormattedTextarea({
       syncAnchor();
     }
   }
+
+  // Das Feld wertet Strg+B, I, U selbst aus (shortcut); angemeldet stehen sie in der Übersicht
+  useTastenkuerzel(TEXTFELD_GRUPPE, {});
 
   function shortcut(event: KeyboardEvent<HTMLTextAreaElement>) {
     onKeyDown?.(event);

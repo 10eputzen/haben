@@ -1,5 +1,5 @@
 import { RECHTSFORMEN } from "@haben/core";
-import { abschnitt, angabenAbsaetze, fehlendeAngaben, type VerfahrensdokuAbschnitt } from "@firsttris/gobd-kern/verfahrensdoku";
+import { abschnitt, angabenAbsaetze, fehlendeAngaben, type VerfahrensdokuAbschnitt } from "@speicherstadt/gobd-kern/verfahrensdoku";
 import { ROLLEN_LABEL, isRolle } from "../../../lib/rollen.ts";
 import type { ProcedureDetails } from "./angaben.ts";
 import type { InstanzStand } from "./stand.ts";
@@ -91,6 +91,7 @@ export function anwender(s: InstanzStand, angaben: ProcedureDetails): Verfahrens
         ? [
             nummernkreis("Rechnungsnummern", c.invoiceNumberFormat, c.invoiceCounterRunning, c.invoiceCounterPerCustomer),
             nummernkreis("Angebotsnummern", c.quoteNumberFormat, c.quoteCounterRunning, c.quoteCounterPerCustomer),
+            nummernkreis("Lieferscheinnummern", c.deliveryNoteNumberFormat, false, false),
             c.customerNumberFormat ? `Kundennummern: Format „${c.customerNumberFormat}“, fortlaufend ohne Jahr` : "Kundennummern: von Hand",
           ]
         : []),

@@ -8,10 +8,11 @@ import { currentYear, isKapitalgesellschaft } from "@haben/core";
 import { CommandPalette } from "../components/CommandPalette.tsx";
 import { TastenkuerzelDialog } from "../components/TastenkuerzelDialog.tsx";
 import { Kuerzel } from "../components/Kuerzel.tsx";
-import { INPUT_SELECTOR, isDialogOpen } from "../components/ConfirmDialog.tsx";
+import { isDialogOpen } from "../components/ConfirmDialog.tsx";
 import { ariaKuerzel } from "../lib/tastatur.ts";
 import { PALETTE_ALT_KUERZEL, PALETTE_KUERZEL } from "../lib/tastenkuerzel.ts";
-import { NAV_GROUPS, STEUERBERATUNG_NAV, navLinkSichtbar } from "../lib/navigation.ts";
+import { DESKTOP_MEDIA, useEinklappKuerzel } from "../lib/use-einklapp-kuerzel.ts";
+import { NAV_GROUPS, STEUERBERATUNG_NAV, sichtbareNavGruppen } from "../lib/navigation.ts";
 import { readNavCollapsed, saveNavCollapsed, subscribeNavCollapsed } from "../lib/nav-rail.ts";
 import { NavMarkSymbol } from "../components/NavMarkSymbol.tsx";
 import { usePageHeadHeight, useScrolled } from "../lib/use-page-head.ts";
@@ -90,7 +91,7 @@ function useFirmaBrand() {
   // Den vollen Namen nur zeigen, wenn die Marke ihn kürzt (zwei Zeilen am Desktop); am Handy gibt es kein Aufklappen
   function firmaAufklappen() {
     const name = firmaRef.current;
-    if (name && window.matchMedia("(min-width: 861px)").matches && name.scrollHeight > name.clientHeight + 1) setFirmaVoll(name.textContent);
+    if (name && window.matchMedia(DESKTOP_MEDIA).matches && name.scrollHeight > name.clientHeight + 1) setFirmaVoll(name.textContent);
   }
   const firmaZuklappen = () => setFirmaVoll(null);
   // Der Zeiger schließt den Namen nicht, solange „Haben“ per Tastatur fokussiert ist (WCAG 1.4.13, „persistent“); nach einem Mausklick hat der Link Fokus ohne :focus-visible, dann schließt das Verlassen ihn
@@ -113,25 +114,6 @@ function useFirmaBrand() {
   return { firmaRef, firmaVoll, firmaAufklappen, firmaZuklappen, firmaZeigerWeg };
 }
 
-/** Strg+B bzw. ⌘+B klappt am Desktop die Seitenleiste ein und aus; nicht in Feldern (dort ist es Fett) und nicht über Dialogen */
-function useEinklappKuerzel() {
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "b") return;
-      if (isDialogOpen() || (event.target as HTMLElement).closest?.(INPUT_SELECTOR)) return;
-      if (!window.matchMedia("(min-width: 861px)").matches) return;
-      event.preventDefault();
-      const collapsed = !readNavCollapsed();
-      // Verschwindet die Fassung mit dem Fokus, geht er auf den Knopf der sichtbaren (WCAG 2.4.3)
-      const fokusInFassung = document.activeElement?.closest(".nav-variante");
-      saveNavCollapsed(collapsed);
-      if (fokusInFassung) document.querySelector<HTMLElement>(`.nav-variante-${collapsed ? "rail" : "voll"} .nav-collapse-btn`)?.focus();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-}
-
 /**
  * Zustand der eingeklappten Leiste. Welche Fassung zu sehen ist, entscheidet allein CSS ([data-nav] und die Breite),
  * damit der Server beide liefert und beim Laden nichts nachrückt.
@@ -142,7 +124,7 @@ function useRailState() {
 
   useEffect(() => {
     if (!collapsed) setOpenFlyout(null);
-    const mq = window.matchMedia("(min-width: 861px)");
+    const mq = window.matchMedia(DESKTOP_MEDIA);
     const zu = () => setOpenFlyout(null);
     mq.addEventListener("change", zu);
     return () => mq.removeEventListener("change", zu);
@@ -151,17 +133,21 @@ function useRailState() {
   return { collapsed, openFlyout, setOpenFlyout };
 }
 
-/** Esc blendet den Hinweis unter Zeiger oder Fokus aus, bis beides weiterzieht (WCAG 1.4.13, „dismissible“) */
+/**
+ * Esc blendet den Hinweis unter Zeiger oder Fokus aus, bis beides weiterzieht (WCAG 1.4.13, „dismissible“): die Namen der
+ * eingeklappten Leiste und die Hinweise am Status (components/Status.tsx, .status-tip)
+ */
 function useNavTipEscape() {
   useEffect(() => {
     const root = document.documentElement;
-    // Hinweise gibt es nur eingeklappt am Desktop (styles.css); schmal bleibt Esc für die Seite
+    // Namen der Leiste gibt es nur eingeklappt am Desktop (styles.css); schmal bleibt Esc dort für die Seite
     const desktop = window.matchMedia("not all and (max-width: 860px)");
     // Die Symbole, deren Hinweis Esc ausgeblendet hat
     let ausgeblendet: Element[] = [];
     const taste = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || root.dataset.navTip === "aus" || !root.dataset.nav || !desktop.matches) return;
-      const anker = [...document.querySelectorAll(".nav-tip-anker:is(:hover, :focus-visible)")];
+      if (event.key !== "Escape" || root.dataset.navTip === "aus") return;
+      const leiste = root.dataset.nav && desktop.matches ? ".nav-tip-anker:is(:hover, :focus-visible), " : "";
+      const anker = [...document.querySelectorAll(`${leiste}.status:hover:has(> .status-tip), a:focus-visible:has(.status-tip)`)];
       if (anker.length === 0) return;
       // Vor den Tasten der Seite (Esc in der Belegansicht geht sonst zurück zur Liste)
       event.preventDefault();
@@ -219,6 +205,7 @@ function useSsoKonto(user: AppKontext["user"]) {
 function AppLayout() {
   const { user, rechtsform, eigeneSeiten, hatMitarbeiter, ausgeblendet, firmen, firmenportal, firma, oidc, betreiber } = Route.useRouteContext();
   const gesellschaft = isKapitalgesellschaft(rechtsform);
+  const gbr = rechtsform === "gbr";
   const inhaber = user.role === "inhaber";
   const groups = inhaber ? NAV_GROUPS : STEUERBERATUNG_NAV;
   const router = useRouter();
@@ -242,9 +229,7 @@ function AppLayout() {
   const main = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const firstPath = useRef(resolvedPathname);
-  const sichtbareGruppen = groups
-    .map((group) => ({ ...group, links: group.links.filter((link) => navLinkSichtbar(link, { gesellschaft, hatMitarbeiter, ausgeblendet })) }))
-    .filter((group) => group.links.length > 0);
+  const sichtbareGruppen = sichtbareNavGruppen(groups, { gesellschaft, gbr, hatMitarbeiter, ausgeblendet });
   usePageHeadHeight(main);
   const scrolled = useScrolled();
 
@@ -323,6 +308,7 @@ function AppLayout() {
         onNavigate={() => setMenuOpen(false)}
         inhaber={inhaber}
         gesellschaft={gesellschaft}
+        gbr={gbr}
         hatMitarbeiter={hatMitarbeiter}
         ausgeblendet={ausgeblendet}
         eigeneSeiten={eigeneSeiten}

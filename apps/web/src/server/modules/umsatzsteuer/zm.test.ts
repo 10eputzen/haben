@@ -118,7 +118,6 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
         return fake.send(xml, ...rest);
       },
       fetchPostfach: (...args) => fake.fetchPostfach(...args),
-      fetchBelege: (...args) => fake.fetchBelege(...args),
     };
   };
   const senden = (period = q3) => zm.submitZm(actor, liveClient(), { kind: "send", period, pin: "1234", herstellerId: "12345" });
@@ -294,7 +293,12 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
       { land: "GB", ustId: "XI123456789", text: "XI123456789: nordirische USt-IdNr. nur bei Lieferungen, nicht bei sonstigen Leistungen" },
     ];
     for (const { land, ustId, text } of gesperrt) {
-      await expect(rechnung("2026-07-10", 100_000, { name: `Kunde ${land}`, land, ustId })).rejects.toThrow(`Noch nicht bereit: ${text}.`);
+      // Stand von vor der Prüfung: eine alte Nummer im falschen Aufbau bleibt gespeichert (#914)
+      const name = `Kunde ${land}`;
+      const contactId = await kunde(name, land, "");
+      await sql`update contacts set ust_id = ${ustId} where id = ${contactId}`;
+      kunden.set(`${name}-${ustId}`, contactId);
+      await expect(rechnung("2026-07-10", 100_000, { name, land, ustId })).rejects.toThrow(`Noch nicht bereit: ${text}.`);
     }
     expect(await sql`select 1 from invoices where status <> 'draft'`).toHaveLength(0);
     await rechnung("2026-07-10", 100_000, { ustId: "ATU12345678" });

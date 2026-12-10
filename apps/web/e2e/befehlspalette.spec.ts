@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { SETTINGS_AREAS } from "../src/lib/settings-areas.ts";
 import { SESSION } from "./daten.ts";
+import { gehe, warteAufHydrierung } from "./warten.ts";
 
 /**
  * Befehlspalette (#617): Strg+K und Knopf in der Navigation öffnen sie auf jeder Seite,
@@ -11,7 +13,7 @@ import { SESSION } from "./daten.ts";
 test.use({ storageState: SESSION });
 
 test("Knopf in der Navigation und Strg+K öffnen die Befehlspalette und navigieren zu Seiten", async ({ page }) => {
-  await page.goto("/", { waitUntil: "networkidle" });
+  await gehe(page, "/");
 
   await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Suche", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Befehlspalette" });
@@ -37,7 +39,7 @@ for (const modus of ["hell", "dunkel"] as const) {
   test(`Suchknopf in der Navigation: alle Kürzel liegen im Feld (${modus})`, async ({ page }) => {
     // Die App folgt dem Gerät nur im Modus „system“; „dunkel“ muss also gesetzt werden, emulateMedia allein genügt nicht
     await page.addInitScript((m) => localStorage.setItem("haben-modus", m), modus);
-    await page.goto("/", { waitUntil: "networkidle" });
+    await gehe(page, "/");
     await expect(page.locator("html")).toHaveAttribute("data-mode", modus === "hell" ? "light" : "dark");
     const knopf = page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Suche", exact: true });
     await expect(knopf).toBeVisible();
@@ -53,14 +55,14 @@ for (const modus of ["hell", "dunkel"] as const) {
 }
 
 test("findet eine Rechnung über ihre Nummer und öffnet „Alle in Rechnungen anzeigen“ mit Suchfilter", async ({ page }) => {
-  await page.goto("/rechnungen", { waitUntil: "networkidle" });
+  await gehe(page, "/rechnungen");
   const ersteZeile = page.locator("section[aria-label='Rechnungsliste'] a.table-row").first();
   const nummer = (await ersteZeile.locator(".mono").textContent())?.trim() ?? "";
   expect(nummer).toMatch(/\d/);
   const statusDetail = (await ersteZeile.locator(".status-detail").textContent())?.trim();
   expect(statusDetail).toBeTruthy();
 
-  await page.goto("/belege", { waitUntil: "networkidle" });
+  await gehe(page, "/belege");
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Befehlspalette" });
   const input = dialog.getByRole("combobox");
@@ -90,7 +92,7 @@ test("findet eine Rechnung über ihre Nummer und öffnet „Alle in Rechnungen a
 
 // #2075: „Workshop-Unterlagen“ steht nur in einer Position der Rechnung an Alpenblick (INVOICES in einrichtung.ts)
 test("findet eine Rechnung über den Text einer Position, zeigt die Stelle und dieselben Treffer in der Liste", async ({ page }) => {
-  await page.goto("/rechnungen", { waitUntil: "networkidle" });
+  await gehe(page, "/rechnungen");
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Befehlspalette" });
   // Klein geschrieben und nur der Anfang des Worts
@@ -109,12 +111,15 @@ test("findet eine Rechnung über den Text einer Position, zeigt die Stelle und d
 
   // Im Suchfeld der Liste tippen sucht ebenso in den Positionen
   await page.getByLabel("Rechnungen durchsuchen").fill("Wartung und Supp");
+  await expect(page).toHaveURL((url) => url.searchParams.get("suche") === "Wartung und Supp");
+  await page.reload();
+  await expect(page.getByLabel("Rechnungen durchsuchen")).toHaveValue("Wartung und Supp");
   await expect(zeilen.first()).toContainText("Rheinpixel GmbH");
   await expect(zeilen.filter({ hasText: "Alpenblick" })).toHaveCount(0);
 });
 
 test("öffnet nicht über einem anderen bereits offenen Dialog", async ({ page }) => {
-  await page.goto("/rechnungen/neu", { waitUntil: "networkidle" });
+  await gehe(page, "/rechnungen/neu");
   await page.getByRole("combobox", { name: "Kunde", exact: true }).click();
   await page.getByRole("group", { name: "Aktionen", exact: true }).getByRole("button", { name: "Neuen Kunden anlegen" }).click();
   const kontaktDialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
@@ -127,7 +132,7 @@ test("öffnet nicht über einem anderen bereits offenen Dialog", async ({ page }
 
 test("Schnellsuche ist am Handy neben dem geschlossenen Menü erreichbar", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/", { waitUntil: "networkidle" });
+  await gehe(page, "/");
   const menu = page.getByRole("button", { name: "Menü" });
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   const search = page.getByRole("button", { name: "Suche", exact: true });
@@ -143,7 +148,7 @@ test("Schnellsuche ist am Handy neben dem geschlossenen Menü erreichbar", async
 });
 
 test("/ öffnet die Schnellsuche, außer der Fokus steht in einem Eingabefeld", async ({ page }) => {
-  await page.goto("/rechnungen", { waitUntil: "networkidle" });
+  await gehe(page, "/rechnungen");
   const dialog = page.getByRole("dialog", { name: "Befehlspalette" });
   const listSearch = page.getByLabel("Rechnungen durchsuchen");
   await listSearch.focus();
@@ -173,7 +178,7 @@ test("Aktionen öffnen nur ein Formular: Route „neu“, Formular der Liste, Fo
   }
 
   // Per Tastatur: Ohne passende Seite ist die Aktion der erste Treffer, Enter öffnet die Route „neu“
-  await page.goto("/", { waitUntil: "networkidle" });
+  await gehe(page, "/");
   await expect((await suche("kontakt anlegen")).getByRole("option")).toHaveText([/Neuer Kontakt/]);
   await page.keyboard.press("Enter");
   await page.waitForURL(/\/kontakte\/neu$/);
@@ -189,12 +194,13 @@ test("Aktionen öffnen nur ein Formular: Route „neu“, Formular der Liste, Fo
   await expect(page.locator(".page-head").getByRole("button", { name: "Datei importieren" })).toBeFocused();
 
   // Schon auf der Seite: Die Aktion öffnet das Formular trotzdem und nimmt `neu` danach aus der Adresse
-  await page.goto("/artikel", { waitUntil: "networkidle" });
+  await gehe(page, "/artikel");
   await (await suche("neuer artikel")).getByRole("option", { name: /Neuer Artikel/ }).click();
   const neuerArtikel = page.getByRole("form", { name: "Neuer Artikel" });
   await expect(neuerArtikel).toBeVisible();
   await expect(page).not.toHaveURL(/[?&]neu=/);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await expect(neuerArtikel).toHaveCount(0);
 
   // Dieselbe Funktion wie „Neu …“ auf den Seiten Textbausteine und Zeiteinträge
@@ -203,7 +209,7 @@ test("Aktionen öffnen nur ein Formular: Route „neu“, Formular der Liste, Fo
   await expect(page).toHaveURL(/\/textbausteine$/);
 
   // Ein offenes Formular bleibt stehen, wie dann auch der Knopf „Neuer Eintrag“ fehlt; gespeichert wird nichts
-  await page.goto("/leistungen", { waitUntil: "networkidle" });
+  await gehe(page, "/leistungen");
   await page.locator(".page-head").getByRole("button", { name: "Abrechnen", exact: true }).click();
   const abrechnen = page.getByRole("form", { name: "Leistungen abrechnen" });
   await expect(abrechnen).toBeVisible();
@@ -211,11 +217,62 @@ test("Aktionen öffnen nur ein Formular: Route „neu“, Formular der Liste, Fo
   await expect(page).toHaveURL(/\/leistungen$/);
   await expect(abrechnen).toBeVisible();
   await expect(page.getByRole("form", { name: "Neuer Eintrag" })).toHaveCount(0);
-  await page.reload({ waitUntil: "networkidle" });
+  await page.reload();
+  await warteAufHydrierung(page);
   await (await suche("zeiteintrag erfassen")).getByRole("option", { name: /Neuer Zeiteintrag/ }).click();
   await expect(page.getByRole("form", { name: "Neuer Eintrag" })).toBeVisible();
 
   expect(dateidialog).toBe(false);
+});
+
+/*
+ * Einstellungen (#2459): Die häufigen Bereiche stehen oben, die seltenen unter „Erweitert“; jeder Bereich bleibt in der Liste
+ * und über die Schnellsuche erreichbar, auch der Tageskurs, der nach Fremdwährung gewandert ist.
+ */
+const BEREICHE = (gruppe: "haeufig" | "erweitert") => SETTINGS_AREAS.filter((a) => a.gruppe === gruppe).map((a) => a.label);
+
+test("Einstellungen: Liste der Bereiche mit „Erweitert“ als eigener Gruppe, in der Reihenfolge der Anzeige (#2459)", async ({ page }) => {
+  await gehe(page, "/einstellungen");
+  const nav = page.getByRole("navigation", { name: "Bereiche der Einstellungen" });
+  const lists = nav.getByRole("list");
+  await expect(lists).toHaveCount(2);
+  await expect(lists.nth(0).getByRole("link").locator(".settings-nav-label")).toHaveText(BEREICHE("haeufig"));
+  // Die Überschrift benennt die zweite Liste und steht vor ihr
+  await expect(nav.getByRole("heading", { name: "Erweitert", level: 2 })).toBeVisible();
+  await expect(nav.getByRole("list", { name: "Erweitert" }).getByRole("link").locator(".settings-nav-label")).toHaveText(BEREICHE("erweitert"));
+  const reihenfolge = await nav.evaluate((el) => [...el.querySelectorAll("h2, a")].map((n) => n.tagName));
+  expect(reihenfolge.indexOf("H2"), "Überschrift steht zwischen den beiden Gruppen").toBe(BEREICHE("haeufig").length);
+  // Jeder Bereich der Liste öffnet seinen Bereich (?bereich=…), die Adressen bleiben
+  for (const { id, label } of SETTINGS_AREAS) {
+    await expect(nav.getByRole("link", { name: new RegExp(`^${label}`) }), label).toHaveAttribute("href", new RegExp(`bereich=${id}$`));
+  }
+});
+
+test("Einstellungen: Jeder Bereich ist über die Schnellsuche als Seite zu finden, auch der Tageskurs unter Fremdwährung (#2459)", async ({ page }) => {
+  await gehe(page, "/");
+  const dialog = page.getByRole("dialog", { name: "Befehlspalette" });
+  const suchen = async (text: string) => {
+    await page.keyboard.press("Control+k");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("combobox").fill(text);
+    return dialog.getByRole("group", { name: "Seiten" }).getByRole("option");
+  };
+  for (const { id, label } of SETTINGS_AREAS) {
+    const treffer = (await suchen(label))
+      .filter({ has: page.locator(".cmd-option-title", { hasText: new RegExp(`^${label}$`) }) })
+      .filter({ hasText: "Einstellungen" });
+    await expect(treffer.first(), label).toBeVisible();
+    await treffer.first().click();
+    await expect(page).toHaveURL(new RegExp(`/einstellungen\\?bereich=${id}$`));
+    await expect(dialog).toBeHidden();
+  }
+  await gehe(page, "/");
+  const tageskurs = await suchen("Tageskurs");
+  await expect(tageskurs).toHaveCount(1);
+  await expect(tageskurs).toContainText("Fremdwährung");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/einstellungen\?bereich=waehrung$/);
+  await expect(page.getByRole("checkbox", { name: /^Tageskurs statt/ })).toBeVisible();
 });
 
 // #2453: Übersicht der Tastenkürzel über `?` und über die Suche, mit den Kürzeln der Seite zuerst
@@ -224,7 +281,7 @@ const axe = async (p: Page) =>
   (await new AxeBuilder({ page: p }).withTags(WCAG).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
 
 test("? öffnet die Tastenkürzel außerhalb von Eingabefeldern, Esc schließt, der Fokus kehrt zurück (#2453)", async ({ page }) => {
-  await page.goto("/rechnungen", { waitUntil: "networkidle" });
+  await gehe(page, "/rechnungen");
   const dialog = page.getByRole("dialog", { name: "Tastenkürzel" });
   const listSearch = page.getByLabel("Rechnungen durchsuchen");
   await listSearch.focus();
@@ -232,21 +289,28 @@ test("? öffnet die Tastenkürzel außerhalb von Eingabefeldern, Esc schließt, 
   await expect(listSearch).toHaveValue("?");
   await expect(dialog).toBeHidden();
 
-  await page.goto("/bank", { waitUntil: "networkidle" });
+  await gehe(page, "/bank");
   const suche = page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("button", { name: "Suche", exact: true });
   await suche.focus();
   await page.keyboard.press("?");
   await expect(dialog).toBeVisible();
-  // Erst die Seite, dann das Allgemeine und die Textfelder; die Tasten stehen als Kästchen da
-  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(["Bankabgleich", "Allgemein", "In Textfeldern mit F, K, U"]);
+  // Erst die Seite, dann das Globale; die Tasten stehen als Kästchen da. Ein Textfeld mit F, K, U hat die Bank nicht
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(["Bankabgleich", "Global"]);
   await expect(dialog.getByRole("region", { name: "Bankabgleich" })).toContainText("nächster Umsatz");
-  await expect(dialog.getByRole("region", { name: "Allgemein" }).locator("kbd").filter({ hasText: "?" })).toHaveCount(1);
+  await expect(dialog.getByRole("region", { name: "Global" }).locator("kbd").filter({ hasText: "?" })).toHaveCount(1);
   // Ein zweiter Dialog öffnet nicht darüber
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog", { name: "Befehlspalette" })).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(suche).toBeFocused();
+  // Nach dem Wechsel der Seite ohne Neuladen sind die Kürzel des Bankabgleichs abgemeldet
+  await page.getByRole("navigation", { name: "Hauptnavigation" }).getByRole("link", { name: "Kontakte", exact: true }).click();
+  await expect(page).toHaveURL(/\/kontakte/);
+  await suche.focus();
+  await page.keyboard.press("?");
+  await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(["Global"]);
+  await page.keyboard.press("Escape");
 });
 
 for (const [modus, handy] of [
@@ -258,7 +322,7 @@ for (const [modus, handy] of [
   test(`Die Suche öffnet die Tastenkürzel, ohne Befund von axe (${modus}${handy ? ", Handy" : ""}) (#2453)`, async ({ page }) => {
     await page.addInitScript((m) => localStorage.setItem("haben-modus", m), modus);
     if (handy) await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto("/", { waitUntil: "networkidle" });
+    await gehe(page, "/");
     const suche = page.getByRole("button", { name: "Suche", exact: true });
     await suche.click();
     const palette = page.getByRole("dialog", { name: "Befehlspalette" });
@@ -271,7 +335,9 @@ for (const [modus, handy] of [
     const dialog = page.getByRole("dialog", { name: "Tastenkürzel" });
     await expect(dialog).toBeVisible();
     // Auf der Übersicht gibt es keine eigenen Kürzel
-    await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(["Allgemein", "In Textfeldern mit F, K, U"]);
+    await expect(dialog.getByRole("heading", { level: 3 })).toHaveText(["Global"]);
+    // Am Handy gibt es keine Seitenleiste, also auch ihr Kürzel nicht
+    await expect(dialog.getByText("Seitenleiste ein- und ausklappen")).toHaveCount(handy ? 0 : 1);
     const breite = await dialog.evaluate((el) => ({
       rechts: el.getBoundingClientRect().right,
       fenster: window.innerWidth,
@@ -288,7 +354,7 @@ for (const [modus, handy] of [
 
 test("Am Handy mit offenem Menü schließt Esc erst die Tastenkürzel, dann das Menü (#2453)", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/", { waitUntil: "networkidle" });
+  await gehe(page, "/");
   const menu = page.getByRole("button", { name: "Menü" });
   await menu.click();
   await expect(menu).toHaveAttribute("aria-expanded", "true");

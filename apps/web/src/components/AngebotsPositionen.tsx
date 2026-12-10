@@ -4,6 +4,7 @@ import {
   canOfferAsOptional,
   canRemoveQuoteLine,
   followingAlternatives,
+  formatEuro,
   groupedQuoteLineNumbers,
   type QuoteLineKind,
   withoutQuoteLine,
@@ -20,7 +21,7 @@ import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
  * angebotspositionen.ts.
  */
 
-type Editor = Pick<InvoiceEditorModel, "lines" | "setLines" | "setDirty" | "special" | "quote">;
+type Editor = Pick<InvoiceEditorModel, "lines" | "setLines" | "setDirty" | "fixedRate" | "quote">;
 
 const kindsOf = (lines: readonly LineState[]) => lines.map((l) => l.kind);
 const withKinds = (lines: LineState[], kinds: readonly (QuoteLineKind | null)[]) => lines.map((l, i) => (l.kind === kinds[i] ? l : { ...l, kind: kinds[i]! }));
@@ -31,7 +32,7 @@ export function positionNumbers(lines: readonly LineState[], quote: boolean, gro
 }
 
 function newLine(editor: Editor, kind: QuoteLineKind | null, like: LineState | undefined): LineState {
-  return { ...emptyLine(like?.unit ?? "Std.", editor.special ? 0 : (like?.taxRate ?? 1900)), kind };
+  return { ...emptyLine(like?.unit ?? "Std.", editor.fixedRate ?? like?.taxRate ?? 1900), kind };
 }
 
 /** Position entfernen; im Angebot rückt die erste Alternative an die Stelle ihrer Hauptposition */
@@ -156,5 +157,19 @@ export function PositionsNummer({ nummer }: { nummer: string }) {
     <span className="line-number" aria-hidden="true">
       {nummer}
     </span>
+  );
+}
+
+/**
+ * Unter den Positionen: die Summe dessen, was zählt, nach dem Gesamtrabatt, wie im Angebot (#358). Der Hinweis steht, sobald
+ * es optionale Positionen oder Alternativen gibt
+ */
+export function Angebotssumme({ betrag, brutto, ohne }: { betrag: number; brutto: boolean; ohne: boolean }) {
+  return (
+    <div className="angebotssumme">
+      <span className="angebotssumme-name">Angebotssumme ({brutto ? "brutto" : "netto"})</span>
+      <strong className="num">{formatEuro(betrag)}</strong>
+      {ohne && <span className="angebotssumme-hinweis small muted">Optionale Positionen und Alternativen zählen nicht mit</span>}
+    </div>
   );
 }

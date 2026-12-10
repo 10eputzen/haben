@@ -1,4 +1,5 @@
 import {
+  abziehbarerAnteil,
   assetAccount,
   documentPosting,
   documentSplitPosting,
@@ -7,16 +8,21 @@ import {
   type Kontenrahmen,
   type PostingLine,
   type Rechtsform,
-  buchungstagBeleg,
   steuerWartetAufAusfuehrung,
+  istReverseChargeIn,
 } from "@haben/core";
 import { splitEntry } from "@haben/import";
 import type { schema, Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { post } from "../buchhaltung/index.ts";
+import { type openBooks, post } from "../buchhaltung/index.ts";
+import { loadOwnAccountNumbers } from "../eigene-konten/index.ts";
 import { loadCostCenterCodes } from "../kostenstellen/index.ts";
 import { belegKategorie, einzigePosition, ganzPrivat, istEntnahme, privatteil, sperreKostenstellen, type Belegposition } from "./positionen.ts";
 import { splitBookingIssues, splitLines } from "./splits.ts";
+import { belegBuchungstag, belegBuchungstagIn } from "../umsatzsteuer/index.ts";
+import { zahlungGetrennt } from "./belegzahlung.ts";
+
+export { belegBuchungstag, belegBuchungstagIn };
 
 /*
  * Buchungszeilen eines Belegs: beim Buchen und beim Storno (Gegenbuchung im heutigen Format, wenn es auf jedem Konto
@@ -28,29 +34,40 @@ type Document = typeof schema.documents.$inferSelect;
 type Amount = { taxRate: number; net: number; tax: number; vorsteuerAnteil?: number | null };
 type Kostenstellen = Pick<PostingLine, "kost1" | "kost2">;
 
+/** Warum die Kostenstellen des Belegs nicht in den DATEV-Buchungssatz passen; null = sie passen. */
+export function kostenstellenProblem(firma: Parameters<typeof post>[1], buchung: Parameters<typeof post>[2]): string | null {
+  if (!buchung.lines.some((zeile) => zeile.kost1 || zeile.kost2)) return null;
+  try {
+    splitEntry({ ...buchung, voucher: "", locked: false }, firma.kontenrahmen);
+    return null;
+  } catch (error) {
+    return error instanceof Error ? error.message : "Die Aufteilung mit Kostenstellen lässt sich nicht nach DATEV exportieren.";
+  }
+}
+
 /** Den Beleg erst festschreiben, wenn seine Kostenstellen in den DATEV-Buchungssatz passen. */
 export async function bucheBelegzeilen(tx: Tx, firma: Parameters<typeof post>[1], buchung: Parameters<typeof post>[2]): Promise<string> {
-  if (buchung.lines.some((zeile) => zeile.kost1 || zeile.kost2)) {
-    try {
-      splitEntry({ ...buchung, voucher: "", locked: false }, firma.kontenrahmen);
-    } catch (error) {
-      throw new UserError(error instanceof Error ? error.message : "Die Aufteilung mit Kostenstellen lässt sich nicht nach DATEV exportieren.");
-    }
-  }
+  const problem = kostenstellenProblem(firma, buchung);
+  if (problem) throw new UserError(problem);
   return post(tx, firma, buchung);
 }
 
 /** Die Kennungen der gespeicherten betrieblichen Zuordnungen beim Buchen in die Journalzeilen übernehmen. */
-export async function kostenstellenDerPositionen(tx: Tx, positionen: readonly Belegposition[]): Promise<ReadonlyMap<Belegposition, Kostenstellen>> {
+export async function kostenstellenDerPositionen(
+  tx: Tx,
+  positionen: readonly Belegposition[],
+  /** Die Vorschau liest nur, in einer Transaktion ohne Schreibrecht (#1975) */
+  sperren = true,
+): Promise<ReadonlyMap<Belegposition, Kostenstellen>> {
   const betrieb = positionen.filter((p) => !istEntnahme(p) && (p.kost1Id != null || p.kost2Id != null));
-  await sperreKostenstellen(tx, betrieb);
+  if (sperren) await sperreKostenstellen(tx, betrieb);
   const proPaar = new Map<string, Kostenstellen>();
   const jePosition = new Map<Belegposition, Kostenstellen>();
   for (const p of betrieb) {
     const paar = `${p.kost1Id ?? ""}|${p.kost2Id ?? ""}`;
     let codes = proPaar.get(paar);
     if (!codes) {
-      const { kost1, kost2 } = await loadCostCenterCodes(tx, p, { allowArchived: true });
+      const { kost1, kost2 } = await loadCostCenterCodes(tx, p, { allowArchived: true, sperren });
       codes = { ...(kost1 != null ? { kost1 } : {}), ...(kost2 != null ? { kost2 } : {}) };
       proPaar.set(paar, codes);
     }
@@ -71,25 +88,6 @@ export function belegSummen(doc: Pick<Document, "reverseCharge">, amounts: Amoun
     ...totalsOf(amounts, doc.reverseCharge),
     taxes: [...amounts].sort((a, b) => b.taxRate - a.taxRate).map((a) => ({ rate: a.taxRate, base: a.net, tax: a.tax, vorsteuerAnteil: a.vorsteuerAnteil })),
   };
-}
-
-/**
- * Wunschtag der Buchung: der Tag, an dem die Steuer entsteht (buchungstagBeleg: § 13b nach der Leistung, #2137, Erwerb
- * mit der Rechnung, spätestens im Monat nach der Lieferung, #2139). Bar oder privat bezahlt bucht der Aufrufer die
- * Zahlung dann getrennt zum Belegdatum (belegzahlung.ts, #2147), damit Kassenbuch und EÜR (Abfluss, § 11 Abs. 2 EStG)
- * beim Tag der Zahlung bleiben. Eine Gutschrift berichtigt im Zeitraum der Änderung (§ 17 Abs. 1 UStG), also beim
- * Belegdatum. Lässt sich am Wunschtag nicht buchen (datumGesperrt), nimmt der Aufrufer das Belegdatum.
- */
-export function belegBuchungstag(doc: Document): string {
-  const belegdatum = doc.documentDate!;
-  if (doc.gross < 0) return belegdatum;
-  return buchungstagBeleg({
-    belegdatum,
-    leistungVon: doc.serviceFrom,
-    leistungBis: doc.serviceTo,
-    reverseCharge: doc.reverseCharge,
-    teilleistungen13b: doc.teilleistungen13b,
-  });
 }
 
 /**
@@ -152,8 +150,8 @@ export function belegZeilen(
       books.rechtsform,
       doc.payment,
       vorsteuerAbzug,
-      // ig_erwerb lehnt splitBookingIssues mit Aufteilung ab; § 13b (#508) bucht je Zeile mit RC13bEU bzw. RC13bDrittland
-      doc.reverseCharge === "eu" || doc.reverseCharge === "drittland" ? doc.reverseCharge : null,
+      // ig_erwerb lehnt splitBookingIssues mit Aufteilung ab; § 13b (#508) bucht je Zeile mit RC13bEU, RC13bDrittland bzw. RC13bInland
+      istReverseChargeIn(doc.reverseCharge) ? doc.reverseCharge : null,
       // Gutschrift, die bereits Bezahltes erstattet: Vorsteuerminderung erst mit dem Ausgleich (#786)
       doc.erstattetBezahltes,
       // Leistung beim Buchen noch nicht ausgeführt: Vorsteuer, bei § 13b auch die Steuer, auf die Parkkonten bis zur
@@ -180,4 +178,35 @@ export function belegZeilen(
     spaeter,
     eineMitKostenstellen ? kostenstellen.get(eineMitKostenstellen) : undefined,
   );
+}
+
+type Firma = Awaited<ReturnType<typeof openBooks>>;
+
+/** Abziehbarer Anteil der Vorsteuer: Kleinunternehmer nie, sonst die Angabe am Beleg bzw. je Satz vor der Firmenvorgabe (#852) */
+export function wirksameVorsteuer<A extends Amount>(firma: Firma, doc: Pick<Document, "vorsteuerAnteil">, amounts: readonly A[]) {
+  const vorsteuerAnteil = abziehbarerAnteil(firma, doc.vorsteuerAnteil);
+  const wirksameBetraege = amounts.map((a) => ({ ...a, vorsteuerAnteil: abziehbarerAnteil(firma, a.vorsteuerAnteil ?? vorsteuerAnteil) }));
+  return { vorsteuerAnteil, wirksameBetraege };
+}
+
+/**
+ * Die Zeilen, mit denen Haben den Beleg an `buchungstag` bucht, ohne zu schreiben: fürs Buchen und für die Vorschau „So
+ * wird gebucht“ (#1975). Bar oder privat bezahlt und früher gebucht (#2147) steht der Beleg gegen Verbindlichkeiten wie
+ * über die Bank bezahlt (`getrennt`); die Zahlung zum Belegdatum bucht der Aufrufer.
+ */
+export async function belegbuchungPlanen(
+  tx: Tx,
+  doc: Document,
+  amounts: readonly Amount[],
+  positionen: readonly Belegposition[],
+  firma: Firma,
+  buchungstag: string | null,
+  { sperren = true }: { sperren?: boolean } = {},
+) {
+  const { vorsteuerAnteil, wirksameBetraege } = wirksameVorsteuer(firma, doc, amounts);
+  const getrennt = buchungstag !== null && zahlungGetrennt(doc, buchungstag);
+  const wieBank = getrennt ? { ...doc, payment: "bank" as const } : doc;
+  const kostenstellen = await kostenstellenDerPositionen(tx, positionen, sperren);
+  const lines = belegZeilen(wieBank, wirksameBetraege, positionen, firma, vorsteuerAnteil, await loadOwnAccountNumbers(tx), kostenstellen);
+  return { lines, getrennt, wieBank, vorsteuerAnteil, wirksameBetraege };
 }

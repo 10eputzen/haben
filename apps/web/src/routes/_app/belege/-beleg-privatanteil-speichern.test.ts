@@ -30,7 +30,7 @@ const data = {
   ohneVorsteuerabzug: false,
 } as unknown as Detail;
 const zeilen = (positionen: unknown[], steuerLautBeleg: Record<number, string> = {}) =>
-  ({ positionen, steuerLautBeleg, vorsteuerAnteile: {}, gesamt: "", basis: "brutto" }) as unknown as DocumentRows;
+  ({ positionen, steuerLautBeleg, zusatzSaetze: [], verworfeneSaetze: [], vorsteuerAnteile: {}, gesamt: "", basis: "brutto" }) as unknown as DocumentRows;
 const gespeichert = (category: string, taxRate: number, net: number, tax: number, parentId: number | null = null) => ({
   category,
   ownAccountId: null,
@@ -116,7 +116,7 @@ describe("Vorsteuervorschau mit Privatanteil (#1975, #1221)", () => {
     const z = zeilen([telefon!, neuerAnteil(telefon!.key, 999, "150", 1900)]);
     const zahlen = documentFigures(felder(), z, data, false);
     expect(privatanteilDerVorschau(zahlen)).toBeNull();
-    expect(documentFieldErrors(felder(), z, zahlen)["position-privat-999"]).toMatch(/1 bis 99/);
+    expect(documentFieldErrors(felder(), z, zahlen)["position-privat-999"]).toMatch(/0,01 bis 99,99/);
     const anlage = zeilen([{ ...telefon!, category: "anlage" }, neuerAnteil(telefon!.key, 998, "40", 1900)]);
     expect(privatanteilDerVorschau(documentFigures(felder(), anlage, data, false))).toBeNull();
   });

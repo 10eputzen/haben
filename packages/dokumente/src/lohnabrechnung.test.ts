@@ -128,10 +128,10 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
     expect((await draftLayers(buildLohnabrechnungPdf(dokument(GGF, { entwurf: false })))).some((l) => l.marked)).toBe(false);
   });
 
-  it("Titel als Überschrift H1, das Logo mit dem Namen des Arbeitgebers als Alternativtext (#2399)", async () => {
+  it("Titel als Überschrift H1 und im Fenster, das Logo mit dem Namen des Arbeitgebers als Alternativtext (#2399, #2497)", async () => {
     const d = { ...dokument(GGF), logo: { data: BEISPIEL_PNG, format: "png" as const } };
     const data = lohnabrechnungPdfData(d);
-    expect(await lesbar(buildLohnabrechnungPdf(d))).toEqual({ h1: [data.title], bilder: [data.author] });
+    expect(await lesbar(buildLohnabrechnungPdf(d))).toEqual({ h1: [data.title], bilder: [data.author], fenstertitel: true });
   });
 });
 
@@ -183,9 +183,10 @@ describe("Lohnkonto als PDF", () => {
     expect(Buffer.from(buildLohnkontoPdf(doc)).toString("latin1").slice(0, 5)).toBe("%PDF-");
   });
 
-  it("Titel und Untertitel aus einer Zeile zusammen als Überschrift H1 (#2399)", async () => {
+  it("Titel und Untertitel aus einer Zeile zusammen als Überschrift H1, der Titel im Fenster (#2399, #2497)", async () => {
     const { title, untertitel } = lohnkontoPdfData(doc);
-    const { h1 } = await lesbar(buildLohnkontoPdf(doc));
+    const { h1, fenstertitel } = await lesbar(buildLohnkontoPdf(doc));
+    expect(fenstertitel).toBe(true);
     expect(h1.map((text) => text.replace(/\s+/g, " "))).toEqual([`${title} ${untertitel}`]);
   });
 });

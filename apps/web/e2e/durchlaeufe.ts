@@ -24,6 +24,8 @@ export const DURCHLAEUFE = {
   "fastbill-import": 17,
   // Umzug aus MOCO: Formular der Verbindung und verbundener Stand, ohne die API von MOCO aufzurufen
   "moco-import": 7,
+  // GbR mit Feststellung (#639): Rechtsform vor der ersten Buchung, deshalb eigene Firma
+  gbr: 8,
   "wiso-import": 18,
   "sevdesk-export": 19,
   "sevdesk-anlagen": 21,
@@ -74,6 +76,19 @@ export const DURCHLAEUFE = {
   "vivid-abruf": 56,
   // 57 gehört der nachgebauten Vivid-API.
   gesellschafterbeschluss: 58,
+  "ebay-abruf": 59,
+  // Konten wählen beim Verbinden über Enable Banking (#2168): nur dieser Server fragt die nachgebaute API auf EB_KONTENWAHL_PORT
+  "eb-kontenwahl": 61,
+  // 60 und 62 gehören den nachgebauten eBay- und Enable-Banking-APIs.
+  ek: 63,
+  // Umsätze von Hand (#1867): eintragen, Fundstelle nachtragen, stornieren
+  "bank-von-hand": 64,
+  // Rückfrage beim Verlassen von Editor und Kontaktformular (#2550), Abschnitt von rechnungen
+  "rechnungen-verlassen": 65,
+  // Ort zur deutschen PLZ vorschlagen (#2393): das Kontaktformular, ohne Aufruf nach außen
+  "kontakte-ort": 66,
+  // Positionen eines Belegs am Handy (#1975): Knöpfe, Blatt und Zustände, Abschnitt von belege-steuern
+  "belege-steuern-handy": 67,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -88,28 +103,51 @@ export const ABZUG_AUS: Partial<Record<Durchlauf, Durchlauf>> = {
   "belege-steuern-bank": "belege-steuern",
   "belege-steuern-einstellungen": "belege-steuern",
   "belege-steuern-steuersatz": "belege-steuern",
+  "belege-steuern-handy": "belege-steuern",
   "rechnungen-kontakte": "rechnungen",
   "rechnungen-artikel": "rechnungen",
   "rechnungen-kasse": "rechnungen",
   "rechnungen-angebote": "rechnungen",
+  "rechnungen-verlassen": "rechnungen",
 };
 
 /** Projekte in playwright.config.ts, die den Hauptserver auf PORT nutzen; „mit-daten“ in drei Gruppen (MIT_DATEN) */
 export const HAUPTPROJEKTE = ["ablauf", "abzug", "mit-daten", "mit-daten-2", "mit-daten-3", "handy-webkit", "ohne-daten"] as const;
 export type Projekt = (typeof HAUPTPROJEKTE)[number] | Durchlauf;
 
-/** Die Projekte, die nach „ablauf“ mit dessen Daten aus dem Abzug laufen; jedes in einem eigenen Teil mit „ablauf“ und „abzug“ */
+/** Die Projekte, die nach „ablauf“ mit dessen Daten aus dem Abzug laufen; jedes in einem eigenen Teil nach e2e-vorlauf */
 export const MIT_DATEN = ["mit-daten", "mit-daten-2", "mit-daten-3"] as const satisfies readonly Projekt[];
 
 /**
- * Feste Verteilung der Projekte auf die Teile der CI (Matrix in .github/workflows/ci.yml, E2E_TEIL), nach Dauer statt
- * nach Datei wie `--shard`. belege-steuern und rechnungen mit ihren parallelen Abschnitten (ABZUG_AUS) haben je einen
- * Teil. Die Tests mit Daten (MIT_DATEN) lasten vier Worker voll aus und sind in drei Teile verteilt; jeder
- * dieser Teile spielt „ablauf“ selbst durch (e2e/abzug.ts sichert und spielt im selben Job ein), daneben laufen auf den
- * freien Workern die kurzen Durchläufe. Nur „ablauf“ und „abzug“ stehen in mehreren Teilen, jedes andere Projekt in genau
- * einem (e2e-teile.test.ts); ein neuer Durchlauf kommt in den kürzesten Teil.
+ * Feste Verteilung der Projekte auf die CI-Teile (Matrix in .github/workflows/ci.yml, E2E_TEIL), nach Dauer statt
+ * nach Datei wie `--shard`. „vorlauf“ spielt „ablauf“ (app.spec.ts) einmal durch, sichert den Abzug samt Build-Artefakt
+ * und nutzt die freien Worker daneben für kurze unabhängige Durchläufe. Die drei „mit-daten“-Teile spielen diesen Abzug
+ * direkt ein (`E2E_ABZUG=1`, ohne zweiten Build und ohne zweites `app.spec.ts`). belege-steuern, rechnungen, gmbh und
+ * importe laufen parallel zum Vorlauf. Nur „abzug“ steht in mehreren Teilen, jedes andere Kernprojekt in genau einem
+ * (e2e-teile.test.ts); ein neuer Durchlauf kommt in den kürzesten Teil.
  */
 export const TEILE = {
+  vorlauf: [
+    "ablauf",
+    "abzug",
+    "fints-abruf",
+    "etsy-abruf",
+    "fremdrechnung-kleinunternehmer",
+    "zahlung-gebuehr",
+    "bank-dubletten",
+    "bank-bestaetigen",
+    "bank-von-hand",
+    "amazon-abruf",
+    "stripe-abruf",
+    "paypal-abruf",
+    "vivid-abruf",
+    "ebay-abruf",
+    "eb-kontenwahl",
+    "kontakte-ort",
+  ],
+  "mit-daten": ["abzug", "mit-daten"],
+  "mit-daten-2": ["abzug", "mit-daten-2"],
+  "mit-daten-3": ["abzug", "mit-daten-3"],
   "belege-steuern": [
     "belege-steuern",
     "belege-steuern-belege",
@@ -117,11 +155,9 @@ export const TEILE = {
     "belege-steuern-bank",
     "belege-steuern-einstellungen",
     "belege-steuern-steuersatz",
+    "belege-steuern-handy",
   ],
-  rechnungen: ["rechnungen", "rechnungen-kontakte", "rechnungen-artikel", "rechnungen-kasse", "rechnungen-angebote"],
-  ablauf: ["ablauf", "abzug", "mit-daten", "fremdrechnung-kleinunternehmer", "fints-abruf", "etsy-abruf"],
-  "ablauf-2": ["ablauf", "abzug", "mit-daten-2", "zahlung-gebuehr", "bank-dubletten", "bank-bestaetigen"],
-  "ablauf-3": ["ablauf", "abzug", "mit-daten-3", "handy-webkit", "paypal-abruf", "stripe-abruf", "ki-warteschlange", "amazon-abruf", "vivid-abruf"],
+  rechnungen: ["rechnungen", "rechnungen-kontakte", "rechnungen-artikel", "rechnungen-kasse", "rechnungen-angebote", "rechnungen-verlassen"],
   gmbh: [
     "gmbh",
     "rueckfragen",
@@ -134,6 +170,8 @@ export const TEILE = {
     "passwort",
     "fastbill-import",
     "moco-import",
+    "gbr",
+    "ek",
   ],
   importe: [
     "abschlusskontrollen",
@@ -148,17 +186,30 @@ export const TEILE = {
     "umstellung",
     "accountable-ohne-beleg",
     "fremdrechnung",
+    "ki-warteschlange",
     // Nutzt den Hauptserver, aber nicht dessen Daten: nie in einem Teil mit „abzug“, das die Hauptdatenbank ersetzt
     "ohne-daten",
   ],
 } as const satisfies Record<string, readonly Projekt[]>;
 export type Teil = keyof typeof TEILE;
 
+/**
+ * Zusätzliche E2E-Teile für den Nacht- und Release-Workflow (ci-voll.yml) sowie gezielte PR-Filter (e2e-webkit):
+ * starten nur den Hauptserver statt aller Durchläufe. „barrierefreiheit-voll“ nimmt auch screenshots.yml für die
+ * Bilder der Doku (e2e-teile.test.ts).
+ */
+export const NACHTLAUF_TEILE = {
+  "barrierefreiheit-voll": ["ablauf", "abzug", "mit-daten"],
+  "handy-webkit": ["ablauf", "abzug", "handy-webkit"],
+} as const satisfies Record<string, readonly Projekt[]>;
+export type NachtlaufTeil = keyof typeof NACHTLAUF_TEILE;
+
 /** Projekte des Teils aus E2E_TEIL; ohne Angabe alle (undefined), ein unbekannter Name bricht ab */
 export function projekteFuerTeil(teil = process.env.E2E_TEIL): readonly Projekt[] | undefined {
   if (!teil) return undefined;
-  if (!(teil in TEILE)) throw new Error(`E2E_TEIL „${teil}“ unbekannt, erlaubt: ${Object.keys(TEILE).join(", ")}`);
-  return TEILE[teil as Teil];
+  if (teil in TEILE) return TEILE[teil as Teil];
+  if (teil in NACHTLAUF_TEILE) return NACHTLAUF_TEILE[teil as NachtlaufTeil];
+  throw new Error(`E2E_TEIL „${teil}“ unbekannt, erlaubt: ${[...Object.keys(TEILE), ...Object.keys(NACHTLAUF_TEILE)].join(", ")}`);
 }
 
 /** Die nachgebaute Enable-Banking-API in belege-steuern-einstellungen.spec.ts; + 7 und + 8 belegen langsame-anfrage und beenden */
@@ -235,3 +286,9 @@ export const BETREIBER = {
 /** HABEN_FIRMEN für einen Server unter `eigene`: er selbst als „Studio Nord“ und die anderen */
 export const habenFirmen = (eigene: string, andere = ANDERE_FIRMEN) =>
   [{ name: "Studio Nord", url: eigene }, ...andere].map((firma) => `${firma.name}|${firma.url}`).join(";");
+
+/** Nachgebaute eBay-API, neben dem eigenen Browserdurchlauf. */
+export const EBAY_PORT = PORT + 60;
+
+/** Nachgebaute Enable-Banking-API in eb-kontenwahl.spec.ts, mit Sitzungen und Umsätzen (ENABLE_BANKING_API_URL) */
+export const EB_KONTENWAHL_PORT = PORT + 62;

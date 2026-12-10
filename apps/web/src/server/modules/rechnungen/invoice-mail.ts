@@ -5,7 +5,6 @@ import {
   invoiceTemplateKind,
   joinEmails,
   MAX_EMAIL_RECIPIENTS,
-  resolveMailTemplate,
   skontoFristen,
   splitEmails,
   legalInfo,
@@ -24,10 +23,12 @@ import { invoiceDocumentTotals } from "./invoice-taxes.ts";
 import { invoiceTitle, withCurrentBuyer } from "./invoice-document.ts";
 import { escapeHtml, loadMailSettings, MailError, send } from "../mail/index.ts";
 import { fillTemplate } from "./beleg-platzhalter.ts";
+import { mailChoices } from "./mail-vorlagen.ts";
+import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "./mail-empfaenger.ts";
 
 /**
  * Rechnungen, Angebote und Mahnungen per E-Mail: Empfänger aus der Rechnung bzw. dem Kontakt, Betreff und Text aus
- * der Vorlage der Art in der Sprache des Belegs (resolveMailTemplate in @haben/core), PDF und bei XRechnung das XML im
+ * der Vorlage der Art in der Sprache des Belegs oder einer benannten zur Wahl (mailTemplateChoices in @haben/core), PDF und bei XRechnung das XML im
  * Anhang. Jeder Versand steht im Mail-Protokoll.
  */
 
@@ -85,6 +86,8 @@ export const outgoingMailSchema = z.object({
     .transform((value) => value.replace(/\s*[\r\n]+\s*/g, " ")),
   body: z.string().trim().min(1, "Text fehlt").max(10_000),
   copyToMe: z.boolean().default(false),
+  /** Kopie an den Ansprechpartner am Beleg (#912); nur Rechnung und Mahnung */
+  ansprechpartnerCopy: z.boolean().default(false),
 });
 
 export type OutgoingMail = z.input<typeof outgoingMailSchema>;
@@ -106,21 +109,6 @@ async function loadInvoice(id: string) {
   return { ...invoice, number: invoice.number };
 }
 
-/**
- * Empfänger beim Kunden: alle Adressen aus dem Kontakt (etwa Rechnungseingang und Freigeber), sonst die Adresse
- * auf der Rechnung. Auf der festgeschriebenen Rechnung steht nur die erste, weil die E-Rechnung nur eine kennt.
- */
-export async function customerEmail(invoice: { buyer: unknown; contactId: string | null }): Promise<string> {
-  const fromInvoice = (invoice.buyer as { email?: string } | null)?.email?.trim() ?? "";
-  if (!invoice.contactId) return fromInvoice;
-  const [contact] = await db.select({ email: schema.contacts.email }).from(schema.contacts).where(eq(schema.contacts.id, invoice.contactId));
-  const fromContact = splitEmails(contact?.email);
-  if (fromContact.length === 0) return fromInvoice;
-  // Steht auf der Rechnung eine Adresse, die der Kontakt inzwischen nicht mehr hat, bleibt sie vorn
-  const list = fromInvoice && !fromContact.includes(fromInvoice) ? [fromInvoice, ...fromContact] : fromContact;
-  return joinEmails(list.slice(0, MAX_EMAIL_RECIPIENTS));
-}
-
 /** Betrag für die E-Mail in der Währung der Rechnung, wie auf dem PDF */
 async function displayGross(invoice: typeof schema.invoices.$inferSelect): Promise<string> {
   const gross = invoice.currency === "EUR" ? invoice.gross : (await invoiceDocumentTotals(invoice.id)).gross;
@@ -134,6 +122,8 @@ function skontoTerms(invoice: typeof schema.invoices.$inferSelect) {
 
 function invoiceValues(invoice: typeof schema.invoices.$inferSelect, firma: string, betrag: string, language = invoice.language) {
   const skonto = skontoTerms(invoice);
+  // #2635: Lastschriften und bereits bezahlte Rechnungen dürfen keine weitere Zahlung anfordern.
+  const zahlbar = invoice.kind === "rechnung" && invoice.gross > 0 && invoice.paymentMethod === "ueberweisung";
   if (language === "en") {
     const t = texts("en");
     const discounts = skonto.map((s) => ` or by ${t.date(s.until)} less ${t.percent(s.percent)} cash discount`).join("");
@@ -143,8 +133,7 @@ function invoiceValues(invoice: typeof schema.invoices.$inferSelect, firma: stri
       datum: t.date(invoice.issueDate),
       betrag,
       faellig: t.date(invoice.dueDate),
-      zahlbar:
-        invoice.kind === "rechnung" && invoice.gross > 0 ? `, payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}` : "",
+      zahlbar: zahlbar ? `, payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}` : "",
       kunde: (invoice.buyer as { name?: string } | null)?.name ?? "",
       firma,
     };
@@ -155,10 +144,7 @@ function invoiceValues(invoice: typeof schema.invoices.$inferSelect, firma: stri
     datum: germanDate(invoice.issueDate),
     betrag,
     faellig: germanDate(invoice.dueDate),
-    zahlbar:
-      invoice.kind === "rechnung" && invoice.gross > 0
-        ? `, zahlbar bis zum ${germanDate(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}`
-        : "",
+    zahlbar: zahlbar ? `, zahlbar bis zum ${germanDate(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}` : "",
     kunde: (invoice.buyer as { name?: string } | null)?.name ?? "",
     firma,
   };
@@ -183,11 +169,15 @@ function invoiceAttachments(invoice: typeof schema.invoices.$inferSelect & { num
 export async function invoiceMailDraft(invoiceId: string) {
   const [invoice, company, settings] = await Promise.all([loadInvoice(invoiceId), loadCompany(), loadMailSettings()]);
   const values = invoiceValues(invoice, company.name, await displayGross(invoice));
-  const template = resolveMailTemplate(settings?.templates, invoiceTemplateKind(invoice), invoice.language);
+  const templates = mailChoices(settings, invoiceTemplateKind(invoice), invoice.language, values);
+  const empfaenger = await empfaengerMitQuelle(invoice);
   return {
-    to: await customerEmail(invoice),
-    subject: fillTemplate(template.subject, values),
-    body: fillTemplate(template.body, values),
+    to: empfaenger.to,
+    empfaengerQuelle: empfaenger.quelle,
+    subject: templates[0]!.subject,
+    body: templates[0]!.body,
+    templates,
+    ansprechpartnerEmail: ansprechpartnerEmailOf(invoice.buyer),
     signature: legalSignature(company, invoice.language),
     attachments: invoiceAttachments(invoice).map((a) => a.filename),
     /** Zusätzliche Anhänge an der Rechnung zur Auswahl */
@@ -205,6 +195,7 @@ export async function sendInvoiceMail(actor: string, invoiceId: string, input: I
   return send(actor, {
     kind: "rechnung",
     to: mail.to,
+    ...(mail.ansprechpartnerCopy && ansprechpartnerEmailOf(invoice.buyer) ? { cc: ansprechpartnerEmailOf(invoice.buyer) } : {}),
     ...(mail.copyToMe ? { bcc: settings.fromAddress } : {}),
     subject: mail.subject,
     ...mailBody(mail.body, legalSignature(company, invoice.language)),
@@ -246,11 +237,15 @@ const dunningFilename = (dunning: typeof schema.dunnings.$inferSelect, number: s
 export async function dunningMailDraft(dunningId: string) {
   const [{ dunning, invoice }, company, settings] = await Promise.all([loadDunning(dunningId), loadCompany(), loadMailSettings()]);
   const values = dunningValues(dunning, invoice, company.name);
-  const template = resolveMailTemplate(settings?.templates, `mahnung-${dunning.level as DunningLevel}` satisfies MailTemplateKind, "de");
+  const templates = mailChoices(settings, `mahnung-${dunning.level as DunningLevel}` satisfies MailTemplateKind, "de", values);
+  const empfaenger = await empfaengerMitQuelle(invoice, "mahnung");
   return {
-    to: await customerEmail(invoice),
-    subject: fillTemplate(template.subject, values),
-    body: fillTemplate(template.body, values),
+    to: empfaenger.to,
+    empfaengerQuelle: empfaenger.quelle,
+    subject: templates[0]!.subject,
+    body: templates[0]!.body,
+    templates,
+    ansprechpartnerEmail: ansprechpartnerEmailOf(invoice.buyer),
     signature: legalSignature(company),
     attachments: [dunningFilename(dunning, invoice.number!)],
     configured: Boolean(settings),
@@ -264,6 +259,7 @@ export async function sendDunningMail(actor: string, dunningId: string, input: O
   return send(actor, {
     kind: "mahnung",
     to: mail.to,
+    ...(mail.ansprechpartnerCopy && ansprechpartnerEmailOf(invoice.buyer) ? { cc: ansprechpartnerEmailOf(invoice.buyer) } : {}),
     ...(mail.copyToMe ? { bcc: settings.fromAddress } : {}),
     subject: mail.subject,
     ...mailBody(mail.body, legalSignature(company)),
@@ -336,11 +332,14 @@ function quoteValues(quote: typeof schema.quotes.$inferSelect, firma: string) {
 export async function quoteMailDraft(quoteId: string) {
   const [quote, company, settings] = await Promise.all([loadQuote(quoteId), loadCompany(), loadMailSettings()]);
   const values = quoteValues(quote, company.name);
-  const template = resolveMailTemplate(settings?.templates, "angebot", quote.language);
+  const templates = mailChoices(settings, "angebot", quote.language, values);
+  const empfaenger = await empfaengerMitQuelle(quote, "angebot");
   return {
-    to: await customerEmail(quote),
-    subject: fillTemplate(template.subject, values),
-    body: fillTemplate(template.body, values),
+    to: empfaenger.to,
+    empfaengerQuelle: empfaenger.quelle,
+    subject: templates[0]!.subject,
+    body: templates[0]!.body,
+    templates,
     signature: legalSignature(company, quote.language),
     attachments: [`Angebot-${quote.number}.pdf`],
     /** Zusätzliche Anhänge am Angebot zur Auswahl */

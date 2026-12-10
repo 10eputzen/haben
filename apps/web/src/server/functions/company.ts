@@ -2,7 +2,7 @@ import { PLAN_TEMPLATES_MAX, parseBmfRates, planTemplateSchema } from "@haben/co
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { UserError } from "../errors.ts";
-import { applyPublishedRates } from "../modules/belege/index.ts";
+import { applyPublishedRates, wartendeKurse } from "../modules/belege/index.ts";
 import { applyPublishedRatesToDrafts, saveNumberFormats } from "../modules/rechnungen/index.ts";
 import {
   companyIssues,
@@ -15,7 +15,9 @@ import {
   loadCompany,
   navMarkSchema,
   refreshExchangeRates,
+  regelbesteuerungAngaben,
   saveNavMark,
+  setTageskurs,
   storeExchangeRates,
 } from "../modules/stammdaten/index.ts";
 import { authMiddleware } from "../middleware.ts";
@@ -27,7 +29,13 @@ export const getCompany = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const company = await loadCompany();
-    return { company, issues: companyIssues(company), letterIssues: letterIssues(company), locks: await settingsLocks(today()) };
+    return {
+      company,
+      issues: companyIssues(company),
+      letterIssues: letterIssues(company),
+      locks: await settingsLocks(today()),
+      regelbesteuerung: await regelbesteuerungAngaben(today()),
+    };
   });
 
 export const saveCompany = createServerFn({ method: "POST" })
@@ -35,6 +43,15 @@ export const saveCompany = createServerFn({ method: "POST" })
   .validator(companySchema)
   .handler(async ({ data, context }) => {
     await saveCompanySettings(context.user.id, data, today());
+    return { ok: true };
+  });
+
+/** Tageskurs statt der USt-Umrechnungskurse des BMF (§ 16 Abs. 6 UStG), Einstellungen › Fremdwährung; nicht Teil der Firmendaten (#2459) */
+export const saveTageskurs = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ tageskurs: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    await setTageskurs(context.user.id, data.tageskurs);
     return { ok: true };
   });
 
@@ -47,7 +64,7 @@ export const saveNavMarkSetting = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Nummernformate für Rechnungen und Angebote; die Regeln prüft saveNumberFormats */
+/** Nummernformate für Rechnungen, Angebote und Lieferscheine; die Regeln prüft saveNumberFormats */
 export const saveNumberFormatSettings = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(
@@ -58,6 +75,7 @@ export const saveNumberFormatSettings = createServerFn({ method: "POST" })
       quoteRunning: z.boolean().optional(),
       invoicePerCustomer: z.boolean().optional(),
       quotePerCustomer: z.boolean().optional(),
+      deliveryNote: z.string().max(100).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
@@ -102,7 +120,7 @@ async function applyRates(actor: string): Promise<number> {
 
 export const getExchangeRates = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => ({ rates: await listExchangeRates() }));
+  .handler(async () => ({ rates: await listExchangeRates(), wartend: await wartendeKurse(today()) }));
 
 export const saveExchangeRateFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

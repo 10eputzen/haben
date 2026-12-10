@@ -1,4 +1,4 @@
-import { lastMonthOfPeriod, periodRange, type Cents, type TaxTreatment, type VatPeriod } from "@haben/core";
+import { lastMonthOfPeriod, periodRange, type Cents, type ReverseChargeIn, type TaxTreatment, type VatPeriod } from "@haben/core";
 import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
 import { entnahmeQuellen } from "./entnahme-quellen.ts";
 import { vorsteuerAusBelegen } from "./vorsteuer-belege.ts";
@@ -8,6 +8,7 @@ import { bareinnahmeQuellen, direktKategorieQuellen } from "./umsatz-quellen-ohn
 import { anzahlungsQuellen, zahlungsQuellenBeiIst } from "./umsatz-quellen-zahlungen.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { offeneVorgaenge } from "../vollstaendigkeit/index.ts";
+import { wartendeBelegeText } from "./wartende-belege.ts";
 import { advanceVatPlans, invoiceTaxReader } from "../rechnungen/index.ts";
 
 export interface RevenueSource {
@@ -49,7 +50,7 @@ export interface InputTaxSource {
 
 /** Beleg, bei dem du die Steuer als Leistungsempfänger schuldest (§ 13b UStG) */
 export interface ReverseChargeSource extends InputTaxSource {
-  reverseCharge: "eu" | "drittland";
+  reverseCharge: ReverseChargeIn;
   /** Davon als Vorsteuer abziehbar (Kz 67): betrieblicher Teil, bei Kleinunternehmern 0 */
   deductible: Cents;
 }
@@ -201,6 +202,8 @@ export async function preflight(period: VatPeriod, figures: VatFigures): Promise
   if (offen.belege > 0) {
     issues.push({ tone: "warn", text: `${offen.belege} ${offen.belege === 1 ? "Beleg ist" : "Belege sind"} noch nicht gebucht.`, link: "/belege" });
   }
+  const wartend = await wartendeBelegeText(period);
+  if (wartend) issues.push({ tone: "warn", text: `${wartend} Gesendet wird erst danach.`, link: "/belege" });
   if (offen.rechnungsentwuerfe > 0) {
     const n = offen.rechnungsentwuerfe;
     issues.push({ tone: "info", text: `${n} ${n === 1 ? "Rechnungsentwurf" : "Rechnungsentwürfe"} mit Datum im Zeitraum.`, link: "/rechnungen" });

@@ -1,14 +1,14 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
-import { axeVerstoesse, belegLoeschen, durchlaufSeite, gehe, weitereAngabenOeffnen } from "./einrichtung.ts";
+import { axeVerstoesse, belegLoeschen, durchlaufSeite, weitereAngabenOeffnen } from "./einrichtung.ts";
 import { waehleKategorie } from "./kategorie.ts";
 import { HANDY } from "./kopfzeile.ts";
-import { abgearbeitet } from "./warten.ts";
-import { nettoEintragen, positionHinzufuegen, positionsKarte } from "./beleg-positionen.ts";
+import { abgearbeitet, gehe } from "./warten.ts";
+import { blattFertig, nettoEintragen, positionHinzufuegen, positionKnopf, positionOeffnen, positionsKarte } from "./beleg-positionen.ts";
 
 /**
  * Abschnitt von belege-steuern mit eigenem Server und eigener Datenbank: der Steuersatz am Eingangsbeleg (#696), eine
@@ -132,9 +132,13 @@ test("Steuersatz: Tippen, Pfeile, Esc, Enter und Tab; Verlassen nur mit Eindeuti
   await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
   await expect(field).toBeFocused();
 
-  // Am Handy steht der Fokus zum Korrigieren im Suchfeld des Blatts: Es sagt, dass der Satz ungültig ist und warum
+  // Am Handy steht der Fokus zum Korrigieren im Suchfeld des Blatts: Es sagt, dass der Satz ungültig ist und warum. Die
+  // Position ist dort ein Knopf, ungültig wie ihr Satz; ihre Felder stehen im Blatt der Position
   const desktop = page.viewportSize()!;
   await page.setViewportSize(HANDY);
+  await expect(positionKnopf(page)).toHaveAttribute("aria-invalid", "true");
+  await expect(positionKnopf(page)).toHaveAccessibleDescription("Höchstens 25 %.");
+  await positionOeffnen(page);
   await field.click();
   const search = page.getByRole("dialog", { name: "Satz Position 1 wählen" }).getByRole("combobox", { name: "Satz Position 1 suchen" });
   await expect(search).toBeFocused();
@@ -142,6 +146,7 @@ test("Steuersatz: Tippen, Pfeile, Esc, Enter und Tab; Verlassen nur mit Eindeuti
   await expect(search).toHaveAccessibleDescription(/Höchstens 25 %\./);
   await search.press("Escape");
   await expect(field).toHaveValue("26 %");
+  await blattFertig(page);
   await page.setViewportSize(desktop);
 
   // Eindeutig ohne Wahl: „16“ beginnt keine Vorgabe und gilt beim Verlassen als eigener Satz; danach wieder 19 %
@@ -189,7 +194,7 @@ test("Steuersatz: Bestätigung § 24, sonst bucht Haben nicht; gebucht auf „Ab
   await book();
   await expect(page.locator(".page-head")).toContainText("Gebucht");
 
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     const lines = await sql`select l.account, l.debit, l.tax_code from journal_lines l join journal_entries e on e.id = l.entry_id
       join documents d on d.id = e.source_id where e.source_type = 'document' and d.invoice_number = '2026/118' and l.tax_code = 'VStAndere'
@@ -263,7 +268,9 @@ for (const mode of ["hell", "dunkel"] as const) {
       await newDocument(browser, `hofladen-${mode}-${device}.jpg`);
       const field = rateField();
       if (device === "Handy") {
-        // Am Handy ein Blatt von unten mit dem Suchfeld oben; es bringt die Zifferntastatur des Felds mit
+        // Am Handy ein Blatt von unten mit dem Suchfeld oben, über dem Blatt der Position; es bringt die Zifferntastatur des
+        // Felds mit
+        await positionOeffnen(page);
         await field.click();
         const sheet = page.getByRole("dialog", { name: "Satz Position 1 wählen" });
         const search = sheet.getByRole("combobox", { name: "Satz Position 1 suchen" });
@@ -280,6 +287,7 @@ for (const mode of ["hell", "dunkel"] as const) {
         expect.soft(await axeVerstoesse(page)).toEqual([]);
         await search.press("Escape");
         await expect(sheet).toBeHidden();
+        await blattFertig(page);
       } else {
         await field.fill("7,8");
         expect(await optionTexts(field)).toEqual(["7,8 % als eigenen Satz verwenden"]);
@@ -395,7 +403,7 @@ test("Buchen fragt nach: „Buchen und weiter“ als Hauptaktion, „Buchen“ b
 test("Belegdaten: daneben steht, woher und wann ausgelesen wurde (#1975)", async ({ browser }) => {
   await newDocument(browser, "review-ki.jpg");
   const id = page.url().split("/").at(-1)!;
-  const sql = postgres(databaseUrlFuer(DURCHLAUF), { max: 1 });
+  const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     // 23:30 UTC ist in Berlin schon der 06.11.
     await sql`update documents set extracted_by = 'ki', extraction = ${sql.json({ extractedAt: "2026-11-05T23:30:00.000Z" })} where id = ${id}`;
@@ -403,7 +411,6 @@ test("Belegdaten: daneben steht, woher und wann ausgelesen wurde (#1975)", async
     await sql.end();
   }
   await gehe(page, `/belege/${id}`);
-  await page.waitForLoadState("networkidle");
   await expect(page.locator("legend").filter({ hasText: "Belegdaten" })).toContainText("mit KI ausgelesen am 06.11.");
   await belegLoeschen(page);
 });

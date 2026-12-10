@@ -8,6 +8,7 @@ import {
   PRICE_MODES,
   skontoProblem,
   TAX_TREATMENT_KEYS,
+  TAX_TREATMENTS,
   type PriceMode,
   type TaxTreatment,
 } from "@haben/core";
@@ -39,6 +40,8 @@ export const draftSchema = z
     propertyRetention: z.boolean().default(false),
     /** Positionen gegliedert nummeriert (#2259): 1, 2.1, 2.2 ab Überschriften */
     groupedNumbering: z.boolean().default(false),
+    /** Anhänge samt Stundennachweis als rechnungsbegründende Unterlagen (BG-24) ins XML der E-Rechnung (#1279) */
+    attachmentsInEInvoice: z.boolean().default(false),
     /** Bestellnummer des Kunden, eigene Auftragsnummer und Lieferschein (BT-13, BT-14, BT-16); leer = keine */
     ...referenceFieldsSchema,
     /** Abweichende Lieferanschrift (#913); null = wie die Anschrift des Kunden */
@@ -116,5 +119,5 @@ export type LineInput = DraftInput["lines"][number] & { deductionOf?: string };
 
 /** Ohne Steuerausweis gibt es keine Bruttopreise: dort sind netto und brutto gleich */
 export function effectivePriceMode(input: { priceMode?: PriceMode | undefined; taxTreatment?: TaxTreatment | undefined }): PriceMode {
-  return (input.taxTreatment ?? "regulaer") === "regulaer" ? (input.priceMode ?? "netto") : "netto";
+  return TAX_TREATMENTS[input.taxTreatment ?? "regulaer"].showsVat ? (input.priceMode ?? "netto") : "netto";
 }

@@ -13,7 +13,7 @@ describe.skipIf(!testDatabaseUrl)("Firmenlogo (Postgres)", () => {
   const pdfText = (pdf: Uint8Array | Buffer | null | undefined) => Buffer.from(pdf!).toString("latin1");
 
   beforeAll(async () => {
-    sql = await setupTestDb();
+    sql = await setupTestDb({ echtePdf: true });
     logo = await import("./logo.ts");
     quotes = await import("../rechnungen/quotes.ts");
     contacts = await import("./contacts.ts");

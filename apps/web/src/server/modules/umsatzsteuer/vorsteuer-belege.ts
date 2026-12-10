@@ -12,6 +12,8 @@ import {
   type Cents,
   type Prozent,
   type VatPeriod,
+  istReverseChargeIn,
+  type ReverseChargeIn,
 } from "@haben/core";
 import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
@@ -61,7 +63,7 @@ export async function vorsteuerAusBelegen(period: VatPeriod, q: Db | Tx) {
   // Ausführung geparkt (#2181), zählen statt der Belegbuchung die Umbuchungen im Zeitraum (steuer13b-erlaeuterung.ts)
   const geparkt = await geparkte13b(q, [...new Set(amounts.filter((a) => a.reverseCharge === "eu").map((a) => a.documentId))]);
   const reverseCharge: ReverseChargeSource[] = amounts
-    .filter((a): a is typeof a & { reverseCharge: "eu" | "drittland" } => a.reverseCharge === "eu" || a.reverseCharge === "drittland")
+    .filter((a): a is typeof a & { reverseCharge: ReverseChargeIn } => istReverseChargeIn(a.reverseCharge))
     .filter((a) => !geparkt.has(a.documentId))
     .map(({ privateShare, vorsteuerAbzug, vorsteuerAnteil, satzAnteil, reverseCharge: rc, erstattetBezahltes: _e, sign, ...a }) => ({
       ...a,

@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import { BEREICHE, type BereichId } from "../lib/bereiche.ts";
-import { type Antworten, SELBSTAENDIG, type Selbstaendig, type Stand } from "../lib/einrichtung.ts";
+import { type Antworten, rechtsformVon, SELBSTAENDIG, type Selbstaendig, type Stand } from "../lib/einrichtung.ts";
 import type { SettingsLocks } from "../server/modules/auswertungen/index.ts";
+import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 
 /*
@@ -65,9 +66,58 @@ export interface UnternehmenProps {
   setSteuerberatung: (wert: boolean | null) => void;
 }
 
+/** Regelbesteuerung ab (#2772) für alle, die erst nach dem Wechsel einrichten; ein gespeicherter Tag lässt sich nur verschieben */
+function RegelbesteuerungAbFrage({ antworten, setzen, stand }: Pick<UnternehmenProps, "antworten" | "setzen" | "stand">) {
+  return (
+    <Field
+      label="Warst du vorher Kleinunternehmer? Regelbesteuerung ab"
+      hint="Leer, wenn du nie Kleinunternehmer warst. Bis zum Vortag zählt Haben dich als Kleinunternehmer, etwa bei Voranmeldung und EÜR."
+    >
+      {(control) => (
+        <DatumFeld
+          {...control}
+          value={antworten.regelbesteuerungAb ?? ""}
+          onChange={(wert) => setzen("regelbesteuerungAb", wert || null)}
+          required={stand.regelbesteuerungAb !== null}
+        />
+      )}
+    </Field>
+  );
+}
+
+/** Versteuerung und Voranmeldung, nur ohne Kleinunternehmer */
+function UmsatzsteuerFragen({ antworten, setzen, stand, locks }: Pick<UnternehmenProps, "antworten" | "setzen" | "stand" | "locks">) {
+  return (
+    <>
+      <Frage
+        frage="Wann zahlst du die Umsatzsteuer?"
+        hinweis={
+          locks.versteuerung ??
+          "Ist: wenn das Geld da ist, auf Antrag (§ 20 UStG). Soll: mit der Rechnung. Was gilt, steht im Schreiben des Finanzamts zur steuerlichen Erfassung."
+        }
+        optionen={[
+          { value: "ist", label: "Ist-Versteuerung, nach Zahlungseingang", disabled: Boolean(locks.versteuerung) && stand.versteuerung !== "ist" },
+          { value: "soll", label: "Soll-Versteuerung, nach Rechnung", disabled: Boolean(locks.versteuerung) && stand.versteuerung !== "soll" },
+        ]}
+        wert={antworten.versteuerung}
+        onChange={(wert) => setzen("versteuerung", wert)}
+      />
+      <Frage
+        frage="Wie oft gibst du die Voranmeldung ab?"
+        hinweis="Das legt das Finanzamt fest (§ 18 Abs. 2 UStG). Gilt ab Januar dieses Jahres; ein Wechsel im Jahr geht auf der Seite der Voranmeldung."
+        optionen={[
+          { value: "monatlich", label: "Monatlich" },
+          { value: "vierteljaehrlich", label: "Vierteljährlich" },
+        ]}
+        wert={antworten.voranmeldung}
+        onChange={(wert) => setzen("voranmeldung", wert)}
+      />
+    </>
+  );
+}
+
 /** Schritt 1: Art des Unternehmens und Umsatzsteuer; schreibt die vorhandenen Felder der Firmendaten */
 export function UnternehmenFragen({ antworten, setzen, stand, locks, steuerberatung, setSteuerberatung }: UnternehmenProps) {
-  const rechtsformVon = (art: Selbstaendig) => (art === "gmbh" || art === "ug" ? art : "einzelunternehmen");
   // Gesperrt: nur Antworten, die die Rechtsform ändern; Freiberufler und Gewerbe ändern nur die Einkunftsart
   const arten = (Object.keys(SELBSTAENDIG) as Selbstaendig[]).map((art) => ({
     value: art,
@@ -79,7 +129,7 @@ export function UnternehmenFragen({ antworten, setzen, stand, locks, steuerberat
     <>
       <Frage
         frage="Wie bist du selbständig?"
-        hinweis={locks.rechtsform ?? "Bestimmt EÜR oder Bilanz, Einkommen- oder Körperschaftsteuer und ob Gewerbesteuer anfällt."}
+        hinweis={locks.rechtsform ?? "Bestimmt Gewinnermittlung und Jahreserklärungen. Bei einer GbR wird der Gewinn für die Gesellschafter festgestellt."}
         optionen={arten}
         wert={antworten.selbstaendig}
         onChange={(wert) => setzen("selbstaendig", wert)}
@@ -98,33 +148,8 @@ export function UnternehmenFragen({ antworten, setzen, stand, locks, steuerberat
         wert={antworten.kleinunternehmer}
         onChange={(wert) => setzen("kleinunternehmer", wert)}
       />
-      {antworten.kleinunternehmer !== true && (
-        <>
-          <Frage
-            frage="Wann zahlst du die Umsatzsteuer?"
-            hinweis={
-              locks.versteuerung ??
-              "Ist: wenn das Geld da ist, auf Antrag (§ 20 UStG). Soll: mit der Rechnung. Was gilt, steht im Schreiben des Finanzamts zur steuerlichen Erfassung."
-            }
-            optionen={[
-              { value: "ist", label: "Ist-Versteuerung, nach Zahlungseingang", disabled: Boolean(locks.versteuerung) && stand.versteuerung !== "ist" },
-              { value: "soll", label: "Soll-Versteuerung, nach Rechnung", disabled: Boolean(locks.versteuerung) && stand.versteuerung !== "soll" },
-            ]}
-            wert={antworten.versteuerung}
-            onChange={(wert) => setzen("versteuerung", wert)}
-          />
-          <Frage
-            frage="Wie oft gibst du die Voranmeldung ab?"
-            hinweis="Das legt das Finanzamt fest (§ 18 Abs. 2 UStG). Gilt ab Januar dieses Jahres; ein Wechsel im Jahr geht auf der Seite der Voranmeldung."
-            optionen={[
-              { value: "monatlich", label: "Monatlich" },
-              { value: "vierteljaehrlich", label: "Vierteljährlich" },
-            ]}
-            wert={antworten.voranmeldung}
-            onChange={(wert) => setzen("voranmeldung", wert)}
-          />
-        </>
-      )}
+      {antworten.kleinunternehmer === false && <RegelbesteuerungAbFrage antworten={antworten} setzen={setzen} stand={stand} />}
+      {antworten.kleinunternehmer !== true && <UmsatzsteuerFragen antworten={antworten} setzen={setzen} stand={stand} locks={locks} />}
       <Frage
         frage="Hast du nur steuerfreie Umsätze ohne Vorsteuerabzug, etwa Heilbehandlung oder Unterricht?"
         hinweis="Dann bucht Haben Belege ohne Vorsteuer, am einzelnen Beleg änderbar (§ 4 Nr. 14 und 21 UStG)."
@@ -165,11 +190,12 @@ export function UnternehmenFragen({ antworten, setzen, stand, locks, steuerberat
 export function StartFrage({
   wechsel,
   setWechsel,
-  einzelunternehmen,
+  euer,
 }: {
   wechsel: boolean | null;
   setWechsel: (wert: boolean | null) => void;
-  einzelunternehmen: boolean;
+  /** Einzelunternehmen und GbR ermitteln den Gewinn mit EÜR (#639) */
+  euer: boolean;
 }) {
   return (
     <>
@@ -190,10 +216,10 @@ export function StartFrage({
             Rechnungen, Belege, Kontakte und Buchungen aus Lexware Office, sevDesk, BuchhaltungsButler, Accountable oder WISO übernimmst du im{" "}
             <Link to="/archiv">Archiv unter „Umzug“</Link>. Haben beginnt dann mit dem Tag, ab dem du hier buchst.
           </p>
-          {einzelunternehmen && (
+          {euer && (
             <p className="small muted">
-              Einen Kontostand zum Start buchst du im Einzelunternehmen nicht: Die EÜR zählt nur Einnahmen und Ausgaben (§ 4 Abs. 3 EStG). Die Bank beginnt mit
-              den Umsätzen ab dem Start.
+              Einen Kontostand zum Start buchst du mit EÜR nicht: Die EÜR zählt nur Einnahmen und Ausgaben (§ 4 Abs. 3 EStG). Die Bank beginnt mit den Umsätzen
+              ab dem Start.
             </p>
           )}
         </div>

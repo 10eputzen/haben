@@ -25,8 +25,9 @@ import { UserError } from "../../errors.ts";
 
 export class LedgerError extends UserError {}
 
-/** Was eine Buchung von den Firmendaten braucht: Kontenrahmen, Rechtsform, Versteuerung und Kleinunternehmer */
-export type Books = Pick<Company, "kontenrahmen" | "rechtsform" | "versteuerung" | "kleinunternehmer">;
+/** Was eine Buchung von den Firmendaten braucht; der Tag der Regelbesteuerung bestimmt den Stand am Buchungstag mit (#2772) */
+const BOOKS = ["kontenrahmen", "rechtsform", "versteuerung", "kleinunternehmer", "regelbesteuerungAb"] as const;
+export type Books = Pick<Company, (typeof BOOKS)[number]>;
 
 /** Firmendaten für Buchungen, gelesen in der buchenden Transaktion */
 export async function openBooks(tx: Tx): Promise<Company> {
@@ -40,6 +41,7 @@ export interface Posting {
   sourceId: string;
   /** Storno: die aufgehobene Buchung */
   reversesId?: string | null;
+  gbrPartnerNumber?: number | null;
   lines: PostingLine[];
 }
 
@@ -92,6 +94,12 @@ export async function post(tx: Tx, books: Books, posting: Posting): Promise<stri
   // Vorab mit verständlicher Meldung; ein abgeschlossenes Jahr lehnte sonst schon der Trigger beim Einfügen ab (0098)
   const vorab = await datumGesperrt(tx, books, posting.date);
   if (vorab) throw new LedgerError(vorab);
+  const [ursprung] = posting.reversesId
+    ? await tx
+        .select({ date: schema.journalEntries.date, gbrPartnerNumber: schema.journalEntries.gbrPartnerNumber })
+        .from(schema.journalEntries)
+        .where(eq(schema.journalEntries.id, posting.reversesId))
+    : [];
   const [entry] = await tx
     .insert(schema.journalEntries)
     .values({
@@ -101,15 +109,11 @@ export async function post(tx: Tx, books: Books, posting: Posting): Promise<stri
       sourceId: posting.sourceId,
       kontenrahmen: books.kontenrahmen,
       reversesId: posting.reversesId ?? null,
+      gbrPartnerNumber: ursprung ? ursprung.gbrPartnerNumber : (posting.gbrPartnerNumber ?? null),
     })
     .returning({ id: schema.journalEntries.id });
   const current = await loadCompany(tx);
-  if (
-    current.kontenrahmen !== books.kontenrahmen ||
-    current.rechtsform !== books.rechtsform ||
-    current.versteuerung !== books.versteuerung ||
-    current.kleinunternehmer !== books.kleinunternehmer
-  ) {
+  if (BOOKS.some((feld) => current[feld] !== books[feld])) {
     throw new LedgerError("Kontenrahmen, Rechtsform, Versteuerung oder Kleinunternehmer wurden gerade geändert. Bitte noch einmal buchen.");
   }
   // Noch einmal unter der Sperre der Hash-Kette, die das Einfügen genommen hat: Erst jetzt sieht die Prüfung eine Eröffnung
@@ -120,9 +124,6 @@ export async function post(tx: Tx, books: Books, posting: Posting): Promise<stri
   // Konten nach dem Buchungsjahr (#2043, docs/adr/kontenrahmen-ausgaben.md): Die Module kontieren mit den Konten der
   // neuesten DATEV-Ausgabe, ins Journal kommen die, die im Buchungsjahr galten. Eine Gegenbuchung im Jahr ihrer
   // Ursprungsbuchung spiegelt deren Konten; sie übergibt dafür die Zeilen, wie sie im Journal stehen, nicht neu gerechnete.
-  const [ursprung] = posting.reversesId
-    ? await tx.select({ date: schema.journalEntries.date }).from(schema.journalEntries).where(eq(schema.journalEntries.id, posting.reversesId))
-    : [];
   const kontiert = zeilenFuersJournal(books.kontenrahmen, {
     jahr: Number(posting.date.slice(0, 4)),
     herkunft: posting.sourceType,
@@ -272,20 +273,15 @@ export async function uebernahmen(year: number, kontenrahmen: Kontenrahmen): Pro
   return rows.map((r) => ({ account: r.account, saldo: Number(r.saldo) })).filter((r) => r.saldo !== 0);
 }
 
+type Herkunft = ReturnType<Awaited<ReturnType<typeof herkunftVerweise>>>;
+
 export interface Kontenblatt {
   account: string;
   name: string;
   kontenrahmen: Kontenrahmen | null;
   eroeffnung: Cents;
-  zeilen: (KontenblattZeile & {
-    entryId: string;
-    sourceType: string;
-    sourceId: string;
-    reversal: boolean;
-    invoiceId: string | null;
-    documentId: string | null;
-    transactionId: string | null;
-  })[];
+  /** Mit den Vorgängen hinter der Herkunft wie im Journal (herkunftVerweise) */
+  zeilen: (KontenblattZeile & Herkunft & { entryId: string; sourceType: string; sourceId: string; reversal: boolean })[];
   soll: Cents;
   haben: Cents;
   saldo: Cents;

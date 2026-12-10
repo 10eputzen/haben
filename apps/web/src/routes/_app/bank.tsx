@@ -1,11 +1,12 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { z } from "zod/mini";
 import { TransactionStatus } from "../../components/BankStatus.tsx";
 import { UmsatzBetrag, useGebuehrZeilen } from "../../components/BankGebuehr.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { getBankOverview } from "../../server/functions/bank.ts";
-import { INPUT_SELECTOR, isDialogOpen } from "../../components/ConfirmDialog.tsx";
+import { BANK_WECHSEL_GRUPPE } from "../../lib/tastenkuerzel.ts";
+import { useTastenkuerzel } from "../../lib/use-tastenkuerzel.ts";
 import { BestaetigenLeiste, useBestaetigen, useLeertasteMarkiert, ZeilenMarkierung } from "../../components/BankBestaetigen.tsx";
 import { BankSortierKopf } from "../../components/BankSortierKopf.tsx";
 import { type Data, nextOpenAfter, umsatzGrenzeText } from "./-bank-daten.ts";
@@ -24,7 +25,8 @@ import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { neuParam, useNeuAusAdresse } from "../../lib/use-neu-aus-adresse.ts";
 import bankStyles from "../../styles/bank.css?url";
 import { type KontoAbruf, KontoHinweis, useKontoAbruf } from "./-bank-abruf.tsx";
-import { Kartenleiste, kartenAktionen } from "./-bank-kartenleiste.tsx";
+import { Kartenleiste, kartenAktionen, type VonHandAktion } from "./-bank-kartenleiste.tsx";
+import { useVonHand } from "./-bank-von-hand.tsx";
 
 const searchSchema = z.object({
   /** Ein Konto oder „alle“ (#617) */
@@ -39,11 +41,19 @@ const searchSchema = z.object({
   /** Zeitraum nach Buchungsdatum (#2330) */
   von: z.optional(isoDatum),
   bis: z.optional(isoDatum),
+  /** Nur Zugänge oder nur Abgänge, nur Umsätze mit Duplikatsverdacht (#2589) */
+  bewegung: z.optional(z.enum(["zugang", "abgang"])),
+  dublette: z.optional(z.literal(true)),
   /** Ergebnis der Rückleitung von der Bank */
   abruf: z.optional(z.enum(["ok", "fehler"])),
   meldung: z.optional(z.string().check(z.maxLength(500))),
+  /** Nach der Rückleitung: Zustimmung, deren Konten noch zu wählen sind (#2168) */
+  wahl: z.optional(z.uuid()),
   /** „Umsätze importieren“ aus der Schnellsuche (#1052): Fokus auf „Datei importieren“ */
   neu: neuParam,
+  /** „Zahlung von Hand eintragen“ von einer Rechnung oder einem Beleg aus (#1867): Dialog offen und vorbelegt */
+  rechnung: z.optional(z.uuid()),
+  beleg: z.optional(z.uuid()),
 });
 
 export const Route = createFileRoute("/_app/bank")({
@@ -57,6 +67,10 @@ export const Route = createFileRoute("/_app/bank")({
     dir: search.dir,
     von: search.von,
     bis: search.bis,
+    bewegung: search.bewegung,
+    dublette: search.dublette,
+    rechnung: search.rechnung,
+    beleg: search.beleg,
   }),
   loader: async ({ deps }) => {
     const [overview, amazonAbruf] = await Promise.all([
@@ -70,6 +84,10 @@ export const Route = createFileRoute("/_app/bank")({
           dir: deps.dir ?? "ab",
           von: deps.von,
           bis: deps.bis,
+          bewegung: deps.bewegung,
+          dublette: deps.dublette,
+          rechnung: deps.rechnung,
+          beleg: deps.beleg,
         },
       }),
       // „Amazon Datenabruf“ nur mit eingerichtetem Zugang (#1947)
@@ -84,22 +102,13 @@ export const Route = createFileRoute("/_app/bank")({
 /** J/K springen zum nächsten bzw. vorigen Umsatz */
 function useUmsatzTasten(transactions: Data["transactions"], index: number) {
   const navigate = useNavigate({ from: "/bank" });
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement;
-      if (isDialogOpen() || target.closest(INPUT_SELECTOR) || event.metaKey || event.ctrlKey || event.altKey) return;
-      const step = event.key === "j" ? 1 : event.key === "k" ? -1 : 0;
-      if (!step) return;
-      const next = transactions[index + step];
-      if (next) {
-        event.preventDefault();
-        void navigate({ search: (prev) => ({ ...prev, umsatz: next.id }), replace: true });
-        document.getElementById(`tx-${next.id}`)?.focus();
-      }
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [transactions, index, navigate]);
+  const jump = (step: number) => {
+    const next = transactions[index + step];
+    if (!next) return false;
+    void navigate({ search: (prev) => ({ ...prev, umsatz: next.id }), replace: true });
+    document.getElementById(`tx-${next.id}`)?.focus();
+  };
+  useTastenkuerzel(BANK_WECHSEL_GRUPPE, { naechster: () => jump(1), voriger: () => jump(-1) });
 }
 
 function BankPage() {
@@ -118,6 +127,7 @@ function BankPage() {
     connecting,
     setConnecting,
     result: search.abruf ? { ok: search.abruf === "ok", message: search.meldung ?? "" } : null,
+    wahl: search.wahl ? { id: search.wahl, hinweis: search.meldung ?? null } : null,
     von: "/bank",
   });
   // Die Meldungen des Amazon-Abrufs stehen bei denen des Dateiimports; schließen schließt sie auch auf dem Server (#2209)
@@ -129,6 +139,7 @@ function BankPage() {
   const amazonKonten = new Set(data.accounts.filter((a) => a.provider === "amazon").map((a) => a.id));
   const [nameFuer, setNameFuer] = useState<string | null>(null);
   const nameKonto = data.accounts.find((a) => a.id === nameFuer);
+  const { vonHand, eintragenDialog } = useVonHand(data);
   const zuVerbindungen = () => void navigate({ to: "/bank/verbindungen" });
   const hatVerbindungen = data.karten.karten.some((k) => k.zugang);
   const aktionen = (k: Kontokarte | "alle") =>
@@ -136,6 +147,7 @@ function BankPage() {
       abruf,
       dateiFuer: datei.oeffnenFuer,
       nameUndZweck: setNameFuer,
+      vonHand,
       zuVerbindungen,
       hatVerbindungen,
       amazon: data.amazonAbruf && hatAmazonKonto ? { konten: amazonKonten, starten: amazon.start, laeuft: amazon.laeuft } : null,
@@ -202,6 +214,7 @@ function BankPage() {
             search={search}
             abruf={abruf}
             dateiFuer={datei.oeffnenFuer}
+            vonHand={vonHand}
             karte={karte}
             hatVerbindungen={hatVerbindungen}
             gebuehrZeilen={{ zeilen, sichtbar }}
@@ -210,7 +223,16 @@ function BankPage() {
         </>
       )}
 
-      {nameKonto && <NameUndZweckDialog account={nameKonto} purposes={data.purposes} ledger={data.ledgers[nameKonto.id]} onClose={() => setNameFuer(null)} />}
+      {nameKonto && (
+        <NameUndZweckDialog
+          account={nameKonto}
+          purposes={data.purposes}
+          ledger={data.ledgers[nameKonto.id]}
+          sachkonten={data}
+          onClose={() => setNameFuer(null)}
+        />
+      )}
+      {eintragenDialog}
     </>
   );
 }
@@ -221,6 +243,7 @@ function UmsatzListe({
   search,
   abruf,
   dateiFuer,
+  vonHand,
   karte,
   hatVerbindungen,
   gebuehrZeilen: { zeilen, sichtbar },
@@ -230,6 +253,7 @@ function UmsatzListe({
   search: ReturnType<typeof Route.useSearch>;
   abruf: KontoAbruf;
   dateiFuer: (id: string) => void;
+  vonHand: VonHandAktion;
   karte: Kontokarte | null;
   hatVerbindungen: boolean;
   gebuehrZeilen: Pick<ReturnType<typeof useGebuehrZeilen<Data["transactions"][number]>>, "zeilen" | "sichtbar">;
@@ -243,7 +267,7 @@ function UmsatzListe({
   return (
     <div className="grid-main">
       <section className="card" style={{ padding: "8px 0 12px" }} aria-label="Umsätze">
-        <AbrufStand karte={karte} alle={data.allAccounts} hatVerbindungen={hatVerbindungen} abruf={abruf} dateiFuer={dateiFuer} />
+        <AbrufStand karte={karte} alle={data.allAccounts} hatVerbindungen={hatVerbindungen} abruf={abruf} dateiFuer={dateiFuer} vonHand={vonHand} />
         <UmsatzFilter data={data} zeilen={zeilen.length} />
         <Fortschritt data={data} sichtbar={sichtbar} selectedId={selectedId} />
         <BestaetigenLeiste b={bestaetigen} />
@@ -266,7 +290,7 @@ function UmsatzListe({
                   {tx.counterpartyName || "–"}
                 </span>
                 <span className="small muted ellipsis">
-                  {data.allAccounts ? [accountName.get(tx.bankAccountId), tx.purpose].filter(Boolean).join(" · ") : tx.purpose}
+                  {[data.allAccounts && accountName.get(tx.bankAccountId), tx.vonHand && "von Hand", tx.purpose].filter(Boolean).join(" · ")}
                 </span>
                 {tx.bestaetigung && (
                   <span className="small" style={{ color: "var(--accent-ink)" }}>
@@ -311,7 +335,7 @@ function UmsatzListe({
 
 /**
  * Erste Zeile der Liste, über Filter und Suche: links Weg und Stand des gewählten Kontos, rechts sein Abruf, bei einem Konto ohne Verbindung der
- * Import einer Datei, bei „Alle Konten“ „Alle abrufen“
+ * Import einer Datei und, ohne externe Quelle, „Umsatz eintragen“, bei „Alle Konten“ „Alle abrufen“
  */
 function AbrufStand({
   karte,
@@ -319,12 +343,14 @@ function AbrufStand({
   hatVerbindungen,
   abruf,
   dateiFuer,
+  vonHand,
 }: {
   karte: Kontokarte | null;
   alle: boolean;
   hatVerbindungen: boolean;
   abruf: KontoAbruf;
   dateiFuer: (id: string) => void;
+  vonHand: VonHandAktion;
 }) {
   if (alle)
     return hatVerbindungen ? (
@@ -352,9 +378,17 @@ function AbrufStand({
           {abruf.laeuft(z) ? "Rufe ab …" : "Jetzt abrufen"}
         </button>
       ) : (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => dateiFuer(karte.id)}>
-          Datei importieren
-        </button>
+        <>
+          {vonHand.konten.has(karte.id) && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => vonHand.eintragen(karte.id)}>
+              <Icon name="plus" size={16} />
+              Umsatz eintragen
+            </button>
+          )}
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => dateiFuer(karte.id)}>
+            Datei importieren
+          </button>
+        </>
       )}
     </div>
   );

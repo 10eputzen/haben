@@ -6,7 +6,7 @@ import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 // Zahlungsplan des Angebots, eingeklappt mit der Zahl der Teile in der Überschrift (#2457)
 
 export function InvoiceEditorPlan({ editor }: { editor: InvoiceEditorModel }) {
-  const { abschnitt, grossPrices, planAmounts, planInConfirmation, planRows, planTemplates, setPlanInConfirmation, setPlanRows, special, touch } = editor;
+  const { abschnitt, grossPrices, planAmounts, planInConfirmation, planRows, planTemplates, setPlanInConfirmation, setPlanRows, showsVat, touch } = editor;
   return (
     <div className="card form-card form-card-editor">
       <EinklappAbschnitt id={ABSCHNITT_ID.plan} titel="Zahlungsplan" kurz={planKurz(planRows.length)} ebene={2} {...abschnitt("plan")}>
@@ -21,7 +21,7 @@ export function InvoiceEditorPlan({ editor }: { editor: InvoiceEditorModel }) {
           templates={planTemplates}
           amounts={planAmounts}
           priceMode={grossPrices ? "brutto" : "netto"}
-          taxed={!special}
+          taxed={showsVat}
         />
         {planRows.length > 0 && (
           <label className="checkbox">

@@ -23,12 +23,14 @@ import { invoicePostingMode, invoiceVatDate } from "./invoice-tax.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { pruefeUmsatzgrenze, type UmsatzStand } from "./umsatzgrenze.ts";
 import { rebuildInvoiceLines } from "./positionen-nachbilden.ts";
+import { assertForeignNumberingCurrent, raiseCounterForForeignNumber } from "./fremdnummer-kreis.ts";
 import { createTakenOverInvoice } from "./rechnung-uebernehmen.ts";
 import { outgoingTaxDetailsSchema } from "./tax-details.ts";
 import { FREMDSYSTEM, fremdNummerSchema, looksLikePdf, type NachDemBuchen } from "./fremdsystem.ts";
 import { cancellationProposal } from "./fremdstorno.ts";
 import { isCancellation } from "./fremdstorno-pruefung.ts";
 import { foreignInvoiceAngabenSchema, mitAngaben } from "./fremdrechnung-angaben.ts";
+import { fremdReferenzFelder, KEINE_REFERENZEN, referenzenDerDatei, type FremdReferenzen } from "./fremdrechnung-referenzen.ts";
 
 /*
  * Ausgangsrechnung aus einem Fremdsystem übernehmen (#660): Die Rechnung ist dort geschrieben und verschickt worden und
@@ -45,7 +47,7 @@ import { foreignInvoiceAngabenSchema, mitAngaben } from "./fremdrechnung-angaben
  */
 
 /** Nur Rechnungen: Gutschriften sind in Haben keine Rechnung, negative Beträge also ausgeschlossen */
-const cents = z.number().int().min(0).max(2_147_483_647);
+const cents = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 
 export const foreignInvoiceSchema = z.object({
   /** Nummer aus dem Fremdsystem; sie bleibt unverändert */
@@ -65,6 +67,8 @@ export const foreignInvoiceSchema = z.object({
     .array(z.strictObject({ rate: z.number().int().min(0).max(10_000), net: cents, tax: cents }))
     .min(1)
     .max(20),
+  /** Bestellnummer, Auftragsnummer und Verwendungszweck für den Bankabgleich (#2554) */
+  ...fremdReferenzFelder,
   /** Bestätigung der Umsatzgrenze wie beim Festschreiben: gilt nur für die Werte, die Haben zuvor gemeldet hat */
   bestaetigt: z.strictObject({ umsatz: cents, rechnung: cents, grenze: cents, vorjahresumsatz: cents.optional() }).optional(),
 });
@@ -163,6 +167,8 @@ export async function adoptForeignInvoice(
       const [contact] = await tx.select().from(schema.contacts).where(eq(schema.contacts.id, input.contactId));
       if (!contact) throw new InvoiceError("Der Kunde fehlt.");
       await assertAdoptable(tx, company, contact, input, totals, umsatzStand);
+      // Vor dem ersten Schreiben: erst der Nummernkreis, dann die Hash-Kette (#2569)
+      const numbering = await raiseCounterForForeignNumber(tx, input.number, input.issueDate);
 
       const invoice = await createTakenOverInvoice(tx, {
         company,
@@ -185,7 +191,13 @@ export async function adoptForeignInvoice(
         pdfSha256: sha256(pdf),
         xml,
         origin: { externalSource: FREMDSYSTEM, externalId: input.number },
+        referenzen: {
+          buyerOrderReference: input.buyerOrderReference,
+          sellerOrderReference: input.sellerOrderReference,
+          paymentReference: input.paymentReference,
+        },
       });
+      await assertForeignNumberingCurrent(tx, numbering);
       const id = invoice.id;
 
       await post(tx, company, {
@@ -221,7 +233,7 @@ const PREPAYMENT_TEXT = "Das ist eine Anzahlungsrechnung; Haben übernimmt hier 
 /** Steuerkategorie der E-Rechnung (UNCL 5305) und die Behandlung, die Haben dafür vorschlägt; der Nutzer bestätigt sie */
 const TREATMENT_OF_CATEGORY: Record<string, TaxTreatment> = { AE: "reverse_charge", K: "ig_lieferung", G: "ausfuhr", E: "steuerfrei", O: "drittland" };
 
-export interface ForeignInvoiceProposal {
+export interface ForeignInvoiceProposal extends FremdReferenzen {
   /** Woher die Werte stammen: eingebettetes ZUGFeRD, XRechnung oder gar nicht (dann tippt der Nutzer sie ein) */
   from: "zugferd" | "xrechnung" | null;
   number: string;
@@ -281,13 +293,14 @@ async function proposalOfFile(read: ForeignRead): Promise<ForeignInvoiceProposal
     buyerName: null,
     warnings: [],
     cancels: null,
+    ...KEINE_REFERENZEN,
   };
   if (read === "unlesbar") return { ...empty, warnings: ["Die E-Rechnung in der Datei lässt sich nicht lesen; die Angaben bitte von Hand eintragen."] };
   if (!read) return { ...empty, warnings: ["Die Datei enthält keine E-Rechnung; die Angaben bitte von Hand eintragen."] };
   const { invoice, source } = read;
   const warnings: string[] = [];
   const company = await loadCompany();
-  const sellerUst = invoice.seller.ustId?.replace(/\s/g, "").toUpperCase();
+  const sellerUst = invoice.seller.vatId?.replace(/\s/g, "").toUpperCase();
   if (sellerUst && company.ustId && sellerUst !== company.ustId.replace(/\s/g, "").toUpperCase())
     warnings.push(`Die Rechnung nennt die USt-IdNr. ${sellerUst}, in den Firmendaten steht eine andere. Ist es wirklich deine Rechnung?`);
   const cancelled = isCancellation(invoice) ? await cancellationProposal(invoice) : null;
@@ -305,7 +318,7 @@ async function proposalOfFile(read: ForeignRead): Promise<ForeignInvoiceProposal
       "Kategorie O darf nach EN 16931 nicht mit anderen Steuerkategorien kombiniert werden (BR-O-11 bis BR-O-14). Lass dir dafür eine eigene Rechnung ausstellen.",
     );
   }
-  const buyerUst = invoice.buyer?.ustId?.replace(/\s/g, "").toUpperCase();
+  const buyerUst = invoice.buyer?.vatId?.replace(/\s/g, "").toUpperCase();
   const category = invoice.taxes.map((t) => TREATMENT_OF_CATEGORY[t.category]).find((t) => t !== undefined);
   // AE mit deutscher USt-IdNr. des Kunden: Bauleistung im Inland (§ 13b Abs. 5 UStG), nicht EU-Reverse-Charge (#1934)
   const special = category === "reverse_charge" && buyerUst?.startsWith("DE") ? "bauleistung_13b" : category;
@@ -328,6 +341,7 @@ async function proposalOfFile(read: ForeignRead): Promise<ForeignInvoiceProposal
     buyerName,
     warnings,
     cancels: cancelled,
+    ...referenzenDerDatei(invoice),
   };
 }
 
@@ -363,7 +377,7 @@ function xmlMismatch(invoice: IncomingInvoice, input: AdoptInput): string | null
   const xmlTaxes = groupByRate(invoice.taxes.map((t) => ({ rate: t.rate, net: t.base, tax: t.tax })));
   if (xmlTaxes.length !== given.length || !xmlTaxes.every(same)) return "Netto oder Steuer je Steuersatz weichen ab";
   const category = invoice.taxes.map((t) => t.category).find((c) => !TREATMENTS_OF_CATEGORY[c]?.includes(input.taxTreatment));
-  if (category !== undefined) return `Steuerkategorie ${category} statt ${TAX_TREATMENTS[input.taxTreatment].label}`;
+  if (category !== undefined) return `Steuerkategorie ${category} statt ${TAX_TREATMENTS[input.taxTreatment].kurz}`;
   return null;
 }
 

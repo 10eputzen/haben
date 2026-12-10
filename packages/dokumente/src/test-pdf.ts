@@ -34,16 +34,21 @@ export async function draftLayers(pdf: Uint8Array): Promise<DraftLayer[]> {
   });
 }
 
-/** Was ein Screenreader im Strukturbaum findet (#2399): Überschriften H1 mit ihrem Titel und Bilder mit ihrem Alternativtext */
+/**
+ * Was ein Screenreader im Strukturbaum findet (#2399): Überschriften H1 mit ihrem Titel und Bilder mit ihrem Alternativtext;
+ * dazu, ob das PDF den Dokumenttitel im Fenster zeigen lässt (#2497)
+ */
 export interface Lesbar {
   h1: string[];
   /** Alternativtext je Bild (Tag Figure) in Lesereihenfolge, null ohne */
   bilder: (string | null)[];
+  /** /DisplayDocTitle true im Katalog */
+  fenstertitel: boolean;
 }
 
 export async function lesbar(pdf: Uint8Array): Promise<Lesbar> {
   const doc = await PDFDocument.load(pdf, { updateMetadata: false });
-  const ergebnis: Lesbar = { h1: [], bilder: [] };
+  const ergebnis: Lesbar = { h1: [], bilder: [], fenstertitel: doc.catalog.getViewerPreferences()?.getDisplayDocTitle() === true };
   const text = (dict: PDFDict, key: string) => {
     const wert = dict.lookup(PDFName.of(key));
     return wert instanceof PDFString || wert instanceof PDFHexString ? wert.decodeText() : null;

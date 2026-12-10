@@ -15,6 +15,8 @@ import {
   quoteLineKindProblem,
   section4Note,
   skontoProblem,
+  fixedRate,
+  TAX_TREATMENTS,
   type Discount,
   type InvoiceTotals,
   type PriceMode,
@@ -44,9 +46,13 @@ export function editorLines(state: InvoiceEditorState) {
   const customerAbschlaege = abschlaege.filter((a) => a.contactId === contactId);
   const customerQuotes = quotes.filter((q) => q.contactId === contactId);
   const deducted = schluss ? customerAbschlaege.filter((a) => deducts.includes(a.id)) : [];
-  const special = taxTreatment !== "regulaer";
+  const { showsVat, note } = TAX_TREATMENTS[taxTreatment];
+  /** Besondere Behandlung mit Hinweis auf dem Beleg: nur dann zählt der Befreiungsgrund */
+  const special = note !== null;
+  /** Fester Satz der Behandlung; null = Auswahl je Position */
+  const lineRate = fixedRate(taxTreatment);
   /** Bruttopreise nur mit Steuerausweis; ohne sind netto und brutto gleich */
-  const grossPrices = !special && priceMode === "brutto";
+  const grossPrices = showsVat && priceMode === "brutto";
   const currencyCode = currency.trim().toUpperCase();
   const foreign = kind === "rechnung" && currencyCode !== "EUR";
   const amountLabel = grossPrices ? "Brutto" : "Netto";
@@ -68,7 +74,22 @@ export function editorLines(state: InvoiceEditorState) {
     ...keptDeductions.map((line) => ({ ...line, valid: true })),
   ];
   const title = invoiceTitle(kind, variant);
-  return { parsed, schluss, customerAbschlaege, customerQuotes, deducted, special, grossPrices, currencyCode, foreign, amountLabel, deductionPreview, title };
+  return {
+    parsed,
+    schluss,
+    customerAbschlaege,
+    customerQuotes,
+    deducted,
+    special,
+    showsVat,
+    fixedRate: lineRate,
+    grossPrices,
+    currencyCode,
+    foreign,
+    amountLabel,
+    deductionPreview,
+    title,
+  };
 }
 
 /** Zahlungsziel, Fälligkeit, nächste Nummer und was an Datum und Nummer nicht stimmt */
@@ -178,6 +199,7 @@ export function editorPayment(
     discount,
     discountIssue,
     previewGross,
+    previewNet: previewTotals.net,
     kindIssue,
     plan,
     planAmounts,

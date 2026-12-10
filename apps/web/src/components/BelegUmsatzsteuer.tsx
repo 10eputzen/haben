@@ -21,6 +21,11 @@ const ERKLAERUNG: Record<SelfAssessedTax, { kurz: string; details: string }> = {
     details:
       "Voranmeldung: Netto in Kz 84, Steuer in Kz 85, Vorsteuer in Kz 67, im Monat der Rechnung, spätestens im Monat nach der Leistung (§ 13b Abs. 2 UStG; Leistungszeitraum unter „Leistung“). Nicht abziehbare Steuer wird Teil der Ausgabe.",
   },
+  bau: {
+    kurz: "Ein Unternehmer aus Deutschland erbringt dir eine Bauleistung, und du erbringst selbst nachhaltig Bauleistungen (etwa mit der Bescheinigung USt 1 TG deines Finanzamts). Die Rechnung weist keine Umsatzsteuer aus und nennt die Steuerschuldnerschaft des Leistungsempfängers. Die Steuer schuldest du selbst; Haben rechnet sie aus dem Netto und zieht sie, soweit abziehbar, als Vorsteuer wieder ab. Bezahlt wird nur der Nettobetrag.",
+    details:
+      "Voranmeldung: Netto in Kz 84, Steuer in Kz 85, Vorsteuer in Kz 67 (§ 13b Abs. 2 Nr. 4, Abs. 5 Satz 2 UStG), im Monat der Rechnung, spätestens im Monat nach der Leistung (Leistungszeitraum unter „Leistung“). Bei einer Anzahlung entsteht die Steuer schon mit der Zahlung (§ 13b Abs. 4 Satz 2 UStG); Haben bucht sie dann zum Belegdatum. Nicht abziehbare Steuer wird Teil der Ausgabe.",
+  },
   ig_erwerb: {
     kurz: "Ein Unternehmer aus einem anderen EU-Land liefert dir Ware ohne Umsatzsteuer, mit seiner und deiner USt-IdNr. auf der Rechnung. Die Erwerbsteuer schuldest du selbst; Haben rechnet sie aus dem Netto und zieht sie, soweit abziehbar, als Vorsteuer wieder ab. Bezahlt wird nur der Nettobetrag. Weist der Händler deutsche Umsatzsteuer aus, bleibt es ein gewöhnlicher Beleg.",
     details:
@@ -33,12 +38,17 @@ export const UMSATZSTEUER_OPTIONEN: SelectOption[] = [
   { value: "", label: "Vom Lieferanten ausgewiesen", description: LIEFERANT_KURZ },
   { value: "eu", label: "§ 13b, EU-Leistung", description: "Reverse Charge: Die Steuer schuldest du selbst, bezahlt wird netto." },
   { value: "drittland", label: "§ 13b, Drittland-Leistung", description: "Reverse Charge: Die Steuer schuldest du selbst, bezahlt wird netto." },
+  {
+    value: "bau",
+    label: "§ 13b, Bauleistung im Inland",
+    description: "Bauleistung an dich als Bauleister: Die Steuer schuldest du selbst, bezahlt wird netto.",
+  },
   { value: "ig_erwerb", label: "Erwerb aus der EU (§ 1a)", description: "Ware aus einem anderen EU-Land: Die Erwerbsteuer schuldest du selbst." },
 ];
 
 /**
  * Die Umsatzsteuer am Beleg (#1975): wer sie schuldet, als Auswahl in den Belegdaten. Leer heißt: der Lieferant, also ein
- * normaler Beleg mit oder ohne deutsche Umsatzsteuer (auch Kleinunternehmer, 0 %); die drei anderen Werte schuldest du
+ * normaler Beleg mit oder ohne deutsche Umsatzsteuer (auch Kleinunternehmer, 0 %); die vier anderen Werte schuldest du
  * selbst. Was die Wahl heißt, steht in der Liste und eingeklappt darunter, mit den Kennzahlen der Voranmeldung (#1253).
  */
 export function BelegUmsatzsteuer({

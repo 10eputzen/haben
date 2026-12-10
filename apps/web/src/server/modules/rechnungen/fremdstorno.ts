@@ -15,6 +15,7 @@ import { sha256 } from "./invoice-finalize.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
 import { getInvoice, type Invoice } from "./invoices.ts";
 import type { RebuiltInvoice } from "./positionen-nachbilden.ts";
+import { assertForeignNumberingCurrent, raiseCounterForForeignNumber } from "./fremdnummer-kreis.ts";
 import { createTakenOverInvoice } from "./rechnung-uebernehmen.ts";
 import { versteuerungIssues } from "./versteuerung-pruefung.ts";
 
@@ -138,6 +139,8 @@ export async function adoptForeignCancellationFile(
       if (issues.length > 0) throw new InvoiceError(`Noch nicht bereit: ${issues.join(", ")}.`);
       const [contact] = await tx.select().from(schema.contacts).where(eq(schema.contacts.id, original.contactId!));
       if (!contact) throw new InvoiceError("Der Kunde der Rechnung fehlt.");
+      // Nach der Sperre der Rechnung, vor dem ersten Schreiben: Nummernkreis, dann Hash-Kette (#2569)
+      const numbering = await raiseCounterForForeignNumber(tx, input.number, input.issueDate);
 
       const totals = {
         net: -original.net,
@@ -159,6 +162,13 @@ export async function adoptForeignCancellationFile(
         exemptionReason: original.exemptionReason,
         taxDetails: original.taxDetails,
         note: `Storno der Rechnung ${original.number} aus dem Fremdsystem übernommen; das PDF ist das Original.`,
+        // Dieselbe Bestellung wie die Rechnung, wie beim Storno in Haben (#389): Die Erstattung beim Zahlungsdienstleister
+        // nennt die Bestellnummer. Der Verwendungszweck gehört zur Zahlung der Rechnung und wird nicht geerbt (#2554).
+        referenzen: {
+          buyerOrderReference: original.buyerOrderReference,
+          sellerOrderReference: original.sellerOrderReference,
+          paymentReference: "",
+        },
         priceMode: original.priceMode,
         totals,
         // Positionen der Rechnung mit umgekehrtem Vorzeichen, wie beim Storno in Haben (negatedLines)
@@ -177,6 +187,7 @@ export async function adoptForeignCancellationFile(
         origin: { externalSource: FREMDSYSTEM, externalId: input.number },
         storno: { correctsId: original.id, buyer: original.buyer },
       });
+      await assertForeignNumberingCurrent(tx, numbering);
       await postInvoice(tx, storno, totals, company, original, `Storno ${input.number} aus dem Fremdsystem · ${contact.name}`);
       await danach?.(tx, storno.id);
       return { id: storno.id };

@@ -49,7 +49,13 @@ export function BelegHead({
         {/* Status neben dem Titel wie bei Rechnung und Angebot (DESIGN.md › Seitenkopf); am Handy bricht er darunter */}
         <div className="title-with-status">
           <h1>{doc.supplierName || "Neuer Beleg"}</h1>
-          <DocumentStatus status={doc.status} extractionStatus={doc.extractionStatus} cancelled={data.cancellation !== null} keinBeleg={data.keinBeleg} />
+          <DocumentStatus
+            status={doc.status}
+            extractionStatus={doc.extractionStatus}
+            cancelled={data.cancellation !== null}
+            keinBeleg={data.keinBeleg}
+            kursMonat={data.kursMonat}
+          />
         </div>
       </div>
       <BelegBlaettern navigation={navigation} go={go} />
@@ -80,26 +86,17 @@ export function BelegActionBar({ data, headState, preview }: { data: Detail; hea
     <ActionBar>
       <BelegMenu data={data} headState={headState} />
       {/* Wie im Rechnungseditor: Safari fokussiert Knöpfe beim Tippen nicht, die Überblendung merkt sich diesen als Auslöser */}
-      <span className="beleg-blatt">
-        <PreviewButton
-          text="Beleg"
-          preview={{
-            ...preview,
-            triggerRef: barPreviewBtn,
-            openOverlay: () => {
-              barPreviewBtn.current?.focus({ preventScroll: true });
-              preview.openOverlay();
-            },
-          }}
-        />
-      </span>
-      {/* Bis 720 px zeigt der Browser ein PDF nicht eingebettet, das Blatt hätte nur „PDF öffnen“: dann gleich der eigene Tab */}
-      {data.document.mimeType === "application/pdf" && (
-        <a className="btn beleg-pdf" href={`/api/beleg/${data.document.id}`} target="_blank" rel="noreferrer">
-          <Icon name="eye" size={16} />
-          Beleg
-        </a>
-      )}
+      <PreviewButton
+        text="Beleg"
+        preview={{
+          ...preview,
+          triggerRef: barPreviewBtn,
+          openOverlay: () => {
+            barPreviewBtn.current?.focus({ preventScroll: true });
+            preview.openOverlay();
+          },
+        }}
+      />
       {istOffen(data, headState.inhaber) && (
         <>
           <button type="submit" form="beleg-form" className="btn" disabled={gesperrt || !headState.dirty}>
@@ -136,7 +133,7 @@ export function belegMenuItems(data: Detail, headState: BelegHeadState, zurAnlag
       ? [{ key: "duplizieren", label: "Beleg duplizieren", disabled: headState.duplizieren.busy, onSelect: headState.duplizieren.waehlen }]
       : []),
     ...(offen && auslesbar ? [{ key: "ki", label: "Mit KI neu auslesen", disabled: gesperrt, onSelect: () => headState.api.current?.reextract() }] : []),
-    ...(offen ? [{ key: "loeschen", label: "Löschen", trenner: true, disabled: gesperrt, onSelect: () => headState.api.current?.delete() }] : []),
+    ...(offen ? [{ key: "loeschen", label: "Löschen", danger: true, trenner: true, disabled: gesperrt, onSelect: () => headState.api.current?.delete() }] : []),
   ];
 }
 

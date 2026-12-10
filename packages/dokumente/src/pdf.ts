@@ -12,6 +12,7 @@ export { belegText, layoutTemplate, templateInputs };
 import { girocodeSvg } from "./qr.ts";
 import {
   needsSellerVatId,
+  TAX_TREATMENTS,
   type TaxTreatment,
   activeFooterColumns,
   bildFormat,
@@ -45,9 +46,9 @@ export function templateLabels(t: Texts, gross = false) {
   };
 }
 
-/** Bruttopreise gibt es nur bei regulärer Besteuerung; ohne Steuerausweis sind netto und brutto gleich */
+/** Bruttopreise gibt es nur mit Steuerausweis; ohne sind netto und brutto gleich */
 export function showsGrossPrices(doc: Pick<InvoiceDocument, "taxTreatment" | "priceMode">): boolean {
-  return (doc.taxTreatment ?? "regulaer") === "regulaer" && doc.priceMode === "brutto";
+  return TAX_TREATMENTS[doc.taxTreatment ?? "regulaer"].showsVat && doc.priceMode === "brutto";
 }
 
 /** Abzug als Text mit Minus; bei Storno und Korrektur (negativer Abzug) ohne */
@@ -105,7 +106,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
   const gross = showsGrossPrices(doc);
   const multipleRates = doc.totals.taxes.length > 1;
   // Ohne Steuerausweis (Kleinunternehmer, Reverse Charge usw.) keine Zeile „Umsatzsteuer 0 %“
-  const taxes = treatment === "regulaer" ? doc.totals.taxes : [];
+  const taxes = TAX_TREATMENTS[treatment].showsVat ? doc.totals.taxes : [];
   const taxRows = taxes.map((tax) => ({
     label: t.vat(t.rate(tax.rate), multipleRates ? t.money(tax.base) : undefined),
     value: t.money(tax.tax),
@@ -127,7 +128,7 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
     included: gross ? { label: t.included, rows: includedRows } : null,
     grossLabel: (label: string) => (gross ? t.inclVat(label) : label),
     taxNote: mitArbeitskostenHinweis(t.note(treatment, doc.exemptionReason), doc, t),
-    hideVatColumn: !showsVatColumn(doc.options?.vatColumn ?? true, treatment === "regulaer" ? distinctVatRates(doc.lines) : doc.totals.taxes.length),
+    hideVatColumn: !showsVatColumn(doc.options?.vatColumn ?? true, TAX_TREATMENTS[treatment].showsVat ? distinctVatRates(doc.lines) : doc.totals.taxes.length),
     ...belegText("intro", doc.intro),
     ...belegText("note", doc.note),
     ...footerData(showBank ? seller : { ...seller, bank: "", iban: "", bic: "", kontoinhaber: "" }, t, doc, treatment),
@@ -265,9 +266,9 @@ export function renderUstidBestaetigungPdf(data: object, date: string): Uint8Arr
   return compilePdf(USTID_BESTAETIGUNG_TEMPLATE, data, date, "Bestätigung-PDF", {});
 }
 
-/** Entgeltabrechnung und Lohnkonto als PDF/A-3b; die Daten kommen fertig formatiert aus lohnabrechnungPdfData bzw. lohnkontoPdfData */
+/** Entgeltabrechnung, Lohnkonto und BWA als PDF/A-3b, ohne Briefkopf; die Daten kommen fertig formatiert aus lohnabrechnungPdfData, lohnkontoPdfData bzw. bwaPdfData */
 export function renderLohnPdf(
-  template: "lohnabrechnung.typ" | "lohnkonto.typ" | "lohnsteuerbescheinigung.typ",
+  template: "lohnabrechnung.typ" | "lohnkonto.typ" | "lohnsteuerbescheinigung.typ" | "bwa.typ",
   data: object,
   date: string,
   label: string,
@@ -299,7 +300,7 @@ export function legalLines(info: LegalInfo | undefined, t: Texts = TEXTS.de): st
   const register = [info.registerCourt, info.registerNumber].filter(Boolean).join(", ");
   return [
     info.legalForm ? `${legal.legalForm}: ${info.legalForm}` : "",
-    info.seat ? `${legal.seat}: ${info.seat}` : "",
+    info.seat ? `${info.soleTrader ? legal.establishment : legal.seat}: ${info.seat}` : "",
     // Ohne Gericht steht die Nummer für sich, z. B. „HRB 12345 HB“
     info.registerCourt ? `${legal.registerCourt}: ${register}` : register,
     info.managingDirectors.length > 0 ? `${legal.managingDirectors}: ${info.managingDirectors.join(", ")}` : "",
@@ -326,7 +327,7 @@ export function footerData(seller: InvoiceDocument["seller"], t: Texts = TEXTS.d
   if (letterhead.background && options?.footerHidden) return { footer: [], footerFormatted: null, legal: null };
   const columns = options ? activeFooterColumns(options) : null;
   if (!columns) return { footer: footerColumns(seller, t), footerFormatted: null, legal: legalLine(seller.legalInfo, t) };
-  const legal = !letterhead.legalFieldOnly && legalInFooter(columns) ? null : legalLine(seller.legalInfo, t);
+  const legal = !letterhead.legalFieldOnly && legalInFooter(columns, seller.legalInfo) ? null : legalLine(seller.legalInfo, t);
   const values = { ...footerValues(seller), iban: seller.iban ? formatIban(seller.iban) : "" };
   const footerRows = customFooterRows(columns, letterhead.legalFieldOnly ? { ...values, ...legalFooterValues(undefined) } : values, {
     labels: { taxNumber: t.taxNumber, vatId: t.vatId, weee: t.weee },

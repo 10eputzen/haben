@@ -116,6 +116,9 @@ export const contactSchema = z
     land: z.string(),
     email: z.string(),
     telefon: z.string(),
+    kommunikation: z
+      .array(z.object({ art: z.enum(["email", "telefon", "webseite"]), zweck: z.string(), wert: z.string() }))
+      .describe("Alle Kontaktwege mit Zweck (#912); email und telefon sind daraus abgeleitet"),
     ustId: z.string(),
     iban: z.string(),
     leitwegId: z.string(),
@@ -210,6 +213,9 @@ const draftApiFields = {
   intro: draftFields.intro.describe("Kopftext über den Positionen, Vorgabe: Standard-Kopftext für Rechnungen aus den Textbausteinen"),
   note: draftFields.note.describe("Fußtext unter den Summen, Vorgabe: Standard-Fußtext für Rechnungen aus den Textbausteinen"),
   propertyRetention: draftFields.propertyRetention.describe("Aufbewahrungshinweis für Grundstücksleistungen im PDF und in der E-Rechnung; Vorgabe false"),
+  attachmentsInEInvoice: draftFields.attachmentsInEInvoice.describe(
+    "Beim Festschreiben Anhänge samt Stundennachweis als rechnungsbegründende Unterlagen (BG-24) ins XML; höchstens 10 MB, sonst 422. Vorgabe false",
+  ),
   buyerOrderReference: draftFields.buyerOrderReference.describe("Bestellnummer des Kunden, in der E-Rechnung BT-13; leer = keine"),
   sellerOrderReference: draftFields.sellerOrderReference.describe("Eigene Auftragsnummer, in der E-Rechnung BT-14; leer = keine"),
   despatchAdviceReference: draftFields.despatchAdviceReference.describe("Lieferscheinnummer, in der E-Rechnung BT-16; leer = keine"),
@@ -295,6 +301,11 @@ const invoiceSummaryShape = {
   open: inCents(z.number().int()).describe(`Noch offen; ${CENTS}`),
   externalSource: z.string().nullable(),
   externalId: z.string().nullable(),
+  paymentReference: z
+    .string()
+    .describe(
+      "Verwendungszweck einer Rechnung aus einem Fremdsystem (BT-83), mit dem der Bankabgleich die Zahlung findet; leer = keiner, bei eigenen Rechnungen immer",
+    ),
   recurringId: z.uuid().nullable().describe("Vorlage aus /rechnungen/wiederkehrend, aus der die Rechnung entstand; null = keine"),
   recurringDate: isoDate.nullable().describe("Termin der Vorlage, für den die Rechnung entstand; null = keine Vorlage"),
   url: z.url().describe("Seite der Rechnung in Haben, dort wird festgeschrieben und versendet"),
@@ -323,6 +334,7 @@ export const invoiceSchema = z
     intro: z.string(),
     note: z.string(),
     propertyRetention: z.boolean(),
+    attachmentsInEInvoice: z.boolean().describe("Anhänge samt Stundennachweis im XML der E-Rechnung (BG-24)"),
     buyerOrderReference: z.string().describe("Bestellnummer des Kunden (BT-13); leer = keine"),
     sellerOrderReference: z.string().describe("Eigene Auftragsnummer (BT-14); leer = keine"),
     despatchAdviceReference: z.string().describe("Lieferscheinnummer (BT-16); leer = keine"),

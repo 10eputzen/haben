@@ -1,8 +1,9 @@
-import { advanceUsesPayments, CURRENCY_CODE, parseExchangeRate, vatTerritory } from "@haben/core";
+import { advanceUsesPayments, CURRENCY_CODE, parseExchangeRate, TAX_TREATMENTS, vatTerritory } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import { FORMAT_LABEL, FORMATS } from "../lib/invoice.ts";
 import type { DraftInput } from "../server/modules/rechnungen/index.ts";
+import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { EinklappAbschnitt } from "./firma/EinklappAbschnitt.tsx";
 import { ABSCHNITT_ID, weitereAngabenKurz } from "./invoice-editor-abschnitte.ts";
@@ -42,7 +43,8 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
  */
 function InvoiceMoreFields({ editor }: { editor: InvoiceEditorModel }) {
   const { abschnitt, advanceType, contact, currencyCode, delivery, editable, error, exchangeRate, foreign, format, kind, language, quote, references } = editor;
-  const { serviceFrom, serviceTo, setDelivery, setFormat, setLanguage, setReferences, setServiceFrom, setServiceTo, taxTreatment, touch, variant } = editor;
+  const { attachmentsInEInvoice, serviceFrom, serviceTo, setAttachmentsInEInvoice, setDelivery, setFormat, setLanguage, setReferences } = editor;
+  const { setServiceFrom, setServiceTo, taxTreatment, touch, variant } = editor;
   const serviceHint = serviceHintState({ kind, variant, advanceType, currency: currencyCode, taxTreatment });
   const serviceHintFor = serviceHintIds(serviceHint);
   const kurz = weitereAngabenKurz({
@@ -60,18 +62,17 @@ function InvoiceMoreFields({ editor }: { editor: InvoiceEditorModel }) {
       <div className="form-grid">
         <Field label="Leistung von" describedBy={serviceHintFor.von} error={error("serviceFrom")}>
           {(control) => (
-            <input
+            <DatumFeld
               {...control}
               name="serviceFrom"
-              type="date"
               value={serviceFrom}
-              onChange={(e) => touch(setServiceFrom)(e.target.value)}
+              onChange={touch(setServiceFrom)}
               required={variant === "abschlag" && advanceType === "teilleistung"}
             />
           )}
         </Field>
         <Field label="Leistung bis" describedBy={serviceHintFor.bis}>
-          {(control) => <input {...control} name="serviceTo" type="date" value={serviceTo} onChange={(e) => touch(setServiceTo)(e.target.value)} />}
+          {(control) => <DatumFeld {...control} name="serviceTo" value={serviceTo} onChange={touch(setServiceTo)} />}
         </Field>
         <ServiceHint state={serviceHint} />
         <OrderReferenceFields value={references} onChange={touch(setReferences)} disabled={!editable} />
@@ -105,8 +106,29 @@ function InvoiceMoreFields({ editor }: { editor: InvoiceEditorModel }) {
             )}
           </Field>
         )}
+        {!quote && <AttachmentsInEInvoiceField checked={attachmentsInEInvoice} onChange={touch(setAttachmentsInEInvoice)} />}
       </div>
     </EinklappAbschnitt>
+  );
+}
+
+/**
+ * Anhänge in die E-Rechnung (#1279): Anhänge und Stundennachweis als rechnungsbegründende Unterlagen (BG-24) ins XML, etwa für
+ * Portale, die nur die XRechnung annehmen. Die Grenze nennt MAX_E_RECHNUNG_BYTES (e-rechnung-groesse.ts).
+ */
+function AttachmentsInEInvoiceField({ checked, onChange }: { checked: boolean; onChange: (value: boolean) => void }) {
+  const hintId = useId();
+  return (
+    <div className="checkbox-hinted" style={{ gridColumn: "1 / -1" }}>
+      <label className="checkbox">
+        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} aria-describedby={hintId} />
+        Anhänge in die E-Rechnung
+      </label>
+      <span id={hintId} className="field-hint">
+        Beim Festschreiben kommen die Anhänge und der Stundennachweis als rechnungsbegründende Unterlagen ins XML, etwa für Portale, die nur die E-Rechnung
+        annehmen. Das XML darf damit höchstens 10 MB groß werden, die Anhänge zusammen also etwa 7 MB.
+      </span>
+    </div>
   );
 }
 
@@ -148,10 +170,10 @@ export function InvoiceVariantFields({ editor }: { editor: InvoiceEditorModel })
           </label>
           <span id="invoice-advance-hint" className="field-hint">
             {advanceType === "teilleistung"
-              ? taxTreatment === "regulaer"
+              ? TAX_TREATMENTS[taxTreatment].vatPayable
                 ? "Bei Soll-Versteuerung entsteht die Umsatzsteuer mit der Teilleistung."
                 : "Tatsächliches Leistungsdatum der Teilleistung angeben. Der Meldezeitpunkt richtet sich nach der gewählten Steuerbehandlung."
-              : taxTreatment === "regulaer"
+              : TAX_TREATMENTS[taxTreatment].vatPayable
                 ? "Umsatzsteuer entsteht bei Zahlungseingang; bei Soll-Versteuerung spätestens mit der Schlussleistung."
                 : taxTreatment === "kleinunternehmer"
                   ? "Als Kleinunternehmer weist du auf der Anzahlung keine Umsatzsteuer aus."
@@ -209,9 +231,7 @@ export function InvoiceCurrencyFields({ editor }: { editor: InvoiceEditorModel }
       )}
       {foreign && tageskurs && (
         <Field label="Kursdatum">
-          {(control) => (
-            <input {...control} name="exchangeRateDate" type="date" value={exchangeRateDate} onChange={(e) => touch(setExchangeRateDate)(e.target.value)} />
-          )}
+          {(control) => <DatumFeld {...control} name="exchangeRateDate" value={exchangeRateDate} onChange={touch(setExchangeRateDate)} />}
         </Field>
       )}
       {foreign && <ForeignCurrencyHint currencyCode={currencyCode} rateInfo={rateInfo} />}

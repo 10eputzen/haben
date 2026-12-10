@@ -2,7 +2,7 @@ import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStre
 import { describe, expect, it } from "vitest";
 import { sampleDocument } from "./samples.ts";
 import { buildEInvoice } from "./xml.ts";
-import { embedFacturX, extractFacturXXml } from "@firsttris/erechnung/zugferd";
+import { embedFacturX, extractFacturXXml } from "@speicherstadt/einvoice/zugferd";
 
 async function load(pdf: Uint8Array) {
   return PDFDocument.load(pdf, { updateMetadata: false });
@@ -67,7 +67,7 @@ describe("ZUGFeRD-PDF", () => {
   it("bricht ab, wenn dem PDF das XMP oder dessen Erweiterungsschemas fehlen", async () => {
     const ohneXmp = await PDFDocument.create();
     ohneXmp.addPage();
-    await expect(embedFacturX(await ohneXmp.save(), "<x/>", "2026-10-02")).rejects.toThrow("Rechnungs-PDF ohne XMP-Metadaten");
+    await expect(embedFacturX(await ohneXmp.save(), "<x/>", "2026-10-02")).rejects.toThrow("Invoice PDF has no XMP metadata");
 
     const ohneSchemas = await PDFDocument.create();
     ohneSchemas.addPage();
@@ -75,6 +75,6 @@ describe("ZUGFeRD-PDF", () => {
       '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF></x:xmpmeta>',
     );
     ohneSchemas.catalog.set(PDFName.of("Metadata"), ohneSchemas.context.register(ohneSchemas.context.stream(xmp, { Type: "Metadata", Subtype: "XML" })));
-    await expect(embedFacturX(await ohneSchemas.save(), "<x/>", "2026-10-02")).rejects.toThrow("XMP des Rechnungs-PDF ohne PDF/A-Erweiterungsschemas");
+    await expect(embedFacturX(await ohneSchemas.save(), "<x/>", "2026-10-02")).rejects.toThrow("Invoice PDF XMP lacks PDF/A extension schemas");
   });
 });

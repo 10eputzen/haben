@@ -81,6 +81,26 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen (Postgres)", () => {
     await expect(invoices.finalizeInvoice(actor, created.id, kleinunternehmerStand)).rejects.toThrow("Karton");
   });
 
+  // #2587: 25.000.000,00 € überschreitet die Grenze von integer (2.147.483.647 Cent) um das Doppelte
+  it.each(["SKR03", "SKR04"] as const)("schreibt eine Rechnung über 25 Mio. € fest (%s)", async (kontenrahmen) => {
+    await sql`update company set kontenrahmen = ${kontenrahmen}`;
+    const betrag = 2_500_000_000;
+    const created = await invoices.createDraft(actor, draft([line(betrag)]));
+    const final = await invoices.finalizeInvoice(actor, created.id, kleinunternehmerStand);
+    expect(final).toMatchObject({ net: betrag, tax: 475_000_000, gross: 2_975_000_000 });
+    const gebucht = await sql`select l.debit, l.credit from journal_lines l join journal_entries e on e.id = l.entry_id where e.source_id = ${final.id}`;
+    expect(gebucht.reduce((summe, zeile) => summe + zeile.debit, 0)).toBe(final.gross);
+    expect(await sql`select 1 from seals where table_name = 'invoices' and row_id = ${final.id}`).toHaveLength(1);
+    expect(await sql`select art, befund from haben_integrity_problems(100) where zeile = ${final.id}`).toEqual([]);
+  });
+
+  // #2587: Über 2^53 Cent verliert eine Zahl in JavaScript die Genauigkeit. Das Feld meldet das, bevor die Datenbank gefragt wird.
+  it("meldet einen Betrag über dem sicheren Zahlenbereich am Feld, nicht als Datenbankfehler", () => {
+    const parsed = invoices.draftSchema.safeParse({ ...draft(), lines: [line(Number.MAX_SAFE_INTEGER + 1)] });
+    expect(parsed.success).toBe(false);
+    expect(new Set(parsed.error?.issues.map((issue) => issue.path.join(".")))).toEqual(new Set(["lines.0.unitPrice"]));
+  });
+
   it("speichert die Beschreibung einer Position, schreibt sie ins XML und übernimmt sie ins Storno", async () => {
     const created = await invoices.createDraft(actor, {
       ...draft(),
@@ -107,6 +127,18 @@ describe.skipIf(!testDatabaseUrl)("Rechnungen (Postgres)", () => {
     await expect(sql`update invoices set intro = 'geändert' where id = ${final.id}`).rejects.toThrow(/festgeschrieben/);
     // Ohne Einleitung bleibt das Feld leer
     expect((await invoices.createDraft(actor, draft())).intro).toBe("");
+  });
+
+  it("Entwurf übernimmt bei gleichem Kurswert die BMF-Herkunft", async () => {
+    const stammdaten = await import("../stammdaten/index.ts");
+    const kurs = { currency: "USD", month: "2026-09", rate: "1.25" };
+    await stammdaten.storeExchangeRates(actor, [kurs], "manuell");
+    const entwurf = await invoices.createDraft(actor, { ...draft(), currency: "USD" });
+    expect(entwurf).toMatchObject({ exchangeRateSource: "ust_vorlaeufig", net: 76_000, tax: 14_440 });
+    await stammdaten.storeExchangeRates(actor, [kurs], "bmf");
+    expect(await invoices.applyPublishedRatesToDrafts(actor)).toBe(1);
+    const geladen = (await invoices.getInvoice(entwurf.id))!.invoice;
+    expect(geladen).toMatchObject({ exchangeRateSource: "ust", exchangeRate: "1.250000", net: 76_000, tax: 14_440 });
   });
 
   it("Fremdwährung: USt-Kurs des Leistungsmonats, Steuer in Euro in PDF und XML, gebucht in Euro; Storno mit demselben Kurs", async () => {

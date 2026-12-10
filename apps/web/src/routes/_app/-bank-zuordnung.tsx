@@ -7,6 +7,7 @@ import { BuchungsVorschlag } from "../../components/BuchungsVorschlag.tsx";
 import { DarlehenFelder } from "../../components/DarlehenFelder.tsx";
 import { DauerbelegVorschlaege } from "../../components/DauerbelegVorschlaege.tsx";
 import { Field } from "../../components/Field.tsx";
+import { GbrPartnerSelect } from "../../components/GbrPartnerSelect.tsx";
 import { KlaerungHinweis } from "../../components/ImportKonflikt.tsx";
 import { DirektKategorieFelder, kategorieAngabe } from "../../components/KategorieFelder.tsx";
 import { Kuerzel } from "../../components/Kuerzel.tsx";
@@ -22,9 +23,10 @@ import { DIRECT_HINT, type Detail, korrekturText, zuAufhebendeZuordnung } from "
 import { SplitForm } from "./-bank-aufteilen.tsx";
 import { RestAktionen } from "./-bank-zuordnung-rest.tsx";
 import { BuchungsartWahl, KandidatWahl } from "./-bank-zuordnung-wahl.tsx";
+import { istStorno, VonHandAngaben } from "./-bank-von-hand.tsx";
 import { buchungstag, ReassignmentField } from "./-bank-wiederzuordnung.tsx";
 import { BesterTreffer, DirektVorschlagKarte, UmsatzKopf, ZuordnungenListe } from "./-bank-zuordnung-teile.tsx";
-import { type Gebuehr, type Optionen, useZuordnung, type Zuordnung } from "./-bank-zuordnung-zustand.ts";
+import { type Gebuehr, type Optionen, useEnterOrdnetZu, useZuordnung, type Zuordnung } from "./-bank-zuordnung-zustand.ts";
 
 const bankRoute = getRouteApi("/_app/bank");
 
@@ -81,7 +83,12 @@ function Stand({ z }: { z: Zuordnung }) {
       {detail.privatKonto && tx.open !== 0 && (
         <PrivatKennzeichnen busy={busy} onKennzeichnen={() => void run(() => aufrufe.markPrivatFn({ data: { transactionId: tx.id } }))} />
       )}
-      <VerrechnungAnzeige daten={detail.neutralization} busy={busy} onReverse={(id) => void run(() => aufrufe.reverseNeutralizationFn({ data: id }))} />
+      <VerrechnungAnzeige
+        daten={detail.neutralization}
+        busy={busy}
+        onReverse={istStorno(detail) ? undefined : (id) => void run(() => aufrufe.reverseNeutralizationFn({ data: id }))}
+      />
+      <VonHandAngaben detail={detail} />
       <KlaerungHinweis klaerung={detail.klaerung} />
       <NoticeBanner notice={z.notice} />
       <ZuordnungAufheben
@@ -104,6 +111,7 @@ function Aufteilen({ z }: { z: Zuordnung }) {
       splitCandidates={z.detail.splitCandidates}
       reassignmentDetail={z.detail}
       gesellschaft={z.gesellschaft}
+      gbrPartners={z.gbrPartners}
       {...z.optionen}
       busy={z.busy}
       onCancel={() => wahl.setMode(wahl.best ? "best" : z.detail.candidates.length ? "other" : "direct")}
@@ -175,6 +183,9 @@ function Auswahl({ z }: { z: Zuordnung }) {
           onChange={wahl.setDirectKind}
         />
       )}
+      {mode === "direct" && directKind === "privat" && z.gbrPartners && (
+        <GbrPartnerSelect partners={z.gbrPartners} value={wahl.partnerNumber} onChange={wahl.setPartnerNumber} error={error("partnerNumber")} />
+      )}
       {mode === "direct" && directKind === "steuer" && (
         <SteuerFelder options={optionen.steuerOptionen} value={wahl.steuer} onChange={wahl.setSteuer} jahrFehler={error("jahr")} />
       )}
@@ -206,6 +217,7 @@ function Auswahl({ z }: { z: Zuordnung }) {
 function Knoepfe({ z }: { z: Zuordnung }) {
   const { wahl, busy, skontoRest } = z;
   const { mode } = wahl;
+  useEnterOrdnetZu(z.primaryButton);
   return (
     <>
       <Field label="Betrag" error={z.error("amount")}>

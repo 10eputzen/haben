@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { texts } from "./i18n.ts";
 import { BEISPIEL_PNG } from "./layout-beispiele.ts";
 import { gmbhSeller, sampleBuyer, sampleSeller } from "./samples.ts";
-import { timesheetPdf, timesheetPdfData, type TimesheetDocument, type TimesheetEntry } from "./stundennachweis.ts";
-import { lesbar } from "./test-pdf.ts";
+import { buildTimesheetDraftPdf, timesheetPdf, timesheetPdfData, type TimesheetDocument, type TimesheetEntry } from "./stundennachweis.ts";
+import { draftLayers, lesbar } from "./test-pdf.ts";
 
 const hasPoppler = spawnSync("pdftotext", ["-v"]).status === 0;
 
@@ -133,9 +133,9 @@ describe("Stundennachweis (#417)", () => {
     expect(timesheetPdf(doc({ language: "en" }))?.filename).toBe("Timesheet-2026-042.pdf");
   });
 
-  it("Titel als Überschrift H1, das Logo mit dem Firmennamen als Alternativtext (#2399)", async () => {
+  it("Titel als Überschrift H1 und im Fenster, das Logo mit dem Firmennamen als Alternativtext (#2399, #2497)", async () => {
     const nachweis = timesheetPdf(doc({ logo: { data: BEISPIEL_PNG, format: "png" } }));
-    expect(await lesbar(nachweis!.pdf)).toEqual({ h1: ["Stundennachweis"], bilder: [sampleSeller.name] });
+    expect(await lesbar(nachweis!.pdf)).toEqual({ h1: ["Stundennachweis"], bilder: [sampleSeller.name], fenstertitel: true });
   });
 
   it("ohne Einträge gibt es keinen Nachweis", () => {
@@ -199,5 +199,39 @@ describe("Stundennachweis (#417)", () => {
     expect(text).toMatch(/01\.10\.2026\s+Portal\s+Konzeption Schnittstelle\s+1:30/);
     expect(text).toMatch(/Stunden gesamt\s+11:10 \(11,167 Std\.\)/);
     expect(text).toContain("Geschäftsführung");
+  });
+
+  describe("zum Rechnungsentwurf (#2397)", () => {
+    const { number: _nummer, ...entwurf } = doc();
+
+    it("nennt statt der Nummer den Entwurf mit seinem Datum, sonst derselbe Inhalt", () => {
+      const data = timesheetPdfData({ ...entwurf, number: null });
+      const final = timesheetPdfData(doc());
+      expect(data.meta[0]).toEqual({ label: "Zur Rechnung", value: "Entwurf vom 02.11.2026" });
+      expect(data.docTitle).toBe("Stundennachweis ENTWURF");
+      expect({ ...data, meta: data.meta.slice(1), docTitle: null }).toEqual({ ...final, meta: final.meta.slice(1), docTitle: null });
+      expect(timesheetPdfData({ ...entwurf, language: "en", number: null }).meta[0]).toEqual({ label: "Relating to invoice", value: "Draft of 2 Nov 2026" });
+    });
+
+    it("trägt den Vermerk auf jeder Seite über dem Inhalt, der festgeschriebene Nachweis keinen", async () => {
+      const viele = Array.from({ length: 80 }, (_, i) => ({ ...entries[i % entries.length]! }));
+      const nachweis = buildTimesheetDraftPdf({ ...entwurf, entries: viele });
+      const layers = await draftLayers(nachweis!.pdf);
+      expect(layers.length).toBeGreaterThan(1);
+      expect(layers.every((l) => l.marked && l.overContent)).toBe(true);
+      expect((await draftLayers(timesheetPdf(doc({ entries: viele }))!.pdf)).some((l) => l.marked)).toBe(false);
+    });
+
+    it("Dateiname wie beim Rechnungsentwurf, nach Sprache; ohne Einträge keiner", () => {
+      expect(buildTimesheetDraftPdf(entwurf)?.filename).toBe("Stundennachweis-Entwurf-2026-11-02.pdf");
+      expect(buildTimesheetDraftPdf({ ...entwurf, language: "en" })?.filename).toBe("Timesheet-Draft-2026-11-02.pdf");
+      expect(buildTimesheetDraftPdf({ ...entwurf, entries: [] })).toBeNull();
+    });
+
+    it.skipIf(!hasPoppler)("das PDF nennt den Entwurf statt einer Nummer", () => {
+      const text = pdfText(buildTimesheetDraftPdf(entwurf)!.pdf);
+      expect(text).toMatch(/Zur Rechnung\s+Entwurf vom 02\.11\.2026/);
+      expect(text).not.toContain("2026-042");
+    });
   });
 });

@@ -59,6 +59,7 @@ const PATHS = {
   refresh: <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" />,
   annual: <path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h4" />,
   quote: <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h3M15.5 16.5l1.5 1.5 3-3" />,
+  "order-confirmation": <path d="M8 5H5v16h14V5h-3M8 3h8v4H8zM8 13l3 3 5-5" />,
   pauschale: <path d="M3 11l7-6 7 6M5 9.5V19h10V9.5M8.5 19v-5h3v5M19 4v16M19 8h2M19 14h2" />,
   assets: <path d="M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17V12l2-5h11l3 5h2v5M7 12h12" />,
   article: (
@@ -144,6 +145,9 @@ const PATHS = {
   pin: <path d="M9 3h6M10 3v6l-3 4h10l-3-4V3M12 13v8" />,
   expand: <path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  /** Ansicht im Uhrzeigersinn drehen: Blatt mit Pfeil im Viertelkreis darüber (nicht der Kreis von `refresh`) */
+  rotate: <path d="M4 10h10v10H4zM9 5a8 8 0 0 1 8 8M14 10.5l3 3 3-3" />,
   /** Bearbeiten, etwa den gewählten Kontakt im Feld */
   pencil: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />,
   /** Als Artikel speichern: Lesezeichen */

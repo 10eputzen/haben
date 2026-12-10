@@ -16,6 +16,10 @@ export type StatementFormat =
   | "c24-csv"
   /** Umsätze aus dem Online-Banking der Deutschen Bank, Norisbank und Postbank (Semikolon-CSV mit Kopfblock) */
   | "deutsche-bank-group-csv"
+  /** Umsatzübersicht der Consorsbank (Semikolon-CSV mit Kopfblock, ohne eigene IBAN) */
+  | "consorsbank-csv"
+  /** Umsätze aus dem Online-Banking der Volks- und Raiffeisenbanken (Semikolon-CSV, eigene IBAN und Saldo je Zeile, #2496) */
+  | "volksbank-csv"
   /** Unbekannte Bank-CSV, Spalten von Hand zugeordnet (#1275) */
   | "csv-zuordnung"
   | "camt053"
@@ -34,6 +38,7 @@ export type StatementFormat =
   | "stripe-api"
   | "shopify-payments-csv"
   | "ebay-csv"
+  | "ebay-api"
   /** Abrechnung (Settlement Report) eines Amazon-Marktplatzes, Tab-getrennt (Seller Central › Berichte › Zahlungen) */
   | "amazon-settlement"
   | "etsy-csv"
@@ -54,6 +59,7 @@ export const PSP_FORMATS: StatementFormat[] = [
   "stripe-api",
   "shopify-payments-csv",
   "ebay-csv",
+  "ebay-api",
   "amazon-settlement",
   "etsy-csv",
   "etsy-ledger",
@@ -97,6 +103,11 @@ export interface ParsedTransaction {
    * der Zahlung, erkennt dieselbe Zeile des CSV-Exports aber an dessen Zweck wieder (`stripeStatement`). Fehlt er, gilt `purpose`.
    */
   hashPurpose?: string;
+  /**
+   * Betrag, aus dem der Dubletten-Hash gebildet wird, wenn er vom gebuchten abweicht: Bei einer umgerechneten Abrechnung (Amazon in
+   * GBP, PLN, SEK) ist es der Betrag der Fremdwährung, damit ein später geänderter Kurs keine Dublette ergibt. Fehlt er, gilt `amount`.
+   */
+  hashAmount?: Cents;
   /** Buchungsart der Bank, z. B. "Überweisung", "Lastschrift" */
   type?: string;
   /** Referenz der Bank, falls vorhanden (CAMT AcctSvcrRef, EndToEndId) */

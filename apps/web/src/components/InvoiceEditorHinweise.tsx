@@ -1,3 +1,5 @@
+import { TAX_TREATMENTS, type TaxTreatment } from "@haben/core";
+
 /** Hinweise im Rechnungseditor (#1253): Klartext zuerst, Paragraf daneben; nur Anzeige, sie ändern nichts an Buchung oder Steuer */
 
 /** Tooltip am Knopf „Festschreiben“; für Tastatur und Handy beschreibt ihn der Banner unten (`FINALIZE_HINT_ID`) mit derselben Folge */
@@ -29,7 +31,7 @@ export type ServiceHintState = "angebot" | "teilleistung" | "normal" | "rechnung
 
 /**
  * Welcher Hinweis zu „Leistung von“ und „Leistung bis“ passt: Im Angebot erscheint ohne Angabe keine Zeile (`packages/dokumente/src/quote.ts`); bei einer Abschlagsrechnung mit erbrachter
- * Teilleistung ist das Feld Pflicht (`finalizeIssues` in `invoice-finalize.ts`); an einer normalen Rechnung (kein Abschlag, EUR, regulär) löst ein eingetragener
+ * Teilleistung ist das Feld Pflicht (`finalizeIssues` in `invoice-finalize.ts`); an einer normalen Rechnung (kein Abschlag, EUR, deutsche Steuer geschuldet: `vatPayable`) löst ein eingetragener
  * Tag das Vorauszahlungsverfahren aus, leer nicht (`advanceProcedure` in `advance-procedure.ts`); sonst, auch bei Schlussrechnung, Storno und Korrektur,
  * gilt leer das Rechnungsdatum wie in PDF und XML (`servicePeriod`, `leistungsdatum`). Dauerbelege haben ihr eigenes Formular (`RecurringForm`).
  */
@@ -43,7 +45,8 @@ export function serviceHintState(editor: {
   if (editor.kind === "angebot") return "angebot";
   if (editor.kind !== "rechnung") return "rechnung";
   if (editor.variant === "abschlag" && editor.advanceType === "teilleistung") return "teilleistung";
-  return editor.variant === null && editor.currency === "EUR" && editor.taxTreatment === "regulaer" ? "normal" : "rechnung";
+  const vatPayable = editor.taxTreatment in TAX_TREATMENTS && TAX_TREATMENTS[editor.taxTreatment as TaxTreatment].vatPayable;
+  return editor.variant === null && editor.currency === "EUR" && vatPayable ? "normal" : "rechnung";
 }
 
 const ZEITRAUM = "Tag oder Zeitraum der Leistung, wenn er vom Rechnungsdatum abweicht. Beide leer: Auf der Rechnung steht das Rechnungsdatum.";

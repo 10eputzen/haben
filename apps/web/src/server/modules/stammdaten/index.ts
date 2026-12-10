@@ -33,10 +33,6 @@ export { searchStammdaten, type ArticleHit, type TextBlockHit } from "./search-c
 export {
   companyIssues,
   companySchema,
-  kleinunternehmerForMonth,
-  kleinunternehmerForYear,
-  kleinunternehmerHistory,
-  kleinunternehmerStand,
   lastDayOfMonth,
   letterIssues,
   loadCompany,
@@ -49,10 +45,18 @@ export {
   setArchiveSearch,
   setLiquiditaetLohn,
   setMindestbestand,
+  setTageskurs,
   versteuerungForYear,
   type Company,
   type CompanyInput,
 } from "./company.ts";
+export {
+  kleinunternehmerForMonth,
+  kleinunternehmerForYear,
+  kleinunternehmerHistory,
+  kleinunternehmerStand,
+  regelbesteuerungAngaben,
+} from "./kleinunternehmer-verlauf.ts";
 export { setContactIbanIfEmpty } from "./contact-iban.ts";
 export { extractionLimitsSchema, saveExtractionLimits, setExtractionPaused, type ExtractionLimitsInput } from "./ki-grenzen.ts";
 export { editorContext } from "./editor-context.ts";
@@ -76,21 +80,22 @@ export {
   createContact,
   findContactsByUstId,
   getContact,
-  contactsLastUsed,
-  listContactChoices,
+  contactCount,
+  insertContact,
   listContacts,
   setContactArchived,
   updateContact,
   type Contact,
-  type ContactChoice,
   type ContactInput,
   type ContactRole,
   type UstIdMatch,
 } from "./contacts.ts";
+export { contactsLastUsed, listContactChoices, type ContactChoice } from "./contact-choices.ts";
 export { searchContacts, type ContactHit } from "./contact-search.ts";
 export {
   deleteExchangeRate,
   ExchangeRateFetchError,
+  exchangeRateLookup,
   exchangeRateSchema,
   listExchangeRates,
   rateForMonth,
@@ -229,3 +234,16 @@ export {
   alteStandardEinleitungen,
 } from "./uebernahme.ts";
 export { gestaltungUebernehmen } from "./uebernahme-gestaltung.ts";
+export {
+  gbrPartnerDerBuchung,
+  gbrPartnerForPosting,
+  gbrPartnerWahl,
+  gbrPrivatZeilen,
+  gbrPartnerNumberSchema,
+  gbrPartnerSchema,
+  gbrSharesSchema,
+  gleicheTeileFestschreiben,
+  listGbrPartners,
+  saveGbrPartner,
+  saveGbrShares,
+} from "./gbr.ts";

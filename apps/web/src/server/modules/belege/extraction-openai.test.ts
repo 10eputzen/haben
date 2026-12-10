@@ -16,6 +16,12 @@ const ANSWER: Extraction = {
   lieferantUstId: "DE812871812",
   lieferantIban: null,
   lieferantIbanFundstelle: null,
+  // Anschrift und E-Mail nennt die Antwort nicht; das Schema setzt sie auf null (#330)
+  lieferantStrasse: null,
+  lieferantPlz: null,
+  lieferantOrt: null,
+  lieferantLand: null,
+  lieferantEmail: null,
   empfaenger: null,
   empfaengerUstId: null,
   rechnungsnummer: "R0018834512",
@@ -25,7 +31,7 @@ const ANSWER: Extraction = {
   leistungBis: null,
   waehrung: "EUR",
   istGutschrift: false,
-  betraege: [{ steuersatz: "19", netto: "32.40", steuer: "6.16" }],
+  betraege: [{ steuersatz: "19", netto: "32.40", steuer: "6.16", vorzeichen: null }],
   brutto: "38.56",
   kategorie: "edv",
   // Der Beleg nennt keinen Reverse-Charge-Hinweis
@@ -258,6 +264,26 @@ describe("OpenAI-kompatibler Dienst", () => {
     expect(service.requests[1]!.body.response_format).toBeUndefined();
   });
 
+  it("schaltet Buns eigene Leerlauf-Frist ab, damit nur EXTRACTION_TIMEOUT_SECONDS gilt, auch bei der Wiederholung (#2510)", async () => {
+    // Bun bricht fetch sonst nach 5 Minuten Stille ab (bun-types, globals.d.ts: BunFetchRequestInit.timeout)
+    const inits: Array<RequestInit & { timeout?: unknown }> = [];
+    const recordingFetch: typeof fetch = (url, init) => {
+      inits.push(init ?? {});
+      return fetch(url, init);
+    };
+    service.reply((_request, index) =>
+      index === 0
+        ? { status: 400, body: { error: { message: "response_format json_schema is not supported" } } }
+        : { body: completion(JSON.stringify(ANSWER)) },
+    );
+    await extractWithOpenAiCompatible({ ...config }, JPEG, "jpeg", openGate, { fetch: recordingFetch, pdfToImages: noPdf, pdfToText: noText });
+    expect(inits).toHaveLength(2);
+    for (const init of inits) {
+      expect(init.timeout).toBe(false);
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
   it("falsches JSON oder fremdes Schema: verständlicher Fehler, keine Felder", async () => {
     service.reply(() => ({ body: completion("Ich kann den Beleg nicht lesen.") }));
     await expect(extract()).rejects.toThrow(/passt nicht zum Belegschema/);
@@ -389,7 +415,7 @@ describe("Meldungen des Dienstes", () => {
 describe("Antwort ohne strukturierte Ausgabe lesen", () => {
   it("nimmt Zahlen als Dezimaltext an", () => {
     const parsed = parseExtraction(JSON.stringify({ ...ANSWER, betraege: [{ steuersatz: 19, netto: 32.4, steuer: 6.16 }], brutto: 38.56 }));
-    expect(parsed.betraege).toEqual([{ steuersatz: "19", netto: "32.4", steuer: "6.16" }]);
+    expect(parsed.betraege).toEqual([{ steuersatz: "19", netto: "32.4", steuer: "6.16", vorzeichen: null }]);
     expect(parsed.brutto).toBe("38.56");
   });
 

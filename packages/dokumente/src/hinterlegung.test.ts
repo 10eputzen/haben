@@ -29,11 +29,11 @@ describe.each(["SKR03", "SKR04"] as const)("PDF zur Hinterlegung, %s", (kr) => {
     expect(data.feststellung).toBe("Der Jahresabschluss wurde am 30.06.2026 festgestellt.");
   });
 
-  it("erzeugt ein PDF mit dem Titel als Überschrift H1 (#2399), mit und ohne Vorjahr", async () => {
+  it("erzeugt ein PDF mit dem Titel als Überschrift H1 und im Fenster (#2399, #2497), mit und ohne Vorjahr", async () => {
     for (const mitVorjahr of [true, false]) {
       const pdf = buildHinterlegungPdf(bilanz(kr, mitVorjahr), "2026-11-04");
       expect(Buffer.from(pdf.subarray(0, 5)).toString("latin1")).toBe("%PDF-");
-      expect((await lesbar(pdf)).h1).toEqual([hinterlegungPdfData(bilanz(kr, mitVorjahr)).title]);
+      expect(await lesbar(pdf)).toEqual({ h1: [hinterlegungPdfData(bilanz(kr, mitVorjahr)).title], bilder: [], fenstertitel: true });
     }
     expect(hinterlegungPdfData(bilanz(kr, false)).spalten.vorjahr).toBeNull();
   });

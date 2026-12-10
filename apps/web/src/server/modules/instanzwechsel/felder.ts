@@ -53,6 +53,7 @@ export const FELDER = {
       "bundesland",
       "versteuerung",
       "kleinunternehmer",
+      "regelbesteuerungAb",
       "ohneVorsteuerabzug",
       "kontenrahmen",
       "rechtsform",
@@ -77,6 +78,7 @@ export const FELDER = {
       "paymentPlanTemplates",
       "invoiceNumberFormat",
       "quoteNumberFormat",
+      "deliveryNoteNumberFormat",
       "invoiceCounterRunning",
       "quoteCounterRunning",
       "customerNumberFormat",
@@ -178,6 +180,7 @@ export const FELDER = {
       "land",
       "email",
       "telefon",
+      "kommunikation",
       "ustId",
       "iban",
       "leitwegId",
@@ -213,7 +216,7 @@ export const FELDER = {
   }),
   mailSettings: felder(
     schema.mailSettings,
-    ["fromAddress", "fromName", "replyTo", "reminderTo", "remindersEnabled", "reminderDays", "templates", "pruefwertMail"],
+    ["fromAddress", "fromName", "replyTo", "reminderTo", "remindersEnabled", "reminderDays", "templates", "namedTemplates", "pruefwertMail"],
     {
       id: EINE_ZEILE,
       transport: "Zugang zum Versand, in der neuen Instanz neu einrichten",

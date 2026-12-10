@@ -12,6 +12,7 @@ const jobs = vi.hoisted(() => ({
   runDueInboxFetch: vi.fn(),
   runDueUstIdPruefung: vi.fn(),
   runDueFristenMails: vi.fn(),
+  runDueAmazonAbruf: vi.fn(),
 }));
 
 vi.mock("./modules/auswertungen/index.ts", () => ({
@@ -32,7 +33,8 @@ vi.mock("./modules/belege/index.ts", () => ({
   runDueDauerbelege: vi.fn(async () => ({ created: 0, errors: [] })),
   runDueInboxFetch: jobs.runDueInboxFetch,
 }));
-vi.mock("./modules/stammdaten/index.ts", () => ({ runDueExchangeRates: vi.fn(async () => null) }));
+// Nur der Job ist ersetzt; Schemas wie gbrPartnerNumberSchema brauchen andere Module schon beim Laden (#2540)
+vi.mock(import("./modules/stammdaten/index.ts"), async (importOriginal) => ({ ...(await importOriginal()), runDueExchangeRates: vi.fn(async () => null) }));
 vi.mock("./modules/finanzamt/index.ts", () => ({ runDueFristenMails: jobs.runDueFristenMails, runDuePostfachFetch: vi.fn(async () => null) }));
 vi.mock("./modules/rechnungen/index.ts", () => ({
   applyPublishedRatesToDrafts: vi.fn(async () => 0),
@@ -47,6 +49,7 @@ vi.mock("./modules/umsatzsteuer/index.ts", () => ({
   runDueUstIdPruefung: jobs.runDueUstIdPruefung,
 }));
 vi.mock("./modules/zahlungsdienstleister/index.ts", () => ({ runDuePspSyncs: vi.fn(async () => ({ added: 0, messages: [], errors: [] })) }));
+vi.mock("./modules/amazon/index.ts", () => ({ runDueAmazonAbruf: jobs.runDueAmazonAbruf }));
 
 /** Eine Vollprüfung, die erst endet, wenn der Test es sagt; so lange wie bei einem großen Bestand auf einem NAS */
 function langeVollpruefung() {
@@ -74,6 +77,16 @@ describe("Scheduler", () => {
     jobs.runDueInboxFetch.mockResolvedValue(null);
     jobs.runDueUstIdPruefung.mockResolvedValue(null);
     jobs.runDueFristenMails.mockResolvedValue(null);
+    jobs.runDueAmazonAbruf.mockResolvedValue({
+      geprueft: false,
+      uebernommen: 0,
+      fremdwaehrung: 0,
+      ohneKonto: 0,
+      mehrdeutig: 0,
+      nichtGeprueft: 0,
+      abbruch: null,
+      fehler: [],
+    });
     scheduler = await import("./scheduler.ts");
   });
 

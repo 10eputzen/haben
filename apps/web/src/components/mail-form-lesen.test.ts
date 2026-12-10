@@ -2,14 +2,11 @@ import { describe, expect, it } from "vitest";
 import { mailInput, type MailState } from "./mail-form-lesen.ts";
 import { MAX_PEM_SIZE } from "./MailGraphFields.tsx";
 
-const vorlagen = { "rechnung:de": { subject: "Rechnung {nummer}", body: "" } };
-
 const zustand = (patch: Partial<MailState> = {}): MailState => ({
   transport: "smtp",
   graphAuth: "certificate",
   server: { host: "smtp.example.org", port: "587", secure: false },
   days: [7, 1],
-  templates: vorlagen,
   ...patch,
 });
 
@@ -48,7 +45,6 @@ describe("mailInput", () => {
       reminderTo: "ich@firma.de",
       remindersEnabled: true,
       reminderDays: [7, 1],
-      templates: vorlagen,
       pruefwertMail: false,
     });
   });
@@ -76,7 +72,6 @@ describe("mailInput", () => {
       reminderTo: "ich@firma.de",
       remindersEnabled: true,
       reminderDays: [7, 1],
-      templates: vorlagen,
       pruefwertMail: true,
     });
   });
@@ -107,5 +102,11 @@ describe("mailInput", () => {
     await expect(mailInput(formular({ certificate: gross }), zustand({ transport: "graph" }))).rejects.toThrow(
       "Die Datei ist zu groß für ein Zertifikat oder einen Schlüssel.",
     );
+  });
+
+  it("schickt keine Vorlagen mit; die hat die eigene Karte, und gespeicherte bleiben stehen (#2501)", async () => {
+    const input = await mailInput(formular({ username: "max", password: "geheim" }), zustand());
+    expect(input).not.toHaveProperty("templates");
+    expect(input).not.toHaveProperty("namedTemplates");
   });
 });

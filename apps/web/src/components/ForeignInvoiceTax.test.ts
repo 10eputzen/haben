@@ -86,3 +86,23 @@ describe("Steuer der hochgeladenen Ausgangsrechnung (#1880)", () => {
     expect(startZeilen([{ rate: 1900, net: 10_000, tax: 1900 }], "kleinunternehmer")).toEqual([{ rate: "1900", net: "100,00", tax: "19,00" }]);
   });
 });
+
+// #2557: nurNettoFeld fragt jetzt fixedRate(treatment) === 0 statt treatment !== "regulaer"
+describe("hochgeladene Ausgangsrechnung, regulär zu 0 %", () => {
+  it("regulär mit einer einzigen Zeile zu 0 % bleiben Steuersatz, Netto und Steuer wählbar", () => {
+    const html = renderToStaticMarkup(
+      createElement(TaxSection, {
+        treatment: "regulaer",
+        onTreatment: () => {},
+        kleinunternehmer: false,
+        exemptionReason: "",
+        onExemptionReason: () => {},
+        foreignPlace: null,
+        onForeignPlace: () => {},
+        rows: [{ rate: "0", net: "100,00", tax: "0,00" }],
+        onRows: () => {},
+      }),
+    );
+    for (const text of ["Steuersatz 1", "Netto 1 (€)", "Steuer 1 (€)", "Weiteren Steuersatz"]) expect(html).toContain(text);
+  });
+});

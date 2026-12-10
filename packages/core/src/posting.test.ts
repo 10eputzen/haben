@@ -138,6 +138,15 @@ describe("documentPosting", () => {
       ["3837", "RC13bDrittland"],
       ["2180", null],
     ]);
+    // Bauleistung im Inland (#1934): eigener Steuerschlüssel, gleiche Konten wie die übrigen Fälle des § 13b
+    expect(
+      documentPosting(totals, "fremdleistung", "SKR03", "einzelunternehmen", "bank", true, undefined, 0, "bau").map((l) => [l.account, l.taxCode]),
+    ).toEqual([
+      ["3100", "RC13bInland"],
+      ["1577", "VSt13b"],
+      ["1787", "RC13bInland"],
+      ["1600", null],
+    ]);
     // Kleinunternehmer: Steuer schulden, nicht abziehen; sie ist Aufwand, als eigene Zeile neben dem Netto (#542)
     expect(documentPosting(totals, "software", "SKR03", "einzelunternehmen", "bank", false, undefined, 0, "eu")).toEqual([
       { account: "4964", debit: 10_000, credit: 0, taxCode: "RC13bEU" },
@@ -333,6 +342,8 @@ describe("Zahlungen", () => {
       expect(directBookingsFor(rechtsform)).not.toContain("spende");
       expect(() => directPosting("spende", -100, "SKR03", rechtsform)).toThrow("gibt es nicht in GmbH und UG");
     }
+    expect(directBookingsFor("gbr")).not.toContain("spende");
+    expect(() => directPosting("spende", -100, "SKR03", "gbr")).toThrow("gibt es nur im Einzelunternehmen");
     expect(() => directPosting("kapest", -100, "SKR03", "einzelunternehmen")).toThrow("gibt es nur in GmbH und UG");
   });
 

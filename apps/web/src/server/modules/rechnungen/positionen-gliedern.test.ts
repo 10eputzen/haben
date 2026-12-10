@@ -35,7 +35,7 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
   const actor = "test-user";
 
   beforeAll(async () => {
-    sql = await setupTestDb();
+    sql = await setupTestDb({ echtePdf: true });
     invoices = await import("./index.ts");
     quotes = await import("./quotes.ts");
     recurring = await import("./recurring.ts");
@@ -156,7 +156,7 @@ describe.skipIf(!testDatabaseUrl)("Positionen gliedern (Postgres, #2084)", () =>
     expect(mit).toEqual(await summen(ohne.id));
 
     // Der Lieferschein zeigt die Überschriften, aber keine Zwischensumme: Er hat keine Preise
-    const lieferschein = pdfText((await orderDocuments.deliveryNotePdf("rechnung", rechnung.id)).pdf);
+    const lieferschein = pdfText((await orderDocuments.deliveryNotePdf(rechnung.id)).pdf);
     if (lieferschein !== null) {
       expect(lieferschein).toContain("Paket Website");
       expect(lieferschein).toContain("Zusätzlich");

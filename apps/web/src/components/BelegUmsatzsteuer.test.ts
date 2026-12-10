@@ -16,7 +16,7 @@ describe("Umsatzsteuer am Beleg als Auswahl (#1975)", () => {
     const html = render(null);
     expect(html).toContain("Umsatzsteuer");
     expect(html).toContain("Vom Lieferanten ausgewiesen");
-    expect(UMSATZSTEUER_OPTIONEN.map((o) => o.value)).toEqual(["", "eu", "drittland", "ig_erwerb"]);
+    expect(UMSATZSTEUER_OPTIONEN.map((o) => o.value)).toEqual(["", "eu", "drittland", "bau", "ig_erwerb"]);
     expect(hinweis(html)).toBe("");
     expect(details(html)).toBe("");
   });

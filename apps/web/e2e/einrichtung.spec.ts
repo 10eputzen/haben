@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { strToU8, zipSync } from "fflate";
-import postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { USER } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
-import { durchlaufSeite, gehe, SETUP_CODE } from "./einrichtung.ts";
+import { durchlaufSeite, SETUP_CODE } from "./einrichtung.ts";
+import { gehe } from "./warten.ts";
 
 /**
  * Eigener Durchlauf zu #266: Fragen zur Einrichtung nach dem ersten Konto, ausgeblendete Bereiche in Navigation und
@@ -81,10 +82,10 @@ test("Ersteinrichtung fragt Rechtsform und Bereiche, „weiß ich nicht“ erinn
   await antworten(frage("Wie oft gibst du die Voranmeldung ab?"), "Vierteljährlich");
   await antworten(frage("Arbeitest du mit einer Steuerberatung?"), "Ja");
   await page.getByLabel("Kontenrahmen der Steuerberatung").selectOption("SKR04");
-  // Neu oder Umzug steht am Ende von „Dein Unternehmen“; der Hinweis zum Kontostand gilt im Einzelunternehmen
+  // Neu oder Umzug steht am Ende von „Dein Unternehmen“; der Hinweis zum Kontostand gilt mit EÜR
   await antworten(frage(/neu an/), /wechsle/);
   await expect(page.getByRole("link", { name: /Archiv unter „Umzug“/ })).toBeVisible();
-  await expect(page.getByText(/Einen Kontostand zum Start buchst du im Einzelunternehmen nicht/)).toBeVisible();
+  await expect(page.getByText(/Einen Kontostand zum Start buchst du mit EÜR nicht/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Start in Haben" })).toHaveCount(0);
   await page.getByRole("button", { name: "Weiter" }).click();
   await expect(page.getByText("Schritt 2 von 2")).toBeVisible();
@@ -250,6 +251,59 @@ test("„Weiß ich noch nicht“ nach „Ja“ oder „Nein“ speichert und lä
   await expect(menue().getByRole("link", { name: "Lastschriften", exact: true })).toBeVisible();
 });
 
+test("Regelbesteuerung ab: in den Firmendaten beim Ausschalten vorgeschlagen, in den Fragen verschiebbar (#2772)", async () => {
+  const jahr = new Date().getFullYear();
+  const firma = page.getByRole("form", { name: "Firmendaten" });
+  const kleinunternehmer = firma.getByLabel("Kleinunternehmer nach § 19 UStG");
+  const ab = firma.getByLabel("Regelbesteuerung ab");
+  const speichern = async () => {
+    await firma.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.getByText("Firmendaten gespeichert.")).toBeVisible();
+  };
+
+  // Nie Kleinunternehmer gewesen: kein Feld. Noch ist nichts gebucht, Einschalten geht
+  await gehe(page, "/einstellungen?bereich=firma");
+  await expect(kleinunternehmer).not.toBeChecked();
+  await expect(ab).toHaveCount(0);
+  await kleinunternehmer.check();
+  await speichern();
+
+  // Ausschalten schlägt den 1. Januar vor; ein Tag in der Zukunft geht nicht
+  await gehe(page, "/einstellungen?bereich=firma");
+  await kleinunternehmer.uncheck();
+  await expect(ab).toHaveValue(`${jahr}-01-01`);
+  const zukunft = new Date(Date.now() + 2 * 86_400_000).toLocaleDateString("sv-SE");
+  await ab.fill(zukunft);
+  await firma.getByRole("button", { name: "Speichern" }).click();
+  await expect(ab).toHaveAttribute("aria-invalid", "true");
+  await ab.fill(`${jahr}-01-01`);
+  await speichern();
+
+  // Gespeichert: der Tag steht da und lässt sich nicht leeren
+  await gehe(page, "/einstellungen?bereich=firma");
+  await expect(kleinunternehmer).not.toBeChecked();
+  await expect(ab).toHaveValue(`${jahr}-01-01`);
+  await expect(ab).toHaveAttribute("required", "");
+
+  // Die Fragen zeigen ihn vorausgefüllt; verschoben fragt Haben vor dem Speichern nach
+  await gehe(page, "/einstellungen?bereich=bereiche");
+  await page.getByRole("link", { name: "Fragen erneut durchgehen" }).click();
+  await page.waitForURL("**/einrichtung");
+  await expect(frage("Bist du Kleinunternehmer?").getByRole("radio", { name: "Nein" })).toBeChecked();
+  const vorher = page.getByLabel(/Warst du vorher Kleinunternehmer\? Regelbesteuerung ab/);
+  await expect(vorher).toHaveValue(`${jahr}-01-01`);
+  await vorher.fill(`${jahr - 1}-12-01`);
+  await page.getByRole("button", { name: "Weiter" }).click();
+  await page.getByRole("button", { name: "Fertig" }).click();
+  const dialog = page.getByRole("dialog", { name: "Angaben zur Firma ändern?" });
+  await expect(dialog).toContainText(`01.12.${jahr - 1} (bisher 01.01.${jahr})`);
+  await dialog.getByRole("button", { name: "Ändern" }).click();
+  await expect(page).toHaveURL(/\/einstellungen\?bereich=bereiche$/);
+
+  await gehe(page, "/einstellungen?bereich=firma");
+  await expect(ab).toHaveValue(`${jahr - 1}-12-01`);
+});
+
 test("Leere Belegliste: Satz mit Beispiel, Weg zum Postfach, kein Filter und keine doppelte Postfach-Zeile (#1253)", async () => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await gehe(page, "/belege");
@@ -275,7 +329,7 @@ test("Leere Belegliste: Satz mit Beispiel, Weg zum Postfach, kein Filter und kei
 
 test("Belegliste: hat der gewählte Chip keine Belege, setzt „Filter zurücksetzen“ ihn zurück, die Sortierung bleibt (#1974)", async () => {
   // Ein ungebuchter Beleg, also keiner unter „Gebucht“; danach ist die Liste wieder leer wie für die Tests danach
-  const sql = postgres(databaseUrlFuer("einrichtung"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("einrichtung"), { max: 1, onnotice: () => {} });
   await sql`insert into documents (sha256, filename, mime_type, size, supplier_name) values ('chip-leer', 'chip-leer.pdf', 'application/pdf', 1, 'Chipwerk Leer')`;
   try {
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -315,8 +369,8 @@ const LEERZUSTAND = [
   { pfad: "/dauerbelege", rolle: "link", name: "Neuer Dauerbeleg" },
   { pfad: "/buchungen", rolle: "link", name: "Buchung erfassen" },
   { pfad: "/anlagen", rolle: "link", name: "Anlage übernehmen" },
-  { pfad: "/artikel", rolle: "button", name: "Neuer Artikel", filter: "Archiviert" },
-  { pfad: "/textbausteine", rolle: "button", name: "Neuer Textbaustein", filter: "Archiviert" },
+  { pfad: "/artikel", rolle: "button", name: "Neuer Artikel", filter: "?archiv=true" },
+  { pfad: "/textbausteine", rolle: "button", name: "Neuer Textbaustein", filter: "?archiv=true" },
   { pfad: "/leistungen", rolle: "button", name: "Neuer Eintrag", filter: "?von=2020-01-01" },
 ] as const;
 

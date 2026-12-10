@@ -3,19 +3,18 @@ import {
   formatQuantity,
   groupedQuoteLineNumbers,
   ITEM_NUMBER_MAX,
-  LINE_DETAIL_MAX,
   lineAmount,
   parseEuro,
   parseQuantity,
   RECURRING_PLACEHOLDERS,
   lineSubtotals,
 } from "@haben/core";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { nullPosition, positionsSchluessel, preisEingabe } from "../lib/editor-lines.ts";
 import { unitOptions } from "../lib/units.ts";
 import { ArbeitskostenField, LineArbeitskosten, useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
-import { FormattedTextarea } from "./FormattedTextarea.tsx";
 import { Icon } from "./Icon.tsx";
+import { BeschreibungErgaenzen, LineBeschreibung } from "./LineBeschreibung.tsx";
 import { LineAmount, LineCell } from "./LineCell.tsx";
 import { aloneInBundle, GroupedNumberingField, LineHiddenPrice, lineLayoutActions, type LineLayoutState } from "./LineLayout.tsx";
 import { PositionsNummer } from "./AngebotsPositionen.tsx";
@@ -100,7 +99,7 @@ export type ParsedLine = RecurringLine & {
   valid: boolean;
 };
 
-/** Position mit gelesenen Zahlen; ohne Steuerausweis (special) immer 0 % */
+/** Position mit gelesenen Zahlen; special: die Behandlung lässt nur 0 % zu (`fixedRate`), dann immer 0 % */
 export function parseLine(line: LineState, special: boolean): ParsedLine {
   const quantity = parseQuantity(line.quantity);
   const unitPrice = parseEuro(line.unitPrice);
@@ -128,6 +127,8 @@ type RowProps = {
   nummer: string;
   special: boolean;
   amountLabel: string;
+  /** Statt des Beispiels mit Platzhaltern der Vorlage, etwa in der Auftragsbestätigung */
+  descriptionPlaceholder?: string;
   units: readonly string[];
   /** Fehler je Feld der Position aus der Prüfung beim Speichern */
   meldung: PositionsMeldung;
@@ -150,7 +151,8 @@ function LineTitle({
   arbeitskosten,
   meldung,
   griff,
-}: Pick<RowProps, "line" | "nummer" | "update" | "arbeitskosten" | "meldung" | "griff">) {
+  descriptionPlaceholder,
+}: Pick<RowProps, "line" | "nummer" | "update" | "arbeitskosten" | "meldung" | "griff" | "descriptionPlaceholder">) {
   const klassen = ["line-title", "with-nummer", arbeitskosten && "with-kind", griff && "with-griff"].filter(Boolean).join(" ");
   return (
     <div className={klassen}>
@@ -167,8 +169,8 @@ function LineTitle({
       />
       <input
         className="line-desc"
-        placeholder={`Beschreibung Position ${nummer}, z. B. Wartung {monat} {jahr}`}
-        aria-label={`Beschreibung Position ${nummer}`}
+        placeholder={descriptionPlaceholder ?? `Bezeichnung Position ${nummer}, z. B. Wartung {monat} {jahr}`}
+        aria-label={`Bezeichnung Position ${nummer}`}
         value={line.description}
         onChange={(e) => update({ description: e.target.value })}
         {...zellenAttribute(meldung, line.key, "beschreibung")}
@@ -237,18 +239,26 @@ function LineNumbers({
 
 export function RecurringLineRow(props: RowProps) {
   const { line, parsed: p, nummer, amountLabel, meldung, removable, alone, update, remove } = props;
+  // Wie im Rechnungseditor (#2642): einmal gezeigt, bleibt das Feld, auch wieder geleert
+  const [offen, setOffen] = useState(false);
   return (
     <div className="line-row">
       <LineTitle {...props} />
-      <FormattedTextarea
-        className="line-detail"
-        rows={line.detail ? Math.min(6, line.detail.split("\n").length) : 1}
-        placeholder="Text zur Position (optional, mehrzeilig)"
-        aria-label={`Text zu Position ${nummer} (optional)`}
-        value={line.detail}
-        maxLength={LINE_DETAIL_MAX}
-        onChange={(e) => update({ detail: e.target.value })}
-      />
+      {line.detail !== "" || offen ? (
+        <LineBeschreibung
+          nummer={nummer}
+          value={line.detail}
+          fokus={offen && line.detail === ""}
+          onChange={(detail) => {
+            setOffen(true);
+            update({ detail });
+          }}
+        />
+      ) : (
+        <div className="line-ergaenzen">
+          <BeschreibungErgaenzen nummer={nummer} onClick={() => setOffen(true)} />
+        </div>
+      )}
       <LineNumbers {...props} />
       <LineAmount label={amountLabel}>{p.valid ? formatEuro(lineAmount(p.quantity, p.unitPrice)) : "–"}</LineAmount>
       <div className="line-actions">
@@ -338,7 +348,7 @@ export function RecurringPositions(props: {
       {props.fuss}
       <ArbeitskostenField checked={arbeitskosten} onChange={setArbeitskosten} />
       <p className="small muted" style={{ margin: 0 }}>
-        Platzhalter in Einleitung, Überschrift, Beschreibung, Text zur Position und Hinweis:{" "}
+        Platzhalter in Einleitung, Überschrift, Bezeichnung und Beschreibung der Positionen und Hinweis:{" "}
         {Object.entries(RECURRING_PLACEHOLDERS)
           .map(([key, label]) => `${key} (${label})`)
           .join(", ")}

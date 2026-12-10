@@ -1,4 +1,4 @@
-import { ownAccountNumberReserved, type ExpenseCategory, type Kontenrahmen } from "@haben/core";
+import { ownAccountHinzurechnungKonflikt, ownAccountNumberReserved, type ExpenseCategory, type Kontenrahmen } from "@haben/core";
 import { count, eq, sql } from "drizzle-orm";
 import { abgleichAll, abweichungen, ohneUebernommeneZeilen, type AbgleichZeile } from "./abgleich.ts";
 import { lastFileCheck, type FileCheck } from "./file-integrity.ts";
@@ -52,7 +52,8 @@ export interface IntegrityReport {
    */
   abgleich: { abweichungen: AbgleichZeile[]; hinweise: string[] };
   /** Eigene Nummern, die eine spätere Version von Haben selbst nutzt; kein Beweis einer Manipulation. */
-  accountCollisions: { kontenrahmen: Kontenrahmen; account: string; name: string }[];
+  /** `hinzurechnung`: Die Nummer zählt im Kontenrahmen zu einer Gruppe der Gewerbesteuer-Hinzurechnung, die Elternkategorie nicht (#1348) */
+  accountCollisions: { kontenrahmen: Kontenrahmen; account: string; name: string; hinzurechnung: { gruppe: string; kategorie: string } | null }[];
   /** Zusätzliche Betreibertrigger sind Hinweise, keine Korruptionsbefunde; auf audit_log und audit_chain stehen sie unter den Befunden. */
   triggerHints: string[];
   /** Prüfsumme der Sperren: eigener Bestand und ausgelieferter Sollbestand (#1683) */
@@ -135,7 +136,12 @@ function readSnapshot(now: string) {
       // Dieselbe Regel wie beim Anlegen: Eine gesperrte Nummer, die wie das Konto der Elternkategorie zählt, ist keine Kollision (#2363)
       const accountCollisions = ownAccounts
         .filter((a) => ownAccountNumberReserved(a.kontenrahmen, a.account, a.parentCategory as ExpenseCategory))
-        .map(({ kontenrahmen, account, name }) => ({ kontenrahmen, account, name }));
+        .map(({ kontenrahmen, account, name, parentCategory }) => ({
+          kontenrahmen,
+          account,
+          name,
+          hinzurechnung: ownAccountHinzurechnungKonflikt(kontenrahmen, account, parentCategory as ExpenseCategory),
+        }));
       return {
         rows: [...rows, ...triggers.problems],
         triggerHints: triggers.hints,

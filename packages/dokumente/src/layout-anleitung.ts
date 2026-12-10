@@ -3,7 +3,7 @@ import { LAYOUT_GESTALTUNG, LAYOUT_PFLICHTFELDER, LAYOUT_SCHEMA_VERSION, layoutJ
 import { type FieldInfo, flattenSchema } from "./layout-schema-paths.ts";
 
 /*
- * Anleitung für eigene Belegvorlagen, aus dem Feldvertrag erzeugt: als Skill für KI-Agenten (.claude/skills/belegvorlage)
+ * Anleitung für eigene Belegvorlagen, aus dem Feldvertrag erzeugt: als Skill für KI-Agenten (.agents/skills/belegvorlage)
  * und zum Herunterladen aus Haben. Sie braucht kein Repository; alles, was ein Layout wissen muss, steht darin.
  * Ändert sich der Vertrag, schreibt `bun scripts/feldvertrag/schreiben.ts` Skill und Doku neu (layout-anleitung.test.ts).
  */

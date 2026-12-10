@@ -865,7 +865,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       expect((await call(unrelated, "GET", "/artikel")).status).toBe(403);
       expect((await call(lesen, "POST", "/artikel", artikel)).status).toBe(403);
       expect((await call(lesen, "PATCH", missing, {})).status).toBe(403);
-      expect((await call(schreiben, "POST", "/artikel", { ...artikel, unitPrice: 2_147_483_648 })).status).toBe(400);
+      // Ein Preis über 2^53 Cent ist keine sichere Zahl mehr (#2587); 32 Bit gilt seit bigint nicht mehr
+      expect((await call(schreiben, "POST", "/artikel", { ...artikel, unitPrice: Number.MAX_SAFE_INTEGER + 1 })).status).toBe(400);
       expect((await call(schreiben, "POST", "/artikel", { ...artikel, unit: "XYZ" })).status).toBe(422);
       expect((await call(schreiben, "POST", "/artikel", { ...artikel, archived: true })).status).toBe(400);
       expect((await call(lesen, "GET", missing)).status).toBe(404);
@@ -883,9 +884,13 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
       expect(Object.keys(doc.paths).sort()).toEqual([
         "/angebote",
         "/angebote/{id}",
+        "/angebote/{id}/pdf",
         "/angebote/{id}/rechnung",
         "/artikel",
         "/artikel/{id}",
+        "/auftragsbestaetigungen",
+        "/auftragsbestaetigungen/{id}",
+        "/auftragsbestaetigungen/{id}/pdf",
         "/bankimporte",
         "/bankquellen",
         "/belege",
@@ -894,6 +899,9 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
         "/kontakte/{id}",
         "/leistungen",
         "/leistungen/{id}",
+        "/lieferscheine",
+        "/lieferscheine/{id}",
+        "/lieferscheine/{id}/pdf",
         "/rechnungen",
         "/rechnungen/extern",
         "/rechnungen/extern/{id}",
@@ -903,6 +911,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1 (Postgres)", () => {
         "/rechnungen/{id}/anhaenge",
         "/rechnungen/{id}/anhaenge/{anhangId}",
         "/rechnungen/{id}/festschreiben",
+        "/rechnungen/{id}/pdf",
       ]);
       expect(doc.paths["/rechnungen"]!.post!.security).toEqual([{ token: ["rechnungen:entwuerfe"] }]);
       expect(doc.paths["/rechnungen/wiederkehrend"]!.post!.security).toEqual([{ token: ["rechnungen:vorlagen-anlegen"] }]);

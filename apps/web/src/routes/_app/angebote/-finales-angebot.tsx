@@ -15,6 +15,8 @@ import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { copyQuoteFn, decideQuote, type getQuoteDetail, invoiceFromQuote } from "../../../server/functions/quotes.ts";
 import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import { OutcomeStatus } from "../../../components/Status.tsx";
+import { OrderConfirmationsCard } from "./-auftragsbestaetigungen.tsx";
+import { DeliveryNotesCard } from "../../../components/DeliveryNotesCard.tsx";
 
 export type Detail = Awaited<ReturnType<typeof getQuoteDetail>>;
 
@@ -93,7 +95,7 @@ export function FinalQuote({ data }: { data: Detail }) {
           {data.plan && (
             <QuotePlan
               plan={data.plan}
-              taxed={quote.taxTreatment === "regulaer"}
+              taxed={TAX_TREATMENTS[quote.taxTreatment].showsVat}
               canBill={schreiben && quote.decision !== "abgelehnt" && !invoice}
               busy={busy}
               onAbschlag={(row) => void onPlanRow(row)}
@@ -102,6 +104,9 @@ export function FinalQuote({ data }: { data: Detail }) {
           )}
 
           {billing.length > 0 && <BillingCard billing={billing} gross={quote.gross} />}
+
+          {data.orderConfirmations.length > 0 && <OrderConfirmationsCard confirmations={data.orderConfirmations} />}
+          {data.orderConfirmations.length > 0 && <DeliveryNotesCard notes={data.deliveryNotes} />}
 
           <FactsCard quote={quote} />
 
@@ -174,10 +179,11 @@ function FactsCard({ quote }: { quote: Detail["quote"] }) {
             <dd>brutto, inklusive Umsatzsteuer</dd>
           </>
         )}
+        {/* Die Standardbehandlung wird nicht eigens genannt */}
         {quote.taxTreatment !== "regulaer" && (
           <>
             <dt>Besteuerung</dt>
-            <dd>{TAX_TREATMENTS[quote.taxTreatment].label}</dd>
+            <dd>{TAX_TREATMENTS[quote.taxTreatment].kurz}</dd>
           </>
         )}
         <dt>Festgeschrieben</dt>
@@ -300,6 +306,8 @@ function AnswerCard({
 }) {
   const { quote, invoice, listStatus } = data;
   const schreiben = useBereichAktiv("rechnungserstellung");
+  // Mit einem festgeschriebenen Lieferschein bleibt die Antwort (#2479); der Server lehnt das Zurücknehmen dann ab
+  const geliefert = data.deliveryNotes.find((n) => n.status === "final");
   return (
     <section className="card" aria-labelledby="answer-heading">
       <h2 id="answer-heading">
@@ -324,8 +332,9 @@ function AnswerCard({
                   ? "Nimmt der Kunde an, entsteht aus dem Angebot ein Rechnungsentwurf mit denselben Positionen, den du vor dem Festschreiben noch anpassen kannst."
                   : "Halte hier die Antwort des Kunden fest."}
           </p>
+          {geliefert && <p className="small muted" style={{ margin: 0 }}>{`Bleibt angenommen: Lieferschein ${geliefert.number} ist festgeschrieben.`}</p>}
           <div className="actions" style={{ flexWrap: "wrap" }}>
-            {quote.decision !== null && (
+            {quote.decision !== null && !geliefert && (
               <button type="button" className="btn" onClick={() => void setDecision(null)} disabled={busy}>
                 Antwort zurücknehmen
               </button>
@@ -365,9 +374,9 @@ function AnswerCard({
           <a className="btn btn-sm" href={`/api/dokument/auftragsbestaetigung/${quote.id}`} target="_blank" rel="noreferrer">
             Auftragsbestätigung (PDF)
           </a>
-          <a className="btn btn-sm" href={`/api/dokument/lieferschein-angebot/${quote.id}`} target="_blank" rel="noreferrer">
-            Lieferschein (PDF)
-          </a>
+          <Link className="btn btn-sm" to="/auftragsbestaetigungen/neu" search={{ angebot: quote.id }}>
+            Bestätigung festschreiben
+          </Link>
         </div>
       )}
     </section>

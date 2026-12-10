@@ -31,14 +31,15 @@ const mahnung = {
 };
 
 describe("Strukturbaum der Belege", () => {
-  it("Rechnung: Titel als H1, Logo mit Firmennamen, GiroCode benannt; das Briefpapier ist kein Bild im Baum", async () => {
+  it("Rechnung: Titel als H1 und im Fenster, Logo mit Firmennamen, GiroCode benannt; das Briefpapier ist kein Bild im Baum", async () => {
     const pdf = renderInvoicePdf({ ...sampleDocument(), logo, background: logo });
-    expect(await lesbar(pdf)).toEqual({ h1: ["Rechnung"], bilder: [sampleSeller.name, "GiroCode"] });
+    expect(await lesbar(pdf)).toEqual({ h1: ["Rechnung"], bilder: [sampleSeller.name, "GiroCode"], fenstertitel: true });
   });
 
-  it("Mahnung: Titel als H1, Logo mit Firmennamen", async () => {
-    const { h1, bilder } = await lesbar(buildDunningPdf({ ...mahnung, logo }));
+  it("Mahnung: Titel als H1 und im Fenster, Logo mit Firmennamen", async () => {
+    const { h1, bilder, fenstertitel } = await lesbar(buildDunningPdf({ ...mahnung, logo }));
     expect(h1).toEqual(["Zahlungserinnerung"]);
+    expect(fenstertitel).toBe(true);
     expect(bilder[0]).toBe(sampleSeller.name);
     expect(bilder).not.toContain(null);
   });
@@ -48,12 +49,13 @@ describe("Strukturbaum der Belege", () => {
   );
 
   // Elegant setzt die Nummer mit in den Betreff, der dann ganz die Überschrift ist
-  it.each(faelle)("Layout %s: genau eine H1 mit dem Titel, jedes Bild mit Alternativtext", async (_name, layout) => {
+  it.each(faelle)("Layout %s: genau eine H1 mit dem Titel, Titel im Fenster, jedes Bild mit Alternativtext", async (_name, layout) => {
     for (const [pdf, titel] of [
       [renderInvoicePdf({ ...sampleDocument(), logo, layout }), "Rechnung"],
       [buildDunningPdf({ ...mahnung, logo, layout }), "Zahlungserinnerung"],
     ] as const) {
-      const { h1, bilder } = await lesbar(pdf);
+      const { h1, bilder, fenstertitel } = await lesbar(pdf);
+      expect(fenstertitel).toBe(true);
       expect(h1).toHaveLength(1);
       expect(h1[0]).toMatch(new RegExp(`^${titel}( .+)?$`));
       expect(bilder).toContain(sampleSeller.name);

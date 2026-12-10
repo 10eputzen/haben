@@ -3,13 +3,14 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { buildEInvoice } from "@haben/dokumente";
-import postgres from "postgres";
+import type postgres from "postgres";
+import { testClient } from "../src/server/test-db-client.ts";
 import { sampleDocument } from "../../../packages/dokumente/src/samples.ts";
 import { day } from "./daten.ts";
-import { axeVerstoesse, CUSTOMERS, durchlaufSeite, einrichten, gehe, INVOICES, kontaktAnlegen, kundeWaehlen, rechnungFestschreiben } from "./einrichtung.ts";
+import { axeVerstoesse, CUSTOMERS, durchlaufSeite, einrichten, INVOICES, kontaktAnlegen, kundeWaehlen, rechnungFestschreiben } from "./einrichtung.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { datei, formularOeffnen, fremdesPdf } from "./fremdrechnung-formular.ts";
-import { serverAufrufe } from "./warten.ts";
+import { gehe, serverAufrufe } from "./warten.ts";
 
 /**
  * Eigener Durchlauf zu #660: Ausgangsrechnungen, die ein anderes Programm geschrieben hat, als PDF hochladen und
@@ -61,9 +62,19 @@ test("PDF ohne E-Rechnung: Angaben von Hand eintragen, übernehmen, die Rechnung
   await expect(page).toHaveURL(/\/rechnungen$/);
 
   await kundeWaehlen(page, KUNDE);
+  // Für den Bankabgleich (#2554): gebucht wird damit nichts, die Rechnung trägt die Angaben
+  await page.getByLabel("Bestellnummer").fill("PO-77812");
+  await page.getByLabel("Verwendungszweck").fill("Kd 4711 Best FS-1001");
   await page.getByRole("button", { name: "Übernehmen" }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Rechnung FS-1001" })).toBeVisible();
+  const sql = testClient(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
+  try {
+    const [zeile] = await sql`select buyer_order_reference, payment_reference from invoices where number = 'FS-1001'`;
+    expect(zeile).toEqual({ buyer_order_reference: "PO-77812", payment_reference: "Kd 4711 Best FS-1001" });
+  } finally {
+    await sql.end();
+  }
   await expect(page.getByText("4.760,00 €").first()).toBeVisible();
 
   // Die Rechnung steht unter der fremden Nummer in der Liste und läuft als offener Posten weiter
@@ -144,11 +155,30 @@ test("E-Rechnung im PDF: Nummer, Datum, Betrag und Kunde kommen aus der Datei", 
   await expect(page.getByLabel("Rechnungsdatum")).toHaveValue(INVOICES[0]!.date);
   await expect(page.getByLabel("Steuer 1 (€)")).not.toHaveValue("");
   await expect(page.getByRole("combobox", { name: "Kunde", exact: true })).toHaveValue(KUNDE);
-  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Angaben zur Rechnung" }).getByRole("status")).toHaveCount(0);
+  // Verwendungszweck aus der Datei (BT-83, #2554): Haben schreibt in die eigene E-Rechnung die Rechnungsnummer
+  await expect(page.getByLabel("Verwendungszweck")).toHaveValue(nummer);
 
   // Es ist die eigene Rechnung: die Nummer gibt es schon
   await page.getByRole("button", { name: "Übernehmen" }).click();
   await expect(page.getByRole("alert")).toContainText("gibt es in Haben schon");
+});
+
+test("Fremde Nummer im eigenen Format: die nächste eigene Rechnung bekommt eine höhere Nummer (#2569)", async () => {
+  // Die eigene Rechnung aus dem Test davor trägt das Format ab Werk, {JJJJ}-{NNN}
+  const jahr = INVOICES[0]!.date.slice(0, 4);
+  await formularOeffnen(page);
+  await datei(page, `${jahr}-050.pdf`, await fremdesPdf(page, `${jahr}-050`));
+  await angabenEintragen(`${jahr}-050`);
+  await page.getByLabel("Rechnungsdatum").fill(INVOICES[0]!.date);
+  await page.getByLabel("Fällig am").fill(INVOICES[0]!.date);
+  await kundeWaehlen(page, KUNDE);
+  await page.getByRole("button", { name: "Übernehmen" }).click();
+  await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: `Rechnung ${jahr}-050` })).toBeVisible();
+
+  await rechnungFestschreiben(page, INVOICES[0]!);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Rechnung ${jahr}-051`);
 });
 
 test("Steuerbehandlung: nur, was die Übernahme annimmt; die Befreiungsvorschrift ist nur bei „steuerfrei“ Pflicht", async () => {
@@ -271,7 +301,7 @@ async function imPostfachAblegen(sql: postgres.Sql, nummer: string, vorhanden?: 
 }
 
 test("Zu übernehmen: eine wartende Ausgangsrechnung verwerfen, eine übernehmen, die dritte bleibt", async () => {
-  const sql = postgres(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
   try {
     for (const nummer of ["PG-1", "PG-2", "PG-3"]) await imPostfachAblegen(sql, nummer);
     await gehe(page, "/rechnungen");
@@ -329,7 +359,7 @@ test("Zu übernehmen: ein Storno übernehmen erledigt den Eintrag", async () => 
   await page.getByRole("button", { name: "Übernehmen", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
 
-  const sql = postgres(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("fremdrechnung"), { max: 1, onnotice: () => {} });
   try {
     await imPostfachAblegen(sql, "SHOP-S2", Buffer.from((await buildEInvoice(storno)).pdf));
     await gehe(page, "/rechnungen");
@@ -366,7 +396,7 @@ async function ausfuellen(seite: Page, nummer: string): Promise<void> {
 const absenden = (seite: Page) => seite.getByRole("button", { name: "Übernehmen", exact: true }).click();
 
 const mitDatenbank = async (run: (sql: postgres.Sql) => Promise<void>) => {
-  const sql = postgres(databaseUrlFuer("fremdrechnung"), { max: 2, onnotice: () => {} });
+  const sql = testClient(databaseUrlFuer("fremdrechnung"), { max: 2, onnotice: () => {} });
   try {
     await run(sql);
   } finally {

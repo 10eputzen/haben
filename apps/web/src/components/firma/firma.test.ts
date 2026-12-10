@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { privatanteilKurz } from "../PrivatanteilVorgaben.tsx";
 import { abschnittAusAnker } from "./EinklappAbschnitt.tsx";
-import { fremdwaehrungKurz, handelsregisterKurz, mahnwesenKurz } from "./kurzwerte.ts";
+import { handelsregisterKurz, mahnwesenKurz } from "./kurzwerte.ts";
 
 describe("Kurzwerte der einklappbaren Abschnitte der Firmendaten (#1253)", () => {
   it("Mahnwesen nennt Zinssatz und Gebühren, sonst was fehlt", () => {
@@ -18,11 +18,6 @@ describe("Kurzwerte der einklappbaren Abschnitte der Firmendaten (#1253)", () =>
     expect(handelsregisterKurz(" HRB 12345 HB ", false)).toBe("HRB 12345 HB");
     expect(handelsregisterKurz("", true)).toBe("unvollständig");
     expect(handelsregisterKurz("HRB 1", true)).toBe("HRB 1 · unvollständig");
-  });
-
-  it("Fremdwährung nennt, womit umgerechnet wird", () => {
-    expect(fremdwaehrungKurz(true)).toBe("Tageskurs");
-    expect(fremdwaehrungKurz(false)).toBe("Umrechnungskurse des BMF");
   });
 
   it("der Anker einer Adresse klappt nur einen bekannten Abschnitt auf", () => {

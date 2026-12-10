@@ -66,10 +66,11 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
               ? "Übernommenes Original"
               : FORMAT_LABEL[invoice.format]}
         </dd>
+        {/* Die Standardbehandlung wird nicht eigens genannt */}
         {invoice.taxTreatment !== "regulaer" && (
           <>
             <dt>Umsatzsteuer</dt>
-            <dd>{TAX_TREATMENTS[invoice.taxTreatment].label}</dd>
+            <dd>{TAX_TREATMENTS[invoice.taxTreatment].kurz}</dd>
           </>
         )}
         <LockedAndArchived lockedAt={invoice.lockedAt} ablage={data.ablage} />

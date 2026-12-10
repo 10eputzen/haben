@@ -15,9 +15,9 @@
     "zugferd": "bun scripts/zugferd-check.ts"
   },
   "dependencies": {
-    "@firsttris/erechnung": "workspace:*",
     "@haben/core": "workspace:*",
     "@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
+    "@speicherstadt/einvoice": "https://github.com/Speicherstadt/bausteine/releases/download/einvoice-v0.3.19/einvoice.tgz",
     "pdf-lib": "^1.17.1",
     "uqr": "0.1.3",
     "zod": "^4.6.5"

@@ -74,7 +74,7 @@ describe.skipIf(!testDatabaseUrl)("Export der Einstellungen (Postgres)", () => {
     await testinstanz();
     const export_ = await datei();
 
-    expect(export_).toMatchObject({ format: "haben-einstellungen", version: 16, exportedAt: "2026-12-20T10:00:00.000Z" });
+    expect(export_).toMatchObject({ format: "haben-einstellungen", version: 20, exportedAt: "2026-12-20T10:00:00.000Z" });
     expect(export_.company).toMatchObject({
       name: "Muster Design",
       steuernummer: "231/815/08150",
@@ -97,6 +97,8 @@ describe.skipIf(!testDatabaseUrl)("Export der Einstellungen (Postgres)", () => {
       remindersEnabled: true,
       reminderDays: [7, 1],
       templates: { rechnung: { betreff: "Rechnung {nummer}", text: "Hallo {name}" } },
+      // Benannte Vorlagen (#2501) gehen mit, hier keine
+      namedTemplates: [],
       pruefwertMail: true,
     });
 

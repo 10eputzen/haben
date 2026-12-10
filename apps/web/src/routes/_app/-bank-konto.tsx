@@ -14,21 +14,28 @@ import { ImportMeldungen, importMessages, type ImportMessage } from "../../compo
 import type { FintsZustand } from "../../components/FintsAbruf.tsx";
 import { DateiAnleitung } from "../../components/DateiAnleitung.tsx";
 import { type DateiWeg, dateiWeg } from "../../lib/psp-wege.ts";
+import { AnfangsbestandFelder, useAnfangsbestand } from "./-bank-anfangsbestand.tsx";
 import { NeuesKontoForm } from "./-bank-konto-neu.tsx";
+import { SachkontoFeld, type SachkontoDaten } from "./-bank-sachkonto.tsx";
 import { useDateiMeldungen } from "./-bank-datei-import.ts";
 import { type BankWeg, KontoVerbinden, type VerbindenDialog } from "./-bank-verbinden.tsx";
 import type { Data } from "./-bank-daten.ts";
 
-/** Name und Zweck eines Kontos im Dialog (#1951), etwa „Geschäftskonto“ und „Steuerkonto“ bei derselben Bank */
+/**
+ * Name und Zweck eines Kontos im Dialog (#1951), etwa „Geschäftskonto“ und „Steuerkonto“ bei derselben Bank, dazu das
+ * Sachkonto bis zur ersten Buchung (#1853) und der Anfangsbestand, wo kein Auszug den Kontostand nennt (#2503, #2735)
+ */
 export function NameUndZweckDialog({
   account,
   purposes,
   ledger,
+  sachkonten,
   onClose,
 }: {
   account: Data["accounts"][number];
   purposes: Data["purposes"];
   ledger: string | undefined;
+  sachkonten: SachkontoDaten;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -36,8 +43,16 @@ export function NameUndZweckDialog({
   const [name, setName] = useState(account.name);
   const [purpose, setPurpose] = useState(account.purpose);
   const [marketplace, setMarketplace] = useState(account.marketplace ?? "");
+  const [bankLedgerIndex, setBankLedgerIndex] = useState(account.bankLedgerIndex);
+  const dienstleister = account.purpose === "zahlungsdienstleister";
+  const anfangsbestand = useAnfangsbestand(account);
+  // Ein Privatkonto zeigt keinen Stand; der Server lehnt ihn dort ab
+  const mitAnfangsbestand = account.anfangsbestandMoeglich && purpose !== "privat";
   const { busy, notice, run } = useAction();
-  const { form, error, check } = useSubmitCheck({ name: name.trim() === "" ? "Trag einen Namen ein." : null });
+  const { form, error, check } = useSubmitCheck({
+    name: name.trim() === "" ? "Trag einen Namen ein." : null,
+    ...(mitAnfangsbestand ? anfangsbestand.fehler : { anfangsbestand: null, stichtag: null }),
+  });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,6 +64,9 @@ export function NameUndZweckDialog({
           name,
           purpose: purpose === "zahlungsdienstleister" ? undefined : purpose,
           marketplace: account.provider === "amazon" ? marketplace : undefined,
+          // Nach der ersten Buchung fest; ein privates Konto hat keins (der Server setzt es dann zurück)
+          bankLedgerIndex: account.geldkontoFest || purpose === "privat" ? undefined : bankLedgerIndex,
+          anfangsbestand: mitAnfangsbestand ? anfangsbestand.wert : undefined,
         },
       });
       await router.invalidate();
@@ -60,12 +78,13 @@ export function NameUndZweckDialog({
     <FormDialog open title="Name und Zweck" onClose={onClose}>
       <form ref={form} onSubmit={onSubmit} aria-label="Name und Zweck des Kontos" noValidate>
         <p className="small muted" style={{ margin: 0 }}>
-          {PURPOSE_SHORT[account.purpose]} · {account.iban ? account.iban.replace(/(.{4})/g, "$1 ").trim() : `Verrechnungskonto ${ledger ?? ""}`}
+          {PURPOSE_SHORT[account.purpose]} ·{" "}
+          {account.iban ? account.iban.replace(/(.{4})/g, "$1 ").trim() : `${account.ledgerIndex !== null ? "Verrechnungskonto" : "Sachkonto"} ${ledger ?? ""}`}
         </p>
         <Field label="Name des Kontos" error={error("name")}>
           {(control) => <input {...control} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />}
         </Field>
-        {account.purpose !== "zahlungsdienstleister" && (
+        {!dienstleister && (
           <Field label="Zweck">
             {(control) => (
               <select {...control} value={purpose} onChange={(e) => setPurpose(e.target.value as typeof purpose)}>
@@ -77,6 +96,17 @@ export function NameUndZweckDialog({
               </select>
             )}
           </Field>
+        )}
+        {purpose !== "privat" && (
+          <SachkontoFeld
+            daten={sachkonten}
+            kontoId={account.id}
+            wert={bankLedgerIndex}
+            onChange={setBankLedgerIndex}
+            dienstleister={dienstleister}
+            verrechnungskonto={account.ledgerIndex !== null ? ledger : undefined}
+            fest={account.geldkontoFest}
+          />
         )}
         {account.provider === "amazon" && (
           <Field label="Marktplatz">
@@ -104,11 +134,14 @@ export function NameUndZweckDialog({
               : "Jede Amazon-Abrechnung gehört zu ihrem Marktplatz; ein Report für einen anderen Marktplatz wird abgelehnt."}
           </span>
         )}
-        <span className="small muted">
-          Der Name ist nur Anzeige; Umsätze und Import über die IBAN bleiben, wie sie sind. Der Zweck steuert Vorschläge im Bankabgleich (Geldtransit zwischen
-          eigenen Konten, Umsatzsteuer auf dem Steuerkonto, Privat beim Privatkonto), die IBAN für „Bankverbindung ändern“ beim Finanzamt und die Deckung der
-          Zahllast in der Übersicht. Gebucht wird weiter auf das eine Bankkonto.
-        </span>
+        {mitAnfangsbestand && <AnfangsbestandFelder a={anfangsbestand} dienstleister={dienstleister} error={error} />}
+        {!dienstleister && (
+          <span className="small muted">
+            Der Name ist nur Anzeige; Umsätze und Import über die IBAN bleiben, wie sie sind. Der Zweck steuert Vorschläge im Bankabgleich (Geldtransit zwischen
+            eigenen Konten, Umsatzsteuer auf dem Steuerkonto, Privat beim Privatkonto), die IBAN für „Bankverbindung ändern“ beim Finanzamt und die Deckung der
+            Zahllast in der Übersicht.
+          </span>
+        )}
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>
@@ -162,7 +195,7 @@ function DateiMitAnleitung({
 }
 
 /** Was Kopf und „Konto hinzufügen“ von der Seite brauchen */
-type KopfDaten = Pick<Data, "sync" | "fints" | "zahlungsdienstleister">;
+type KopfDaten = Pick<Data, "sync" | "fints" | "zahlungsdienstleister" | "kontenrahmen" | "vergebeneSachkonten">;
 
 const DATEIEN = ".csv,.xml,.txt,text/csv,application/xml,text/xml";
 
@@ -314,6 +347,7 @@ export function KontoVerbindenKopf({
           onClose={() => setShowAccount(null)}
           onCreated={onCreated}
           onMessage={onMessage}
+          sachkonten={data}
           onZahlungsdienstleister={() => {
             setShowAccount(null);
             setOffen("anbieter");

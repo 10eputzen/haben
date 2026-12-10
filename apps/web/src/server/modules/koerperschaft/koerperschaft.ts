@@ -4,6 +4,7 @@ import {
   isKapitalgesellschaft,
   kapgSteuern,
   mindestHebesatz,
+  resolveOwnAccount,
   STEUER_KONTEN,
   steuerKonten,
   type KapgSteuerAngaben,
@@ -21,6 +22,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { createManualEntry, iabAnlagenGewinn, iabEuerWerte, ledgerRange, saldenliste } from "../buchhaltung/index.ts";
+import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 
 /*
@@ -234,8 +236,10 @@ export async function saveKapgErklaerungAngaben(actor: string, year: number, inp
 async function berechne(year: number, angaben: KapgSteuerAngaben): Promise<KapgSteuern | null> {
   const company = await loadCompany();
   if (!isKapitalgesellschaft(company.rechtsform)) return null;
-  const rows = (await saldenliste(ledgerRange(year), { aufgeloest: true })).filter((r) => r.kontenrahmen === company.kontenrahmen);
-  const salden = rows.map((r) => ({ account: r.account, saldo: r.saldo }));
+  // Eigene Sachkonten auf das Konto der Elternkategorie aufgelöst, mit der gebuchten Nummer für die Hinzurechnung (kapgSteuern)
+  const rows = (await saldenliste(ledgerRange(year))).filter((r) => r.kontenrahmen === company.kontenrahmen);
+  const eigene = await loadOwnAccountParents(company.kontenrahmen);
+  const salden = rows.map((r) => ({ account: resolveOwnAccount(company.kontenrahmen, r.account, eigene), konto: r.account, saldo: r.saldo }));
   const [iab, anlagenkorrektur] = await Promise.all([iabEuerWerte(year), iabAnlagenGewinn(year)]);
   return kapgSteuern(company.kontenrahmen, year, salden, abschluss(company.kontenrahmen, salden).jahresergebnis, angaben, iab.figures, anlagenkorrektur);
 }

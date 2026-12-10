@@ -1,5 +1,5 @@
+import { invoiceRecurrenceDueDate, invoiceRecurrenceSchedule } from "@haben/core";
 import { z } from "zod";
-import { RECURRENCE_KEYS } from "@haben/core";
 import {
   createRecurring,
   deleteRecurring,
@@ -51,8 +51,8 @@ const recurringInvoiceSchema = z
       .describe("aktiv = erzeugt Rechnungen; pausiert = in Haben angehalten oder noch nicht aktiviert; beendet = Enddatum erreicht"),
     contactId: z.uuid(),
     customer: z.string().describe("Name des Kunden"),
-    recurrence: z.enum(RECURRENCE_KEYS).describe("Abstand als Dauer nach ISO 8601: P1W, P2W, P4W, P1M, P2M, P3M, P6M oder P1Y"),
-    nextDate: isoDate.describe("Nächster Termin; bei beendeten Vorlagen der Termin nach dem Enddatum"),
+    recurrence: recurringInputSchema.shape.recurrence,
+    nextDate: isoDate.describe("Nächster Termin; bei beendeten Vorlagen der Termin nach dem Enddatum, am Kalenderende der letzte Termin"),
     endDate: isoDate.nullable(),
     lastRunAt: timestamp.nullable().describe("Letzte Ausführung; null = noch nie"),
     lastError: z.string().nullable().describe("Fehler der letzten Ausführung; null = keiner"),
@@ -79,7 +79,15 @@ const recurringQuerySchema = z.object({ contactId: z.uuid().optional(), status: 
 /** Beendet heißt: der Lauf hat die Vorlage abgeschaltet, weil der nächste Termin hinter dem Enddatum liegt (runDueRecurring) */
 function recurringStatus(recurring: RecurringInvoice): RecurringStatus {
   if (recurring.active) return "aktiv";
-  return recurring.endDate !== null && recurring.nextDate > recurring.endDate ? "beendet" : "pausiert";
+  const { endDate, nextDate, lastRunAt, recurrence, servicePeriod, anchorDay } = recurring;
+  if (endDate === null) return "pausiert";
+  if (nextDate > endDate) return "beendet";
+  // Am Kalenderende bleibt der letzte Termin stehen, da sich kein Folgetermin darstellen lässt.
+  const atCalendarEnd =
+    lastRunAt !== null &&
+    invoiceRecurrenceSchedule(nextDate, recurrence, servicePeriod, anchorDay)?.nextDate === null &&
+    invoiceRecurrenceDueDate(nextDate, recurring.paymentTermDays, null) !== null;
+  return atCalendarEnd ? "beendet" : "pausiert";
 }
 
 function recurringOut(recurring: RecurringInvoice, customer: string, baseUrl: string): z.output<typeof recurringInvoiceSchema> {
@@ -216,6 +224,7 @@ export const RECURRING_INVOICE_ROUTES: ApiRoute[] = [
     description: "Legt eine pausierte Vorlage im Entwurfsmodus an. Prüfung und Aktivierung erfolgen in Haben.",
     requestBody: "RecurringInvoiceCreate",
     responses: { 201: { schema: "RecurringInvoiceCreated", description: "Vorlage angelegt; Location führt zur Vorlage in Haben" } },
+    errors: { 422: "Folgetermin, Leistungszeitraum oder Fälligkeit passen nicht in den Kalender, oder das Enddatum liegt vor dem nächsten Termin" },
     handler: createRecurringInvoiceHandler,
   },
   {
@@ -228,7 +237,7 @@ export const RECURRING_INVOICE_ROUTES: ApiRoute[] = [
       "Ändert die angegebenen Felder. lines ersetzt alle Positionen. Je nach Steuerbehandlung leitet Haben Preisart und Befreiungshinweis ab. Aktivierung, Ablaufmodus und E-Mail-Versand bleiben unverändert.",
     requestBody: "RecurringInvoicePatch",
     responses: { 200: { schema: "RecurringInvoiceUpdated", description: "Vorlage geändert; url führt zur Vorlage in Haben" } },
-    errors: { 409: "Die Vorlage ist aktiv" },
+    errors: { 409: "Die Vorlage ist aktiv", 422: "Das Enddatum liegt vor dem nächsten Termin oder ein berechnetes Datum außerhalb des Kalenders" },
     handler: updateRecurringInvoiceHandler,
   },
   {

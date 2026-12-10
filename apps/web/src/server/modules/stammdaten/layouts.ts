@@ -22,6 +22,7 @@ import { customLayoutJob, dataForVersion, layoutRenderer } from "./layout-render
 import { removeLayout } from "./layout-loeschen.ts";
 import { fontsForRender } from "./schriften.ts";
 import { checkLayoutSwitch, loadDesign, lockFooter } from "./letterhead.ts";
+import { testStubPdf } from "./layout-test-pdf.ts";
 
 /*
  * Eigene Belegvorlagen (#113): hochladen, benennen, löschen und je Belegart zuordnen. Ein Layout gilt für alles, was ab
@@ -328,10 +329,10 @@ async function zuordnen(actor: string, types: readonly LayoutDocumentType[], ref
 export class LayoutRenderError extends LayoutError {}
 
 /** Das eigene Layout, das für die Belegart gilt; null = eingebaut */
-export async function customLayoutFor(type: LayoutDocumentType) {
-  const ref = (await loadDesign()).layouts[type];
+export async function customLayoutFor(type: LayoutDocumentType, q: Db | Tx = db) {
+  const ref = (await loadDesign(q)).layouts[type];
   if (ref.kind !== "eigen") return null;
-  const [row] = await db.select().from(schema.belegLayouts).where(eq(schema.belegLayouts.id, ref.id));
+  const [row] = await q.select().from(schema.belegLayouts).where(eq(schema.belegLayouts.id, ref.id));
   if (!row) throw new LayoutRenderError("Das zugeordnete Layout gibt es nicht mehr. Bitte unter Einstellungen › Beleggestaltung ein anderes wählen.");
   return row;
 }
@@ -345,8 +346,9 @@ export async function mitEingebautemLayout(
   letterhead: Letterhead,
   /** Ungespeicherte Wahl aus der Vorschau, vor der gespeicherten */
   entwurf?: Record<string, Record<string, string>>,
+  q: Db | Tx = db,
 ): Promise<Letterhead> {
-  const design = await loadDesign();
+  const design = await loadDesign(q);
   const ref = design.layouts[type];
   if (ref.kind !== "eingebaut") return letterhead;
   return { ...letterhead, layout: { id: ref.id, optionen: entwurf?.[ref.id] ?? design.layoutOptions[ref.id] ?? {} } };
@@ -357,9 +359,13 @@ export async function mitEingebautemLayout(
  * eigenen Layout ruft es ihn zweimal: Im ersten Aufruf fängt pdfFrom die fertigen Daten der Vorlage ab und bricht ab,
  * bevor eine Vorlage gesetzt oder das XML erzeugt ist (#609); der zweite bekommt das PDF aus dem Render-Prozess.
  */
-export async function withCustomLayout<T>(type: LayoutDocumentType, letterhead: Letterhead, build: (letterhead: Letterhead) => T): Promise<T> {
-  const layout = await customLayoutFor(type);
-  if (!layout) return build(await mitEingebautemLayout(type, letterhead));
+export async function withCustomLayout<T>(type: LayoutDocumentType, letterhead: Letterhead, build: (letterhead: Letterhead) => T, q: Db | Tx = db): Promise<T> {
+  const layout = await customLayoutFor(type, q);
+  if (!layout) {
+    const mitLayout = await mitEingebautemLayout(type, letterhead, undefined, q);
+    const stub = testStubPdf();
+    return build(stub && !mitLayout.pdfFrom ? { ...mitLayout, pdfFrom: () => stub } : mitLayout);
+  }
   // Kennt das Layout die Stelle der Pflichtangaben nicht, bekommt es sie nur über legal (#1651)
   const eigener = { ...letterhead, legalFieldOnly: !kenntPflichtangabenFelder(layout.source) };
   let request: PdfRequest | undefined;
