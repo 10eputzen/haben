@@ -113,7 +113,7 @@ Für Ausgaben, die in festen Abständen mit gleichem Betrag anfallen, etwa Büro
 
 ### Platzhalter
 
-In **Vertrags- oder Kundennummer** und **Notiz an jedem Beleg** ersetzt Haben beim Anlegen jedes Belegs dieselben Platzhalter wie bei [wiederkehrenden Rechnungen](rechnungen.md#wiederkehrende-rechnungen): `{monat}`, `{jahr}`, `{quartal}` und `{zeitraum}`; ebenso in den Beschreibungen der Positionen, falls die Vorlage welche hat. Bezug ist der Termin des Belegs: „ESt-VZ {quartal} {jahr}“ wird beim Termin am 10.12.2026 zu „ESt-VZ Q4 2026“, `{zeitraum}` zu „Dezember 2026“, auch bei wöchentlichen Terminen der Monat, nicht die Woche. Die Vorlage behält die Platzhalter. Deckt eine Zahlung einen anderen Zeitraum ab als den des Termins, etwa ein Abo für den Folgemonat, schreib ihn ohne Platzhalter.
+In **Vertrags- oder Kundennummer** und **Notiz an jedem Beleg** ersetzt Haben beim Anlegen jedes Belegs dieselben Platzhalter wie bei [wiederkehrenden Rechnungen](rechnungen.md#wiederkehrende-rechnungen): `{monat}`, `{jahr}`, `{quartal}` und `{zeitraum}`; ebenso in den Beschreibungen der Positionen, falls die Vorlage welche hat. Bezug ist der Termin des Belegs: „ESt-VZ {quartal} {jahr}“ wird beim Termin am 10.12.2026 zu „ESt-VZ Q4 2026“, `{zeitraum}` zu „Dezember 2026“, auch bei wöchentlichen Terminen der Monat, nicht die Woche. Die Vorlage behält die Platzhalter; unter Vertragsnummer und Notiz zeigt das Formular, was am nächsten Beleg steht. Deckt eine Zahlung einen anderen Zeitraum ab als den des Termins, etwa ein Abo für den Folgemonat, schreib ihn ohne Platzhalter.
 
 ### Was zu jedem Termin entsteht
 
