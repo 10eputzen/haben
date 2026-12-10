@@ -2294,6 +2294,18 @@ test("Privatanteil: Hinweis und Fehler stehen bündig mit „davon privat“, re
   await anteilMeldungenGeprueft(browser, page.url(), true, [1920, 1280, 1024, 440]);
   // Mit Kostenstelle wird die Zeile früher zweizeilig (Container unter 760 px); die Spalte Kategorie bleibt, wo der Griff sie lässt.
   // Der Abzug dieses Abschnitts hat noch keine, der Test zur Kostenstelle legt eine an: dieselbe nur, wenn keine da ist
+  await kostenstelleFuerPosition();
+  await anteilMeldungenGeprueft(browser, page.url(), true, [1920, 1280], true);
+  // Der Hinweis der Entnahme einer einzelnen Position ohne Griff steht am linken Rand der Liste
+  await page.getByRole("button", { name: "Position 1 entfernen", exact: true }).click();
+  await expect(page.locator(".position-anteil")).toHaveCount(0);
+  await expect(page.locator(".positionen.mit-griff")).toHaveCount(0);
+  expect((await anteilLage(page)).normal).toBe(0);
+  await belegLoeschen(page);
+  await page.waitForURL(/\/belege(?:\/[0-9a-f-]{36})?$/);
+});
+
+async function kostenstelleFuerPosition() {
   const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await sql.begin(async (tx) => {
@@ -2303,14 +2315,55 @@ test("Privatanteil: Hinweis und Fehler stehen bündig mit „davon privat“, re
   } finally {
     await sql.end();
   }
-  await anteilMeldungenGeprueft(browser, page.url(), true, [1920, 1280], true);
-  // Der Hinweis der Entnahme einer einzelnen Position ohne Griff steht am linken Rand der Liste
-  await page.getByRole("button", { name: "Position 1 entfernen", exact: true }).click();
-  await expect(page.locator(".position-anteil")).toHaveCount(0);
-  await expect(page.locator(".positionen.mit-griff")).toHaveCount(0);
-  expect((await anteilLage(page)).normal).toBe(0);
+}
+
+test("Position mit Kostenstelle: 8 px zwischen Kostenstelle und Brutto sowie Prozent und Privat brutto (#2818)", async ({ browser }) => {
+  await kostenstelleFuerPosition();
+  await go("/belege");
+  await page
+    .locator("input[type=file][multiple]")
+    .setInputFiles([{ name: "feldabstand.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Bürohaus Ost GmbH") }]);
+  await page
+    .getByRole("link", { name: /feldabstand\.jpg/ })
+    .first()
+    .click();
+  await warteAufHydrierung(page);
+  await aufBrutto(page);
+  await waehleKategorie(kategorieFeld(page, 1), "buero");
+  await bruttoFeld(page, 1).fill("50,00");
+  await page.getByRole("button", { name: "Mehr zu Position 1", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Privatanteil abspalten" }).click();
+  const liste = page.locator(".positionen.mit-kost");
+  const vorher = page.viewportSize()!;
+  try {
+    for (const griff of [false, true]) {
+      if (griff) await positionHinzufuegen(page);
+      await expect(liste).toHaveCount(1);
+      expect(await liste.evaluate((el) => el.classList.contains("mit-griff"))).toBe(griff);
+      for (const breite of [1280, 1440]) {
+        await page.setViewportSize({ width: breite, height: 900 });
+        const kost = liste.locator(".position-kost").locator("button, select, input").first();
+        const privat = page.getByLabel("Privatanteil Position 1 brutto in Euro");
+        const prozent = page.getByLabel("Privatanteil Position 1 in Prozent");
+        const karte = (await liste.boundingBox())!.width;
+        expect(karte).toBeGreaterThan(breite === 1280 ? 460 : 640);
+        expect(karte).toBeLessThanOrEqual(breite === 1280 ? 640 : 760);
+        for (const [links, rechts] of [
+          [kost, bruttoFeld(page, 1)],
+          [prozent, privat],
+        ] as const) {
+          const l = (await links.boundingBox())!;
+          const r = (await rechts.boundingBox())!;
+          const fall = `Bei ${breite} px, ${griff ? "mit" : "ohne"} Griff`;
+          expect.soft(Math.abs(l.y - r.y), fall).toBeLessThanOrEqual(1);
+          expect.soft(r.x - (l.x + l.width), fall).toBeCloseTo(8, 0);
+        }
+      }
+    }
+  } finally {
+    await page.setViewportSize(vorher);
+  }
   await belegLoeschen(page);
-  await page.waitForURL(/\/belege(?:\/[0-9a-f-]{36})?$/);
 });
 
 test("Eigene Konten: anlegen, je Position wählen, buchen, archivieren (#270)", async ({ browser }) => {
