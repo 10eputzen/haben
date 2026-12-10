@@ -41,7 +41,7 @@ describe.skipIf(!testDatabaseUrl)("Zusammenfassende Meldung (Postgres)", () => {
   });
 
   async function setCompany(kontenrahmen: "SKR03" | "SKR04", versteuerung: "ist" | "soll", ustId = "DE136695976") {
-    await leeren(sql)`truncate zm_submissions, vat_return_submissions, vat_returns, elster_certificates, write_offs, allocations, bank_transactions,
+    await leeren(sql)`truncate seals, audit_log, zm_submissions, vat_return_submissions, vat_returns, elster_certificates, write_offs, allocations, bank_transactions,
       bank_imports, bank_accounts, journal_lines, journal_entries, invoice_lines, invoices, invoice_number_counters, contact_versions, contacts,
       company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen)
