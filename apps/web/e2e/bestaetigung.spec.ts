@@ -1,7 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { SESSION } from "./daten.ts";
-import { editorAbschnittOeffnen, enterFreeText, kundeWaehlen } from "./einrichtung.ts";
+import { enterFreeText, kundeWaehlen } from "./einrichtung.ts";
+import { editorAbschnittOeffnen } from "./editor-abschnitte.ts";
 import { ziehen } from "./kopfzeile.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 import { gehe } from "./warten.ts";

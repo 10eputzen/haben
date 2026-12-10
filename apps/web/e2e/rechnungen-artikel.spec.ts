@@ -5,7 +5,6 @@ import { day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { HANDY } from "./kopfzeile.ts";
 import {
-  editorAbschnittOeffnen,
   artikelEinfuegen,
   artikelInPosition,
   axeVerstoesse,
@@ -17,6 +16,7 @@ import {
   randImDialog,
   searchCombobox,
 } from "./einrichtung.ts";
+import { editorAbschnittOeffnen } from "./editor-abschnitte.ts";
 import { footerAction } from "./pick-option.ts";
 import { gehe, mitServerAufrufen, serverAufrufe, warteAufSeite } from "./warten.ts";
 import { abzugEinspielen } from "./abzug.ts";

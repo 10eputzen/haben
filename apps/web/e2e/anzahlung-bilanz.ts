@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { currentDay, currentYear } from "./daten.ts";
-import { axeVerstoesse, bestaetigen, editorAbschnittOeffnen, faktenZeigen, kontaktAnlegen, kundeWaehlen } from "./einrichtung.ts";
+import { axeVerstoesse, bestaetigen, faktenZeigen, kontaktAnlegen, kundeWaehlen } from "./einrichtung.ts";
+import { editorAbschnittOeffnen } from "./editor-abschnitte.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
 

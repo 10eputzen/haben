@@ -8,13 +8,13 @@ import {
   axeVerstoesse,
   bestaetigen,
   durchlaufSeite,
-  editorAbschnittOeffnen,
   editorMenue,
   kundeWaehlen,
   ohneAxeVerstoesse,
   rechnungFestschreiben,
   ueberSchnellsuche,
 } from "./einrichtung.ts";
+import { editorAbschnittOeffnen } from "./editor-abschnitte.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { optionList, pickOption } from "./pick-option.ts";
 import { sondergebietePruefen, sondergebietsLeistungsortPruefen } from "./sondergebiete.ts";

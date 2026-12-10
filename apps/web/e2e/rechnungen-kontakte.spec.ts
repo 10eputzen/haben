@@ -8,7 +8,6 @@ import { gehe, serverAufrufe, warteAufHydrierung, warteAufSeite } from "./warten
 import { USER, YEAR } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import {
-  editorAbschnittOeffnen,
   artikelInPosition,
   axeVerstoesse,
   bestaetigen,
@@ -25,6 +24,7 @@ import {
   weitereAngabenOeffnen,
   belegLoeschen,
 } from "./einrichtung.ts";
+import { editorAbschnittOeffnen } from "./editor-abschnitte.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { eingabeNachAktion, fokusNachFehlschlag } from "./felder-sperre.ts";
