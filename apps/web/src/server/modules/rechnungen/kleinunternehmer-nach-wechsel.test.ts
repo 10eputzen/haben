@@ -1,7 +1,9 @@
 import { ACCOUNTS } from "@haben/core";
+import { buildEInvoice } from "@haben/dokumente";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { sampleDocument } from "../../../../../../packages/dokumente/src/samples.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
 
 /*
@@ -18,6 +20,7 @@ describe.skipIf(!testDatabaseUrl)("§ 19 UStG nach dem Wechsel zur Regelbesteuer
   let contacts: typeof import("../stammdaten/contacts.ts");
   let invoices: typeof import("./index.ts");
   let foreign: typeof import("./fremdrechnung.ts");
+  let fremdstorno: typeof import("./fremdstorno.ts");
   let cash: typeof import("../bank/index.ts");
   let vat: typeof import("../umsatzsteuer/index.ts");
   let reports: typeof import("../auswertungen/reports.ts");
@@ -36,6 +39,7 @@ describe.skipIf(!testDatabaseUrl)("§ 19 UStG nach dem Wechsel zur Regelbesteuer
     contacts = await import("../stammdaten/contacts.ts");
     invoices = await import("./index.ts");
     foreign = await import("./fremdrechnung.ts");
+    fremdstorno = await import("./fremdstorno.ts");
     cash = await import("../bank/index.ts");
     vat = await import("../umsatzsteuer/index.ts");
     reports = await import("../auswertungen/reports.ts");
@@ -203,6 +207,41 @@ describe.skipIf(!testDatabaseUrl)("§ 19 UStG nach dem Wechsel zur Regelbesteuer
       const { id } = await foreign.adoptForeignInvoice(actor, fremd(kunde), pdf, kleinunternehmerStand);
       expect(await sql`select tax_treatment, tax from invoices where id = ${id}`).toEqual([{ tax_treatment: "kleinunternehmer", tax: 0 }]);
       expect(await salden()).toEqual({ [a.forderungen]: 800_00, [a.erloeseSonder.kleinunternehmer]: -800_00 });
+    });
+
+    // Storno aus dem Fremdsystem (#1900) einer solchen Rechnung: bleibt nach § 19 (Abschn. 19.7 Abs. 3 UStAE), auch nach dem Wechsel
+    it.each([
+      ["SKR03", "ist"],
+      ["SKR04", "soll"],
+    ] as const)("%s, %s: Storno aus dem Fremdsystem einer Rechnung aus der Zeit als Kleinunternehmer läuft nach § 19", async (kontenrahmen, versteuerung) => {
+      const kunde = await nachDemWechsel(kontenrahmen, versteuerung);
+      const { id: rechnungId } = await foreign.adoptForeignInvoice(actor, fremd(kunde), pdf, kleinunternehmerStand);
+      const gutschrift = await buildEInvoice({
+        ...sampleDocument({
+          kind: "storno",
+          number: "FS-2014-2",
+          taxTreatment: "kleinunternehmer",
+          exemptionReason: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+          lines: [{ description: "Beratung Dezember", quantity: 1000, unit: "Psch.", unitPrice: 800_00, taxRate: 0 }],
+        }),
+        issueDate: today,
+        dueDate: today,
+        serviceFrom: `${year - 1}-12-01`,
+        serviceTo: dezember,
+        corrects: { number: "FS-2014-1", issueDate: today },
+      });
+      const { id } = await fremdstorno.adoptForeignCancellationFile(
+        actor,
+        { invoiceId: rechnungId, number: "FS-2014-2", issueDate: today },
+        { bytes: gutschrift.pdf, filename: "FS-2014-2.pdf", mimeType: "application/pdf" },
+      );
+      expect(await sql`select kind, tax_treatment, net, tax, service_to::text from invoices where id = ${id}`).toEqual([
+        { kind: "storno", tax_treatment: "kleinunternehmer", net: -800_00, tax: 0, service_to: dezember },
+      ]);
+      expect(await salden()).toEqual({});
+      // Die Rechnung zählt im Dezember (keine Voranmeldung), das Storno als Entgeltminderung im Monat seines Datums
+      // (§ 17 Abs. 1 UStG, umsaetze-nach-leistung.ts): Kz 48 sinkt, Kz 81 und 86 bleiben ohne Steuer
+      expect(await vat.computeVatFigures({ year, month })).toMatchObject({ kz81: 0, tax81: 0, kz86: 0, kz48: -800_00 });
     });
 
     it("Leistung nach dem Wechsel wird nicht nach § 19 übernommen", async () => {

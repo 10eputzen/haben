@@ -1,4 +1,4 @@
-import type { Cents } from "@haben/core";
+import { type Cents, leistungsdatum } from "@haben/core";
 import type { UmsatzgrenzeBestaetigung } from "../../../lib/kleinunternehmer.ts";
 import type { Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
@@ -38,21 +38,23 @@ export const OHNE_UMSATZSTAND: UmsatzStand = () => {
 /**
  * Rückfrage anhand des vereinnahmten Umsatzes und des Netto-Rechnungsbetrags. Den Umsatz rechnet `auswertungen` aus der
  * EÜR des Journals, die selbst `rechnungen` braucht (#1108); wer festschreibt, übergibt deshalb `umsatzStand`
- * (`kleinunternehmerStand`), statt dass `rechnungen` ihn importiert. Ist die Firma heute regelbesteuert, entfällt sie:
- * Eine Rechnung nach § 19 rechnet dann eine Leistung von vor dem Wechsel ab (#2014), und die Grenze betrifft das Jahr
- * davor.
+ * (`kleinunternehmerStand`), statt dass `rechnungen` ihn importiert. Ist die Firma heute regelbesteuert, rechnet eine
+ * Rechnung nach § 19 eine Leistung von vor dem Wechsel ab (#2014): Lag sie im Vorjahr, entfällt die Rückfrage; lag sie im
+ * laufenden Jahr (Wechsel mitten im Jahr), gilt die Grenze dieses Jahres weiter (Abschn. 19.7 Abs. 1 Satz 2 UStAE).
  */
 export async function pruefeUmsatzgrenze(
   tx: Tx,
-  invoice: Pick<Invoice, "kind" | "issueDate" | "taxTreatment">,
+  invoice: Pick<Invoice, "kind" | "issueDate" | "taxTreatment"> & Partial<Pick<Invoice, "serviceFrom" | "serviceTo">>,
   rechnung: number,
   firma: { foundedOn: string | null; kleinunternehmer: boolean },
   umsatzStand: UmsatzStand,
   bestaetigt?: UmsatzgrenzeBestaetigung,
 ): Promise<void> {
-  if (!firma.kleinunternehmer || invoice.kind !== "rechnung" || invoice.taxTreatment !== "kleinunternehmer" || rechnung <= 0) return;
+  if (invoice.kind !== "rechnung" || invoice.taxTreatment !== "kleinunternehmer" || rechnung <= 0) return;
   const heute = today();
   if (invoice.issueDate > `${heute.slice(0, 4)}-12-31`) return;
+  const leistung = leistungsdatum({ belegdatum: invoice.issueDate, leistungVon: invoice.serviceFrom, leistungBis: invoice.serviceTo });
+  if (!firma.kleinunternehmer && leistung < `${heute.slice(0, 4)}-01-01`) return;
 
   const { aktuell, vorjahr, jahresgrenze, vorjahresgrenzeUeberschritten } = await umsatzStand(heute, firma.foundedOn, tx);
   if (!vorjahresgrenzeUeberschritten && aktuell.netto + rechnung <= jahresgrenze) return;

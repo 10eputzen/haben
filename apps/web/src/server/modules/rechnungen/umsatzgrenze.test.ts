@@ -33,10 +33,18 @@ describe("Kleinunternehmergrenze beim Festschreiben", () => {
   });
 
   // #2014: Heute regelbesteuert, rechnet eine Rechnung nach § 19 eine Leistung von vor dem Wechsel ab
-  it("fragt nicht, wenn die Firma heute regelbesteuert ist", async () => {
+  const vorjahr = `${Number(today().slice(0, 4)) - 1}-12-15`;
+  const regel = { ...ku, kleinunternehmer: false };
+
+  it("fragt nicht, wenn die Firma heute regelbesteuert ist und die Leistung im Vorjahr lag", async () => {
     const nieGefragt = vi.fn(stand);
-    await expect(pruefeUmsatzgrenze(tx, rechnung, 200_000, { ...ku, kleinunternehmer: false }, nieGefragt)).resolves.toBeUndefined();
+    await expect(pruefeUmsatzgrenze(tx, { ...rechnung, serviceFrom: vorjahr, serviceTo: vorjahr }, 200_000, regel, nieGefragt)).resolves.toBeUndefined();
     expect(nieGefragt).not.toHaveBeenCalled();
+  });
+
+  // Wechsel mitten im Jahr: Die Grenze des laufenden Jahres gilt für die Leistung davor weiter (Abschn. 19.7 Abs. 1 Satz 2 UStAE)
+  it("fragt weiter, wenn die Leistung im laufenden Jahr lag", async () => {
+    await expect(pruefeUmsatzgrenze(tx, { ...rechnung, serviceFrom: null, serviceTo: null }, 200_000, regel, stand)).rejects.toThrow(UmsatzgrenzeError);
   });
 
   // Im Build bündelt Nitro Plugins und Server Functions getrennt, jedes mit einer eigenen Kopie dieses Moduls; ein beim
