@@ -3193,6 +3193,20 @@
       "when": 1796832544636,
       "tag": "0455_audit_nur_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 456,
+      "version": "7",
+      "when": 1796850933128,
+      "tag": "0456_regelbesteuerung_ab",
+      "breakpoints": true
+    },
+    {
+      "idx": 457,
+      "version": "7",
+      "when": 1796850939015,
+      "tag": "0457_regelbesteuerung_ab_sperre",
+      "breakpoints": true
     }
   ]
 }
