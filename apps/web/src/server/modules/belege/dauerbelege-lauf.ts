@@ -11,6 +11,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { reportInternalError, userMessage } from "../../errors.ts";
 import { allocateIn } from "../bank/index.ts";
+import { gbrPartnerNumberSchema } from "../stammdaten/index.ts";
 import { DauerbelegError, type Dauerbeleg } from "./dauerbelege.ts";
 import { bookDocumentIn } from "./documents.ts";
 import { schreibePositionen } from "./positionen.ts";
@@ -144,7 +145,8 @@ export async function runDueDauerbelege(heute: string): Promise<DauerbelegLauf> 
   return result;
 }
 
-export const bookAndAllocateSchema = z.object({ documentId: z.uuid(), transactionId: z.uuid() });
+/** partnerNumber: Gesellschafter bei einem Umsatz auf dem Privatkonto einer GbR, wie bei jeder Zuordnung dort Pflicht (#2771) */
+export const bookAndAllocateSchema = z.object({ documentId: z.uuid(), transactionId: z.uuid(), partnerNumber: gbrPartnerNumberSchema.optional() });
 
 /**
  * Bankabgleich: einen Beleg aus einem Dauerbeleg auf Klick buchen und dem Umsatz zuordnen, in einer Transaktion.
@@ -174,6 +176,12 @@ export async function bookAndAllocateDauerbeleg(actor: string, input: z.infer<ty
       const [stand] = await tx.select({ status: schema.documents.status }).from(schema.documents).where(eq(schema.documents.id, input.documentId));
       if (stand?.status !== "gebucht") throw new DauerbelegError("Der Umrechnungskurs des Monats fehlt in Haben. Ordne den Beleg zu, sobald er gebucht ist.");
     }
-    await allocateIn(tx, { kind: "document", transactionId: input.transactionId, documentId: input.documentId, amount: documentOpen(doc.gross, 0) });
+    await allocateIn(tx, {
+      kind: "document",
+      transactionId: input.transactionId,
+      documentId: input.documentId,
+      amount: documentOpen(doc.gross, 0),
+      partnerNumber: input.partnerNumber,
+    });
   });
 }

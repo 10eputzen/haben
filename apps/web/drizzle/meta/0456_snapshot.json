@@ -1,5 +1,5 @@
 {
-  "id": "424f33f1-f4a2-41bd-987e-46aa38a7e1a2",
+  "id": "0ea952b4-53f1-4b10-88eb-ed5ee272d23c",
   "prevId": "c017f208-1195-4121-a47f-f4cad1ae858d",
   "version": "7",
   "dialect": "postgresql",
@@ -4586,6 +4586,12 @@
           "notNull": true,
           "default": false
         },
+        "regelbesteuerung_ab": {
+          "name": "regelbesteuerung_ab",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "founded_on": {
           "name": "founded_on",
           "type": "date",
@@ -4879,6 +4885,10 @@
         "company_mindestbestand": {
           "name": "company_mindestbestand",
           "value": "\"company\".\"mindestbestand\" >= 0"
+        },
+        "company_regelbesteuerung_ab": {
+          "name": "company_regelbesteuerung_ab",
+          "value": "not \"company\".\"kleinunternehmer\" or \"company\".\"regelbesteuerung_ab\" is null"
         },
         "company_extraction_limits": {
           "name": "company_extraction_limits",
@@ -12163,12 +12173,6 @@
         },
         "service_date": {
           "name": "service_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ig_delivery_report_date": {
-          "name": "ig_delivery_report_date",
           "type": "date",
           "primaryKey": false,
           "notNull": false

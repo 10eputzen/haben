@@ -173,7 +173,7 @@ Geschäftsvorfälle darfst du auf einem Konto mit dem Zweck **privat** buchen. A
 - ein Ausgang als Privateinlage (SKR03 1890, SKR04 2180, § 4 Abs. 1 Satz 8 EStG),
 - in GmbH und UG in beiden Richtungen das Gesellschafter-Verrechnungskonto (SKR03 0730, SKR04 3510), weil § 4 EStG die Buchung dort nicht trägt.
 
-Das gilt für jede Buchungsart, von Voranmeldung und Steuerzahlungen des Betriebs über Rechnung, Beleg und Kategorie bis zu Lohn und Darlehen. Der Vorgang selbst bleibt richtig gebucht, nur das Geld kam nicht über das Geschäftskonto.
+Das gilt für jede Buchungsart, von Voranmeldung und Steuerzahlungen des Betriebs über Rechnung, Beleg und Kategorie bis zu Lohn und Darlehen. Der Vorgang selbst bleibt richtig gebucht, nur das Geld kam nicht über das Geschäftskonto. In der GbR wählst du dazu den [Gesellschafter](gbr-kapitalkonten.md#gesellschafter-wählen).
 
 Ausgenommen sind die Arten, die der Abgleich auf einem privaten Konto nicht anbietet ([Name und Zweck](#name-und-zweck)), und die Steuern des Inhabers ([Steuerzahlungen](bank-steuern-darlehen.md#steuerzahlungen)). Ältere Zuordnungen auf einem privaten Konto bucht Haben nicht um; wer eine umgestellt haben will, hebt sie auf und ordnet neu zu.
 

@@ -800,6 +800,13 @@
     },
     {
       "table": "public.company",
+      "name": "company_regelbesteuerung_insert",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER company_regelbesteuerung_insert BEFORE INSERT ON public.company FOR EACH ROW EXECUTE FUNCTION public.haben_check_company_regelbesteuerung_insert()",
+      "function": "public.haben_check_company_regelbesteuerung_insert()"
+    },
+    {
+      "table": "public.company",
       "name": "company_settings_lock",
       "enabled": "O",
       "definition": "CREATE TRIGGER company_settings_lock BEFORE UPDATE ON public.company FOR EACH ROW EXECUTE FUNCTION public.haben_check_company_settings()",
@@ -4244,12 +4251,20 @@
       "definitionHash": "10ce4c698cb4083f96adf1bdafba45ca6f337c601d1cd638792993e0c392f589"
     },
     {
+      "name": "public.haben_check_company_regelbesteuerung_insert()",
+      "config": ["search_path=public, pg_temp"],
+      "language": "plpgsql",
+      "securityDefiner": false,
+      "sourceHash": "88dc5fc2d6639d77a0a60ea794a7893acb8ffa2fdba659779dec85523e72eb44",
+      "definitionHash": "8b6d76beda0cc0bc46441e9fa15fb88561ad6ee13005e795082291f7f9ac158d"
+    },
+    {
       "name": "public.haben_check_company_settings()",
       "config": ["search_path=public, pg_temp"],
       "language": "plpgsql",
       "securityDefiner": false,
-      "sourceHash": "55c0e96a90ffe8fd32d50d8bad8aa44e862a16900fd21af6b5f062ff0d91418c",
-      "definitionHash": "7ece2f9d03e96fb6844aca55de533311d66b8a08ca933c38250fe9619cfc2232"
+      "sourceHash": "e9228d23cd231c0520cfff51ed8bc2b3e2ee3a31681a7502a02259842570cba4",
+      "definitionHash": "69ca6b8acda4ff79e99e2f9268e95d9b2e238cb59a26a4381bd68ecdf8d4d7e8"
     },
     {
       "name": "public.haben_check_document_cancellation()",
@@ -4452,6 +4467,14 @@
       "definitionHash": "fd6c820b676a5d9b32d11a0aa9f188972c9c4492e73d80c0ae7d6077b013bbeb"
     },
     {
+      "name": "public.haben_kleinunternehmer_eintrag(aktion text, akteur text, alt jsonb, neu jsonb)",
+      "config": [],
+      "language": "sql",
+      "securityDefiner": false,
+      "sourceHash": "b2957d080b554d6e496f81bd1f3042e0cab0e43514ba6254d88426b77d0a4954",
+      "definitionHash": "43b56c882c18b2c3361184f8a86dc44cc48a56e453adb00073e82258b8959bb6"
+    },
+    {
       "name": "public.haben_loan_fixed()",
       "config": ["search_path=public, pg_temp"],
       "language": "plpgsql",
@@ -4506,6 +4529,14 @@
       "securityDefiner": false,
       "sourceHash": "7de1bff1651db2c595ece84d701b5c423f83817e625b49a070d0316220db2adf",
       "definitionHash": "bf620762819490a9ec7ff0a9aeedc6e25307606443e64bf9b7f752081db0fd62"
+    },
+    {
+      "name": "public.haben_regelbesteuerung_festgehalten(lo date, hi date)",
+      "config": [],
+      "language": "sql",
+      "securityDefiner": false,
+      "sourceHash": "5a9d2f3d639aa9d71108ab46fcefa6479f67ec79c10872e5067edeefc4d07a8f",
+      "definitionHash": "fc399515b51ba7ed3dde5e960a31502ceeb94559fd4b49c7256893453acae728"
     },
     {
       "name": "public.haben_reject_billed_service_entry()",
