@@ -657,14 +657,16 @@ html:has(.combobox-popup:popover-open) { scroll-padding-block: 0; }
 .combobox-popup { max-width: calc(100vw - 16px); }
 /* Blatt von unten am Handy (OptionSheet.tsx, bis 640px wie der ConfirmDialog): Es steht im DOM im Feld und erbt dessen
    Schrift, darum setzt es Farbe und Größe selbst. Unten endet es über der Bildschirmtastatur (--sheet-bottom, --sheet-height) */
-.option-sheet { position: fixed; inset: auto 0 var(--sheet-bottom, 0) 0; width: 100%; max-width: none; max-height: calc(var(--sheet-height, 100dvh) - 24px); margin: 0; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: var(--sheet-radius) var(--sheet-radius) 0 0; font-size: 16px; font-weight: 400; line-height: normal; letter-spacing: normal; text-align: start; white-space: normal; font-variant-numeric: normal; color: var(--ink); background: var(--surface); box-shadow: 0 -8px 24px rgb(0 0 0 / 0.2); overflow: hidden; }
-.option-sheet[open] { display: flex; flex-direction: column; }
+/* Blatt von unten: die Auswahl und das Blatt einer Position im Beleg (Positionen eines Belegs) */
+.option-sheet, .position-blatt { position: fixed; inset: auto 0 var(--sheet-bottom, 0) 0; width: 100%; max-width: none; max-height: calc(var(--sheet-height, 100dvh) - 24px); margin: 0; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: var(--sheet-radius) var(--sheet-radius) 0 0; color: var(--ink); background: var(--surface); box-shadow: 0 -8px 24px rgb(0 0 0 / 0.2); overflow: hidden; }
+.option-sheet { font-size: 16px; font-weight: 400; line-height: normal; letter-spacing: normal; text-align: start; white-space: normal; font-variant-numeric: normal; }
+:is(.option-sheet, .position-blatt)[open] { display: flex; flex-direction: column; }
 /* Mit Suche so hoch wie der Inhalt beim Öffnen und danach höchstens mehr (OptionSheet.tsx, useSearchSheetHeight), nie
    höher als der sichtbare Bereich über der Tastatur: Bei wenigen Treffern bleibt die Seite darüber zu sehen. Suchfeld oben
    und Aktionen unten stehen, nur die Liste rollt */
 .option-sheet.with-search { height: min(calc(var(--sheet-height, 100dvh) - 24px), var(--sheet-content-height, 100dvh)); }
-.option-sheet::backdrop { background: rgb(0 0 0 / 0.4); }
-.option-sheet .sheet-grip { display: flex; }
+:is(.option-sheet, .position-blatt)::backdrop { background: rgb(0 0 0 / 0.4); }
+:is(.option-sheet, .position-blatt) .sheet-grip { display: flex; }
 .option-sheet-head { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 0 16px 8px; }
 .option-sheet-head > h2 { margin: 0; font-size: 18px; color: var(--ink); touch-action: none; user-select: none; }
 .option-sheet.with-search .option-sheet-head { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
@@ -715,8 +717,8 @@ html:has(.combobox-popup:popover-open) { scroll-padding-block: 0; }
 .theme-sheet-note { margin: 8px 4px 0; font-size: 13px; color: var(--muted); }
 .theme-sheet-segment:has(input:focus-visible), .theme-sheet-row:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: -2px; }
 /* Die Seite hinter dem Blatt rollt nicht mit; der Rand hält die Breite der weggefallenen Scrollleiste wie beim PreviewDialog */
-html:has(.option-sheet[open]) { overflow: hidden; }
-html:has(.option-sheet[open]) body { padding-right: var(--page-scrollbar, 0px); }
+html:has(:is(.option-sheet, .position-blatt)[open]) { overflow: hidden; }
+html:has(:is(.option-sheet, .position-blatt)[open]) body { padding-right: var(--page-scrollbar, 0px); }
 /* Schrift der Belege: jeder Eintrag mit Name und Probezeile in seiner Schrift (letterhead-font.ts); 16px, damit sich die
    Schriften ohne Serifen sichtbar unterscheiden; feste Zeilenhöhen, damit jede Zeile gleich hoch ist, wie hoch die Schrift auch
    setzt. Feld und „Wie im Layout“ bleiben in der Schrift der Oberfläche */
@@ -1772,7 +1774,7 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
    die ganze Breite haben (10.000,00 € bleibt mit 16 px Schrift lesbar). Ohne feste Breiten passt die Zeile auch bei 320 px
    und mit den 44 px der Touch-Knöpfe (WCAG 1.4.10) */
 @container (max-width: 460px) {
-  .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row, .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-columns: var(--griff, 0px) minmax(0, 3fr) minmax(0, 1fr) auto; grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff betrag satz satz"; column-gap: 8px; }
+  .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row, .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-columns: var(--griff, 0px) minmax(0, 3fr) minmax(0, 1fr) var(--aktionen-w); grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff betrag satz satz"; column-gap: 8px; }
   .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff kost kost kost" "griff betrag satz satz"; }
   /* auch mit Kostenstelle: Deren Regel für 760 px ist spezifischer und ließe sonst 48 px stehen */
   .mit-griff > * > .position-row, .mit-griff > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { --griff: 32px; }
@@ -1793,9 +1795,10 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
   /* Feldname über Prozent und Entnahme wie an den übrigen Feldern */
   /* auch mit Kostenstelle: Deren Regel für 760 px ist spezifischer und stellte Prozent sonst rechtsbündig */
   .anteil-mitte, .mit-kost .anteil-mitte { flex-direction: column; align-items: flex-start; }
-  /* Prozent und sein Name fluchten mit „davon privat“, rechts der Linie */
+  /* Prozent und sein Name fluchten mit „davon privat“, rechts der Linie. Das Feld reicht bis an die Kante von Brutto darüber,
+     die Entnahme steht unter dem Satz: Die Spalte der Aktionen ist dafür fest zwei Knöpfe breit, auch wo nur das Kreuz steht */
   .positionen .position-row.position-anteil > .anteil-mitte { padding: 0 0 0 calc(var(--anteil-einzug) + var(--anteil-linie)); }
-  .prozent-feld { flex: none; width: 96px; }
+  .prozent-feld { flex: none; width: 100%; }
   .anteil-betrag { align-self: end; }
 }
 /* Am Handy mit Touch ist der Griff 44 px breit (--control-h); seine Spalte wächst mit, sonst ragt er ins Feld Kategorie */
@@ -1806,10 +1809,38 @@ textarea { font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid
     .mit-griff :is(.position-anteil, .anteil-meldungen), .mit-kost.mit-griff :is(.position-anteil, .anteil-meldungen) { --kategorie-x: 52px; }
   }
 }
-/* Sehr schmal (Handy mit 320 px): Betrag und Satz untereinander, sonst bliebe dem Betrag kaum Platz für 10.000,00 */
+/* Am Handy (#1975, bis 640 px wie das Blatt): jede Position ein Knopf mit `›`, ihre Felder im Blatt von unten (PositionBlatt).
+   Links Kategorie, Beschreibung und Privatanteil, rechts bündig Betrag, Satz und Entnahme; gebucht dieselbe Übersicht ohne Knopf */
+/* Kein Container: Die Knöpfe fragen keine Breite ab, und als Container ließ Chromium die Liste nach dem Schließen eines
+   Auswahlblatts darüber verschwinden (wie #2611) */
+.positionen.positionen-handy { container-type: normal; }
+.position-knopf-zeile { display: flex; align-items: center; gap: 4px; }
+.position-knopf-zeile > .position-griff { flex: none; padding-top: 0; }
+.position-knopf { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 56px; margin: 0; padding: 8px 4px 8px 8px; border: 0; border-radius: 8px; font: inherit; font-size: 14px; text-align: left; color: var(--ink); background: transparent; }
+button.position-knopf { cursor: pointer; }
+@media (hover: hover) { button.position-knopf:hover:not(:disabled) { background: var(--hover); } }
+button.position-knopf > [data-icon] { flex: none; color: var(--muted); }
+/* Ungültig nicht nur über die Farbe: Die Meldung steht darunter */
+.position-knopf[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger-ink); }
+.knopf-inhalt { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px; align-items: baseline; }
+.knopf-inhalt > :is(.knopf-kategorie, .knopf-text) { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.knopf-inhalt > :is(.knopf-betrag, .knopf-satz) { grid-column: 2; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.knopf-kategorie { font-weight: 500; }
+.positionen-handy .position-meldungen { margin-left: 8px; }
+.positionen-handy.mit-griff .position-meldungen { margin-left: calc(var(--control-h) + 12px); }
+/* „Position hinzufügen“ über die ganze Breite, unter Griff und Knopf */
+.positionen.positionen-handy > .positionen-hinzufuegen { margin-left: 0; }
+.positionen-handy .positionen-neu { width: 100%; }
+/* Formular-Blatt: Kopf mit Linie, ohne Kreuz; Griff und Titel nehmen die Geste an */
+.position-blatt > h2 { flex: none; margin: 0; padding: 0 16px 12px; border-bottom: 1px solid var(--line); font-size: 18px; touch-action: none; }
+.position-blatt-inhalt { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px; }
+.position-blatt-knoepfe { flex: none; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.position-blatt-knoepfe > .btn { width: 100%; min-height: 48px; }
+/* Sehr schmal (Handy mit 320 px): Betrag und Satz untereinander, sonst bliebe dem Betrag kaum Platz für 10.000,00. Die Regel
+   der Positionen schließt „davon privat“ aus: Im Blatt am Handy stehen die Zeilen ohne Block darum, dort gewönne sie sonst */
 @container (max-width: 300px) {
-  .position-row, .mit-griff > * > .position-row, .mit-griff > .position-row { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff betrag betrag betrag" "griff satz satz satz"; }
-  .mit-kost > * > .position-row, .mit-kost > .position-row, .mit-kost.mit-griff > * > .position-row, .mit-kost.mit-griff > .position-row { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff kost kost kost" "griff betrag betrag betrag" "griff satz satz satz"; }
+  .position-row:not(.position-anteil), .mit-griff > * > .position-row:not(.position-anteil), .mit-griff > .position-row:not(.position-anteil) { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff betrag betrag betrag" "griff satz satz satz"; }
+  .mit-kost > * > .position-row:not(.position-anteil), .mit-kost > .position-row:not(.position-anteil), .mit-kost.mit-griff > * > .position-row:not(.position-anteil), .mit-kost.mit-griff > .position-row:not(.position-anteil) { grid-template-areas: "griff kategorie kategorie kategorie" "griff text text weg" "griff kost kost kost" "griff betrag betrag betrag" "griff satz satz satz"; }
   /* „davon privat“: Prozent und Entnahme ebenso untereinander, beide rechts der Linie; nebeneinander ragte Prozent mit Griff in die Entnahme */
   .position-row.position-anteil, .mit-griff > * > .position-row.position-anteil, .mit-kost > * > .position-row.position-anteil, .mit-kost.mit-griff > * > .position-row.position-anteil { grid-template-areas: "griff kategorie kategorie weg" "griff text text text" "griff betrag betrag betrag"; }
   .positionen .position-row.position-anteil > .anteil-betrag { padding-left: calc(var(--anteil-einzug) + var(--anteil-linie)); }
@@ -1876,7 +1907,13 @@ fieldset.beleg-leistung > legend { padding: 0; margin-bottom: 8px; }
   .summen-tabelle:has(.summen-ohne-position) :is(th, td) { padding-left: 8px; }
   .summen-tabelle:has(.summen-ohne-position) th[scope="row"], .summen-tabelle .summen-satz-neu > td { padding-left: 0; }
   .summen-tabelle:has(.summen-ohne-position) .summen-feld { width: 88px; }
+}
+/* Mit Maus schmal 32 px wie in den Positionen, mit Touch bleibt der Mülleimer 44 px groß (--control-h) */
+@media (max-width: 640px) and (pointer: fine) {
   .summen-feld-mit-aktion > .btn-icon { width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
+}
+@media (max-width: 640px) and (pointer: coarse) {
+  .summen-tabelle:has(.summen-ohne-position) { --summen-einzug: 48px; }
 }
 /* 320 px (docs/barrierefreiheit.md): Auswahl, Felder und Abstände noch eine Stufe schmaler */
 @media (max-width: 360px) {

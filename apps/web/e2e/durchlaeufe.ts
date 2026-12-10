@@ -87,6 +87,8 @@ export const DURCHLAEUFE = {
   "rechnungen-verlassen": 65,
   // Ort zur deutschen PLZ vorschlagen (#2393): das Kontaktformular, ohne Aufruf nach außen
   "kontakte-ort": 66,
+  // Positionen eines Belegs am Handy (#1975): Knöpfe, Blatt und Zustände, Abschnitt von belege-steuern
+  "belege-steuern-handy": 67,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -101,6 +103,7 @@ export const ABZUG_AUS: Partial<Record<Durchlauf, Durchlauf>> = {
   "belege-steuern-bank": "belege-steuern",
   "belege-steuern-einstellungen": "belege-steuern",
   "belege-steuern-steuersatz": "belege-steuern",
+  "belege-steuern-handy": "belege-steuern",
   "rechnungen-kontakte": "rechnungen",
   "rechnungen-artikel": "rechnungen",
   "rechnungen-kasse": "rechnungen",
@@ -152,6 +155,7 @@ export const TEILE = {
     "belege-steuern-bank",
     "belege-steuern-einstellungen",
     "belege-steuern-steuersatz",
+    "belege-steuern-handy",
   ],
   rechnungen: ["rechnungen", "rechnungen-kontakte", "rechnungen-artikel", "rechnungen-kasse", "rechnungen-angebote", "rechnungen-verlassen"],
   gmbh: [
