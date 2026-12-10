@@ -240,10 +240,7 @@ export function DauerbelegDokument(props: {
 }
 
 /** Wie bei wiederkehrenden Rechnungen (#2855); Haben ersetzt sie beim Anlegen jedes Belegs mit dessen Termin */
-const PLATZHALTER_HINWEIS = `Platzhalter: ${Object.entries(RECURRING_PLACEHOLDERS)
-  .filter(([key]) => key !== "{zeitraum}")
-  .map(([key, label]) => `${key} (${label})`)
-  .join(", ")}, {zeitraum} (z. B. November 2026), jeweils zum Termin des Belegs.`;
+const PLATZHALTER_HINWEIS = `Platzhalter: ${Object.keys(RECURRING_PLACEHOLDERS).join(", ")}, bezogen auf den Termin des Belegs.`;
 
 export function DauerbelegBetraege(props: {
   v: DauerbelegState;

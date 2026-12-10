@@ -108,12 +108,12 @@ Für Ausgaben, die in festen Abständen mit gleichem Betrag anfallen, etwa Büro
 | Erster Beleg am, später Nächster Beleg am | Belegdatum des nächsten Belegs, etwa der Zahlungsbeginn laut Vertrag. Die folgenden Termine liegen wie bei [wiederkehrenden Rechnungen](rechnungen.md#wiederkehrende-rechnungen). |
 | Endet nach dem | optional. Der letzte Beleg entsteht am letzten Termin bis zu diesem Tag, danach ist der Dauerbeleg beendet. |
 | Fällig Tage nach dem Termin | **Fällig am** des Belegs: 0 am Termin, 3 etwa für eine Miete bis zum dritten des Monats. |
-| Vertrags- oder Kundennummer | steht als Rechnungsnummer an jedem Beleg, im Verwendungszweck einer [SEPA-Überweisung](belege-bezahlen.md#überweisen-sepa-datei) und des [GiroCodes](belege-bezahlen.md#überweisen-per-girocode) und hilft dem Bankabgleich. Platzhalter siehe unten. |
+| Vertrags- oder Kundennummer | steht als Rechnungsnummer an jedem Beleg, im Verwendungszweck einer [SEPA-Überweisung](belege-bezahlen.md#überweisen-sepa-datei) und des [GiroCodes](belege-bezahlen.md#überweisen-per-girocode) und hilft dem Bankabgleich. Mit [Platzhaltern](#platzhalter) steht der Zeitraum des Termins darin. |
 | Bezahlung | wie am Beleg (siehe [Bezahlung](belege-bezahlen.md#bezahlung)). |
 
 ### Platzhalter
 
-In **Vertrags- oder Kundennummer**, **Notiz an jedem Beleg** und den Beschreibungen der Positionen ersetzt Haben beim Anlegen jedes Belegs dieselben Platzhalter wie bei [wiederkehrenden Rechnungen](rechnungen.md#wiederkehrende-rechnungen): `{monat}`, `{jahr}`, `{quartal}` und `{zeitraum}`. Bezug ist der Termin des Belegs: „ESt-VZ {quartal} {jahr}“ wird beim Termin am 10.12.2026 zu „ESt-VZ Q4 2026“, `{zeitraum}` zu „Dezember 2026“. Die Vorlage behält die Platzhalter. Deckt eine Zahlung einen anderen Zeitraum ab als den des Termins, etwa ein Abo für den Folgemonat, schreib ihn ohne Platzhalter.
+In **Vertrags- oder Kundennummer** und **Notiz an jedem Beleg** ersetzt Haben beim Anlegen jedes Belegs dieselben Platzhalter wie bei [wiederkehrenden Rechnungen](rechnungen.md#wiederkehrende-rechnungen): `{monat}`, `{jahr}`, `{quartal}` und `{zeitraum}`; ebenso in den Beschreibungen der Positionen, falls die Vorlage welche hat. Bezug ist der Termin des Belegs: „ESt-VZ {quartal} {jahr}“ wird beim Termin am 10.12.2026 zu „ESt-VZ Q4 2026“, `{zeitraum}` zu „Dezember 2026“, auch bei wöchentlichen Terminen der Monat, nicht die Woche. Die Vorlage behält die Platzhalter. Deckt eine Zahlung einen anderen Zeitraum ab als den des Termins, etwa ein Abo für den Folgemonat, schreib ihn ohne Platzhalter.
 
 ### Was zu jedem Termin entsteht
 

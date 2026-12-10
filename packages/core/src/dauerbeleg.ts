@@ -111,7 +111,7 @@ export function dauerbelegPeriode(termin: string, recurrence: Recurrence): strin
 }
 
 /**
- * Platzhalter in Vertragsnummer und Beschreibung der Positionen (#2855), dieselben wie bei wiederkehrenden Rechnungen
+ * Platzhalter in Vertragsnummer, Notiz und Beschreibung der Positionen (#2855), dieselben wie bei wiederkehrenden Rechnungen
  * (RECURRING_PLACEHOLDERS). Bezug ist der Termin, wie das Rechnungsdatum einer wiederkehrenden Rechnung ohne
  * Leistungszeitraum: Ob ein Abo den Monat davor oder danach abdeckt, weiß die Vorlage nicht.
  */
