@@ -238,7 +238,7 @@ Bei Soll-Versteuerung entsteht die Umsatzsteuer mit Ablauf des Voranmeldungszeit
 
 Nicht nach dem Leistungstag zählen Anzahlungen vor der Leistung (die Steuer entsteht mit der Zahlung, [Abschlags- und Schlussrechnung](rechnungen.md#abschlags--und-schlussrechnung)), Stornos und Korrekturen (im Monat ihres Datums, § 17 UStG) sowie die [Sonderfälle Kz 41, 45 und 60](#umsätze-ohne-steuer-kz-21-41-43-45-und-48).
 
-Liegt der maßgebliche Meldetag in einem anderen Zeitraum, dessen Voranmeldung schon abgegeben ist, schreibt Haben die Rechnung trotzdem fest und zeigt an ihr einen Hinweis mit Zeitraum und Betrag. Keine spätere Voranmeldung enthält die Rechnung: Lege für den genannten Zeitraum eine [berichtigte Anmeldung](#berichtigte-anmeldung) an ([§ 153 Abs. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__153.html)).
+Weicht der Meldetag vom Rechnungsdatum ab und hast du die Voranmeldung für den Meldetag schon abgegeben, zeigt Haben nach dem Festschreiben an der Rechnung den Zeitraum und den Betrag an. Fehlt der Umsatz in der abgegebenen Voranmeldung, lege für diesen Zeitraum eine [berichtigte Anmeldung](#berichtigte-anmeldung) an ([§ 153 Abs. 1 AO](https://www.gesetze-im-internet.de/ao_1977/__153.html)).
 
 Vereinbarte **Teilleistungen** (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 2 und 3 UStG) schreibst du als eigene Rechnungen, je Teilleistung mit ihrem Leistungszeitraum, oder als Abschlag mit **Teilleistung bereits erbracht**.
 
