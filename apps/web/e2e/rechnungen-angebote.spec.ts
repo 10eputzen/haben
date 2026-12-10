@@ -945,19 +945,24 @@ test("Anhänge in die E-Rechnung: im Entwurf einschalten, beim Festschreiben ste
   await bezeichnungFeld(page, 1).fill("Prüfung der Anlage");
   await page.getByLabel("Menge Position 1").fill("1");
   await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("500");
-  const schalter = page.getByRole("checkbox", { name: "Anhänge in die E-Rechnung" });
+  // Steht mit dem E-Rechnungsformat unter „Weitere Angaben“ (#2457)
+  const weitere = await editorAbschnittOeffnen(page, "Weitere Angaben");
+  const schalter = weitere.getByRole("checkbox", { name: "Anhänge in die E-Rechnung" });
   await expect(schalter).not.toBeChecked();
   await expect(schalter).toHaveAccessibleDescription(/höchstens 10 MB/);
   await schalter.check();
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await warteAufSeite(page);
-  await expect(page.getByRole("checkbox", { name: "Anhänge in die E-Rechnung" })).toBeChecked();
+  // Eingeschaltet steht es zugeklappt in der Überschrift
+  await expect(page.getByRole("region", { name: "Weitere Angaben", exact: true }).locator("summary")).toContainText("ZUGFeRD · Anhänge in der E-Rechnung");
+  await expect((await editorAbschnittOeffnen(page, "Weitere Angaben")).getByRole("checkbox", { name: "Anhänge in die E-Rechnung" })).toBeChecked();
 
+  const anhaenge = await editorAbschnittOeffnen(page, "Anhänge");
   await page
     .getByLabel("PDF-Anhänge auswählen")
     .setInputFiles([{ name: "pruefbericht.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Prüfbericht") }]);
-  await expect(page.getByRole("region", { name: "Anhänge" }).getByText("pruefbericht.pdf: angehängt.")).toBeVisible();
+  await expect(anhaenge.getByText("pruefbericht.pdf: angehängt.")).toBeVisible();
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
   await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible({ timeout: 30_000 });
