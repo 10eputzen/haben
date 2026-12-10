@@ -2153,13 +2153,13 @@ const abschnittOffen = (name: string, offen: boolean) => expect(abschnittKopf(na
 
 async function einePositionAusfuellen() {
   await kundeWaehlen(page);
-  await page.getByLabel("Beschreibung Position 1").fill("Beratung Editorabschnitte");
+  await bezeichnungFeld(page, 1).fill("Beratung Editorabschnitte");
   await page.getByLabel("Menge Position 1").fill("1");
-  await page.getByLabel(/Einzelpreis Position 1/).fill("100,00");
+  await page.getByLabel(/Einzelpreis (?:netto |brutto )?Position 1/).fill("100,00");
 }
 
 async function entwurfLoeschen() {
-  await page.getByRole("button", { name: "Entwurf löschen", exact: true }).click();
+  await editorMenue(page, "Entwurf löschen");
   await bestaetigen(page, "Entwurf löschen");
   await expect(page).toHaveURL(/\/(rechnungen|angebote)(?:\?.*)?$/);
 }
@@ -2192,7 +2192,7 @@ test("Rechnungseditor: Seltenes steht unter „Weitere Angaben“, die Überschr
   await page.getByLabel("Bestellnummer (optional)", { exact: true }).fill("4500-2457");
   await expect(kopf).toContainText("Bestellnr. 4500-2457");
   await einePositionAusfuellen();
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await go(page.url());
   // Die gespeicherte Bestellnummer steht in der Überschrift, klappt den Bereich aber nicht von selbst auf
@@ -2250,9 +2250,9 @@ test("Aufgeklappte Abschnitte im Editor: 12 px unter der Zeile, bündig mit den 
     await pruefen(["Weitere Angaben", "Gesamtrabatt", "Zahlungsplan"]);
     await page.setViewportSize(vorher);
     await einePositionAusfuellen();
-    await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
     await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
-    await page.waitForLoadState("networkidle");
+    await warteAufSeite(page);
     await pruefen(["Anhänge"]);
     await page.setViewportSize(vorher);
     await entwurfLoeschen();
@@ -2279,7 +2279,7 @@ test("Rechnungseditor: ein gesetzter Leistungszeitraum und die Teilleistung klap
   await page.getByLabel("Leistung bis", { exact: true }).fill(day(-2));
   await expect(page.getByRole("region", { name: "Weitere Angaben", exact: true })).toContainText("Leistung");
   await einePositionAusfuellen();
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await go(page.url());
   await abschnittOffen("Weitere Angaben", true);
@@ -2304,9 +2304,9 @@ test("Angebotseditor: Zahlungsplan, Gesamtrabatt und Anhänge stehen zu, die Üb
   const plan = await editorAbschnittOeffnen(page, "Zahlungsplan");
   await plan.getByLabel("Vorlage übernehmen").selectOption("30/40/30");
   await expect(plan.locator(":scope > details > summary")).toContainText("3 Teile");
-  await page.getByRole("button", { name: "Entwurf speichern", exact: true }).click();
+  await page.getByRole("button", { name: "Speichern", exact: true }).click();
   await page.waitForURL(/angebote\/[0-9a-f-]{36}$/);
-  await page.waitForLoadState("networkidle");
+  await warteAufSeite(page);
 
   // Ein gespeicherter Plan und Rabatt stehen offen, was leer ist, bleibt zu
   await abschnittOffen("Zahlungsplan", true);
@@ -2324,7 +2324,7 @@ test("Angebotseditor: Zahlungsplan, Gesamtrabatt und Anhänge stehen zu, die Üb
 });
 
 test("Rechnungseditor: ein Fehler im zugeklappten Bereich klappt ihn auf und setzt den Fokus, im Browser und vom Server (#2457)", async () => {
-  const speichern = page.getByRole("button", { name: "Entwurf speichern", exact: true });
+  const speichern = page.getByRole("button", { name: "Speichern", exact: true });
   const zuklappen = (name: string) => abschnittKopf(name).locator(":scope > summary").click();
   await go("/rechnungen/neu");
   await einePositionAusfuellen();
@@ -2362,7 +2362,7 @@ test("Rechnungseditor: ein Fehler im zugeklappten Bereich klappt ihn auf und set
 });
 
 test("Angebotseditor: ein Fehler im Gesamtrabatt, im Zahlungsplan oder vom Server klappt den Bereich auf (#2457)", async () => {
-  const speichern = page.getByRole("button", { name: "Entwurf speichern", exact: true });
+  const speichern = page.getByRole("button", { name: "Speichern", exact: true });
   const zuklappen = (name: string) => abschnittKopf(name).locator(":scope > summary").click();
   await go("/angebote/neu");
   await einePositionAusfuellen();
