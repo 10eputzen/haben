@@ -378,6 +378,6 @@ async function prepareReferences(tx: Tx, invoice: Invoice, lines: InvoiceLine[],
     ? { advanceAccounting: replacement.advanceAccounting, replacesInvoiceId: replacement.id }
     : await advanceProcedure(invoice, lines, company, tx);
   const prepared = { ...invoice, ...procedure, serviceDate: replacementPerformanceDate(invoice, replacement) };
-  prepared.igDeliveryReportDate = igDeliveryReportDate(prepared);
+  prepared.igDeliveryReportDate = replacement ? replacement.igDeliveryReportDate : igDeliveryReportDate(prepared, corrects);
   return { corrects, replacement, prepared };
 }

@@ -1,7 +1,7 @@
 import { recordedTaxShares } from "@haben/core";
 import { and, eq, gte, isNull, lt, ne, or } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
-import { invoiceTotalsById, mixNachVerrechnungen } from "../rechnungen/index.ts";
+import { igMinderungVorLieferung, invoiceTotalsById, mixNachVerrechnungen } from "../rechnungen/index.ts";
 import { ausbuchungsQuelle } from "./ausbuchung-quelle.ts";
 import { AUCH_BEI_IST_NACH_RECHNUNG, rechnungsModus, type VatFiguresContext } from "./umsatz-quellen-kontext.ts";
 import type { RevenueSource } from "./vat-figures.ts";
@@ -89,6 +89,7 @@ export async function ausbuchungsQuellen(
       taxSharesInvoiceId: schema.writeOffs.taxSharesInvoiceId,
       invoiceId: schema.invoices.id,
       issueDate: schema.invoices.issueDate,
+      igDeliveryReportDate: schema.invoices.igDeliveryReportDate,
       correctsId: schema.invoices.correctsId,
       advanceType: schema.invoices.advanceType,
       variant: schema.invoices.variant,
@@ -103,7 +104,7 @@ export async function ausbuchungsQuellen(
     .innerJoin(schema.invoices, eq(schema.invoices.id, schema.writeOffs.invoiceId))
     .where(
       and(
-        gte(schema.writeOffs.date, start),
+        or(gte(schema.writeOffs.date, start), and(gte(schema.invoices.igDeliveryReportDate, start), lt(schema.invoices.igDeliveryReportDate, end))),
         lt(schema.writeOffs.date, end),
         // Kursdifferenzen ändern die Bemessungsgrundlage nicht, sie bleibt beim Kurs der Rechnung
         ne(schema.writeOffs.kind, "kursdifferenz"),
@@ -114,11 +115,13 @@ export async function ausbuchungsQuellen(
   const mix = await mixNachVerrechnungen(totals, q);
   for (const r of rows) {
     if (advanceIds.has(r.invoiceId)) continue;
+    const date = igMinderungVorLieferung(r, r.date) ?? r.date;
+    if (date < start || date >= end) continue;
     if ((await rechnungsModus(context, r)) === "ist" && !AUCH_BEI_IST_NACH_RECHNUNG.some((t) => t === r.treatment)) continue;
     const stored = r.taxSharesInvoiceId === r.invoiceId ? r.taxShares?.map((t) => ({ rate: t.rate, base: -t.base, tax: -t.tax })) : null;
     const voll = totals.get(r.invoiceId)!;
     const shares = recordedTaxShares(voll, -r.amount, stored, mix.get(r.invoiceId) ?? [voll]);
-    for (const share of shares) revenue.push(ausbuchungsQuelle(r, share));
+    for (const share of shares) revenue.push(ausbuchungsQuelle({ ...r, date }, share));
   }
   return revenue;
 }

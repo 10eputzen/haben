@@ -79,6 +79,7 @@ export {
   invoiceTaxYear,
   invoicePaymentPostingMode,
   invoiceVatDate,
+  igMinderungVorLieferung,
   invoicePostingMode,
   leistungstag,
   paymentProcedure,
