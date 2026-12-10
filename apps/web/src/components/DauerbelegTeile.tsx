@@ -37,6 +37,9 @@ type TeilProps = { v: DauerbelegState; set: (patch: Partial<DauerbelegState>) =>
 const paymentLabels = (rechtsform: Rechtsform) =>
   ({ bank: "Über das Geschäftskonto (Bankabgleich)", privat: ownerLabels(rechtsform).documentPaid, kasse: "Bar aus der Kasse" }) as const;
 
+/** Wie bei wiederkehrenden Rechnungen (#2855); Haben ersetzt sie beim Anlegen jedes Belegs mit dessen Termin */
+const PLATZHALTER_HINWEIS = `Platzhalter: ${Object.keys(RECURRING_PLACEHOLDERS).join(", ")}, bezogen auf den Termin des Belegs.`;
+
 export function DauerbelegAllgemein({
   v,
   set,
@@ -238,9 +241,6 @@ export function DauerbelegDokument(props: {
     </section>
   );
 }
-
-/** Wie bei wiederkehrenden Rechnungen (#2855); Haben ersetzt sie beim Anlegen jedes Belegs mit dessen Termin */
-const PLATZHALTER_HINWEIS = `Platzhalter: ${Object.keys(RECURRING_PLACEHOLDERS).join(", ")}, bezogen auf den Termin des Belegs.`;
 
 export function DauerbelegBetraege(props: {
   v: DauerbelegState;
