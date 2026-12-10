@@ -3,8 +3,10 @@ import { flushSync } from "react-dom";
 import { Icon } from "../../../components/Icon.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
 import { abspaltenPunkt } from "./-beleg-davon-privat.tsx";
+import { flaechePunkt } from "./-beleg-flaeche-zeile.tsx";
 import { istHandy, type PositionBlattSteuerung, usePositionBlatt } from "./-beleg-positionen-handy.tsx";
-import { istAnteil, neuePositionenWieVorige, type PositionState } from "./-beleg-positionen.ts";
+import { istAnteil, type PositionState } from "./-beleg-positionen.ts";
+import { neuePositionenWieVorige } from "./-beleg-positionen-vorige.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 
@@ -77,7 +79,7 @@ export function entfernenUndFokus(f: DocumentFormState, blatt: PositionBlattSteu
   knopf?.focus();
 }
 
-/** Mülleimer (ab zwei Positionen) und ⋯ mit „Privatanteil abspalten“ und „Position darunter einfügen“ */
+/** Mülleimer (ab zwei Positionen) und ⋯ mit „Privatanteil abspalten“, bei Miete „nach Fläche“, und „Position darunter einfügen“ */
 export function PositionAktionen({ f, data, p, nummer }: { f: DocumentFormState; data: Detail; p: PositionState; nummer: number }) {
   const blatt = usePositionBlatt();
   const betrieblich = f.positionen.filter((x) => !istAnteil(x)).length;
@@ -97,7 +99,9 @@ export function PositionAktionen({ f, data, p, nummer }: { f: DocumentFormState;
           label={`Mehr zu Position ${nummer}`}
           ghost
           schwebend
-          items={[abspaltenPunkt(f, data, p), darunterPunkt(f, blatt, p.key, betrieblich)].filter((item): item is ActionMenuItem => item !== null)}
+          items={[abspaltenPunkt(f, data, p), flaechePunkt(f, data, p), darunterPunkt(f, blatt, p.key, betrieblich)].filter(
+            (item): item is ActionMenuItem => item !== null,
+          )}
         />
       )}
     </div>

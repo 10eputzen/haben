@@ -3214,6 +3214,13 @@
       "when": 1796881260188,
       "tag": "0458_dauerbelege_ohne_prozent",
       "breakpoints": true
+    },
+    {
+      "idx": 459,
+      "version": "7",
+      "when": 1796884445907,
+      "tag": "0459_positionen_allocation",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { aenderePositionen, neuePositionenWieVorige, ohneNullProzent, positionenFuerSpeichern, wechsleBasis } from "./-beleg-positionen.ts";
+import { aenderePositionen, ohneNullProzent, positionenFuerSpeichern, wechsleBasis } from "./-beleg-positionen.ts";
+import { neuePositionenWieVorige } from "./-beleg-positionen-vorige.ts";
 import { positionenAusDetail } from "./-beleg-laden.ts";
 import { entnahme, neuerAnteil, privatBetragFehler, prozentAnzeige } from "./-beleg-privatanteil.ts";
 

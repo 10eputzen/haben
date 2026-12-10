@@ -3,8 +3,6 @@ import {
   formatDecimal,
   parseEuro,
   PRIVATENTNAHME,
-  privatSatz,
-  prozentText,
   restLautBeleg,
   taxOf,
   type BasisPoints,
@@ -12,7 +10,8 @@ import {
   type ExpenseCategory,
 } from "@haben/core";
 import { bruttoZerlegen } from "../../../lib/betragszeile.ts";
-import { anteilVon, bruttoDerEntnahme, entnahme, festAusBetrag, neuerAnteil, nettoSteuer, privatanteilMoeglich } from "./-beleg-privatanteil.ts";
+import { flaecheAlsAllocation, type FlaecheText } from "./-beleg-flaeche.ts";
+import { anteilVon, bruttoDerEntnahme, entnahme, festAusBetrag, nettoSteuer } from "./-beleg-privatanteil.ts";
 
 /*
  * Positionen des Belegformulars (#1975, docs/adr/belege-positionen.md): je Zeile Kategorie, Beschreibung, Betrag und
@@ -56,6 +55,11 @@ export interface PositionState {
    * Prozentsatz). Brutto oder netto wie die Positionen; seine Beträge stehen in `fest`, der Prozentsatz wird daraus gelesen
    */
   privatBetrag: string | null;
+  /**
+   * Nur an einem Privatanteil nach Fläche (#2721): die zwei Flächen als Text. Den Satz daraus trägt `prozent`
+   * (-beleg-flaeche.ts); fehlt das Feld oder ist es null, ist es ein gewöhnliches „davon privat“
+   */
+  flaeche?: FlaecheText | null;
   /** Kategorie mit Vorgabe der Firmendaten gerade gewählt: Unter der Position steht der Vorschlag zum Privatanteil */
   vorschlag: boolean;
 }
@@ -251,19 +255,6 @@ export function neuePosition(positionen: readonly PositionState[], satz: BasisPo
 }
 
 /**
- * Neue Position wie neuePosition, dazu der Privatanteil der vorigen in Prozent (#2275): Wer Telefon zu 40 % privat erfasst
- * hat, bekommt die nächste Telefonposition wieder mit 40 %. Vorige ist die letzte Position, nicht ihre Entnahme.
- */
-export function neuePositionenWieVorige(positionen: readonly PositionState[], satz: BasisPoints): PositionState[] {
-  const neu = neuePosition(positionen, satz);
-  const vorige = positionen.findLast((p) => !istAnteil(p));
-  const anteil = vorige ? anteilVon(positionen, vorige.key) : undefined;
-  if (!anteil || !privatanteilMoeglich(neu.category)) return [neu];
-  const prozent = privatSatz(anteil.prozent);
-  return prozent === null ? [neu] : [neu, neuerAnteil(neu.key, nextPositionKey(), prozentText(prozent), neu.taxRate)];
-}
-
-/**
  * Position für den Rest zum Gesamt laut Beleg, wie eine neue Position. Der Rest ist ein Brutto; davon ist Netto, was die
  * Steuer nicht schon deckt: Steht die Steuer des Satzes laut Beleg fest (`steuerFest`) oder schuldet man sie selbst
  * (§ 13b, Erwerb, gezahlt wird netto), ist der ganze Rest Netto, sonst teilt Haben ihn in Netto und Steuer auf
@@ -391,6 +382,7 @@ export function positionenFuerSpeichern(positionen: readonly PositionState[], ba
       net: privat.net,
       tax: privat.tax,
       description: "",
+      allocation: anteil?.flaeche ? flaecheAlsAllocation(anteil.flaeche) : null,
     };
     return [position, { ...teil, key: anteil!.key, von: p.key }];
   });

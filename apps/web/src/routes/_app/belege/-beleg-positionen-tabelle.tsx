@@ -16,6 +16,7 @@ import { BelegSummen } from "./-beleg-summen.tsx";
 import { type Basis, istAnteil, type PositionState } from "./-beleg-positionen.ts";
 import { entfernenUndFokus, PositionAktionen, positionHinzufuegen } from "./-beleg-positionen-aktionen.tsx";
 import { AnteilZeile, PrivatVorschlag, vorgabe } from "./-beleg-davon-privat.tsx";
+import { FlaecheZeile } from "./-beleg-flaeche-zeile.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 import { KategorieHinweis } from "./-beleg-kategorie-hinweis.tsx";
@@ -232,7 +233,9 @@ function BlockZeilen({ f, data, zeilen, mitKost, griff }: { f: DocumentFormState
   const nummern = positionsNummern(f.positionen);
   return zeilen.map((p) => {
     const nummer = nummern.get(p.key)!;
-    return istAnteil(p) ? (
+    return istAnteil(p) && p.flaeche ? (
+      <FlaecheZeile key={p.key} f={f} p={p} nummer={nummer} entfernen={() => entfernenUndFokus(f, blatt, (x) => x.key === p.key)} />
+    ) : istAnteil(p) ? (
       <AnteilZeile key={p.key} f={f} p={p} nummer={nummer} entfernen={() => entfernenUndFokus(f, blatt, (x) => x.key === p.key)} />
     ) : (
       <PositionsZeile key={p.key} f={f} data={data} p={p} nummer={nummer} mitKost={mitKost} griff={griff} />

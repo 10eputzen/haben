@@ -361,6 +361,100 @@ test("Beleg prüfen: Die Wahl der Kategorie schlägt die Privatanteil-Vorgabe vo
   }
 });
 
+test("Beleg prüfen: Privatanteil nach Fläche über ⋯ nur bei Miete, gespeichert und wieder geöffnet (#2721)", async ({ browser }) => {
+  await go("/belege");
+  await page
+    .locator("input[type=file][multiple]")
+    .setInputFiles([{ name: "flaeche.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Hausverwaltung Muster") }]);
+  await expect(page.getByText("flaeche.jpg: abgelegt.")).toBeVisible();
+  await page
+    .getByRole("link", { name: /flaeche\.jpg/ })
+    .first()
+    .click();
+  await page.waitForURL(/belege\/[0-9a-f-]{36}$/);
+  await page.locator("#beleg-form").waitFor();
+  const karte = positionsKarte(page);
+  const menue = karte.getByRole("button", { name: "Mehr zu Position 1", exact: true });
+  const nachFlaeche = page.getByRole("menuitem", { name: /^Privatanteil nach Fläche/ });
+  // Die Fläche ist ein Sonderfall der Miete: Beim Telefon steht sie nicht im Menü (DESIGN.md, Sonderfälle auf Abruf)
+  await waehleKategorie(kategorieFeld(page), "telefon");
+  await menue.click();
+  await expect(page.getByRole("menuitem", { name: /^Privatanteil abspalten/ })).toBeVisible();
+  await expect(nachFlaeche).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await waehleKategorie(kategorieFeld(page), "miete");
+  await bruttoFeld(page).fill("1.150,00");
+  await menue.click();
+  await nachFlaeche.click();
+  const betrieblich = karte.getByLabel("Betriebliche Fläche Position 1 in Quadratmetern", { exact: true });
+  const ganze = karte.getByLabel("Ganze Fläche Position 1 in Quadratmetern", { exact: true });
+  await expect(betrieblich).toBeFocused();
+  await expect(betrieblich).toHaveAttribute("inputmode", "decimal");
+  await betrieblich.fill("14,77");
+  await ganze.fill("80,42");
+  // Betrieblich aufgerundet, privat der Rest, die Entnahme nach B2 vom Brutto
+  const rechnung = karte.getByText("= 18,3661 % betrieblich, aufgerundet auf 18,37 %, privat 81,63 %", { exact: true });
+  await expect(rechnung).toBeVisible();
+  const entnahmeFeld = karte.getByLabel("Entnahme Position 1 brutto in Euro", { exact: true });
+  await expect(entnahmeFeld).toHaveValue("938,75");
+  await expect(entnahmeFeld).toHaveAttribute("readonly", "");
+  // Nur eine Zeile je Position: beide Punkte gesperrt mit Grund
+  await menue.click();
+  await expect(nachFlaeche).toBeDisabled();
+  await expect(nachFlaeche).toContainText("Steht schon als Zeile darunter");
+  await expect(page.getByRole("menuitem", { name: /^Privatanteil abspalten/ })).toBeDisabled();
+  await page.keyboard.press("Escape");
+  // Was nicht geht, meldet die Zeile beim Verlassen
+  await ganze.fill("14,77");
+  await expect(karte.getByRole("alert")).toHaveCount(0);
+  await ganze.press("Tab");
+  await expect(karte.getByRole("alert")).toHaveText("Die betriebliche Fläche muss kleiner sein als die ganze. Ist alles betrieblich, entferne die Zeile.");
+  await expect(ganze).toHaveAttribute("aria-invalid", "true");
+  await ganze.fill("80,42");
+  await expect(karte.getByRole("alert")).toHaveCount(0);
+  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  expect((await gespeichert).ok()).toBe(true);
+  // Wieder geöffnet steht die Zeile nach Fläche da, nicht „als Betrag“ (#2623)
+  await page.reload();
+  await warteAufHydrierung(page);
+  await expect(betrieblich).toHaveValue("14,77");
+  await expect(ganze).toHaveValue("80,42");
+  await expect(rechnung).toBeVisible();
+  await expect(karte.getByText("Gilt als Betrag", { exact: false })).toHaveCount(0);
+  // Die Zeile nach Fläche ohne Verstöße gegen WCAG 2.2 AA
+  const { violations } = await new AxeBuilder({ page })
+    .include(".position-flaeche")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  // Mit 320 px läuft nichts über: die Felder bleiben in der grauen Fläche und vor dem Kreuz (WCAG 1.4.10). So schmal ist
+  // die Position ein Knopf, die Zeile steht im Blatt (#2846)
+  const breiteVorher = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await positionOeffnen(page, 1);
+  const blatt = positionBlatt(page);
+  const entfernen = blatt.getByRole("button", { name: "Privatanteil nach Fläche Position 1 entfernen", exact: true });
+  await expect(entfernen).toBeVisible();
+  const flaecheBox = await blatt.locator(".flaeche-block").boundingBox();
+  const kreuzBox = await entfernen.boundingBox();
+  const ganzeBox = await blatt.getByLabel("Ganze Fläche Position 1 in Quadratmetern", { exact: true }).boundingBox();
+  expect(flaecheBox && kreuzBox && ganzeBox).toBeTruthy();
+  if (flaecheBox && kreuzBox && ganzeBox) {
+    expect(ganzeBox.x + ganzeBox.width).toBeLessThanOrEqual(flaecheBox.x + flaecheBox.width);
+    expect(flaecheBox.x + flaecheBox.width).toBeLessThanOrEqual(kreuzBox.x);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await blattFertig(page);
+  if (breiteVorher) await page.setViewportSize(breiteVorher);
+  // Das Kreuz entfernt die Zeile; wer einen anderen Betrag will, spaltet neu ab
+  await karte.getByRole("button", { name: "Privatanteil nach Fläche Position 1 entfernen", exact: true }).click();
+  await expect(betrieblich).toHaveCount(0);
+  // Der Beleg gehört nur diesem Test: die folgenden zählen die offenen Belege
+  await belegLoeschen(page);
+  await page.waitForURL(/\/belege$/);
+});
+
 test("Beleg prüfen: Ein geleertes Kategoriefeld gilt sofort als leer, auch wenn Enter vor dem Verlassen speichert", async ({ browser }) => {
   await go("/belege");
   await page

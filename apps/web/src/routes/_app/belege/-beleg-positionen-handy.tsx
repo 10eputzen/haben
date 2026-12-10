@@ -64,7 +64,7 @@ export function knopfInhalt(f: DocumentFormState, data: Detail, p: PositionState
     betrag: summe ? mitWaehrung(f, basis === "brutto" ? summe.net + summe.tax : summe.net) : null,
     satz: formatTaxRate(p.taxRate),
     kost,
-    privat: anteil ? `davon privat${prozent ? ` ${prozent} %` : ""}` : null,
+    privat: anteil ? `davon privat${anteil.flaeche ? " nach Fläche" : ""}${prozent ? ` ${prozent} %` : ""}` : null,
     privatBetrag: eingegeben !== null ? mitWaehrung(f, eingegeben) : privat ? mitWaehrung(f, basis === "brutto" ? privat.net + privat.tax : privat.net) : null,
   };
 }

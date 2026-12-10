@@ -312,6 +312,39 @@ test("Handy: Während die KI ausliest, steht die Übersicht ohne Knopf da", asyn
   }
 });
 
+test("Handy: Privatanteil nach Fläche über ⋯ im Blatt, am Knopf mit Entnahme (#2721)", async ({ browser }) => {
+  const url = belegUrl;
+  await belegHochladen(browser, "miete-handy.jpg", "Hausverwaltung Nord");
+  await waehleKategorie(kategorieFeld(page, 1), "miete");
+  await bruttoFeld(page, 1).fill("1.150,00");
+  await speichern();
+  await handyLaden();
+  await positionOeffnen(handy, 1);
+  const blatt = positionBlatt(handy);
+  await blatt.getByRole("button", { name: "Mehr zu Position 1", exact: true }).click();
+  await handy.getByRole("menuitem", { name: /^Privatanteil nach Fläche/ }).click();
+  // Die Felder stehen im Blatt, der Fokus in der betrieblichen Fläche
+  const betrieblich = blatt.getByLabel("Betriebliche Fläche Position 1 in Quadratmetern", { exact: true });
+  await expect(betrieblich).toBeFocused();
+  await betrieblich.fill("14,77");
+  await blatt.getByLabel("Ganze Fläche Position 1 in Quadratmetern", { exact: true }).fill("80,42");
+  await expect(blatt.getByText("= 18,3661 % betrieblich, aufgerundet auf 18,37 %, privat 81,63 %")).toBeVisible();
+  await blattFertig(handy);
+  // 81,63 % von 1.150,00 € sind 938,75 €
+  await expect(positionKnopf(handy, 1)).toContainText(/davon privat nach Fläche 81,63\s%.*938,75\s€/);
+  const gespeichert = handy.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  await handy.locator(".action-bar").getByRole("button", { name: "Speichern" }).click();
+  expect((await gespeichert).ok()).toBe(true);
+  // Wieder geöffnet: Knopf und Blatt mit den Flächen
+  await handyLaden();
+  await expect(positionKnopf(handy, 1)).toContainText(/davon privat nach Fläche 81,63\s%.*938,75\s€/);
+  await positionOeffnen(handy, 1);
+  await expect(positionBlatt(handy).getByLabel("Ganze Fläche Position 1 in Quadratmetern", { exact: true })).toHaveValue("80,42");
+  await axeHellUndDunkel("Fläche im Blatt", () => positionOeffnen(handy, 1));
+  await belegLoeschen(page);
+  belegUrl = url;
+});
+
 test("Handy: In der GmbH gibt es keinen Privatanteil", async ({ browser }) => {
   const [vorher] = await sql`select rechtsform from company`;
   await sql`update company set rechtsform = 'gmbh'`;
