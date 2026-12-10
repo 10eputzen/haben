@@ -3207,6 +3207,13 @@
       "when": 1796850939015,
       "tag": "0457_regelbesteuerung_ab_sperre",
       "breakpoints": true
+    },
+    {
+      "idx": 458,
+      "version": "7",
+      "when": 1796881260188,
+      "tag": "0458_dauerbelege_ohne_prozent",
+      "breakpoints": true
     }
   ]
 }
