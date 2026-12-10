@@ -57,9 +57,13 @@ export function nettoSteuer(p: PositionState, basis: Basis): NettoSteuer | null 
 /** Die Entnahme einer Unterzeile; null, solange Prozentsatz, eingegebener Privatanteil oder Betrag der Position nicht gelten */
 export function entnahme(position: PositionState, anteil: PositionState, basis: Basis): NettoSteuer | null {
   if (anteil.privatBetrag !== null && !anteil.fest) return null;
-  if (anteil.fest) return { net: anteil.fest.net, tax: anteil.fest.tax ?? taxOf(anteil.fest.net, position.taxRate) };
-  const prozent = privatSatz(anteil.prozent);
   const gesamt = nettoSteuer(position, basis);
+  if (anteil.fest) {
+    const { net, tax } = anteil.fest;
+    // In Belegwährung ist nur das Netto der Entnahme gespeichert. Das Brutto muss bei erneuter Eingabe wieder dieses Netto ergeben.
+    return { net, tax: tax ?? (gesamt ? bruttoDerEntnahme(gesamt, net, privatSatz(anteil.prozent)) - net : taxOf(net, position.taxRate)) };
+  }
+  const prozent = privatSatz(anteil.prozent);
   if (prozent === null || gesamt === null) return null;
   return bruttoAnteile(gesamt, prozent).private;
 }
@@ -113,9 +117,15 @@ export function privatBetragFehler(position: PositionState | undefined, anteil: 
  * Brutto einer Entnahme, von der nur das Netto feststeht (Fremdwährung: Der Server verteilt die Steuer des Satzes nach
  * Netto neu): der Betrag, den entnahmeAusBetrag zu diesem Netto zerlegt, sonst das Netto mit seinem Anteil an der Steuer
  */
-export function bruttoDerEntnahme(gesamt: NettoSteuer, net: Cents): Cents {
+export function bruttoDerEntnahme(gesamt: NettoSteuer, net: Cents, prozent: Prozent | null = null): Cents {
   const schaetzung = gesamt.net === 0 ? net : net + roundHalfAwayFromZero((net * gesamt.tax) / gesamt.net);
-  const passt = [0, -1, 1, -2, 2].map((d) => schaetzung + d).find((b) => b !== 0 && entnahmeAusBetrag(gesamt, b, "brutto").net === net);
+  const kandidaten = [schaetzung, schaetzung - 1, schaetzung + 1, schaetzung - 2, schaetzung + 2];
+  // Mehrere Bruttobeträge können dasselbe Netto ergeben. Dann hat das Brutto des angezeigten Prozentsatzes Vorrang.
+  if (prozent !== null) {
+    const anteil = bruttoAnteile(gesamt, prozent).private;
+    kandidaten.unshift(anteil.net + anteil.tax);
+  }
+  const passt = kandidaten.find((b) => b !== 0 && entnahmeAusBetrag(gesamt, b, "brutto").net === net);
   return passt ?? schaetzung;
 }
 

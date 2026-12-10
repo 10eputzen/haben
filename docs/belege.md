@@ -357,6 +357,8 @@ Gespeichert wird der Betrag, nicht der Satz. Ein Satz mit Nachkommastellen öffn
 - Bis etwa 100 € kann er in der letzten Stelle abweichen, etwa 81,62 statt 81,63 bei 34,99 €. Die Beträge bleiben dieselben.
 - Ergibt ein ganzer Prozentsatz dieselben Beträge, öffnet die Zeile mit ihm, etwa 82 % bei 1,00 €.
 
+Bei Fremdwährung speichert Haben den privaten Nettobetrag in der Belegwährung. Zwei Bruttobeträge können dasselbe Netto ergeben. Bei 20,24 USD brutto (17,01 USD netto und 3,23 USD Steuer) ergeben zum Beispiel sowohl 10,11 als auch 10,12 USD privat ein Netto von 8,50 USD. Erkennt Haben beim Öffnen 50 %, zeigt es dafür 10,12 USD an. Wenn du diesen Betrag erneut eingibst, bleibt das private Netto bei 8,50 USD.
+
 Ganz privat wählst du stattdessen die Kategorie **Privatentnahme**.
 
 Nur der betriebliche Teil wird Ausgabe und Vorsteuer, der private Teil ist eine Entnahme:
