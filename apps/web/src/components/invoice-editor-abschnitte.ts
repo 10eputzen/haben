@@ -23,6 +23,8 @@ export interface WeitereWerte {
   exchangeRate: string;
   /** null: Das Angebot hat kein E-Rechnungsformat */
   format: InvoiceFormat | null;
+  /** Anhänge und Stundennachweis ins XML (#1279); beim Angebot immer false */
+  attachmentsInEInvoice: boolean;
   buyerOrderReference: string;
   sellerOrderReference: string;
   despatchAdviceReference: string;
@@ -38,7 +40,7 @@ function leistungKurz(von: string, bis: string): string {
   return bis ? `Leistung bis ${formatDate(bis)}` : "";
 }
 
-/** Was in „Weitere Angaben“ gesetzt ist, für die Überschrift: „Deutsch · USD (Kurs 1,0812) · ZUGFeRD · Bestellnr. 4500012345“ */
+/** Was in „Weitere Angaben“ gesetzt ist, für die Überschrift: „Deutsch · USD (Kurs 1,0812) · ZUGFeRD · Anhänge in der E-Rechnung · Bestellnr. 4500012345“ */
 export function weitereAngabenKurz(werte: WeitereWerte): string {
   const code = werte.currency?.trim().toUpperCase();
   // Nur ein Kurs, den der Editor liest; bei einem ungültigen steht der Fehler am Feld
@@ -48,6 +50,7 @@ export function weitereAngabenKurz(werte: WeitereWerte): string {
     werte.language === "en" ? "Englisch" : "Deutsch",
     code && (code !== "EUR" && kurs ? `${code} (Kurs ${kurs})` : code),
     werte.format && FORMAT_KURZ[werte.format],
+    werte.attachmentsInEInvoice && "Anhänge in der E-Rechnung",
     nummer("Bestellnr.", werte.buyerOrderReference),
     nummer("Auftragsnr.", werte.sellerOrderReference),
     nummer("Lieferschein", werte.despatchAdviceReference),

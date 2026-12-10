@@ -52,6 +52,7 @@ function InvoiceMoreFields({ editor }: { editor: InvoiceEditorModel }) {
     currency: kind === "rechnung" ? currencyCode : null,
     exchangeRate: foreign ? exchangeRate : "",
     format: quote ? null : format,
+    attachmentsInEInvoice: !quote && attachmentsInEInvoice,
     ...references,
     delivery: delivery.art !== "kunde",
     serviceFrom,
