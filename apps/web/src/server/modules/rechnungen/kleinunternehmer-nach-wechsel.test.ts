@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { sampleDocument } from "../../../../../../packages/dokumente/src/samples.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
+import { kuerzeKorrektur } from "./test-korrektur.ts";
 
 /*
  * Rechnung nach § 19 UStG nach dem Wechsel zur Regelbesteuerung (#2014). Umsätze, die vor dem Übergang ausgeführt wurden,
@@ -171,6 +172,80 @@ describe.skipIf(!testDatabaseUrl)("§ 19 UStG nach dem Wechsel zur Regelbesteuer
     expect(await salden()).toEqual({});
   });
 
+  it.each([
+    ["SKR03", "soll"],
+    ["SKR04", "ist"],
+  ] as const)("%s, %s: Korrektur einer solchen Rechnung läuft nach § 19, ohne Umsatzsteuer (Abschn. 19.7 Abs. 3 UStAE)", async (kontenrahmen, versteuerung) => {
+    const a = ACCOUNTS[kontenrahmen];
+    const kunde = await nachDemWechsel(kontenrahmen, versteuerung);
+    const final = await invoices.finalizeInvoice(actor, (await entwurf(kunde, { serviceFrom: null, serviceTo: dezember })).id, kleinunternehmerStand);
+    const korrektur = await invoices.createCorrection(actor, final.id, today);
+    await kuerzeKorrektur(invoices, actor, korrektur.id);
+    const fertig = await invoices.finalizeInvoice(actor, korrektur.id, kleinunternehmerStand);
+    expect(fertig).toMatchObject({ kind: "korrektur", taxTreatment: "kleinunternehmer", tax: 0 });
+    // Nur Forderung und Erlös nach § 19 bewegen sich, kein Umsatzsteuerkonto
+    const konten = Object.keys(await salden()).sort();
+    expect(konten).toEqual([a.forderungen, a.erloeseSonder.kleinunternehmer].sort());
+    expect((await salden())[a.forderungen]).toBeLessThan(1_500_00);
+  });
+
+  // Rechnungsaustausch einer § 19-Rechnung aus der Kleinunternehmerzeit ohne Leistungszeitraum; Leistungstag des
+  // Ersatzes ist der des Originals (replacementPerformanceDate), also Dezember
+  it("Ersatzrechnung nach Storno einer § 19-Rechnung aus der Kleinunternehmerzeit ohne Leistungszeitraum", async () => {
+    const initial = await company.loadCompany();
+    const input = company.companySchema.parse({
+      ...initial,
+      name: "Musterbetrieb Test",
+      strasse: "Musterstraße 1",
+      plz: "93047",
+      ort: "Regensburg",
+      email: "rechnung@example.com",
+      steuernummer: "198/113/10010",
+      bundesland: "BY",
+      iban: "DE89370400440532013000",
+      kleinunternehmer: true,
+      kontenrahmen: "SKR03",
+      versteuerung: "ist",
+    });
+    await guard.saveCompany(actor, input, today);
+    const { id: kunde } = await contacts.createContact(actor, {
+      kundennummer: "",
+      name: "Musterkunde GmbH",
+      strasse: "Beispielweg 2",
+      plz: "93047",
+      ort: "Regensburg",
+      land: "DE",
+      email: "kunde@example.com",
+      ustId: "",
+      iban: "",
+      leitwegId: "",
+      defaultFormat: null,
+    });
+    const lines = [{ description: "Webdesign Dezember", quantity: 1000, unit: "Psch.", unitPrice: 1_500_00, taxRate: 0 as const }];
+    const base = {
+      contactId: kunde,
+      serviceFrom: null,
+      serviceTo: null,
+      paymentTermDays: 14,
+      format: "zugferd" as const,
+      note: "",
+      lines,
+      taxTreatment: "kleinunternehmer" as const,
+      exemptionReason: "",
+      taxDetails: { exemption: null, ancillary: null, foreignPlace: null, assetDisposal: false },
+    };
+    const original = await invoices.finalizeInvoice(actor, (await invoices.createDraft(actor, { ...base, issueDate: dezember })).id, kleinunternehmerStand);
+    expect(original.serviceDate ?? original.issueDate).toBe(dezember);
+    await guard.saveCompany(actor, { ...input, kleinunternehmer: false, regelbesteuerungAb: wechsel }, today);
+    await invoices.cancelInvoice(actor, original.id, today);
+    const ersatz = await invoices.createDraft(actor, { ...base, issueDate: today, replacesInvoiceId: original.id });
+    await expect(invoices.finalizeInvoice(actor, ersatz.id, kleinunternehmerStand)).resolves.toMatchObject({
+      status: "final",
+      taxTreatment: "kleinunternehmer",
+      serviceDate: dezember,
+    });
+  });
+
   // Als E-Rechnung: Kategorie E mit 0 % und Befreiungstext (BT-120, sonst BR-E-10), dazu das Leistungsdatum (BT-72), das
   // den Hinweis begründet. Dieselbe Datei als Fremdrechnung eingelesen schlägt wieder § 19 vor
   it("E-Rechnung: Kategorie E, Befreiungstext und Leistungsdatum; als Fremdrechnung gelesen § 19 vorgeschlagen", async () => {
@@ -182,6 +257,26 @@ describe.skipIf(!testDatabaseUrl)("§ 19 UStG nach dem Wechsel zur Regelbesteuer
     expect(xml).toContain(`<udt:DateTimeString format="102">${dezember.replaceAll("-", "")}</udt:DateTimeString>`);
     const vorschlag = await foreign.foreignInvoiceProposal({ bytes: new TextEncoder().encode(xml), filename: "re.xml", mimeType: "application/xml" });
     expect(vorschlag.taxTreatment).toBe("kleinunternehmer");
+  });
+
+  // Kategorie E bei einer Leistung nach dem Wechsel ist steuerfrei nach § 4, nicht § 19
+  it("E-Rechnung mit Kategorie E über eine Leistung nach dem Wechsel: steuerfrei vorgeschlagen", async () => {
+    await nachDemWechsel();
+    const datei = await buildEInvoice({
+      ...sampleDocument({
+        kind: "rechnung",
+        number: "FS-2014-9",
+        taxTreatment: "steuerfrei",
+        exemptionReason: "Steuerfrei nach § 4 Nr. 14 UStG",
+        lines: [{ description: "Heilbehandlung", quantity: 1000, unit: "Psch.", unitPrice: 300_00, taxRate: 0 }],
+      }),
+      issueDate: today,
+      dueDate: today,
+      serviceFrom: wechsel,
+      serviceTo: today,
+    });
+    const vorschlag = await foreign.foreignInvoiceProposal({ bytes: datei.pdf, filename: "FS-2014-9.pdf", mimeType: "application/pdf" });
+    expect(vorschlag.taxTreatment).toBe("steuerfrei");
   });
 
   describe("Rechnung aus einem Fremdsystem", () => {

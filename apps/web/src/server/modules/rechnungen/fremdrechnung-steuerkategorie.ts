@@ -27,7 +27,7 @@ export const TREATMENTS_OF_CATEGORY: Record<string, readonly TaxTreatment[]> = {
  * Firma ist § 19, wenn sie am Leistungstag noch Kleinunternehmer war (#2014, Abschn. 19.7 Abs. 1 Satz 1 UStAE), sonst
  * steuerfrei nach § 4. AE mit deutscher USt-IdNr. des Kunden ist eine Bauleistung im Inland (§ 13b Abs. 5 UStG, #1934).
  */
-export async function vorgeschlageneBehandlung(invoice: IncomingInvoice, kleinunternehmer: boolean): Promise<TaxTreatment> {
+export async function proposedTreatment(invoice: IncomingInvoice, kleinunternehmer: boolean): Promise<TaxTreatment> {
   if (kleinunternehmer) return "kleinunternehmer";
   const category = invoice.taxes.map((t) => TREATMENT_OF_CATEGORY[t.category]).find((t) => t !== undefined);
   if (category === "reverse_charge" && invoice.buyer?.vatId?.replace(/\s/g, "").toUpperCase().startsWith("DE")) return "bauleistung_13b";

@@ -33,7 +33,7 @@ export async function editorContext(kind: "rechnung" | "angebot") {
       contactPersonOptions(),
       listUnits(),
       listBankverbindungen(),
-      kleinunternehmerStand(),
+      kind === "rechnung" ? kleinunternehmerStand() : Promise.resolve(undefined),
     ]);
   const { name, strasse, plz, ort, email, telefon, steuernummer, ustId, iban, bic, bank, kontoinhaber } = company;
   return {

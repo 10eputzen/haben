@@ -22,7 +22,7 @@ import { versteuerungIssues } from "./versteuerung-pruefung.ts";
 import { invoicePostingMode, invoiceVatDate } from "./invoice-tax.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { kleinunternehmerAmLeistungstag } from "./kleinunternehmer-leistung.ts";
-import { TREATMENTS_OF_CATEGORY, vorgeschlageneBehandlung } from "./fremdrechnung-steuerkategorie.ts";
+import { TREATMENTS_OF_CATEGORY, proposedTreatment } from "./fremdrechnung-steuerkategorie.ts";
 import { pruefeUmsatzgrenze, type UmsatzStand } from "./umsatzgrenze.ts";
 import { rebuildInvoiceLines } from "./positionen-nachbilden.ts";
 import { assertForeignNumberingCurrent, raiseCounterForForeignNumber } from "./fremdnummer-kreis.ts";
@@ -116,7 +116,17 @@ async function assertAdoptable(
   const issues = [
     ...sellerIssues(company, true).map((issue) => `Firmendaten: ${issue}`),
     ...(await versteuerungIssues(company, input.issueDate, tx)),
-    ...outgoingTaxIssues(input.taxTreatment, input.taxDetails, company.kleinunternehmer, await kleinunternehmerAmLeistungstag(company, input, tx)),
+    ...outgoingTaxIssues(
+      input.taxTreatment,
+      input.taxDetails,
+      company.kleinunternehmer,
+      await kleinunternehmerAmLeistungstag(
+        company,
+        input.taxTreatment,
+        leistungsdatum({ belegdatum: input.issueDate, leistungVon: input.serviceFrom, leistungBis: input.serviceTo }),
+        tx,
+      ),
+    ),
     ...treatmentIssues(input.taxTreatment, {
       rates: totals.taxes.map((t) => t.rate),
       sellerUstId: company.ustId,
@@ -330,7 +340,7 @@ async function proposalOfFile(read: ForeignRead): Promise<ForeignInvoiceProposal
     dueDate: invoice.dueDate ?? addDays(invoice.issueDate, 14),
     serviceFrom: invoice.serviceFrom ?? null,
     serviceTo: invoice.serviceTo ?? null,
-    taxTreatment: await vorgeschlageneBehandlung(invoice, company.kleinunternehmer),
+    taxTreatment: await proposedTreatment(invoice, company.kleinunternehmer),
     taxes,
     contactId: matches.length === 1 ? matches[0]!.id : null,
     buyerName,

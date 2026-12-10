@@ -165,6 +165,7 @@ export function editorPayment(
     paymentMethod,
     planRows,
     quote,
+    replaces,
     serviceFrom,
     serviceTo,
     skontoRows,
@@ -193,10 +194,12 @@ export function editorPayment(
   const planPreview = plan.valid && plan.rows.length > 0 ? planSchedule(plan.rows, planAmounts, grossPrices ? "brutto" : "netto") : [];
   const planIssue = !plan.valid || (plan.rows.length > 0 && planPreview.some((r) => r.rates.some((x) => x.amount < 0)));
   const taxNote = taxTreatment === "steuerfrei" ? (section4Note(taxDetails?.exemption) ?? exemptionReason) : exemptionReason;
-  // Nur Rechnungen: Für eine Leistung aus der Kleinunternehmerzeit bleibt § 19 nach dem Wechsel offen (#2014)
+  // Nur Rechnungen: Für eine Leistung aus der Kleinunternehmerzeit bleibt § 19 nach dem Wechsel offen (#2014); ein Ersatz
+  // ohne eigenen Leistungszeitraum hat den Leistungstag des Originals (replacementPerformanceDate)
+  const belegdatum = replaces?.leistungstag ?? issueDate;
   const kleinunternehmerAmLeistungstag =
     kind === "rechnung" && kleinunternehmerStand
-      ? kleinunternehmerNachWechsel(kleinunternehmerStand, { belegdatum: issueDate, leistungVon: serviceFrom || null, leistungBis: serviceTo || null })
+      ? kleinunternehmerNachWechsel(kleinunternehmerStand, { belegdatum, leistungVon: serviceFrom || null, leistungBis: serviceTo || null })
       : undefined;
   const taxIssues = editable ? outgoingTaxIssues(taxTreatment, taxDetails, kleinunternehmer, kleinunternehmerAmLeistungstag) : [];
   return {

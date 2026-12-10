@@ -48,11 +48,13 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
   const company = await loadCompany(q);
   const issues = sellerIssues(company, invoice.kind === "rechnung" && invoice.paymentMethod !== "bereits_bezahlt").map((issue) => `Firmendaten: ${issue}`);
   // Storno und Korrektur übernehmen die Behandlung des Originals, auch nach einem Wechsel der Einstellung (für § 19
-  // Abschn. 19.7 Abs. 3 UStAE); eine Rechnung nach § 19 richtet sich nach dem Stand am Leistungstag (#2014)
-  if (invoice.kind === "rechnung")
-    issues.push(
-      ...outgoingTaxIssues(invoice.taxTreatment, invoice.taxDetails, company.kleinunternehmer, await kleinunternehmerAmLeistungstag(company, invoice, q)),
-    );
+  // Abschn. 19.7 Abs. 3 UStAE); eine Rechnung nach § 19 richtet sich nach dem Stand am Leistungstag (#2014), ein Ersatz
+  // ohne eigenen Leistungszeitraum nach dem des Originals
+  if (invoice.kind === "rechnung") {
+    const leistungstag = replacementPerformanceDate(invoice, await loadReplacement(invoice, q));
+    const amLeistungstag = await kleinunternehmerAmLeistungstag(company, invoice.taxTreatment, leistungstag, q);
+    issues.push(...outgoingTaxIssues(invoice.taxTreatment, invoice.taxDetails, company.kleinunternehmer, amLeistungstag));
+  }
   issues.push(...(await versteuerungIssues(company, invoice.issueDate, q)));
   issues.push(...buyerIssues(company.invoiceNumberFormat, contact, data.corrects, company.invoiceCounterPerCustomer));
   // § 13b Abs. 4 Satz 2 UStG: Bei Anzahlungen auf eine Bauleistung entsteht die Steuer des Kunden mit der Zahlung, Kz 60

@@ -44,7 +44,7 @@ export const OHNE_UMSATZSTAND: UmsatzStand = () => {
  */
 export async function pruefeUmsatzgrenze(
   tx: Tx,
-  invoice: Pick<Invoice, "kind" | "issueDate" | "taxTreatment"> & Partial<Pick<Invoice, "serviceFrom" | "serviceTo">>,
+  invoice: Pick<Invoice, "kind" | "issueDate" | "taxTreatment"> & Partial<Pick<Invoice, "serviceFrom" | "serviceTo" | "serviceDate">>,
   rechnung: number,
   firma: { foundedOn: string | null; kleinunternehmer: boolean },
   umsatzStand: UmsatzStand,
@@ -53,7 +53,8 @@ export async function pruefeUmsatzgrenze(
   if (invoice.kind !== "rechnung" || invoice.taxTreatment !== "kleinunternehmer" || rechnung <= 0) return;
   const heute = today();
   if (invoice.issueDate > `${heute.slice(0, 4)}-12-31`) return;
-  const leistung = leistungsdatum({ belegdatum: invoice.issueDate, leistungVon: invoice.serviceFrom, leistungBis: invoice.serviceTo });
+  // Beim Festschreiben steht der Leistungstag schon fest (`serviceDate`, beim Ersatz der des Originals)
+  const leistung = invoice.serviceDate ?? leistungsdatum({ belegdatum: invoice.issueDate, leistungVon: invoice.serviceFrom, leistungBis: invoice.serviceTo });
   if (!firma.kleinunternehmer && leistung < `${heute.slice(0, 4)}-01-01`) return;
 
   const { aktuell, vorjahr, jahresgrenze, vorjahresgrenzeUeberschritten } = await umsatzStand(heute, firma.foundedOn, tx);
