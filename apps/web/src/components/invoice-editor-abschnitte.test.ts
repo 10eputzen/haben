@@ -14,6 +14,7 @@ const rechnung: WeitereWerte = {
   currency: "EUR",
   exchangeRate: "",
   format: "zugferd",
+  attachmentsInEInvoice: false,
   buyerOrderReference: "",
   sellerOrderReference: "",
   despatchAdviceReference: "",
@@ -41,6 +42,12 @@ describe("Weitere Angaben im Rechnungs- und Angebotseditor: Überschrift", () =>
     expect(weitereAngabenKurz({ ...rechnung, currency: "USD", exchangeRate: "0" })).toBe("Deutsch · USD · ZUGFeRD");
     // Bei Euro gibt es keinen Kurs, auch wenn im Feld noch einer stünde
     expect(weitereAngabenKurz({ ...rechnung, exchangeRate: "1,08" })).toBe("Deutsch · EUR · ZUGFeRD");
+  });
+
+  it("nennt „Anhänge in die E-Rechnung“, wenn eingeschaltet, gleich nach dem Format", () => {
+    expect(weitereAngabenKurz({ ...rechnung, attachmentsInEInvoice: true, buyerOrderReference: "4500012345" })).toBe(
+      "Deutsch · EUR · ZUGFeRD · Anhänge in der E-Rechnung · Bestellnr. 4500012345",
+    );
   });
 
   it("nennt Bestellnummer, Auftragsnummer, Lieferschein, Lieferanschrift und Leistungszeitraum, wenn sie gesetzt sind", () => {
